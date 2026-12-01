@@ -1,5 +1,6 @@
 import {
   accrualPoints,
+  isFeeLine,
   loadLoyaltyAccrualSettings,
   resolveLoyaltyAccrualSettings,
   wasOnSale,
@@ -106,6 +107,16 @@ describe("accrualPoints", () => {
   it("3 percent of the gross lines, rounded DOWN to whole points (1 point = 1 Ft)", () => {
     expect(accrualPoints({ customer_id: "c", total: 10_000, items: [line(10_000)] }, ON, 1)).toBe(300)
     expect(accrualPoints({ customer_id: "c", total: 4_990, items: [line(4_990)] }, ON, 1)).toBe(149) // 149.7
+  })
+
+  it("the cash-on-delivery handling fee line earns nothing (measured on the test shop 2026-12-01: 14 400 of goods + a 450 fee gave 445, not 432)", () => {
+    const fee = line(450, { metadata: { acropora_line_item_kind: "fee" } })
+    expect(accrualPoints({ customer_id: "c", total: 18_350, items: [line(14_400), fee] }, ON, 1)).toBe(432)
+    // a line with other metadata, or none, is goods
+    expect(accrualPoints({ customer_id: "c", total: 14_850, items: [line(14_400, { metadata: { acropora_line_item_kind: "goods" } }), line(450, { metadata: {} })] }, ON, 1)).toBe(445)
+    expect(isFeeLine(fee)).toBe(true)
+    expect(isFeeLine(line(450))).toBe(false)
+    expect(isFeeLine({ total: 1, metadata: null })).toBe(false)
   })
 
   it("a line bought at a sale price earns nothing, the others in the same order do", () => {
