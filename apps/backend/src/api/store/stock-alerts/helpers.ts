@@ -34,7 +34,7 @@ type ProductRow = { id: string; title: string | null }
 
 /**
  * THE SIGN-UP ("Szólj, ha jön hasonló", V2.4; the newsletter's double opt-in). In order: the switch (off: 403,
- * `FORBIDDEN`, the texts are not approved), the limit (429), the product (published, or 404), what it waits for
+ * `FORBIDDEN`, until the production deploy; the texts are approved, Balázs 2026-12-01), the limit (429), the product (published, or 404), what it waits for
  * (`species`: the binomial at the head of the title, or 400 when the title names none; `product`: the product
  * itself), then the sign-up with the sentence the shop shows: a `pending` row and the confirmation mail, or nothing
  * for an address already confirmed for it. Every sign-up answers exactly the same, and the mail is not awaited, so
