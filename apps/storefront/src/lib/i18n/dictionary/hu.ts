@@ -586,7 +586,7 @@ export const hu = {
     text: "Add meg az e-mail címedet, és értesítünk, amikor ilyen fajt újra kapunk.",
     email: "E-mail cím",
     consent:
-      "Hozzájárulok, hogy erre a címre értesítést küldjetek erről a fajról.",
+      "Hozzájárulok, hogy a megadott e-mail-címre egyetlen értesítést küldjetek, amikor ilyen fajt újra kaptok. A hozzájárulásomat bármikor visszavonhatom a levélben lévő leiratkozó linken.",
     policyLink: "Adatkezelési tájékoztató",
     button: "Értesítést kérek",
     // NEM allit kuldott levelet (kuldott-level-allitas.spec.ts), es nem igeri az ertesitest megerosites elott
@@ -595,7 +595,7 @@ export const hu = {
     productText:
       "Add meg az e-mail címedet, és értesítünk, amikor ez a termék megérkezik.",
     productConsent:
-      "Hozzájárulok, hogy erre a címre értesítést küldjetek erről a termékről.",
+      "Hozzájárulok, hogy a megadott e-mail-címre egyetlen értesítést küldjetek, amikor ez a termék újra kapható. A hozzájárulásomat bármikor visszavonhatom a levélben lévő leiratkozó linken.",
     productDone:
       "Köszönjük! A megadott címre érkező levél linkjével erősítsd meg, és szólunk, ha ez a termék megérkezik.",
     errorEmail: "Ellenőrizd az e-mail címet, valami hiányzik belőle.",

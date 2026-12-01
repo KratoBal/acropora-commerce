@@ -1582,8 +1582,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "stockAlert.consent",
     "group": "hirlevel",
-    "hu": "Hozzájárulok, hogy erre a címre értesítést küldjetek erről a fajról.",
-    "en": "I agree to be notified at this address about this species."
+    "hu": "Hozzájárulok, hogy a megadott e-mail-címre egyetlen értesítést küldjetek, amikor ilyen fajt újra kaptok. A hozzájárulásomat bármikor visszavonhatom a levélben lévő leiratkozó linken.",
+    "en": "I agree that you send one notification to the e-mail address I gave when you have this species again. I can withdraw my consent at any time with the unsubscribe link in the e-mail."
   },
   {
     "key": "stockAlert.policyLink",
@@ -1618,8 +1618,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "stockAlert.productConsent",
     "group": "hirlevel",
-    "hu": "Hozzájárulok, hogy erre a címre értesítést küldjetek erről a termékről.",
-    "en": "I agree to be notified at this address about this product."
+    "hu": "Hozzájárulok, hogy a megadott e-mail-címre egyetlen értesítést küldjetek, amikor ez a termék újra kapható. A hozzájárulásomat bármikor visszavonhatom a levélben lévő leiratkozó linken.",
+    "en": "I agree that you send one notification to the e-mail address I gave when this product is available again. I can withdraw my consent at any time with the unsubscribe link in the e-mail."
   },
   {
     "key": "stockAlert.productDone",

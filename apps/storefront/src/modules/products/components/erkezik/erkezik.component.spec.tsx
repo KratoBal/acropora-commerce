@@ -103,9 +103,9 @@ describe("Erkezik", () => {
       screen.getByRole("heading", { name: "Értesíts, ha megérkezik" }),
     ).toBeTruthy()
     expect(screen.getByTestId("szolj-hasonlo-hozzajarulas").textContent).toBe(
-      "Hozzájárulok, hogy erre a címre értesítést küldjetek erről a termékről.",
+      "Hozzájárulok, hogy a megadott e-mail-címre egyetlen értesítést küldjetek, amikor ez a termék újra kapható. A hozzájárulásomat bármikor visszavonhatom a levélben lévő leiratkozó linken.",
     )
-    expect(screen.queryByText(/erről a fajról/)).toBeNull()
+    expect(screen.queryByText(/ilyen fajt újra kaptok/)).toBeNull()
   })
 
   it("on a product that can be ordered now it says so, in the day's line, and a late arrival too", async () => {
@@ -192,7 +192,7 @@ describe("Erkezik", () => {
     )
     expect(screen.getByTestId("erkezik-allapot").textContent).toBe("On its way")
     expect(screen.getByTestId("szolj-hasonlo-hozzajarulas").textContent).toBe(
-      "I agree to be notified at this address about this product.",
+      "I agree that you send one notification to the e-mail address I gave when this product is available again. I can withdraw my consent at any time with the unsubscribe link in the e-mail.",
     )
   })
 })

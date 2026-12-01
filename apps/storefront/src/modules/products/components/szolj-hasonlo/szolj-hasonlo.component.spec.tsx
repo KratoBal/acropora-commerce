@@ -50,7 +50,7 @@ describe("SzoljHasonlo", () => {
     expect(rejtett("product_id")).toBe("prod_sold")
     expect(rejtett("locale")).toBe("hu")
     expect(screen.getByTestId("szolj-hasonlo-hozzajarulas").textContent).toBe(
-      "Hozzájárulok, hogy erre a címre értesítést küldjetek erről a fajról.",
+      "Hozzájárulok, hogy a megadott e-mail-címre egyetlen értesítést küldjetek, amikor ilyen fajt újra kaptok. A hozzájárulásomat bármikor visszavonhatom a levélben lévő leiratkozó linken.",
     )
     expect(
       screen.getByTestId("szolj-hasonlo-adatkezeles").getAttribute("href"),
@@ -66,7 +66,7 @@ describe("SzoljHasonlo", () => {
     )
     expect(screen.getByRole("button", { name: "Notify me" })).toBeTruthy()
     expect(screen.getByTestId("szolj-hasonlo-hozzajarulas").textContent).toBe(
-      "I agree to be notified at this address about this species.",
+      "I agree that you send one notification to the e-mail address I gave when you have this species again. I can withdraw my consent at any time with the unsubscribe link in the e-mail.",
     )
     expect(
       container.querySelector<HTMLInputElement>("input[name=locale]")?.value,
@@ -90,7 +90,7 @@ describe("SzoljHasonlo", () => {
       screen.getByRole("heading", { name: "Értesíts, ha megérkezik" }),
     ).toBeTruthy()
     expect(screen.getByTestId("szolj-hasonlo-hozzajarulas").textContent).toBe(
-      "Hozzájárulok, hogy erre a címre értesítést küldjetek erről a termékről.",
+      "Hozzájárulok, hogy a megadott e-mail-címre egyetlen értesítést küldjetek, amikor ez a termék újra kapható. A hozzájárulásomat bármikor visszavonhatom a levélben lévő leiratkozó linken.",
     )
   })
 })
