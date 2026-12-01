@@ -566,7 +566,8 @@ export const en: Dictionary = {
     title: "Tell me when a similar one arrives",
     text: "Leave your e-mail address and we will let you know when this species is in stock again.",
     email: "E-mail address",
-    consent: "I agree to be notified at this address about this species.",
+    consent:
+      "I agree that you send one notification to the e-mail address I gave when you have this species again. I can withdraw my consent at any time with the unsubscribe link in the e-mail.",
     policyLink: "Privacy notice",
     button: "Notify me",
     done: "Thank you! Confirm it with the link in the mail arriving at this address, and we will tell you when this species is back.",
@@ -574,7 +575,7 @@ export const en: Dictionary = {
     productText:
       "Leave your e-mail address and we will let you know when this product arrives.",
     productConsent:
-      "I agree to be notified at this address about this product.",
+      "I agree that you send one notification to the e-mail address I gave when this product is available again. I can withdraw my consent at any time with the unsubscribe link in the e-mail.",
     productDone:
       "Thank you! Confirm it with the link in the mail arriving at this address, and we will tell you when this product arrives.",
     errorEmail: "Check the e-mail address, something is missing from it.",
