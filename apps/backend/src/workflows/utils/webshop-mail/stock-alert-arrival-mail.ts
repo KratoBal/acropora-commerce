@@ -15,8 +15,8 @@ import { STOCK_ALERT_UNSUBSCRIBE_PATH } from "./stock-alert-confirm-mail"
  * THE STOCK ALERT'S ARRIVAL MAIL ("Szólj, ha jön hasonló", V2.4, card 0c1265d2): ONE mail to a confirmed row when a
  * piece of what it waits for becomes buyable (`modules/stock-alert/arrival.ts`, the job `stock-alert-arrivals`). The
  * OS renders the text (`stock-alert-arrival`); the shop sends what was waited for, the piece that came, its page and
- * the leaving link. The text is not approved, so it goes only with `ACROPORA_STOCK_ALERT=on`, on the test shop; an OS
- * without the template answers 422 and the mail waits in the outbox. The language is the form's when the English
+ * the leaving link. The text is approved (Balázs 2026-12-01, OS #3126), but the mail still goes only with
+ * `ACROPORA_STOCK_ALERT=on`, which stays off until the production deploy; an OS without the template answers 422 and the mail waits in the outbox. The language is the form's when the English
  * mails are on, Hungarian otherwise (the confirmation's rule).
  */
 export const PRODUCT_PAGE_PATH = "termek"
