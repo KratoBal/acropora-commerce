@@ -8,6 +8,9 @@ import type { AdminGetLoyaltyParamsType } from "../validators"
  *
  * A customer's balance and the newest rows of the ledger (reason and actor included: the OS is the staff's view).
  * A guest merged into a registered account (`merged_into`) is read as that account, and the answer names it. 404: no such customer.
+ *
+ * THIS READ CAN WRITE (barracuda, #926): following a merged guest sweeps what was left on it over to the account
+ * (`followMerge`), the same movement the next credit would make. Repeating it moves nothing.
  */
 export const GET = async (req: AuthenticatedMedusaRequest, res: MedusaResponse) => {
   const query = req.validatedQuery as AdminGetLoyaltyParamsType
