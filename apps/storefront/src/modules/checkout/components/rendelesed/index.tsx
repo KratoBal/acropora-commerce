@@ -3,6 +3,7 @@ import { HttpTypes } from "@medusajs/types"
 import type { Translate } from "@lib/i18n/dictionary"
 import { tetelSor } from "@lib/util/fizetesi-oldal"
 import { arSzoveg } from "@lib/util/ar-szoveg"
+import { sorCsokkentes } from "@lib/util/get-product-price"
 import { convertToLocale } from "@lib/util/money"
 import DiscountCode from "@modules/checkout/components/discount-code"
 import GiftCardCode from "@modules/checkout/components/gift-card-code"
@@ -61,18 +62,39 @@ export default function Rendelesed({
         </span>
       </h2>
       <ul className="flex flex-col gap-3 text-[13px] text-acr-slate">
-        {(cart.items ?? []).map((tetel) => (
-          <li
-            key={tetel.id}
-            className="flex justify-between gap-4"
-            data-testid="rendelesed-tetel"
-          >
-            <span className="min-w-0">{tetelSor(tetel)}</span>
-            <span className="shrink-0 text-acr-ink">
-              {penz(Number(tetel.total ?? 0))}
-            </span>
-          </li>
-        ))}
+        {(cart.items ?? []).map((tetel) => {
+          /*
+            ÁRCSÖKKENTÉS A SORON (acrobot 64729, card 90c54873): ahol az árcsökkentés látszik (terméklap, kosár, a pénztár cím-, szállítás- és
+            ellenőrzés-lépése), ott a „Korábbi legalacsonyabb ár” is áll, ezen a lépésen is. Ugyanaz a döntő függvény (`sorCsokkentes`, a sor
+            változatának metaadatából), mint a kosár soráé; adat nélkül, vagy ha a fizetendő nem kisebb a referenciánál, csak a fizetendő ár látszik.
+          */
+          const csokkentes = sorCsokkentes(tetel, cart.currency_code)
+          return (
+            <li
+              key={tetel.id}
+              className="flex justify-between gap-4"
+              data-testid="rendelesed-tetel"
+            >
+              <span className="min-w-0">{tetelSor(tetel)}</span>
+              <span className="shrink-0 text-right text-acr-ink">
+                {csokkentes ? (
+                  <span className="block text-acr-slate">
+                    <span data-testid="rendelesed-referencia-felirat">
+                      {t("product.originalPrice")}{" "}
+                    </span>
+                    <span
+                      className="line-through"
+                      data-testid="rendelesed-eredeti-ar"
+                    >
+                      {penz(csokkentes.line_reference_number)}
+                    </span>
+                  </span>
+                ) : null}
+                {penz(Number(tetel.total ?? 0))}
+              </span>
+            </li>
+          )
+        })}
       </ul>
       <div className="mt-4">
         <DiscountCode cart={cart} />
