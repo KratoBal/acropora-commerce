@@ -24,8 +24,9 @@ export type GuestTransferOutcome =
  * A REGISTRATION TAKES OVER THE GUEST RECORDS OF ITS ADDRESS (card e295215d, acrobot 64905). Balázs wants the store and the webshop
  * balance to be ONE; the store's points sit on a guest customer the OS made for the loyalty card, and Medusa makes a NEW customer
  * at registration. So at registration every guest with the same address (in its original and lower-case form: Medusa's filter is an
- * exact match) hands its balance over (`transferPoints`, keyed by the guest, so a repeat moves nothing twice), and a guest the OS
- * made or that had points gets `merged_into` on its metadata, which the OS reads to relink the card.
+ * exact match) hands its balance over (`transferPoints`, repeatable, a repeat moves nothing twice), and a guest the OS
+ * made or that has points gets `merged_into` on its metadata FIRST: from then on a credit sent to the guest goes to this customer
+ * (`adjustLoyalty`), and the OS relinks the card on it.
  *
  * NOT UNDER THE ACCRUAL'S MASTER SWITCH: nothing is earned here, existing points change owner. A guest checkout's record without
  * points and without the OS key is left alone. NEVER THROWS (the registration must not fail on points): a failure is logged with
@@ -68,18 +69,30 @@ export async function transferGuestPoints(container: Container, customerId: stri
   const loyalty = container.resolve<LoyaltyModuleService>(LOYALTY_MODULE)
   const transfers: GuestTransfer[] = []
   for (const guest of guests) {
+    const markedFor = guest.metadata?.[MERGED_INTO_METADATA_KEY]
+    if (typeof markedFor === "string" && markedFor !== customerId) {
+      // a guest already merged into ANOTHER customer is not taken over: a data fault to see, not to overwrite
+      logger?.error(`Guest ${guest.id} is already merged into ${markedFor}; customer ${customerId} does not take it over.`)
+      continue
+    }
     try {
-      const moved = await loyalty.transferPoints({ from_customer_id: guest.id, to_customer_id: customerId })
       const fromOs = typeof guest.metadata?.[OS_CUSTOMER_NUMBER_METADATA_KEY] === "string"
-      const marked = fromOs || moved.points > 0 || moved.repeated
-      if (marked && guest.metadata?.[MERGED_INTO_METADATA_KEY] !== customerId)
+      const marked = fromOs || markedFor === customerId || (await loyalty.balanceOf(guest.id)) !== 0
+      if (!marked) {
+        transfers.push({ guest_id: guest.id, points: 0, repeated: false, marked: false })
+        continue
+      }
+      /*
+        THE MARK FIRST, THEN THE POINTS (acrobot 65098). Once `merged_into` is on the guest, a credit sent to the guest's id goes to
+        this customer (`adjustLoyalty`), so nothing can land on the guest between the two steps. If the transfer below fails, the
+        next credit or read for the guest sweeps the rest over (the transfer is repeatable).
+      */
+      if (markedFor !== customerId)
         // only this key is sent: Medusa's customer update merges it into the metadata (customer-cookie-consent.ts)
         await customers.updateCustomers(guest.id, { metadata: { [MERGED_INTO_METADATA_KEY]: customerId } })
+      const moved = await loyalty.transferPoints({ from_customer_id: guest.id, to_customer_id: customerId })
       transfers.push({ guest_id: guest.id, points: moved.points, repeated: moved.repeated, marked })
-      if (moved.points > 0)
-        logger?.info(
-          `Loyalty transfer: ${moved.points} points from guest ${guest.id} to customer ${customerId}${moved.repeated ? " (already done)" : ""}.`,
-        )
+      if (moved.points > 0) logger?.info(`Loyalty transfer: ${moved.points} points from guest ${guest.id} to customer ${customerId}.`)
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       logger?.error(

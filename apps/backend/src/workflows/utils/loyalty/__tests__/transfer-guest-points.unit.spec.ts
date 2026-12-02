@@ -9,7 +9,8 @@ import { MERGED_INTO_METADATA_KEY, transferGuestPoints } from "../transfer-guest
   searched (Medusa's filter is an exact match); a guest checkout's record (has_account false) or a registered customer taking points;
   the customer itself treated as its own guest; the OS's guest or a guest with points not getting `merged_into` (the OS relinks on it),
   or a guest without points and without the OS key getting it; a ledger failure throwing out of the registration instead of being
-  logged with what to move by hand; the subscriber not listening to customer.created.
+  logged with what to move by hand; the points moved before the mark (a credit between the two would stay on the guest); a guest
+  merged into ANOTHER customer taken over; the subscriber not listening to customer.created.
 */
 type Guest = { id: string; email: string; has_account: boolean; metadata?: Record<string, unknown> | null }
 
@@ -17,13 +18,24 @@ const make = (opts: {
   customer?: { id: string; email?: string | null; has_account?: boolean | null }
   guests?: Guest[]
   transfer?: jest.Mock
+  /** the guests' balances before the transfer: cus_guest has points, the others none */
+  balances?: Record<string, number>
 }) => {
   const logger = { info: jest.fn(), error: jest.fn() }
+  const calls: string[] = []
+  const balances = opts.balances ?? { cus_guest: 750 }
+  const balanceOf = jest.fn(async (id: string) => balances[id] ?? 0)
   const transfer =
     opts.transfer ??
-    jest.fn(async (i: { from_customer_id: string }) => ({ points: i.from_customer_id === "cus_guest" ? 750 : 0, repeated: false }))
+    jest.fn(async (i: { from_customer_id: string }) => {
+      calls.push(`transfer ${i.from_customer_id}`)
+      return { points: balances[i.from_customer_id] ?? 0, repeated: false }
+    })
   const listCustomers = jest.fn(async () => opts.guests ?? [])
-  const updateCustomers = jest.fn(async () => ({}))
+  const updateCustomers = jest.fn(async (id: string) => {
+    calls.push(`mark ${id}`)
+    return {}
+  })
   const container = {
     resolve: (key: string) => {
       if (key === "logger") return logger
@@ -33,11 +45,11 @@ const make = (opts: {
           listCustomers,
           updateCustomers,
         }
-      if (key === LOYALTY_MODULE) return { transferPoints: transfer }
+      if (key === LOYALTY_MODULE) return { transferPoints: transfer, balanceOf }
       throw new Error(`unknown ${key}`)
     },
   }
-  return { container, logger, transfer, listCustomers, updateCustomers }
+  return { container, logger, transfer, listCustomers, updateCustomers, calls }
 }
 
 const guest = (id: string, metadata: Record<string, unknown> | null = null): Guest => ({
@@ -94,11 +106,26 @@ describe("transferGuestPoints", () => {
     expect(m.transfer).not.toHaveBeenCalled()
   })
 
-  it("a failing ledger is logged with the two customers, and does not throw out of the registration", async () => {
+  it("a failing ledger is logged with the two customers, and does not throw out of the registration; the mark stays", async () => {
     const m = make({ guests: [guest("cus_guest")], transfer: jest.fn(async () => Promise.reject(new Error("db down"))) })
     expect(await transferGuestPoints(m.container, "cus_reg")).toEqual({ status: "failed", message: "db down" })
     expect(m.logger.error).toHaveBeenCalledWith(expect.stringContaining("cus_guest"))
+    // the mark is already on: the next credit or read of the guest sweeps the rest over (adjustLoyalty)
+    expect(m.updateCustomers).toHaveBeenCalledWith("cus_guest", { metadata: { [MERGED_INTO_METADATA_KEY]: "cus_reg" } })
+  })
+
+  it("marks the guest BEFORE moving its points, so a credit between the two is redirected", async () => {
+    const m = make({ guests: [guest("cus_guest")] })
+    await transferGuestPoints(m.container, "cus_reg")
+    expect(m.calls).toEqual(["mark cus_guest", "transfer cus_guest"])
+  })
+
+  it("leaves a guest already merged into ANOTHER customer alone, and logs it", async () => {
+    const m = make({ guests: [guest("cus_guest", { [MERGED_INTO_METADATA_KEY]: "cus_first" })] })
+    expect(await transferGuestPoints(m.container, "cus_reg")).toEqual({ status: "moved", transfers: [] })
+    expect(m.transfer).not.toHaveBeenCalled()
     expect(m.updateCustomers).not.toHaveBeenCalled()
+    expect(m.logger.error).toHaveBeenCalledWith(expect.stringContaining("cus_first"))
   })
 })
 

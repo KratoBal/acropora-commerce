@@ -30,8 +30,15 @@ export const reverseReference = (cartId: string) => `reverse:${cartId}`
 export const accrueReference = (orderId: string) => `accrue:${orderId}`
 export type BonusKind = "signup" | "newsletter"
 export const bonusReference = (kind: BonusKind, customerId: string) => `bonus:${kind}:${customerId}`
-export const transferOutReference = (fromCustomerId: string) => `transfer:${fromCustomerId}`
-export const transferInReference = (fromCustomerId: string) => `transfer-in:${fromCustomerId}`
+/**
+ * A transfer's keys: the guest and the guest's NEWEST row at the time of the transfer. The same guest can hand over again when
+ * new points landed on it later (each sweep has its own newest row), and the same sweep sent twice stores nothing twice. The
+ * first transfers (#925) were keyed by the guest alone (`transfer:<guest>`); `transferInFor` reads both shapes.
+ */
+export const transferOutReference = (fromCustomerId: string, newestRowId: string) => `transfer:${fromCustomerId}:${newestRowId}`
+export const transferInReference = (fromCustomerId: string, newestRowId: string) => `transfer-in:${fromCustomerId}:${newestRowId}`
+/** The in-row key that answers an out-row key, in either shape (`transfer:<guest>` or `transfer:<guest>:<row>`). */
+export const transferInFor = (outReference: string) => `transfer-in:${outReference.slice("transfer:".length)}`
 
 const wholePositive = (points: number) => {
   if (!Number.isInteger(points) || points < 1)
@@ -186,13 +193,14 @@ export async function bonusRule(
 /**
  * A GUEST'S POINTS GO TO THE ACCOUNT THAT REGISTERED WITH ITS ADDRESS (card e295215d, acrobot 64905). The OS creates a guest
  * customer (`has_account` false) for a store customer's loyalty card, and Medusa makes a NEW customer at registration, so the
- * store points would stay on a record nobody can reach. Two rows in one transaction: the guest's whole balance out
- * (`transfer:<guest>`) and the same in (`transfer-in:<guest>`). Both customers are locked, in id order, so two transfers
- * cannot deadlock. Keyed by the guest: a repeated event moves nothing twice; a guest already moved to ANOTHER customer is a
- * data fault to see, not to overwrite. A guest without a positive balance moves nothing (a negative one is a fault too).
+ * store points would stay on a record nobody can reach. Two rows in one transaction: the guest's whole balance out and the
+ * same in. Both customers are locked, in id order, so two transfers cannot deadlock.
  *
- * KNOWN LIMIT: points credited to the guest AFTER the transfer (a store sale before the OS relinked to the registered
- * customer) stay on the guest; the OS relinks on the guest's `merged_into` and the next sale goes to the right customer.
+ * REPEATABLE (acrobot 65098, the gap murena named in #3157): points that land on the guest AFTER a transfer go over with the
+ * next call. The keys carry the guest's newest row (`transferOutReference`), so a second call with nothing new moves nothing
+ * (the guest's balance is zero), and two identical calls racing store one sweep (the unique index on the key). A guest whose
+ * earlier transfers went to ANOTHER customer is refused: a data fault to see, not to overwrite. A negative balance is a fault
+ * too. `repeated` says that nothing was left and the guest had been moved here before.
  */
 export async function transferRule(
   tx: LedgerTx,
@@ -201,23 +209,29 @@ export async function transferRule(
   const { from_customer_id: from, to_customer_id: to } = input
   if (from === to) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Egy vevő pontjai önmagára nem vezethetők át.")
   for (const id of [from, to].sort()) await tx.lock(id)
-  const key = transferOutReference(from)
-  const earlier = await tx.byReference(key)
-  if (earlier) {
-    const into = await tx.byReference(transferInReference(from))
+  const rows = await tx.rows(from)
+  // exactly this guest's keys: `transfer:<guest>` (the first shape) or `transfer:<guest>:<row>`, never a longer id that starts alike
+  const earlierOut = rows.filter(
+    (row) => (row.reference === `transfer:${from}` || row.reference?.startsWith(`transfer:${from}:`)) && row.points < 0,
+  )
+  for (const out of earlierOut) {
+    const into = await tx.byReference(transferInFor(out.reference as string))
     if (into?.customer_id !== to)
       throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Ennek a vendég-vevőnek a pontjai már egy másik vevőhöz kerültek.")
-    return { points: -earlier.points, repeated: true }
   }
-  const balance = sumPoints(await tx.rows(from))
+  const balance = sumPoints(rows)
   if (balance < 0)
     throw new MedusaError(MedusaError.Types.NOT_ALLOWED, `A vendég-vevő egyenlege negatív (${balance}), nem vezethető át.`)
-  if (balance === 0) return { points: 0, repeated: false }
+  if (balance === 0) return { points: 0, repeated: earlierOut.length > 0 }
+  const newest = [...rows].sort((a, b) => {
+    const at = new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+    return at !== 0 ? at : a.id.localeCompare(b.id)
+  })[rows.length - 1] as LoyaltyEntryRow
   await tx.create({
     customer_id: from,
     kind: "adjustment",
     points: -balance,
-    reference: key,
+    reference: transferOutReference(from, newest.id),
     reason: `Átvezetés a regisztrált vevőre (${to})`,
     actor: "system",
   })
@@ -225,7 +239,7 @@ export async function transferRule(
     customer_id: to,
     kind: "adjustment",
     points: balance,
-    reference: transferInReference(from),
+    reference: transferInReference(from, newest.id),
     reason: `Átvezetés a vendég-vevőről (${from})`,
     actor: "system",
   })
