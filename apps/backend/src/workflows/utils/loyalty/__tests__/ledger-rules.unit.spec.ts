@@ -1,5 +1,5 @@
 import type { LoyaltyEntryRow, NewLoyaltyEntry } from "../../../../modules/loyalty/service"
-import { accrueReference, accrueRule, bonusReference, bonusRule, redeemReference, redeemRule, reverseReference, reverseRule, voidRule, type LedgerTx } from "../ledger-rules"
+import { accrueReference, accrueRule, bonusReference, bonusRule, redeemReference, redeemRule, reverseReference, reverseRule, transferInReference, transferOutReference, transferRule, voidRule, type LedgerTx } from "../ledger-rules"
 
 /**
  * THE POINTS LEDGER'S REDEMPTION RULES against an in-memory ledger (card dfb79916). What must fail: points taken from a
@@ -219,5 +219,54 @@ describe("bonusRule", () => {
     const l = make()
     for (const points of [0, -5, 1.5]) await expect(bonusRule(l.tx, { ...A, kind: "signup", points })).rejects.toThrow(/pozitív egész/)
     expect(l.rows).toHaveLength(0)
+  })
+})
+
+describe("transferRule", () => {
+  const MOVE = { from_customer_id: "cus_guest", to_customer_id: "cus_reg" }
+
+  it("moves the guest's whole balance as two rows keyed by the guest, locking both customers in id order", async () => {
+    const l = make([{ customer_id: "cus_guest", points: 700 }, { customer_id: "cus_guest", points: 50 }, { customer_id: "cus_reg", points: 500 }])
+    expect(await transferRule(l.tx, MOVE)).toEqual({ points: 750, repeated: false })
+    expect(l.balance("cus_guest")).toBe(0)
+    expect(l.balance("cus_reg")).toBe(1250)
+    expect(l.rows.find((r) => r.reference === transferOutReference("cus_guest"))).toMatchObject({ customer_id: "cus_guest", kind: "adjustment", points: -750, actor: "system" })
+    expect(l.rows.find((r) => r.reference === transferInReference("cus_guest"))).toMatchObject({ customer_id: "cus_reg", kind: "adjustment", points: 750, actor: "system" })
+    expect(l.locks).toEqual(["cus_guest", "cus_reg"])
+  })
+
+  it("locks in id order whichever way the points move", async () => {
+    const l = make([{ customer_id: "cus_z", points: 10 }])
+    await transferRule(l.tx, { from_customer_id: "cus_z", to_customer_id: "cus_a" })
+    expect(l.locks).toEqual(["cus_a", "cus_z"])
+  })
+
+  it("a repeated event moves nothing again, and answers what the first moved", async () => {
+    const l = make([{ customer_id: "cus_guest", points: 300 }])
+    await transferRule(l.tx, MOVE)
+    expect(await transferRule(l.tx, MOVE)).toEqual({ points: 300, repeated: true })
+    expect(l.balance("cus_reg")).toBe(300)
+    expect(l.rows).toHaveLength(3)
+  })
+
+  it("refuses a guest already moved to another customer, and writes nothing", async () => {
+    const l = make([{ customer_id: "cus_guest", points: 300 }])
+    await transferRule(l.tx, MOVE)
+    await expect(transferRule(l.tx, { ...MOVE, to_customer_id: "cus_other" })).rejects.toThrow(/másik vevőhöz/)
+    expect(l.balance("cus_other")).toBe(0)
+    expect(l.rows).toHaveLength(3)
+  })
+
+  it("a guest without points moves nothing and writes no row", async () => {
+    const l = make()
+    expect(await transferRule(l.tx, MOVE)).toEqual({ points: 0, repeated: false })
+    expect(l.rows).toHaveLength(0)
+  })
+
+  it("refuses a negative guest balance and a move onto the same customer, writing nothing", async () => {
+    const l = make([{ customer_id: "cus_guest", points: -40 }])
+    await expect(transferRule(l.tx, MOVE)).rejects.toThrow(/negatív/)
+    await expect(transferRule(l.tx, { from_customer_id: "cus_reg", to_customer_id: "cus_reg" })).rejects.toThrow(/önmagára/)
+    expect(l.rows).toHaveLength(1)
   })
 })

@@ -30,6 +30,8 @@ export const reverseReference = (cartId: string) => `reverse:${cartId}`
 export const accrueReference = (orderId: string) => `accrue:${orderId}`
 export type BonusKind = "signup" | "newsletter"
 export const bonusReference = (kind: BonusKind, customerId: string) => `bonus:${kind}:${customerId}`
+export const transferOutReference = (fromCustomerId: string) => `transfer:${fromCustomerId}`
+export const transferInReference = (fromCustomerId: string) => `transfer-in:${fromCustomerId}`
 
 const wholePositive = (points: number) => {
   if (!Number.isInteger(points) || points < 1)
@@ -179,4 +181,53 @@ export async function bonusRule(
     actor: "system",
   })
   return { balance: sumPoints(await tx.rows(input.customer_id)), points: input.points, repeated: false }
+}
+
+/**
+ * A GUEST'S POINTS GO TO THE ACCOUNT THAT REGISTERED WITH ITS ADDRESS (card e295215d, acrobot 64905). The OS creates a guest
+ * customer (`has_account` false) for a store customer's loyalty card, and Medusa makes a NEW customer at registration, so the
+ * store points would stay on a record nobody can reach. Two rows in one transaction: the guest's whole balance out
+ * (`transfer:<guest>`) and the same in (`transfer-in:<guest>`). Both customers are locked, in id order, so two transfers
+ * cannot deadlock. Keyed by the guest: a repeated event moves nothing twice; a guest already moved to ANOTHER customer is a
+ * data fault to see, not to overwrite. A guest without a positive balance moves nothing (a negative one is a fault too).
+ *
+ * KNOWN LIMIT: points credited to the guest AFTER the transfer (a store sale before the OS relinked to the registered
+ * customer) stay on the guest; the OS relinks on the guest's `merged_into` and the next sale goes to the right customer.
+ */
+export async function transferRule(
+  tx: LedgerTx,
+  input: { from_customer_id: string; to_customer_id: string },
+): Promise<{ points: number; repeated: boolean }> {
+  const { from_customer_id: from, to_customer_id: to } = input
+  if (from === to) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Egy vevő pontjai önmagára nem vezethetők át.")
+  for (const id of [from, to].sort()) await tx.lock(id)
+  const key = transferOutReference(from)
+  const earlier = await tx.byReference(key)
+  if (earlier) {
+    const into = await tx.byReference(transferInReference(from))
+    if (into?.customer_id !== to)
+      throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Ennek a vendég-vevőnek a pontjai már egy másik vevőhöz kerültek.")
+    return { points: -earlier.points, repeated: true }
+  }
+  const balance = sumPoints(await tx.rows(from))
+  if (balance < 0)
+    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, `A vendég-vevő egyenlege negatív (${balance}), nem vezethető át.`)
+  if (balance === 0) return { points: 0, repeated: false }
+  await tx.create({
+    customer_id: from,
+    kind: "adjustment",
+    points: -balance,
+    reference: key,
+    reason: `Átvezetés a regisztrált vevőre (${to})`,
+    actor: "system",
+  })
+  await tx.create({
+    customer_id: to,
+    kind: "adjustment",
+    points: balance,
+    reference: transferInReference(from),
+    reason: `Átvezetés a vendég-vevőről (${from})`,
+    actor: "system",
+  })
+  return { points: balance, repeated: false }
 }
