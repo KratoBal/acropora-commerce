@@ -1,0 +1,109 @@
+let splitLines: string[] = []
+jest.mock("@medusajs/medusa/core-flows", () => ({
+  createCartCreditLinesWorkflow: () => ({ run: async () => undefined }),
+  deleteCartCreditLinesWorkflow: () => ({ run: async () => undefined }),
+  refreshPaymentCollectionForCartWorkflow: () => ({ run: async () => undefined }),
+}))
+jest.mock("../../../../../../workflows/utils/resolve-cart-shipping-class", () => ({
+  resolveCartShippingClass: async () => ({ split_line_ids: splitLines }),
+}))
+
+import { DELETE, POST } from "../route"
+
+/**
+ * EVERY 4xx ANSWER OF THE GIFT CARD ROUTE CARRIES A CODE (t-20261203-backend-4xx-kod): the storefront picks the customer's
+ * sentence from its dictionary by the code, in the customer's language. What must fail: an answer without a code (a missing cart and an
+ * already ordered cart had none: the English shop showed the Hungarian sentence); a code changing (the storefront's map depends on
+ * them); two refusals sharing a code; the Hungarian `message` disappearing (the logs read it).
+ */
+type Answer = { status: number; body: { code?: string; message?: string } }
+
+const call = async (
+  method: typeof POST | typeof DELETE,
+  cart: Record<string, unknown> | null,
+  card: Record<string, unknown> | null = null
+): Promise<Answer> => {
+  const res: any = {}
+  res.status = (code: number) => ((res.statusCode = code), res)
+  res.json = (body: unknown) => ((res.body = body), res)
+  await method(
+    {
+      params: { id: "cart_1" },
+      validatedBody: { code: "ABCD" },
+      scope: {
+        resolve: (key: string) =>
+          key === "query"
+            ? { graph: async () => ({ data: cart ? [cart] : [] }) }
+            : { retrieveGiftCardByCode: async () => card },
+      },
+    } as never,
+    res
+  )
+  return { status: res.statusCode, body: res.body }
+}
+
+const openCart = (over: Record<string, unknown> = {}) => ({
+  id: "cart_1",
+  completed_at: null,
+  currency_code: "huf",
+  total: 5_000,
+  credit_line_total: 0,
+  credit_lines: [],
+  items: [],
+  ...over,
+})
+const usableCard = (over: Record<string, unknown> = {}) => ({
+  id: "gc_1",
+  status: "active",
+  balance: 10_000,
+  expires_at: null,
+  currency_code: "huf",
+  code_last4: "ABCD",
+  ...over,
+})
+
+beforeEach(() => {
+  splitLines = []
+})
+
+describe("POST /store/carts/:id/gift-card: every refusal has a code", () => {
+  it("no cart, a cart that already became an order, a mixed cart, points on the cart, an unusable code, nothing to pay", async () => {
+    splitLines = []
+    const noCart = await call(POST, null)
+    const ordered = await call(POST, openCart({ completed_at: "2026-12-03T08:00:00.000Z" }))
+    splitLines = ["li_1"]
+    const mixed = await call(POST, openCart())
+    splitLines = []
+    const points = await call(POST, openCart({ credit_lines: [{ id: "cl", amount: 1, reference: "loyalty_points", metadata: { points: 1 } }] }))
+    const unusable = await call(POST, openCart(), null)
+    const nothing = await call(POST, openCart({ total: 0, credit_line_total: 0 }), usableCard())
+    expect([noCart, ordered, mixed, points, unusable, nothing].map((a) => [a.status, a.body.code])).toEqual([
+      [404, "cart_not_found"],
+      [409, "cart_already_ordered"],
+      [409, "gift_card_mixed_cart"],
+      [409, "gift_card_with_loyalty"],
+      [400, "gift_card_unusable"],
+      [409, "gift_card_nothing_to_pay"],
+    ])
+    for (const a of [noCart, ordered, mixed, points, unusable, nothing]) expect(a.body.message).toMatch(/\S/)
+  })
+
+  it("the codes are all different, and the sentences stay Hungarian", async () => {
+    const noCart = await call(POST, null)
+    const ordered = await call(POST, openCart({ completed_at: "x" }))
+    expect(noCart.body.code).not.toBe(ordered.body.code)
+    expect(noCart.body.message).toBe("Nincs ilyen kosár.")
+    expect(ordered.body.message).toBe("Ebből a kosárból már rendelés lett.")
+  })
+})
+
+describe("DELETE /store/carts/:id/gift-card: every refusal has a code too", () => {
+  it("no cart, a cart that already became an order", async () => {
+    const noCart = await call(DELETE, null)
+    const ordered = await call(DELETE, openCart({ completed_at: "2026-12-03T08:00:00.000Z" }))
+    expect([noCart, ordered].map((a) => [a.status, a.body.code])).toEqual([
+      [404, "cart_not_found"],
+      [409, "cart_already_ordered"],
+    ])
+  })
+})

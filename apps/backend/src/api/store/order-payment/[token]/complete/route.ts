@@ -14,7 +14,7 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
   try {
     res.json(await completeLinkPayment(req.params.token, payByLinkOperations(req.scope), secret))
   } catch (error) {
-    if (answerRefusal(res, error)) return
+    if (answerRefusal(res, error, { keepCode: true })) return
     throw error
   }
 }

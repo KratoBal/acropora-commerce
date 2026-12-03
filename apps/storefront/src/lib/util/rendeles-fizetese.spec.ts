@@ -13,20 +13,39 @@ import {
  * Stripe visszateresi parametereibol rossz dontes szuletik.
  */
 describe("rendeles fizetese segedek", () => {
-  it("a 4xx magyar mondata megy tovabb, minden mas a sajat (szotar) kulcsunk", () => {
-    expect(linkHibaUzenet(409, "Ez a fizetési link lejárt.")).toEqual({
-      kod: LINK_FIZETES_MOST_NEM_SIKERULT,
-      szerverUzenet: "Ez a fizetési link lejárt.",
-    })
-    expect(linkHibaUzenet(500, "Internal error at pg")).toEqual({
-      kod: LINK_FIZETES_MOST_NEM_SIKERULT,
-    })
-    expect(linkHibaUzenet(undefined, "fetch failed")).toEqual({
-      kod: LINK_FIZETES_MOST_NEM_SIKERULT,
-    })
-    expect(linkHibaUzenet(409, "  ")).toEqual({
-      kod: LINK_FIZETES_MOST_NEM_SIKERULT,
-    })
+  // t-20261203-backend-4xx-kod: a webshop 4xx valaszanak KODJA dont, a vevo a sajat nyelven a szotar mondatat kapja
+  it("minden linkes kodhoz sajat szotar-kulcs tartozik, a hatter magyar mondata nem jut a vevohoz", () => {
+    expect(
+      [
+        [409, "payment_link_paid"],
+        [409, "payment_link_expired"],
+        [409, "payment_link_superseded"],
+        [409, "payment_in_progress"],
+        [400, "payment_not_confirmed"],
+        [404, "payment_link_not_found"],
+      ].map(([allapot, kod]) =>
+        linkHibaUzenet(allapot as number, kod as string),
+      ),
+    ).toEqual([
+      { kod: "guestOrder.payLink.refusal.paid" },
+      { kod: "guestOrder.payLink.refusal.expired" },
+      { kod: "guestOrder.payLink.refusal.superseded" },
+      { kod: "guestOrder.payLink.refusal.inProgress" },
+      { kod: "guestOrder.payLink.refusal.notConfirmed" },
+      { kod: "guestOrder.payLink.refusal.notFound" },
+    ])
+  })
+
+  it("ismeretlen kod, kod nelkuli valasz, 5xx es halozati hiba: a sajat 'most nem sikerult' kulcsunk, szerver-uzenet nelkul", () => {
+    for (const [allapot, kod] of [
+      [409, "valami_uj"],
+      [409, undefined],
+      [500, "payment_link_paid"],
+      [undefined, "payment_link_paid"],
+    ] as const)
+      expect(linkHibaUzenet(allapot, kod)).toEqual({
+        kod: LINK_FIZETES_MOST_NEM_SIKERULT,
+      })
   })
 
   it("a visszateresi cim a link sajat lapja", () => {

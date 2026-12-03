@@ -48,19 +48,29 @@ export const KARTYA_NEM_HASZNALHATO: Key = "cartPage.giftCardInvalid"
 export const KARTYA_MOST_NEM_ELLENORIZHETO: Key = "cartPage.giftCardUnavailable"
 
 /**
- * A vevőnek szánt mondat a webshop válaszából. 400: a kód nem használható (egy mondat minden okra, a webshop is így
- * felel). 409: a webshop saját mondata (vegyes kosár, nincs fizetendő, már rendelés lett). Minden más (5xx, hálózat):
- * NEM a kód a baj, tehát nem mondjuk azt, hogy rossz.
+ * A webshop 4xx válaszának KÓDJA a szótár kulcsa (t-20261203-backend-4xx-kod): a vevő a saját nyelvén kapja a mondatot, nem a
+ * webshop magyar `message`-ét. Minden kódhoz sor áll (a webshop minden 4xx válasza ad kódot); egy ismeretlen kód, vagy a
+ * kód nélküli válasz a régi két mondatra esik vissza.
+ */
+const KARTYA_KODOK: Record<string, Key> = {
+  gift_card_unusable: KARTYA_NEM_HASZNALHATO,
+  gift_card_mixed_cart: "cartPage.giftCardMixedCart",
+  gift_card_with_loyalty: "cartPage.giftCardWithLoyalty",
+  gift_card_nothing_to_pay: "cartPage.giftCardNothingToPay",
+  cart_not_found: "cartPage.giftCardNoCart",
+  cart_already_ordered: "cartPage.giftCardCartOrdered",
+}
+
+/**
+ * A vevőnek szánt mondat a webshop válaszából. A kód dönt, ha ismerjük. Kód nélkül: 400 a kód nem használható (egy mondat minden
+ * okra, a webshop is így felel); minden más (5xx, hálózat, ismeretlen kód): NEM a kód a baj, tehát nem mondjuk azt, hogy rossz.
  */
 export function ajandekkartyaUzenet(
   allapot: number | undefined,
-  szerverUzenet?: string,
+  kod?: string,
 ): { kod: Key; szerverUzenet?: string } {
+  const ismert = kod ? KARTYA_KODOK[kod] : undefined
+  if (ismert) return { kod: ismert }
   if (allapot === 400) return { kod: KARTYA_NEM_HASZNALHATO }
-  if (allapot === 409 && szerverUzenet?.trim())
-    return {
-      kod: KARTYA_MOST_NEM_ELLENORIZHETO,
-      szerverUzenet: szerverUzenet.trim(),
-    }
   return { kod: KARTYA_MOST_NEM_ELLENORIZHETO }
 }

@@ -2378,6 +2378,36 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "We cannot check the gift card right now. Please try again."
   },
   {
+    "key": "cartPage.giftCardMixedCart",
+    "group": "penztar",
+    "hu": "Az ajándékkártya élő állatot és szállítható árut együtt tartalmazó rendelésnél egyelőre nem használható.",
+    "en": "A gift card cannot be used for now on an order that contains both live animals and shippable goods."
+  },
+  {
+    "key": "cartPage.giftCardWithLoyalty",
+    "group": "penztar",
+    "hu": "Ajándékkártyával együtt a hűségpont egyelőre nem használható: vedd le az ajándékkártyát, vagy a pontot.",
+    "en": "Points cannot be used together with a gift card for now: remove the gift card or the points."
+  },
+  {
+    "key": "cartPage.giftCardNothingToPay",
+    "group": "penztar",
+    "hu": "A kosárban nincs fizetendő összeg.",
+    "en": "There is nothing left to pay in the cart."
+  },
+  {
+    "key": "cartPage.giftCardNoCart",
+    "group": "penztar",
+    "hu": "Nincs ilyen kosár.",
+    "en": "There is no such cart."
+  },
+  {
+    "key": "cartPage.giftCardCartOrdered",
+    "group": "penztar",
+    "hu": "Ebből a kosárból már rendelés lett.",
+    "en": "This cart has already become an order."
+  },
+  {
     "key": "cartPage.transferFailed",
     "group": "penztar",
     "hu": "Hiba történt a kosarad átvitelekor",
@@ -4440,6 +4470,42 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "rendeles-allapota",
     "hu": "A fizetés most nem sikerült. Próbáld meg újra néhány perc múlva.",
     "en": "The payment did not go through right now. Please try again in a few minutes."
+  },
+  {
+    "key": "guestOrder.payLink.refusal.paid",
+    "group": "rendeles-allapota",
+    "hu": "Ezt a rendelést már kifizetted, köszönjük!",
+    "en": "You have already paid for this order, thank you!"
+  },
+  {
+    "key": "guestOrder.payLink.refusal.expired",
+    "group": "rendeles-allapota",
+    "hu": "Ez a fizetési link lejárt. Írj nekünk, és segítünk.",
+    "en": "This payment link has expired. Write to us and we will help."
+  },
+  {
+    "key": "guestOrder.payLink.refusal.superseded",
+    "group": "rendeles-allapota",
+    "hu": "Ez a fizetési link már nem érvényes: a rendelésedhez újabb fizetési link készült. Ha nem találod, írj nekünk a webshop@acropora.hu címre.",
+    "en": "This payment link is no longer valid: a newer payment link was made for your order. If you cannot find it, write to us at webshop@acropora.hu."
+  },
+  {
+    "key": "guestOrder.payLink.refusal.inProgress",
+    "group": "rendeles-allapota",
+    "hu": "A fizetésed már folyamatban van. Frissítsd az oldalt néhány másodperc múlva.",
+    "en": "Your payment is already in progress. Refresh the page in a few seconds."
+  },
+  {
+    "key": "guestOrder.payLink.refusal.notConfirmed",
+    "group": "rendeles-allapota",
+    "hu": "A kártyás fizetés még nem ment végbe, a kártyádat nem terheltük meg. Próbáld újra.",
+    "en": "The card payment has not gone through, and your card was not charged. Please try again."
+  },
+  {
+    "key": "guestOrder.payLink.refusal.notFound",
+    "group": "rendeles-allapota",
+    "hu": "A fizetési link nem található.",
+    "en": "The payment link could not be found."
   },
   {
     "key": "guestOrder.payLink.cardDeclined",

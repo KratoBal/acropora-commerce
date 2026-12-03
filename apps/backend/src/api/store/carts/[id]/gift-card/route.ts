@@ -20,6 +20,14 @@ import { LOYALTY_WITH_GIFT_CARD_MESSAGE, loyaltyCredits } from "../../../../../w
 import { resolveCartShippingClass } from "../../../../../workflows/utils/resolve-cart-shipping-class"
 import type { StorePostCartGiftCardType } from "./validators"
 
+/**
+ * THE CODES OF THE ROUTE'S 4xx ANSWERS, every one of them (t-20261203-backend-4xx-kod): the storefront picks the customer's sentence
+ * from its dictionary by the code, in the customer's language; the Hungarian `message` stays for the logs. The three that carried a
+ * code before keep it (`gift_card_mixed_cart`, `gift_card_with_loyalty`, `gift_card_unusable`, `gift_card_nothing_to_pay`).
+ */
+const GIFT_CARD_CART_NOT_FOUND = "cart_not_found"
+const GIFT_CARD_CART_ORDERED = "cart_already_ordered"
+
 type CartRow = {
   id: string
   completed_at?: string | Date | null
@@ -78,11 +86,11 @@ async function removeGiftCardCredits(scope: MedusaRequest["scope"], cart: CartRo
 export const POST = async (req: MedusaRequest<StorePostCartGiftCardType>, res: MedusaResponse) => {
   const cart = await loadCart(req.scope, req.params.id)
   if (!cart) {
-    res.status(404).json({ message: "Nincs ilyen kosár." })
+    res.status(404).json({ code: GIFT_CARD_CART_NOT_FOUND, message: "Nincs ilyen kosár." })
     return
   }
   if (cart.completed_at) {
-    res.status(409).json({ message: "Ebből a kosárból már rendelés lett." })
+    res.status(409).json({ code: GIFT_CARD_CART_ORDERED, message: "Ebből a kosárból már rendelés lett." })
     return
   }
   const { split_line_ids } = await resolveCartShippingClass(cart, req.scope)
@@ -146,11 +154,11 @@ export const POST = async (req: MedusaRequest<StorePostCartGiftCardType>, res: M
 export const DELETE = async (req: MedusaRequest, res: MedusaResponse) => {
   const cart = await loadCart(req.scope, req.params.id)
   if (!cart) {
-    res.status(404).json({ message: "Nincs ilyen kosár." })
+    res.status(404).json({ code: GIFT_CARD_CART_NOT_FOUND, message: "Nincs ilyen kosár." })
     return
   }
   if (cart.completed_at) {
-    res.status(409).json({ message: "Ebből a kosárból már rendelés lett." })
+    res.status(409).json({ code: GIFT_CARD_CART_ORDERED, message: "Ebből a kosárból már rendelés lett." })
     return
   }
   await removeGiftCardCredits(req.scope, cart)
