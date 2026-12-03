@@ -2,6 +2,8 @@
 
 import { acceptTransferRequest, declineTransferRequest } from "@lib/data/orders"
 import { Button, Heading, Text } from "@modules/common/components/ui"
+import type { Key } from "@lib/i18n/dictionary"
+import { useTranslate } from "@lib/i18n/use-translate"
 import { useState } from "react"
 
 export type TransferMode = "accept" | "decline"
@@ -13,24 +15,21 @@ export type TransferMode = "accept" | "decline"
  */
 const SZOVEG = {
   accept: {
-    gomb: "Átvétel elfogadása",
-    kesz: "A rendelés átkerült.",
-    keszRendeles: (id: string) =>
-      `A(z) ${id} rendelés sikeresen átkerült az új tulajdonoshoz.`,
-    hiba: "Az átadás elfogadása nem sikerült. Próbáld meg újra.",
+    gomb: "account.orders.transfer.acceptButton",
+    kesz: "account.orders.transfer.acceptDone",
+    keszRendeles: "account.orders.transfer.acceptDoneLine",
+    hiba: "account.orders.transfer.acceptError",
   },
   decline: {
-    gomb: "Átvétel elutasítása",
-    kesz: "Az átadást elutasítottad.",
-    keszRendeles: (id: string) =>
-      `A(z) ${id} rendelés átadását sikeresen elutasítottad.`,
-    hiba: "Az átadás elutasítása nem sikerült. Próbáld meg újra.",
+    gomb: "account.orders.transfer.declineButton",
+    kesz: "account.orders.transfer.declineDone",
+    keszRendeles: "account.orders.transfer.declineDoneLine",
+    hiba: "account.orders.transfer.declineError",
   },
-} as const
+} as const satisfies Record<TransferMode, Record<string, Key>>
 
 /** A szerver-akció hívása elbukott: nem tudjuk, megtörtént-e az átadás, ezt mondjuk ki. */
-const HALOZATI_HIBA =
-  "Nem kaptunk választ, az átadás nem biztos, hogy megtörtént. Töltsd újra az oldalt, vagy próbáld meg újra."
+const HALOZATI_HIBA: Key = "account.orders.transfer.networkError"
 
 type Allapot = "var" | "folyamatban" | "kesz" | "hiba"
 
@@ -43,6 +42,7 @@ export default function TransferConfirm({
   token: string
   mode: TransferMode
 }) {
+  const t = useTranslate()
   const szoveg = SZOVEG[mode]
   const [allapot, setAllapot] = useState<Allapot>("var")
   const [hiba, setHiba] = useState<string | null>(null)
@@ -59,7 +59,7 @@ export default function TransferConfirm({
     try {
       ;({ success, error } = await kerelem(id, token))
     } catch {
-      error = HALOZATI_HIBA
+      error = t(HALOZATI_HIBA)
     }
     if (success) {
       setAllapot("kesz")
@@ -73,9 +73,9 @@ export default function TransferConfirm({
     return (
       <div className="flex flex-col gap-y-6" data-testid="transfer-kesz">
         <Heading level="h1" className="text-xl text-zinc-900">
-          {szoveg.kesz}
+          {t(szoveg.kesz)}
         </Heading>
-        <Text className="text-zinc-600">{szoveg.keszRendeles(id)}</Text>
+        <Text className="text-zinc-600">{t(szoveg.keszRendeles, { id })}</Text>
       </div>
     )
   }
@@ -84,8 +84,12 @@ export default function TransferConfirm({
     <div className="flex flex-col gap-y-4" data-testid="transfer-megerosites">
       {allapot === "hiba" && (
         <>
-          <Text className="text-zinc-600">{szoveg.hiba}</Text>
-          {hiba && <Text className="text-red-500">Hibaüzenet: {hiba}</Text>}
+          <Text className="text-zinc-600">{t(szoveg.hiba)}</Text>
+          {hiba && (
+            <Text className="text-red-500">
+              {t("account.orders.transfer.errorDetail", { error: hiba })}
+            </Text>
+          )}
         </>
       )}
       <div>
@@ -97,7 +101,7 @@ export default function TransferConfirm({
           disabled={allapot === "folyamatban"}
           data-testid="transfer-gomb"
         >
-          {szoveg.gomb}
+          {t(szoveg.gomb)}
         </Button>
       </div>
     </div>

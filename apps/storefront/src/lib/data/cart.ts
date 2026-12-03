@@ -517,7 +517,13 @@ export async function initiatePaymentSession(
  * A VALODI OK A SZERVER NAPLOJABAN MARAD (`console.error` lent): a vevo elol
  * elvesszuk, magunk elol nem.
  */
-export type KedvezmenyEredmeny = { ok: true } | { ok: false; uzenet: string }
+/**
+ * A hiba szotar-kulcs (kartya 7bfca4eb): a kliens a feluliirast hordozo forditoval rajzolja (`useTranslateFor`), tehat a vevo a sajat
+ * nyelven es az OS-ben atirt mondatot latja. A `szerverUzenet` a webshop sajat, vevonek szant mondata (az ajandekkartya 409-e):
+ * ha van, az all ott.
+ */
+export type KedvezmenyEredmeny =
+  { ok: true } | { ok: false; kod: Key; szerverUzenet?: string }
 
 export async function applyPromotions(
   codes: string[],
@@ -527,7 +533,7 @@ export async function applyPromotions(
   if (!cartId) {
     // NEM DOBAS: ugyanaz a hatar, ugyanaz a veszteseg. A kosar nelkuli allapot
     // a vevo szemszogebol ugyanaz, mint egy sikertelen ellenorzes.
-    return { ok: false, uzenet: kedvezmenyUzenet(undefined) }
+    return { ok: false, kod: kedvezmenyUzenet(undefined) }
   }
 
   const headers = {
@@ -545,7 +551,7 @@ export async function applyPromotions(
       allapot ?? "(nincs állapotkód)",
       hiba instanceof Error ? hiba.message : String(hiba),
     )
-    return { ok: false, uzenet: kedvezmenyHibaUzenet(hiba) }
+    return { ok: false, kod: kedvezmenyHibaUzenet(hiba) }
   }
 
   const cartCacheTag = await getCacheTag("carts")
@@ -577,7 +583,7 @@ async function giftCardRequest(
   body?: { code: string },
 ): Promise<KedvezmenyEredmeny> {
   const cartId = await getCartId()
-  if (!cartId) return { ok: false, uzenet: ajandekkartyaUzenet(undefined) }
+  if (!cartId) return { ok: false, ...ajandekkartyaUzenet(undefined) }
   const headers = { ...(await getAuthHeaders()) }
   try {
     await sdk.client.fetch(`/store/carts/${cartId}/gift-card`, {
@@ -594,7 +600,7 @@ async function giftCardRequest(
     )
     return {
       ok: false,
-      uzenet: ajandekkartyaUzenet(
+      ...ajandekkartyaUzenet(
         allapot,
         hiba instanceof Error ? hiba.message : undefined,
       ),
@@ -626,11 +632,12 @@ async function giftCardRequest(
 export async function submitPromotionForm(
   currentState: unknown,
   formData: FormData,
-): Promise<string | undefined> {
+): Promise<Key | undefined> {
   const code = formData.get("code") as string
   const eredmeny = await applyPromotions([code])
 
-  return eredmeny.ok ? undefined : eredmeny.uzenet
+  // a hiba szotar-kulcs: a hivo forditja a sajat nyelven, az OS feluliirasaval (kartya 7bfca4eb)
+  return eredmeny.ok ? undefined : eredmeny.kod
 }
 
 // TODO: Pass a POJO instead of a form entity here
@@ -699,7 +706,13 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
       mezon nyelvfuggo szoveget mutat, ez a szerver vedelme).
     */
     const ceges = cegesAdatok(formData)
-    if (!ceges.ok) return ceges.uzenet
+    if (!ceges.ok) {
+      // the page's language, with the OS override (card 7bfca4eb): the form carries the page's own segment (`en-hu` on the English checkout)
+      const t = await vevoiForditas(
+        localeOf(String(formData.get("page_segment") ?? "")),
+      )
+      return t(ceges.kod)
+    }
     const metadata = cimMetadata(ceges.adoszam)
     data.shipping_address = {
       ...(data.shipping_address as object),

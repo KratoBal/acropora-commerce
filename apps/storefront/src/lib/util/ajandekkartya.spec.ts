@@ -47,12 +47,21 @@ describe("ajandekkartyaJovairas", () => {
 
 describe("ajandekkartyaUzenet", () => {
   it("400: nem használható; 409: a webshop mondata; minden más: most nem ellenőrizhető", () => {
-    expect(ajandekkartyaUzenet(400)).toBe(KARTYA_NEM_HASZNALHATO)
+    expect(ajandekkartyaUzenet(400)).toEqual({ kod: KARTYA_NEM_HASZNALHATO })
     expect(
       ajandekkartyaUzenet(409, " A kosárban nincs fizetendő összeg. "),
-    ).toBe("A kosárban nincs fizetendő összeg.")
-    expect(ajandekkartyaUzenet(409)).toBe(KARTYA_MOST_NEM_ELLENORIZHETO)
-    expect(ajandekkartyaUzenet(500)).toBe(KARTYA_MOST_NEM_ELLENORIZHETO)
-    expect(ajandekkartyaUzenet(undefined)).toBe(KARTYA_MOST_NEM_ELLENORIZHETO)
+    ).toEqual({
+      kod: KARTYA_MOST_NEM_ELLENORIZHETO,
+      szerverUzenet: "A kosárban nincs fizetendő összeg.",
+    })
+    expect(ajandekkartyaUzenet(409)).toEqual({
+      kod: KARTYA_MOST_NEM_ELLENORIZHETO,
+    })
+    expect(ajandekkartyaUzenet(500)).toEqual({
+      kod: KARTYA_MOST_NEM_ELLENORIZHETO,
+    })
+    expect(ajandekkartyaUzenet(undefined)).toEqual({
+      kod: KARTYA_MOST_NEM_ELLENORIZHETO,
+    })
   })
 })

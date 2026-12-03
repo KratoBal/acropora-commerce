@@ -1,3 +1,5 @@
+import type { Key } from "@lib/i18n/dictionary"
+
 /**
  * AZ AJÁNDÉKKÁRTYA A KOSÁRBAN (kártya 495c0007). A webshop kosár-jóváírásként viszi (`credit_lines`, `reference:
  * "gift_card"`): fizetőeszköz, nem kedvezmény, a végösszeg már nélküle számol. Itt csak az áll, amit a vevő lát belőle:
@@ -41,11 +43,9 @@ export function ajandekkartyavalFizetve(
   return !!ajandekkartyaJovairas(kosar) && (kosar?.total ?? 0) === 0
 }
 
-export const KARTYA_NEM_HASZNALHATO =
-  "Ez az ajándékkártya nem használható: hibás a kód, lejárt, ki van kapcsolva, vagy nincs rajta egyenleg."
+export const KARTYA_NEM_HASZNALHATO: Key = "cartPage.giftCardInvalid"
 
-export const KARTYA_MOST_NEM_ELLENORIZHETO =
-  "Az ajándékkártyát most nem tudjuk ellenőrizni. Próbáld meg újra."
+export const KARTYA_MOST_NEM_ELLENORIZHETO: Key = "cartPage.giftCardUnavailable"
 
 /**
  * A vevőnek szánt mondat a webshop válaszából. 400: a kód nem használható (egy mondat minden okra, a webshop is így
@@ -55,8 +55,12 @@ export const KARTYA_MOST_NEM_ELLENORIZHETO =
 export function ajandekkartyaUzenet(
   allapot: number | undefined,
   szerverUzenet?: string,
-): string {
-  if (allapot === 400) return KARTYA_NEM_HASZNALHATO
-  if (allapot === 409 && szerverUzenet?.trim()) return szerverUzenet.trim()
-  return KARTYA_MOST_NEM_ELLENORIZHETO
+): { kod: Key; szerverUzenet?: string } {
+  if (allapot === 400) return { kod: KARTYA_NEM_HASZNALHATO }
+  if (allapot === 409 && szerverUzenet?.trim())
+    return {
+      kod: KARTYA_MOST_NEM_ELLENORIZHETO,
+      szerverUzenet: szerverUzenet.trim(),
+    }
+  return { kod: KARTYA_MOST_NEM_ELLENORIZHETO }
 }

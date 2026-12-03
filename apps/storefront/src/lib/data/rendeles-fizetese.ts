@@ -2,7 +2,11 @@
 
 import { sdk } from "@lib/config"
 import { hibaAllapota } from "@lib/util/kedvezmeny-uzenet"
-import { type LinkOsszegzes, linkHibaUzenet } from "@lib/util/rendeles-fizetese"
+import {
+  type LinkHiba,
+  type LinkOsszegzes,
+  linkHibaUzenet,
+} from "@lib/util/rendeles-fizetese"
 
 /** A link osszegzese; null, ha a token nem a mienk (404). Gyorsitotar nelkul: az allapot percre valtozhat. */
 export async function linkOsszegzes(
@@ -31,7 +35,7 @@ const uzenetOf = (hiba: unknown) =>
 /** A kartya megerositesehez kello titok: a hatter most kesziti a PaymentIntentet. */
 export async function inditsLinkFizetest(
   token: string,
-): Promise<{ ok: true; titok: string } | { ok: false; uzenet: string }> {
+): Promise<{ ok: true; titok: string } | ({ ok: false } & LinkHiba)> {
   try {
     const valasz = await sdk.client.fetch<{ client_secret?: string | null }>(
       `/store/order-payment/${encodeURIComponent(token)}/session`,
@@ -39,20 +43,20 @@ export async function inditsLinkFizetest(
     )
     return valasz?.client_secret
       ? { ok: true, titok: valasz.client_secret }
-      : { ok: false, uzenet: uzenetOf(undefined) }
+      : { ok: false, ...uzenetOf(undefined) }
   } catch (hiba) {
     console.error(
       "A linkes fizetés indítása nem sikerült:",
       hibaAllapota(hiba) ?? "(nincs állapotkód)",
     )
-    return { ok: false, uzenet: uzenetOf(hiba) }
+    return { ok: false, ...uzenetOf(hiba) }
   }
 }
 
 /** A megerosites utan: a hatter levonja, es fizetettnek jeloli a rendelest. Ujrahivhato. */
 export async function fejezdBeLinkFizetest(
   token: string,
-): Promise<{ ok: true } | { ok: false; uzenet: string }> {
+): Promise<{ ok: true } | ({ ok: false } & LinkHiba)> {
   try {
     await sdk.client.fetch(
       `/store/order-payment/${encodeURIComponent(token)}/complete`,
@@ -67,6 +71,6 @@ export async function fejezdBeLinkFizetest(
       "A linkes fizetés befejezése nem sikerült:",
       hibaAllapota(hiba) ?? "(nincs állapotkód)",
     )
-    return { ok: false, uzenet: uzenetOf(hiba) }
+    return { ok: false, ...uzenetOf(hiba) }
   }
 }

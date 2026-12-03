@@ -13,17 +13,20 @@ import {
  * Stripe visszateresi parametereibol rossz dontes szuletik.
  */
 describe("rendeles fizetese segedek", () => {
-  it("a 4xx magyar mondata megy tovabb, minden mas a sajat mondatunk", () => {
-    expect(linkHibaUzenet(409, "Ez a fizetési link lejárt.")).toBe(
-      "Ez a fizetési link lejárt.",
-    )
-    expect(linkHibaUzenet(500, "Internal error at pg")).toBe(
-      LINK_FIZETES_MOST_NEM_SIKERULT,
-    )
-    expect(linkHibaUzenet(undefined, "fetch failed")).toBe(
-      LINK_FIZETES_MOST_NEM_SIKERULT,
-    )
-    expect(linkHibaUzenet(409, "  ")).toBe(LINK_FIZETES_MOST_NEM_SIKERULT)
+  it("a 4xx magyar mondata megy tovabb, minden mas a sajat (szotar) kulcsunk", () => {
+    expect(linkHibaUzenet(409, "Ez a fizetési link lejárt.")).toEqual({
+      kod: LINK_FIZETES_MOST_NEM_SIKERULT,
+      szerverUzenet: "Ez a fizetési link lejárt.",
+    })
+    expect(linkHibaUzenet(500, "Internal error at pg")).toEqual({
+      kod: LINK_FIZETES_MOST_NEM_SIKERULT,
+    })
+    expect(linkHibaUzenet(undefined, "fetch failed")).toEqual({
+      kod: LINK_FIZETES_MOST_NEM_SIKERULT,
+    })
+    expect(linkHibaUzenet(409, "  ")).toEqual({
+      kod: LINK_FIZETES_MOST_NEM_SIKERULT,
+    })
   })
 
   it("a visszateresi cim a link sajat lapja", () => {

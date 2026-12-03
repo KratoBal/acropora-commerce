@@ -1,3 +1,5 @@
+import type { Key } from "@lib/i18n/dictionary"
+
 /**
  * MIT MONDUNK A VEVONEK, HA A KEDVEZMENYKOD NEM MENT AT.
  *
@@ -27,10 +29,9 @@
  * ugyanabba az agba esik.
  */
 
-export const KOD_NEM_ERVENYES = "Ez a kedvezménykód nem érvényes."
+export const KOD_NEM_ERVENYES: Key = "cartPage.discountInvalid"
 
-export const MOST_NEM_ELLENORIZHETO =
-  "A kedvezménykódot most nem tudjuk ellenőrizni. Próbáld meg újra."
+export const MOST_NEM_ELLENORIZHETO: Key = "cartPage.discountUnavailable"
 
 /**
  * A HIBA ALLAPOTKODJA, HA VAN.
@@ -47,8 +48,8 @@ export function hibaAllapota(hiba: unknown): number | undefined {
   return Number.isFinite(ertek) ? ertek : undefined
 }
 
-/** A vevonek szant mondat, az allapotkodbol. */
-export function kedvezmenyUzenet(allapot: number | undefined): string {
+/** A vevonek szant mondat szotar-kulcsa, az allapotkodbol (a hivo forditja, az OS feluliirasaval: kartya 7bfca4eb). */
+export function kedvezmenyUzenet(allapot: number | undefined): Key {
   return allapot !== undefined && allapot >= 400 && allapot < 500
     ? KOD_NEM_ERVENYES
     : MOST_NEM_ELLENORIZHETO
@@ -61,11 +62,11 @@ export function kedvezmenyUzenet(allapot: number | undefined): string {
  */
 export const SAJAT_KEDVEZMENY_KUPON_KOD = "personal_discount_coupon"
 
-export const SAJAT_KEDVEZMENY_MELLETT_NINCS_KUPON =
-  "Ezt a kupont nem tudod felhasználni, mert saját kedvezményed van."
+export const SAJAT_KEDVEZMENY_MELLETT_NINCS_KUPON: Key =
+  "cartPage.discountOwnCouponBlocked"
 
-/** A vevőnek szánt mondat a hibából: a saját kedvezmény a maga mondatát kapja, minden más a mai vágást. */
-export function kedvezmenyHibaUzenet(hiba: unknown): string {
+/** A vevőnek szánt mondat kulcsa a hibából: a saját kedvezmény a maga mondatát kapja, minden más a mai vágást. */
+export function kedvezmenyHibaUzenet(hiba: unknown): Key {
   const szoveg = hiba instanceof Error ? hiba.message : String(hiba ?? "")
   return szoveg.includes(SAJAT_KEDVEZMENY_KUPON_KOD)
     ? SAJAT_KEDVEZMENY_MELLETT_NINCS_KUPON

@@ -16,7 +16,10 @@ vi.mock("next/navigation", () => ({
   },
 }))
 
+import { translator } from "@lib/i18n/dictionary"
 import { LINK_ALLAPOT_SZOVEG } from "@lib/util/rendeles-fizetese"
+
+const hu = translator("hu")
 import RendelesFizetesePage from "./page"
 
 /**
@@ -82,9 +85,9 @@ describe("Rendelés fizetése lap", () => {
       adat.osszegzes = osszegzes({ state })
       await lap()
       expect(screen.getByTestId(`link-allapot-${state}`).textContent).toContain(
-        LINK_ALLAPOT_SZOVEG[state].cim,
+        hu(LINK_ALLAPOT_SZOVEG[state].cim),
       )
-      expect(szoveg()).toContain(LINK_ALLAPOT_SZOVEG[state].szoveg)
+      expect(szoveg()).toContain(hu(LINK_ALLAPOT_SZOVEG[state].szoveg))
       expect(screen.queryByTestId("link-fizetes")).toBeNull()
       cleanup()
     }
