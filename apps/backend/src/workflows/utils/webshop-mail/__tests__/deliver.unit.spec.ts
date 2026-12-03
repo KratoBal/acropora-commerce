@@ -4,6 +4,7 @@ import { POST as retryRoute } from "../../../../api/admin/webshop-mail/outbox/[i
 import { GET as outboxRoute } from "../../../../api/admin/webshop-mail/outbox/route"
 import { AdminGetWebshopMailOutboxParams, AdminPostWebshopMailDiscard } from "../../../../api/admin/webshop-mail/outbox/validators"
 import middlewares from "../../../../api/middlewares"
+import { CLAIM_SECONDS, claimUnsentMail } from "../../../../modules/webshop-mail-outbox/claim"
 import { discardUnsentMail } from "../../../../modules/webshop-mail-outbox/discard"
 import { WEBSHOP_MAIL_OUTBOX_MODULE } from "../../../../modules/webshop-mail-outbox"
 import {
@@ -24,6 +25,7 @@ const OS = {
 }
 
 type Row = OutboxRow & {
+  claimed_until?: Date | null
   next_attempt_at?: Date | null
   last_error?: string | null
 }
@@ -59,10 +61,17 @@ const world = (orderMetadata?: Record<string, unknown>) => {
         changes
       )
     }),
+    // the module's claim statement (modules/webshop-mail-outbox/claim.ts): the same condition on the rows
+    claimUnsentWebshopMail: jest.fn(async (id: string) => {
+      const row = rows.find((r) => r.id === id) as (Row & { discarded_at?: Date | null }) | undefined
+      if (!row || row.sent_at || row.discarded_at || (row.claimed_until && row.claimed_until > new Date())) return false
+      row.claimed_until = new Date(Date.now() + 300_000)
+      return true
+    }),
     // the module's one conditional statement (modules/webshop-mail-outbox/discard.ts): the same condition on the rows
     discardUnsentWebshopMail: jest.fn(async (id: string, by: string, now: Date) => {
       const row = rows.find((r) => r.id === id) as (Row & { discarded_at?: Date | null }) | undefined
-      if (!row || row.sent_at || row.discarded_at) return false
+      if (!row || row.sent_at || row.discarded_at || (row.claimed_until && row.claimed_until > new Date())) return false
       Object.assign(row, { discarded_at: now, discarded_by: by, next_attempt_at: null })
       return true
     }),
@@ -658,9 +667,48 @@ describe("the discard (POST /admin/webshop-mail/outbox/:id/discard, card ab9a3cf
     const flat = sql.replace(/\s+/g, " ")
     expect(flat).toContain("update webshop_mail_outbox")
     expect(flat).toContain("where id = ? and sent_at is null and discarded_at is null and deleted_at is null")
+    // a mail the job holds is not discarded (card 25590f0f); a claim that ran out no longer holds it
+    expect(flat).toContain("and (claimed_until is null or claimed_until <= now())")
     expect(flat).toContain("returning id")
     expect(flat).toContain("next_attempt_at = null")
     expect(bindings).toEqual([now, WHO, "wmout_1"])
+  })
+  // card 25590f0f: the window #932 left open
+  it("a mail the outbox job holds is not discarded: nothing is written, the answer says it is going out now, and the route answers 409", async () => {
+    const w = world()
+    w.row({ failure_kind: "transient" })
+    w.rows[0]!.claimed_until = new Date(Date.now() + 60_000)
+    expect(await discardWebshopMail(w.container, "wmout_1", WHO)).toEqual({ status: "in_flight" })
+    expect(w.rows[0]).toMatchObject({ discarded_at: null, discarded_by: null })
+    const res = { statusCode: 200, body: undefined as unknown, status: jest.fn(), json: jest.fn() }
+    res.status.mockImplementation((code: number) => ((res.statusCode = code), res))
+    res.json.mockImplementation((body: unknown) => (res.body = body))
+    await discardRoute({ scope: w.container, params: { id: "wmout_1" }, validatedBody: { discarded_by: WHO } } as never, res as never)
+    expect(res).toMatchObject({ statusCode: 409, body: { message: expect.stringContaining("éppen most megy ki") } })
+  })
+
+  it("once the claim has run out the mail can be discarded again", async () => {
+    const w = world()
+    w.row({ failure_kind: "transient" })
+    w.rows[0]!.claimed_until = new Date(Date.now() - 1000)
+    expect(await discardWebshopMail(w.container, "wmout_1", WHO)).toMatchObject({ status: "discarded" })
+  })
+
+  it("the claim statement is ONE conditional update: unsent, not discarded, not deleted, not held by a live claim, by id, on the database's clock; true only when a row changed", async () => {
+    const calls: Array<[string, unknown[]]> = []
+    const knex = (rows: unknown[]) => ({
+      raw: async (sql: string, bindings?: unknown[]) => (calls.push([sql, bindings ?? []]), { rows }),
+    })
+    expect(await claimUnsentMail(knex([{ id: "wmout_1" }]), "wmout_1")).toBe(true)
+    expect(await claimUnsentMail(knex([]), "wmout_1", 60)).toBe(false)
+    const flat = calls[0]![0].replace(/\s+/g, " ")
+    expect(flat).toContain("update webshop_mail_outbox")
+    expect(flat).toContain("claimed_until = now() + (? * interval '1 second')")
+    expect(flat).toContain("where id = ? and sent_at is null and discarded_at is null and deleted_at is null")
+    expect(flat).toContain("and (claimed_until is null or claimed_until <= now())")
+    expect(flat).toContain("returning id")
+    expect(calls[0]![1]).toEqual([CLAIM_SECONDS, "wmout_1"])
+    expect(calls[1]![1]).toEqual([60, "wmout_1"])
   })
 })
 
