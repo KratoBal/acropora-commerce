@@ -4,6 +4,7 @@ import { POST as retryRoute } from "../../../../api/admin/webshop-mail/outbox/[i
 import { GET as outboxRoute } from "../../../../api/admin/webshop-mail/outbox/route"
 import { AdminGetWebshopMailOutboxParams, AdminPostWebshopMailDiscard } from "../../../../api/admin/webshop-mail/outbox/validators"
 import middlewares from "../../../../api/middlewares"
+import { discardUnsentMail } from "../../../../modules/webshop-mail-outbox/discard"
 import { WEBSHOP_MAIL_OUTBOX_MODULE } from "../../../../modules/webshop-mail-outbox"
 import {
   deliverShopMail,
@@ -57,6 +58,13 @@ const world = (orderMetadata?: Record<string, unknown>) => {
         rows.find((r) => r.id === id)!,
         changes
       )
+    }),
+    // the module's one conditional statement (modules/webshop-mail-outbox/discard.ts): the same condition on the rows
+    discardUnsentWebshopMail: jest.fn(async (id: string, by: string, now: Date) => {
+      const row = rows.find((r) => r.id === id) as (Row & { discarded_at?: Date | null }) | undefined
+      if (!row || row.sent_at || row.discarded_at) return false
+      Object.assign(row, { discarded_at: now, discarded_by: by, next_attempt_at: null })
+      return true
     }),
   }
   const container = {
@@ -611,6 +619,48 @@ describe("the discard (POST /admin/webshop-mail/outbox/:id/discard, card ab9a3cf
     const route = (middlewares.routes ?? []).find((r) => r.matcher === "/admin/webshop-mail/outbox/:id/discard")
     expect(JSON.stringify(route)).toContain("POST")
     expect(route?.middlewares).toHaveLength(1)
+  })
+
+  // barracuda's note on #930 (acrobot 65428): the write is ONE conditional statement, so the gap between the read and the write is closed
+  it("a mail that goes out between the read and the write is not discarded: nothing is written and the answer says it has gone", async () => {
+    const w = world()
+    w.row({ failure_kind: "permanent" })
+    // the job sends it after the function's read and before the write: the conditional statement finds sent_at set
+    ;(w.outbox.discardUnsentWebshopMail as jest.Mock).mockImplementationOnce(async () => {
+      w.rows[0]!.sent_at = new Date()
+      return false
+    })
+    expect(await discardWebshopMail(w.container, "wmout_1", WHO)).toEqual({ status: "sent" })
+    expect(w.rows[0]).toMatchObject({ discarded_at: null, discarded_by: null })
+  })
+
+  it("two colleagues at once: the second finds it already discarded and the first stays on the row", async () => {
+    const w = world()
+    w.row({ failure_kind: "permanent" })
+    ;(w.outbox.discardUnsentWebshopMail as jest.Mock).mockImplementationOnce(async () => {
+      Object.assign(w.rows[0]!, { discarded_at: new Date("2026-12-03T09:00:00.000Z"), discarded_by: "Első Kolléga (u1)" })
+      return false
+    })
+    expect(await discardWebshopMail(w.container, "wmout_1", WHO)).toEqual({ status: "discarded_already" })
+    expect(w.rows[0]).toMatchObject({ discarded_by: "Első Kolléga (u1)" })
+  })
+
+  it("the module's statement is ONE conditional update: unsent, not discarded, not deleted, by id; true only when a row changed", async () => {
+    const calls: Array<[string, unknown[]]> = []
+    const knex = (rows: unknown[]) => ({
+      raw: async (sql: string, bindings?: unknown[]) => (calls.push([sql, bindings ?? []]), { rows }),
+    })
+    const now = new Date("2026-12-03T09:30:00.000Z")
+    expect(await discardUnsentMail(knex([{ id: "wmout_1" }]), "wmout_1", WHO, now)).toBe(true)
+    expect(await discardUnsentMail(knex([]), "wmout_1", WHO, now)).toBe(false)
+    expect(calls).toHaveLength(2)
+    const [sql, bindings] = calls[0]!
+    const flat = sql.replace(/\s+/g, " ")
+    expect(flat).toContain("update webshop_mail_outbox")
+    expect(flat).toContain("where id = ? and sent_at is null and discarded_at is null and deleted_at is null")
+    expect(flat).toContain("returning id")
+    expect(flat).toContain("next_attempt_at = null")
+    expect(bindings).toEqual([now, WHO, "wmout_1"])
   })
 })
 
