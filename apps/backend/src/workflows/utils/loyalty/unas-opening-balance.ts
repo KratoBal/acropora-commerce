@@ -86,6 +86,7 @@ export type PlanStatus =
   | "negative"
   | "unpaired"
   | "ambiguous_email"
+  | "ambiguous_customer"
 
 export type PlanItem = {
   unas_id: string
@@ -105,16 +106,30 @@ export type OpeningPlan = {
   credit_points: number
 }
 
-const STATUSES: PlanStatus[] = ["to_credit", "already_applied", "changed_since", "zero", "negative", "unpaired", "ambiguous_email"]
+const STATUSES: PlanStatus[] = [
+  "to_credit",
+  "already_applied",
+  "changed_since",
+  "zero",
+  "negative",
+  "unpaired",
+  "ambiguous_email",
+  "ambiguous_customer",
+]
 
 /**
  * THE CUSTOMER A BALANCE GOES TO: the one with an account when the address has both a guest and an account, otherwise the one
  * there is. A merged guest is skipped (its points would follow the merge anyway, and the account it went into has the address
- * too). None left: unpaired.
+ * too). None left: unpaired. MORE THAN ONE of the kind that decides (two accounts, or two guests and no account) is `ambiguous`:
+ * the shop keeps one guest and one account per address spelling (the unique index on email and has_account), so that happens only
+ * when the address was stored in two spellings, and then nothing says which record the OS tied the loyalty card to (barracuda, #933).
  */
-const pairWith = (candidates: OpeningCustomer[] | undefined): OpeningCustomer | null => {
+const pairWith = (candidates: OpeningCustomer[] | undefined): OpeningCustomer | "ambiguous" | null => {
   const live = (candidates ?? []).filter((c) => c.has_account || !c.merged_into)
-  return live.find((c) => c.has_account) ?? live[0] ?? null
+  const accounts = live.filter((c) => c.has_account)
+  const kind = accounts.length > 0 ? accounts : live
+  if (kind.length > 1) return "ambiguous"
+  return kind[0] ?? null
 }
 
 /**
@@ -152,6 +167,10 @@ export const planOpening = async (rows: UnasBalanceRow[], ops: OpeningOperations
     const customer = pairWith(customers.get(row.email))
     if (!customer) {
       items.push({ ...base, status: "unpaired" })
+      continue
+    }
+    if (customer === "ambiguous") {
+      items.push({ ...base, status: "ambiguous_customer" })
       continue
     }
     const points = pointsOf(row.balance)

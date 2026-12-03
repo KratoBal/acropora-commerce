@@ -77,7 +77,7 @@ export default async function importUnasPoints({ container, args }: ExecArgs) {
     "unpaired",
     plan.items.filter((i) => i.status === "unpaired").map((i) => ({ unas_id: i.unas_id, email: i.email_masked, balance: i.balance })),
   )
-  for (const status of ["ambiguous_email", "changed_since", "negative"] as const) {
+  for (const status of ["ambiguous_email", "ambiguous_customer", "changed_since", "negative"] as const) {
     out(status, plan.items.filter((i) => i.status === status).map((i) => ({ unas_id: i.unas_id, balance: i.balance })))
   }
   if (Object.values(plan.counts).reduce((a, b) => a + b, 0) !== rows.length) {
