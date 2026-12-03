@@ -19,6 +19,7 @@ const RENDERED: OsRenderResult = {
 
 type Row = OutboxRow & {
   discarded_at?: Date | null
+  claimed_until?: Date | null
   next_attempt_at?: Date | null
   last_error?: string | null
 }
@@ -46,6 +47,13 @@ const fakeOps = (renders: OsRenderResult[] = [RENDERED]) => {
         rows.find((r) => r.id === id)!,
         changes
       )
+    },
+    // the module's one conditional statement (modules/webshop-mail-outbox/claim.ts): the same condition on the rows
+    claim: async (id) => {
+      const row = rows.find((r) => r.id === id)
+      if (!row || row.sent_at || row.discarded_at || (row.claimed_until && row.claimed_until > clock)) return false
+      row.claimed_until = new Date(clock.getTime() + 5 * 60_000)
+      return true
     },
     stateOf: async (id) => {
       const row = rows.find((r) => r.id === id)
@@ -239,17 +247,49 @@ describe("runOutbox", () => {
     expect(f.rows[0].sent_at).toBeNull()
   })
 
-  it("a mail discarded while the OS renders it is not sent either", async () => {
+  it("the try claims the row BEFORE it renders and clears the claim with the write that records the result (card 25590f0f)", async () => {
+    const f = fakeOps([{ ok: false, kind: "transient", message: "5xx" }])
+    await deliverThroughOutbox(mail(), f.ops)
+    // after the failed first try the claim is gone with the write of the failure
+    expect(f.rows[0].claimed_until).toBeNull()
+    f.tick(2)
+    let claimedDuringRender: Date | null | undefined
+    ;(f.ops.render as jest.Mock).mockImplementationOnce(async () => {
+      claimedDuringRender = f.rows[0].claimed_until
+      return RENDERED
+    })
+    expect((await runOutbox(job(f, []))).sent).toBe(1)
+    expect(claimedDuringRender).toBeInstanceOf(Date)
+    expect(f.rows[0]).toMatchObject({ claimed_until: null })
+    expect(f.rows[0].sent_at).not.toBeNull()
+  })
+
+  it("a row another attempt holds is left to it: no render, no send, no write", async () => {
     const f = fakeOps([{ ok: false, kind: "transient", message: "5xx" }])
     await deliverThroughOutbox(mail(), f.ops)
     f.tick(2)
-    ;(f.ops.render as jest.Mock).mockImplementationOnce(async () => {
-      f.rows[0].discarded_at = f.ops.now()
-      return RENDERED
-    })
+    f.rows[0].claimed_until = new Date(f.ops.now().getTime() + 60_000)
+    const renderedBefore = (f.ops.render as jest.Mock).mock.calls.length
     expect((await runOutbox(job(f, []))).sent).toBe(0)
+    expect((f.ops.render as jest.Mock).mock.calls.length).toBe(renderedBefore)
     expect(f.sent).toHaveLength(0)
-    expect(f.rows[0].sent_at).toBeNull()
+    expect(f.rows[0].attempts).toBe(1)
+  })
+
+  it("a claim that ran out (a crashed attempt) no longer holds the row: it is tried again", async () => {
+    const f = fakeOps([{ ok: false, kind: "transient", message: "5xx" }])
+    await deliverThroughOutbox(mail(), f.ops)
+    f.tick(2)
+    f.rows[0].claimed_until = new Date(f.ops.now().getTime() - 1000)
+    expect((await runOutbox(job(f, []))).sent).toBe(1)
+    expect(f.sent).toHaveLength(1)
+  })
+
+  it("a failing mail provider clears the claim too, so the next pass can take the row", async () => {
+    const f = fakeOps()
+    f.ops.sendError = new Error("provider down")
+    await deliverThroughOutbox(mail(), f.ops)
+    expect(f.rows[0]).toMatchObject({ failure_kind: "transient", claimed_until: null })
   })
 
   it("a row that has already gone out meanwhile counts as sent and is not sent twice", async () => {

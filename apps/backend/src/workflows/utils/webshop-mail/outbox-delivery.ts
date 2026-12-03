@@ -61,11 +61,15 @@ export type OutboxOperations = {
     changes: Partial<Omit<OutboxRow, "id">> & {
       next_attempt_at?: Date | null
       last_error?: string | null
+      /** the claim is cleared by the same write that records the attempt's result */
+      claimed_until?: Date | null
     }
   ): Promise<void>
   /** The facts every template carries, from the order (`resource_id`): the name, the time, the language. */
   loadCommon(resourceId: string): Promise<MailCommonFacts>
-  /** The row as it stands NOW (null: gone): whether it has gone out or been discarded since the caller read it. */
+  /** THE ATTEMPT'S CLAIM on the row, one conditional statement (card 25590f0f): `true` when this call took it, `false` when the row has gone out, was discarded, is gone, or another attempt holds it. */
+  claim(id: string): Promise<boolean>
+  /** The row as it stands NOW (null: gone): to say WHY a claim was refused (sent, discarded, gone, or held by another attempt). */
   stateOf(id: string): Promise<{ sent_at: Date | string | null; discarded_at: Date | string | null } | null>
   render(request: WebshopMailRenderRequest): Promise<OsRenderResult>
   /** The rendered mail to the notification module, under the mail's own key. */
@@ -87,27 +91,26 @@ const requestOf = (row: OutboxRow): WebshopMailRenderRequest =>
   }) as WebshopMailRenderRequest
 
 /**
- * A ROW THAT IS NO LONGER TO BE SENT, read again just now (card ca2459bd). The retry job reads its due rows once and tries them one after
- * the other, and with the OS down every try waits out its render timeout, so a pass takes minutes: a colleague can discard a mail
- * after the job read it. The discard (#931) is one conditional statement, but only a send that looks again respects it. Null: send.
+ * WHY A CLAIM WAS REFUSED, read again just now (card 25590f0f). Gone out meanwhile counts as sent; discarded is not sent; held by
+ * another attempt (the job's pass and the checkout's first try, or two instances) is left to that attempt.
  */
-const noLongerToSend = async (id: string, ops: OutboxOperations): Promise<DeliveryResult | null> => {
+const whyNotClaimed = async (id: string, ops: OutboxOperations): Promise<DeliveryResult> => {
   const state = await ops.stateOf(id)
   if (!state) return { sent: false, queued: true, reason: "A levél sora már nincs meg, ezért nem megy el." }
   if (state.sent_at) return { sent: true }
   if (state.discarded_at) return { sent: false, queued: true, reason: "A levelet közben elvetették, ezért nem megy el." }
-  return null
+  return { sent: false, queued: true, reason: "A levelet most egy másik próba küldi." }
 }
 
 /**
- * One try of one row: rendered and sent, or its failure recorded. The row is read again before the render and again before the send
- * (the render may take its whole timeout); what stays open is the moment between that last read and the send itself, which only a
- * lock or a lease on the row would close.
+ * One try of one row: rendered and sent, or its failure recorded. THE ROW IS CLAIMED FIRST, in one conditional statement
+ * (`claimUnsentMail`): only an unsent, undiscarded row nobody else holds is taken, and while the claim runs a colleague's discard is
+ * refused, so a mail cannot be discarded between the check and the send (card 25590f0f, the window #932 left open). Every write that ends
+ * the attempt clears the claim; a crashed attempt leaves it to run out.
  */
 export const attemptOutboxRow = async (row: OutboxRow, ops: OutboxOperations): Promise<DeliveryResult> => {
   const attempts = row.attempts + 1
-  const settledBefore = await noLongerToSend(row.id, ops)
-  if (settledBefore) return settledBefore
+  if (!(await ops.claim(row.id))) return whyNotClaimed(row.id, ops)
   const rendered = await ops.render(requestOf(row))
   if (!rendered.ok) {
     const next = afterFailure(rendered, attempts, ops.now())
@@ -116,11 +119,10 @@ export const attemptOutboxRow = async (row: OutboxRow, ops: OutboxOperations): P
       next_attempt_at: next.next_attempt_at,
       failure_kind: next.failure_kind,
       last_error: rendered.message,
+      claimed_until: null,
     })
     return { sent: false, queued: true, reason: rendered.message }
   }
-  const settledAfter = await noLongerToSend(row.id, ops)
-  if (settledAfter) return settledAfter
   try {
     await ops.send({
       to: row.to,
@@ -144,6 +146,7 @@ export const attemptOutboxRow = async (row: OutboxRow, ops: OutboxOperations): P
       next_attempt_at: next.next_attempt_at,
       failure_kind: next.failure_kind,
       last_error: message,
+      claimed_until: null,
     })
     return { sent: false, queued: true, reason: message }
   }
@@ -153,6 +156,7 @@ export const attemptOutboxRow = async (row: OutboxRow, ops: OutboxOperations): P
     next_attempt_at: null,
     failure_kind: null,
     last_error: null,
+    claimed_until: null,
   })
   return { sent: true }
 }

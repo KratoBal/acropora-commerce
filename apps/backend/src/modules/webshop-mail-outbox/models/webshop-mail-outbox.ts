@@ -30,6 +30,12 @@ export const WebshopMailOutbox = model
      */
     discarded_at: model.dateTime().nullable(),
     discarded_by: model.text().nullable(),
+    /**
+     * THE JOB'S CLAIM (card 25590f0f): while it is in the future, an attempt holds this row (it is being rendered or sent), so a second
+     * attempt skips it and a colleague's discard is refused ("it is going out now"). It is set by one conditional statement before
+     * the render and cleared when the attempt writes its result; a crashed attempt leaves it to run out (`CLAIM_SECONDS`).
+     */
+    claimed_until: model.dateTime().nullable(),
   })
   .indexes([
     { on: ["idempotency_key"], unique: true, where: "deleted_at IS NULL" },

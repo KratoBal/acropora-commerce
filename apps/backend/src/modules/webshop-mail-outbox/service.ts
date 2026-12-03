@@ -7,6 +7,7 @@ import {
   MedusaService,
 } from "@medusajs/framework/utils"
 
+import { CLAIM_SECONDS, claimUnsentMail } from "./claim"
 import { type DiscardKnex, discardUnsentMail } from "./discard"
 import WebshopMailOutbox from "./models/webshop-mail-outbox"
 
@@ -38,6 +39,30 @@ class WebshopMailOutboxModuleService extends MedusaService({ WebshopMailOutbox }
     if (!knex)
       throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "A mail is discarded only inside a transaction.")
     return discardUnsentMail(knex, id, by, now)
+  }
+
+  /** The job's claim on one unsent mail in ONE conditional statement (see `claimUnsentMail`): `true` when this call took the row. */
+  @InjectManager()
+  async claimUnsentWebshopMail(
+    id: string,
+    seconds: number = CLAIM_SECONDS,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<boolean> {
+    return await this.claimUnsentWebshopMail_(id, seconds, sharedContext)
+  }
+
+  @InjectTransactionManager()
+  protected async claimUnsentWebshopMail_(
+    id: string,
+    seconds: number,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<boolean> {
+    const knex = (
+      sharedContext.transactionManager as { getTransactionContext(): DiscardKnex | undefined } | undefined
+    )?.getTransactionContext()
+    if (!knex)
+      throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "A mail is claimed only inside a transaction.")
+    return claimUnsentMail(knex, id, seconds)
   }
 }
 

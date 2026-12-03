@@ -24,8 +24,10 @@ type OutboxService = {
   listWebshopMailOutboxes(filters: Record<string, unknown>, config?: Record<string, unknown>): Promise<OutboxRow[]>
   createWebshopMailOutboxes(data: Record<string, unknown>): Promise<OutboxRow>
   updateWebshopMailOutboxes(data: Record<string, unknown>): Promise<unknown>
-  /** One conditional statement (`modules/webshop-mail-outbox/discard.ts`): true when THIS call discarded the unsent, undiscarded mail. */
+  /** One conditional statement (`modules/webshop-mail-outbox/discard.ts`): true when THIS call discarded the unsent, undiscarded, unclaimed mail. */
   discardUnsentWebshopMail(id: string, by: string, now: Date): Promise<boolean>
+  /** One conditional statement (`modules/webshop-mail-outbox/claim.ts`): true when THIS call took the unsent, undiscarded, unclaimed mail for an attempt. */
+  claimUnsentWebshopMail(id: string): Promise<boolean>
 }
 
 /** The Medusa side of the outbox (`outbox-delivery.ts`). */
@@ -40,6 +42,7 @@ export const outboxOperations = (
     update: async (id, changes) => {
       await outbox().updateWebshopMailOutboxes({ id, ...changes })
     },
+    claim: (id) => outbox().claimUnsentWebshopMail(id),
     stateOf: async (id) => {
       const row = (await outbox().listWebshopMailOutboxes({ id }))[0] as
         | (OutboxRow & { discarded_at?: Date | string | null })
@@ -239,14 +242,17 @@ export const requeueWebshopMail = async (
  * longer listed: `discarded_at` and `discarded_by` (the colleague the OS names) are written on the row, which stays as the history of
  * what was held back, and the next attempt is cleared so the job never picks it up. A mail that has gone out cannot be discarded, and
  * a discarded one is not discarded twice (the first colleague stays on the row): the write is one conditional statement
- * (`discardUnsentMail`), so this holds against a concurrent send or discard too, not only against the read above.
+ * (`discardUnsentMail`), so this holds against a concurrent send or discard too, not only against the read above. A mail the outbox job
+ * holds right now (its claim, `claimUnsentMail`) is not discarded either: `in_flight`, and the colleague can try again in a minute.
  */
 export const discardWebshopMail = async (
   container: MedusaContainer,
   id: string,
   by: string,
   now: Date = new Date()
-): Promise<{ status: "not_found" } | { status: "sent" } | { status: "discarded_already" } | { status: "discarded"; item: StuckMail }> => {
+): Promise<
+  { status: "not_found" } | { status: "sent" } | { status: "discarded_already" } | { status: "in_flight" } | { status: "discarded"; item: StuckMail }
+> => {
   const outbox = container.resolve<OutboxService>(WEBSHOP_MAIL_OUTBOX_MODULE)
   const row = (await outbox.listWebshopMailOutboxes({ id }))[0] as (OutboxRow & { discarded_at?: Date | string | null }) | undefined
   if (!row) return { status: "not_found" }
@@ -260,7 +266,9 @@ export const discardWebshopMail = async (
       | (OutboxRow & { discarded_at?: Date | string | null })
       | undefined
     if (!current) return { status: "not_found" }
-    return current.sent_at ? { status: "sent" } : { status: "discarded_already" }
+    if (current.sent_at) return { status: "sent" }
+    // unsent and not discarded, yet nothing was written: the outbox job holds it (it is going out now, card 25590f0f)
+    return current.discarded_at ? { status: "discarded_already" } : { status: "in_flight" }
   }
   container
     .resolve<{ info: (message: string) => void }>(ContainerRegistrationKeys.LOGGER)
