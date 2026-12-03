@@ -330,7 +330,7 @@ describe("runOutbox", () => {
       expect(f.rows[0]!.claimed_until).toBeInstanceOf(Date)
     })
 
-    it("after the mail has gone out the claim is NOT let go when the write of sent_at throws (the mail is out: no discard, no second attempt)", async () => {
+    it("after the mail has gone out the claim is NOT let go when the write of sent_at throws (the mail is out: held, no discard and no second attempt, for the claim's length only)", async () => {
       const f = fakeOps()
       failUpdates(f, (changes) => "sent_at" in changes)
       await expect(deliverThroughOutbox(mail(), f.ops)).rejects.toThrow("db write failed")
