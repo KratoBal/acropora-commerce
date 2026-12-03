@@ -1058,6 +1058,14 @@ export const en: Dictionary = {
       "This gift card cannot be used: the code is wrong, it has expired, it is disabled, or it has no balance.",
     giftCardUnavailable:
       "We cannot check the gift card right now. Please try again.",
+    // sentences picked by the code of the shop's 4xx answers (t-20261203-backend-4xx-kod)
+    giftCardMixedCart:
+      "A gift card cannot be used for now on an order that contains both live animals and shippable goods.",
+    giftCardWithLoyalty:
+      "Points cannot be used together with a gift card for now: remove the gift card or the points.",
+    giftCardNothingToPay: "There is nothing left to pay in the cart.",
+    giftCardNoCart: "There is no such cart.",
+    giftCardCartOrdered: "This cart has already become an order.",
     transferFailed: "Something went wrong while moving your cart",
     transferRetry: "Retry the transfer",
     transferPending: "Moving your cart...",
@@ -1508,6 +1516,18 @@ export const en: Dictionary = {
         "A newer payment link was made for your order. If you cannot find it, write to us at webshop@acropora.hu.",
       failed:
         "The payment did not go through right now. Please try again in a few minutes.",
+      // sentences picked by the code of the shop's 4xx answers (t-20261203-backend-4xx-kod)
+      refusal: {
+        paid: "You have already paid for this order, thank you!",
+        expired: "This payment link has expired. Write to us and we will help.",
+        superseded:
+          "This payment link is no longer valid: a newer payment link was made for your order. If you cannot find it, write to us at webshop@acropora.hu.",
+        inProgress:
+          "Your payment is already in progress. Refresh the page in a few seconds.",
+        notConfirmed:
+          "The card payment has not gone through, and your card was not charged. Please try again.",
+        notFound: "The payment link could not be found.",
+      },
       cardDeclined:
         "The card payment did not go through. Try again, or try another card.",
       cardUnavailable:

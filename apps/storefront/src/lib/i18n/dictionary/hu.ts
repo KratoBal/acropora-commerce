@@ -1098,6 +1098,14 @@ export const hu = {
       "Ez az ajándékkártya nem használható: hibás a kód, lejárt, ki van kapcsolva, vagy nincs rajta egyenleg.",
     giftCardUnavailable:
       "Az ajándékkártyát most nem tudjuk ellenőrizni. Próbáld meg újra.",
+    // a webshop 4xx válaszainak kódja szerint választott mondatok (t-20261203-backend-4xx-kod): a szöveg a webshop magyar mondata, betűre
+    giftCardMixedCart:
+      "Az ajándékkártya élő állatot és szállítható árut együtt tartalmazó rendelésnél egyelőre nem használható.",
+    giftCardWithLoyalty:
+      "Ajándékkártyával együtt a hűségpont egyelőre nem használható: vedd le az ajándékkártyát, vagy a pontot.",
+    giftCardNothingToPay: "A kosárban nincs fizetendő összeg.",
+    giftCardNoCart: "Nincs ilyen kosár.",
+    giftCardCartOrdered: "Ebből a kosárból már rendelés lett.",
     transferFailed: "Hiba történt a kosarad átvitelekor",
     transferRetry: "Átvitel újraindítása",
     transferPending: "Átvitel folyamatban...",
@@ -1557,6 +1565,18 @@ export const hu = {
         "A rendelésedhez újabb fizetési link készült. Ha nem találod, írj nekünk a webshop@acropora.hu címre.",
       failed:
         "A fizetés most nem sikerült. Próbáld meg újra néhány perc múlva.",
+      // a webshop 4xx válaszainak kódja szerint választott mondatok (t-20261203-backend-4xx-kod), a webshop magyar mondata betűre
+      refusal: {
+        paid: "Ezt a rendelést már kifizetted, köszönjük!",
+        expired: "Ez a fizetési link lejárt. Írj nekünk, és segítünk.",
+        superseded:
+          "Ez a fizetési link már nem érvényes: a rendelésedhez újabb fizetési link készült. Ha nem találod, írj nekünk a webshop@acropora.hu címre.",
+        inProgress:
+          "A fizetésed már folyamatban van. Frissítsd az oldalt néhány másodperc múlva.",
+        notConfirmed:
+          "A kártyás fizetés még nem ment végbe, a kártyádat nem terheltük meg. Próbáld újra.",
+        notFound: "A fizetési link nem található.",
+      },
       cardDeclined:
         "A kártyás fizetés nem sikerült. Próbáld újra, vagy próbálj másik kártyát.",
       cardUnavailable:

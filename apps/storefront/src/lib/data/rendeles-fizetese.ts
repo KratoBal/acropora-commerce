@@ -1,6 +1,7 @@
 "use server"
 
-import { sdk } from "@lib/config"
+import { BOLT_CIME, BOLT_KULCS, sdk } from "@lib/config"
+import { boltKeres } from "@lib/util/bolt-keres"
 import { hibaAllapota } from "@lib/util/kedvezmeny-uzenet"
 import {
   type LinkHiba,
@@ -26,51 +27,49 @@ export async function linkOsszegzes(
   }
 }
 
-const uzenetOf = (hiba: unknown) =>
-  linkHibaUzenet(
-    hibaAllapota(hiba),
-    hiba instanceof Error ? hiba.message : undefined,
-  )
+/** A kozos resz: a hibakodot a torzsbol olvassuk (`boltKeres`), mert az SDK a `code` mezot nem viszi a kirakatig. */
+const linkKeres = <T>(token: string, resz: "session" | "complete") =>
+  boltKeres<T>({
+    boltCime: BOLT_CIME,
+    kulcs: BOLT_KULCS,
+    ut: `/store/order-payment/${encodeURIComponent(token)}/${resz}`,
+    method: "POST",
+    body: {},
+  })
 
 /** A kartya megerositesehez kello titok: a hatter most kesziti a PaymentIntentet. */
 export async function inditsLinkFizetest(
   token: string,
 ): Promise<{ ok: true; titok: string } | ({ ok: false } & LinkHiba)> {
-  try {
-    const valasz = await sdk.client.fetch<{ client_secret?: string | null }>(
-      `/store/order-payment/${encodeURIComponent(token)}/session`,
-      { method: "POST", body: {} },
-    )
-    return valasz?.client_secret
-      ? { ok: true, titok: valasz.client_secret }
-      : { ok: false, ...uzenetOf(undefined) }
-  } catch (hiba) {
+  const valasz = await linkKeres<{ client_secret?: string | null }>(
+    token,
+    "session",
+  )
+  if (!valasz.ok) {
     console.error(
       "A linkes fizetés indítása nem sikerült:",
-      hibaAllapota(hiba) ?? "(nincs állapotkód)",
+      valasz.allapot ?? "(nincs állapotkód)",
+      valasz.kod ?? "(nincs kód)",
     )
-    return { ok: false, ...uzenetOf(hiba) }
+    return { ok: false, ...linkHibaUzenet(valasz.allapot, valasz.kod) }
   }
+  return valasz.adat?.client_secret
+    ? { ok: true, titok: valasz.adat.client_secret }
+    : { ok: false, ...linkHibaUzenet(undefined) }
 }
 
 /** A megerosites utan: a hatter levonja, es fizetettnek jeloli a rendelest. Ujrahivhato. */
 export async function fejezdBeLinkFizetest(
   token: string,
 ): Promise<{ ok: true } | ({ ok: false } & LinkHiba)> {
-  try {
-    await sdk.client.fetch(
-      `/store/order-payment/${encodeURIComponent(token)}/complete`,
-      {
-        method: "POST",
-        body: {},
-      },
-    )
-    return { ok: true }
-  } catch (hiba) {
+  const valasz = await linkKeres(token, "complete")
+  if (!valasz.ok) {
     console.error(
       "A linkes fizetés befejezése nem sikerült:",
-      hibaAllapota(hiba) ?? "(nincs állapotkód)",
+      valasz.allapot ?? "(nincs állapotkód)",
+      valasz.kod ?? "(nincs kód)",
     )
-    return { ok: false, ...uzenetOf(hiba) }
+    return { ok: false, ...linkHibaUzenet(valasz.allapot, valasz.kod) }
   }
+  return { ok: true }
 }

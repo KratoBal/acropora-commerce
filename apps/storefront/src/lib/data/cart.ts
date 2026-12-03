@@ -7,7 +7,7 @@ import {
   elkeltDarabokAzUzenetbol,
   elkeltParam,
 } from "@lib/util/elkelt-darab"
-import { sdk } from "@lib/config"
+import { BOLT_CIME, BOLT_KULCS, sdk } from "@lib/config"
 import { type Key } from "@lib/i18n/dictionary"
 import { localeOf, segmentInLanguageOf, type Locale } from "@lib/i18n/locale"
 import medusaError from "@lib/util/medusa-error"
@@ -17,6 +17,7 @@ import {
   kedvezmenyUzenet,
 } from "@lib/util/kedvezmeny-uzenet"
 import { ajandekkartyaUzenet } from "@lib/util/ajandekkartya"
+import { boltKeres } from "@lib/util/bolt-keres"
 import { kosarUzenet } from "@lib/util/kosar-uzenet"
 import {
   kosarbaElutasitasMondat,
@@ -585,26 +586,23 @@ async function giftCardRequest(
   const cartId = await getCartId()
   if (!cartId) return { ok: false, ...ajandekkartyaUzenet(undefined) }
   const headers = { ...(await getAuthHeaders()) }
-  try {
-    await sdk.client.fetch(`/store/carts/${cartId}/gift-card`, {
-      method,
-      headers,
-      ...(body ? { body } : {}),
-    })
-  } catch (hiba) {
-    const allapot = hibaAllapota(hiba)
+  // a hibakodot a torzsbol olvassuk (`boltKeres`): az SDK a `code` mezot nem viszi a kirakatig, a vevo a kod szerinti szotar-mondatot kapja
+  const valasz = await boltKeres({
+    boltCime: BOLT_CIME,
+    kulcs: BOLT_KULCS,
+    ut: `/store/carts/${cartId}/gift-card`,
+    method,
+    headers,
+    ...(body ? { body } : {}),
+  })
+  if (!valasz.ok) {
     console.error(
       "Az ajándékkártya kezelése nem sikerült:",
-      allapot ?? "(nincs állapotkód)",
-      hiba instanceof Error ? hiba.message : String(hiba),
+      valasz.allapot ?? "(nincs állapotkód)",
+      valasz.kod ?? "(nincs kód)",
+      valasz.uzenet ?? "",
     )
-    return {
-      ok: false,
-      ...ajandekkartyaUzenet(
-        allapot,
-        hiba instanceof Error ? hiba.message : undefined,
-      ),
-    }
+    return { ok: false, ...ajandekkartyaUzenet(valasz.allapot, valasz.kod) }
   }
   updateTag(await getCacheTag("carts"))
   return { ok: true }
