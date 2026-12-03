@@ -111,10 +111,38 @@ const whyNotClaimed = async (id: string, ops: OutboxOperations): Promise<Deliver
 export const attemptOutboxRow = async (row: OutboxRow, ops: OutboxOperations): Promise<DeliveryResult> => {
   const attempts = row.attempts + 1
   if (!(await ops.claim(row.id))) return whyNotClaimed(row.id, ops)
-  const rendered = await ops.render(requestOf(row))
+  /*
+    THE CLAIM IS LET GO WHEN THE ATTEMPT THROWS BEFORE THE MAIL WENT OUT (barracuda's note on #935: an exception left the row held for the
+    whole claim, 5 minutes, neither tried again nor discardable). The release is best effort (if the database is the thing that failed it
+    fails too, and the claim then runs out as before) and it never hides the original error: the caller still gets the exception. It is NOT
+    done once the send has succeeded: from then on the mail is out, so the row stays held until the write of `sent_at` goes through or the
+    claim runs out (a colleague must not discard a mail that has been sent, and a second attempt is held back).
+  */
+  const release = async () => {
+    try {
+      await ops.update(row.id, { claimed_until: null })
+    } catch {
+      // the claim runs out on its own
+    }
+  }
+  const settleFailure = async (changes: Parameters<OutboxOperations["update"]>[1]) => {
+    try {
+      await ops.update(row.id, changes)
+    } catch (error) {
+      await release()
+      throw error
+    }
+  }
+  let rendered: Awaited<ReturnType<OutboxOperations["render"]>>
+  try {
+    rendered = await ops.render(requestOf(row))
+  } catch (error) {
+    await release()
+    throw error
+  }
   if (!rendered.ok) {
     const next = afterFailure(rendered, attempts, ops.now())
-    await ops.update(row.id, {
+    await settleFailure({
       attempts,
       next_attempt_at: next.next_attempt_at,
       failure_kind: next.failure_kind,
@@ -141,7 +169,7 @@ export const attemptOutboxRow = async (row: OutboxRow, ops: OutboxOperations): P
     // so the same mail is tried again on the transient cadence
     const message = `A levél küldése nem sikerült: ${error instanceof Error ? error.message : String(error)}`
     const next = afterFailure({ kind: "transient", message }, attempts, ops.now())
-    await ops.update(row.id, {
+    await settleFailure({
       attempts,
       next_attempt_at: next.next_attempt_at,
       failure_kind: next.failure_kind,

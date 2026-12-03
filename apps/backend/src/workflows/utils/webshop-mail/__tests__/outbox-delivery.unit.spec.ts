@@ -292,6 +292,54 @@ describe("runOutbox", () => {
     expect(f.rows[0]).toMatchObject({ failure_kind: "transient", claimed_until: null })
   })
 
+  // barracuda's note on #935: an exception left the row held for the whole claim
+  describe("an exception inside the attempt", () => {
+    const failUpdates = (f: ReturnType<typeof fakeOps>, shouldFail: (changes: Record<string, unknown>) => boolean) => {
+      const real = f.ops.update
+      f.ops.update = async (id, changes) => {
+        if (shouldFail(changes as Record<string, unknown>)) throw new Error("db write failed")
+        return real(id, changes)
+      }
+    }
+
+    it("a render that throws lets the claim go and the caller still gets the exception; nothing is sent", async () => {
+      const f = fakeOps()
+      ;(f.ops.render as jest.Mock).mockImplementationOnce(async () => {
+        throw new Error("render exploded")
+      })
+      await expect(deliverThroughOutbox(mail(), f.ops)).rejects.toThrow("render exploded")
+      expect(f.rows[0]).toMatchObject({ claimed_until: null, attempts: 0 })
+      expect(f.sent).toHaveLength(0)
+    })
+
+    it("a write of the failure that throws lets the claim go too, and the exception is the write's", async () => {
+      const f = fakeOps([{ ok: false, kind: "transient", message: "5xx" }])
+      // the failure's own write (it carries attempts) fails; the release (only claimed_until) goes through
+      failUpdates(f, (changes) => "attempts" in changes)
+      await expect(deliverThroughOutbox(mail(), f.ops)).rejects.toThrow("db write failed")
+      expect(f.rows[0]).toMatchObject({ claimed_until: null, attempts: 0 })
+    })
+
+    it("when the release fails as well (the database is down) the ORIGINAL exception comes out and the claim runs out on its own", async () => {
+      const f = fakeOps()
+      ;(f.ops.render as jest.Mock).mockImplementationOnce(async () => {
+        throw new Error("render exploded")
+      })
+      failUpdates(f, () => true)
+      await expect(deliverThroughOutbox(mail(), f.ops)).rejects.toThrow("render exploded")
+      expect(f.rows[0]!.claimed_until).toBeInstanceOf(Date)
+    })
+
+    it("after the mail has gone out the claim is NOT let go when the write of sent_at throws (the mail is out: no discard, no second attempt)", async () => {
+      const f = fakeOps()
+      failUpdates(f, (changes) => "sent_at" in changes)
+      await expect(deliverThroughOutbox(mail(), f.ops)).rejects.toThrow("db write failed")
+      expect(f.sent).toHaveLength(1)
+      expect(f.rows[0]!.sent_at).toBeNull()
+      expect(f.rows[0]!.claimed_until).toBeInstanceOf(Date)
+    })
+  })
+
   it("a row that has already gone out meanwhile counts as sent and is not sent twice", async () => {
     const f = fakeOps([{ ok: false, kind: "transient", message: "5xx" }])
     await deliverThroughOutbox(mail(), f.ops)
