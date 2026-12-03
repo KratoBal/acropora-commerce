@@ -1,10 +1,18 @@
 import webshopMailOutboxJob from "../../../../jobs/webshop-mail-outbox"
+import { POST as discardRoute } from "../../../../api/admin/webshop-mail/outbox/[id]/discard/route"
 import { POST as retryRoute } from "../../../../api/admin/webshop-mail/outbox/[id]/retry/route"
 import { GET as outboxRoute } from "../../../../api/admin/webshop-mail/outbox/route"
-import { AdminGetWebshopMailOutboxParams } from "../../../../api/admin/webshop-mail/outbox/validators"
+import { AdminGetWebshopMailOutboxParams, AdminPostWebshopMailDiscard } from "../../../../api/admin/webshop-mail/outbox/validators"
 import middlewares from "../../../../api/middlewares"
 import { WEBSHOP_MAIL_OUTBOX_MODULE } from "../../../../modules/webshop-mail-outbox"
-import { deliverShopMail, displayIdOf, requeueWebshopMail, runWebshopMailOutbox, stuckWebshopMails } from "../deliver"
+import {
+  deliverShopMail,
+  discardWebshopMail,
+  displayIdOf,
+  requeueWebshopMail,
+  runWebshopMailOutbox,
+  stuckWebshopMails,
+} from "../deliver"
 import type { OutboxRow } from "../outbox-delivery"
 import type { MailToSend } from "../prepare"
 
@@ -37,6 +45,8 @@ const world = (orderMetadata?: Record<string, unknown>) => {
         sent_at: null,
         failure_kind: null,
         alerted_at: null,
+        discarded_at: null,
+        discarded_by: null,
         ...data,
       } as Row
       rows.push(row)
@@ -94,6 +104,8 @@ const world = (orderMetadata?: Record<string, unknown>) => {
       alerted_at: null,
       next_attempt_at: null,
       last_error: null,
+      discarded_at: null,
+      discarded_by: null,
       ...fields,
     } as Row
     rows.push(r)
@@ -529,3 +541,76 @@ describe("the retry (POST /admin/webshop-mail/outbox/:id/retry)", () => {
     })
   })
 })
+
+describe("the discard (POST /admin/webshop-mail/outbox/:id/discard, card ab9a3cff)", () => {
+  const WHO = "Teszt Elek (user_1)"
+
+  it("throws a stuck mail away: who and when on the row, no next attempt, the row stays", async () => {
+    const w = world()
+    const now = new Date("2026-12-03T09:30:00.000Z")
+    w.row({ failure_kind: "permanent", last_error: "Hibás kérés: facts.reset_url: tiszta https cím kell" })
+    const result = await discardWebshopMail(w.container, "wmout_1", WHO, now)
+    expect(result).toEqual({ status: "discarded", item: expect.objectContaining({ id: "wmout_1", template: "order-status-confirmed" }) })
+    expect(w.rows).toHaveLength(1)
+    expect(w.rows[0]).toMatchObject({ discarded_at: now, discarded_by: WHO, next_attempt_at: null, sent_at: null })
+  })
+
+  it("a discarded mail is never listed, never reported and never sent: not by the job, not by the list, not in the count", async () => {
+    const w = world()
+    const now = Date.now()
+    // a permanent one (stuck), a transient one that is due, and an abandoned first try: all would be picked or listed
+    w.row({ failure_kind: "permanent", created_at: new Date(now - 10 * 60_000) })
+    w.row({ failure_kind: "transient", next_attempt_at: new Date(now - 1000) })
+    w.row({ failure_kind: null, created_at: new Date(now - 3 * 60_000) })
+    expect((await stuckWebshopMails(w.container, { limit: 50, offset: 0 })).count).toBeGreaterThanOrEqual(1)
+    for (const id of ["wmout_1", "wmout_2", "wmout_3"]) await discardWebshopMail(w.container, id, WHO, new Date(now))
+    osAnswers(200, { subject: "S", html: "<p>H</p>", text: "T" })
+    const result = await runWebshopMailOutbox(w.container, OS)
+    expect(result.tried).toBe(0)
+    expect(w.notifications).toEqual([])
+    // (the list's own warning about the newsletter source is the fixture's, not a report of a mail)
+    expect(w.warnings.filter((line) => line.startsWith("Webshop mail"))).toEqual([])
+    expect(await stuckWebshopMails(w.container, { limit: 50, offset: 0 })).toEqual({ items: [], count: 0 })
+  })
+
+  it("a mail that has gone out cannot be thrown away, a discarded one is not discarded twice (the first colleague stays), an unknown one is not found", async () => {
+    const w = world()
+    w.row({ sent_at: new Date() })
+    w.row({ failure_kind: "permanent" })
+    expect(await discardWebshopMail(w.container, "wmout_1", WHO)).toEqual({ status: "sent" })
+    expect(await discardWebshopMail(w.container, "wmout_9", WHO)).toEqual({ status: "not_found" })
+    await discardWebshopMail(w.container, "wmout_2", WHO, new Date("2026-12-03T09:30:00.000Z"))
+    expect(await discardWebshopMail(w.container, "wmout_2", "Másik Kolléga (user_2)")).toEqual({ status: "discarded_already" })
+    expect(w.rows[1]!.discarded_by).toBe(WHO)
+    expect(w.rows[0]).toMatchObject({ discarded_at: null, discarded_by: null })
+  })
+
+  it("the route: 404, 409 for a sent and for a discarded one, 200 with the row", async () => {
+    const w = world()
+    w.row({ sent_at: new Date() })
+    w.row({ failure_kind: "permanent" })
+    const call = async (id: string) => {
+      const res = { statusCode: 200, body: undefined as unknown, status: jest.fn(), json: jest.fn() }
+      res.status.mockImplementation((code: number) => ((res.statusCode = code), res))
+      res.json.mockImplementation((body: unknown) => (res.body = body))
+      await discardRoute({ scope: w.container, params: { id }, validatedBody: { discarded_by: WHO } } as never, res as never)
+      return res
+    }
+    expect(await call("wmout_9")).toMatchObject({ statusCode: 404, body: { message: "Nincs ilyen levél a webshop levél-sorában." } })
+    expect(await call("wmout_1")).toMatchObject({ statusCode: 409, body: { message: "Ez a levél már kiment, nem lehet elvetni." } })
+    expect(await call("wmout_2")).toMatchObject({ statusCode: 200, body: expect.objectContaining({ id: "wmout_2" }) })
+    expect(await call("wmout_2")).toMatchObject({ statusCode: 409, body: { message: "Ezt a levelet már elvetették." } })
+  })
+
+  it("the body needs the colleague (a short, non-blank line), nothing else is accepted, and the route is validated", () => {
+    expect(AdminPostWebshopMailDiscard.parse({ discarded_by: "  Teszt Elek (u1) " })).toEqual({ discarded_by: "Teszt Elek (u1)" })
+    expect(AdminPostWebshopMailDiscard.safeParse({}).success).toBe(false)
+    expect(AdminPostWebshopMailDiscard.safeParse({ discarded_by: "   " }).success).toBe(false)
+    expect(AdminPostWebshopMailDiscard.safeParse({ discarded_by: "x".repeat(201) }).success).toBe(false)
+    expect(AdminPostWebshopMailDiscard.safeParse({ discarded_by: "x", extra: 1 }).success).toBe(false)
+    const route = (middlewares.routes ?? []).find((r) => r.matcher === "/admin/webshop-mail/outbox/:id/discard")
+    expect(JSON.stringify(route)).toContain("POST")
+    expect(route?.middlewares).toHaveLength(1)
+  })
+})
+

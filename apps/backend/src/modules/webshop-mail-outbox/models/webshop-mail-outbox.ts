@@ -24,6 +24,12 @@ export const WebshopMailOutbox = model
     last_error: model.text().nullable(),
     sent_at: model.dateTime().nullable(),
     alerted_at: model.dateTime().nullable(),
+    /**
+     * A MAIL THE STAFF THREW AWAY (card ab9a3cff): it is never sent, never retried and not listed again. Who and when stay on the row
+     * (`discarded_by` is what the OS sends: the colleague's name and id). The row is not deleted: the history of what was held back stays.
+     */
+    discarded_at: model.dateTime().nullable(),
+    discarded_by: model.text().nullable(),
   })
   .indexes([
     { on: ["idempotency_key"], unique: true, where: "deleted_at IS NULL" },
