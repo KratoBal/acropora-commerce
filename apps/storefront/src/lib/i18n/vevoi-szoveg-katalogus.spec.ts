@@ -3,6 +3,8 @@ import { join } from "node:path"
 
 import { describe, expect, it } from "vitest"
 
+import { en } from "./dictionary/en"
+import { hu } from "./dictionary/hu"
 import {
   VEVOI_SZOVEG_CSOPORTOK,
   vevoiSzovegKatalogus,
@@ -58,5 +60,25 @@ describe("a vevői szövegek katalógusa", () => {
     expect(
       katalogus.find((s) => s.key === "guestOrder.problem.title")?.group,
     ).toBe("hibabejelentes")
+  })
+
+  /**
+   * A HIBAOLDAL FORDITAS, NEM SZERKESZTHETO SZOVEG (acrobot, 2026-12-03). A `errorPage` kulcsai a szotarban allnak (hu es en), de a katalogus
+   * csoportjai kozott nincsenek, tehat az OS Vevoi szovegek lapjan nem jelennek meg. MI PIROSIT: ha valaki a katalogus egy csoportjahoz
+   * az `errorPage`-et is felveszi (a hibaoldal szoveget a bolt a hiba pillanataban nem biztos, hogy el tudja erni).
+   */
+  it("a hibaoldal kulcsai szotarban vannak, de nem szerkeszthető vevői szöveg", () => {
+    const keys = vevoiSzovegKatalogus().map((sor) => sor.key)
+    expect(keys.some((key) => key.startsWith("errorPage"))).toBe(false)
+    expect(Object.keys(hu.errorPage).sort()).toEqual([
+      "home",
+      "products",
+      "retry",
+      "text",
+      "title",
+    ])
+    expect(Object.keys(en.errorPage).sort()).toEqual(
+      Object.keys(hu.errorPage).sort(),
+    )
   })
 })

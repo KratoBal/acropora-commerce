@@ -136,6 +136,14 @@ export const en: Dictionary = {
       "The cart you are looking for does not exist. Clear your browser cookies and try again.",
     back: "Back to the home page",
   },
+  /** The public pages' error page (`(main)/error.tsx`): a translation, not an editable customer text (see `hu.ts`). */
+  errorPage: {
+    title: "Something went wrong",
+    text: "Something went wrong while loading the page.",
+    retry: "Try again",
+    home: "Back to the home page",
+    products: "Products",
+  },
   /** The page of a product no longer available (V4.2). */
   discontinued: {
     title: "This product is no longer available",
