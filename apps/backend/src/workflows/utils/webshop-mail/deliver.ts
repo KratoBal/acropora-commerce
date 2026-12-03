@@ -40,6 +40,12 @@ export const outboxOperations = (
     update: async (id, changes) => {
       await outbox().updateWebshopMailOutboxes({ id, ...changes })
     },
+    stateOf: async (id) => {
+      const row = (await outbox().listWebshopMailOutboxes({ id }))[0] as
+        | (OutboxRow & { discarded_at?: Date | string | null })
+        | undefined
+      return row ? { sent_at: row.sent_at, discarded_at: row.discarded_at ?? null } : null
+    },
     loadCommon: async (orderId) => {
       const query = container.resolve(ContainerRegistrationKeys.QUERY)
       const { data } = await query.graph({

@@ -65,6 +65,8 @@ export type OutboxOperations = {
   ): Promise<void>
   /** The facts every template carries, from the order (`resource_id`): the name, the time, the language. */
   loadCommon(resourceId: string): Promise<MailCommonFacts>
+  /** The row as it stands NOW (null: gone): whether it has gone out or been discarded since the caller read it. */
+  stateOf(id: string): Promise<{ sent_at: Date | string | null; discarded_at: Date | string | null } | null>
   render(request: WebshopMailRenderRequest): Promise<OsRenderResult>
   /** The rendered mail to the notification module, under the mail's own key. */
   send(mail: MailToSend): Promise<void>
@@ -84,9 +86,28 @@ const requestOf = (row: OutboxRow): WebshopMailRenderRequest =>
     facts: row.facts,
   }) as WebshopMailRenderRequest
 
-/** One try of one row: rendered and sent, or its failure recorded. */
+/**
+ * A ROW THAT IS NO LONGER TO BE SENT, read again just now (card ca2459bd). The retry job reads its due rows once and tries them one after
+ * the other, and with the OS down every try waits out its render timeout, so a pass takes minutes: a colleague can discard a mail
+ * after the job read it. The discard (#931) is one conditional statement, but only a send that looks again respects it. Null: send.
+ */
+const noLongerToSend = async (id: string, ops: OutboxOperations): Promise<DeliveryResult | null> => {
+  const state = await ops.stateOf(id)
+  if (!state) return { sent: false, queued: true, reason: "A levél sora már nincs meg, ezért nem megy el." }
+  if (state.sent_at) return { sent: true }
+  if (state.discarded_at) return { sent: false, queued: true, reason: "A levelet közben elvetették, ezért nem megy el." }
+  return null
+}
+
+/**
+ * One try of one row: rendered and sent, or its failure recorded. The row is read again before the render and again before the send
+ * (the render may take its whole timeout); what stays open is the moment between that last read and the send itself, which only a
+ * lock or a lease on the row would close.
+ */
 export const attemptOutboxRow = async (row: OutboxRow, ops: OutboxOperations): Promise<DeliveryResult> => {
   const attempts = row.attempts + 1
+  const settledBefore = await noLongerToSend(row.id, ops)
+  if (settledBefore) return settledBefore
   const rendered = await ops.render(requestOf(row))
   if (!rendered.ok) {
     const next = afterFailure(rendered, attempts, ops.now())
@@ -98,6 +119,8 @@ export const attemptOutboxRow = async (row: OutboxRow, ops: OutboxOperations): P
     })
     return { sent: false, queued: true, reason: rendered.message }
   }
+  const settledAfter = await noLongerToSend(row.id, ops)
+  if (settledAfter) return settledAfter
   try {
     await ops.send({
       to: row.to,

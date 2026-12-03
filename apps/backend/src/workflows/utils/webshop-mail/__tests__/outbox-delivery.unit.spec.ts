@@ -18,6 +18,7 @@ const RENDERED: OsRenderResult = {
 }
 
 type Row = OutboxRow & {
+  discarded_at?: Date | null
   next_attempt_at?: Date | null
   last_error?: string | null
 }
@@ -45,6 +46,10 @@ const fakeOps = (renders: OsRenderResult[] = [RENDERED]) => {
         rows.find((r) => r.id === id)!,
         changes
       )
+    },
+    stateOf: async (id) => {
+      const row = rows.find((r) => r.id === id)
+      return row ? { sent_at: row.sent_at, discarded_at: row.discarded_at ?? null } : null
     },
     loadCommon: jest.fn(async () => ({
       customer_name: "Próba Vevő",
@@ -212,6 +217,54 @@ describe("runOutbox", () => {
     })
     expect(f.sent).toHaveLength(1)
     expect(reported).toEqual([])
+  })
+
+  it("a mail discarded after the pass read it is not rendered and not sent (card ca2459bd)", async () => {
+    const f = fakeOps([{ ok: false, kind: "transient", message: "5xx" }])
+    await deliverThroughOutbox(mail(), f.ops)
+    f.tick(2)
+    const reported: OutboxRow[] = []
+    const pass = job(f, reported)
+    const readDue = pass.due
+    // the colleague discards between the job's read of its due rows and the job's own try
+    pass.due = async (now) => {
+      const rows = await readDue(now)
+      f.rows[0].discarded_at = now
+      return rows
+    }
+    const renderedBefore = (f.ops.render as jest.Mock).mock.calls.length
+    expect((await runOutbox(pass)).sent).toBe(0)
+    expect(f.sent).toHaveLength(0)
+    expect((f.ops.render as jest.Mock).mock.calls.length).toBe(renderedBefore)
+    expect(f.rows[0].sent_at).toBeNull()
+  })
+
+  it("a mail discarded while the OS renders it is not sent either", async () => {
+    const f = fakeOps([{ ok: false, kind: "transient", message: "5xx" }])
+    await deliverThroughOutbox(mail(), f.ops)
+    f.tick(2)
+    ;(f.ops.render as jest.Mock).mockImplementationOnce(async () => {
+      f.rows[0].discarded_at = f.ops.now()
+      return RENDERED
+    })
+    expect((await runOutbox(job(f, []))).sent).toBe(0)
+    expect(f.sent).toHaveLength(0)
+    expect(f.rows[0].sent_at).toBeNull()
+  })
+
+  it("a row that has already gone out meanwhile counts as sent and is not sent twice", async () => {
+    const f = fakeOps([{ ok: false, kind: "transient", message: "5xx" }])
+    await deliverThroughOutbox(mail(), f.ops)
+    f.tick(2)
+    const pass = job(f, [])
+    const readDue = pass.due
+    pass.due = async (now) => {
+      const rows = await readDue(now)
+      f.rows[0].sent_at = now
+      return rows
+    }
+    expect((await runOutbox(pass)).sent).toBe(1)
+    expect(f.sent).toHaveLength(0)
   })
 
   it("a row not yet due is left alone", async () => {
