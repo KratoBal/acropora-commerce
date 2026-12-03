@@ -9,6 +9,10 @@ if (process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL) {
   MEDUSA_BACKEND_URL = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL
 }
 
+/** A webshop cime es a publikalhato kulcsa a SDK-n kivuli hivasokhoz (`lib/util/bolt-keres.ts`: a hibakod a torzsbol). */
+export const BOLT_CIME = MEDUSA_BACKEND_URL
+export const BOLT_KULCS = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
+
 export const sdk = new Medusa({
   baseUrl: MEDUSA_BACKEND_URL,
   debug: process.env.NODE_ENV === "development",

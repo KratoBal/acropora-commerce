@@ -50,3 +50,39 @@ describe("answerRefusal", () => {
     expect([statuses, sent]).toEqual([[], []])
   })
 })
+
+/**
+ * THE REFUSAL'S CODE (t-20261203-backend-4xx-kod). The admin routes (the OS) always answered `code: "refused"` and must keep doing
+ * so; only a STORE route that shows the refusal to the customer passes the refusal's own code on (`keepCode`). What must fail: an
+ * admin route's code changing (the OS reads it); a store route losing the code (the English shop then shows the Hungarian
+ * sentence), for an instance or a serialized error; an empty or non-string code reaching the answer.
+ */
+describe("answerRefusal's code", () => {
+  const sentence = "Ez a fizetési link lejárt. Írj nekünk, és segítünk."
+  const withCode = (code?: string) => new MedusaError(MedusaError.Types.CONFLICT, sentence, code)
+
+  it("without the option the code stays `refused`, even when the refusal has its own (the admin routes)", () => {
+    const { sent, r } = res()
+    expect(answerRefusal(r as never, withCode("payment_link_expired"))).toBe(true)
+    expect(sent).toEqual([{ type: "conflict", code: "refused", message: sentence }])
+  })
+
+  it.each([
+    ["an instance", withCode("payment_link_expired")],
+    ["a serialized one", serializeError(withCode("payment_link_expired"))],
+  ])("with keepCode the refusal's own code is the answer's code (%s)", (_name, error) => {
+    const { sent, r } = res()
+    expect(answerRefusal(r as never, error, { keepCode: true })).toBe(true)
+    expect(sent).toEqual([{ type: "conflict", code: "payment_link_expired", message: sentence }])
+  })
+
+  it.each([["no code", withCode()], ["a blank code", withCode("  ")]])(
+    "a refusal with %s still answers `refused`",
+    (_name, error) => {
+      const { sent, r } = res()
+      answerRefusal(r as never, error, { keepCode: true })
+      expect(sent).toEqual([{ type: "conflict", code: "refused", message: sentence }])
+    }
+  )
+})
+

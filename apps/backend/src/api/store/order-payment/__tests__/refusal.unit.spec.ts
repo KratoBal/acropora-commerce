@@ -51,6 +51,14 @@ describe.each([
     expect(await call(route)).toEqual({ status: 409, body: { type: "conflict", code: "refused", message: sentence } })
   })
 
+  it("the refusal's own code goes to the customer, so the storefront picks its sentence by it", async () => {
+    ;(util as jest.Mock).mockRejectedValue(new MedusaError(MedusaError.Types.CONFLICT, sentence, "payment_link_expired"))
+    expect(await call(route)).toEqual({
+      status: 409,
+      body: { type: "conflict", code: "payment_link_expired", message: sentence },
+    })
+  })
+
   it("an answer goes as it was", async () => {
     ;(util as jest.Mock).mockResolvedValue({ ok: 1 })
     expect(await call(route)).toEqual({ status: undefined, body: { ok: 1 } })

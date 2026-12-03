@@ -46,22 +46,44 @@ describe("ajandekkartyaJovairas", () => {
 })
 
 describe("ajandekkartyaUzenet", () => {
-  it("400: nem használható; 409: a webshop mondata; minden más: most nem ellenőrizhető", () => {
-    expect(ajandekkartyaUzenet(400)).toEqual({ kod: KARTYA_NEM_HASZNALHATO })
+  // t-20261203-backend-4xx-kod: a webshop 4xx valaszanak KODJA dont, a vevo a sajat nyelven a szotar mondatat kapja
+  it("minden kodhoz sajat szotar-kulcs tartozik, a webshop magyar mondata nem jut a vevohoz", () => {
+    expect(ajandekkartyaUzenet(400, "gift_card_unusable")).toEqual({
+      kod: KARTYA_NEM_HASZNALHATO,
+    })
     expect(
-      ajandekkartyaUzenet(409, " A kosárban nincs fizetendő összeg. "),
-    ).toEqual({
-      kod: KARTYA_MOST_NEM_ELLENORIZHETO,
-      szerverUzenet: "A kosárban nincs fizetendő összeg.",
-    })
-    expect(ajandekkartyaUzenet(409)).toEqual({
-      kod: KARTYA_MOST_NEM_ELLENORIZHETO,
-    })
-    expect(ajandekkartyaUzenet(500)).toEqual({
-      kod: KARTYA_MOST_NEM_ELLENORIZHETO,
-    })
-    expect(ajandekkartyaUzenet(undefined)).toEqual({
-      kod: KARTYA_MOST_NEM_ELLENORIZHETO,
-    })
+      [
+        "gift_card_mixed_cart",
+        "gift_card_with_loyalty",
+        "gift_card_nothing_to_pay",
+        "cart_not_found",
+        "cart_already_ordered",
+      ].map((kod) => ajandekkartyaUzenet(409, kod)),
+    ).toEqual([
+      { kod: "cartPage.giftCardMixedCart" },
+      { kod: "cartPage.giftCardWithLoyalty" },
+      { kod: "cartPage.giftCardNothingToPay" },
+      { kod: "cartPage.giftCardNoCart" },
+      { kod: "cartPage.giftCardCartOrdered" },
+    ])
+  })
+
+  it("kod nelkul 400: nem hasznalhato; minden mas (5xx, halozat, ismeretlen kod): most nem ellenorizheto", () => {
+    expect(ajandekkartyaUzenet(400)).toEqual({ kod: KARTYA_NEM_HASZNALHATO })
+    for (const [allapot, kod] of [
+      [409, undefined],
+      [409, "valami_uj"],
+      [500, undefined],
+      [500, "gift_card_mixed_cart_nem"],
+      [undefined, undefined],
+    ] as const)
+      expect(ajandekkartyaUzenet(allapot, kod)).toEqual({
+        kod: KARTYA_MOST_NEM_ELLENORIZHETO,
+      })
+  })
+
+  it("szerver-uzenet sosem all a valaszban: a kirakat a kod alapjan fordit", () => {
+    for (const kod of ["gift_card_mixed_cart", "cart_not_found", undefined])
+      expect(ajandekkartyaUzenet(409, kod)).not.toHaveProperty("szerverUzenet")
   })
 })
