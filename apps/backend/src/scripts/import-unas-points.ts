@@ -1,0 +1,95 @@
+import { readFileSync } from "node:fs"
+
+import { ExecArgs } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
+
+import { loyaltyOperations } from "../workflows/utils/loyalty/loyalty"
+import {
+  type OpeningCustomer,
+  applyOpening,
+  confirmedBy,
+  decodeOpeningInput,
+  parseBalanceRows,
+  planOpening,
+} from "../workflows/utils/loyalty/unas-opening-balance"
+import { inputArgument, isStripeTestKey } from "../workflows/utils/order-payment/refund-measure"
+
+/**
+ * THE UNAS POINT BALANCES INTO THE TEST MEDUSA'S LOYALTY LEDGER (card 4093890a; acrobot 65478). Only the balance moves: one
+ * `adjustment` row per customer with a non-zero balance, key `unas-nyito:<UNAS customer id>`, a fractional balance rounded UP.
+ *
+ *   medusa exec ./src/scripts/import-unas-points.ts <base64 of the JSON below>
+ *
+ *   {"mode":"plan","file":"/path/rows.json"}                                  nothing is written (the default mode)
+ *   {"mode":"apply","file":"/path/rows.json","confirm_credits":N,"confirm_points":M}   writes what the plan said: N credits, M points
+ *
+ * The rows file is `[{"unas_id":"123","email":"a@b.hu","balance":120}, ...]`, made by `scripts/unas-points-export.py` from the UNAS
+ * `getCustomer` answer (read only). This script talks to NO other system: the UNAS is not called, and nothing goes to it.
+ *
+ * `apply` REFUSES unless STRIPE_API_KEY is a Stripe TEST key (the same proof of "this is the test shop" the refund measurement
+ * uses) and the confirmation repeats the plan. The plan prints counts, sums and the unpaired customers by UNAS id and a MASKED
+ * address (first letter and domain); a full address, a name or the file's content is never printed. Every section starts with
+ * `MEASURE-RESULT`.
+ */
+const out = (section: string, value: unknown) => {
+  console.log(`MEASURE-RESULT ${section} ${JSON.stringify(value)}`)
+}
+
+const BATCH = 100
+
+export default async function importUnasPoints({ container, args }: ExecArgs) {
+  const input = decodeOpeningInput(inputArgument(args ?? []))
+  let json: unknown
+  try {
+    json = JSON.parse(readFileSync(input.file, "utf8"))
+  } catch {
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "the rows file cannot be read or is not JSON")
+  }
+  const { rows, problems } = parseBalanceRows(json)
+  out("file", { rows: rows.length, problems })
+
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const plan = await planOpening(rows, {
+    async customersByEmail(spellings) {
+      const found = new Map<string, OpeningCustomer[]>()
+      for (let i = 0; i < spellings.length; i += BATCH) {
+        const { data } = await query.graph({
+          entity: "customer",
+          filters: { email: spellings.slice(i, i + BATCH) },
+          fields: ["id", "email", "has_account", "metadata"],
+        })
+        for (const customer of data as { id: string; email: string; has_account: boolean; metadata?: Record<string, unknown> | null }[]) {
+          const merged = customer.metadata?.merged_into
+          const key = customer.email.toLowerCase()
+          found.set(key, [
+            ...(found.get(key) ?? []),
+            { id: customer.id, has_account: customer.has_account === true, merged_into: typeof merged === "string" && merged.trim() ? merged : null },
+          ])
+        }
+      }
+      return found
+    },
+    findByReference: (reference) => loyaltyOperations(container).findByReference(reference),
+  })
+
+  out("plan", { counts: plan.counts, credits: plan.credits, credit_points: plan.credit_points, rows: rows.length })
+  out(
+    "unpaired",
+    plan.items.filter((i) => i.status === "unpaired").map((i) => ({ unas_id: i.unas_id, email: i.email_masked, balance: i.balance })),
+  )
+  for (const status of ["ambiguous_email", "changed_since", "negative"] as const) {
+    out(status, plan.items.filter((i) => i.status === status).map((i) => ({ unas_id: i.unas_id, balance: i.balance })))
+  }
+  if (Object.values(plan.counts).reduce((a, b) => a + b, 0) !== rows.length) {
+    throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "the plan's statuses do not add up to the file's rows")
+  }
+
+  if (input.mode !== "apply") return
+  if (!isStripeTestKey(process.env.STRIPE_API_KEY)) {
+    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "refused: STRIPE_API_KEY is not a Stripe TEST key, so this is not provably the test shop")
+  }
+  if (!confirmedBy(input, plan)) {
+    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, `refused: the confirmation does not repeat the plan (${plan.credits} credits, ${plan.credit_points} points)`)
+  }
+  out("apply", await applyOpening(plan, loyaltyOperations(container)))
+}
