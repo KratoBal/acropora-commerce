@@ -222,7 +222,8 @@ describe("notifyStatusChange", () => {
     const notification = { createNotifications: jest.fn(async () => [{}]), listNotifications: jest.fn(async () => []) }
     const rows: Array<Record<string, unknown>> = []
     const outbox = {
-      listWebshopMailOutboxes: async () => [],
+      // by id the row as stored (the try reads it again before it renders); by key none yet, so the mail is created
+      listWebshopMailOutboxes: async (filters: { id?: string }) => (filters?.id ? rows.filter((r) => r.id === filters.id) : []),
       createWebshopMailOutboxes: async (row: Record<string, unknown>) => (rows.push({ id: "wmout_1", ...row }), rows[0]),
       updateWebshopMailOutboxes: async (changes: Record<string, unknown>) => Object.assign(rows[0], changes),
     }
