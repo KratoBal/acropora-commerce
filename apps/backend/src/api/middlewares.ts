@@ -59,7 +59,7 @@ import {
   AdminPostOrderPickupPoint,
   AdminPostOrderShippingMethod,
 } from "./admin/order-shipping/validators";
-import { AdminGetWebshopMailOutboxParams } from "./admin/webshop-mail/outbox/validators";
+import { AdminGetWebshopMailOutboxParams, AdminPostWebshopMailDiscard } from "./admin/webshop-mail/outbox/validators";
 import {
   AdminRecordTransferReceipt,
   AdminReleaseOrderPaymentHold,
@@ -521,6 +521,12 @@ export default defineMiddlewares({
       matcher: "/admin/webshop-mail/outbox",
       method: "GET",
       middlewares: [validateAndTransformQuery(AdminGetWebshopMailOutboxParams, {})],
+    },
+    {
+      // a stuck mail thrown away from the OS (card ab9a3cff)
+      matcher: "/admin/webshop-mail/outbox/:id/discard",
+      method: "POST",
+      middlewares: [validateAndTransformBody(AdminPostWebshopMailDiscard)],
     },
     {
       // a placed order split into two linked orders (card 0a14f739, C/3)

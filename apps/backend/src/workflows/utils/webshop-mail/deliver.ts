@@ -109,11 +109,14 @@ export const displayIdOf = (facts: Record<string, unknown>): string | number | n
   )
 }
 
-/** Unsent rows, oldest first (the outbox is small: a mail leaves within minutes). */
+/**
+ * Unsent rows, oldest first (the outbox is small: a mail leaves within minutes). A DISCARDED mail (card ab9a3cff) is not unsent: it is
+ * never retried, never reported and never listed again, so every reader of this (the job's pass, its report, the OS's list) skips it.
+ */
 const unsent = (container: MedusaContainer) =>
   container
     .resolve<OutboxService>(WEBSHOP_MAIL_OUTBOX_MODULE)
-    .listWebshopMailOutboxes({ sent_at: null }, { order: { created_at: "ASC" }, take: 1000 })
+    .listWebshopMailOutboxes({ sent_at: null, discarded_at: null }, { order: { created_at: "ASC" }, take: 1000 })
 
 /** The retry job's pass (`jobs/webshop-mail-outbox.ts`). */
 export const runWebshopMailOutbox = async (container: MedusaContainer, env: NodeJS.ProcessEnv = process.env) => {
@@ -222,3 +225,29 @@ export const requeueWebshopMail = async (
     item: stuckMailOf({ ...row, ...changes } as OutboxRow),
   }
 }
+
+/**
+ * ONE STUCK MAIL THROWN AWAY (card ab9a3cff: the OS's "Elvetés" button, after a confirmation). The mail is never sent and no
+ * longer listed: `discarded_at` and `discarded_by` (the colleague the OS names) are written on the row, which stays as the history of
+ * what was held back, and the next attempt is cleared so the job never picks it up. A mail that has gone out cannot be discarded, and
+ * a discarded one is not discarded twice (the first colleague stays on the row).
+ */
+export const discardWebshopMail = async (
+  container: MedusaContainer,
+  id: string,
+  by: string,
+  now: Date = new Date()
+): Promise<{ status: "not_found" } | { status: "sent" } | { status: "discarded_already" } | { status: "discarded"; item: StuckMail }> => {
+  const outbox = container.resolve<OutboxService>(WEBSHOP_MAIL_OUTBOX_MODULE)
+  const row = (await outbox.listWebshopMailOutboxes({ id }))[0] as (OutboxRow & { discarded_at?: Date | string | null }) | undefined
+  if (!row) return { status: "not_found" }
+  if (row.sent_at) return { status: "sent" }
+  if (row.discarded_at) return { status: "discarded_already" }
+  const changes = { discarded_at: now, discarded_by: by, next_attempt_at: null }
+  await outbox.updateWebshopMailOutboxes({ id, ...changes })
+  container
+    .resolve<{ info: (message: string) => void }>(ContainerRegistrationKeys.LOGGER)
+    .info(`Webshop mail ${row.template} for order ${row.resource_id} (${id}) discarded by ${by}.`)
+  return { status: "discarded", item: stuckMailOf({ ...row, ...changes } as unknown as OutboxRow) }
+}
+
