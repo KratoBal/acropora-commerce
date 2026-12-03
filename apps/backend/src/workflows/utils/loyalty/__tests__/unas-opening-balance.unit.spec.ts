@@ -86,6 +86,20 @@ describe("planOpening", () => {
     expect(merged.items[0].status).toBe("unpaired")
   })
 
+  it("two records of the same kind on one address (two spellings) are listed, not guessed: the points are not credited", async () => {
+    const twoGuests = await planOpening([row("1", "a@x.hu", 5)], opsOf({ "a@x.hu": [guest("cus_g1"), guest("cus_g2")] }))
+    expect(twoGuests.items[0]).toMatchObject({ status: "ambiguous_customer", customer_id: null, points: 0 })
+    const twoAccounts = await planOpening([row("2", "b@x.hu", 5)], opsOf({ "b@x.hu": [account("cus_a1"), account("cus_a2")] }))
+    expect(twoAccounts.items[0].status).toBe("ambiguous_customer")
+    // an account decides over several guests
+    const accountWins = await planOpening([row("3", "c@x.hu", 5)], opsOf({ "c@x.hu": [guest("cus_g1"), guest("cus_g2"), account("cus_acc")] }))
+    expect(accountWins.items[0]).toMatchObject({ status: "to_credit", customer_id: "cus_acc" })
+    // a merged guest does not make a single live guest ambiguous
+    const mergedAside = await planOpening([row("4", "d@x.hu", 5)], opsOf({ "d@x.hu": [guest("cus_old", "cus_new"), guest("cus_live")] }))
+    expect(mergedAside.items[0]).toMatchObject({ status: "to_credit", customer_id: "cus_live" })
+    expect(twoGuests.counts.ambiguous_customer).toBe(1)
+  })
+
   it("a key already stored: the same points is applied already, other points means the UNAS balance moved", async () => {
     const ops = opsOf({ "a@x.hu": [account("cus_a")], "b@x.hu": [account("cus_b")] }, [stored(100, openingReference("1")), stored(40, openingReference("2"))])
     const plan = await planOpening([row("1", "a@x.hu", 100), row("2", "b@x.hu", 60)], ops)
