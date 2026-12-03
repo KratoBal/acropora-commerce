@@ -115,8 +115,10 @@ export const attemptOutboxRow = async (row: OutboxRow, ops: OutboxOperations): P
     THE CLAIM IS LET GO WHEN THE ATTEMPT THROWS BEFORE THE MAIL WENT OUT (barracuda's note on #935: an exception left the row held for the
     whole claim, 5 minutes, neither tried again nor discardable). The release is best effort (if the database is the thing that failed it
     fails too, and the claim then runs out as before) and it never hides the original error: the caller still gets the exception. It is NOT
-    done once the send has succeeded: from then on the mail is out, so the row stays held until the write of `sent_at` goes through or the
-    claim runs out (a colleague must not discard a mail that has been sent, and a second attempt is held back).
+    done once the send has succeeded: from then on the mail is out, so the row stays held (no discard, no second attempt) only for the
+    claim's own length, 5 minutes. WHAT THIS DOES NOT PROMISE (barracuda's note on #936): if the write of `sent_at` keeps failing, the claim
+    runs out after those 5 minutes and the job takes the row again and sends it again. From there on a second mail is stopped by the
+    notification module's own idempotency key (`idempotency_key`), not by this claim: the risk is the one there was before the claim.
   */
   const release = async () => {
     try {

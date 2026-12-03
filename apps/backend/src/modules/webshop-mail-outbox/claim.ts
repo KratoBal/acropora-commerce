@@ -11,7 +11,9 @@ export const CLAIM_SECONDS = 300
  * attempt holds it (the caller reads the row again to say which).
  *
  * The discard (`discard.ts`) refuses a row while this claim runs, so once a call has returned `true` nobody can discard the mail
- * before the attempt has written its result.
+ * before the attempt has written its result, FOR THE LENGTH OF THE CLAIM (`CLAIM_SECONDS`): an attempt that outlives it, or one that
+ * crashed, no longer holds the row, and a second attempt that then sends the same mail is stopped only by the notification module's own
+ * idempotency key.
  */
 export const claimUnsentMail = async (knex: DiscardKnex, id: string, seconds: number = CLAIM_SECONDS): Promise<boolean> => {
   const claimed = await knex.raw(
