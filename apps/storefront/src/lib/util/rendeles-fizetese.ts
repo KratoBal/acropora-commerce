@@ -1,3 +1,5 @@
+import type { Key } from "@lib/i18n/dictionary"
+
 /**
  * A „RENDELÉS FIZETÉSE” OLDAL (a lejaro zarolas terve, 2.2): a fizetesi
  * linkrol nyilik, bejelentkezes nelkul. A hatter valasza
@@ -24,25 +26,26 @@ export type LinkOsszegzes = {
 /** Amit a nem fizetheto link mond: a vevo teendojevel. */
 export const LINK_ALLAPOT_SZOVEG: Record<
   Exclude<LinkAllapot, "open">,
-  { cim: string; szoveg: string }
+  { cim: Key; szoveg: Key }
 > = {
   paid: {
-    cim: "Köszönjük, a fizetésed megérkezett",
-    szoveg: "A rendelésed feldolgozását folytatjuk.",
+    cim: "guestOrder.payLink.paidTitle",
+    szoveg: "guestOrder.payLink.paidText",
   },
   expired: {
-    cim: "Ez a fizetési link lejárt",
-    szoveg: "Írj nekünk a webshop@acropora.hu címre, és segítünk.",
+    cim: "guestOrder.payLink.expiredTitle",
+    szoveg: "guestOrder.payLink.expiredText",
   },
   superseded: {
-    cim: "Ez a fizetési link már nem érvényes",
-    szoveg:
-      "A rendelésedhez újabb fizetési link készült. Ha nem találod, írj nekünk a webshop@acropora.hu címre.",
+    cim: "guestOrder.payLink.supersededTitle",
+    szoveg: "guestOrder.payLink.supersededText",
   },
 }
 
-export const LINK_FIZETES_MOST_NEM_SIKERULT =
-  "A fizetés most nem sikerült. Próbáld meg újra néhány perc múlva."
+export const LINK_FIZETES_MOST_NEM_SIKERULT: Key = "guestOrder.payLink.failed"
+
+/** A hiba a vevonek: a webshop 4xx-es, vevonek szant mondata, ha van; kulonben a szotar kulcsa (a hivo forditja, kartya 7bfca4eb). */
+export type LinkHiba = { kod: Key; szerverUzenet?: string }
 
 /**
  * A HATTER 4xx VALASZA MAGYAR, ES A VEVONEK SZOL (pl. „Ez a fizetési link
@@ -52,10 +55,10 @@ export const LINK_FIZETES_MOST_NEM_SIKERULT =
 export const linkHibaUzenet = (
   allapot: number | undefined,
   uzenet: string | undefined,
-): string =>
+): LinkHiba =>
   allapot !== undefined && allapot >= 400 && allapot < 500 && uzenet?.trim()
-    ? uzenet.trim()
-    : LINK_FIZETES_MOST_NEM_SIKERULT
+    ? { kod: LINK_FIZETES_MOST_NEM_SIKERULT, szerverUzenet: uzenet.trim() }
+    : { kod: LINK_FIZETES_MOST_NEM_SIKERULT }
 
 /** A 3-D Secure utan ide ter vissza a Stripe; a lap ebbol tudja, hogy be kell fejeznie. */
 export const linkVisszateresiCim = (

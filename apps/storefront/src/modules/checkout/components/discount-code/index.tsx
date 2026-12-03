@@ -48,7 +48,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
     const eredmeny = await applyPromotions(
       validPromotions.filter((p) => p.code !== undefined).map((p) => p.code!),
     )
-    if (!eredmeny.ok) setErrorMessage(eredmeny.uzenet)
+    if (!eredmeny.ok) setErrorMessage(t(eredmeny.kod))
   }
 
   /**
@@ -73,7 +73,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
     codes.push(code.toString())
 
     const eredmeny = await applyPromotions(codes)
-    if (!eredmeny.ok) setErrorMessage(eredmeny.uzenet)
+    if (!eredmeny.ok) setErrorMessage(t(eredmeny.kod))
 
     if (input) {
       input.value = ""
@@ -190,7 +190,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
                       >
                         <Trash size={14} />
                         <span className="sr-only">
-                          Kedvezménykód eltávolítása a rendelésből
+                          {t("cartPage.discountRemove")}
                         </span>
                       </button>
                     )}

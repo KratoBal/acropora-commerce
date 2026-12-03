@@ -41,7 +41,11 @@ import TransferPage from "./page"
  * (az id nem jelenik meg az oldalon, a data-fuggveny nem a kapott id-t es tokent kapja).
  */
 const params = () =>
-  Promise.resolve({ id: "order_01TESZT", token: "tok_TESZT" })
+  Promise.resolve({
+    countryCode: "hu",
+    id: "order_01TESZT",
+    token: "tok_TESZT",
+  })
 
 describe("az atvitel-oldalak a params Promise-t olvassak", () => {
   afterEach(() => {

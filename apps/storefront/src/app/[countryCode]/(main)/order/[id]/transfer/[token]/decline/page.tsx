@@ -1,3 +1,5 @@
+import { localeOf } from "@lib/i18n/locale"
+import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { Heading, Text } from "@modules/common/components/ui"
 import TransferConfirm from "@modules/order/components/transfer-confirm"
 import TransferImage from "@modules/order/components/transfer-image"
@@ -9,20 +11,21 @@ import TransferImage from "@modules/order/components/transfer-image"
 export default async function TransferPage({
   params,
 }: {
-  params: Promise<{ id: string; token: string }>
+  params: Promise<{ countryCode: string; id: string; token: string }>
 }) {
-  const { id, token } = await params
+  const { countryCode, id, token } = await params
+  // a vevo nyelven, az OS-ben atirhato (kartya 7bfca4eb)
+  const t = await vevoiForditas(localeOf(countryCode))
 
   return (
     <div className="flex flex-col gap-y-4 items-start w-2/5 mx-auto mt-10 mb-20">
       <TransferImage />
       <div className="flex flex-col gap-y-6">
         <Heading level="h1" className="text-xl text-zinc-900">
-          Elutasítod a rendelés átvételét?
+          {t("account.orders.transfer.declineTitle")}
         </Heading>
         <Text className="text-zinc-600">
-          A(z) {id} rendelés átadását akkor utasítjuk el, amikor megnyomod az
-          alábbi gombot.
+          {t("account.orders.transfer.declineLead", { id })}
         </Text>
         <TransferConfirm id={id} token={token} mode="decline" />
       </div>

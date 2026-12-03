@@ -309,6 +309,24 @@ export const hu = {
         errorIdRequired: "Add meg a rendelés azonosítóját.",
         errorGeneric:
           "Az átvételt most nem sikerült kérni. Próbáld újra, vagy írj nekünk.",
+        acceptTitle: "Elfogadod a rendelés átvételét?",
+        acceptLead:
+          "A(z) {id} rendelés átvételét akkor fogadjuk el, amikor megnyomod az alábbi gombot.",
+        acceptButton: "Átvétel elfogadása",
+        acceptDone: "A rendelés átkerült.",
+        acceptDoneLine:
+          "A(z) {id} rendelés sikeresen átkerült az új tulajdonoshoz.",
+        acceptError: "Az átadás elfogadása nem sikerült. Próbáld meg újra.",
+        declineTitle: "Elutasítod a rendelés átvételét?",
+        declineLead:
+          "A(z) {id} rendelés átadását akkor utasítjuk el, amikor megnyomod az alábbi gombot.",
+        declineButton: "Átvétel elutasítása",
+        declineDone: "Az átadást elutasítottad.",
+        declineDoneLine: "A(z) {id} rendelés átadását sikeresen elutasítottad.",
+        declineError: "Az átadás elutasítása nem sikerült. Próbáld meg újra.",
+        networkError:
+          "Nem kaptunk választ, az átadás nem biztos, hogy megtörtént. Töltsd újra az oldalt, vagy próbáld meg újra.",
+        errorDetail: "Hibaüzenet: {error}",
       },
     },
     orderStatus: {
@@ -1056,8 +1074,21 @@ export const hu = {
     giftCardApply: "Beváltás",
     giftCard: "Ajándékkártya",
     giftCardRemove: "Ajándékkártya levétele a rendelésről",
+    discountRemove: "Kedvezménykód eltávolítása a rendelésből",
     giftCardRestNote:
       "A fennmaradó összeghez a fizetési módot a kártya beváltása után válaszd ki.",
+    discountInvalid: "Ez a kedvezménykód nem érvényes.",
+    discountUnavailable:
+      "A kedvezménykódot most nem tudjuk ellenőrizni. Próbáld meg újra.",
+    discountOwnCouponBlocked:
+      "Ezt a kupont nem tudod felhasználni, mert saját kedvezményed van.",
+    giftCardInvalid:
+      "Ez az ajándékkártya nem használható: hibás a kód, lejárt, ki van kapcsolva, vagy nincs rajta egyenleg.",
+    giftCardUnavailable:
+      "Az ajándékkártyát most nem tudjuk ellenőrizni. Próbáld meg újra.",
+    transferFailed: "Hiba történt a kosarad átvitelekor",
+    transferRetry: "Átvitel újraindítása",
+    transferPending: "Átvitel folyamatban...",
   },
   checkoutPage: {
     title: "Pénztár",
@@ -1093,6 +1124,12 @@ export const hu = {
     taxIdInvalid:
       "Adj meg érvényes magyar adószámot: 11 számjegy, például 12345678-1-23.",
     taxIdSummary: "Adószám",
+    companyNameRequired:
+      "Céges vásárlásnál add meg a cég nevét (a számlázási cím cégnevét).",
+    taxIdFormatError:
+      "Az adószám alakja nem jó: 11 számjegy kell, például 12345678-1-23.",
+    taxIdChecksumError:
+      "Az adószám nem érvényes (az ellenőrző számjegye nem stimmel). Nézd meg újra.",
   },
   checkoutShipping: {
     heading: "Szállítás",
@@ -1486,6 +1523,33 @@ export const hu = {
       stageReceived: "Beérkezett",
       stageInProgress: "Átvette a csapatunk",
       done: "Megkaptuk a bejelentésedet. Az ügy azonosítója: {id}. 2 munkanapon belül jelentkezünk.",
+    },
+    payLink: {
+      pageTitle: "Rendelés fizetése",
+      eyebrow: "RENDELÉS FIZETÉSE",
+      openTitle: "Kifizetheted a rendelésedet",
+      orders: "Rendelés: {numbers}",
+      ordersJoin: " és ",
+      amountLabel: "FIZETENDŐ",
+      validUntil:
+        "A link {date} végéig érvényes. A csomagot a fizetés után indítjuk.",
+      paymentHeading: "Fizetés",
+      firstOrder: "A rendelésed (#{number})",
+      pickupOrder: "Bolti átvételes rendelésed (#{number})",
+      paidTitle: "Köszönjük, a fizetésed megérkezett",
+      paidText: "A rendelésed feldolgozását folytatjuk.",
+      expiredTitle: "Ez a fizetési link lejárt",
+      expiredText: "Írj nekünk a webshop@acropora.hu címre, és segítünk.",
+      supersededTitle: "Ez a fizetési link már nem érvényes",
+      supersededText:
+        "A rendelésedhez újabb fizetési link készült. Ha nem találod, írj nekünk a webshop@acropora.hu címre.",
+      failed:
+        "A fizetés most nem sikerült. Próbáld meg újra néhány perc múlva.",
+      cardDeclined:
+        "A kártyás fizetés nem sikerült. Próbáld újra, vagy próbálj másik kártyát.",
+      cardUnavailable:
+        "A kártyás fizetés most nem érhető el. Írj nekünk, és segítünk.",
+      payButton: "Fizetés: {amount}",
     },
     withdrawal: {
       openButton: "Elállás a szerződéstől",

@@ -93,8 +93,11 @@ describe("cegesAdatok", () => {
     )
     expect(alak).toMatchObject({ ok: false })
     expect(jegy).toMatchObject({ ok: false })
-    expect((alak as { uzenet: string }).uzenet).toMatch(/alakja/)
-    expect((jegy as { uzenet: string }).uzenet).toMatch(/ellenőrző számjegye/)
+    expect(alak).toEqual({ ok: false, kod: "checkoutPage.taxIdFormatError" })
+    expect(jegy).toEqual({
+      ok: false,
+      kod: "checkoutPage.taxIdChecksumError",
+    })
   })
 
   it("a HU előtagú közösségi szám és az üres mező nem fogadható el", () => {

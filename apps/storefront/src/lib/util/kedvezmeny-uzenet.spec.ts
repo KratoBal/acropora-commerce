@@ -8,6 +8,10 @@ import {
   MOST_NEM_ELLENORIZHETO,
   SAJAT_KEDVEZMENY_MELLETT_NINCS_KUPON,
 } from "./kedvezmeny-uzenet"
+import { translator } from "@lib/i18n/dictionary"
+
+const hu = translator("hu")
+const en = translator("en")
 
 /**
  * A KÉT MONDAT SZÉTVÁLASZTÁSA.
@@ -66,10 +70,16 @@ describe("a kedvezménykód üzenete az állapotkódból következik", () => {
     expect(KOD_NEM_ERVENYES).not.toBe(MOST_NEM_ELLENORIZHETO)
   })
 
-  /** MAGYARUL, mert a vevő látja. Az eredeti hiba épp attól volt hiba, hogy angol. */
-  it("mindkét mondat magyar, és ékezetes", () => {
-    expect(KOD_NEM_ERVENYES).toMatch(/[áéíóöőúüű]/)
-    expect(MOST_NEM_ELLENORIZHETO).toMatch(/[áéíóöőúüű]/)
+  /**
+   * A VEVŐ NYELVÉN: a magyar boltban magyarul (az eredeti hiba épp attól volt hiba, hogy angol), az angolban angolul. A mondat
+   * szótár-kulcs (kártya 7bfca4eb), tehát az OS Vevői szövegek oldalán átírható.
+   */
+  it("mindkét mondat a szótárból jön: magyarul ékezetes, angolul angol", () => {
+    for (const kulcs of [KOD_NEM_ERVENYES, MOST_NEM_ELLENORIZHETO]) {
+      expect(hu(kulcs)).toMatch(/[áéíóöőúüű]/)
+      expect(en(kulcs)).not.toMatch(/[áéíóöőúüű]/)
+      expect(en(kulcs)).not.toBe(kulcs)
+    }
   })
 })
 
@@ -127,7 +137,7 @@ describe("a kódbeírás hibájának mondata", () => {
     expect(kedvezmenyHibaUzenet(hiba)).toBe(
       SAJAT_KEDVEZMENY_MELLETT_NINCS_KUPON,
     )
-    expect(SAJAT_KEDVEZMENY_MELLETT_NINCS_KUPON).toMatch(
+    expect(hu(SAJAT_KEDVEZMENY_MELLETT_NINCS_KUPON)).toMatch(
       /nem tudod felhasználni/,
     )
   })

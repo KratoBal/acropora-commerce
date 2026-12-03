@@ -47,14 +47,24 @@ describe("GiftCardCode", () => {
     )
   })
 
-  it("a művelet hibáját kiírja", async () => {
+  it("a művelet hibáját kiírja: a kulcs a szótár mondatát, a webshop saját mondata önmagát", async () => {
     applyGiftCard.mockResolvedValue({
       ok: false,
-      uzenet: "Ez az ajándékkártya nem használható.",
+      kod: "cartPage.giftCardInvalid",
     })
     await kodotKuld("ROSSZ-KOD")
     expect(
-      await screen.findByText("Ez az ajándékkártya nem használható."),
+      await screen.findByText(/Ez az ajándékkártya nem használható/),
+    ).toBeTruthy()
+    cleanup()
+    applyGiftCard.mockResolvedValue({
+      ok: false,
+      kod: "cartPage.giftCardUnavailable",
+      szerverUzenet: "A kosárban nincs fizetendő összeg.",
+    })
+    await kodotKuld("MASIK-KOD")
+    expect(
+      await screen.findByText("A kosárban nincs fizetendő összeg."),
     ).toBeTruthy()
   })
 

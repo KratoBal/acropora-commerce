@@ -1,3 +1,5 @@
+import type { Key } from "@lib/i18n/dictionary"
+
 /**
  * A CEGES VASARLAS A PENZTARBAN (kartya c977aed2; Balazs, 2026-11-18 21:30 UTC: az adoszam-ellenorzes a penztarban KELL).
  *
@@ -26,14 +28,14 @@ const szoveg = (adat: FormData, nev: string): string => {
 export type CegesAdatok =
   | { ok: true; ceges: false; adoszam: null }
   | { ok: true; ceges: true; adoszam: string }
-  | { ok: false; uzenet: string }
+  | { ok: false; kod: Key }
 
 /**
  * A ceges vasarlas adatai az urlapbol. Ceges, ha a `company_purchase` pipa be van jelolve ("on"). Ilyenkor kell:
  *   - cegnev: a SZAMLAZASI cime (ha a szamlazasi cim kulon van, az o cegneve; kulonben a szallitasie),
  *   - magyar adoszam, ervenyes formaval es ellenorzo szamjegyel.
- * A hiba magyar mondat (a bongeszo a mezon nyelvfuggo `title`-t mutat, ez a szerver vedelme, ha a bongeszo-oldali ellenorzes
- * kimaradna). Nem ceges vasarlasnal az adoszam NEM kerul at, akkor sem, ha a mezo kitoltve maradt a pipa kivetele elott.
+ * A hiba szotar-kulcs (kartya 7bfca4eb: a vevo nyelven, az OS-ben atirhato; a hivo forditja), es a szerver vedelme, ha a
+ * bongeszo-oldali ellenorzes kimaradna. Nem ceges vasarlasnal az adoszam NEM kerul at, akkor sem, ha a mezo kitoltve maradt a pipa kivetele elott.
  */
 export function cegesAdatok(adat: FormData): CegesAdatok {
   if (adat.get(CEGES_MEZO) !== "on")
@@ -46,22 +48,19 @@ export function cegesAdatok(adat: FormData): CegesAdatok {
   if (!cegnev)
     return {
       ok: false,
-      uzenet:
-        "Céges vásárlásnál add meg a cég nevét (a számlázási cím cégnevét).",
+      kod: "checkoutPage.companyNameRequired",
     }
   const nyers = szoveg(adat, ADOSZAM_MEZO)
   if (!/^\d{8}[\s-]*[1-5][\s-]*\d{2}$/.test(nyers.replace(/\s+/g, " ").trim()))
     return {
       ok: false,
-      uzenet:
-        "Az adószám alakja nem jó: 11 számjegy kell, például 12345678-1-23.",
+      kod: "checkoutPage.taxIdFormatError",
     }
   const adoszam = adoszamEgysegesitve(nyers)
   if (!adoszam)
     return {
       ok: false,
-      uzenet:
-        "Az adószám nem érvényes (az ellenőrző számjegye nem stimmel). Nézd meg újra.",
+      kod: "checkoutPage.taxIdChecksumError",
     }
   return { ok: true, ceges: true, adoszam }
 }

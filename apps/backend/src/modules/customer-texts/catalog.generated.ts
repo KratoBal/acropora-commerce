@@ -608,6 +608,90 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "We could not request the transfer right now. Try again, or write to us."
   },
   {
+    "key": "account.orders.transfer.acceptTitle",
+    "group": "fiok",
+    "hu": "Elfogadod a rendelés átvételét?",
+    "en": "Do you accept taking over the order?"
+  },
+  {
+    "key": "account.orders.transfer.acceptLead",
+    "group": "fiok",
+    "hu": "A(z) {id} rendelés átvételét akkor fogadjuk el, amikor megnyomod az alábbi gombot.",
+    "en": "We accept the takeover of order {id} when you press the button below."
+  },
+  {
+    "key": "account.orders.transfer.acceptButton",
+    "group": "fiok",
+    "hu": "Átvétel elfogadása",
+    "en": "Accept the takeover"
+  },
+  {
+    "key": "account.orders.transfer.acceptDone",
+    "group": "fiok",
+    "hu": "A rendelés átkerült.",
+    "en": "The order has been transferred."
+  },
+  {
+    "key": "account.orders.transfer.acceptDoneLine",
+    "group": "fiok",
+    "hu": "A(z) {id} rendelés sikeresen átkerült az új tulajdonoshoz.",
+    "en": "Order {id} was transferred to the new owner."
+  },
+  {
+    "key": "account.orders.transfer.acceptError",
+    "group": "fiok",
+    "hu": "Az átadás elfogadása nem sikerült. Próbáld meg újra.",
+    "en": "Accepting the transfer did not work. Please try again."
+  },
+  {
+    "key": "account.orders.transfer.declineTitle",
+    "group": "fiok",
+    "hu": "Elutasítod a rendelés átvételét?",
+    "en": "Do you decline taking over the order?"
+  },
+  {
+    "key": "account.orders.transfer.declineLead",
+    "group": "fiok",
+    "hu": "A(z) {id} rendelés átadását akkor utasítjuk el, amikor megnyomod az alábbi gombot.",
+    "en": "We decline the transfer of order {id} when you press the button below."
+  },
+  {
+    "key": "account.orders.transfer.declineButton",
+    "group": "fiok",
+    "hu": "Átvétel elutasítása",
+    "en": "Decline the takeover"
+  },
+  {
+    "key": "account.orders.transfer.declineDone",
+    "group": "fiok",
+    "hu": "Az átadást elutasítottad.",
+    "en": "You declined the transfer."
+  },
+  {
+    "key": "account.orders.transfer.declineDoneLine",
+    "group": "fiok",
+    "hu": "A(z) {id} rendelés átadását sikeresen elutasítottad.",
+    "en": "You declined the transfer of order {id}."
+  },
+  {
+    "key": "account.orders.transfer.declineError",
+    "group": "fiok",
+    "hu": "Az átadás elutasítása nem sikerült. Próbáld meg újra.",
+    "en": "Declining the transfer did not work. Please try again."
+  },
+  {
+    "key": "account.orders.transfer.networkError",
+    "group": "fiok",
+    "hu": "Nem kaptunk választ, az átadás nem biztos, hogy megtörtént. Töltsd újra az oldalt, vagy próbáld meg újra.",
+    "en": "We got no answer, so the transfer may not have happened. Reload the page or try again."
+  },
+  {
+    "key": "account.orders.transfer.errorDetail",
+    "group": "fiok",
+    "hu": "Hibaüzenet: {error}",
+    "en": "Error message: {error}"
+  },
+  {
     "key": "account.orderStatus.pending_processing",
     "group": "fiok",
     "hu": "Feldolgozásra vár",
@@ -2252,10 +2336,64 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Remove the gift card from the order"
   },
   {
+    "key": "cartPage.discountRemove",
+    "group": "penztar",
+    "hu": "Kedvezménykód eltávolítása a rendelésből",
+    "en": "Remove the discount code from the order"
+  },
+  {
     "key": "cartPage.giftCardRestNote",
     "group": "penztar",
     "hu": "A fennmaradó összeghez a fizetési módot a kártya beváltása után válaszd ki.",
     "en": "Choose the payment method for the rest after redeeming the card."
+  },
+  {
+    "key": "cartPage.discountInvalid",
+    "group": "penztar",
+    "hu": "Ez a kedvezménykód nem érvényes.",
+    "en": "This discount code is not valid."
+  },
+  {
+    "key": "cartPage.discountUnavailable",
+    "group": "penztar",
+    "hu": "A kedvezménykódot most nem tudjuk ellenőrizni. Próbáld meg újra.",
+    "en": "We cannot check the discount code right now. Please try again."
+  },
+  {
+    "key": "cartPage.discountOwnCouponBlocked",
+    "group": "penztar",
+    "hu": "Ezt a kupont nem tudod felhasználni, mert saját kedvezményed van.",
+    "en": "You cannot use this coupon because you already have your own discount."
+  },
+  {
+    "key": "cartPage.giftCardInvalid",
+    "group": "penztar",
+    "hu": "Ez az ajándékkártya nem használható: hibás a kód, lejárt, ki van kapcsolva, vagy nincs rajta egyenleg.",
+    "en": "This gift card cannot be used: the code is wrong, it has expired, it is disabled, or it has no balance."
+  },
+  {
+    "key": "cartPage.giftCardUnavailable",
+    "group": "penztar",
+    "hu": "Az ajándékkártyát most nem tudjuk ellenőrizni. Próbáld meg újra.",
+    "en": "We cannot check the gift card right now. Please try again."
+  },
+  {
+    "key": "cartPage.transferFailed",
+    "group": "penztar",
+    "hu": "Hiba történt a kosarad átvitelekor",
+    "en": "Something went wrong while moving your cart"
+  },
+  {
+    "key": "cartPage.transferRetry",
+    "group": "penztar",
+    "hu": "Átvitel újraindítása",
+    "en": "Retry the transfer"
+  },
+  {
+    "key": "cartPage.transferPending",
+    "group": "penztar",
+    "hu": "Átvitel folyamatban...",
+    "en": "Moving your cart..."
   },
   {
     "key": "checkoutPage.title",
@@ -2442,6 +2580,24 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "penztar",
     "hu": "Adószám",
     "en": "Tax number"
+  },
+  {
+    "key": "checkoutPage.companyNameRequired",
+    "group": "penztar",
+    "hu": "Céges vásárlásnál add meg a cég nevét (a számlázási cím cégnevét).",
+    "en": "For a company purchase, enter the company name (the company name of the billing address)."
+  },
+  {
+    "key": "checkoutPage.taxIdFormatError",
+    "group": "penztar",
+    "hu": "Az adószám alakja nem jó: 11 számjegy kell, például 12345678-1-23.",
+    "en": "The tax number is not in the right form: it needs 11 digits, for example 12345678-1-23."
+  },
+  {
+    "key": "checkoutPage.taxIdChecksumError",
+    "group": "penztar",
+    "hu": "Az adószám nem érvényes (az ellenőrző számjegye nem stimmel). Nézd meg újra.",
+    "en": "The tax number is not valid (its check digit does not match). Please check it again."
   },
   {
     "key": "checkoutShipping.heading",
@@ -4182,6 +4338,126 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "hibabejelentes",
     "hu": "Megkaptuk a bejelentésedet. Az ügy azonosítója: {id}. 2 munkanapon belül jelentkezünk.",
     "en": "We have received your report. The case reference is {id}. We will get back to you within 2 working days."
+  },
+  {
+    "key": "guestOrder.payLink.pageTitle",
+    "group": "rendeles-allapota",
+    "hu": "Rendelés fizetése",
+    "en": "Pay for your order"
+  },
+  {
+    "key": "guestOrder.payLink.eyebrow",
+    "group": "rendeles-allapota",
+    "hu": "RENDELÉS FIZETÉSE",
+    "en": "PAY FOR YOUR ORDER"
+  },
+  {
+    "key": "guestOrder.payLink.openTitle",
+    "group": "rendeles-allapota",
+    "hu": "Kifizetheted a rendelésedet",
+    "en": "You can pay for your order"
+  },
+  {
+    "key": "guestOrder.payLink.orders",
+    "group": "rendeles-allapota",
+    "hu": "Rendelés: {numbers}",
+    "en": "Order: {numbers}"
+  },
+  {
+    "key": "guestOrder.payLink.ordersJoin",
+    "group": "rendeles-allapota",
+    "hu": " és ",
+    "en": " and "
+  },
+  {
+    "key": "guestOrder.payLink.amountLabel",
+    "group": "rendeles-allapota",
+    "hu": "FIZETENDŐ",
+    "en": "AMOUNT DUE"
+  },
+  {
+    "key": "guestOrder.payLink.validUntil",
+    "group": "rendeles-allapota",
+    "hu": "A link {date} végéig érvényes. A csomagot a fizetés után indítjuk.",
+    "en": "The link is valid until the end of {date}. We send the parcel after the payment."
+  },
+  {
+    "key": "guestOrder.payLink.paymentHeading",
+    "group": "rendeles-allapota",
+    "hu": "Fizetés",
+    "en": "Payment"
+  },
+  {
+    "key": "guestOrder.payLink.firstOrder",
+    "group": "rendeles-allapota",
+    "hu": "A rendelésed (#{number})",
+    "en": "Your order (#{number})"
+  },
+  {
+    "key": "guestOrder.payLink.pickupOrder",
+    "group": "rendeles-allapota",
+    "hu": "Bolti átvételes rendelésed (#{number})",
+    "en": "Your in-store pickup order (#{number})"
+  },
+  {
+    "key": "guestOrder.payLink.paidTitle",
+    "group": "rendeles-allapota",
+    "hu": "Köszönjük, a fizetésed megérkezett",
+    "en": "Thank you, your payment has arrived"
+  },
+  {
+    "key": "guestOrder.payLink.paidText",
+    "group": "rendeles-allapota",
+    "hu": "A rendelésed feldolgozását folytatjuk.",
+    "en": "We are continuing to process your order."
+  },
+  {
+    "key": "guestOrder.payLink.expiredTitle",
+    "group": "rendeles-allapota",
+    "hu": "Ez a fizetési link lejárt",
+    "en": "This payment link has expired"
+  },
+  {
+    "key": "guestOrder.payLink.expiredText",
+    "group": "rendeles-allapota",
+    "hu": "Írj nekünk a webshop@acropora.hu címre, és segítünk.",
+    "en": "Write to us at webshop@acropora.hu and we will help."
+  },
+  {
+    "key": "guestOrder.payLink.supersededTitle",
+    "group": "rendeles-allapota",
+    "hu": "Ez a fizetési link már nem érvényes",
+    "en": "This payment link is no longer valid"
+  },
+  {
+    "key": "guestOrder.payLink.supersededText",
+    "group": "rendeles-allapota",
+    "hu": "A rendelésedhez újabb fizetési link készült. Ha nem találod, írj nekünk a webshop@acropora.hu címre.",
+    "en": "A newer payment link was made for your order. If you cannot find it, write to us at webshop@acropora.hu."
+  },
+  {
+    "key": "guestOrder.payLink.failed",
+    "group": "rendeles-allapota",
+    "hu": "A fizetés most nem sikerült. Próbáld meg újra néhány perc múlva.",
+    "en": "The payment did not go through right now. Please try again in a few minutes."
+  },
+  {
+    "key": "guestOrder.payLink.cardDeclined",
+    "group": "rendeles-allapota",
+    "hu": "A kártyás fizetés nem sikerült. Próbáld újra, vagy próbálj másik kártyát.",
+    "en": "The card payment did not go through. Try again, or try another card."
+  },
+  {
+    "key": "guestOrder.payLink.cardUnavailable",
+    "group": "rendeles-allapota",
+    "hu": "A kártyás fizetés most nem érhető el. Írj nekünk, és segítünk.",
+    "en": "Card payment is not available right now. Write to us and we will help."
+  },
+  {
+    "key": "guestOrder.payLink.payButton",
+    "group": "rendeles-allapota",
+    "hu": "Fizetés: {amount}",
+    "en": "Pay: {amount}"
   },
   {
     "key": "guestOrder.withdrawal.openButton",
