@@ -140,6 +140,18 @@ export const hu = {
       "A keresett kosár nem található. Töröld a böngésző sütijeit, és próbáld újra.",
     back: "Vissza a főoldalra",
   },
+  /**
+   * A NYILVÁNOS LAPOK HIBAOLDALA (`(main)/error.tsx`). NEM szerkeszthető vevői szöveg (az `errorPage` nincs a katalógus csoportjai között),
+   * csak fordítás: a hiba pillanatában a bolt nem biztos, hogy el tudja érni a szerkesztett szövegeket. A `global-error.tsx` nem használja:
+   * az a gyökér elrendezés helyett rajzol, ott nincs nyelvi környezet.
+   */
+  errorPage: {
+    title: "Hiba történt",
+    text: "Az oldal betöltése közben hiba történt.",
+    retry: "Próbáld újra",
+    home: "Vissza a főoldalra",
+    products: "Termékek",
+  },
   /** A nem kapható (kifutott) termék lapja (V4.2), korall szövegei (v-feluleti-szovegek.md). */
   discontinued: {
     title: "Ez a termék már nem kapható",
