@@ -65,9 +65,12 @@ describe("a fejléc szövegei", () => {
 describe("a mobil menü pontjai", () => {
   it("angolul a nem kategória pontok fordulnak, a kategória-nevek a bolt adatai maradnak", () => {
     const hu = fejlecMenuPontok([]).map((p) => p.felirat)
-    const en = fejlecMenuPontok([], translator("en")).map((p) => p.felirat)
+    const en = fejlecMenuPontok([], translator("en"), "en").map(
+      (p) => p.felirat,
+    )
     expect(en.slice(0, 5)).toEqual(hu.slice(0, 5))
-    expect(en.slice(5)).toEqual(["Knowledge base", "Services", "My aquariums"])
+    // a Tudástárnak nincs angol oldala (d99794b8), ezért az angol menüben nincs is: a többi pont fordul
+    expect(en.slice(5)).toEqual(["Services", "My aquariums"])
     expect(hu.slice(5)).toEqual(["Tudástár", "Szolgáltatások", "Akváriumaim"])
   })
 })

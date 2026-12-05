@@ -1,4 +1,5 @@
 import { translator, type Key, type Translate } from "@lib/i18n/dictionary"
+import { DEFAULT_LOCALE, type Locale } from "@lib/i18n/locale"
 
 /**
  * A FEJLEC MENUPONTJAI A FIGMA KERETBOL (2026-09-29).
@@ -118,11 +119,18 @@ export const kulcs = (handle: string | null | undefined) =>
 export function fejlecMenuPontok<T extends Kategoria>(
   gyokerek: readonly T[],
   t: Translate = translator("hu"),
+  locale: Locale = DEFAULT_LOCALE,
 ): FejlecMenuPont<T>[] {
   const alkategoriak = gyokerek.flatMap((gyoker) => [
     ...(gyoker.category_children ?? []),
   ])
-  return FEJLEC_MENU_TERV.map((terv): FejlecMenuPont<T> => {
+  /*
+    A SAJAT UTVONALU PONT (Tudastar) CSAK MAGYARUL LETEZIK, MINT A TARTALMA (barracuda, #943): az `/en-hu/tudastar` 404, ezert az angol menube
+    NEM kerul be (a lablec Rolunk es Cegtortenet linkje is `csakMagyar`). Az angol menu hetpontos.
+  */
+  return FEJLEC_MENU_TERV.filter(
+    (terv) => !terv.ut || locale === DEFAULT_LOCALE,
+  ).map((terv): FejlecMenuPont<T> => {
     const felirat = terv.kulcs ? t(terv.kulcs) : terv.felirat
     if (terv.ut) return { tipus: "tartalom", felirat, ut: terv.ut }
     const gyoker = terv.gyoker

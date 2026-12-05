@@ -148,6 +148,24 @@ describe("fejlecMenuPontok", () => {
     `/hamarosan/tudastar` helyorzore megy; ha a helyorzo temaja megmarad (a `/hu/hamarosan/tudastar` lap 200 maradna, halott link nelkul is
     elerheto); ha a pont a katalogus alakjatol fugg (a tartalom-pont nem kategoria).
   */
+  /*
+    A TARTALOM-PONT CSAK MAGYARUL LETEZIK (barracuda, #943): az `/en-hu/tudastar` 404, ezert az angol menube nem kerul be (se fejlecbe, se
+    mobil menube: mindketto ebbol a listabol dolgozik). MI PIROSIT: ha az angol lista a `/tudastar` utat viszi; ha a magyar lista elveszti a
+    pontot; ha az angol menu a Tudastar helyett ujra a megszunt Hamarosan temara mutat.
+  */
+  it("az angol menü nem visz a Tudástárra, a magyar igen", () => {
+    const en = fejlecMenuPontok(STAGE, translator("en"), "en")
+    expect(en.some((p) => p.tipus === "tartalom")).toBe(false)
+    expect(
+      en.some((p) => p.tipus === "hamarosan" && p.tema === "tudastar"),
+    ).toBe(false)
+    expect(en).toHaveLength(7)
+    expect(
+      fejlecMenuPontok(STAGE).filter((p) => p.tipus === "tartalom"),
+    ).toHaveLength(1)
+    expect(fejlecMenuPontok(STAGE)).toHaveLength(8)
+  })
+
   it("a Tudástár pont saját útvonalra mutat, és nincs Hamarosan témája", () => {
     const tudastar = fejlecMenuPontok(STAGE).find(
       (p) => p.felirat === "Tudástár",
