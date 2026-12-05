@@ -6,9 +6,13 @@ import {
   markaCanonical,
   storeCanonical,
   szallitasCanonical,
+  tartalmiOldalCanonical,
   termeklapCanonical,
+  tudastarCanonical,
+  tudastarCikkCanonical,
   valogatasCanonical,
 } from "./lap-canonical"
+import { tartalomNyelvE } from "./tartalom-torzs"
 import { fogyasztobaratBekapcsolva } from "./fogyasztobarat"
 import { leszarmazottAzonositok } from "./kategoria-leszarmazottak"
 import { termekRobotsJel } from "@lib/seo/oldal-metaadat"
@@ -117,6 +121,12 @@ export type SitemapBemenet = {
   noindexTermekek?: ReadonlySet<string>
   /** A válogatások (SEO landing, t9); amíg nincs bekötve, üres. */
   landingek?: readonly Sor[]
+  /**
+   * A TUDASTAR CIKKEI ES A TARTALMI OLDALAK (d99794b8, `content-page` modul; csak a publikaltak jonnek). A "lapok" tipusban allnak, es
+   * CSAK magyar orszagkodnal (a tartalom csak magyarul letezik). A Tudastar listaja akkor kerul be, ha van legalabb egy cikk: egy
+   * ures lista vekony tartalom. Hianya vagy ures tomb: semmi nem valtozik.
+   */
+  tartalom?: readonly (Sor & { kind?: string })[]
 }
 
 export type SitemapBejegyzes = {
@@ -175,6 +185,7 @@ export function sitemapReszek({
   termekesKategoriak,
   markak = [],
   landingek = [],
+  tartalom = [],
   noindexTermekek,
   fogyasztobarat = fogyasztobaratBekapcsolva(),
 }: SitemapBemenet): Record<SitemapTipus, SitemapBejegyzes[]> {
@@ -198,6 +209,28 @@ export function sitemapReszek({
     reszek.lapok.push({ url: cim(fizetesCanonical(countryCode)) })
     if (fogyasztobarat)
       reszek.lapok.push({ url: cim(kepesTajekoztatoCanonical(countryCode)) })
+    if (tartalomNyelvE(countryCode)) {
+      const cikkek = tartalom.filter((s) => s.handle && s.kind === "ARTICLE")
+      if (cikkek.length)
+        reszek.lapok.push({ url: cim(tudastarCanonical(countryCode)) })
+      for (const sor of tartalom) {
+        if (!sor.handle) continue
+        const ut =
+          sor.kind === "ARTICLE"
+            ? tudastarCikkCanonical(countryCode, utSzegmensKodolt(sor.handle))
+            : sor.kind === "PAGE"
+              ? tartalmiOldalCanonical(
+                  countryCode,
+                  utSzegmensKodolt(sor.handle),
+                )
+              : null
+        if (ut)
+          reszek.lapok.push({
+            url: cim(ut),
+            lastModified: utolsoModositas(sor.updated_at),
+          })
+      }
+    }
 
     for (const kategoria of kategoriak) {
       if (!kategoria.handle || !vanTermeke(kategoria)) continue
