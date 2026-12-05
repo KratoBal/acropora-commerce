@@ -147,22 +147,35 @@ export function rewriteImages(
   }
 }
 
+/** How many of a body's opening blocks may hold the cover: the title, the byline and the intro lines come first (measured 2026-12-05: the image sits in the 3rd to 5th block). */
+export const COVER_WINDOW = 5
+
 /**
- * A body that OPENS with a paragraph holding only an image: that image is the cover (shown above the title block), and leaves the body so it is
- * not shown twice. Any other body has no cover: an image deeper in the text stays where the author put it.
+ * The cover is the first paragraph holding ONLY an image among the first COVER_WINDOW blocks of the body, and it leaves the body, so it is not
+ * shown twice. An image deeper in the text, or one that shares its paragraph with text, stays where the author put it and gives no cover.
+ * (The first version took only a body that OPENED with the image: measured on the 24 old pages, none does, so no page ever had a cover.)
  */
 export function splitCover(html: string): {
   body: string
   cover: { src: string; alt: string } | null
 } {
-  const match = /^\s*<p>\s*(<img\b[^>]*>)\s*<\/p>\s*/i.exec(html)
-  if (!match) return { body: html, cover: null }
-  const src = attributeOf(match[1], "src")
-  if (!src) return { body: html, cover: null }
-  return {
-    body: html.slice(match[0].length).trim(),
-    cover: { src, alt: attributeOf(match[1], "alt") ?? "" },
+  const blocks = [
+    ...html.matchAll(/<(p|h2|h3|h4|ul|ol)\b[^>]*>[\s\S]*?<\/\1>/gi),
+  ].slice(0, COVER_WINDOW)
+  for (const block of blocks) {
+    const only = /^<p>\s*(<img\b[^>]*>)\s*<\/p>$/i.exec(block[0])
+    if (!only) continue
+    const src = attributeOf(only[1], "src")
+    if (!src) continue
+    const start = block.index
+    return {
+      body: `${html.slice(0, start)}${html.slice(start + block[0].length)}`
+        .replace(/\n{2,}/g, "\n")
+        .trim(),
+      cover: { src, alt: attributeOf(only[1], "alt") ?? "" },
+    }
   }
+  return { body: html, cover: null }
 }
 
 export function planRow(row: ImportRow, map: ImageMap): RowPlan {
