@@ -1,11 +1,12 @@
 import { readdirSync } from "node:fs"
 import { join } from "node:path"
 
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import {
   TARTALMI_OLDAL_HANDLE,
   tartalomDatum,
+  tartalomKepekOptimalizalva,
   tartalomNyelvE,
   tartalomTorzs,
 } from "./tartalom-torzs"
@@ -65,5 +66,63 @@ describe("tartalomDatum", () => {
   it("rossz vagy hiányzó értékre null, nem Invalid Date", () => {
     expect(tartalomDatum("nem datum")).toBeNull()
     expect(tartalomDatum(null)).toBeNull()
+  })
+})
+
+/**
+ * A TORZS KEPEI (acrobot 66844). MI PIROSIT: ha egy `/static/` kep meret ellenere nem kap `srcset`-et (mobilon a teljes fajl jon); ha nem lusta;
+ * ha meret nelkuli, masik hostu vagy `http:` kep is atirodik (az optimalizalo a nem engedelyezett cimre 400-at ad, a kep ures lenne); ha egy
+ * `alt`-ban allo idezojel kitorne az attributumbol; ha a tisztito utan a `tartalomTorzs` a kepeket nem optimalizalja.
+ */
+describe("a törzs képei", () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  const HATTER = "https://commerce-stage.acropora.hu"
+  const SAJAT = `${HATTER}/static/1796-blog-a.jpg`
+  const kep = (
+    src: string,
+    extra = ' width="1200" height="628"',
+    alt = "Egy kép",
+  ) => `<p><img src="${src}" alt="${alt}"${extra}></p>`
+
+  it("a méretes, /static/ című kép srcset-et, sizes-t, méretet és lusta betöltést kap", () => {
+    const ki = tartalomKepekOptimalizalva(kep(SAJAT), HATTER)
+    expect(ki).toMatch(/srcset="[^"]*\/_next\/image\?url=[^"]+ \d+w/)
+    expect(ki).toContain('sizes="(min-width: 760px) 696px, calc(100vw - 64px)"')
+    expect(ki).toContain('width="1200" height="628"')
+    expect(ki).toContain('loading="lazy"')
+    expect(ki).toContain('alt="Egy kép"')
+  })
+
+  it("a meret nélküli, a másik hostú, a http: és a relatív kép változatlan", () => {
+    for (const html of [
+      kep(SAJAT, ""),
+      kep("https://evil.example/static/a.jpg"),
+      kep("http://commerce-stage.acropora.hu/static/a.jpg"),
+      kep("/static/a.jpg"),
+      kep("https://commerce-stage.acropora.hu/masik/a.jpg"),
+    ])
+      expect(tartalomKepekOptimalizalva(html, HATTER)).toBe(html)
+  })
+
+  it("az alt idézőjele és a < nem tör ki az attribútumból", () => {
+    const ki = tartalomKepekOptimalizalva(
+      kep(SAJAT, ' width="10" height="10"', "a &quot;b&quot; &lt;c&gt;"),
+    )
+    expect(ki).toContain('alt="a &quot;b&quot; &lt;c&gt;"')
+    expect(ki).not.toMatch(/alt="[^"]*"[^ >]/)
+  })
+
+  it("háttér-cím nélkül (vagy hibás címmel) semmi sem változik", () => {
+    expect(tartalomKepekOptimalizalva(kep(SAJAT), undefined)).toBe(kep(SAJAT))
+    expect(tartalomKepekOptimalizalva(kep(SAJAT), "nem cim")).toBe(kep(SAJAT))
+  })
+
+  it("a tartalomTorzs a tisztítás után optimalizál, és a szkriptet továbbra is eldobja", () => {
+    // a torzs a hatter cimet a kornyezetbol veszi (ugyanaz a valtozo, mint a next.config remotePatterns-eben)
+    vi.stubEnv("NEXT_PUBLIC_MEDUSA_BACKEND_URL", HATTER)
+    const ki = tartalomTorzs(`${kep(SAJAT)}<script>alert(1)</script>`) ?? ""
+    expect(ki).toContain("srcset=")
+    expect(ki).not.toMatch(/<script/i)
   })
 })
