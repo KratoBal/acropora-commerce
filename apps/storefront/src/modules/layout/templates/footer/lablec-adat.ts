@@ -51,10 +51,16 @@ const kulcs = (cim: string) =>
     .replace(/[^a-z0-9]+/g, "")
 
 /** A lap sajat, szerkesztetlen lablece: ugyanaz, mint az OS-es szerkesztes elott. */
-function alapOszlopok(t: Translate): LablecOszlopAdat[] {
+function alapOszlopok(
+  t: Translate,
+  locale: Locale = DEFAULT_LOCALE,
+): LablecOszlopAdat[] {
   return OSZLOP_SORREND.flatMap((oszlop) => {
     const linkek: LablecLink[] = [
-      ...SAJAT_HIVATKOZASOK.filter((h) => h.oszlop === oszlop).map((h) => ({
+      ...SAJAT_HIVATKOZASOK.filter(
+        (h) =>
+          h.oszlop === oszlop && !(h.csakMagyar && locale !== DEFAULT_LOCALE),
+      ).map((h) => ({
         cimke: h.kulcs ? t(h.kulcs) : h.cimke,
         href: h.cim,
         sajat: true,
@@ -186,7 +192,7 @@ export function lablecAdat(
   if (!l)
     return {
       bemutatkozo: null,
-      oszlopok: alapOszlopok(translator(locale)),
+      oszlopok: alapOszlopok(translator(locale), locale),
       kozossegi: [],
       alsoSor: null,
       hirlevel: hirlevelAdat(tartalom, locale),

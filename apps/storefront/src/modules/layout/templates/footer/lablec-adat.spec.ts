@@ -201,3 +201,29 @@ describe("a lábléc adata", () => {
     }
   })
 })
+
+/*
+  A ROLUNK ES A CEGTORTENET A SAJAT LABLECBEN (d99794b8, 2026-12-05). MI PIROSIT: ha a magyar alap-lablecbol kimarad a ket link; ha az angol
+  lablec is viszi (a tartalom csak magyarul letezik: az `/en-hu/rolunk` 404, egy halott link); ha a ket link nem a `/rolunk` es a `/cegtortenet`
+  utra mutat. A szerkesztett (OS-es) lablec NEM kapja meg magatol: azt az OS szerkesztoje adja.
+*/
+describe("a Rólunk és a Cégtörténet a lábléc Információk oszlopában", () => {
+  const informaciok = (locale: "hu" | "en") =>
+    lablecAdat(null, locale).oszlopok.find((o) => o.azonosito === "informaciok")
+      ?.linkek ?? []
+
+  it("a magyar alap-lábléc viszi, a saját útvonalukra", () => {
+    const linkek = informaciok("hu")
+    expect(linkek.find((l) => l.cimke === "Rólunk")?.href).toBe("/rolunk")
+    expect(linkek.find((l) => l.cimke === "Cégtörténet")?.href).toBe(
+      "/cegtortenet",
+    )
+  })
+
+  it("az angol alap-lábléc nem viszi: a tartalom csak magyarul létezik", () => {
+    const hrefek = informaciok("en").map((l) => l.href)
+    expect(hrefek).not.toContain("/rolunk")
+    expect(hrefek).not.toContain("/cegtortenet")
+    expect(hrefek).toContain("/elerhetosegek")
+  })
+})

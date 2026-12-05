@@ -1,6 +1,7 @@
 import { Suspense } from "react"
 
 import { listNonEmptyRootCategories } from "@lib/data/categories"
+import { localeOf } from "@lib/i18n/locale"
 import { fejlecMenuPontok } from "@lib/util/fejlec-menu-pontok"
 import { KosarLink } from "@modules/layout/components/cart-dropdown/kosar-link"
 import { getRegion } from "@lib/data/regions"
@@ -262,7 +263,11 @@ export default async function Nav({ countryCode }: { countryCode?: string }) {
     elemevel"): nyolc pont, a keret sorrendjeben, asztalon es mobilon. A
     katalogus csak azt donti el, hova mutat egy pont (`fejlecMenuPontok`).
   */
-  const menuPontok = fejlecMenuPontok(menuAdat.gyokerek)
+  const menuPontok = fejlecMenuPontok(
+    menuAdat.gyokerek,
+    undefined,
+    countryCode ? localeOf(countryCode) : undefined,
+  )
 
   return (
     <div className="sticky top-0 inset-x-0 z-50 group">
