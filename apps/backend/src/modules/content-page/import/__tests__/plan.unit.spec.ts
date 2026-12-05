@@ -2,11 +2,14 @@ import { assertContentPageInput } from "../../service"
 import { IMPORT_ROWS } from "../data"
 import {
   assertCleanBody,
+  canonicalInput,
+  importAction,
   planImport,
   planRow,
   rewriteImages,
   splitCover,
   type ImportRow,
+  type StoredPage,
 } from "../plan"
 
 const row = (override: Partial<ImportRow> = {}): ImportRow => ({
@@ -60,6 +63,46 @@ describe("assertCleanBody", () => {
     expect(() => assertCleanBody('<a href="//evil.example/x">x</a>')).toThrow(
       "neither http(s)"
     )
+  })
+})
+
+/*
+  THE GATE READS ONLY WHAT IT CAN PARSE (barracuda, #942). WHAT TURNS IT RED: a single-quoted or unquoted href holding javascript: passes because the
+  attribute reader only knew the double-quoted form; a `>` inside a quoted value ends the tag early so the attribute behind it (an event handler)
+  is never looked at; a backslash address is read by a browser as another host.
+*/
+describe("assertCleanBody: the shapes a regex gate used to miss", () => {
+  it.each([
+    ["a single-quoted javascript: href", "<a href='javascript:alert(1)'>x</a>"],
+    ["an unquoted javascript: href", "<a href=javascript:alert(1)>x</a>"],
+    [
+      "a > inside a quoted value hiding an event handler",
+      '<a href="/x>" onmouseover="alert(1)">x</a>',
+    ],
+    ["a < inside a quoted value", '<img src="/x<y" alt="">'],
+    ["an upper case tag", "<P>x</P>"],
+    ["a closing tag with attributes", '<p>x</p onclick="a()">'],
+    ["a raw > in the text", "<p>a > b</p>"],
+    ["a stray <", "<p>a < b</p>"],
+  ])("refuses %s", (_name, html) => {
+    expect(() => assertCleanBody(html)).toThrow()
+  })
+
+  it("refuses a backslash address and a space in an address", () => {
+    expect(() => assertCleanBody('<a href="/\\evil.example">x</a>')).toThrow(
+      "neither http(s)"
+    )
+    expect(() => assertCleanBody('<a href="https://x.hu/a b">x</a>')).toThrow(
+      "neither http(s)"
+    )
+  })
+
+  it("still accepts escaped text and an escaped ampersand in an address", () => {
+    expect(() =>
+      assertCleanBody(
+        '<p>a &gt; b &amp; c &lt; d</p><a href="https://x.hu/?a=1&amp;b=2">l</a>'
+      )
+    ).not.toThrow()
   })
 })
 
@@ -189,5 +232,59 @@ describe("the committed import data", () => {
       expect(r.body_html.replace(/<[^>]*>/g, "").trim().length).toBeGreaterThan(
         100
       )
+  })
+})
+
+/*
+  THE "UNCHANGED" DECISION LOOKS AT EVERY FIELD THE IMPORT WRITES (barracuda, #942). WHAT TURNS IT RED: a stored page that differs only in the SEO
+  description, the summary, the kind, the date, the cover alt or the legacy paths is called unchanged, so the apply skips it and the fix is lost
+  (the legacy paths become redirects: losing them has a live effect).
+*/
+describe("importAction", () => {
+  const input = planRow(
+    row({ published_at: "2024-05-01T10:00:00.000Z" }),
+    {}
+  ).input
+  const stored = (override: Partial<StoredPage> = {}): StoredPage => ({
+    ...input,
+    published_at: new Date("2024-05-01T10:00:00.000Z"),
+    ...override,
+  })
+
+  it("no stored page is a create; an identical one is unchanged, the date as a Date or as ISO text", () => {
+    expect(importAction(undefined, input)).toBe("create")
+    expect(importAction(stored(), input)).toBe("unchanged")
+    expect(
+      importAction(stored({ published_at: "2024-05-01T10:00:00.000Z" }), input)
+    ).toBe("unchanged")
+  })
+
+  it.each([
+    ["meta_description", { meta_description: "mas" }],
+    ["seo_title", { seo_title: "mas" }],
+    ["summary", { summary: "mas" }],
+    ["kind", { kind: "PAGE" as const }],
+    ["cover_image_alt", { cover_image_alt: "mas" }],
+    ["published_at", { published_at: new Date("2024-05-02T10:00:00.000Z") }],
+    ["legacy_paths (a longer list)", { legacy_paths: ["/icp", "/masik"] }],
+    [
+      "legacy_paths (the same length, another path)",
+      { legacy_paths: ["/masik"] },
+    ],
+    ["legacy_paths (none stored)", { legacy_paths: null }],
+    ["is_published", { is_published: false }],
+  ])("a stored page differing only in %s is an update", (_name, override) => {
+    expect(importAction(stored(override as Partial<StoredPage>), input)).toBe(
+      "update"
+    )
+  })
+
+  it("the canonical text does not depend on the order the fields were built in", () => {
+    const shuffled = {
+      legacy_paths: input.legacy_paths,
+      is_published: input.is_published,
+      ...input,
+    }
+    expect(canonicalInput(shuffled)).toBe(canonicalInput(input))
   })
 })

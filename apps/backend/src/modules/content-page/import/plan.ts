@@ -71,14 +71,31 @@ const attributeOf = (tag: string, name: string): string | null => {
   return match ? decodeAttr(match[1]) : null
 }
 
+/**
+ * A tag the gate can READ: lower case name, attributes only as ` name="value"` with a DOUBLE-quoted value that holds no raw `<` or `>`. Anything
+ * else (single-quoted or unquoted values, a `>` inside a value, an upper case tag) does not match, stays in the remainder, and the remainder
+ * must hold no `<` and no `>` at all (barracuda, #942): the first version looked for `>` with a regex and an attribute value could hide one.
+ */
+const TAG_TOKEN =
+  /<(\/?)([a-z][a-z0-9]*)((?:\s+[a-z][a-z-]*="[^"<>]*")*)\s*(\/?)>/g
+const ATTRIBUTE = /\s+([a-z][a-z-]*)="([^"]*)"/g
+/** An address a visitor may follow: http(s) in full, or a path of this shop (one slash, never `//` or `/\`, which a browser reads as another host). */
+const SAFE_ADDRESS = /^(https?:\/\/[^\s\\]+|\/(?![/\\])[^\s\\]*)$/i
+
 /** Throws (naming the tag or attribute, never echoing the content) when the body holds anything outside the allow-list. */
 export function assertCleanBody(html: string): void {
-  for (const match of html.matchAll(/<\/?([a-zA-Z][a-zA-Z0-9]*)([^>]*)>/g)) {
-    const name = match[1].toLowerCase()
+  let remainder = ""
+  let last = 0
+  for (const match of html.matchAll(TAG_TOKEN)) {
+    remainder += html.slice(last, match.index)
+    last = match.index + match[0].length
+    const [, closing, name, attributes] = match
     if (!ALLOWED_TAGS.has(name))
       throw new Error(`body holds a tag outside the allow-list: <${name}>`)
-    for (const attribute of match[2].matchAll(/\s([a-zA-Z_:-]+)\s*=/g)) {
-      const attributeName = attribute[1].toLowerCase()
+    if (closing && attributes.trim())
+      throw new Error(`a closing tag </${name}> carries attributes`)
+    for (const attribute of attributes.matchAll(ATTRIBUTE)) {
+      const attributeName = attribute[1]
       const allowed =
         (name === "a" && attributeName === "href") ||
         (name === "img" && (attributeName === "src" || attributeName === "alt"))
@@ -86,15 +103,20 @@ export function assertCleanBody(html: string): void {
         throw new Error(
           `<${name}> holds an attribute outside the allow-list: ${attributeName}`
         )
-    }
-    for (const attributeName of ["href", "src"]) {
-      const value = attributeOf(match[0], attributeName)
-      if (value !== null && !/^(https?:\/\/|\/(?!\/))/i.test(value.trim()))
+      if (
+        (attributeName === "href" || attributeName === "src") &&
+        !SAFE_ADDRESS.test(decodeAttr(attribute[2]))
+      )
         throw new Error(
           `<${name}> ${attributeName} is neither http(s) nor a path of this shop`
         )
     }
   }
+  remainder += html.slice(last)
+  if (/[<>]/.test(remainder))
+    throw new Error(
+      "body holds markup the gate cannot read: a raw < or > outside a plain, double-quoted tag"
+    )
 }
 
 /**
@@ -188,4 +210,49 @@ export function planImport(
     sources.add(row.source_key)
     return planRow(row, map)
   })
+}
+
+/** The fields of a stored page that the import writes (Date or ISO string for the date, null for no array). */
+export type StoredPage = Omit<
+  ContentPageInput,
+  "kind" | "published_at" | "legacy_paths"
+> & {
+  /** the model stores it as text; a value outside ARTICLE and PAGE then simply differs from the input */
+  kind: string
+  published_at: Date | string | null
+  legacy_paths: string[] | null
+}
+
+/**
+ * ONE canonical text of EVERY field the import writes, in a fixed key order: the date as an instant, the array element by element. Two pages are
+ * the same only when these texts are equal, so a later data fix that touches ANY field (the SEO fields, the summary, the kind, the date, the
+ * cover alt, the legacy paths that become redirects) is an update and is written (barracuda, #942: the first version compared five fields).
+ */
+export function canonicalInput(page: StoredPage | ContentPageInput): string {
+  return JSON.stringify([
+    page.kind,
+    page.handle,
+    page.title,
+    page.seo_title ?? null,
+    page.meta_description ?? null,
+    page.summary ?? null,
+    page.body_html,
+    page.cover_image_url ?? null,
+    page.cover_image_alt ?? null,
+    page.published_at ? new Date(page.published_at).toISOString() : null,
+    page.is_published,
+    [...(page.legacy_paths ?? [])],
+  ])
+}
+
+export type ImportAction = "create" | "update" | "unchanged"
+
+export function importAction(
+  stored: StoredPage | undefined,
+  input: ContentPageInput
+): ImportAction {
+  if (!stored) return "create"
+  return canonicalInput(stored) === canonicalInput(input)
+    ? "unchanged"
+    : "update"
 }

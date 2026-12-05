@@ -4,7 +4,7 @@ import { MedusaError } from "@medusajs/framework/utils"
 import { CONTENT_PAGE_MODULE } from "../modules/content-page"
 import { IMPORT_ROWS } from "../modules/content-page/import/data"
 import { IMAGE_MAP } from "../modules/content-page/import/image-map"
-import { planImport } from "../modules/content-page/import/plan"
+import { importAction, planImport } from "../modules/content-page/import/plan"
 import type ContentPageModuleService from "../modules/content-page/service"
 import { inputArgument } from "../workflows/utils/order-payment/refund-measure"
 
@@ -92,17 +92,10 @@ export default async function importContentPages({
 
   const rows = plans.map((plan) => {
     const page = bySource.get(plan.source_key)
-    const same =
-      !!page &&
-      page.handle === plan.input.handle &&
-      page.title === plan.input.title &&
-      page.body_html === plan.input.body_html &&
-      page.cover_image_url === plan.input.cover_image_url &&
-      page.is_published === plan.input.is_published
     return {
       source_key: plan.source_key,
       handle: plan.handle,
-      action: !page ? "create" : same ? "unchanged" : "update",
+      action: importAction(page, plan.input),
       body_chars: plan.input.body_html.length,
       images_kept: plan.images_kept,
       images_dropped: plan.images_dropped,
