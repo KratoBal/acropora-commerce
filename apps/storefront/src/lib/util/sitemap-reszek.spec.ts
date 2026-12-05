@@ -228,6 +228,15 @@ describe("a tartalmi oldalak a lapok sitemapjában", () => {
     expect(urlek).toContain(`${ORIGIN}/hu/rolunk`)
   })
 
+  it("egy ismeretlen handle-ű PAGE sor kimarad: nincs hozzá útvonal (barracuda, #941)", () => {
+    const urlek = bemenet([
+      { handle: "adatvedelem", kind: "PAGE" },
+      { handle: "cegtortenet", kind: "PAGE" },
+    ])
+    expect(urlek.some((u) => u.includes("adatvedelem"))).toBe(false)
+    expect(urlek).toContain(`${ORIGIN}/hu/cegtortenet`)
+  })
+
   it("ismeretlen fajta kimarad, a handle kódolva áll", () => {
     const urlek = bemenet([
       { handle: "valami", kind: "SZEMET" },

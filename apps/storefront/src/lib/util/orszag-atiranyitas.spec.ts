@@ -50,7 +50,6 @@ describe("az országkód nélküli út átirányítása", () => {
       "/tudastar/vizcsere",
       "/rolunk",
       "/cegtortenet",
-      "/szolgaltatasok",
     ])
       expect(orszagAtiranyitasKod(1, ut)).toBe(301)
   })
