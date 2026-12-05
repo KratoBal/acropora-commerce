@@ -1,5 +1,6 @@
 import { assertContentPageInput } from "../../service"
 import { IMPORT_ROWS } from "../data"
+import { IMAGE_DIMENSIONS } from "../image-dimensions"
 import { IMAGE_MAP } from "../image-map"
 import {
   assertCleanBody,
@@ -107,6 +108,65 @@ describe("assertCleanBody: the shapes a regex gate used to miss", () => {
   })
 })
 
+/*
+  THE IMAGE SIZE (acrobot 66844, nautilus 66839): a body image without width and height makes the page jump while it loads. WHAT TURNS IT RED: a mapped image
+  written without its size; a size the gate would not accept (a unit, a zero, a letter) getting into the body; a stored image that has no size in the
+  generated table, or one the file module does not serve; a body image on the real data without width and height.
+*/
+describe("image sizes", () => {
+  it("rewriteImages writes the width and height of a stored image, and none for an image without a known size", () => {
+    const withSize = rewriteImages(
+      `<p><img src="${OLD}" alt="Kep"></p>`,
+      { [OLD]: NEW },
+      { [NEW]: { width: 1200, height: 628 } }
+    )
+    expect(withSize.html).toBe(
+      `<p><img src="${NEW}" alt="Kep" width="1200" height="628"></p>`
+    )
+    const without = rewriteImages(`<p><img src="${OLD}" alt="Kep"></p>`, {
+      [OLD]: NEW,
+    })
+    expect(without.html).toBe(`<p><img src="${NEW}" alt="Kep"></p>`)
+  })
+
+  it("the gate accepts whole-pixel width and height on an image and nothing else", () => {
+    expect(() =>
+      assertCleanBody(
+        `<p><img src="${NEW}" alt="" width="1200" height="628"></p>`
+      )
+    ).not.toThrow()
+    for (const bad of [
+      'width="12px"',
+      'width="0"',
+      'height="auto"',
+      'width="01"',
+      'height="123456"',
+    ])
+      expect(() =>
+        assertCleanBody(`<p><img src="${NEW}" alt="" ${bad}></p>`)
+      ).toThrow("whole number of pixels")
+    expect(() => assertCleanBody('<a href="/x" width="10">x</a>')).toThrow(
+      "outside the allow-list"
+    )
+  })
+
+  it("every stored image of the map has a size, at most 1600 pixels on the long edge, and no size belongs to an unknown address", () => {
+    const stored = new Set(Object.values(IMAGE_MAP))
+    expect(new Set(Object.keys(IMAGE_DIMENSIONS))).toEqual(stored)
+    for (const { width, height } of Object.values(IMAGE_DIMENSIONS)) {
+      expect(Number.isInteger(width) && Number.isInteger(height)).toBe(true)
+      expect(Math.min(width, height)).toBeGreaterThan(0)
+      expect(Math.max(width, height)).toBeLessThanOrEqual(1600)
+    }
+  })
+
+  it("on the real data every body image carries its width and height", () => {
+    for (const plan of planImport(IMPORT_ROWS, IMAGE_MAP, IMAGE_DIMENSIONS))
+      for (const tag of plan.input.body_html.match(/<img\b[^>]*>/g) ?? [])
+        expect(tag).toMatch(/\swidth="\d+"\sheight="\d+"/)
+  })
+})
+
 describe("rewriteImages", () => {
   it("rewrites a mapped image and cuts an unmapped one with its empty paragraph", () => {
     const result = rewriteImages(
@@ -176,6 +236,22 @@ describe("splitCover", () => {
     const { body, cover } = splitCover(html)
     expect(cover?.src).toBe(NEW)
     expect(body).toContain(second)
+  })
+})
+
+describe("planRow: a PAGE has no cover", () => {
+  it("an image in the window stays in the body of a PAGE, and the page gets no cover", () => {
+    const plan = planRow(
+      row({
+        kind: "PAGE",
+        handle: "rolunk",
+        body_html: `<p><img src="${OLD}" alt="Banner"></p><p>Szoveg</p>`,
+      }),
+      { [OLD]: NEW }
+    )
+    expect(plan.cover).toBe(false)
+    expect(plan.input.cover_image_url).toBeNull()
+    expect(plan.input.body_html).toContain("<img")
   })
 })
 
@@ -280,10 +356,12 @@ describe("the committed import data", () => {
     that no real page satisfies (the first version: 0 covers, so no og:image and no Article image), a cover that stays in the body too (the body must hold one image fewer than the page kept), a cover address
     that is not the uploaded copy.
   */
-  it("with the real image map 23 of 24 pages get a cover, and the cover is not in the body any more", () => {
+  it("with the real image map 21 of the 22 articles get a cover (no page does), and the cover is not in the body any more", () => {
     const plans = planImport(IMPORT_ROWS, IMAGE_MAP)
     const without = plans.filter((p) => !p.cover).map((p) => p.handle)
-    expect(without).toEqual(["vizcsere-de-hogyan-csinaljam"])
+    expect(without.sort()).toEqual(
+      ["cegtortenet", "rolunk", "vizcsere-de-hogyan-csinaljam"].sort()
+    )
     for (const plan of plans.filter((p) => p.cover)) {
       expect(plan.input.cover_image_url).toMatch(
         /^https:\/\/commerce-stage\.acropora\.hu\/static\//
@@ -293,6 +371,28 @@ describe("the committed import data", () => {
         plan.images_kept - 1
       )
       expect(plan.input.cover_image_alt?.trim().length).toBeGreaterThan(0)
+    }
+  })
+
+  /*
+    WHAT THE FACEBOOK PASTE LEFT BEHIND (nautilus 66832, measured 2026-12-05): the page's own name line, the title repeated, a "Vissza" link back to the
+    old blog, and look-alike letters (U+1D400 to U+1D7FF) for bold and italic text. WHAT TURNS IT RED: a body that opens with the site-name line or ends with the
+    Vissza paragraph (the new page has its own heading and back link), a title, summary, description or body that still carries the look-alike letters
+    (search engines and screen readers read other characters than the ones shown; the italic ones are blank boxes on a phone), a summary that starts with
+    the site name.
+  */
+  it("no body opens with the site name or ends with a Vissza link, and no text holds look-alike letters", () => {
+    const lookAlike = /[\u{1D400}-\u{1D7FF}]/u
+    for (const r of IMPORT_ROWS) {
+      expect(r.body_html).not.toMatch(
+        /^<p>\s*Acropora tengeri akvarisztika\s*<\/p>/
+      )
+      expect(r.body_html).not.toMatch(/Vissza<\/a><\/p>\s*$/)
+      expect(
+        (r.summary ?? "").startsWith("Acropora tengeri akvarisztika")
+      ).toBe(false)
+      for (const text of [r.title, r.summary, r.meta_description, r.body_html])
+        expect(text ?? "").not.toMatch(lookAlike)
     }
   })
 
