@@ -200,6 +200,44 @@ describe("the run (medusa exec)", () => {
     expect(summary.uploaded).toBe(1)
   })
 
+  // barracuda on #940: the natural order is a dry run, then apply with the dry run's output as `known`; its empty new_url must not count
+  it("a dry run's output given back as known does not stop the apply: the images are stored, and no empty address is left", async () => {
+    const request = await twoAddressesOnePicture()
+    const dry = await run(request, [])
+    lines = []
+    const files: { filename: string; access: string }[] = []
+    const { mapping, summary } = await run({ ...request, known: dry.mapping, apply: true }, files)
+    expect(files).toHaveLength(1)
+    expect(summary).toMatchObject({ downloaded: 2, uploaded: 1, mapped: 2 })
+    expect(mapping.map((m: { legacy_src: string }) => m.legacy_src)).toEqual([`https://${HOST}/egy.png`, `https://${HOST}/ketto.png`])
+    expect(mapping.every((m: { new_url: string }) => m.new_url.startsWith("https://"))).toBe(true)
+  })
+
+  // barracuda on #940 (b): an unexpected error must not lose the mapping of what was already stored
+  it("an unexpected error still prints what was stored before it, and the error is not swallowed", async () => {
+    const request = { ...(await twoAddressesOnePicture()), apply: true }
+    const png2 = await solid(7, 5).png().toBuffer()
+    globalThis.fetch = fakeFetch({
+      [`https://${HOST}/egy.png`]: { body: new Uint8Array(await solid(6, 4).png().toBuffer()) },
+      [`https://${HOST}/ketto.png`]: { body: new Uint8Array(png2) },
+    }).impl
+    let calls = 0
+    const container = {
+      resolve: () => ({
+        createFiles: async (data: { filename: string }) => {
+          calls += 1
+          if (calls === 2) throw new Error("a tarolo nem valaszol")
+          return { id: data.filename, url: `https://bolt.teszt/static/${data.filename}` }
+        },
+      }),
+    }
+    await expect(
+      blogImages({ container, args: [Buffer.from(JSON.stringify(request)).toString("base64")] } as never),
+    ).rejects.toThrow("a tarolo nem valaszol")
+    const mapping = JSON.parse(lines.find((l) => l.startsWith("BLOG_IMAGES_MAPPING "))!.slice("BLOG_IMAGES_MAPPING ".length))
+    expect(mapping.map((m: { legacy_src: string }) => m.legacy_src)).toEqual([`https://${HOST}/egy.png`])
+  })
+
   it("an address the earlier mapping has is neither downloaded nor stored again, and stays in the output", async () => {
     const files: { filename: string; access: string }[] = []
     const request = await twoAddressesOnePicture()

@@ -40,11 +40,19 @@ export const sha256Of = (bytes: Uint8Array): string => createHash("sha256").upda
 export const storedFilename = (sha256: string, extension: string): string => `blog-${sha256.slice(0, 32)}.${extension}`
 
 /**
+ * The earlier mapping's entries that are really done: a stored address in `new_url`. A DRY RUN's entries carry an empty one, and the natural
+ * order is a dry run first, then `apply` with that output given back as `known` (barracuda on #940): counted as done, they would make the
+ * apply skip every image and leave the loader `<img src="">`. So an entry without an address is not known; its image is taken again.
+ */
+export const usableKnown = (request: BlogImagesRequest): BlogImageMapping[] =>
+  (request.known ?? []).filter((entry) => typeof entry?.new_url === "string" && entry.new_url.trim() !== "")
+
+/**
  * The work list from the request: each old address once (the same picture in two articles is taken once), without the ones the earlier
- * mapping already has. The order is the request's, so a report reads in the same order as the input.
+ * mapping has really stored. The order is the request's, so a report reads in the same order as the input.
  */
 export const pendingImages = (request: BlogImagesRequest): BlogImageInput[] => {
-  const known = new Set((request.known ?? []).map((entry) => entry.legacy_src))
+  const known = new Set(usableKnown(request).map((entry) => entry.legacy_src))
   const seen = new Set<string>()
   const pending: BlogImageInput[] = []
   for (const image of request.images) {
