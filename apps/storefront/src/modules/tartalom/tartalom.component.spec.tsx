@@ -119,4 +119,20 @@ describe("a cikk és az állandó oldal sablonja", () => {
       "",
     )
   })
+
+  it("a szóköz nélküli hashtag-sor és URL a dobozon belül törik (cím, törzs, kártya)", () => {
+    // jsdom does not lay out, so the rule is held on the class that carries `overflow-wrap`; the 390 px screenshot is the layout proof
+    render(<TartalomOldalSablon oldal={oldal()} />)
+    expect(screen.getByRole("heading", { level: 1 }).className).toContain(
+      "break-words",
+    )
+    expect(screen.getByTestId("tartalom-torzs").className).toContain(
+      "break-words",
+    )
+    cleanup()
+    render(<TartalomLista cikkek={[elem()]} />)
+    expect(
+      screen.getByTestId("tudastar-cikk").querySelector("a > span")?.className,
+    ).toContain("break-words")
+  })
 })
