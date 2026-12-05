@@ -56,7 +56,7 @@ export function TartalomLista({
                           sizes: "(min-width: 1024px) 240px, 100vw",
                         }).props}
                         loading="lazy"
-                        className="h-[160px] w-full object-cover small:w-[240px]"
+                        className="h-[160px] w-full shrink-0 object-cover small:w-[240px]"
                         data-testid="tudastar-cikk-kep"
                       />
                     ) : null}

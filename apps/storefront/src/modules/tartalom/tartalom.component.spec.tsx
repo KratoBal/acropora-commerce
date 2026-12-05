@@ -135,4 +135,20 @@ describe("a cikk és az állandó oldal sablonja", () => {
       screen.getByTestId("tudastar-cikk").querySelector("a > span")?.className,
     ).toContain("break-words")
   })
+
+  it("a lista borítója nem zsugorodik a szöveg mellett: minden kártyán ugyanaz a 240 px", () => {
+    // measured on the test storefront at 1440 (2026-12-05): without shrink-0 the flex row squeezed the covers to 125..240 px wide
+    render(
+      <TartalomLista
+        cikkek={[
+          elem({
+            cover_image_url: "https://commerce-stage.acropora.hu/static/a.webp",
+          }),
+        ]}
+      />,
+    )
+    expect(screen.getByTestId("tudastar-cikk-kep").className).toContain(
+      "shrink-0",
+    )
+  })
 })
