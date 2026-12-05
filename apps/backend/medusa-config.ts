@@ -153,6 +153,10 @@ module.exports = defineConfig({
     {
       resolve: "./src/modules/landing-page",
     },
+    // The content pages: the Tudástár articles and plain pages moved from the old shop's blog (card d99794b8)
+    {
+      resolve: "./src/modules/content-page",
+    },
     // The home page's editable content, written by the Acropora OS
     {
       resolve: "./src/modules/homepage-content",
