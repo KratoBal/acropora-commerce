@@ -216,8 +216,10 @@ describe("the run (medusa exec)", () => {
   it("with apply, the same picture under two addresses is ONE public file, and both addresses map to it", async () => {
     const files: { filename: string; access: string }[] = []
     const { mapping, summary } = await run({ ...(await twoAddressesOnePicture()), apply: true }, files)
-    expect(files).toHaveLength(1)
-    expect(files[0].access).toBe("public")
+    const images = files.filter((f) => !f.filename.startsWith("blog-mapping-"))
+    expect(images).toHaveLength(1)
+    expect(images[0].access).toBe("public")
+    files.splice(0, files.length, ...images)
     expect(files[0].filename).toMatch(/^blog-[0-9a-f]{32}\.png$/)
     expect(new Set(mapping.map((m: { new_url: string }) => m.new_url)).size).toBe(1)
     expect(mapping[0]).toMatchObject({ legacy_src: `https://${HOST}/egy.png`, alt: "Korall", szelesseg: 6, magassag: 4, tipus: "image/png" })
@@ -231,7 +233,7 @@ describe("the run (medusa exec)", () => {
     lines = []
     const files: { filename: string; access: string }[] = []
     const { mapping, summary } = await run({ ...request, known: dry.mapping, apply: true }, files)
-    expect(files).toHaveLength(1)
+    expect(files.filter((f) => !f.filename.startsWith("blog-mapping-"))).toHaveLength(1)
     expect(summary).toMatchObject({ downloaded: 2, uploaded: 1, mapped: 2 })
     expect(mapping.map((m: { legacy_src: string }) => m.legacy_src)).toEqual([`https://${HOST}/egy.png`, `https://${HOST}/ketto.png`])
     expect(mapping.every((m: { new_url: string }) => m.new_url.startsWith("https://"))).toBe(true)
@@ -276,12 +278,44 @@ describe("the run (medusa exec)", () => {
     expect(BLOG_IMAGE_LIST.every((i) => new URL(i.legacy_src).hostname === "shop.acropora.hu")).toBe(true)
   })
 
+  // barracuda on #940 v4: the task runner keeps only the output's last 3000 characters, and the mapping line is far longer
+  it("with apply, the mapping is also stored as a public JSON file, its address on a short line before the summary", async () => {
+    const stored: { filename: string; mimeType: string; content: string; access: string }[] = []
+    const container = {
+      resolve: () => ({
+        createFiles: async (data: { filename: string; mimeType: string; content: string; access: string }) => {
+          stored.push(data)
+          return { id: data.filename, url: `https://bolt.teszt/static/${data.filename}` }
+        },
+      }),
+    }
+    const request = { ...(await twoAddressesOnePicture()), apply: true }
+    await blogImages({ container, args: [Buffer.from(JSON.stringify(request)).toString("base64")] } as never)
+    const mappingFile = stored.find((f) => f.filename.startsWith("blog-mapping-"))!
+    expect([mappingFile.mimeType, mappingFile.access]).toEqual(["application/json", "public"])
+    const fromFile = JSON.parse(Buffer.from(mappingFile.content, "base64").toString("utf8"))
+    const fromLine = JSON.parse(lines.find((l) => l.startsWith("BLOG_IMAGES_MAPPING "))!.slice("BLOG_IMAGES_MAPPING ".length))
+    expect(fromFile).toEqual(fromLine)
+    const tail = lines.slice(-2)
+    expect(tail[0]).toBe(`BLOG_IMAGES_MAPPING_URL https://bolt.teszt/static/${mappingFile.filename}`)
+    expect(tail[1]).toMatch(/^BLOG_IMAGES_SUMMARY /)
+    expect(tail.join("\n").length).toBeLessThan(600)
+  })
+
+  it("a dry run stores no mapping file", async () => {
+    const files: { filename: string; access: string }[] = []
+    await run(await twoAddressesOnePicture(), files)
+    expect(files).toEqual([])
+    expect(lines.some((l) => l.startsWith("BLOG_IMAGES_MAPPING_URL"))).toBe(false)
+  })
+
   it("an address the earlier mapping has is neither downloaded nor stored again, and stays in the output", async () => {
     const files: { filename: string; access: string }[] = []
     const request = await twoAddressesOnePicture()
     const known = [{ legacy_src: `https://${HOST}/egy.png`, new_url: "https://bolt.teszt/static/regi.png", bytes: 1, sha256: "x", alt: null, szelesseg: 6, magassag: 4, tipus: "image/png" }]
     const { mapping, summary } = await run({ ...request, images: request.images.slice(0, 1), known, apply: true }, files)
-    expect(files).toEqual([])
+    // no image stored again; only the mapping file (the known entries, so the address survives the output's cut)
+    expect(files.map((f) => f.filename.startsWith("blog-mapping-"))).toEqual([true])
     expect(summary).toMatchObject({ downloaded: 0, uploaded: 0, mapped: 1 })
     expect(mapping).toEqual(known)
   })

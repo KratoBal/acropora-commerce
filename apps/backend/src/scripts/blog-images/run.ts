@@ -26,7 +26,9 @@ import { BlogImageMapping, checkedRequest, pendingImages, sha256Of, storedFilena
  *   BLOG_IMAGES_MAPPING <JSON list>   the mapping (with the stored `known` entries included), the loader's input; written in `finally`,
  *                                     so an unexpected error still leaves what was stored before it
  *   BLOG_IMAGES_REFUSED <JSON list>   [{ legacy_src, page, reason }]
- *   BLOG_IMAGES_SUMMARY <JSON object> the counts
+ *   BLOG_IMAGES_MAPPING_URL <address> with apply: the same mapping stored as a public JSON file, on a short line near the end (the
+ *                                     task runner keeps only the output's tail; the long mapping line may not survive it)
+ *   BLOG_IMAGES_SUMMARY <JSON object> the counts, the last line
  */
 /** A request named by `@<name>` (`keres-adatok.ts`): the short form that fits a scheduled task's command field (acrobot 66759). */
 const namedRequest = (name: string) => {
@@ -92,6 +94,22 @@ export default async function blogImages({ container, args }: ExecArgs) {
   } finally {
     console.log(`BLOG_IMAGES_MAPPING ${JSON.stringify(mapping)}`)
     console.log(`BLOG_IMAGES_REFUSED ${JSON.stringify(refused)}`)
+    // THE MAPPING ALSO AS A FILE, its address on one short line (barracuda on #940 v4): the scheduled task's runner keeps only the last
+    // 3000 characters of the output, and the mapping line is some ten thousand for 36 images. The short lines stand last, so they
+    // survive the cut. Only with apply (a dry run's mapping has no addresses); a failure here is said, and never hides the run's own error.
+    if (request.apply && mapping.length > 0) {
+      try {
+        const saved = await file.createFiles({
+          filename: `blog-mapping-${new Date().toISOString().replace(/[:.]/g, "-")}.json`,
+          mimeType: "application/json",
+          content: Buffer.from(JSON.stringify(mapping)).toString("base64"),
+          access: "public",
+        })
+        console.log(`BLOG_IMAGES_MAPPING_URL ${saved.url}`)
+      } catch (error) {
+        console.log(`BLOG_IMAGES_MAPPING_URL none (${(error as Error)?.message ?? "the mapping file was not stored"})`)
+      }
+    }
     console.log(
       `BLOG_IMAGES_SUMMARY ${JSON.stringify({
         apply: request.apply === true,
