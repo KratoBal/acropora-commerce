@@ -43,6 +43,29 @@ describe("inspectBlogImage", () => {
     }
   })
 
+  // murena 66753: the body serves the raw file, and the old site has 3024x4032 phone photos, some saved as GIF
+  it("scales the stored image down to 1600 px on its longer edge, never up", async () => {
+    const big = await inspectBlogImage(await solid(3024, 4032).jpeg().toBuffer())
+    expect([big.width, big.height]).toEqual([1200, 1600])
+    expect([(await sharp(big.bytes).metadata()).width, (await sharp(big.bytes).metadata()).height]).toEqual([1200, 1600])
+    const png = await inspectBlogImage(await solid(2000, 500).png().toBuffer())
+    expect([png.format, png.width, png.height]).toEqual(["png", 1600, 400])
+    const small = await inspectBlogImage(await solid(300, 200).png().toBuffer())
+    expect([small.width, small.height]).toEqual([300, 200])
+  })
+
+  it("stores a single-frame GIF (a photo) as a JPEG, and keeps a real animated GIF a GIF, every frame, scaled down", async () => {
+    const photo = await inspectBlogImage(await solid(3024, 4032).gif().toBuffer())
+    expect([photo.format, photo.contentType, photo.extension, photo.width, photo.height]).toEqual(["jpeg", "image/jpeg", "jpg", 1200, 1600])
+    expect((await sharp(photo.bytes).metadata()).format).toBe("jpeg")
+    const frame = (r: number) => solid(2000, 1000).png().toBuffer().then((b) => sharp(b).tint({ r, g: 0, b: 0 }).png().toBuffer())
+    const animated = await sharp([await frame(255), await frame(10)], { join: { animated: true } }).gif().toBuffer()
+    const out = await inspectBlogImage(animated)
+    const meta = await sharp(out.bytes, { animated: true }).metadata()
+    expect([out.format, out.extension, out.width, out.height]).toEqual(["gif", "gif", 1600, 800])
+    expect([meta.format, meta.pages, meta.width, meta.pageHeight]).toEqual(["gif", 2, 1600, 800])
+  })
+
   it("refuses an SVG, text, an empty file, an over-large one and an over-wide one, each with its reason", async () => {
     const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><script>alert(1)</script></svg>')
     const reasons: string[] = []

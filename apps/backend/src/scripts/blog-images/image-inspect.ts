@@ -9,8 +9,14 @@ import sharp from "sharp"
  *   carry script.
  * - EVERY FORMAT IS RE-ENCODED, so no metadata survives: a JPEG's EXIF can carry the place it was taken (GPS), and a PNG's eXIf chunk and a
  *   WebP's EXIF block can as well. A JPEG is also turned by its orientation flag (`rotate()`), which the dropped EXIF would otherwise lose.
- *   PNG, WebP (lossless) and GIF keep their pixels, transparency and animation.
+ *   PNG, WebP (lossless) and GIF keep their pixels, transparency and animation. A PNG is written at the strongest lossless compression
+ *   (sharp's default made the old site's PNGs a third larger, 2.3 -> 3.6 MB; level 9 gives 2.0 MB). Not `effort`: that turns on a 256-colour
+ *   palette, lossy for a photo.
  * - THE SIZE IS CAPPED TWICE: the bytes, and the larger edge (a small file can still unpack to a huge canvas).
+ * - THE STORED IMAGE IS SCALED DOWN to `outputMaxEdge` (1600 px) on its longer edge, never up (murena 66753): the article body serves the
+ *   raw file as a plain `<img>` (Next's optimizer runs on the cover only), and the old site has 3024x4032 phone photos of 3.5-5.5 MB.
+ * - A SINGLE-FRAME GIF IS A PHOTO and is stored as a JPEG (the old site saved phone photos as GIF); a real animated GIF stays a GIF. The
+ *   mapping's key stays the old address, so the new extension does not trouble the loader.
  *
  * A pure function: no network, no store. It throws an `ImageRejected` with a short reason code and a sentence.
  */
@@ -19,6 +25,7 @@ export type ImageFormat = "png" | "jpeg" | "gif" | "webp"
 export const BLOG_IMAGE_LIMITS = {
   maxBytes: 15 * 1024 * 1024,
   maxEdge: 8000,
+  outputMaxEdge: 1600,
   formats: ["png", "jpeg", "gif", "webp"] as readonly ImageFormat[],
 }
 
@@ -72,12 +79,24 @@ export const inspectBlogImage = async (input: Uint8Array, limits = BLOG_IMAGE_LI
   if (width > limits.maxEdge || height > limits.maxEdge)
     throw new ImageRejected("TOO_WIDE", `the image is over ${limits.maxEdge}x${limits.maxEdge} pixels`)
 
-  if (format === "jpeg") {
-    const out = await sharp(source).rotate().jpeg({ quality: 90, mozjpeg: true }).toBuffer({ resolveWithObject: true })
-    return { format, contentType: CONTENT_TYPES.jpeg, extension: EXTENSIONS.jpeg, width: out.info.width, height: out.info.height, bytes: out.data }
+  const fit = { width: limits.outputMaxEdge, height: limits.outputMaxEdge, fit: "inside" as const, withoutEnlargement: true }
+  const frames = meta.pages ?? 1
+  // a JPEG, and a GIF of one frame (a photo saved as GIF), become a JPEG: turned by the orientation, scaled down, no metadata
+  if (format === "jpeg" || (format === "gif" && frames <= 1)) {
+    const out = await sharp(source)
+      .rotate()
+      .resize(fit)
+      .flatten({ background: "#ffffff" })
+      .jpeg({ quality: 90, mozjpeg: true })
+      .toBuffer({ resolveWithObject: true })
+    return { format: "jpeg", contentType: CONTENT_TYPES.jpeg, extension: EXTENSIONS.jpeg, width: out.info.width, height: out.info.height, bytes: out.data }
   }
   const animated = format !== "png"
-  const pipeline = sharp(source, { animated })
-  const bytes = await (format === "png" ? pipeline.png() : format === "webp" ? pipeline.webp({ lossless: true }) : pipeline.gif()).toBuffer()
-  return { format, contentType: CONTENT_TYPES[format], extension: EXTENSIONS[format], width, height, bytes }
+  const pipeline = sharp(source, { animated }).resize(fit)
+  const out = await (format === "png" ? pipeline.png({ compressionLevel: 9, adaptiveFiltering: true }) : format === "webp" ? pipeline.webp({ lossless: true }) : pipeline.gif()).toBuffer({
+    resolveWithObject: true,
+  })
+  // for an animated image the output `height` is every frame stacked; one frame is `pageHeight`
+  const outHeight = (out.info as { pageHeight?: number }).pageHeight ?? out.info.height
+  return { format, contentType: CONTENT_TYPES[format], extension: EXTENSIONS[format], width: out.info.width, height: outHeight, bytes: out.data }
 }
