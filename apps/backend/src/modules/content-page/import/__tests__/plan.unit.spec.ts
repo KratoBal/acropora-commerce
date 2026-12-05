@@ -8,6 +8,7 @@ import {
   importAction,
   planImport,
   planRow,
+  unpublishTargets,
   rewriteImages,
   splitCover,
   type ImportRow,
@@ -488,5 +489,32 @@ describe("importAction", () => {
       ...input,
     }
     expect(canonicalInput(shuffled)).toBe(canonicalInput(input))
+  })
+})
+
+/*
+  THE WAY BACK (acrobot 66883): `unpublish` hides the pages of THIS import and nothing else. WHAT TURNS IT RED: a page of another source (a record that is
+  not from the import) getting hidden, an already hidden page counted (the confirm_rows would be wrong), or a published page of the import left out.
+*/
+describe("unpublishTargets", () => {
+  const stored = [
+    { id: "cpage_1", source_key: "/icp", is_published: true },
+    { id: "cpage_2", source_key: "/feny", is_published: false },
+    { id: "cpage_3", source_key: "/mas-forras", is_published: true },
+  ]
+
+  it("takes the published pages of the import, not a hidden one and not another source's", () => {
+    expect(unpublishTargets(stored, ["/icp", "/feny"])).toEqual(["cpage_1"])
+  })
+
+  it("nothing published, or no stored page: nothing to do", () => {
+    expect(unpublishTargets([stored[1]], ["/feny"])).toEqual([])
+    expect(unpublishTargets([], ["/icp"])).toEqual([])
+  })
+
+  it("after an unpublish the apply sees the page as an update (the data publishes it again)", () => {
+    const input = planRow(row(), {}).input
+    const hidden = { ...input, is_published: false, published_at: null }
+    expect(importAction(hidden, input)).toBe("update")
   })
 })

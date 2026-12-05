@@ -38,6 +38,14 @@ cd /app && npx medusa exec ./src/scripts/import-content-pages.js <base64> || tru
 
 `apply` refuses unless `confirm_rows` equals the number of rows the plan would write (24 on an empty table, fewer on a rerun).
 
+### The way back: `unpublish`
+
+| mode | input JSON | base64 |
+| --- | --- | --- |
+| unpublish (hides the pages of this import) | `{"mode":"unpublish","confirm_rows":24}` | `eyJtb2RlIjoidW5wdWJsaXNoIiwiY29uZmlybV9yb3dzIjoyNH0=` |
+
+It sets `is_published` to false on the stored pages of THIS import (found by the old address they came from) that are published now; nothing is deleted, a page of another source is not touched, a page that is already hidden is not counted. `confirm_rows` must equal the `published_now` of the plan (24 when all are published; 0 when none is). The store routes then answer 404 for those pages and the list is empty (the Tudástár shows "no article yet"). **To publish them again, run `apply`**: the data says `is_published: true`, so the plan sees every hidden page as an update (`confirm_rows` equal to its `writes`). Measured on the test showcase before it was written into the live sheet (acrobot 66883: unpublish, read the list, apply, read the list).
+
 ## Reading the result
 
 The Coolify task gives no log, so the evidence is the state, read over HTTP:
