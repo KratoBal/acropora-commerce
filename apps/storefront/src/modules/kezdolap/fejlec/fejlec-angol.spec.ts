@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
+
 import { describe, expect, it } from "vitest"
 
 import { kezdolapAdat } from "@modules/kezdolap/tartalom"
@@ -72,5 +75,27 @@ describe("a mobil menü pontjai", () => {
     // a Tudástárnak nincs angol oldala (d99794b8), ezért az angol menüben nincs is: a többi pont fordul
     expect(en.slice(5)).toEqual(["Services", "My aquariums"])
     expect(hu.slice(5)).toEqual(["Tudástár", "Szolgáltatások", "Akváriumaim"])
+  })
+})
+
+/*
+  A KET HIVO A NYELVET IS ADJA A MENUNEK (barracuda, #943): az angol fejlec es mobil menu nem viszi a csak magyarul letezo Tudastar pontot. A
+  hivok szerver-komponensek adat-lekeressel, ezert a forrasukra merunk, mint a `nav.spec.ts`. MI PIROSIT: ha valamelyik hivo ujra nyelv nelkul
+  hivja a fuggvenyt (az angol oldalon a Tudastar `/en-hu/tudastar` 404-re mutatna).
+*/
+describe("a menü hívói a nyelvet is átadják", () => {
+  const forras = (ut: string) =>
+    readFileSync(join(__dirname, "..", "..", "..", ut), "utf8")
+
+  it("a kezdőlap fejléce a locale-t adja", () => {
+    expect(forras("modules/kezdolap/fejlec/index.tsx")).toContain(
+      "fejlecMenuPontok(menuAdat.gyokerek, t, locale)",
+    )
+  })
+
+  it("a fejléc fő sávja a nyelvet adja", () => {
+    expect(forras("modules/layout/templates/nav/index.tsx")).toContain(
+      "localeOf(countryCode)",
+    )
   })
 })
