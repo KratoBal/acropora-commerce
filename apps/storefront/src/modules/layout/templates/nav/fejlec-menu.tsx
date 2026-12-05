@@ -224,11 +224,15 @@ export const FejlecMenu = ({
           const href =
             pont.tipus === "oldal"
               ? `/categories/${pont.handle}`
-              : `/hamarosan/${pont.tema}`
+              : pont.tipus === "tartalom"
+                ? pont.ut
+                : `/hamarosan/${pont.tema}`
           const aktiv =
             pont.tipus === "oldal"
               ? aktivHandle === pont.handle
-              : aktivTema === pont.tema
+              : pont.tipus === "tartalom"
+                ? szeletek[1] === pont.ut.split("/")[1]
+                : aktivTema === pont.tema
           return (
             <LocalizedClientLink
               key={pont.felirat}

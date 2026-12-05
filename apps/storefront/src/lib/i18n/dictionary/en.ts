@@ -507,6 +507,8 @@ export const en: Dictionary = {
     cart: "Cart",
     orderView: "View your order",
     contact: "Contact",
+    about: "About us",
+    history: "Company history",
     payment: "Payment",
     shipping: "Shipping",
     illustratedInfo: "Illustrated customer information",

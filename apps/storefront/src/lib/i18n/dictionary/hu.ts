@@ -522,6 +522,8 @@ export const hu = {
     cart: "Kosár",
     orderView: "Rendelés megtekintése",
     contact: "Elérhetőségek",
+    about: "Rólunk",
+    history: "Cégtörténet",
     payment: "Fizetés",
     shipping: "Szállítás",
     illustratedInfo: "Képes vásárlói tájékoztató",

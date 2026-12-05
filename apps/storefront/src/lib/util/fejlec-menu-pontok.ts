@@ -30,6 +30,11 @@ export type FejlecMenuTerv = {
   kulcs?: Key
   /** A Hamarosan lap cime is ez: `/hamarosan/<tema>`. */
   tema: string
+  /**
+   * A pont SAJAT UTVONALA (a Tudastar listaja: `/tudastar`, d99794b8), ha a pont mar nem a Hamarosan lapra mutat. Ilyen pontnak nincs
+   * Hamarosan temaja: a `/hamarosan/<tema>` lap megszunik (404), egy halott link sem marad.
+   */
+  ut?: string
   /** A katalogus-gyoker handle-je, ekezet es kis-nagybetu nelkul. */
   gyoker?: string
   /**
@@ -54,7 +59,12 @@ export const FEJLEC_MENU_TERV: readonly FejlecMenuTerv[] = [
     gyoker: "vizkezeles",
     alkategoria: ["vizkezeles", "vizkezeles---termekek"],
   },
-  { felirat: "Tudástár", tema: "tudastar", kulcs: "nav.knowledge" },
+  {
+    felirat: "Tudástár",
+    tema: "tudastar",
+    kulcs: "nav.knowledge",
+    ut: "/tudastar",
+  },
   {
     felirat: "Szolgáltatások",
     tema: "szolgaltatasok",
@@ -68,7 +78,9 @@ export const FEJLEC_MENU_TERV: readonly FejlecMenuTerv[] = [
  * halott linket), plusz a kereso sav szakerto-gombja (217:68).
  */
 export const HAMAROSAN_TEMAK: ReadonlyMap<string, string> = new Map([
-  ...FEJLEC_MENU_TERV.map((pont) => [pont.tema, pont.felirat] as const),
+  ...FEJLEC_MENU_TERV.filter((pont) => !pont.ut).map(
+    (pont) => [pont.tema, pont.felirat] as const,
+  ),
   ["szakerto", "Kérdezz a szakértőnktől"],
 ])
 
@@ -80,7 +92,7 @@ export const HAMAROSAN_TEMAK: ReadonlyMap<string, string> = new Map([
  */
 export function hamarosanCim(tema: string, t: Translate): string | undefined {
   if (tema === "szakerto") return t("hamarosan.expert")
-  const terv = FEJLEC_MENU_TERV.find((pont) => pont.tema === tema)
+  const terv = FEJLEC_MENU_TERV.find((pont) => pont.tema === tema && !pont.ut)
   if (!terv) return undefined
   return terv.kulcs ? t(terv.kulcs) : terv.felirat
 }
@@ -94,6 +106,7 @@ export type FejlecMenuPont<T extends Kategoria> =
   | { tipus: "gyoker"; felirat: string; kategoria: T }
   | { tipus: "oldal"; felirat: string; handle: string }
   | { tipus: "hamarosan"; felirat: string; tema: string }
+  | { tipus: "tartalom"; felirat: string; ut: string }
 
 export const kulcs = (handle: string | null | undefined) =>
   (handle ?? "")
@@ -111,6 +124,7 @@ export function fejlecMenuPontok<T extends Kategoria>(
   ])
   return FEJLEC_MENU_TERV.map((terv): FejlecMenuPont<T> => {
     const felirat = terv.kulcs ? t(terv.kulcs) : terv.felirat
+    if (terv.ut) return { tipus: "tartalom", felirat, ut: terv.ut }
     const gyoker = terv.gyoker
       ? gyokerek.find((g) => kulcs(g.handle) === terv.gyoker)
       : undefined
