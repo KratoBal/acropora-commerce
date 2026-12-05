@@ -396,6 +396,33 @@ describe("the committed import data", () => {
     }
   })
 
+  /*
+    THE TEXT AFTER THE LOOK-ALIKE FIX (nautilus 66856): the plain-text fields had "A tenger , ami minket e ́ ltet" (the accent alone between spaces: a tag
+    edge turned into a space, and the combining accent was cut from its letter), small capitals that NFKC leaves alone (U+1D00 block, U+A731), and a Wingdings
+    glyph in the private-use area (a blank box in every font). WHAT TURNS IT RED: any text that is not in composed form (a combining accent left), a small
+    capital or private-use character, a title, summary or description with a space before a comma or a full stop.
+  */
+  it("every text is in composed form, without small capitals, private-use characters or a space before punctuation in the plain fields", () => {
+    const lookAlike =
+      /[\u1D00-\u1D2B\uA730\uA731\u0299\u0262\u029C\u026A\u029F\u0274\u0280\uE000-\uF8FF]/
+    for (const r of IMPORT_ROWS) {
+      for (const text of [
+        r.title,
+        r.summary,
+        r.meta_description,
+        r.body_html,
+      ]) {
+        expect(text ?? "").toBe((text ?? "").normalize("NFC"))
+        expect(text ?? "").not.toMatch(lookAlike)
+      }
+      for (const text of [r.title, r.summary, r.meta_description])
+        expect(text ?? "").not.toMatch(/\s[,.;:!?]/)
+    }
+    expect(IMPORT_ROWS.find((r) => r.handle === "cegtortenet")?.title).toBe(
+      "A tenger, ami minket éltet"
+    )
+  })
+
   it("holds only images of the old shop's own host (the foreign ones are emoji the extractor turned into text)", () => {
     for (const r of IMPORT_ROWS)
       for (const image of r.images)
