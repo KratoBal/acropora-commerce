@@ -290,6 +290,21 @@ export function canonicalInput(page: StoredPage | ContentPageInput): string {
   ])
 }
 
+/**
+ * THE WAY BACK (acrobot 66883): which stored pages the `unpublish` mode would hide: those of THIS import (by the old address they came from) that are
+ * published now. A page of another source, and a page already hidden, are not touched. The ids go to the service; the data stays, so the `apply` that
+ * follows (the data says `is_published: true`) publishes the same records again.
+ */
+export function unpublishTargets(
+  stored: readonly { id: string; source_key: string; is_published: boolean }[],
+  sourceKeys: readonly string[]
+): string[] {
+  const mine = new Set(sourceKeys)
+  return stored
+    .filter((page) => mine.has(page.source_key) && page.is_published)
+    .map((page) => page.id)
+}
+
 export type ImportAction = "create" | "update" | "unchanged"
 
 export function importAction(
