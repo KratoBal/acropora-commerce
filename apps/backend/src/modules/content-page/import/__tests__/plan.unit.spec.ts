@@ -1,5 +1,6 @@
 import { assertContentPageInput } from "../../service"
 import { IMPORT_ROWS } from "../data"
+import { IMAGE_MAP } from "../image-map"
 import {
   assertCleanBody,
   canonicalInput,
@@ -135,6 +136,9 @@ describe("rewriteImages", () => {
 })
 
 describe("splitCover", () => {
+  const filler = (n: number) =>
+    Array.from({ length: n }, (_v, k) => `<p>Szoveg ${k}</p>`).join("\n")
+
   it("a body that opens with an image paragraph gives the cover and loses the paragraph", () => {
     const { body, cover } = splitCover(
       `<p><img src="${NEW}" alt="Kep"></p><p>Szoveg</p>`
@@ -143,14 +147,35 @@ describe("splitCover", () => {
     expect(body).toBe("<p>Szoveg</p>")
   })
 
-  it("an image deeper in the text stays where it is and gives no cover", () => {
-    const html = `<p>Szoveg</p><p><img src="${NEW}" alt="Kep"></p>`
+  /*
+    THE 24 OLD PAGES NEVER OPEN WITH THE IMAGE: it is the 3rd to 5th block, after the title, byline and intro lines (measured 2026-12-05). WHAT
+    TURNS IT RED: a cover rule that only looks at the first block (no page ever has a cover, so no og:image and no Article image); a window
+    wider than the intro (a picture from the middle of the text becomes the cover); the cover left in the body (shown twice).
+  */
+  it("the first image-only paragraph within the first five blocks is the cover, and it leaves the body only", () => {
+    const html = `${filler(3)}\n<p><img src="${NEW}" alt="Kep"></p>\n${filler(2)}`
+    const { body, cover } = splitCover(html)
+    expect(cover).toEqual({ src: NEW, alt: "Kep" })
+    expect(body).toBe(`${filler(3)}\n${filler(2)}`)
+    expect(body).not.toContain("<img")
+  })
+
+  it("an image in the sixth block or later stays where it is and gives no cover", () => {
+    const html = `${filler(5)}\n<p><img src="${NEW}" alt="Kep"></p>`
     expect(splitCover(html)).toEqual({ body: html, cover: null })
   })
 
   it("a paragraph with text next to the image is not a cover", () => {
     const html = `<p><img src="${NEW}" alt="Kep"> es szoveg</p>`
     expect(splitCover(html).cover).toBeNull()
+  })
+
+  it("only the first of two image paragraphs in the window is the cover", () => {
+    const second = "https://commerce-stage.acropora.hu/static/b.jpg"
+    const html = `<p><img src="${NEW}" alt="A"></p>\n<p><img src="${second}" alt="B"></p>\n<p>Szoveg</p>`
+    const { body, cover } = splitCover(html)
+    expect(cover?.src).toBe(NEW)
+    expect(body).toContain(second)
   })
 })
 
@@ -247,6 +272,28 @@ describe("the committed import data", () => {
   it("the summary is a description (at least 80 characters), not a subtitle", () => {
     for (const r of IMPORT_ROWS.filter((x) => x.kind === "ARTICLE"))
       expect((r.summary ?? "").length).toBeGreaterThanOrEqual(80)
+  })
+
+  /*
+    THE COVERS OF THE REAL DATA (2026-12-05): every page has exactly one image, in its own paragraph, in the 2nd to 5th block; with the real image map the
+    plan gives 23 covers, and the one page whose only image is the 22nd block (vizcsere-de-hogyan-csinaljam) has none. WHAT TURNS IT RED: a cover rule
+    that no real page satisfies (the first version: 0 covers, so no og:image and no Article image), a cover that stays in the body too (the body must hold one image fewer than the page kept), a cover address
+    that is not the uploaded copy.
+  */
+  it("with the real image map 23 of 24 pages get a cover, and the cover is not in the body any more", () => {
+    const plans = planImport(IMPORT_ROWS, IMAGE_MAP)
+    const without = plans.filter((p) => !p.cover).map((p) => p.handle)
+    expect(without).toEqual(["vizcsere-de-hogyan-csinaljam"])
+    for (const plan of plans.filter((p) => p.cover)) {
+      expect(plan.input.cover_image_url).toMatch(
+        /^https:\/\/commerce-stage\.acropora\.hu\/static\//
+      )
+      // exactly one image paragraph left the body (a page may use the same picture twice: then the other use stays)
+      expect((plan.input.body_html.match(/<img\b/g) ?? []).length).toBe(
+        plan.images_kept - 1
+      )
+      expect(plan.input.cover_image_alt?.trim().length).toBeGreaterThan(0)
+    }
   })
 
   it("holds only images of the old shop's own host (the foreign ones are emoji the extractor turned into text)", () => {
