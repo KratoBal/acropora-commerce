@@ -108,7 +108,10 @@ describe("a törzs képei", () => {
   it("az alt idézőjele és a < nem tör ki az attribútumból", () => {
     const ki = tartalomKepekOptimalizalva(
       kep(SAJAT, ' width="10" height="10"', "a &quot;b&quot; &lt;c&gt;"),
+      HATTER,
     )
+    // a kep tenyleg atirodott (kulonben a bemenet alt-ja maga igazolna a vizsgalatot)
+    expect(ki).toContain("srcset=")
     expect(ki).toContain('alt="a &quot;b&quot; &lt;c&gt;"')
     expect(ki).not.toMatch(/alt="[^"]*"[^ >]/)
   })
