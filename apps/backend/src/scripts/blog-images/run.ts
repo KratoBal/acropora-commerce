@@ -4,12 +4,14 @@ import { MedusaError, Modules } from "@medusajs/framework/utils"
 import { inputArgument } from "../../workflows/utils/order-payment/refund-measure"
 import { downloadImage, DownloadRefused } from "./download"
 import { BLOG_IMAGE_LIMITS, ImageRejected, inspectBlogImage } from "./image-inspect"
+import { NAMED_REQUESTS } from "./keres-adatok"
 import { BlogImageMapping, checkedRequest, pendingImages, sha256Of, storedFilename, usableKnown } from "./mapping"
 
 /**
  * THE OLD BLOG'S IMAGES INTO THE SHOP'S FILE STORE (task t-20261205-blog-atkoltozes, slice A; card d99794b8; TEST STOREFRONT ONLY).
  *
  *   medusa exec ./src/scripts/blog-images/run.ts <base64 of the JSON request>
+ *   npx medusa exec ./src/scripts/blog-images/run.js @proba     (in the built container; or @eles: the list in `keres-adatok.ts`)
  *
  * The request (`mapping.ts`, `BlogImagesRequest`): the old site's hosts, the image list `[{ legacy_src, page?, alt? }]`, an earlier run's
  * mapping as `known` (those are skipped, so a second run continues, it does not upload twice), and `apply`.
@@ -26,10 +28,19 @@ import { BlogImageMapping, checkedRequest, pendingImages, sha256Of, storedFilena
  *   BLOG_IMAGES_REFUSED <JSON list>   [{ legacy_src, page, reason }]
  *   BLOG_IMAGES_SUMMARY <JSON object> the counts
  */
+/** A request named by `@<name>` (`keres-adatok.ts`): the short form that fits a scheduled task's command field (acrobot 66759). */
+const namedRequest = (name: string) => {
+  const request = NAMED_REQUESTS[name]
+  if (!request)
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, `no request named @${name}; known: ${Object.keys(NAMED_REQUESTS).map((n) => "@" + n).join(", ")}`)
+  return request
+}
+
 export default async function blogImages({ container, args }: ExecArgs) {
   const raw = inputArgument(args ?? [])
-  if (!raw) throw new MedusaError(MedusaError.Types.INVALID_DATA, "no input: the base64 of a JSON request as the one word after the script path")
-  const request = checkedRequest(JSON.parse(Buffer.from(raw, "base64").toString("utf8")))
+  if (!raw)
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "no input: @proba, @eles, or the base64 of a JSON request as the one word after the script path")
+  const request = checkedRequest(raw.startsWith("@") ? namedRequest(raw.slice(1)) : JSON.parse(Buffer.from(raw, "base64").toString("utf8")))
   const file = container.resolve(Modules.FILE) as unknown as {
     createFiles(data: { filename: string; mimeType: string; content: string; access: "private" | "public" }): Promise<{ id: string; url: string }>
   }

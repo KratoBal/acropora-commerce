@@ -3,6 +3,7 @@ import sharp from "sharp"
 import { checkedAddress, downloadImage, DownloadRefused } from "../download"
 import { ImageRejected, inspectBlogImage } from "../image-inspect"
 import { checkedRequest, pendingImages, sha256Of, storedFilename } from "../mapping"
+import { BLOG_IMAGE_LIST } from "../keres-adatok"
 import blogImages from "../run"
 
 /*
@@ -259,6 +260,20 @@ describe("the run (medusa exec)", () => {
     ).rejects.toThrow("a tarolo nem valaszol")
     const mapping = JSON.parse(lines.find((l) => l.startsWith("BLOG_IMAGES_MAPPING "))!.slice("BLOG_IMAGES_MAPPING ".length))
     expect(mapping.map((m: { legacy_src: string }) => m.legacy_src)).toEqual([`https://${HOST}/egy.png`])
+  })
+
+  // acrobot 66759: the scheduled task's command field is short, so the request can be named instead of sent
+  it("@proba and @eles name the bundled list (36 images, shop.acropora.hu); an unknown name stops with the known ones", async () => {
+    globalThis.fetch = fakeFetch({}).impl // every download fails: only the request's shape is measured here
+    const runNamed = async (name: string) => {
+      lines = []
+      await blogImages({ container: { resolve: () => ({}) }, args: [name] } as never)
+      return JSON.parse(lines.find((l) => l.startsWith("BLOG_IMAGES_SUMMARY "))!.slice("BLOG_IMAGES_SUMMARY ".length))
+    }
+    expect(await runNamed("@proba")).toMatchObject({ apply: false, requested: 36, uploaded: 0, refused: 36 })
+    expect(await runNamed("@eles")).toMatchObject({ apply: true, requested: 36, uploaded: 0 })
+    await expect(blogImages({ container: { resolve: () => ({}) }, args: ["@nincs"] } as never)).rejects.toThrow(/@proba, @eles/)
+    expect(BLOG_IMAGE_LIST.every((i) => new URL(i.legacy_src).hostname === "shop.acropora.hu")).toBe(true)
   })
 
   it("an address the earlier mapping has is neither downloaded nor stored again, and stays in the output", async () => {
