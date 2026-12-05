@@ -518,6 +518,13 @@ export const en: Dictionary = {
     legalWarranty: "Information on warranty rights",
     legalCookies: "Cookie notice",
   },
+  /** The Knowledge base (the old blog's articles) and the content pages: the page title, the description and the way back; the articles' text comes from the data, not the dictionary. */
+  knowledge: {
+    title: "Knowledge base",
+    metaDescription: "Articles from the Acropora Knowledge base.",
+    back: "Back to the Knowledge base",
+    empty: "There are no articles in the Knowledge base yet.",
+  },
   contactPage: {
     title: "Contact",
     metaDescription:

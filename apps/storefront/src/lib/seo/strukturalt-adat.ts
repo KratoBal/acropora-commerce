@@ -378,3 +378,32 @@ function gtinMezo(kod: string | null | undefined): JsonLd {
 export function jsonLdSzoveg(adat: JsonLd): string {
   return JSON.stringify(adat).replace(/</g, "\\u003c")
 }
+
+export type CikkLdBemenet = {
+  cim: string
+  url: string
+  leiras: string | null
+  kepUrl: string | null
+  megjelent: string | null
+  frissitve: string | null
+  alapUrl: string
+}
+
+/**
+ * EGY TUDASTAR CIKK (Article): a lap SAJAT, mar kiszamolt adataibol (cim, canonical, bevezeto, boritokep, datumok). A kiado a bolt
+ * szervezete (`#szervezet`, mint a webhelyLd-ben); szerzot nem talalunk ki. Ures mezo kimarad, nem kerul `null` a blokkba.
+ */
+export function cikkLd(b: CikkLdBemenet): JsonLd {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: b.cim,
+    mainEntityOfPage: b.url,
+    inLanguage: "hu",
+    publisher: { "@id": `${b.alapUrl}/#szervezet` },
+    ...(b.leiras ? { description: b.leiras } : {}),
+    ...(b.kepUrl ? { image: b.kepUrl } : {}),
+    ...(b.megjelent ? { datePublished: b.megjelent } : {}),
+    ...(b.frissitve ? { dateModified: b.frissitve } : {}),
+  }
+}

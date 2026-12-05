@@ -191,3 +191,54 @@ describe("a lábléc saját oldalai a sitemapben", () => {
     ])
   })
 })
+
+/**
+ * A TUDASTAR ES A TARTALMI OLDALAK A SITEMAPBAN (d99794b8). MI PIROSIT: ha a cikk vagy az oldal nem a "lapok" tipusba kerul; ha az
+ * angol szegmens (`en-hu`) is megkapja; ha cikk nelkul is bekerul a Tudastar listaja (vekony tartalom); ha a handle kodolatlanul all;
+ * ha ismeretlen fajta (nem ARTICLE, nem PAGE) is bekerul; ha tartalom nelkul valtozik a mai lista.
+ */
+describe("a tartalmi oldalak a lapok sitemapjában", () => {
+  const bemenet = (tartalom: { handle: string; kind: string }[] | undefined) =>
+    sitemapReszek({
+      origin: ORIGIN,
+      kategoriak: [],
+      orszagok: [
+        { countryCode: "hu", termekek: [] },
+        { countryCode: "en-hu", termekek: [] },
+      ],
+      fogyasztobarat: false,
+      tartalom,
+    }).lapok.map((b) => b.url)
+
+  it("a cikk, az oldal és a lista csak a magyar szegmensben áll", () => {
+    const urlek = bemenet([
+      { handle: "vizcsere", kind: "ARTICLE" },
+      { handle: "rolunk", kind: "PAGE" },
+    ])
+    expect(urlek).toContain(`${ORIGIN}/hu/tudastar`)
+    expect(urlek).toContain(`${ORIGIN}/hu/tudastar/vizcsere`)
+    expect(urlek).toContain(`${ORIGIN}/hu/rolunk`)
+    expect(urlek.filter((u) => u.includes("/en-hu/tudastar"))).toEqual([])
+    expect(urlek.filter((u) => u.includes("/en-hu/rolunk"))).toEqual([])
+  })
+
+  it("cikk nélkül nincs Tudástár-lista, az állandó oldal viszont megy", () => {
+    const urlek = bemenet([{ handle: "rolunk", kind: "PAGE" }])
+    expect(urlek).not.toContain(`${ORIGIN}/hu/tudastar`)
+    expect(urlek).toContain(`${ORIGIN}/hu/rolunk`)
+  })
+
+  it("ismeretlen fajta kimarad, a handle kódolva áll", () => {
+    const urlek = bemenet([
+      { handle: "valami", kind: "SZEMET" },
+      { handle: "k\u00e9t", kind: "ARTICLE" },
+    ])
+    expect(urlek.some((u) => u.endsWith("/valami"))).toBe(false)
+    expect(urlek).toContain(`${ORIGIN}/hu/tudastar/k%C3%A9t`)
+  })
+
+  it("tartalom nélkül a mai lista változatlan", () => {
+    expect(bemenet(undefined)).toEqual(bemenet([]))
+    expect(bemenet([]).some((u) => u.includes("/tudastar"))).toBe(false)
+  })
+})
