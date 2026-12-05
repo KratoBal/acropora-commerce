@@ -3,6 +3,7 @@ import { MedusaError } from "@medusajs/framework/utils"
 
 import { CONTENT_PAGE_MODULE } from "../modules/content-page"
 import { IMPORT_ROWS } from "../modules/content-page/import/data"
+import { IMAGE_DIMENSIONS } from "../modules/content-page/import/image-dimensions"
 import { IMAGE_MAP } from "../modules/content-page/import/image-map"
 import { importAction, planImport } from "../modules/content-page/import/plan"
 import type ContentPageModuleService from "../modules/content-page/service"
@@ -68,7 +69,7 @@ export default async function importContentPages({
   const input = decode(args ?? [])
   const service: ContentPageModuleService =
     container.resolve(CONTENT_PAGE_MODULE)
-  const plans = planImport(IMPORT_ROWS, IMAGE_MAP)
+  const plans = planImport(IMPORT_ROWS, IMAGE_MAP, IMAGE_DIMENSIONS)
 
   const existing = await service.listContentPages(
     { source_key: plans.map((p) => p.source_key) },
