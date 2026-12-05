@@ -181,7 +181,12 @@ export function splitCover(html: string): {
 export function planRow(row: ImportRow, map: ImageMap): RowPlan {
   assertCleanBody(row.body_html)
   const images = rewriteImages(row.body_html, map)
-  const { body, cover } = splitCover(images.html)
+  // only an ARTICLE has a cover: a PAGE (Rolunk, Cegtortenet) keeps its picture where the author put it (the history page opens with a header banner,
+  // which is no article photo), and it is no Article for the search engines either
+  const { body, cover } =
+    row.kind === "ARTICLE"
+      ? splitCover(images.html)
+      : { body: images.html, cover: null }
   const input: ContentPageInput = {
     kind: row.kind,
     handle: row.handle,

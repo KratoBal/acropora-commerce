@@ -179,6 +179,22 @@ describe("splitCover", () => {
   })
 })
 
+describe("planRow: a PAGE has no cover", () => {
+  it("an image in the window stays in the body of a PAGE, and the page gets no cover", () => {
+    const plan = planRow(
+      row({
+        kind: "PAGE",
+        handle: "rolunk",
+        body_html: `<p><img src="${OLD}" alt="Banner"></p><p>Szoveg</p>`,
+      }),
+      { [OLD]: NEW }
+    )
+    expect(plan.cover).toBe(false)
+    expect(plan.input.cover_image_url).toBeNull()
+    expect(plan.input.body_html).toContain("<img")
+  })
+})
+
 describe("planRow", () => {
   it("builds the service input: cover from the leading image, the title as the alt when the image has none", () => {
     const plan = planRow(
@@ -280,10 +296,12 @@ describe("the committed import data", () => {
     that no real page satisfies (the first version: 0 covers, so no og:image and no Article image), a cover that stays in the body too (the body must hold one image fewer than the page kept), a cover address
     that is not the uploaded copy.
   */
-  it("with the real image map 23 of 24 pages get a cover, and the cover is not in the body any more", () => {
+  it("with the real image map 21 of the 22 articles get a cover (no page does), and the cover is not in the body any more", () => {
     const plans = planImport(IMPORT_ROWS, IMAGE_MAP)
     const without = plans.filter((p) => !p.cover).map((p) => p.handle)
-    expect(without).toEqual(["vizcsere-de-hogyan-csinaljam"])
+    expect(without.sort()).toEqual(
+      ["cegtortenet", "rolunk", "vizcsere-de-hogyan-csinaljam"].sort()
+    )
     for (const plan of plans.filter((p) => p.cover)) {
       expect(plan.input.cover_image_url).toMatch(
         /^https:\/\/commerce-stage\.acropora\.hu\/static\//
@@ -293,6 +311,28 @@ describe("the committed import data", () => {
         plan.images_kept - 1
       )
       expect(plan.input.cover_image_alt?.trim().length).toBeGreaterThan(0)
+    }
+  })
+
+  /*
+    WHAT THE FACEBOOK PASTE LEFT BEHIND (nautilus 66832, measured 2026-12-05): the page's own name line, the title repeated, a "Vissza" link back to the
+    old blog, and look-alike letters (U+1D400 to U+1D7FF) for bold and italic text. WHAT TURNS IT RED: a body that opens with the site-name line or ends with the
+    Vissza paragraph (the new page has its own heading and back link), a title, summary, description or body that still carries the look-alike letters
+    (search engines and screen readers read other characters than the ones shown; the italic ones are blank boxes on a phone), a summary that starts with
+    the site name.
+  */
+  it("no body opens with the site name or ends with a Vissza link, and no text holds look-alike letters", () => {
+    const lookAlike = /[\u{1D400}-\u{1D7FF}]/u
+    for (const r of IMPORT_ROWS) {
+      expect(r.body_html).not.toMatch(
+        /^<p>\s*Acropora tengeri akvarisztika\s*<\/p>/
+      )
+      expect(r.body_html).not.toMatch(/Vissza<\/a><\/p>\s*$/)
+      expect(
+        (r.summary ?? "").startsWith("Acropora tengeri akvarisztika")
+      ).toBe(false)
+      for (const text of [r.title, r.summary, r.meta_description, r.body_html])
+        expect(text ?? "").not.toMatch(lookAlike)
     }
   })
 
