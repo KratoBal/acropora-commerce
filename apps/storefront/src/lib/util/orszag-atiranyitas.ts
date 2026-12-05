@@ -45,7 +45,6 @@ export const ISMERT_LAP_SZAKASZOK = [
   "rolunk",
   "store",
   "szallitas",
-  "szolgaltatasok",
   "termek",
   "tudastar",
   "uj-jelszo",

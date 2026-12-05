@@ -12,7 +12,7 @@ import {
   tudastarCikkCanonical,
   valogatasCanonical,
 } from "./lap-canonical"
-import { tartalomNyelvE } from "./tartalom-torzs"
+import { TARTALMI_OLDAL_HANDLE, tartalomNyelvE } from "./tartalom-torzs"
 import { fogyasztobaratBekapcsolva } from "./fogyasztobarat"
 import { leszarmazottAzonositok } from "./kategoria-leszarmazottak"
 import { termekRobotsJel } from "@lib/seo/oldal-metaadat"
@@ -218,7 +218,10 @@ export function sitemapReszek({
         const ut =
           sor.kind === "ARTICLE"
             ? tudastarCikkCanonical(countryCode, utSzegmensKodolt(sor.handle))
-            : sor.kind === "PAGE"
+            : sor.kind === "PAGE" &&
+                (TARTALMI_OLDAL_HANDLE as readonly string[]).includes(
+                  sor.handle,
+                )
               ? tartalmiOldalCanonical(
                   countryCode,
                   utSzegmensKodolt(sor.handle),
