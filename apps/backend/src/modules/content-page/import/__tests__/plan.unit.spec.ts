@@ -221,6 +221,34 @@ describe("the committed import data", () => {
       assertContentPageInput(plan.source_key, plan.input)
   })
 
+  /*
+    THE DATE LINE (2026-12-05): the old pages open with their date as a line of its own ("2025.04.23 14:57", the shop's local time). The extractor
+    turns it into `published_at` and takes it out of the body. WHAT TURNS IT RED: a body that still opens with that line (the visitor would read a raw
+    timestamp), a summary that is the date (it was, in the first load: the first paragraph), a page that lost its date, or a date outside the span
+    of the old blog.
+  */
+  it("every row but the Rolunk page has its date as published_at, and no body or summary still holds the date line", () => {
+    const dateLine = /^\d{4}\.\d{2}\.\d{2}\.?\s+\d{1,2}:\d{2}/
+    const undated = IMPORT_ROWS.filter((r) => !r.published_at).map(
+      (r) => r.handle
+    )
+    expect(undated).toEqual(["rolunk"])
+    for (const r of IMPORT_ROWS) {
+      expect(r.body_html.replace(/^<p>/, "")).not.toMatch(dateLine)
+      expect(r.summary ?? "").not.toMatch(dateLine)
+      if (r.published_at) {
+        const at = new Date(r.published_at).getTime()
+        expect(at).toBeGreaterThan(Date.UTC(2025, 0, 1))
+        expect(at).toBeLessThan(Date.UTC(2026, 11, 5))
+      }
+    }
+  })
+
+  it("the summary is a description (at least 80 characters), not a subtitle", () => {
+    for (const r of IMPORT_ROWS.filter((x) => x.kind === "ARTICLE"))
+      expect((r.summary ?? "").length).toBeGreaterThanOrEqual(80)
+  })
+
   it("holds only images of the old shop's own host (the foreign ones are emoji the extractor turned into text)", () => {
     for (const r of IMPORT_ROWS)
       for (const image of r.images)
