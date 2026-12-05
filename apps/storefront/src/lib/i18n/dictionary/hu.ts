@@ -533,6 +533,13 @@ export const hu = {
     legalWarranty: "Tájékoztató a szavatossági jogokról",
     legalCookies: "Süti tájékoztató",
   },
+  /** A Tudástár (a régi blog cikkei) és a tartalmi oldalak: a lap címe, a leírás és a visszalépés; a cikkek szövege az adatból jön, nem szótárból. */
+  knowledge: {
+    title: "Tudástár",
+    metaDescription: "Cikkek az Acropora Tudástárából.",
+    back: "Vissza a Tudástárba",
+    empty: "A Tudástárban még nincs cikk.",
+  },
   /** Az Elérhetőségek oldal (a lábléc "Contact" linkje): a címkék és a lap címe; a cég adatai (`CEG`) nem szótár-szövegek. */
   contactPage: {
     title: "Elérhetőségek",
