@@ -32,7 +32,7 @@ export const ContentPage = model
     published_at: model.dateTime().nullable(),
     is_published: model.boolean().default(false),
     /** The old addresses that redirect here (array of paths). */
-    legacy_paths: model.json(),
+    legacy_paths: model.array(),
   })
   .indexes([
     {
