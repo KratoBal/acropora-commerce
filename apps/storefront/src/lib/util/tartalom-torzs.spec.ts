@@ -116,8 +116,11 @@ describe("a törzs képei", () => {
     expect(ki).not.toMatch(/alt="[^"]*"[^ >]/)
   })
 
-  it("háttér-cím nélkül (vagy hibás címmel) semmi sem változik", () => {
-    expect(tartalomKepekOptimalizalva(kep(SAJAT), undefined)).toBe(kep(SAJAT))
+  it("háttér-cím nélkül (üres vagy hibás címmel, és üres környezettel) semmi sem változik", () => {
+    // az alapertelmezett cim a kornyezetbol jon: a CI-ben be van allitva, helyben nem, ezert a teszt SAJAT erteket allit
+    vi.stubEnv("NEXT_PUBLIC_MEDUSA_BACKEND_URL", "")
+    expect(tartalomKepekOptimalizalva(kep(SAJAT))).toBe(kep(SAJAT))
+    expect(tartalomKepekOptimalizalva(kep(SAJAT), "")).toBe(kep(SAJAT))
     expect(tartalomKepekOptimalizalva(kep(SAJAT), "nem cim")).toBe(kep(SAJAT))
   })
 
