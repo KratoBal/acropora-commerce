@@ -28,6 +28,11 @@ export type ImportRow = {
 /** The old shop's image address -> the address the file module serves it from (nautilus's mapping). Anything not in it is left out. */
 export type ImageMap = Readonly<Record<string, string>>
 
+/** The width and height (pixels) of a stored image, by the address it is served from. */
+export type ImageDimensions = Readonly<
+  Record<string, { width: number; height: number }>
+>
+
 export type RowPlan = {
   source_key: string
   handle: string
@@ -98,10 +103,21 @@ export function assertCleanBody(html: string): void {
       const attributeName = attribute[1]
       const allowed =
         (name === "a" && attributeName === "href") ||
-        (name === "img" && (attributeName === "src" || attributeName === "alt"))
+        (name === "img" &&
+          (attributeName === "src" ||
+            attributeName === "alt" ||
+            attributeName === "width" ||
+            attributeName === "height"))
       if (!allowed)
         throw new Error(
           `<${name}> holds an attribute outside the allow-list: ${attributeName}`
+        )
+      if (
+        (attributeName === "width" || attributeName === "height") &&
+        !/^[1-9]\d{0,4}$/.test(attribute[2])
+      )
+        throw new Error(
+          `<${name}> ${attributeName} is not a whole number of pixels`
         )
       if (
         (attributeName === "href" || attributeName === "src") &&
@@ -125,7 +141,8 @@ export function assertCleanBody(html: string): void {
  */
 export function rewriteImages(
   html: string,
-  map: ImageMap
+  map: ImageMap,
+  dimensions: ImageDimensions = {}
 ): { html: string; kept: number; dropped: number } {
   let kept = 0
   let dropped = 0
@@ -138,7 +155,12 @@ export function rewriteImages(
     }
     kept++
     const alt = attributeOf(tag, "alt") ?? ""
-    return `<img src="${escapeAttr(target)}" alt="${escapeAttr(alt)}">`
+    // the size of the stored file, when known: the page keeps the image's room while it loads (no jump), and the renderer can ask for a variant
+    const size = dimensions[target]
+    const sizeAttributes = size
+      ? ` width="${size.width}" height="${size.height}"`
+      : ""
+    return `<img src="${escapeAttr(target)}" alt="${escapeAttr(alt)}"${sizeAttributes}>`
   })
   return {
     html: rewritten.replace(/<p>(\s|<br\s*\/?>)*<\/p>\s*/gi, "").trim(),
@@ -178,9 +200,13 @@ export function splitCover(html: string): {
   return { body: html, cover: null }
 }
 
-export function planRow(row: ImportRow, map: ImageMap): RowPlan {
+export function planRow(
+  row: ImportRow,
+  map: ImageMap,
+  dimensions: ImageDimensions = {}
+): RowPlan {
   assertCleanBody(row.body_html)
-  const images = rewriteImages(row.body_html, map)
+  const images = rewriteImages(row.body_html, map, dimensions)
   const { body, cover } = splitCover(images.html)
   const input: ContentPageInput = {
     kind: row.kind,
@@ -210,7 +236,8 @@ export function planRow(row: ImportRow, map: ImageMap): RowPlan {
 /** Plans every row; a duplicate handle or source key inside the data is refused before anything is written. */
 export function planImport(
   rows: readonly ImportRow[],
-  map: ImageMap
+  map: ImageMap,
+  dimensions: ImageDimensions = {}
 ): RowPlan[] {
   const handles = new Set<string>()
   const sources = new Set<string>()
@@ -221,7 +248,7 @@ export function planImport(
       throw new Error(`duplicate source_key in the data: ${row.source_key}`)
     handles.add(row.handle)
     sources.add(row.source_key)
-    return planRow(row, map)
+    return planRow(row, map, dimensions)
   })
 }
 

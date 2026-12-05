@@ -1,5 +1,6 @@
 import { assertContentPageInput } from "../../service"
 import { IMPORT_ROWS } from "../data"
+import { IMAGE_DIMENSIONS } from "../image-dimensions"
 import { IMAGE_MAP } from "../image-map"
 import {
   assertCleanBody,
@@ -104,6 +105,65 @@ describe("assertCleanBody: the shapes a regex gate used to miss", () => {
         '<p>a &gt; b &amp; c &lt; d</p><a href="https://x.hu/?a=1&amp;b=2">l</a>'
       )
     ).not.toThrow()
+  })
+})
+
+/*
+  THE IMAGE SIZE (acrobot 66844, nautilus 66839): a body image without width and height makes the page jump while it loads. WHAT TURNS IT RED: a mapped image
+  written without its size; a size the gate would not accept (a unit, a zero, a letter) getting into the body; a stored image that has no size in the
+  generated table, or one the file module does not serve; a body image on the real data without width and height.
+*/
+describe("image sizes", () => {
+  it("rewriteImages writes the width and height of a stored image, and none for an image without a known size", () => {
+    const withSize = rewriteImages(
+      `<p><img src="${OLD}" alt="Kep"></p>`,
+      { [OLD]: NEW },
+      { [NEW]: { width: 1200, height: 628 } }
+    )
+    expect(withSize.html).toBe(
+      `<p><img src="${NEW}" alt="Kep" width="1200" height="628"></p>`
+    )
+    const without = rewriteImages(`<p><img src="${OLD}" alt="Kep"></p>`, {
+      [OLD]: NEW,
+    })
+    expect(without.html).toBe(`<p><img src="${NEW}" alt="Kep"></p>`)
+  })
+
+  it("the gate accepts whole-pixel width and height on an image and nothing else", () => {
+    expect(() =>
+      assertCleanBody(
+        `<p><img src="${NEW}" alt="" width="1200" height="628"></p>`
+      )
+    ).not.toThrow()
+    for (const bad of [
+      'width="12px"',
+      'width="0"',
+      'height="auto"',
+      'width="01"',
+      'height="123456"',
+    ])
+      expect(() =>
+        assertCleanBody(`<p><img src="${NEW}" alt="" ${bad}></p>`)
+      ).toThrow("whole number of pixels")
+    expect(() => assertCleanBody('<a href="/x" width="10">x</a>')).toThrow(
+      "outside the allow-list"
+    )
+  })
+
+  it("every stored image of the map has a size, at most 1600 pixels on the long edge, and no size belongs to an unknown address", () => {
+    const stored = new Set(Object.values(IMAGE_MAP))
+    expect(new Set(Object.keys(IMAGE_DIMENSIONS))).toEqual(stored)
+    for (const { width, height } of Object.values(IMAGE_DIMENSIONS)) {
+      expect(Number.isInteger(width) && Number.isInteger(height)).toBe(true)
+      expect(Math.min(width, height)).toBeGreaterThan(0)
+      expect(Math.max(width, height)).toBeLessThanOrEqual(1600)
+    }
+  })
+
+  it("on the real data every body image carries its width and height", () => {
+    for (const plan of planImport(IMPORT_ROWS, IMAGE_MAP, IMAGE_DIMENSIONS))
+      for (const tag of plan.input.body_html.match(/<img\b[^>]*>/g) ?? [])
+        expect(tag).toMatch(/\swidth="\d+"\sheight="\d+"/)
   })
 })
 
