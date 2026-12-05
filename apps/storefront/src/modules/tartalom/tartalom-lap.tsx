@@ -62,17 +62,30 @@ export async function tartalomMetaadat(
     leirasSzovegbol(oldal.summary ?? oldal.body_html) ??
     undefined
   const canonical = canonicalCime(countryCode, oldal)
+  const og = openGraph({
+    cim,
+    leiras: leiras ?? "",
+    url: canonical,
+    locale: localeOf(countryCode),
+    // the cover is the page's picture in a shared link; without one no image is given (never the shop's generic one)
+    kepek: oldal.cover_image_url ? [oldal.cover_image_url] : undefined,
+  })
   return {
     title: cim,
     description: leiras,
     robots: indexelhetoRobots(),
     alternates: { canonical },
-    openGraph: openGraph({
-      cim,
-      leiras: leiras ?? "",
-      url: canonical,
-      locale: localeOf(countryCode),
-    }),
+    // a Tudastar article is an article for the share card too (`og:type`, `article:published_time`); a standing page stays a website
+    openGraph:
+      oldal.kind === "ARTICLE"
+        ? {
+            ...og,
+            type: "article",
+            ...(oldal.published_at
+              ? { publishedTime: oldal.published_at }
+              : {}),
+          }
+        : og,
   }
 }
 
