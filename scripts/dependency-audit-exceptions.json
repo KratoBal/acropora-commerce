@@ -1,0 +1,26 @@
+[
+  {
+    "id": "B32-E1",
+    "advisory": "GHSA-6jpm-p5cq-9q44",
+    "package": "terser",
+    "versions": ["5.51.2"],
+    "reason": "Medusa admin build, an optional peer of vite, not referenced; the override rewrites 151 lock keys and the pg peer keys. Accepted in Security Baseline 2.6 (2026-12-06)",
+    "remeasure": "at the next Medusa bump"
+  },
+  {
+    "id": "B32-E2",
+    "advisory": "GHSA-2g4f-4pwh-qvx6",
+    "package": "ajv",
+    "versions": ["8.13.0"],
+    "reason": "@rushstack ~8.13 in the migration CLI chain; the override moves 90 lock lines (nine peer keys). Accepted in Security Baseline 2.6 (2026-12-06)",
+    "remeasure": "at the next Medusa bump"
+  },
+  {
+    "id": "B32-E3",
+    "advisory": "GHSA-c6wh-w8c3-cv3g",
+    "package": "glob",
+    "versions": ["7.2.3"],
+    "reason": "jest and yalc; the fix exists only in glob 14 (a major jump). Accepted in Security Baseline 2.6 (2026-12-06)",
+    "remeasure": "at the next jest or Medusa bump"
+  }
+]
