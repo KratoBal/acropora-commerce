@@ -96,12 +96,19 @@ describe("POST /admin/loyalty/adjustments", () => {
 
 describe("GET /admin/loyalty/:customer_id", () => {
   it("answers the balance and the rows with the staff's fields, and 404 for an unknown customer", async () => {
-    readLoyalty.mockResolvedValueOnce({ status: "ok", balance: 5, entries: [entry] })
+    readLoyalty.mockResolvedValueOnce({ status: "ok", balance: 5, entries: [entry], mergedInto: null })
     const ok = await call(GET, { params: { customer_id: "cus_1" }, validatedQuery: { limit: 50 } })
     expect(ok.json.mock.calls[0][0]).toMatchObject({ customer_id: "cus_1", balance: 5, entries: [{ reason: "r", actor: "user_1" }] })
+    expect(ok.json.mock.calls[0][0]).not.toHaveProperty("merged_into")
     expect(readLoyalty.mock.calls[0][2]).toEqual({ limit: 50, checkCustomer: true })
     readLoyalty.mockResolvedValueOnce({ status: "customer_not_found" })
     expect((await call(GET, { params: { customer_id: "cus_x" }, validatedQuery: { limit: 50 } })).status).toHaveBeenCalledWith(404)
+  })
+
+  it("names the account a merged guest was read as (card e295215d), so the OS can relink the card", async () => {
+    readLoyalty.mockResolvedValueOnce({ status: "ok", balance: 70, entries: [], mergedInto: "cus_reg" })
+    const merged = await call(GET, { params: { customer_id: "cus_guest" }, validatedQuery: { limit: 50 } })
+    expect(merged.json.mock.calls[0][0]).toMatchObject({ customer_id: "cus_guest", merged_into: "cus_reg", balance: 70 })
   })
 })
 

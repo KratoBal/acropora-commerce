@@ -10,3 +10,13 @@ export const AdminGetWebshopMailOutboxParams = z
   .strict()
 
 export type AdminGetWebshopMailOutboxParamsType = z.infer<typeof AdminGetWebshopMailOutboxParams>
+
+/** Who throws the mail away: the OS sends the colleague's name and id (one short line, it is kept on the row). */
+export const AdminPostWebshopMailDiscard = z
+  .object({
+    discarded_by: z.string().trim().min(1).max(200),
+  })
+  .strict()
+
+export type AdminPostWebshopMailDiscardType = z.infer<typeof AdminPostWebshopMailDiscard>
+

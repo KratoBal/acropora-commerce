@@ -8,7 +8,7 @@ import {
   MedusaService,
 } from "@medusajs/framework/utils"
 
-import { accrueRule, bonusRule, redeemRule, reverseRule, voidRule, type LedgerTx } from "../../workflows/utils/loyalty/ledger-rules"
+import { accrueRule, bonusRule, redeemRule, reverseRule, transferRule, voidRule, type LedgerTx } from "../../workflows/utils/loyalty/ledger-rules"
 import { sumPoints } from "./balance"
 import LoyaltyEntry from "./models/loyalty-entry"
 import type { LoyaltyKind } from "./types"
@@ -171,6 +171,23 @@ class LoyaltyModuleService extends MedusaService({ LoyaltyEntry }) {
     @MedusaContext() sharedContext: Context = {},
   ) {
     return await bonusRule(this.txOf(sharedContext), input)
+  }
+
+  /** A guest's whole balance to the customer who registered with its address (`transferRule`), in one transaction. */
+  @InjectManager()
+  async transferPoints(
+    input: { from_customer_id: string; to_customer_id: string },
+    @MedusaContext() sharedContext: Context = {},
+  ) {
+    return await this.transferPoints_(input, sharedContext)
+  }
+
+  @InjectTransactionManager()
+  protected async transferPoints_(
+    input: { from_customer_id: string; to_customer_id: string },
+    @MedusaContext() sharedContext: Context = {},
+  ) {
+    return await transferRule(this.txOf(sharedContext), input)
   }
 
   /** The transaction's connection, or a refusal: the ledger moves only inside one. */

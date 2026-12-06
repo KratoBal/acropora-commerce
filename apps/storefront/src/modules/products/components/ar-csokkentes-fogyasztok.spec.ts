@@ -30,7 +30,7 @@ describe("a ket nem renderelheto ar-hely nem dont maga a kozlesrol", () => {
   A KOSAR- ES RENDELES-SOROK SEM A `original_total` MEZOBOL HUZNAK AT (acrobot 57134 es 57179, barracuda 57178). A sor `original_total`-ja a
   listaar vagy a kupon elotti osszeg: nem egy korabbi eladasi ar, es a kupon nem arcsokkentes. Az athuzast a `sorCsokkentes` dont (a
   kedvezmeny elotti `unit_price`-ból, a valtozat metaadataval). MI PIROSIT: valaki a modulokban az `original_total`-t kirajzolja
-  vagy abbol szamol szazalekot; a pozitiv kontroll: a harom sor-megjelenito a `sorCsokkentes`-t hasznalja.
+  vagy abbol szamol szazalekot; a pozitiv kontroll: a negy sor-megjelenito (kosar-sor, a pénztár fizetés-lépésének Rendelésed összesítője, a közös sor-ár és az egységár) a `sorCsokkentes`-t hasznalja.
 */
 const ROOT = join(process.cwd(), "src")
 function fajlok(mappa: string): string[] {
@@ -55,7 +55,7 @@ describe("a kosár- és rendelés-sorok áthúzása", () => {
     ).toEqual([])
   })
 
-  it("pozitív kontroll: a kosár-sor, a közös sor-ár és az egységár a sorCsokkentes-t használja", () => {
+  it("pozitív kontroll: a kosár-sor, a Rendelésed összesítő, a közös sor-ár és az egységár a sorCsokkentes-t használja", () => {
     expect(
       mind
         .filter((f) => /\bsorCsokkentes\(/.test(f.forras))
@@ -63,6 +63,7 @@ describe("a kosár- és rendelés-sorok áthúzása", () => {
         .sort(),
     ).toEqual([
       "modules/cart/components/item/index.tsx",
+      "modules/checkout/components/rendelesed/index.tsx",
       "modules/common/components/line-item-price/index.tsx",
       "modules/common/components/line-item-unit-price/index.tsx",
     ])

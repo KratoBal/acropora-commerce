@@ -8,6 +8,9 @@ import {
   storeCanonical,
   szallitasCanonical,
   termeklapCanonical,
+  tartalmiOldalCanonical,
+  tudastarCanonical,
+  tudastarCikkCanonical,
 } from "./lap-canonical"
 
 /**
@@ -134,5 +137,16 @@ describe("a lábléc saját oldalainak kanonikus címe", () => {
     expect(szallitasCanonical("hu")).toBe("/hu/szallitas")
     expect(fizetesCanonical("hu")).toBe("/hu/fizetes")
     expect(kepesTajekoztatoCanonical("hu")).toBe("/hu/jogi/kepes-tajekoztato")
+  })
+})
+
+/** A Tudástár és a tartalmi oldalak (d99794b8): országkóddal, a handle változatlanul; query-részt nem visznek. */
+describe("a Tudástár és a tartalmi oldalak kanonikus címe", () => {
+  it("a lista, a cikk és az állandó oldal a saját szegmensén áll", () => {
+    expect(tudastarCanonical("hu")).toBe("/hu/tudastar")
+    expect(tudastarCikkCanonical("hu", "vizcsere-hogyan-csinaljam")).toBe(
+      "/hu/tudastar/vizcsere-hogyan-csinaljam",
+    )
+    expect(tartalmiOldalCanonical("hu", "rolunk")).toBe("/hu/rolunk")
   })
 })

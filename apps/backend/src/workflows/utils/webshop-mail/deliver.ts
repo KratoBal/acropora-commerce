@@ -24,6 +24,10 @@ type OutboxService = {
   listWebshopMailOutboxes(filters: Record<string, unknown>, config?: Record<string, unknown>): Promise<OutboxRow[]>
   createWebshopMailOutboxes(data: Record<string, unknown>): Promise<OutboxRow>
   updateWebshopMailOutboxes(data: Record<string, unknown>): Promise<unknown>
+  /** One conditional statement (`modules/webshop-mail-outbox/discard.ts`): true when THIS call discarded the unsent, undiscarded, unclaimed mail. */
+  discardUnsentWebshopMail(id: string, by: string, now: Date): Promise<boolean>
+  /** One conditional statement (`modules/webshop-mail-outbox/claim.ts`): true when THIS call took the unsent, undiscarded, unclaimed mail for an attempt. */
+  claimUnsentWebshopMail(id: string): Promise<boolean>
 }
 
 /** The Medusa side of the outbox (`outbox-delivery.ts`). */
@@ -37,6 +41,13 @@ export const outboxOperations = (
     create: (row) => outbox().createWebshopMailOutboxes(row),
     update: async (id, changes) => {
       await outbox().updateWebshopMailOutboxes({ id, ...changes })
+    },
+    claim: (id) => outbox().claimUnsentWebshopMail(id),
+    stateOf: async (id) => {
+      const row = (await outbox().listWebshopMailOutboxes({ id }))[0] as
+        | (OutboxRow & { discarded_at?: Date | string | null })
+        | undefined
+      return row ? { sent_at: row.sent_at, discarded_at: row.discarded_at ?? null } : null
     },
     loadCommon: async (orderId) => {
       const query = container.resolve(ContainerRegistrationKeys.QUERY)
@@ -109,11 +120,14 @@ export const displayIdOf = (facts: Record<string, unknown>): string | number | n
   )
 }
 
-/** Unsent rows, oldest first (the outbox is small: a mail leaves within minutes). */
+/**
+ * Unsent rows, oldest first (the outbox is small: a mail leaves within minutes). A DISCARDED mail (card ab9a3cff) is not unsent: it is
+ * never retried, never reported and never listed again, so every reader of this (the job's pass, its report, the OS's list) skips it.
+ */
 const unsent = (container: MedusaContainer) =>
   container
     .resolve<OutboxService>(WEBSHOP_MAIL_OUTBOX_MODULE)
-    .listWebshopMailOutboxes({ sent_at: null }, { order: { created_at: "ASC" }, take: 1000 })
+    .listWebshopMailOutboxes({ sent_at: null, discarded_at: null }, { order: { created_at: "ASC" }, take: 1000 })
 
 /** The retry job's pass (`jobs/webshop-mail-outbox.ts`). */
 export const runWebshopMailOutbox = async (container: MedusaContainer, env: NodeJS.ProcessEnv = process.env) => {
@@ -222,3 +236,43 @@ export const requeueWebshopMail = async (
     item: stuckMailOf({ ...row, ...changes } as OutboxRow),
   }
 }
+
+/**
+ * ONE STUCK MAIL THROWN AWAY (card ab9a3cff: the OS's "Elvetés" button, after a confirmation). The mail is never sent and no
+ * longer listed: `discarded_at` and `discarded_by` (the colleague the OS names) are written on the row, which stays as the history of
+ * what was held back, and the next attempt is cleared so the job never picks it up. A mail that has gone out cannot be discarded, and
+ * a discarded one is not discarded twice (the first colleague stays on the row): the write is one conditional statement
+ * (`discardUnsentMail`), so this holds against a concurrent send or discard too, not only against the read above. A mail the outbox job
+ * holds right now (its claim, `claimUnsentMail`) is not discarded either: `in_flight`, and the colleague can try again in a minute.
+ */
+export const discardWebshopMail = async (
+  container: MedusaContainer,
+  id: string,
+  by: string,
+  now: Date = new Date()
+): Promise<
+  { status: "not_found" } | { status: "sent" } | { status: "discarded_already" } | { status: "in_flight" } | { status: "discarded"; item: StuckMail }
+> => {
+  const outbox = container.resolve<OutboxService>(WEBSHOP_MAIL_OUTBOX_MODULE)
+  const row = (await outbox.listWebshopMailOutboxes({ id }))[0] as (OutboxRow & { discarded_at?: Date | string | null }) | undefined
+  if (!row) return { status: "not_found" }
+  if (row.sent_at) return { status: "sent" }
+  if (row.discarded_at) return { status: "discarded_already" }
+  const changes = { discarded_at: now, discarded_by: by, next_attempt_at: null }
+  // ONE conditional statement, not a read and then a write: between the read above and this write the mail may have gone out, or a
+  // second colleague may have discarded it first (barracuda's note on #930); then nothing is written and the row is read again to say why
+  if (!(await outbox.discardUnsentWebshopMail(id, by, now))) {
+    const current = (await outbox.listWebshopMailOutboxes({ id }))[0] as
+      | (OutboxRow & { discarded_at?: Date | string | null })
+      | undefined
+    if (!current) return { status: "not_found" }
+    if (current.sent_at) return { status: "sent" }
+    // unsent and not discarded, yet nothing was written: the outbox job holds it (it is going out now, card 25590f0f)
+    return current.discarded_at ? { status: "discarded_already" } : { status: "in_flight" }
+  }
+  container
+    .resolve<{ info: (message: string) => void }>(ContainerRegistrationKeys.LOGGER)
+    .info(`Webshop mail ${row.template} for order ${row.resource_id} (${id}) discarded by ${by}.`)
+  return { status: "discarded", item: stuckMailOf({ ...row, ...changes } as unknown as OutboxRow) }
+}
+

@@ -61,10 +61,16 @@ export type OutboxOperations = {
     changes: Partial<Omit<OutboxRow, "id">> & {
       next_attempt_at?: Date | null
       last_error?: string | null
+      /** the claim is cleared by the same write that records the attempt's result */
+      claimed_until?: Date | null
     }
   ): Promise<void>
   /** The facts every template carries, from the order (`resource_id`): the name, the time, the language. */
   loadCommon(resourceId: string): Promise<MailCommonFacts>
+  /** THE ATTEMPT'S CLAIM on the row, one conditional statement (card 25590f0f): `true` when this call took it, `false` when the row has gone out, was discarded, is gone, or another attempt holds it. */
+  claim(id: string): Promise<boolean>
+  /** The row as it stands NOW (null: gone): to say WHY a claim was refused (sent, discarded, gone, or held by another attempt). */
+  stateOf(id: string): Promise<{ sent_at: Date | string | null; discarded_at: Date | string | null } | null>
   render(request: WebshopMailRenderRequest): Promise<OsRenderResult>
   /** The rendered mail to the notification module, under the mail's own key. */
   send(mail: MailToSend): Promise<void>
@@ -84,17 +90,66 @@ const requestOf = (row: OutboxRow): WebshopMailRenderRequest =>
     facts: row.facts,
   }) as WebshopMailRenderRequest
 
-/** One try of one row: rendered and sent, or its failure recorded. */
+/**
+ * WHY A CLAIM WAS REFUSED, read again just now (card 25590f0f). Gone out meanwhile counts as sent; discarded is not sent; held by
+ * another attempt (the job's pass and the checkout's first try, or two instances) is left to that attempt.
+ */
+const whyNotClaimed = async (id: string, ops: OutboxOperations): Promise<DeliveryResult> => {
+  const state = await ops.stateOf(id)
+  if (!state) return { sent: false, queued: true, reason: "A levél sora már nincs meg, ezért nem megy el." }
+  if (state.sent_at) return { sent: true }
+  if (state.discarded_at) return { sent: false, queued: true, reason: "A levelet közben elvetették, ezért nem megy el." }
+  return { sent: false, queued: true, reason: "A levelet most egy másik próba küldi." }
+}
+
+/**
+ * One try of one row: rendered and sent, or its failure recorded. THE ROW IS CLAIMED FIRST, in one conditional statement
+ * (`claimUnsentMail`): only an unsent, undiscarded row nobody else holds is taken, and while the claim runs a colleague's discard is
+ * refused, so a mail cannot be discarded between the check and the send (card 25590f0f, the window #932 left open). Every write that ends
+ * the attempt clears the claim; a crashed attempt leaves it to run out.
+ */
 export const attemptOutboxRow = async (row: OutboxRow, ops: OutboxOperations): Promise<DeliveryResult> => {
   const attempts = row.attempts + 1
-  const rendered = await ops.render(requestOf(row))
+  if (!(await ops.claim(row.id))) return whyNotClaimed(row.id, ops)
+  /*
+    THE CLAIM IS LET GO WHEN THE ATTEMPT THROWS BEFORE THE MAIL WENT OUT (barracuda's note on #935: an exception left the row held for the
+    whole claim, 5 minutes, neither tried again nor discardable). The release is best effort (if the database is the thing that failed it
+    fails too, and the claim then runs out as before) and it never hides the original error: the caller still gets the exception. It is NOT
+    done once the send has succeeded: from then on the mail is out, so the row stays held (no discard, no second attempt) only for the
+    claim's own length, 5 minutes. WHAT THIS DOES NOT PROMISE (barracuda's note on #936): if the write of `sent_at` keeps failing, the claim
+    runs out after those 5 minutes and the job takes the row again and sends it again. From there on a second mail is stopped by the
+    notification module's own idempotency key (`idempotency_key`), not by this claim: the risk is the one there was before the claim.
+  */
+  const release = async () => {
+    try {
+      await ops.update(row.id, { claimed_until: null })
+    } catch {
+      // the claim runs out on its own
+    }
+  }
+  const settleFailure = async (changes: Parameters<OutboxOperations["update"]>[1]) => {
+    try {
+      await ops.update(row.id, changes)
+    } catch (error) {
+      await release()
+      throw error
+    }
+  }
+  let rendered: Awaited<ReturnType<OutboxOperations["render"]>>
+  try {
+    rendered = await ops.render(requestOf(row))
+  } catch (error) {
+    await release()
+    throw error
+  }
   if (!rendered.ok) {
     const next = afterFailure(rendered, attempts, ops.now())
-    await ops.update(row.id, {
+    await settleFailure({
       attempts,
       next_attempt_at: next.next_attempt_at,
       failure_kind: next.failure_kind,
       last_error: rendered.message,
+      claimed_until: null,
     })
     return { sent: false, queued: true, reason: rendered.message }
   }
@@ -116,11 +171,12 @@ export const attemptOutboxRow = async (row: OutboxRow, ops: OutboxOperations): P
     // so the same mail is tried again on the transient cadence
     const message = `A levél küldése nem sikerült: ${error instanceof Error ? error.message : String(error)}`
     const next = afterFailure({ kind: "transient", message }, attempts, ops.now())
-    await ops.update(row.id, {
+    await settleFailure({
       attempts,
       next_attempt_at: next.next_attempt_at,
       failure_kind: next.failure_kind,
       last_error: message,
+      claimed_until: null,
     })
     return { sent: false, queued: true, reason: message }
   }
@@ -130,6 +186,7 @@ export const attemptOutboxRow = async (row: OutboxRow, ops: OutboxOperations): P
     next_attempt_at: null,
     failure_kind: null,
     last_error: null,
+    claimed_until: null,
   })
   return { sent: true }
 }

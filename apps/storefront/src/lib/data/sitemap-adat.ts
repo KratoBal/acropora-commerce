@@ -4,6 +4,7 @@ import { getPublicCacheOptions } from "@lib/data/cookies"
 import { listCategories } from "@lib/data/categories"
 import { listProducts } from "@lib/data/products"
 import { listRegions } from "@lib/data/regions"
+import { tartalomLista } from "@lib/data/tartalom"
 import { valogatasLista } from "@lib/data/valogatas"
 import {
   termekesKategoriakBol,
@@ -147,6 +148,16 @@ export async function sitemapBemenet(
       tipus === "markak"
         ? await markaLista().catch((hiba) => {
             console.warn("[sitemap] a markalista nem jott meg:", hiba)
+            return []
+          })
+        : [],
+    tartalom:
+      tipus === "lapok"
+        ? await tartalomLista().catch((hiba) => {
+            console.warn(
+              "[sitemap] a tartalmi oldalak listaja nem jott meg:",
+              hiba,
+            )
             return []
           })
         : [],

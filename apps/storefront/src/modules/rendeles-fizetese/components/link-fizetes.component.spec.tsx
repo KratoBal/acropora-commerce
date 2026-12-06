@@ -66,6 +66,7 @@ import {
   fejezdBeLinkFizetest,
   inditsLinkFizetest,
 } from "@lib/data/rendeles-fizetese"
+import { translator } from "@lib/i18n/dictionary"
 import LinkFizetes, { LINK_ELUTASITVA } from "./link-fizetes"
 
 /**
@@ -156,7 +157,7 @@ describe("LinkFizetes", () => {
     fireEvent.click(gomb())
     await waitFor(() =>
       expect(screen.getByTestId("link-elutasitva").textContent).toBe(
-        LINK_ELUTASITVA,
+        translator("hu")(LINK_ELUTASITVA),
       ),
     )
     expect(gomb().textContent).toBe("Próbáld újra")
@@ -167,7 +168,8 @@ describe("LinkFizetes", () => {
     elements.submit.mockResolvedValue({})
     vi.mocked(inditsLinkFizetest).mockResolvedValueOnce({
       ok: false,
-      uzenet: "Ez a fizetési link lejárt. Írj nekünk, és segítünk.",
+      kod: "guestOrder.payLink.failed",
+      szerverUzenet: "Ez a fizetési link lejárt. Írj nekünk, és segítünk.",
     })
     megjelenit()
     await waitFor(() => expect(gomb().hasAttribute("disabled")).toBe(false))

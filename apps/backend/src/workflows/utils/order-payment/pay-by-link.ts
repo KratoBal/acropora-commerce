@@ -114,6 +114,21 @@ export const resolvePaymentLink = async (
   return resolved("open")
 }
 
+/**
+ * THE CODES THE STOREFRONT PICKS ITS DICTIONARY SENTENCE BY (t-20261203-backend-4xx-kod): the sentences below are Hungarian, and the
+ * English shop must not show them. Each customer-facing refusal of the payment link carries one of these as the `code` of its
+ * `MedusaError` (the third argument): a CONFLICT answers it through `answerRefusal(res, error, { keepCode: true })`, a NOT_FOUND and a
+ * NOT_ALLOWED keep it through Medusa's own error handler. The sentences stay (the OS and the logs read them).
+ */
+export const PAY_LINK_CODES = {
+  notFound: "payment_link_not_found",
+  paid: "payment_link_paid",
+  expired: "payment_link_expired",
+  superseded: "payment_link_superseded",
+  inProgress: "payment_in_progress",
+  notConfirmed: "payment_not_confirmed",
+} as const
+
 const NOT_OPEN: Record<Exclude<LinkState, "open">, string> = {
   paid: "Ezt a rendelést már kifizetted, köszönjük!",
   expired: "Ez a fizetési link lejárt. Írj nekünk, és segítünk.",
@@ -123,8 +138,10 @@ const NOT_OPEN: Record<Exclude<LinkState, "open">, string> = {
 }
 
 const mustBeOpen = (resolved: ResolvedLink | null): ResolvedLink => {
-  if (!resolved) throw new MedusaError(MedusaError.Types.NOT_FOUND, "A fizetési link nem található.")
-  if (resolved.state !== "open") throw new MedusaError(MedusaError.Types.CONFLICT, NOT_OPEN[resolved.state])
+  if (!resolved)
+    throw new MedusaError(MedusaError.Types.NOT_FOUND, "A fizetési link nem található.", PAY_LINK_CODES.notFound)
+  if (resolved.state !== "open")
+    throw new MedusaError(MedusaError.Types.CONFLICT, NOT_OPEN[resolved.state], PAY_LINK_CODES[resolved.state])
   return resolved
 }
 
@@ -151,7 +168,8 @@ export const startLinkSession = async (
   if (collections.some((collection) => collection?.sessions.some((session) => session.status === "authorized"))) {
     throw new MedusaError(
       MedusaError.Types.CONFLICT,
-      "A fizetésed már folyamatban van. Frissítsd az oldalt néhány másodperc múlva."
+      "A fizetésed már folyamatban van. Frissítsd az oldalt néhány másodperc múlva.",
+      PAY_LINK_CODES.inProgress
     )
   }
 
@@ -185,7 +203,8 @@ export const completeLinkPayment = async (
   const notConfirmed = () =>
     new MedusaError(
       MedusaError.Types.NOT_ALLOWED,
-      "A kártyás fizetés még nem ment végbe, a kártyádat nem terheltük meg. Próbáld újra."
+      "A kártyás fizetés még nem ment végbe, a kártyádat nem terheltük meg. Próbáld újra.",
+      PAY_LINK_CODES.notConfirmed
     )
   // the shipped session holds the intent: authorized first, the joined one after it
   for (const id of [ids.shipped, ids.pickup]) {

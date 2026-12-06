@@ -5,6 +5,7 @@ import {
   ervenyesGtin,
   hasznaltE,
   jsonLdSzoveg,
+  cikkLd,
   morzsaLd,
   opcioTulajdonsag,
   szervezetLd,
@@ -398,5 +399,59 @@ describe("visszaküldési szabály (t12b)", () => {
       expect(v.offers).not.toHaveProperty("hasMerchantReturnPolicy")
     for (const v of csoport(false))
       expect(v.offers).toHaveProperty("hasMerchantReturnPolicy")
+  })
+})
+
+/**
+ * A TUDASTAR CIKK JSON-LD-JE (d99794b8). MI PIROSIT: ha a kiado nem a bolt szervezetere mutat; ha ures mezo `null`-kent vagy
+ * `undefined`-kent a blokkba kerul; ha a datumok nem a megadott ertekek; ha a nyelv nem magyar.
+ */
+describe("cikkLd", () => {
+  const alap = {
+    cim: "Vízcsere, hogyan csináljam?",
+    url: "https://shop.acropora.hu/hu/tudastar/vizcsere",
+    alapUrl: "https://shop.acropora.hu",
+  }
+
+  it("a teljes adatból Article, a bolt szervezetével mint kiadóval", () => {
+    const ld = cikkLd({
+      ...alap,
+      leiras: "Röviden a vízcseréről.",
+      kepUrl: "https://commerce-stage.acropora.hu/static/a.webp",
+      megjelent: "2024-05-01T10:00:00.000Z",
+      frissitve: "2024-06-01T10:00:00.000Z",
+    })
+    expect(ld).toEqual({
+      "@context": "https://schema.org",
+      "@type": "Article",
+      headline: alap.cim,
+      mainEntityOfPage: alap.url,
+      inLanguage: "hu",
+      publisher: { "@id": "https://shop.acropora.hu/#szervezet" },
+      description: "Röviden a vízcseréről.",
+      image: "https://commerce-stage.acropora.hu/static/a.webp",
+      datePublished: "2024-05-01T10:00:00.000Z",
+      dateModified: "2024-06-01T10:00:00.000Z",
+    })
+  })
+
+  it("az üres mező kimarad, nem kerül null a blokkba", () => {
+    const ld = cikkLd({
+      ...alap,
+      leiras: null,
+      kepUrl: null,
+      megjelent: null,
+      frissitve: null,
+    })
+    expect(Object.keys(ld).sort()).toEqual(
+      [
+        "@context",
+        "@type",
+        "headline",
+        "inLanguage",
+        "mainEntityOfPage",
+        "publisher",
+      ].sort(),
+    )
   })
 })

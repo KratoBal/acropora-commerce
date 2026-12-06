@@ -14,8 +14,8 @@ import { operationsOrSkip } from "./send"
 /**
  * THE STOCK ALERT'S CONFIRMATION MAIL ("Szólj, ha jön hasonló", V2.4, card 0c1265d2), the newsletter's double opt-in
  * (`newsletter-confirm-mail.ts`): the OS renders the text (`stock-alert-confirm`), the shop sends the two links, the
- * link's end and what the address signed up for. The text is not approved, so the mail goes only with
- * `ACROPORA_STOCK_ALERT=on`, on the test shop; an OS without the template answers 422 and the mail waits in the outbox.
+ * link's end and what the address signed up for. The text is approved (Balázs 2026-12-01, OS #3126), but the mail still goes only
+ * with `ACROPORA_STOCK_ALERT=on`, which stays off until the production deploy; an OS without the template answers 422 and the mail waits in the outbox.
  * The language is the form's when the English mails are on, Hungarian otherwise (the newsletter's rule).
  *
  * The links point to the storefront's pages (`ertesites/megerosites`, `ertesites/leiratkozas`, token in the query),

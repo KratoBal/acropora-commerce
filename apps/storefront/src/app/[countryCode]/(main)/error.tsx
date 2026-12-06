@@ -2,6 +2,7 @@
 
 import { useEffect } from "react"
 
+import { useTranslate } from "@lib/i18n/use-translate"
 import InteractiveLink from "@modules/common/components/interactive-link"
 import { Text } from "@modules/common/components/ui"
 
@@ -16,6 +17,11 @@ import { Text } from "@modules/common/components/ui"
  * a "Vissza a fooldalra" pedig szo szerint azokrol a lapokrol. Uzleti igeretet
  * (szallitas, garancia, elerhetoseg) SZANDEKOSAN nem tartalmaz -- az kulon
  * dontes, es nem a hibalapon dol el.
+ *
+ * A SZOVEG A SZOTARBOL JON (`errorPage.*`, hu es en): az angol boltban angolul
+ * all. Forditas, NEM szerkesztheto vevoi szoveg: a kulcsok nincsenek a katalogus
+ * csoportjai kozott. A `global-error.tsx` ezt NEM hasznalja (a gyoker elrendezes
+ * helyett rajzol, ott nincs nyelvi kornyezet: nautilus indoka a #927 leirasaban).
  *
  * A FUGGVENY NEVE SZANDEKOSAN NEM `Error`: az arnyekolna a beepitett `Error`
  * konstruktort ott, ahol valaki `Error` neven importalja -- es akkor egy
@@ -35,6 +41,7 @@ export default function HibaHatar({
   error: Error & { digest?: string }
   reset: () => void
 }) {
+  const t = useTranslate()
   useEffect(() => {
     // A NAPLOBA MEGY, A LAPRA NEM. A `digest` az egyetlen azonosito, ami a
     // szerver-oldali hibat osszekoti ezzel a lappal; a hibauzenet MAGA nem
@@ -44,9 +51,9 @@ export default function HibaHatar({
 
   return (
     <div className="flex flex-col gap-4 items-center justify-center min-h-[calc(100vh-64px)]">
-      <h1 className="text-2xl-semi text-ui-fg-base">Hiba történt</h1>
+      <h1 className="text-2xl-semi text-ui-fg-base">{t("errorPage.title")}</h1>
       <p className="text-small-regular text-ui-fg-base">
-        Az oldal betöltése közben hiba történt.
+        {t("errorPage.text")}
       </p>
       <button
         type="button"
@@ -54,10 +61,10 @@ export default function HibaHatar({
         className="text-ui-fg-interactive underline underline-offset-4"
         data-testid="hiba-ujraprobalas"
       >
-        <Text className="text-ui-fg-interactive">Próbáld újra</Text>
+        <Text className="text-ui-fg-interactive">{t("errorPage.retry")}</Text>
       </button>
-      <InteractiveLink href="/">Vissza a főoldalra</InteractiveLink>
-      <InteractiveLink href="/store">Termékek</InteractiveLink>
+      <InteractiveLink href="/">{t("errorPage.home")}</InteractiveLink>
+      <InteractiveLink href="/store">{t("errorPage.products")}</InteractiveLink>
     </div>
   )
 }

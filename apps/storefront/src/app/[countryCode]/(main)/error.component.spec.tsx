@@ -8,11 +8,15 @@ import HibaHatar from "./error"
  * kontextus nelkul `null`-t kap. Ugyanaz a mock-alak, amit a repo mar hasznal
  * (stock-state, valodi-tartalom, empty-cart-message).
  */
+const params = vi.hoisted(() => ({ countryCode: "hu" }))
 vi.mock("next/navigation", () => ({
-  useParams: () => ({ countryCode: "hu" }),
+  useParams: () => params,
 }))
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  params.countryCode = "hu"
+})
 
 /**
  * AMIT EZ A KESZLET MER, ES AMIT NEM.
@@ -65,5 +69,28 @@ describe("a nyilvanos lapok hiba-hatara", () => {
 
     expect(screen.queryByText(/belso reszlet/)).toBeNull()
     expect(screen.queryByText(/abc123/)).toBeNull()
+  })
+
+  /**
+   * AZ ANGOL BOLTBAN ANGOLUL ALL (acrobot, 2026-12-03). A szoveg a szotarbol jon (`errorPage.*`), a nyelvet az oldal utvonala adja.
+   * MI PIROSIT: ha a hibaoldal az angol boltban is magyarul jelenik meg; ha az angol valtozat eltunteti a visszavezeto utat; ha az
+   * ujraprobalas angolul nem a `reset`-et hivja.
+   */
+  it("az angol boltban angolul jelenik meg, magyar szo nelkul, es az ujraprobalas mukodik", () => {
+    params.countryCode = "en-hu"
+    const reset = vi.fn()
+    render(<HibaHatar error={hiba()} reset={reset} />)
+
+    expect(screen.getByText("Something went wrong")).toBeTruthy()
+    expect(
+      screen.getByText("Something went wrong while loading the page."),
+    ).toBeTruthy()
+    expect(screen.getByText("Try again")).toBeTruthy()
+    expect(screen.getByText("Back to the home page")).toBeTruthy()
+    expect(screen.getByText("Products")).toBeTruthy()
+    expect(screen.queryByText(/Hiba|Próbáld|főoldal|Termékek/)).toBeNull()
+
+    fireEvent.click(screen.getByTestId("hiba-ujraprobalas"))
+    expect(reset).toHaveBeenCalledTimes(1)
   })
 })

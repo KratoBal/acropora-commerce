@@ -13,9 +13,16 @@ import { MedusaError } from "@medusajs/framework/utils"
  * handler would still replace its message.
  *
  * Only a CONFLICT is answered here; anything else goes on to the error handler.
+ *
+ * THE CODE: the admin routes (the OS) keep the fixed `code: "refused"` they always had. A STORE route that shows the refusal to
+ * the customer asks for `{ keepCode: true }`: the refusal's own `code` (the third argument of `MedusaError`) is then the answer's
+ * `code`, so the storefront can pick the sentence from its dictionary in the customer's language (t-20261203-backend-4xx-kod).
+ * A refusal without a code still answers `refused`.
  */
-export const answerRefusal = (res: MedusaResponse, error: unknown): boolean => {
+export const answerRefusal = (res: MedusaResponse, error: unknown, options: { keepCode?: boolean } = {}): boolean => {
   if (!MedusaError.isMedusaError(error) || (error as { type?: unknown }).type !== MedusaError.Types.CONFLICT) return false
-  res.status(409).json({ type: "conflict", code: "refused", message: (error as { message: string }).message })
+  const own = (error as { code?: unknown }).code
+  const code = options.keepCode && typeof own === "string" && own.trim() ? own : "refused"
+  res.status(409).json({ type: "conflict", code, message: (error as { message: string }).message })
   return true
 }

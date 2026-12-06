@@ -44,6 +44,16 @@ describe("az országkód nélküli út átirányítása", () => {
     expect(ISMERT_LAP_SZAKASZOK).toContain("szallitas")
   })
 
+  it("a Tudástár és a tartalmi oldalak országkód nélkül 301-gyel a magyar oldalra mennek (d99794b8)", () => {
+    for (const ut of [
+      "/tudastar",
+      "/tudastar/vizcsere",
+      "/rolunk",
+      "/cegtortenet",
+    ])
+      expect(orszagAtiranyitasKod(1, ut)).toBe(301)
+  })
+
   it("a lap-szakaszok listája a kirakat mappáiból áll", () => {
     const gyoker = join(__dirname, "..", "..", "app", "[countryCode]")
     const mappak = readdirSync(gyoker, { withFileTypes: true })

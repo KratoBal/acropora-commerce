@@ -47,6 +47,7 @@ export async function creditOrderLoyaltyAccrual(container: Container, orderId: s
         "items.total",
         "items.unit_price",
         "items.compare_at_unit_price",
+        "items.metadata",
       ],
       filters: { id: orderId },
     })
