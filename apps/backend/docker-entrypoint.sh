@@ -27,6 +27,18 @@
 # needs no bash-only syntax.
 set -e
 
+# NOT ROOT (Security Baseline B13, acrobot's decision 2026-12-06). As root, only two things happen: /app/static (the
+# file-local upload directory, a volume whose existing files root wrote) is handed to `node`, and the script starts
+# itself again as `node`, so every Medusa step below, the migrations included, runs unprivileged. Only /app/static,
+# never the whole /app: the application files stay root's and read-only for the server. HOME is node's, because npx
+# writes its cache there. If setpriv is missing or cannot switch, exec fails and `set -e` stops the container: it
+# never goes on as root.
+if [ "$(id -u)" = "0" ]; then
+  mkdir -p /app/static
+  chown -R node:node /app/static
+  HOME=/home/node exec setpriv --reuid=node --regid=node --init-groups -- "$0" "$@"
+fi
+
 # EVERY MEDUSA STEP RUNS UNDER A DEADLINE. A step that waits for input never
 # returns and never exits - no exit code, no log line, just a container that
 # does not start. On 2026-09-28 the link sync did exactly that. `--execute-

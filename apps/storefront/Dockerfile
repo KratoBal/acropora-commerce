@@ -103,7 +103,12 @@ ENV NODE_ENV=production
 
 WORKDIR /app
 
-RUN corepack enable && corepack prepare pnpm@10.34.5 --activate
+# NOT ROOT (Security Baseline B13, 2026-12-06): the server runs as the image's `node` user (uid 1000). corepack
+# keeps the prepared pnpm under COREPACK_HOME; by default that is the CURRENT user's home, so a pnpm prepared as root
+# would be fetched again by `node` at every start, over the network. It is prepared in a shared place instead,
+# readable by everyone.
+ENV COREPACK_HOME=/opt/corepack
+RUN corepack enable && corepack prepare pnpm@10.34.5 --activate && chmod -R a+rX /opt/corepack
 
 # A TELJES fa, a fenti indoklas szerint: a gyokeri `node_modules` a `.pnpm`
 # tarolóval egyutt, es a kirakat konyvtara. A hatter forrasa NEM kell.
@@ -111,6 +116,11 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/pnpm-workspace.yaml ./pnpm-workspace.yaml
 COPY --from=builder /app/apps/storefront ./apps/storefront
+
+# What `next start` writes while it runs is all under `.next`: the image optimiser's cache (.next/cache/images, kept
+# 31 days, next.config) and the ISR pages it regenerates. That tree is `node`'s; the rest (node_modules, the
+# sources) stays root's and read-only for the server.
+RUN chown -R node:node /app/apps/storefront/.next
 
 WORKDIR /app/apps/storefront
 
@@ -156,5 +166,7 @@ LABEL org.opencontainers.image.source=https://github.com/KratoBal/acropora-comme
 # ami a Store API-tol kap adatot. Amit NEM: hogy a katalogus teljes.
 HEALTHCHECK --interval=10s --timeout=10s --start-period=30s --retries=5 \
   CMD ["node","-e","fetch('http://127.0.0.1:8000/hu').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+
+USER node
 
 CMD ["pnpm", "start"]

@@ -64,7 +64,11 @@ RUN npm install --omit=dev
 # and not a `&&` chain in CMD. Copied AFTER `npm install` so editing it does
 # not invalidate that layer.
 COPY apps/backend/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+# NOT ROOT (Security Baseline B13, acrobot's decision 2026-12-06): the image starts as root only so the entrypoint can
+# hand /app/static (the file-local uploads, kept on a Coolify volume whose files root wrote) to `node`; then it
+# switches to `node` with setpriv before any Medusa step. setpriv comes with util-linux; the build fails without it,
+# so the switch can never be skipped silently.
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh && command -v setpriv
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 
 EXPOSE 9000
