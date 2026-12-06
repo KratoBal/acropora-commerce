@@ -5,6 +5,8 @@ import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { convertToLocale } from "@lib/util/money"
 import {
   LINK_ALLAPOT_SZOVEG,
+  LINK_TUL_SOK,
+  LINK_TUL_SOK_PROBALKOZAS,
   type LinkOsszegzes,
 } from "@lib/util/rendeles-fizetese"
 import LinkFizetes from "@modules/rendeles-fizetese/components/link-fizetes"
@@ -48,6 +50,18 @@ export default async function RendelesFizetesePage(props: Props) {
   if (!osszegzes) return notFound()
   const locale = localeOf(countryCode)
   const t = await vevoiForditas(locale)
+  // B56: a háttér próbálkozás-korlátja (429): a vevő a saját mondatát kapja, nem általános hibát
+  if (osszegzes === LINK_TUL_SOK)
+    return (
+      <div
+        className="content-container flex justify-center py-10 small:py-16"
+        data-testid="rendeles-fizetese-tul-sok"
+      >
+        <p className="max-w-[640px] text-acr-ink">
+          {t(LINK_TUL_SOK_PROBALKOZAS)}
+        </p>
+      </div>
+    )
 
   return (
     <div

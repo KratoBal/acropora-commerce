@@ -4,15 +4,19 @@ import { BOLT_CIME, BOLT_KULCS, sdk } from "@lib/config"
 import { boltKeres } from "@lib/util/bolt-keres"
 import { hibaAllapota } from "@lib/util/kedvezmeny-uzenet"
 import {
+  LINK_TUL_SOK,
   type LinkHiba,
   type LinkOsszegzes,
   linkHibaUzenet,
 } from "@lib/util/rendeles-fizetese"
 
-/** A link osszegzese; null, ha a token nem a mienk (404). Gyorsitotar nelkul: az allapot percre valtozhat. */
+/**
+ * A link osszegzese; null, ha a token nem a mienk (404); `LINK_TUL_SOK`, ha a hatter a probalkozas-korlat miatt 429-et ad (B56): a
+ * vevo erre a sajat mondatat kapja, nem altalanos hibat. Gyorsitotar nelkul: az allapot percre valtozhat.
+ */
 export async function linkOsszegzes(
   token: string,
-): Promise<LinkOsszegzes | null> {
+): Promise<LinkOsszegzes | typeof LINK_TUL_SOK | null> {
   try {
     return await sdk.client.fetch<LinkOsszegzes>(
       `/store/order-payment/${encodeURIComponent(token)}`,
@@ -22,7 +26,9 @@ export async function linkOsszegzes(
       },
     )
   } catch (hiba) {
-    if (hibaAllapota(hiba) === 404) return null
+    const allapot = hibaAllapota(hiba)
+    if (allapot === 404) return null
+    if (allapot === 429) return LINK_TUL_SOK
     throw hiba
   }
 }

@@ -42,6 +42,9 @@ export const LINK_ALLAPOT_SZOVEG: Record<
   },
 }
 
+/** A link-összegzés jelzője a próbálkozás-korlátra (B56): a „use server” modul csak aszinkron függvényt exportálhat, ezért itt él. */
+export const LINK_TUL_SOK = "tul-sok-probalkozas" as const
+
 export const LINK_FIZETES_MOST_NEM_SIKERULT: Key = "guestOrder.payLink.failed"
 
 /** A hiba a vevonek: a szotar kulcsa (a hivo forditja, a vevo nyelven, az OS feluliirasaval: kartya 7bfca4eb). */
@@ -61,14 +64,20 @@ const LINK_KODOK: Record<string, Key> = {
   payment_link_not_found: "guestOrder.payLink.refusal.notFound",
 }
 
+/** A próbálkozás-korlát (B56): a háttér 429-e kód nélkül jön (`{ type: "too_many_requests" }`), ezért az ÁLLAPOT dönt, nem a kód. */
+export const LINK_TUL_SOK_PROBALKOZAS: Key =
+  "guestOrder.payLink.refusal.tooMany"
+
 export const linkHibaUzenet = (
   allapot: number | undefined,
   kod?: string,
 ): LinkHiba => ({
   kod:
-    allapot !== undefined && allapot >= 400 && allapot < 500 && kod
-      ? (LINK_KODOK[kod] ?? LINK_FIZETES_MOST_NEM_SIKERULT)
-      : LINK_FIZETES_MOST_NEM_SIKERULT,
+    allapot === 429
+      ? LINK_TUL_SOK_PROBALKOZAS
+      : allapot !== undefined && allapot >= 400 && allapot < 500 && kod
+        ? (LINK_KODOK[kod] ?? LINK_FIZETES_MOST_NEM_SIKERULT)
+        : LINK_FIZETES_MOST_NEM_SIKERULT,
 })
 
 /** A 3-D Secure utan ide ter vissza a Stripe; a lap ebbol tudja, hogy be kell fejeznie. */

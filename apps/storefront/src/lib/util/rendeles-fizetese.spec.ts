@@ -36,6 +36,16 @@ describe("rendeles fizetese segedek", () => {
     ])
   })
 
+  it("a probalkozas-korlat (429) a sajat mondatat adja, a kodtol fuggetlenul (a hatter 429-e kod nelkul jon)", () => {
+    for (const kod of [undefined, "too_many_requests", "payment_link_paid"])
+      expect(linkHibaUzenet(429, kod)).toEqual({
+        kod: "guestOrder.payLink.refusal.tooMany",
+      })
+    // a masik 4xx es az 5xx valtozatlan
+    expect(linkHibaUzenet(409, undefined).kod).toBe("guestOrder.payLink.failed")
+    expect(linkHibaUzenet(503, undefined).kod).toBe("guestOrder.payLink.failed")
+  })
+
   it("ismeretlen kod, kod nelkuli valasz, 5xx es halozati hiba: a sajat 'most nem sikerult' kulcsunk, szerver-uzenet nelkul", () => {
     for (const [allapot, kod] of [
       [409, "valami_uj"],
