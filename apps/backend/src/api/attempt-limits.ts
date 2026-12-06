@@ -6,6 +6,8 @@ import type {
 
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
+import { paymentLinkConfig } from "../workflows/utils/order-payment/link-config"
+import { verifyPaymentLink } from "../workflows/utils/order-payment/link-token"
 import { createRateLimiter, type RateLimiter } from "./store/newsletter-subscriptions/rate-limit"
 
 /**
@@ -104,6 +106,16 @@ export const ATTEMPT_LIMITS = {
   guestWithdrawalPerOrderNumber: { max: 40, windowMs: 15 * MINUTES },
   guestInvoicePerAddress: { max: 30, windowMs: 15 * MINUTES },
   guestInvoicePerOrderNumber: { max: 40, windowMs: 15 * MINUTES },
+  /**
+   * The payment link (`/store/order-payment/:token`, B56, 2026-12-06), counted per ORDER of a token this server signed (see
+   * `paymentLinkKeyOf`). The page reads the summary (`read`), starts the Stripe session (`session`) and completes the payment
+   * (`complete`): three counts apart, so a customer who reloads the page does not use up the allowance of the payment itself. The
+   * session and the completion are the calls that cost something (a Stripe payment, a capture), hence fifteen in fifteen minutes;
+   * a page view and a few retries fit well inside. The read is wider: the storefront reads it on every visit of the page.
+   */
+  paymentLinkReadPerOrder: { max: 60, windowMs: 15 * MINUTES },
+  paymentLinkSessionPerOrder: { max: 15, windowMs: 15 * MINUTES },
+  paymentLinkCompletePerOrder: { max: 15, windowMs: 15 * MINUTES },
 } as const
 
 export const TOO_MANY_ATTEMPTS = {
@@ -255,4 +267,36 @@ export const guestInvoiceAddressAttempts = limitAttempts({
 export const guestInvoiceNumberAttempts = limitAttempts({
   perKey: limiter("guestInvoicePerOrderNumber"),
   keyOf: (req) => orderNumberKeyOf(req.body),
+})
+
+/**
+ * The key of a payment link call: the ORDER the token names, but ONLY for a token this server signed. A token that fails the
+ * signature gives no key, the limit lets it through, and the route answers 404 as before: a flood of forged tokens therefore
+ * neither fills the count store with one key each, nor uses up the allowance of a real order (the webshop invoice download
+ * counts the same way). Signing is HMAC-SHA256 with a server secret, so a token cannot be guessed; the limit is for the one that
+ * is real: a link in a mail that gets hammered or replayed. Without the secret configured nothing verifies, and nothing is counted
+ * (the route refuses such a call itself).
+ */
+export const paymentLinkKeyOf = (req: MedusaRequest, env: NodeJS.ProcessEnv = process.env): string | null => {
+  const token = req.params?.token
+  if (typeof token !== "string" || !token || token.length > 2000) return null
+  const config = paymentLinkConfig(env)
+  if (!config) return null
+  const payload = verifyPaymentLink(token, config.secret)
+  return payload ? payload.order_id : null
+}
+
+export const paymentLinkReadAttempts = limitAttempts({
+  perKey: limiter("paymentLinkReadPerOrder"),
+  keyOf: (req) => paymentLinkKeyOf(req),
+})
+
+export const paymentLinkSessionAttempts = limitAttempts({
+  perKey: limiter("paymentLinkSessionPerOrder"),
+  keyOf: (req) => paymentLinkKeyOf(req),
+})
+
+export const paymentLinkCompleteAttempts = limitAttempts({
+  perKey: limiter("paymentLinkCompletePerOrder"),
+  keyOf: (req) => paymentLinkKeyOf(req),
 })

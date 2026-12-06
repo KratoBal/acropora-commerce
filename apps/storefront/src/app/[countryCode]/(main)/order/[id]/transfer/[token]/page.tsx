@@ -1,6 +1,10 @@
 import { Heading, Text } from "@modules/common/components/ui"
 import TransferActions from "@modules/order/components/transfer-actions"
 import TransferImage from "@modules/order/components/transfer-image"
+import type { Metadata } from "next"
+
+/** B56: a rendelés-átadás linkje (a token a címben áll): ne kerüljön keresőbe */
+export const metadata: Metadata = { robots: { index: false, follow: false } }
 
 export default async function TransferPage({
   params,
