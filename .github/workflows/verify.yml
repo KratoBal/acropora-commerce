@@ -146,6 +146,18 @@ jobs:
       - name: Figma map check
         run: node scripts/figma-map-check.mjs
 
+      # Security Baseline B32: the lockfile's known vulnerabilities. STRICT: a high or critical
+      # finding fails verify unless it is an accepted exception of Baseline 2.6, listed in
+      # scripts/dependency-audit-exceptions.json (an exception no finding matches is named as
+      # stale, to delete). An audit it cannot read is exit 2, never a clean result. The script
+      # is the same file as acropora-os's; its test runs first, so a broken gate cannot pass.
+      # Green on main 2d457718 (2026-12-06 15:2x): 0 high, 0 critical.
+      - name: Fuggoseg-vizsgalat tesztje
+        run: node --test scripts/dependency-audit.test.mjs
+
+      - name: Fuggoseg-vizsgalat (B32)
+        run: node scripts/dependency-audit.mjs --tool pnpm --label commerce --strict --exceptions scripts/dependency-audit-exceptions.json
+
       # A FORMAZAS ELLENORZESE -- ES A HELYE SZANDEKOS: A LINT ELOTT.
       #
       # MIERT LETEZIK: 2026-09-07-ig ket prettier verzio elt egy repoban (a
