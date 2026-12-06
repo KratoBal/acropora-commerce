@@ -3,6 +3,7 @@ import { sumPoints } from "../../../../modules/loyalty/balance"
 import {
   adjustLoyalty,
   adminEntryView,
+  loyaltyOperations,
   readLoyalty,
   RECENT_ORDER,
   storeEntryView,
@@ -19,10 +20,27 @@ import {
   does, and measures a debit against the balance the way `addEntryChecked_` does. A test that stubbed those away would
   pass on any implementation.
 */
-type Store = { rows: LoyaltyEntryRow[]; customers: Set<string>; clock: number }
+type Store = { rows: LoyaltyEntryRow[]; customers: Set<string>; clock: number; merged: Map<string, string>; sweeps: string[] }
 
-const fakeOps = (customers: string[] = ["cus_1"]): { ops: LoyaltyOperations; store: Store } => {
-  const store: Store = { rows: [], customers: new Set(customers), clock: 0 }
+const fakeOps = (
+  customers: string[] = ["cus_1"],
+  merged: Record<string, string> = {},
+): { ops: LoyaltyOperations; store: Store } => {
+  const store: Store = { rows: [], customers: new Set(customers), clock: 0, merged: new Map(Object.entries(merged)), sweeps: [] }
+  const row = (customerId: string, points: number, reference: string | null): LoyaltyEntryRow => {
+    store.clock += 1
+    return {
+      id: `loyent_${store.clock}`,
+      customer_id: customerId,
+      kind: "adjustment",
+      points,
+      order_id: null,
+      reference,
+      reason: "r",
+      actor: "system",
+      created_at: new Date(Date.UTC(2026, 10, 19, 0, 0, store.clock)),
+    }
+  }
   const ops: LoyaltyOperations = {
     customerExists: async (id) => store.customers.has(id),
     balanceOf: async (id) => sumPoints(store.rows.filter((r) => r.customer_id === id)),
@@ -50,6 +68,14 @@ const fakeOps = (customers: string[] = ["cus_1"]): { ops: LoyaltyOperations; sto
       }
       store.rows.push(entry)
       return { status: "ok", entry }
+    },
+    mergedInto: async (id) => store.merged.get(id) ?? null,
+    // the module's transfer, reduced: the guest's balance out and in, as two rows
+    sweep: async (from, to) => {
+      store.sweeps.push(`${from}->${to}`)
+      const balance = sumPoints(store.rows.filter((r) => r.customer_id === from))
+      if (balance <= 0) return
+      store.rows.push(row(from, -balance, `transfer:${from}:${store.clock}`), row(to, balance, `transfer-in:${from}:${store.clock}`))
     },
   }
   return { ops, store }
@@ -151,7 +177,12 @@ describe("readLoyalty and the two views", () => {
   it("answers not found for an unknown customer only where it asks", async () => {
     const { ops } = fakeOps()
     expect(await readLoyalty(ops, "cus_none", { limit: 5, checkCustomer: true })).toEqual({ status: "customer_not_found" })
-    expect(await readLoyalty(ops, "cus_none", { limit: 5, checkCustomer: false })).toEqual({ status: "ok", balance: 0, entries: [] })
+    expect(await readLoyalty(ops, "cus_none", { limit: 5, checkCustomer: false })).toEqual({
+      status: "ok",
+      balance: 0,
+      entries: [],
+      mergedInto: null,
+    })
   })
 
   it("keeps the reason and the actor from the customer's view, and shows them to the OS", async () => {
@@ -163,5 +194,115 @@ describe("readLoyalty and the two views", () => {
     expect(JSON.stringify(store)).not.toContain("belső")
     expect(JSON.stringify(store)).not.toContain("user_9")
     expect(adminEntryView(created.entry)).toMatchObject({ reason: "belső megjegyzés", actor: "user_9", created_at: "2026-11-19T00:00:01.000Z" })
+  })
+})
+
+describe("a guest merged into a registered account (card e295215d, acrobot 65098)", () => {
+  const GUEST = "cus_guest"
+  const REG = "cus_reg"
+  const toGuest = (points: number, reference?: string) => ({
+    customer_id: GUEST,
+    points,
+    reason: "bolti eladás",
+    ...(reference ? { reference } : {}),
+  })
+
+  it("a credit sent to the merged guest lands on the account, after sweeping what was left on the guest", async () => {
+    const { ops, store } = fakeOps([GUEST, REG])
+    await adjustLoyalty(ops, toGuest(100, "pos:sale_1"), "os")
+    store.merged.set(GUEST, REG)
+    const result = await adjustLoyalty(ops, toGuest(40, "pos:sale_2"), "os")
+    if (result.status !== "created") throw new Error("expected created")
+    expect(result.entry.customer_id).toBe(REG)
+    expect(result.balance).toBe(140)
+    expect(sumPoints(store.rows.filter((r) => r.customer_id === GUEST))).toBe(0)
+    expect(store.sweeps).toEqual([`${GUEST}->${REG}`])
+  })
+
+  it("a retry of a credit made BEFORE the merge is still a replay, not a conflict, and answers the account's balance", async () => {
+    const { ops, store } = fakeOps([GUEST, REG])
+    await adjustLoyalty(ops, toGuest(100, "pos:sale_1"), "os")
+    store.merged.set(GUEST, REG)
+    const again = await adjustLoyalty(ops, toGuest(100, "pos:sale_1"), "os")
+    expect(again).toMatchObject({ status: "replayed", balance: 100 })
+    expect(store.rows.filter((r) => r.reference === "pos:sale_1")).toHaveLength(1)
+  })
+
+  it("a retry of a credit made AFTER the merge, still sent to the guest's id, is a replay (the row stands on the account)", async () => {
+    const { ops, store } = fakeOps([GUEST, REG])
+    store.merged.set(GUEST, REG)
+    await adjustLoyalty(ops, toGuest(25, "pos:sale_3"), "os")
+    const again = await adjustLoyalty(ops, toGuest(25, "pos:sale_3"), "os")
+    expect(again).toMatchObject({ status: "replayed", balance: 25 })
+    expect(store.rows.filter((r) => r.reference === "pos:sale_3")).toHaveLength(1)
+  })
+
+  it("a debit sent to the merged guest is measured against the account's balance", async () => {
+    const { ops, store } = fakeOps([GUEST, REG])
+    await adjustLoyalty(ops, { customer_id: REG, points: 500, reason: "x" }, "os")
+    store.merged.set(GUEST, REG)
+    expect(await adjustLoyalty(ops, toGuest(-300, "pos-redeem:k1"), "os")).toMatchObject({ status: "created", balance: 200 })
+    expect(await adjustLoyalty(ops, toGuest(-300, "pos-redeem:k2"), "os")).toEqual({ status: "overdraw", balance: 200 })
+  })
+
+  it("the admin read of the merged guest is the account's, and names it; the store read follows nothing", async () => {
+    const { ops, store } = fakeOps([GUEST, REG])
+    await adjustLoyalty(ops, toGuest(70), "os")
+    store.merged.set(GUEST, REG)
+    const admin = await readLoyalty(ops, GUEST, { limit: 5, checkCustomer: true })
+    expect(admin).toMatchObject({ status: "ok", balance: 70, mergedInto: REG })
+    store.sweeps.length = 0
+    expect(await readLoyalty(ops, REG, { limit: 5, checkCustomer: false })).toMatchObject({ balance: 70, mergedInto: null })
+    expect(store.sweeps).toEqual([])
+  })
+
+  it("follows a chain, but stops on a loop", async () => {
+    const chain = fakeOps(["cus_a", "cus_b", "cus_c"], { cus_a: "cus_b", cus_b: "cus_c" })
+    const viaChain = await adjustLoyalty(chain.ops, { customer_id: "cus_a", points: 5, reason: "x" }, "os")
+    if (viaChain.status !== "created") throw new Error("expected created")
+    expect(viaChain.entry.customer_id).toBe("cus_c")
+
+    const loop = fakeOps(["cus_a", "cus_b"], { cus_a: "cus_b", cus_b: "cus_a" })
+    const viaLoop = await adjustLoyalty(loop.ops, { customer_id: "cus_a", points: 5, reason: "x" }, "os")
+    if (viaLoop.status !== "created") throw new Error("expected created")
+    expect(viaLoop.entry.customer_id).toBe("cus_b")
+    expect(loop.store.sweeps).toEqual(["cus_a->cus_b"])
+  })
+
+  it("an unmerged customer is credited as before, with no sweep", async () => {
+    const { ops, store } = fakeOps([GUEST])
+    const result = await adjustLoyalty(ops, toGuest(10), "os")
+    if (result.status !== "created") throw new Error("expected created")
+    expect(result.entry.customer_id).toBe(GUEST)
+    expect(store.sweeps).toEqual([])
+  })
+})
+
+describe("loyaltyOperations: which merge is followed", () => {
+  const scopeWith = (customer: Record<string, unknown> | null, transfer = jest.fn(async () => ({ points: 0, repeated: false }))) => {
+    const logger = { error: jest.fn() }
+    const scope = {
+      resolve: (key: string) => {
+        if (key === "logger") return logger
+        if (key === "customer") return { listCustomers: async () => (customer ? [customer] : []) }
+        if (key === "loyalty") return { transferPoints: transfer }
+        throw new Error(`unknown ${key}`)
+      },
+    }
+    return { ops: loyaltyOperations(scope as never), logger, transfer }
+  }
+
+  it("follows the mark of a guest only: an account can edit its own metadata in the store", async () => {
+    expect(await scopeWith({ id: "g", has_account: false, metadata: { merged_into: "cus_reg" } }).ops.mergedInto("g")).toBe("cus_reg")
+    expect(await scopeWith({ id: "a", has_account: true, metadata: { merged_into: "cus_x" } }).ops.mergedInto("a")).toBeNull()
+    expect(await scopeWith({ id: "g", has_account: false, metadata: {} }).ops.mergedInto("g")).toBeNull()
+    expect(await scopeWith({ id: "g", has_account: false, metadata: { merged_into: "  " } }).ops.mergedInto("g")).toBeNull()
+    expect(await scopeWith(null).ops.mergedInto("nobody")).toBeNull()
+  })
+
+  it("a failing sweep is logged with both customers, and the credit goes on", async () => {
+    const { ops, logger } = scopeWith(null, jest.fn(async () => Promise.reject(new Error("moved elsewhere"))))
+    await expect(ops.sweep("cus_guest", "cus_reg")).resolves.toBeUndefined()
+    expect(logger.error).toHaveBeenCalledWith(expect.stringMatching(/cus_guest.*cus_reg.*moved elsewhere/))
   })
 })

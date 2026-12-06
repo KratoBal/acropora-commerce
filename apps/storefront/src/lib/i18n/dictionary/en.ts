@@ -136,6 +136,14 @@ export const en: Dictionary = {
       "The cart you are looking for does not exist. Clear your browser cookies and try again.",
     back: "Back to the home page",
   },
+  /** The public pages' error page (`(main)/error.tsx`): a translation, not an editable customer text (see `hu.ts`). */
+  errorPage: {
+    title: "Something went wrong",
+    text: "Something went wrong while loading the page.",
+    retry: "Try again",
+    home: "Back to the home page",
+    products: "Products",
+  },
   /** The page of a product no longer available (V4.2). */
   discontinued: {
     title: "This product is no longer available",
@@ -304,6 +312,23 @@ export const en: Dictionary = {
         errorIdRequired: "Enter the order ID.",
         errorGeneric:
           "We could not request the transfer right now. Try again, or write to us.",
+        acceptTitle: "Do you accept taking over the order?",
+        acceptLead:
+          "We accept the takeover of order {id} when you press the button below.",
+        acceptButton: "Accept the takeover",
+        acceptDone: "The order has been transferred.",
+        acceptDoneLine: "Order {id} was transferred to the new owner.",
+        acceptError: "Accepting the transfer did not work. Please try again.",
+        declineTitle: "Do you decline taking over the order?",
+        declineLead:
+          "We decline the transfer of order {id} when you press the button below.",
+        declineButton: "Decline the takeover",
+        declineDone: "You declined the transfer.",
+        declineDoneLine: "You declined the transfer of order {id}.",
+        declineError: "Declining the transfer did not work. Please try again.",
+        networkError:
+          "We got no answer, so the transfer may not have happened. Reload the page or try again.",
+        errorDetail: "Error message: {error}",
       },
     },
     orderStatus: {
@@ -482,6 +507,8 @@ export const en: Dictionary = {
     cart: "Cart",
     orderView: "View your order",
     contact: "Contact",
+    about: "About us",
+    history: "Company history",
     payment: "Payment",
     shipping: "Shipping",
     illustratedInfo: "Illustrated customer information",
@@ -492,6 +519,13 @@ export const en: Dictionary = {
     legalWithdrawalForm: "Withdrawal form (sample)",
     legalWarranty: "Information on warranty rights",
     legalCookies: "Cookie notice",
+  },
+  /** The Knowledge base (the old blog's articles) and the content pages: the page title, the description and the way back; the articles' text comes from the data, not the dictionary. */
+  knowledge: {
+    title: "Knowledge base",
+    metaDescription: "Articles from the Acropora Knowledge base.",
+    back: "Back to the Knowledge base",
+    empty: "There are no articles in the Knowledge base yet.",
   },
   contactPage: {
     title: "Contact",
@@ -566,7 +600,8 @@ export const en: Dictionary = {
     title: "Tell me when a similar one arrives",
     text: "Leave your e-mail address and we will let you know when this species is in stock again.",
     email: "E-mail address",
-    consent: "I agree to be notified at this address about this species.",
+    consent:
+      "I agree that you send one notification to the e-mail address I gave when you have this species again. I can withdraw my consent at any time with the unsubscribe link in the e-mail.",
     policyLink: "Privacy notice",
     button: "Notify me",
     done: "Thank you! Confirm it with the link in the mail arriving at this address, and we will tell you when this species is back.",
@@ -574,7 +609,7 @@ export const en: Dictionary = {
     productText:
       "Leave your e-mail address and we will let you know when this product arrives.",
     productConsent:
-      "I agree to be notified at this address about this product.",
+      "I agree that you send one notification to the e-mail address I gave when this product is available again. I can withdraw my consent at any time with the unsubscribe link in the e-mail.",
     productDone:
       "Thank you! Confirm it with the link in the mail arriving at this address, and we will tell you when this product arrives.",
     errorEmail: "Check the e-mail address, something is missing from it.",
@@ -1020,8 +1055,29 @@ export const en: Dictionary = {
     giftCardApply: "Redeem",
     giftCard: "Gift card",
     giftCardRemove: "Remove the gift card from the order",
+    discountRemove: "Remove the discount code from the order",
     giftCardRestNote:
       "Choose the payment method for the rest after redeeming the card.",
+    discountInvalid: "This discount code is not valid.",
+    discountUnavailable:
+      "We cannot check the discount code right now. Please try again.",
+    discountOwnCouponBlocked:
+      "You cannot use this coupon because you already have your own discount.",
+    giftCardInvalid:
+      "This gift card cannot be used: the code is wrong, it has expired, it is disabled, or it has no balance.",
+    giftCardUnavailable:
+      "We cannot check the gift card right now. Please try again.",
+    // sentences picked by the code of the shop's 4xx answers (t-20261203-backend-4xx-kod)
+    giftCardMixedCart:
+      "A gift card cannot be used for now on an order that contains both live animals and shippable goods.",
+    giftCardWithLoyalty:
+      "Points cannot be used together with a gift card for now: remove the gift card or the points.",
+    giftCardNothingToPay: "There is nothing left to pay in the cart.",
+    giftCardNoCart: "There is no such cart.",
+    giftCardCartOrdered: "This cart has already become an order.",
+    transferFailed: "Something went wrong while moving your cart",
+    transferRetry: "Retry the transfer",
+    transferPending: "Moving your cart...",
   },
   checkoutPage: {
     title: "Checkout",
@@ -1058,6 +1114,12 @@ export const en: Dictionary = {
     taxIdInvalid:
       "Enter a valid Hungarian tax number: 11 digits, for example 12345678-1-23.",
     taxIdSummary: "Tax number",
+    companyNameRequired:
+      "For a company purchase, enter the company name (the company name of the billing address).",
+    taxIdFormatError:
+      "The tax number is not in the right form: it needs 11 digits, for example 12345678-1-23.",
+    taxIdChecksumError:
+      "The tax number is not valid (its check digit does not match). Please check it again.",
   },
   checkoutShipping: {
     heading: "Shipping",
@@ -1441,6 +1503,45 @@ export const en: Dictionary = {
       stageReceived: "Received",
       stageInProgress: "Taken over by our team",
       done: "We have received your report. The case reference is {id}. We will get back to you within 2 working days.",
+    },
+    payLink: {
+      pageTitle: "Pay for your order",
+      eyebrow: "PAY FOR YOUR ORDER",
+      openTitle: "You can pay for your order",
+      orders: "Order: {numbers}",
+      ordersJoin: " and ",
+      amountLabel: "AMOUNT DUE",
+      validUntil:
+        "The link is valid until the end of {date}. We send the parcel after the payment.",
+      paymentHeading: "Payment",
+      firstOrder: "Your order (#{number})",
+      pickupOrder: "Your in-store pickup order (#{number})",
+      paidTitle: "Thank you, your payment has arrived",
+      paidText: "We are continuing to process your order.",
+      expiredTitle: "This payment link has expired",
+      expiredText: "Write to us at webshop@acropora.hu and we will help.",
+      supersededTitle: "This payment link is no longer valid",
+      supersededText:
+        "A newer payment link was made for your order. If you cannot find it, write to us at webshop@acropora.hu.",
+      failed:
+        "The payment did not go through right now. Please try again in a few minutes.",
+      // sentences picked by the code of the shop's 4xx answers (t-20261203-backend-4xx-kod)
+      refusal: {
+        paid: "You have already paid for this order, thank you!",
+        expired: "This payment link has expired. Write to us and we will help.",
+        superseded:
+          "This payment link is no longer valid: a newer payment link was made for your order. If you cannot find it, write to us at webshop@acropora.hu.",
+        inProgress:
+          "Your payment is already in progress. Refresh the page in a few seconds.",
+        notConfirmed:
+          "The card payment has not gone through, and your card was not charged. Please try again.",
+        notFound: "The payment link could not be found.",
+      },
+      cardDeclined:
+        "The card payment did not go through. Try again, or try another card.",
+      cardUnavailable:
+        "Card payment is not available right now. Write to us and we will help.",
+      payButton: "Pay: {amount}",
     },
     withdrawal: {
       openButton: "Withdraw from the contract",

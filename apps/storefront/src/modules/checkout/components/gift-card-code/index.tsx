@@ -36,7 +36,7 @@ const GiftCardCode: React.FC<{
     const code = formData.get("code")?.toString().trim()
     if (!code) return
     const eredmeny = await applyGiftCard(code)
-    if (!eredmeny.ok) setErrorMessage(eredmeny.uzenet)
+    if (!eredmeny.ok) setErrorMessage(eredmeny.szerverUzenet ?? t(eredmeny.kod))
     const input = document.getElementById(
       "gift-card-input",
     ) as HTMLInputElement | null
@@ -46,7 +46,7 @@ const GiftCardCode: React.FC<{
   const levesz = async () => {
     setErrorMessage("")
     const eredmeny = await removeGiftCard()
-    if (!eredmeny.ok) setErrorMessage(eredmeny.uzenet)
+    if (!eredmeny.ok) setErrorMessage(eredmeny.szerverUzenet ?? t(eredmeny.kod))
   }
 
   return (

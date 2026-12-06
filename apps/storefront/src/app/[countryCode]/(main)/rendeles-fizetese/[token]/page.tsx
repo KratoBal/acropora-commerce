@@ -1,4 +1,7 @@
 import { linkOsszegzes } from "@lib/data/rendeles-fizetese"
+import type { Translate } from "@lib/i18n/dictionary"
+import { localeOf, type Locale } from "@lib/i18n/locale"
+import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { convertToLocale } from "@lib/util/money"
 import {
   LINK_ALLAPOT_SZOVEG,
@@ -10,17 +13,23 @@ import { notFound } from "next/navigation"
 
 type Props = { params: Promise<{ countryCode: string; token: string }> }
 
-export const metadata: Metadata = {
-  title: "Rendelés fizetése",
-  // a link a vevo levelebol jon: ne keruljon keresobe
-  robots: { index: false, follow: false },
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const { countryCode } = await props.params
+  return {
+    // a vevo nyelven, az OS-ben atirhato (kartya 7bfca4eb)
+    title: (await vevoiForditas(localeOf(countryCode)))(
+      "guestOrder.payLink.pageTitle",
+    ),
+    // a link a vevo levelebol jon: ne keruljon keresobe
+    robots: { index: false, follow: false },
+  }
 }
 
 const ft = (osszeg: number) =>
   convertToLocale({ amount: osszeg, currency_code: "huf" })
 
-const hatarnap = (iso: string) =>
-  new Intl.DateTimeFormat("hu-HU", {
+const hatarnap = (iso: string, locale: Locale) =>
+  new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "hu-HU", {
     timeZone: "Europe/Budapest",
     year: "numeric",
     month: "long",
@@ -37,6 +46,8 @@ export default async function RendelesFizetesePage(props: Props) {
   const { countryCode, token } = await props.params
   const osszegzes = await linkOsszegzes(token)
   if (!osszegzes) return notFound()
+  const locale = localeOf(countryCode)
+  const t = await vevoiForditas(locale)
 
   return (
     <div
@@ -44,11 +55,13 @@ export default async function RendelesFizetesePage(props: Props) {
       data-testid="rendeles-fizetese"
     >
       <div className="flex w-full max-w-[640px] flex-col gap-y-8">
-        <Fejlec osszegzes={osszegzes} />
-        <Rendelesek osszegzes={osszegzes} />
+        <Fejlec osszegzes={osszegzes} t={t} locale={locale} />
+        <Rendelesek osszegzes={osszegzes} t={t} />
         {osszegzes.state === "open" ? (
           <section className="flex flex-col gap-y-4">
-            <h2 className="text-[18px] font-semibold text-acr-ink">Fizetés</h2>
+            <h2 className="text-[18px] font-semibold text-acr-ink">
+              {t("guestOrder.payLink.paymentHeading")}
+            </h2>
             <LinkFizetes
               token={token}
               osszeg={osszegzes.amount}
@@ -61,10 +74,18 @@ export default async function RendelesFizetesePage(props: Props) {
   )
 }
 
-function Fejlec({ osszegzes }: { osszegzes: LinkOsszegzes }) {
+function Fejlec({
+  osszegzes,
+  t,
+  locale,
+}: {
+  osszegzes: LinkOsszegzes
+  t: Translate
+  locale: Locale
+}) {
   const szamok = osszegzes.orders
     .map((rendeles) => `#${rendeles.display_id}`)
-    .join(" és ")
+    .join(t("guestOrder.payLink.ordersJoin"))
   if (osszegzes.state !== "open") {
     const { cim, szoveg } = LINK_ALLAPOT_SZOVEG[osszegzes.state]
     return (
@@ -73,26 +94,32 @@ function Fejlec({ osszegzes }: { osszegzes: LinkOsszegzes }) {
         data-testid={`link-allapot-${osszegzes.state}`}
       >
         <p className="text-[11px] font-bold tracking-[0.08em] text-acr-heritage">
-          RENDELÉS FIZETÉSE
+          {t("guestOrder.payLink.eyebrow")}
         </p>
-        <h1 className="text-[26px] font-semibold text-acr-ink">{cim}</h1>
-        {szamok && <p className="text-acr-slate">Rendelés: {szamok}</p>}
-        <p className="text-acr-ink">{szoveg}</p>
+        <h1 className="text-[26px] font-semibold text-acr-ink">{t(cim)}</h1>
+        {szamok && (
+          <p className="text-acr-slate">
+            {t("guestOrder.payLink.orders", { numbers: szamok })}
+          </p>
+        )}
+        <p className="text-acr-ink">{t(szoveg)}</p>
       </header>
     )
   }
   return (
     <header className="flex flex-col gap-y-2">
       <p className="text-[11px] font-bold tracking-[0.08em] text-acr-heritage">
-        RENDELÉS FIZETÉSE
+        {t("guestOrder.payLink.eyebrow")}
       </p>
       <h1 className="text-[26px] font-semibold text-acr-ink">
-        Kifizetheted a rendelésedet
+        {t("guestOrder.payLink.openTitle")}
       </h1>
-      <p className="text-acr-slate">Rendelés: {szamok}</p>
+      <p className="text-acr-slate">
+        {t("guestOrder.payLink.orders", { numbers: szamok })}
+      </p>
       <div className="mt-2 border border-acr-heritage bg-[color-mix(in_srgb,var(--acr-color-heritage)_8%,transparent)] px-4 py-3">
         <p className="text-[11px] font-bold tracking-[0.08em] text-acr-heritage">
-          FIZETENDŐ
+          {t("guestOrder.payLink.amountLabel")}
         </p>
         <p
           className="mt-1 text-[22px] font-bold text-acr-ink"
@@ -102,14 +129,21 @@ function Fejlec({ osszegzes }: { osszegzes: LinkOsszegzes }) {
         </p>
       </div>
       <p className="text-[13px] text-acr-slate">
-        A link {hatarnap(osszegzes.expires_at)} végéig érvényes. A csomagot a
-        fizetés után indítjuk.
+        {t("guestOrder.payLink.validUntil", {
+          date: hatarnap(osszegzes.expires_at, locale),
+        })}
       </p>
     </header>
   )
 }
 
-function Rendelesek({ osszegzes }: { osszegzes: LinkOsszegzes }) {
+function Rendelesek({
+  osszegzes,
+  t,
+}: {
+  osszegzes: LinkOsszegzes
+  t: Translate
+}) {
   return (
     <section className="flex flex-col gap-y-6">
       {osszegzes.orders.map((rendeles, index) => (
@@ -118,8 +152,12 @@ function Rendelesek({ osszegzes }: { osszegzes: LinkOsszegzes }) {
           className="flex flex-col gap-y-2"
         >
           <h2 className="text-[16px] font-semibold text-acr-ink">
-            {index === 0 ? "A rendelésed" : "Bolti átvételes rendelésed"} (#
-            {rendeles.display_id})
+            {t(
+              index === 0
+                ? "guestOrder.payLink.firstOrder"
+                : "guestOrder.payLink.pickupOrder",
+              { number: rendeles.display_id },
+            )}
           </h2>
           <ul className="flex flex-col gap-y-1 text-[14px] text-acr-ink">
             {rendeles.items.map((tetel, sor) => (
@@ -135,12 +173,12 @@ function Rendelesek({ osszegzes }: { osszegzes: LinkOsszegzes }) {
                 key={`sz${sor}`}
                 className="flex justify-between gap-x-4 text-acr-slate"
               >
-                <span>Szállítás: {mod.name}</span>
+                <span>{t("guestOrder.shippingLine", { name: mod.name })}</span>
                 <span className="whitespace-nowrap">{ft(mod.amount)}</span>
               </li>
             ))}
             <li className="flex justify-between gap-x-4 border-t border-acr-slate/30 pt-1 font-semibold">
-              <span>Végösszeg</span>
+              <span>{t("guestOrder.totalLine")}</span>
               <span className="whitespace-nowrap">{ft(rendeles.total)}</span>
             </li>
           </ul>

@@ -1,5 +1,6 @@
 "use client"
 
+import type { Key, Translate } from "@lib/i18n/dictionary"
 import { useTranslateFor } from "@lib/i18n/use-translate"
 import {
   fejezdBeLinkFizetest,
@@ -26,20 +27,22 @@ import { useEffect, useRef, useState } from "react"
 
 type Props = { token: string; osszeg: number; countryCode: string }
 
-export const LINK_ELUTASITVA =
-  "A kártyás fizetés nem sikerült. Próbáld újra, vagy próbálj másik kártyát."
+export const LINK_ELUTASITVA: Key = "guestOrder.payLink.cardDeclined"
 
 export const linkGombFelirat = (
   allapot: StripeAllapot,
   osszeg: number,
+  t: Translate,
 ): string =>
   allapot === "feldolgozas"
-    ? "Feldolgozás…"
+    ? t("checkoutPayment.processing")
     : allapot === "ellenorzes"
-      ? "Ellenőrzés…"
+      ? t("checkoutPayment.checking")
       : allapot === "elutasitva"
-        ? "Próbáld újra"
-        : `Fizetés: ${convertToLocale({ amount: osszeg, currency_code: "huf" })}`
+        ? t("checkoutPayment.tryAgain")
+        : t("guestOrder.payLink.payButton", {
+            amount: convertToLocale({ amount: osszeg, currency_code: "huf" }),
+          })
 
 /**
  * A „RENDELÉS FIZETÉSE” FIZETESI RESZE: UGYANAZ, MINT A PENZTARBAN (a terv
@@ -55,10 +58,11 @@ export const linkGombFelirat = (
  * A 3-D Secure utan a Stripe ide ter vissza; a lap ilyenkor maga fejezi be.
  */
 export default function LinkFizetes(props: Props) {
+  const t = useTranslateFor(localeOf(props.countryCode))
   if (!stripePromise) {
     return (
       <p className="text-[14px] text-acr-slate">
-        A kártyás fizetés most nem érhető el. Írj nekünk, és segítünk.
+        {t("guestOrder.payLink.cardUnavailable")}
       </p>
     )
   }
@@ -95,7 +99,7 @@ function LinkFizetesMezo({ token, osszeg, countryCode }: Props) {
       router.refresh()
       return
     }
-    setHiba(eredmeny.uzenet)
+    setHiba(eredmeny.szerverUzenet ?? t(eredmeny.kod))
     setAllapot("alap")
   }
 
@@ -124,7 +128,7 @@ function LinkFizetesMezo({ token, osszeg, countryCode }: Props) {
       const ellenorzes = await elements.submit()
       if (ellenorzes.error) {
         if (stripeHibaFajta(ellenorzes.error) !== "validacio") {
-          setHiba(ellenorzes.error.message ?? LINK_FIZETES_MOST_NEM_SIKERULT)
+          setHiba(ellenorzes.error.message ?? t(LINK_FIZETES_MOST_NEM_SIKERULT))
         }
         setAllapot("alap")
         return
@@ -132,7 +136,7 @@ function LinkFizetesMezo({ token, osszeg, countryCode }: Props) {
 
       const inditas = await inditsLinkFizetest(token)
       if (!inditas.ok) {
-        setHiba(inditas.uzenet)
+        setHiba(inditas.szerverUzenet ?? t(inditas.kod))
         setAllapot("alap")
         return
       }
@@ -162,7 +166,7 @@ function LinkFizetesMezo({ token, osszeg, countryCode }: Props) {
       }
       if (error && stripeHibaFajta(error) !== "elutasitas") {
         if (stripeHibaFajta(error) !== "validacio")
-          setHiba(error.message ?? LINK_FIZETES_MOST_NEM_SIKERULT)
+          setHiba(error.message ?? t(LINK_FIZETES_MOST_NEM_SIKERULT))
         setAllapot("alap")
         return
       }
@@ -193,7 +197,7 @@ function LinkFizetesMezo({ token, osszeg, countryCode }: Props) {
           className="border border-red-700 bg-red-50 px-3 py-2 text-[12px] leading-[17px] text-red-700"
           data-testid="link-elutasitva"
         >
-          {LINK_ELUTASITVA}
+          {t(LINK_ELUTASITVA)}
         </p>
       )}
       <Button
@@ -211,7 +215,7 @@ function LinkFizetesMezo({ token, osszeg, countryCode }: Props) {
         data-allapot={allapot}
         className="w-full !rounded-none !bg-acr-heritage !text-acr-white hover:!opacity-90 disabled:!bg-acr-slate"
       >
-        {linkGombFelirat(allapot, osszeg)}
+        {linkGombFelirat(allapot, osszeg, t)}
       </Button>
       <ErrorMessage error={hiba} data-testid="link-fizetes-hiba" />
     </div>

@@ -174,6 +174,41 @@ describe("startLinkSession", () => {
   })
 })
 
+/**
+ * EVERY CUSTOMER-FACING REFUSAL CARRIES A CODE (t-20261203-backend-4xx-kod): the storefront picks its dictionary sentence, in the
+ * customer's language, by the code, and falls back to a plain "could not" line for one it does not know. What must fail: a refusal
+ * without a code (the English shop would show the Hungarian sentence, or nothing); two refusals sharing a code (the customer would
+ * be told the wrong thing); the type changing (the status and the way the code reaches the answer depend on it).
+ */
+describe("the payment link's refusals carry a code", () => {
+  const caught = async (promise: Promise<unknown>) => (await promise.catch((error) => error)) as MedusaError
+
+  it("an unknown link, and a link that is paid, expired or replaced, each with its own code and type", async () => {
+    const unknown = await caught(startLinkSession(tokenFor(), opsFor(null, {}).ops, SECRET, NOW))
+    expect([unknown.type, unknown.code]).toEqual([MedusaError.Types.NOT_FOUND, "payment_link_not_found"])
+    const col = { col_ship: collection("col_ship", 9800) }
+    const paid = await caught(startLinkSession(tokenFor(), opsFor(plainPair({ ...linked(), state: "paid" }), col).ops, SECRET, NOW))
+    const expired = await caught(
+      startLinkSession(tokenFor(), opsFor(plainPair({ ...linked(), state: "expired" }), col).ops, SECRET, NOW)
+    )
+    const replaced = await caught(startLinkSession(tokenFor(), opsFor(plainPair(linked({ amount: 9000 })), col).ops, SECRET, NOW))
+    expect([paid, expired, replaced].map((error) => [error.type, error.code])).toEqual([
+      [MedusaError.Types.CONFLICT, "payment_link_paid"],
+      [MedusaError.Types.CONFLICT, "payment_link_expired"],
+      [MedusaError.Types.CONFLICT, "payment_link_superseded"],
+    ])
+  })
+
+  it("a payment already under way, and an unconfirmed card, each with its own code and type", async () => {
+    const going = opsFor(plainPair(), { col_ship: collection("col_ship", 9800, [{ status: "authorized" }]) })
+    const underWay = await caught(startLinkSession(tokenFor(), going.ops, SECRET, NOW))
+    expect([underWay.type, underWay.code]).toEqual([MedusaError.Types.CONFLICT, "payment_in_progress"])
+    const { ops } = opsFor(plainPair(), { col_ship: collection("col_ship", 9800, [{}]) }, () => false)
+    const notConfirmed = await caught(completeLinkPayment(tokenFor(), ops, SECRET, NOW))
+    expect([notConfirmed.type, notConfirmed.code]).toEqual([MedusaError.Types.NOT_ALLOWED, "payment_not_confirmed"])
+  })
+})
+
 describe("completeLinkPayment", () => {
   it("authorizes, captures, then marks the order paid", async () => {
     const { ops, log, written, store } = opsFor(plainPair(), {

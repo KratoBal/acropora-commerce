@@ -140,6 +140,18 @@ export const hu = {
       "A keresett kosár nem található. Töröld a böngésző sütijeit, és próbáld újra.",
     back: "Vissza a főoldalra",
   },
+  /**
+   * A NYILVÁNOS LAPOK HIBAOLDALA (`(main)/error.tsx`). NEM szerkeszthető vevői szöveg (az `errorPage` nincs a katalógus csoportjai között),
+   * csak fordítás: a hiba pillanatában a bolt nem biztos, hogy el tudja érni a szerkesztett szövegeket. A `global-error.tsx` nem használja:
+   * az a gyökér elrendezés helyett rajzol, ott nincs nyelvi környezet.
+   */
+  errorPage: {
+    title: "Hiba történt",
+    text: "Az oldal betöltése közben hiba történt.",
+    retry: "Próbáld újra",
+    home: "Vissza a főoldalra",
+    products: "Termékek",
+  },
   /** A nem kapható (kifutott) termék lapja (V4.2), korall szövegei (v-feluleti-szovegek.md). */
   discontinued: {
     title: "Ez a termék már nem kapható",
@@ -309,6 +321,24 @@ export const hu = {
         errorIdRequired: "Add meg a rendelés azonosítóját.",
         errorGeneric:
           "Az átvételt most nem sikerült kérni. Próbáld újra, vagy írj nekünk.",
+        acceptTitle: "Elfogadod a rendelés átvételét?",
+        acceptLead:
+          "A(z) {id} rendelés átvételét akkor fogadjuk el, amikor megnyomod az alábbi gombot.",
+        acceptButton: "Átvétel elfogadása",
+        acceptDone: "A rendelés átkerült.",
+        acceptDoneLine:
+          "A(z) {id} rendelés sikeresen átkerült az új tulajdonoshoz.",
+        acceptError: "Az átadás elfogadása nem sikerült. Próbáld meg újra.",
+        declineTitle: "Elutasítod a rendelés átvételét?",
+        declineLead:
+          "A(z) {id} rendelés átadását akkor utasítjuk el, amikor megnyomod az alábbi gombot.",
+        declineButton: "Átvétel elutasítása",
+        declineDone: "Az átadást elutasítottad.",
+        declineDoneLine: "A(z) {id} rendelés átadását sikeresen elutasítottad.",
+        declineError: "Az átadás elutasítása nem sikerült. Próbáld meg újra.",
+        networkError:
+          "Nem kaptunk választ, az átadás nem biztos, hogy megtörtént. Töltsd újra az oldalt, vagy próbáld meg újra.",
+        errorDetail: "Hibaüzenet: {error}",
       },
     },
     orderStatus: {
@@ -492,6 +522,8 @@ export const hu = {
     cart: "Kosár",
     orderView: "Rendelés megtekintése",
     contact: "Elérhetőségek",
+    about: "Rólunk",
+    history: "Cégtörténet",
     payment: "Fizetés",
     shipping: "Szállítás",
     illustratedInfo: "Képes vásárlói tájékoztató",
@@ -502,6 +534,13 @@ export const hu = {
     legalWithdrawalForm: "Elállási nyilatkozat (minta)",
     legalWarranty: "Tájékoztató a szavatossági jogokról",
     legalCookies: "Süti tájékoztató",
+  },
+  /** A Tudástár (a régi blog cikkei) és a tartalmi oldalak: a lap címe, a leírás és a visszalépés; a cikkek szövege az adatból jön, nem szótárból. */
+  knowledge: {
+    title: "Tudástár",
+    metaDescription: "Cikkek az Acropora Tudástárából.",
+    back: "Vissza a Tudástárba",
+    empty: "A Tudástárban még nincs cikk.",
   },
   /** Az Elérhetőségek oldal (a lábléc "Contact" linkje): a címkék és a lap címe; a cég adatai (`CEG`) nem szótár-szövegek. */
   contactPage: {
@@ -586,7 +625,7 @@ export const hu = {
     text: "Add meg az e-mail címedet, és értesítünk, amikor ilyen fajt újra kapunk.",
     email: "E-mail cím",
     consent:
-      "Hozzájárulok, hogy erre a címre értesítést küldjetek erről a fajról.",
+      "Hozzájárulok, hogy a megadott e-mail-címre egyetlen értesítést küldjetek, amikor ilyen fajt újra kaptok. A hozzájárulásomat bármikor visszavonhatom a levélben lévő leiratkozó linken.",
     policyLink: "Adatkezelési tájékoztató",
     button: "Értesítést kérek",
     // NEM allit kuldott levelet (kuldott-level-allitas.spec.ts), es nem igeri az ertesitest megerosites elott
@@ -595,7 +634,7 @@ export const hu = {
     productText:
       "Add meg az e-mail címedet, és értesítünk, amikor ez a termék megérkezik.",
     productConsent:
-      "Hozzájárulok, hogy erre a címre értesítést küldjetek erről a termékről.",
+      "Hozzájárulok, hogy a megadott e-mail-címre egyetlen értesítést küldjetek, amikor ez a termék újra kapható. A hozzájárulásomat bármikor visszavonhatom a levélben lévő leiratkozó linken.",
     productDone:
       "Köszönjük! A megadott címre érkező levél linkjével erősítsd meg, és szólunk, ha ez a termék megérkezik.",
     errorEmail: "Ellenőrizd az e-mail címet, valami hiányzik belőle.",
@@ -1056,8 +1095,29 @@ export const hu = {
     giftCardApply: "Beváltás",
     giftCard: "Ajándékkártya",
     giftCardRemove: "Ajándékkártya levétele a rendelésről",
+    discountRemove: "Kedvezménykód eltávolítása a rendelésből",
     giftCardRestNote:
       "A fennmaradó összeghez a fizetési módot a kártya beváltása után válaszd ki.",
+    discountInvalid: "Ez a kedvezménykód nem érvényes.",
+    discountUnavailable:
+      "A kedvezménykódot most nem tudjuk ellenőrizni. Próbáld meg újra.",
+    discountOwnCouponBlocked:
+      "Ezt a kupont nem tudod felhasználni, mert saját kedvezményed van.",
+    giftCardInvalid:
+      "Ez az ajándékkártya nem használható: hibás a kód, lejárt, ki van kapcsolva, vagy nincs rajta egyenleg.",
+    giftCardUnavailable:
+      "Az ajándékkártyát most nem tudjuk ellenőrizni. Próbáld meg újra.",
+    // a webshop 4xx válaszainak kódja szerint választott mondatok (t-20261203-backend-4xx-kod): a szöveg a webshop magyar mondata, betűre
+    giftCardMixedCart:
+      "Az ajándékkártya élő állatot és szállítható árut együtt tartalmazó rendelésnél egyelőre nem használható.",
+    giftCardWithLoyalty:
+      "Ajándékkártyával együtt a hűségpont egyelőre nem használható: vedd le az ajándékkártyát, vagy a pontot.",
+    giftCardNothingToPay: "A kosárban nincs fizetendő összeg.",
+    giftCardNoCart: "Nincs ilyen kosár.",
+    giftCardCartOrdered: "Ebből a kosárból már rendelés lett.",
+    transferFailed: "Hiba történt a kosarad átvitelekor",
+    transferRetry: "Átvitel újraindítása",
+    transferPending: "Átvitel folyamatban...",
   },
   checkoutPage: {
     title: "Pénztár",
@@ -1093,6 +1153,12 @@ export const hu = {
     taxIdInvalid:
       "Adj meg érvényes magyar adószámot: 11 számjegy, például 12345678-1-23.",
     taxIdSummary: "Adószám",
+    companyNameRequired:
+      "Céges vásárlásnál add meg a cég nevét (a számlázási cím cégnevét).",
+    taxIdFormatError:
+      "Az adószám alakja nem jó: 11 számjegy kell, például 12345678-1-23.",
+    taxIdChecksumError:
+      "Az adószám nem érvényes (az ellenőrző számjegye nem stimmel). Nézd meg újra.",
   },
   checkoutShipping: {
     heading: "Szállítás",
@@ -1486,6 +1552,45 @@ export const hu = {
       stageReceived: "Beérkezett",
       stageInProgress: "Átvette a csapatunk",
       done: "Megkaptuk a bejelentésedet. Az ügy azonosítója: {id}. 2 munkanapon belül jelentkezünk.",
+    },
+    payLink: {
+      pageTitle: "Rendelés fizetése",
+      eyebrow: "RENDELÉS FIZETÉSE",
+      openTitle: "Kifizetheted a rendelésedet",
+      orders: "Rendelés: {numbers}",
+      ordersJoin: " és ",
+      amountLabel: "FIZETENDŐ",
+      validUntil:
+        "A link {date} végéig érvényes. A csomagot a fizetés után indítjuk.",
+      paymentHeading: "Fizetés",
+      firstOrder: "A rendelésed (#{number})",
+      pickupOrder: "Bolti átvételes rendelésed (#{number})",
+      paidTitle: "Köszönjük, a fizetésed megérkezett",
+      paidText: "A rendelésed feldolgozását folytatjuk.",
+      expiredTitle: "Ez a fizetési link lejárt",
+      expiredText: "Írj nekünk a webshop@acropora.hu címre, és segítünk.",
+      supersededTitle: "Ez a fizetési link már nem érvényes",
+      supersededText:
+        "A rendelésedhez újabb fizetési link készült. Ha nem találod, írj nekünk a webshop@acropora.hu címre.",
+      failed:
+        "A fizetés most nem sikerült. Próbáld meg újra néhány perc múlva.",
+      // a webshop 4xx válaszainak kódja szerint választott mondatok (t-20261203-backend-4xx-kod), a webshop magyar mondata betűre
+      refusal: {
+        paid: "Ezt a rendelést már kifizetted, köszönjük!",
+        expired: "Ez a fizetési link lejárt. Írj nekünk, és segítünk.",
+        superseded:
+          "Ez a fizetési link már nem érvényes: a rendelésedhez újabb fizetési link készült. Ha nem találod, írj nekünk a webshop@acropora.hu címre.",
+        inProgress:
+          "A fizetésed már folyamatban van. Frissítsd az oldalt néhány másodperc múlva.",
+        notConfirmed:
+          "A kártyás fizetés még nem ment végbe, a kártyádat nem terheltük meg. Próbáld újra.",
+        notFound: "A fizetési link nem található.",
+      },
+      cardDeclined:
+        "A kártyás fizetés nem sikerült. Próbáld újra, vagy próbálj másik kártyát.",
+      cardUnavailable:
+        "A kártyás fizetés most nem érhető el. Írj nekünk, és segítünk.",
+      payButton: "Fizetés: {amount}",
     },
     withdrawal: {
       openButton: "Elállás a szerződéstől",

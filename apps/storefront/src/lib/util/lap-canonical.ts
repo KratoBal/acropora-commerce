@@ -110,6 +110,30 @@ export function markaCanonical(countryCode: string, handle: string): string {
   return `/${countryCode}/marka/${handle}`
 }
 
+/** A TUDASTAR LISTA KANONIKUS CIME (`/hu/tudastar`, a regi blog atkoltozese, d99794b8). */
+export function tudastarCanonical(countryCode: string): string {
+  return `/${countryCode}/tudastar`
+}
+
+/**
+ * EGY TUDASTAR CIKK KANONIKUS CIME (`/hu/tudastar/<cim>`). A handle EGY, mar kodolt utszegmens (a handle csak kisbetus ASCII es kotojel, tehat
+ * a kodolas nem valtoztat rajta); a ketszeres kodolas hibaja (lasd a termeklap fejleceket) itt nem allhat elo.
+ */
+export function tudastarCikkCanonical(
+  countryCode: string,
+  handle: string,
+): string {
+  return `/${countryCode}/tudastar/${handle}`
+}
+
+/** EGY TARTALMI OLDAL KANONIKUS CIME (`/hu/rolunk`, `/hu/cegtortenet`, `/hu/szolgaltatasok`): az oldal handle-je az utolso szegmens. */
+export function tartalmiOldalCanonical(
+  countryCode: string,
+  handle: string,
+): string {
+  return `/${countryCode}/${handle}`
+}
+
 /** AZ ELERHETOSEGEK OLDALANAK KANONIKUS CIME (`/hu/elerhetosegek`, commerce-audit-p1, P1/11). */
 export function elerhetosegekCanonical(countryCode: string): string {
   return `/${countryCode}/elerhetosegek`

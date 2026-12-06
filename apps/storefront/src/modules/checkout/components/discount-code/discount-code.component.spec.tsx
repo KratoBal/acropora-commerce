@@ -69,7 +69,7 @@ describe("az érvénytelen kedvezménykód válasza", () => {
   it("a művelet üzenetét írja ki, a saját hibahelyére", async () => {
     applyPromotions.mockResolvedValue({
       ok: false,
-      uzenet: "Ez a kedvezménykód nem érvényes.",
+      kod: "cartPage.discountInvalid",
     })
 
     await kodotKuld()

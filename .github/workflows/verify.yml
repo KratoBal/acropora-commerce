@@ -370,20 +370,16 @@ jobs:
       # boltban (`teszt-kosar.ts`; mas hosztra nem ir). Az ismert hibak listaja
       # az `a11y-varhato.ts`-ben all, ugyanazzal a ket iranyu kotessel.
       #
-      # A TELEPITES MEGAKADHAT, ES EGYSZER ujra kell probalni (merve a b537e37a kartyan, 2026-11-15): a `--with-deps` az aptot
-      # futtatja, es az azure.archive.ubuntu.com letoltese idonkent percekig all (a lepes rendesen 0,2-0,5 perc, a lassu futasokban
-      # 2-10 perc; 2026-10-20 ota 589 jobbol 36-ban tartott 2 percnel tovabb, 12 futast a 20 perces job-korlat vagott le). Az elso
-      # kiserlet 4 percet kap, es buktathatja a lepest a job nelkul; a masodik csak akkor fut, ha az elso nem sikerult, 8 percet kap.
+      # A TELEPITES NEM FUTTAT APTOT (card d28537e6, merve 2026-12-03): a `--with-deps` az ubuntu-26.04 kepen (20261111.635) CSAK 9 betutipus-
+      # csomagot telepitett (21,9 MB: fonts-wqy-zenhei, fonts-freefont-ttf, fonts-ipafont-gothic, fonts-unifont, xfonts-*); a Chromium konyvtarai
+      # mar rajta vannak a kepen, a megmert 5 futasban mindig ugyanaz a 9 csomag jott. A letoltes sebessege a futo gep tukorlistajatol fugg:
+      # azure.archive.ubuntu.com 40 MB/s (a lepes 11-60 mp), us-west-2.ec2.archive.ubuntu.com 96 kB/s (a lepes 4 perc 12 mp, a 4 perces
+      # korlat a telepites legvegen vagta le). Az a11y-teszt nem hasznal betutipus-fuggo merest (nincs kepernyokep, nincs pixelmeres), ezert a
+      # lepes csak a bongeszot tolti le (cdn.playwright.dev; a letoltes a mert futasokban 5-35 mp volt). HA EGY KEPFRISSITES UTAN A BONGESZO KONYVTARHIANY MIATT NEM
+      # INDUL, a hiba hangos (a kovetkezo lepes pirosra fut): akkor vissza a `--with-deps`-hez, es az aptot az azure tukorre kell kenyszeriteni.
       - name: Fej nelkuli Chromium (akadalymentesseg)
-        id: chromium_first
         timeout-minutes: 4
-        continue-on-error: true
-        run: pnpm --filter @dtc/storefront exec playwright-core install --with-deps chromium-headless-shell
-
-      - name: Fej nelkuli Chromium (masodik kiserlet, az elso nem sikerult)
-        if: steps.chromium_first.outcome != 'success'
-        timeout-minutes: 8
-        run: pnpm --filter @dtc/storefront exec playwright-core install --with-deps chromium-headless-shell
+        run: pnpm --filter @dtc/storefront exec playwright-core install chromium-headless-shell
 
       - name: SEO HTML-szerzodes
         run: |

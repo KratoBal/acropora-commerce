@@ -1,5 +1,5 @@
 import type { LoyaltyEntryRow, NewLoyaltyEntry } from "../../../../modules/loyalty/service"
-import { accrueReference, accrueRule, bonusReference, bonusRule, redeemReference, redeemRule, reverseReference, reverseRule, voidRule, type LedgerTx } from "../ledger-rules"
+import { accrueReference, accrueRule, bonusReference, bonusRule, redeemReference, redeemRule, reverseReference, reverseRule, transferInReference, transferOutReference, transferRule, voidRule, type LedgerTx } from "../ledger-rules"
 
 /**
  * THE POINTS LEDGER'S REDEMPTION RULES against an in-memory ledger (card dfb79916). What must fail: points taken from a
@@ -219,5 +219,80 @@ describe("bonusRule", () => {
     const l = make()
     for (const points of [0, -5, 1.5]) await expect(bonusRule(l.tx, { ...A, kind: "signup", points })).rejects.toThrow(/pozitív egész/)
     expect(l.rows).toHaveLength(0)
+  })
+})
+
+describe("transferRule", () => {
+  const MOVE = { from_customer_id: "cus_guest", to_customer_id: "cus_reg" }
+  const outRows = (l: ReturnType<typeof make>) => l.rows.filter((r) => r.customer_id === "cus_guest" && r.reference?.startsWith("transfer:"))
+
+  it("moves the guest's whole balance as two rows keyed by the guest and its newest row, locking both customers in id order", async () => {
+    const l = make([{ customer_id: "cus_guest", points: 700 }, { customer_id: "cus_guest", points: 50 }, { customer_id: "cus_reg", points: 500 }])
+    expect(await transferRule(l.tx, MOVE)).toEqual({ points: 750, repeated: false })
+    expect(l.balance("cus_guest")).toBe(0)
+    expect(l.balance("cus_reg")).toBe(1250)
+    // row_2 is the guest's newest row (the seed's second line)
+    expect(l.rows.find((r) => r.reference === transferOutReference("cus_guest", "row_2"))).toMatchObject({ customer_id: "cus_guest", kind: "adjustment", points: -750, actor: "system" })
+    expect(l.rows.find((r) => r.reference === transferInReference("cus_guest", "row_2"))).toMatchObject({ customer_id: "cus_reg", kind: "adjustment", points: 750, actor: "system" })
+    expect(l.locks).toEqual(["cus_guest", "cus_reg"])
+  })
+
+  it("locks in id order whichever way the points move", async () => {
+    const l = make([{ customer_id: "cus_z", points: 10 }])
+    await transferRule(l.tx, { from_customer_id: "cus_z", to_customer_id: "cus_a" })
+    expect(l.locks).toEqual(["cus_a", "cus_z"])
+  })
+
+  it("a repeated call with nothing new moves nothing again, and says the guest was moved here before", async () => {
+    const l = make([{ customer_id: "cus_guest", points: 300 }])
+    await transferRule(l.tx, MOVE)
+    expect(await transferRule(l.tx, MOVE)).toEqual({ points: 0, repeated: true })
+    expect(l.balance("cus_reg")).toBe(300)
+    expect(l.rows).toHaveLength(3)
+  })
+
+  it("points that land on the guest after a transfer go over with the next call, under their own key", async () => {
+    const l = make([{ customer_id: "cus_guest", points: 300 }])
+    await transferRule(l.tx, MOVE)
+    await l.tx.create({ customer_id: "cus_guest", kind: "adjustment", points: 40, reference: "pos:sale_9", reason: "pos", actor: "os" })
+    expect(await transferRule(l.tx, MOVE)).toEqual({ points: 40, repeated: false })
+    expect(l.balance("cus_guest")).toBe(0)
+    expect(l.balance("cus_reg")).toBe(340)
+    expect(new Set(outRows(l).map((r) => r.reference)).size).toBe(2)
+  })
+
+  it("refuses a guest already moved to another customer, in either key shape, and writes nothing", async () => {
+    const l = make([{ customer_id: "cus_guest", points: 300 }])
+    await transferRule(l.tx, MOVE)
+    await l.tx.create({ customer_id: "cus_guest", kind: "adjustment", points: 5, reason: "later", actor: "os" })
+    await expect(transferRule(l.tx, { ...MOVE, to_customer_id: "cus_other" })).rejects.toThrow(/másik vevőhöz/)
+    expect(l.balance("cus_other")).toBe(0)
+
+    // the first shape (#925): `transfer:<guest>` and `transfer-in:<guest>`
+    const old = make([{ customer_id: "cus_guest", points: 10 }])
+    await old.tx.create({ customer_id: "cus_guest", kind: "adjustment", points: -10, reference: "transfer:cus_guest", reason: "old", actor: "system" })
+    await old.tx.create({ customer_id: "cus_reg", kind: "adjustment", points: 10, reference: "transfer-in:cus_guest", reason: "old", actor: "system" })
+    await old.tx.create({ customer_id: "cus_guest", kind: "adjustment", points: 7, reason: "later", actor: "os" })
+    await expect(transferRule(old.tx, { ...MOVE, to_customer_id: "cus_other" })).rejects.toThrow(/másik vevőhöz/)
+    expect(await transferRule(old.tx, MOVE)).toEqual({ points: 7, repeated: false })
+  })
+
+  it("does not read another guest's transfer whose id starts alike as this guest's", async () => {
+    const l = make([{ customer_id: "cus_guest", points: 20 }])
+    await l.tx.create({ customer_id: "cus_guest", kind: "adjustment", points: -1, reference: "transfer:cus_guest2:row_x", reason: "other", actor: "system" })
+    expect(await transferRule(l.tx, MOVE)).toEqual({ points: 19, repeated: false })
+  })
+
+  it("a guest without points moves nothing and writes no row", async () => {
+    const l = make()
+    expect(await transferRule(l.tx, MOVE)).toEqual({ points: 0, repeated: false })
+    expect(l.rows).toHaveLength(0)
+  })
+
+  it("refuses a negative guest balance and a move onto the same customer, writing nothing", async () => {
+    const l = make([{ customer_id: "cus_guest", points: -40 }])
+    await expect(transferRule(l.tx, MOVE)).rejects.toThrow(/negatív/)
+    await expect(transferRule(l.tx, { from_customer_id: "cus_reg", to_customer_id: "cus_reg" })).rejects.toThrow(/önmagára/)
+    expect(l.rows).toHaveLength(1)
   })
 })

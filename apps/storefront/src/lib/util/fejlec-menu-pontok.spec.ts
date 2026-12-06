@@ -33,7 +33,9 @@ const alak = (pontok: ReturnType<typeof fejlecMenuPontok<K>>) =>
       ? `${pont.felirat}>gyoker:${pont.kategoria.handle}`
       : pont.tipus === "oldal"
         ? `${pont.felirat}>oldal:${pont.handle}`
-        : `${pont.felirat}>hamarosan:${pont.tema}`,
+        : pont.tipus === "tartalom"
+          ? `${pont.felirat}>tartalom:${pont.ut}`
+          : `${pont.felirat}>hamarosan:${pont.tema}`,
   )
 
 describe("fejlecMenuPontok", () => {
@@ -44,7 +46,7 @@ describe("fejlecMenuPontok", () => {
       "Gerinctelenek>gyoker:gerinctelenek",
       "Technika>hamarosan:technika",
       "Vízkezelés>oldal:vízkezelés---termékek",
-      "Tudástár>hamarosan:tudastar",
+      "Tudástár>tartalom:/tudastar",
       "Szolgáltatások>hamarosan:szolgaltatasok",
       "Akváriumaim>hamarosan:akvariumaim",
     ])
@@ -130,12 +132,54 @@ describe("fejlecMenuPontok", () => {
 
   it("minden Hamarosan-pontnak van témája a Hamarosan lapon", () => {
     for (const pont of fejlecMenuPontok([])) {
-      expect(pont.tipus).toBe("hamarosan")
+      // a Tudástár saját útvonalra megy (d99794b8), a többi üres katalógusnál a Hamarosan lapra
+      expect(pont.tipus).toBe(
+        pont.felirat === "Tudástár" ? "tartalom" : "hamarosan",
+      )
       if (pont.tipus === "hamarosan") {
         expect(HAMAROSAN_TEMAK.get(pont.tema)).toBe(pont.felirat)
       }
     }
     expect(HAMAROSAN_TEMAK.get("szakerto")).toBe("Kérdezz a szakértőnktől")
+  })
+
+  /*
+    A TUDASTAR MENUPONT A SAJAT LAPJARA MUTAT, A HAMAROSAN HELYORZO MEGSZUNIK (d99794b8, acrobot 66730). MI PIROSIT: ha a pont ismet a
+    `/hamarosan/tudastar` helyorzore megy; ha a helyorzo temaja megmarad (a `/hu/hamarosan/tudastar` lap 200 maradna, halott link nelkul is
+    elerheto); ha a pont a katalogus alakjatol fugg (a tartalom-pont nem kategoria).
+  */
+  /*
+    A TARTALOM-PONT CSAK MAGYARUL LETEZIK (barracuda, #943): az `/en-hu/tudastar` 404, ezert az angol menube nem kerul be (se fejlecbe, se
+    mobil menube: mindketto ebbol a listabol dolgozik). MI PIROSIT: ha az angol lista a `/tudastar` utat viszi; ha a magyar lista elveszti a
+    pontot; ha az angol menu a Tudastar helyett ujra a megszunt Hamarosan temara mutat.
+  */
+  it("az angol menü nem visz a Tudástárra, a magyar igen", () => {
+    const en = fejlecMenuPontok(STAGE, translator("en"), "en")
+    expect(en.some((p) => p.tipus === "tartalom")).toBe(false)
+    expect(
+      en.some((p) => p.tipus === "hamarosan" && p.tema === "tudastar"),
+    ).toBe(false)
+    expect(en).toHaveLength(7)
+    expect(
+      fejlecMenuPontok(STAGE).filter((p) => p.tipus === "tartalom"),
+    ).toHaveLength(1)
+    expect(fejlecMenuPontok(STAGE)).toHaveLength(8)
+  })
+
+  it("a Tudástár pont saját útvonalra mutat, és nincs Hamarosan témája", () => {
+    const tudastar = fejlecMenuPontok(STAGE).find(
+      (p) => p.felirat === "Tudástár",
+    )
+    expect(tudastar).toEqual({
+      tipus: "tartalom",
+      felirat: "Tudástár",
+      ut: "/tudastar",
+    })
+    expect(fejlecMenuPontok([]).find((p) => p.felirat === "Tudástár")).toEqual(
+      tudastar,
+    )
+    expect(HAMAROSAN_TEMAK.has("tudastar")).toBe(false)
+    expect(hamarosanCim("tudastar", translator("hu"))).toBeUndefined()
   })
 })
 
@@ -150,8 +194,9 @@ describe("a Hamarosan lap címe a lap nyelvén", () => {
   const en = translator("en")
 
   it("a kulcsos menüpontok és a szakértő-gomb lefordulnak", () => {
-    expect(hamarosanCim("tudastar", hu)).toBe("Tudástár")
-    expect(hamarosanCim("tudastar", en)).toBe("Knowledge base")
+    // a Tudástárnak nincs Hamarosan lapja (saját útvonal), a menüfelirata viszont fordul
+    expect(translator("hu")("nav.knowledge")).toBe("Tudástár")
+    expect(translator("en")("nav.knowledge")).toBe("Knowledge base")
     expect(hamarosanCim("szolgaltatasok", en)).toBe("Services")
     expect(hamarosanCim("akvariumaim", en)).toBe("My aquariums")
     expect(hamarosanCim("szakerto", hu)).toBe("Kérdezz a szakértőnktől")

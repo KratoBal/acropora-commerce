@@ -51,7 +51,7 @@ export default async function KezdolapFejlec({
     )
   const locale = localeOf(countryCode)
   const t = translator(locale)
-  const mobilPontok = fejlecMenuPontok(menuAdat.gyokerek, t)
+  const mobilPontok = fejlecMenuPontok(menuAdat.gyokerek, t, locale)
   const kereso = s.szoveg("fejlec.kereso")
 
   return (

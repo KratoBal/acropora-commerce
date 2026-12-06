@@ -9,14 +9,17 @@ import {
   type CommerceSettingKey,
 } from "../../../modules/commerce-settings/definitions"
 import { amountOf } from "../gift-card-credit"
+import { ACROPORA_LINE_ITEM_KIND_METADATA_KEY } from "../goods-total"
 
 /**
  * THE LOYALTY ACCRUAL: WHAT AN ORDER EARNS, AND THE SETTINGS THAT SAY SO (card dfb79916; Balázs 2026-11-24: every number and
  * switch settable, the old shop's picture the defaults; emlék 2935: 1 point = 1 Ft, 3 percent of the gross price, nothing on a
  * product that was on sale, credited when the order reaches "Megrendelés lezárva").
  *
- * THE BASE IS WHAT THE CUSTOMER PAID IN MONEY FOR THE LINES, GROSS: each line's `total` (tax in, its discount out), only the lines
- * that were not bought at a sale price (unless the setting lets them in), times the share of the order that money paid. The
+ * THE BASE IS WHAT THE CUSTOMER PAID IN MONEY FOR THE GOODS, GROSS: each line's `total` (tax in, its discount out), only the lines
+ * that were not bought at a sale price (unless the setting lets them in) and are not a FEE line (the cash-on-delivery handling fee
+ * is a line item of its own, marked `acropora_line_item_kind: "fee"`, and is not a product: measured on the test shop 2026-12-01,
+ * an order of 14 400 Ft of goods and a 450 Ft fee earned 445 points, 3 percent of 14 850), times the share of the order that money paid. The
  * share matters when points or a gift card covered part of the order: points are not earned on points. `compare_at_unit_price`
  * on the line is Medusa's own mark that the price was a reduced one WHEN IT WAS BOUGHT, so a later price change does not move
  * an order that is already placed.
@@ -144,6 +147,8 @@ export type AccrualOrderLine = {
   total?: unknown
   unit_price?: unknown
   compare_at_unit_price?: unknown
+  /** the line's metadata: a fee line carries `acropora_line_item_kind: "fee"` */
+  metadata?: Record<string, unknown> | null
 }
 
 export type AccrualOrder = {
@@ -159,6 +164,9 @@ export const wasOnSale = (line: AccrualOrderLine): boolean => {
   return amountOf(line.compare_at_unit_price) > amountOf(line.unit_price)
 }
 
+/** A fee line (the cash-on-delivery handling fee): not goods, so it earns nothing. */
+export const isFeeLine = (line: AccrualOrderLine): boolean => line.metadata?.[ACROPORA_LINE_ITEM_KIND_METADATA_KEY] === "fee"
+
 /**
  * THE POINTS AN ORDER EARNS, whole points, rounded DOWN (a part of a point is not a point). `pointValueHuf` is the redemption's
  * forint-per-point value, so a point earned is worth what a point spent is. 0 means "none": switched off, a guest order (no
@@ -168,6 +176,7 @@ export function accrualPoints(order: AccrualOrder, settings: LoyaltyAccrualSetti
   if (!settings.enabled || !order.customer_id) return 0
   const eligible = (order.items ?? []).reduce((sum, line) => {
     if (!line) return sum
+    if (isFeeLine(line)) return sum
     if (!settings.onSaleItems && wasOnSale(line)) return sum
     return sum + Math.max(0, amountOf(line.total))
   }, 0)

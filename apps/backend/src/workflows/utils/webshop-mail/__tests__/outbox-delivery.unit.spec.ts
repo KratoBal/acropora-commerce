@@ -18,6 +18,8 @@ const RENDERED: OsRenderResult = {
 }
 
 type Row = OutboxRow & {
+  discarded_at?: Date | null
+  claimed_until?: Date | null
   next_attempt_at?: Date | null
   last_error?: string | null
 }
@@ -45,6 +47,17 @@ const fakeOps = (renders: OsRenderResult[] = [RENDERED]) => {
         rows.find((r) => r.id === id)!,
         changes
       )
+    },
+    // the module's one conditional statement (modules/webshop-mail-outbox/claim.ts): the same condition on the rows
+    claim: async (id) => {
+      const row = rows.find((r) => r.id === id)
+      if (!row || row.sent_at || row.discarded_at || (row.claimed_until && row.claimed_until > clock)) return false
+      row.claimed_until = new Date(clock.getTime() + 5 * 60_000)
+      return true
+    },
+    stateOf: async (id) => {
+      const row = rows.find((r) => r.id === id)
+      return row ? { sent_at: row.sent_at, discarded_at: row.discarded_at ?? null } : null
     },
     loadCommon: jest.fn(async () => ({
       customer_name: "Próba Vevő",
@@ -212,6 +225,134 @@ describe("runOutbox", () => {
     })
     expect(f.sent).toHaveLength(1)
     expect(reported).toEqual([])
+  })
+
+  it("a mail discarded after the pass read it is not rendered and not sent (card ca2459bd)", async () => {
+    const f = fakeOps([{ ok: false, kind: "transient", message: "5xx" }])
+    await deliverThroughOutbox(mail(), f.ops)
+    f.tick(2)
+    const reported: OutboxRow[] = []
+    const pass = job(f, reported)
+    const readDue = pass.due
+    // the colleague discards between the job's read of its due rows and the job's own try
+    pass.due = async (now) => {
+      const rows = await readDue(now)
+      f.rows[0].discarded_at = now
+      return rows
+    }
+    const renderedBefore = (f.ops.render as jest.Mock).mock.calls.length
+    expect((await runOutbox(pass)).sent).toBe(0)
+    expect(f.sent).toHaveLength(0)
+    expect((f.ops.render as jest.Mock).mock.calls.length).toBe(renderedBefore)
+    expect(f.rows[0].sent_at).toBeNull()
+  })
+
+  it("the try claims the row BEFORE it renders and clears the claim with the write that records the result (card 25590f0f)", async () => {
+    const f = fakeOps([{ ok: false, kind: "transient", message: "5xx" }])
+    await deliverThroughOutbox(mail(), f.ops)
+    // after the failed first try the claim is gone with the write of the failure
+    expect(f.rows[0].claimed_until).toBeNull()
+    f.tick(2)
+    let claimedDuringRender: Date | null | undefined
+    ;(f.ops.render as jest.Mock).mockImplementationOnce(async () => {
+      claimedDuringRender = f.rows[0].claimed_until
+      return RENDERED
+    })
+    expect((await runOutbox(job(f, []))).sent).toBe(1)
+    expect(claimedDuringRender).toBeInstanceOf(Date)
+    expect(f.rows[0]).toMatchObject({ claimed_until: null })
+    expect(f.rows[0].sent_at).not.toBeNull()
+  })
+
+  it("a row another attempt holds is left to it: no render, no send, no write", async () => {
+    const f = fakeOps([{ ok: false, kind: "transient", message: "5xx" }])
+    await deliverThroughOutbox(mail(), f.ops)
+    f.tick(2)
+    f.rows[0].claimed_until = new Date(f.ops.now().getTime() + 60_000)
+    const renderedBefore = (f.ops.render as jest.Mock).mock.calls.length
+    expect((await runOutbox(job(f, []))).sent).toBe(0)
+    expect((f.ops.render as jest.Mock).mock.calls.length).toBe(renderedBefore)
+    expect(f.sent).toHaveLength(0)
+    expect(f.rows[0].attempts).toBe(1)
+  })
+
+  it("a claim that ran out (a crashed attempt) no longer holds the row: it is tried again", async () => {
+    const f = fakeOps([{ ok: false, kind: "transient", message: "5xx" }])
+    await deliverThroughOutbox(mail(), f.ops)
+    f.tick(2)
+    f.rows[0].claimed_until = new Date(f.ops.now().getTime() - 1000)
+    expect((await runOutbox(job(f, []))).sent).toBe(1)
+    expect(f.sent).toHaveLength(1)
+  })
+
+  it("a failing mail provider clears the claim too, so the next pass can take the row", async () => {
+    const f = fakeOps()
+    f.ops.sendError = new Error("provider down")
+    await deliverThroughOutbox(mail(), f.ops)
+    expect(f.rows[0]).toMatchObject({ failure_kind: "transient", claimed_until: null })
+  })
+
+  // barracuda's note on #935: an exception left the row held for the whole claim
+  describe("an exception inside the attempt", () => {
+    const failUpdates = (f: ReturnType<typeof fakeOps>, shouldFail: (changes: Record<string, unknown>) => boolean) => {
+      const real = f.ops.update
+      f.ops.update = async (id, changes) => {
+        if (shouldFail(changes as Record<string, unknown>)) throw new Error("db write failed")
+        return real(id, changes)
+      }
+    }
+
+    it("a render that throws lets the claim go and the caller still gets the exception; nothing is sent", async () => {
+      const f = fakeOps()
+      ;(f.ops.render as jest.Mock).mockImplementationOnce(async () => {
+        throw new Error("render exploded")
+      })
+      await expect(deliverThroughOutbox(mail(), f.ops)).rejects.toThrow("render exploded")
+      expect(f.rows[0]).toMatchObject({ claimed_until: null, attempts: 0 })
+      expect(f.sent).toHaveLength(0)
+    })
+
+    it("a write of the failure that throws lets the claim go too, and the exception is the write's", async () => {
+      const f = fakeOps([{ ok: false, kind: "transient", message: "5xx" }])
+      // the failure's own write (it carries attempts) fails; the release (only claimed_until) goes through
+      failUpdates(f, (changes) => "attempts" in changes)
+      await expect(deliverThroughOutbox(mail(), f.ops)).rejects.toThrow("db write failed")
+      expect(f.rows[0]).toMatchObject({ claimed_until: null, attempts: 0 })
+    })
+
+    it("when the release fails as well (the database is down) the ORIGINAL exception comes out and the claim runs out on its own", async () => {
+      const f = fakeOps()
+      ;(f.ops.render as jest.Mock).mockImplementationOnce(async () => {
+        throw new Error("render exploded")
+      })
+      failUpdates(f, () => true)
+      await expect(deliverThroughOutbox(mail(), f.ops)).rejects.toThrow("render exploded")
+      expect(f.rows[0]!.claimed_until).toBeInstanceOf(Date)
+    })
+
+    it("after the mail has gone out the claim is NOT let go when the write of sent_at throws (the mail is out: held, no discard and no second attempt, for the claim's length only)", async () => {
+      const f = fakeOps()
+      failUpdates(f, (changes) => "sent_at" in changes)
+      await expect(deliverThroughOutbox(mail(), f.ops)).rejects.toThrow("db write failed")
+      expect(f.sent).toHaveLength(1)
+      expect(f.rows[0]!.sent_at).toBeNull()
+      expect(f.rows[0]!.claimed_until).toBeInstanceOf(Date)
+    })
+  })
+
+  it("a row that has already gone out meanwhile counts as sent and is not sent twice", async () => {
+    const f = fakeOps([{ ok: false, kind: "transient", message: "5xx" }])
+    await deliverThroughOutbox(mail(), f.ops)
+    f.tick(2)
+    const pass = job(f, [])
+    const readDue = pass.due
+    pass.due = async (now) => {
+      const rows = await readDue(now)
+      f.rows[0].sent_at = now
+      return rows
+    }
+    expect((await runOutbox(pass)).sent).toBe(1)
+    expect(f.sent).toHaveLength(0)
   })
 
   it("a row not yet due is left alone", async () => {

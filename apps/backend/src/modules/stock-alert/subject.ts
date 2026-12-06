@@ -31,18 +31,21 @@ export function speciesOfTitle(title: string | null | undefined): { key: string;
 /**
  * THE CONSENT SENTENCES, korall's (exchange/otletek-2026-11-04/v-feluleti-szovegek.md, V2.4; the product form
  * says "termékről" where the species form says "fajról", V2.6), and their English twins for the English shop (the
- * form is in the page's language, like the newsletter's, and the record must be the sentence the buyer read). NOT
- * FINAL: the privacy text is waiting for a legal check, so the sign-up is behind `ACROPORA_STOCK_ALERT` until Balázs
- * approves it. The storefront shows these same sentences; its spec reads this file.
+ * form is in the page's language, like the newsletter's, and the record must be the sentence the buyer read). THE
+ * TEXT IS BALÁZS'S (Eldöntendő thread, 2026-12-01 11:32 UTC, "mehet"; card f4e4832b): one notification, this species or
+ * product, the withdrawal by the link in every mail, and the privacy notice beside it. Still open before it goes live:
+ * how long a row is kept and whether the mail provider is named in the notice; the sign-up stays behind
+ * `ACROPORA_STOCK_ALERT` until the production deploy. A changed sentence is a new consent version (`consentVersion`).
+ * The storefront shows these same sentences; its spec reads this file.
  */
 export const STOCK_ALERT_CONSENT: Record<NewsletterLanguage, Record<StockAlertKind, string>> = {
   hu: {
-    species: "Hozzájárulok, hogy erre a címre értesítést küldjetek erről a fajról.",
-    product: "Hozzájárulok, hogy erre a címre értesítést küldjetek erről a termékről.",
+    species: "Hozzájárulok, hogy a megadott e-mail-címre egyetlen értesítést küldjetek, amikor ilyen fajt újra kaptok. A hozzájárulásomat bármikor visszavonhatom a levélben lévő leiratkozó linken.",
+    product: "Hozzájárulok, hogy a megadott e-mail-címre egyetlen értesítést küldjetek, amikor ez a termék újra kapható. A hozzájárulásomat bármikor visszavonhatom a levélben lévő leiratkozó linken.",
   },
   en: {
-    species: "I agree to be notified at this address about this species.",
-    product: "I agree to be notified at this address about this product.",
+    species: "I agree that you send one notification to the e-mail address I gave when you have this species again. I can withdraw my consent at any time with the unsubscribe link in the e-mail.",
+    product: "I agree that you send one notification to the e-mail address I gave when this product is available again. I can withdraw my consent at any time with the unsubscribe link in the e-mail.",
   },
 }
 

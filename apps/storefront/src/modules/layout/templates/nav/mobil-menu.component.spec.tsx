@@ -58,7 +58,7 @@ describe("a mobil menü", () => {
       "Gerinctelenek=/hu/hamarosan/gerinctelenek",
       "Technika=/hu/hamarosan/technika",
       "Vízkezelés=/hu/categories/vízkezelés---termékek",
-      "Tudástár=/hu/hamarosan/tudastar",
+      "Tudástár=/hu/tudastar",
       "Szolgáltatások=/hu/hamarosan/szolgaltatasok",
       "Akváriumaim=/hu/hamarosan/akvariumaim",
     ])

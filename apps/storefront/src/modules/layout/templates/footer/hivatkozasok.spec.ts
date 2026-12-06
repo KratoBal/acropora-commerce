@@ -37,8 +37,8 @@ describe("a lábléc hivatkozásai", () => {
   // 2026-10-27: + Elérhetőségek (`/elerhetosegek`, commerce-audit-p1 P1/11)
   // 2026-10-27: + Fizetés, Szállítás, Képes vásárlói tájékoztató (saját oldalak, lablec)
   // 2026-11-05: + Rendelés megtekintése (`/rendeles-megtekintese`, a vendég bejárata)
-  it("tizenkilenc tetelnek van sajat utvonala, es mind relativ", () => {
-    expect(SAJAT_HIVATKOZASOK).toHaveLength(19)
+  it("huszonegy tetelnek van sajat utvonala (2026-12-05 ota a Rolunk es a Cegtortenet is), es mind relativ", () => {
+    expect(SAJAT_HIVATKOZASOK).toHaveLength(21)
 
     for (const h of SAJAT_HIVATKOZASOK) {
       expect(h.cim.startsWith("/")).toBe(true)
@@ -83,13 +83,13 @@ describe("a lábléc hivatkozásai", () => {
 
   // 2026-11-05: + Rendelés megtekintése (a vendég bejárata): 19 -> 20
   // 2026-11-09: a Kedvenceim kikerult (20 -> 19)
-  it("a tizenkilenc felirat mind kulonbozik", () => {
+  it("a huszonegy felirat mind kulonbozik", () => {
     const cimkek = [...SAJAT_HIVATKOZASOK, ...REGI_BOLT_HIVATKOZASOK].map(
       (h) => h.cimke,
     )
 
-    expect(cimkek).toHaveLength(19)
-    expect(new Set(cimkek).size).toBe(19)
+    expect(cimkek).toHaveLength(21)
+    expect(new Set(cimkek).size).toBe(21)
   })
 
   /**
@@ -106,8 +106,8 @@ describe("a lábléc hivatkozásai", () => {
     expect(db("oldalterkep")).toBe(3)
     // 2026-11-05: + Rendelés megtekintése (5 -> 6); 2026-11-09: - Kedvenceim (6 -> 5)
     expect(db("fiok")).toBe(5)
-    // a negy megmaradt regi-bolti tetel es a het jogi dokumentum
-    expect(db("informaciok")).toBe(11)
+    // a negy megmaradt regi-bolti tetel es a het jogi dokumentum; 2026-12-05 ota + Rolunk, Cegtortenet (d99794b8)
+    expect(db("informaciok")).toBe(13)
     expect(OSZLOP_SORREND).toHaveLength(3)
   })
 })
