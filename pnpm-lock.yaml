@@ -10,6 +10,7 @@ overrides:
   dompurify@3.4.17: 3.5.1
   cross-spawn@7.0.6: 7.1.2
   undici@8.10.2: 8.14.1
+  bullmq>pg: 8.20.0
 
 packageExtensionsChecksum: sha256-Etn732qEC2nbdi6iAQYtq86+n7QydnHqarhn5dH/ErA=
 
@@ -4716,7 +4717,7 @@ packages:
     peerDependencies:
       bullmq-otel: '>=2.0.0'
       ioredis: '>=5.0.0'
-      pg: '>=8.0.0'
+      pg: 8.20.0
       redis: '>=5.0.0'
     peerDependenciesMeta:
       bullmq-otel:
