@@ -44,6 +44,12 @@ type RunOptions = StepExitCodes & {
   withoutTimeoutBinary?: boolean
   /** RUN_MIGRATIONS for the run; unset when omitted. */
   runMigrations?: string
+  /**
+   * Start as root (B13): a fake `id` answers 0 until the fake `setpriv` switches, fake `mkdir` and `chown` record
+   * their arguments. "ok" switches (the run goes on as uid 1000), "fails" exits 1 like a refused switch, "missing"
+   * leaves setpriv off the PATH (the PATH then holds only the fakes, so the real one cannot stand in).
+   */
+  asRoot?: "ok" | "fails" | "missing"
 }
 
 /// Puts a fake `npx` AND a fake `node` first on PATH. Each exits with the code
@@ -80,12 +86,15 @@ function runEntrypoint({
   stepTimeout,
   withoutTimeoutBinary = false,
   runMigrations,
+  asRoot,
 }: RunOptions = {}): {
   status: number | null
   serverStarted: boolean
   migrateArgs: string
   stderr: string
   elapsedMs: number
+  privilegeLog: string
+  startLog: string
 } {
   const dir = mkdtempSync(join(tmpdir(), "entrypoint-"))
   const marker = join(dir, "server-started")
@@ -123,6 +132,26 @@ function runEntrypoint({
   )
   chmodSync(join(dir, "node"), 0o755)
 
+  const privilegeLogFile = join(dir, "privilege-log")
+  if (asRoot) {
+    const fake = (name: string, lines: string[]) => {
+      writeFileSync(join(dir, name), ["#!/bin/sh", ...lines, ""].join("\n"))
+      chmodSync(join(dir, name), 0o755)
+    }
+    fake("id", ['[ "$1" = "-u" ] && echo "${FAKE_UID:-0}"'])
+    fake("mkdir", [`echo "mkdir $*" >> ${privilegeLogFile}`])
+    fake("chown", [`echo "chown $*" >> ${privilegeLogFile}`])
+    if (asRoot !== "missing") {
+      fake("setpriv", [
+        // printf, not echo: dash's echo turns a "\\n" in the arguments into a line break
+        `printf 'setpriv %s HOME=%s\\n' "$*" "$HOME" >> ${privilegeLogFile}`,
+        ...(asRoot === "fails"
+          ? ["exit 1"]
+          : ['while [ "$1" != "--" ]; do shift; done', "shift", 'FAKE_UID=1000 exec "$@"']),
+      ])
+    }
+  }
+
   /*
     WITHOUT `timeout`: a PATH with only the fakes on it. The entrypoint's other
     commands are shell builtins, and the start command is given by absolute
@@ -130,7 +159,10 @@ function runEntrypoint({
   */
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    PATH: withoutTimeoutBinary ? dir : `${dir}:${process.env.PATH ?? ""}`,
+    PATH:
+      withoutTimeoutBinary || asRoot === "missing"
+        ? dir
+        : `${dir}:${process.env.PATH ?? ""}`,
   }
   if (stepTimeout !== undefined) {
     env.MEDUSA_STEP_TIMEOUT_SECONDS = String(stepTimeout)
@@ -143,7 +175,9 @@ function runEntrypoint({
   const started = Date.now()
   const result = spawnSync(
     "/bin/sh",
-    [ENTRYPOINT, "/bin/sh", "-c", `printf started > ${marker}`],
+    // every start appends its line with the uid it ran as (FAKE_UID is the fake `id`'s answer; "real" when not
+    // faked), so a start that happened twice, or as root, shows in the marker
+    [ENTRYPOINT, "/bin/sh", "-c", `printf 'started uid=%s\\n' "\${FAKE_UID:-real}" >> ${marker}`],
     { env, encoding: "utf8", timeout: 60_000 }
   )
   const elapsedMs = Date.now() - started
@@ -163,12 +197,28 @@ function runEntrypoint({
     migrateArgs = ""
   }
 
+  let startLog = ""
+  try {
+    startLog = readFileSync(marker, "utf8")
+  } catch {
+    startLog = ""
+  }
+
+  let privilegeLog = ""
+  try {
+    privilegeLog = readFileSync(privilegeLogFile, "utf8")
+  } catch {
+    privilegeLog = ""
+  }
+
   return {
     status: result.status,
     serverStarted,
     migrateArgs,
     stderr: result.stderr ?? "",
     elapsedMs,
+    privilegeLog,
+    startLog,
   }
 }
 
@@ -373,6 +423,40 @@ describe("docker-entrypoint.sh", () => {
 
     expect(status).not.toBe(0)
     expect(serverStarted).toBe(false)
+  })
+
+  /*
+    NOT ROOT (Security Baseline B13). Started as root, the script hands only /app/static to node and starts itself
+    again as node; if the switch cannot happen, nothing starts, and above all nothing goes on as root.
+  */
+  it("as root: hands only /app/static to node, switches with setpriv, then starts", () => {
+    const run = runEntrypoint({ asRoot: "ok" })
+    expect(run.serverStarted).toBe(true)
+    expect(run.status).toBe(0)
+    // exactly one start, and it ran as the switched user: never a second start by the root parent
+    expect(run.startLog).toBe("started uid=1000\n")
+    expect(run.privilegeLog).toContain("mkdir -p /app/static")
+    expect(run.privilegeLog).toContain("chown -R node:node /app/static")
+    expect(run.privilegeLog).not.toMatch(/chown .* \/app\s*$/m)
+    expect(run.privilegeLog).toMatch(/setpriv --reuid=node --regid=node --init-groups -- .*HOME=\/home\/node/)
+  })
+
+  it("as root: does not start when setpriv refuses the switch", () => {
+    const run = runEntrypoint({ asRoot: "fails" })
+    expect(run.serverStarted).toBe(false)
+    expect(run.status).not.toBe(0)
+  })
+
+  it("as root: does not start when setpriv is missing, never going on as root", () => {
+    const run = runEntrypoint({ asRoot: "missing" })
+    expect(run.serverStarted).toBe(false)
+    expect(run.status).not.toBe(0)
+  })
+
+  it("not as root: no ownership change and no switch", () => {
+    const run = runEntrypoint()
+    expect(run.serverStarted).toBe(true)
+    expect(run.privilegeLog).toBe("")
   })
 
   it("starts the server when every check succeeds", () => {

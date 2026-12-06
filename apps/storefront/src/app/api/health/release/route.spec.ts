@@ -14,6 +14,21 @@ describe("GET /api/health/release", () => {
    * mode. Either lets `next build` bake in the builder stage's answer, where
    * neither variable exists, and serve that answer forever.
    */
+  /**
+   * Security Baseline B13: the server's uid is readable from outside, so "not root" is measured on the running
+   * container. WHAT WOULD MAKE THIS FAIL: the field dropped, or a constant instead of the process's own uid.
+   */
+  it("reports the uid the server process runs as", async () => {
+    const uid = vi.spyOn(process, "getuid").mockReturnValue(1000)
+    try {
+      expect((await GET().json()).process).toEqual({ uid: 1000 })
+      uid.mockReturnValue(0)
+      expect((await GET().json()).process).toEqual({ uid: 0 })
+    } finally {
+      uid.mockRestore()
+    }
+  })
+
   it("is rendered per request, never at build time", () => {
     expect(dynamic).toBe("force-dynamic")
   })
@@ -37,6 +52,7 @@ describe("GET /api/health/release", () => {
         reported: "unknown",
         reported_runtime: VALID,
       },
+      process: { uid: process.getuid?.() ?? null },
     })
   })
 })

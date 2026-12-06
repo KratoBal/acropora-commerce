@@ -17,5 +17,12 @@ import { currentReleaseInfo } from "@lib/util/release-info"
 export const dynamic = "force-dynamic"
 
 export function GET() {
-  return NextResponse.json({ status: "ok", release: currentReleaseInfo() })
+  return NextResponse.json({
+    status: "ok",
+    release: currentReleaseInfo(),
+    // Security Baseline B13: the server process's uid, readable from outside; 0 would mean it runs as root.
+    process: {
+      uid: typeof process.getuid === "function" ? process.getuid() : null,
+    },
+  })
 }

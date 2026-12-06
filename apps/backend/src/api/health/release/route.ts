@@ -42,5 +42,7 @@ export const GET = async (_req: MedusaRequest, res: MedusaResponse) => {
     status: "ok",
     release: currentReleaseInfo(),
     medusa: { version: runningMedusaVersion() },
+    // Security Baseline B13: the server process's uid, readable from outside; 0 would mean it runs as root.
+    process: { uid: typeof process.getuid === "function" ? process.getuid() : null },
   })
 }
