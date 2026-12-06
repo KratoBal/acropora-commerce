@@ -119,4 +119,36 @@ describe("a cikk és az állandó oldal sablonja", () => {
       "",
     )
   })
+
+  it("a szóköz nélküli hashtag-sor és URL a dobozon belül törik (cím, törzs, kártya)", () => {
+    // jsdom does not lay out, so the rule is held on the class that carries `overflow-wrap`; the 390 px screenshot is the layout proof
+    render(<TartalomOldalSablon oldal={oldal()} />)
+    expect(screen.getByRole("heading", { level: 1 }).className).toContain(
+      "break-words",
+    )
+    expect(screen.getByTestId("tartalom-torzs").className).toContain(
+      "break-words",
+    )
+    cleanup()
+    render(<TartalomLista cikkek={[elem()]} />)
+    expect(
+      screen.getByTestId("tudastar-cikk").querySelector("a > span")?.className,
+    ).toContain("break-words")
+  })
+
+  it("a lista borítója nem zsugorodik a szöveg mellett: minden kártyán ugyanaz a 240 px", () => {
+    // measured on the test storefront at 1440 (2026-12-05): without shrink-0 the flex row squeezed the covers to 125..240 px wide
+    render(
+      <TartalomLista
+        cikkek={[
+          elem({
+            cover_image_url: "https://commerce-stage.acropora.hu/static/a.webp",
+          }),
+        ]}
+      />,
+    )
+    expect(screen.getByTestId("tudastar-cikk-kep").className).toContain(
+      "shrink-0",
+    )
+  })
 })

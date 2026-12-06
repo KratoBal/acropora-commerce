@@ -39,7 +39,9 @@ export const MobilMenu = ({
       ? `/categories/${pont.kategoria.handle}`
       : pont.tipus === "oldal"
         ? `/categories/${pont.handle}`
-        : `/hamarosan/${pont.tema}`
+        : pont.tipus === "tartalom"
+          ? pont.ut
+          : `/hamarosan/${pont.tema}`
 
   useEffect(() => {
     if (!nyitva) return

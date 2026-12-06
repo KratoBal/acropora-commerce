@@ -64,6 +64,32 @@ describe("a fejléc-menü az aktuális gyökeret kiemeli", () => {
     expect(kiemeltek()).toEqual(["Tudástár"])
   })
 
+  /*
+    A TARTALOM-PONT (Tudastar, d99794b8): a cikk lapjan (`/hu/tudastar/<cim>`) is kiemelt, a href a lista. MI PIROSIT: ha a pont a `/hamarosan/`
+    utra megy; ha csak a lista (nem a cikk) kiemelt; ha egy masik pont (Rolunk) is a Tudastarat emeli ki, mert a szegmens-egyezes tul tag.
+  */
+  it("a Tudástár lapján és egy cikken a tartalom-pont kiemelt, a linkje a lista", () => {
+    const pontok = [
+      ...PONTOK.slice(0, 3),
+      { tipus: "tartalom" as const, felirat: "Tudástár", ut: "/tudastar" },
+    ]
+    for (const utvonal of ["/hu/tudastar", "/hu/tudastar/vizcsere"]) {
+      cleanup()
+      allapot.utvonal = utvonal
+      render(<FejlecMenu pontok={pontok} />)
+      expect(kiemeltek()).toEqual(["Tudástár"])
+      expect(
+        document
+          .querySelector('[data-testid="fejlec-menu-link-Tudástár"]')
+          ?.getAttribute("href"),
+      ).toBe("/hu/tudastar")
+    }
+    cleanup()
+    allapot.utvonal = "/hu/rolunk"
+    render(<FejlecMenu pontok={pontok} />)
+    expect(kiemeltek()).toEqual([])
+  })
+
   it("minden pont viseli a kiemelés kulcsát (data-fejlec-pont)", () => {
     allapot.utvonal = "/hu"
     render(<FejlecMenu pontok={PONTOK} />)

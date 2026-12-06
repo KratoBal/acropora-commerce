@@ -28,6 +28,11 @@ export type ImportRow = {
 /** The old shop's image address -> the address the file module serves it from (nautilus's mapping). Anything not in it is left out. */
 export type ImageMap = Readonly<Record<string, string>>
 
+/** The width and height (pixels) of a stored image, by the address it is served from. */
+export type ImageDimensions = Readonly<
+  Record<string, { width: number; height: number }>
+>
+
 export type RowPlan = {
   source_key: string
   handle: string
@@ -98,10 +103,21 @@ export function assertCleanBody(html: string): void {
       const attributeName = attribute[1]
       const allowed =
         (name === "a" && attributeName === "href") ||
-        (name === "img" && (attributeName === "src" || attributeName === "alt"))
+        (name === "img" &&
+          (attributeName === "src" ||
+            attributeName === "alt" ||
+            attributeName === "width" ||
+            attributeName === "height"))
       if (!allowed)
         throw new Error(
           `<${name}> holds an attribute outside the allow-list: ${attributeName}`
+        )
+      if (
+        (attributeName === "width" || attributeName === "height") &&
+        !/^[1-9]\d{0,4}$/.test(attribute[2])
+      )
+        throw new Error(
+          `<${name}> ${attributeName} is not a whole number of pixels`
         )
       if (
         (attributeName === "href" || attributeName === "src") &&
@@ -125,7 +141,8 @@ export function assertCleanBody(html: string): void {
  */
 export function rewriteImages(
   html: string,
-  map: ImageMap
+  map: ImageMap,
+  dimensions: ImageDimensions = {}
 ): { html: string; kept: number; dropped: number } {
   let kept = 0
   let dropped = 0
@@ -138,7 +155,12 @@ export function rewriteImages(
     }
     kept++
     const alt = attributeOf(tag, "alt") ?? ""
-    return `<img src="${escapeAttr(target)}" alt="${escapeAttr(alt)}">`
+    // the size of the stored file, when known: the page keeps the image's room while it loads (no jump), and the renderer can ask for a variant
+    const size = dimensions[target]
+    const sizeAttributes = size
+      ? ` width="${size.width}" height="${size.height}"`
+      : ""
+    return `<img src="${escapeAttr(target)}" alt="${escapeAttr(alt)}"${sizeAttributes}>`
   })
   return {
     html: rewritten.replace(/<p>(\s|<br\s*\/?>)*<\/p>\s*/gi, "").trim(),
@@ -147,28 +169,50 @@ export function rewriteImages(
   }
 }
 
+/** How many of a body's opening blocks may hold the cover: the title, the byline and the intro lines come first (measured 2026-12-05: the image sits in the 3rd to 5th block). */
+export const COVER_WINDOW = 5
+
 /**
- * A body that OPENS with a paragraph holding only an image: that image is the cover (shown above the title block), and leaves the body so it is
- * not shown twice. Any other body has no cover: an image deeper in the text stays where the author put it.
+ * The cover is the first paragraph holding ONLY an image among the first COVER_WINDOW blocks of the body, and it leaves the body, so it is not
+ * shown twice. An image deeper in the text, or one that shares its paragraph with text, stays where the author put it and gives no cover.
+ * (The first version took only a body that OPENED with the image: measured on the 24 old pages, none does, so no page ever had a cover.)
  */
 export function splitCover(html: string): {
   body: string
   cover: { src: string; alt: string } | null
 } {
-  const match = /^\s*<p>\s*(<img\b[^>]*>)\s*<\/p>\s*/i.exec(html)
-  if (!match) return { body: html, cover: null }
-  const src = attributeOf(match[1], "src")
-  if (!src) return { body: html, cover: null }
-  return {
-    body: html.slice(match[0].length).trim(),
-    cover: { src, alt: attributeOf(match[1], "alt") ?? "" },
+  const blocks = [
+    ...html.matchAll(/<(p|h2|h3|h4|ul|ol)\b[^>]*>[\s\S]*?<\/\1>/gi),
+  ].slice(0, COVER_WINDOW)
+  for (const block of blocks) {
+    const only = /^<p>\s*(<img\b[^>]*>)\s*<\/p>$/i.exec(block[0])
+    if (!only) continue
+    const src = attributeOf(only[1], "src")
+    if (!src) continue
+    const start = block.index
+    return {
+      body: `${html.slice(0, start)}${html.slice(start + block[0].length)}`
+        .replace(/\n{2,}/g, "\n")
+        .trim(),
+      cover: { src, alt: attributeOf(only[1], "alt") ?? "" },
+    }
   }
+  return { body: html, cover: null }
 }
 
-export function planRow(row: ImportRow, map: ImageMap): RowPlan {
+export function planRow(
+  row: ImportRow,
+  map: ImageMap,
+  dimensions: ImageDimensions = {}
+): RowPlan {
   assertCleanBody(row.body_html)
-  const images = rewriteImages(row.body_html, map)
-  const { body, cover } = splitCover(images.html)
+  const images = rewriteImages(row.body_html, map, dimensions)
+  // only an ARTICLE has a cover: a PAGE (Rolunk, Cegtortenet) keeps its picture where the author put it (the history page opens with a header banner,
+  // which is no article photo), and it is no Article for the search engines either
+  const { body, cover } =
+    row.kind === "ARTICLE"
+      ? splitCover(images.html)
+      : { body: images.html, cover: null }
   const input: ContentPageInput = {
     kind: row.kind,
     handle: row.handle,
@@ -197,7 +241,8 @@ export function planRow(row: ImportRow, map: ImageMap): RowPlan {
 /** Plans every row; a duplicate handle or source key inside the data is refused before anything is written. */
 export function planImport(
   rows: readonly ImportRow[],
-  map: ImageMap
+  map: ImageMap,
+  dimensions: ImageDimensions = {}
 ): RowPlan[] {
   const handles = new Set<string>()
   const sources = new Set<string>()
@@ -208,7 +253,7 @@ export function planImport(
       throw new Error(`duplicate source_key in the data: ${row.source_key}`)
     handles.add(row.handle)
     sources.add(row.source_key)
-    return planRow(row, map)
+    return planRow(row, map, dimensions)
   })
 }
 
@@ -243,6 +288,21 @@ export function canonicalInput(page: StoredPage | ContentPageInput): string {
     page.is_published,
     [...(page.legacy_paths ?? [])],
   ])
+}
+
+/**
+ * THE WAY BACK (acrobot 66883): which stored pages the `unpublish` mode would hide: those of THIS import (by the old address they came from) that are
+ * published now. A page of another source, and a page already hidden, are not touched. The ids go to the service; the data stays, so the `apply` that
+ * follows (the data says `is_published: true`) publishes the same records again.
+ */
+export function unpublishTargets(
+  stored: readonly { id: string; source_key: string; is_published: boolean }[],
+  sourceKeys: readonly string[]
+): string[] {
+  const mine = new Set(sourceKeys)
+  return stored
+    .filter((page) => mine.has(page.source_key) && page.is_published)
+    .map((page) => page.id)
 }
 
 export type ImportAction = "create" | "update" | "unchanged"

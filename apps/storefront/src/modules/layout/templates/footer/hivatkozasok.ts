@@ -84,6 +84,11 @@ export type LablecHivatkozas = {
   kulcs?: Key
   cim: string
   oszlop: LablecOszlop
+  /**
+   * A TARTALMA CSAK MAGYARUL LETEZIK (d99794b8: a regi bolt Rolunk es cegtortenet oldala magyar, a fordítás külön tétel): az angol
+   * lablec nem viszi ide a vevot, mert az `/en-hu/rolunk` 404.
+   */
+  csakMagyar?: true
 }
 
 /**
@@ -158,6 +163,24 @@ export const SAJAT_HIVATKOZASOK: readonly LablecHivatkozas[] = [
     kulcs: "footerText.contact",
     oszlop: "informaciok",
     cim: "/elerhetosegek",
+  },
+  /*
+    A REGI BOLT ROLUNK ES CEGTORTENET OLDALA (d99794b8, 2026-12-05, Balazs igene): a teszt kirakat sajat oldalai, a `content-page` modulbol.
+    Csak a magyar lablecben (a tartalom magyar). A `PAGE` sorok betoltese elott a lap 404: a menu es a lablec a telepites utan mutat ra.
+  */
+  {
+    cimke: "Rólunk",
+    kulcs: "footerText.about",
+    oszlop: "informaciok",
+    cim: "/rolunk",
+    csakMagyar: true,
+  },
+  {
+    cimke: "Cégtörténet",
+    kulcs: "footerText.history",
+    oszlop: "informaciok",
+    cim: "/cegtortenet",
+    csakMagyar: true,
   },
   /*
     A FOGYASZTOBARAT DOKUMENTUMAI (2026-10-05): a jogi szovegek mostantol a

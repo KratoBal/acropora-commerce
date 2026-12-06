@@ -3,8 +3,13 @@ import { MedusaError } from "@medusajs/framework/utils"
 
 import { CONTENT_PAGE_MODULE } from "../modules/content-page"
 import { IMPORT_ROWS } from "../modules/content-page/import/data"
+import { IMAGE_DIMENSIONS } from "../modules/content-page/import/image-dimensions"
 import { IMAGE_MAP } from "../modules/content-page/import/image-map"
-import { importAction, planImport } from "../modules/content-page/import/plan"
+import {
+  importAction,
+  planImport,
+  unpublishTargets,
+} from "../modules/content-page/import/plan"
 import type ContentPageModuleService from "../modules/content-page/service"
 import { inputArgument } from "../workflows/utils/order-payment/refund-measure"
 
@@ -25,7 +30,10 @@ const out = (section: string, value: unknown) => {
   console.log(`IMPORT-RESULT ${section} ${JSON.stringify(value)}`)
 }
 
-type Input = { mode: "plan" | "apply"; confirm_rows: number | null }
+type Input = {
+  mode: "plan" | "apply" | "unpublish"
+  confirm_rows: number | null
+}
 
 const decode = (args: readonly string[]): Input => {
   const raw = inputArgument(args)
@@ -45,10 +53,10 @@ const decode = (args: readonly string[]): Input => {
       "the input must be a JSON object"
     )
   const { mode = "plan", confirm_rows = null } = json as Record<string, unknown>
-  if (mode !== "plan" && mode !== "apply")
+  if (mode !== "plan" && mode !== "apply" && mode !== "unpublish")
     throw new MedusaError(
       MedusaError.Types.INVALID_DATA,
-      "mode is plan or apply"
+      "mode is plan, apply or unpublish"
     )
   if (
     confirm_rows !== null &&
@@ -68,7 +76,7 @@ export default async function importContentPages({
   const input = decode(args ?? [])
   const service: ContentPageModuleService =
     container.resolve(CONTENT_PAGE_MODULE)
-  const plans = planImport(IMPORT_ROWS, IMAGE_MAP)
+  const plans = planImport(IMPORT_ROWS, IMAGE_MAP, IMAGE_DIMENSIONS)
 
   const existing = await service.listContentPages(
     { source_key: plans.map((p) => p.source_key) },
@@ -103,14 +111,35 @@ export default async function importContentPages({
     }
   })
   const writes = rows.filter((row) => row.action !== "unchanged").length
+  const toUnpublish = unpublishTargets(
+    existing,
+    plans.map((p) => p.source_key)
+  )
   out("plan", {
     rows: rows.length,
     writes,
+    published_now: toUnpublish.length,
     image_map_size: Object.keys(IMAGE_MAP).length,
   })
   for (const row of rows) out("row", row)
 
   if (input.mode === "plan") return
+
+  // THE WAY BACK: hide the pages of this import, nothing else, and nothing is deleted. `apply` publishes the same records again.
+  if (input.mode === "unpublish") {
+    if (input.confirm_rows !== toUnpublish.length)
+      throw new MedusaError(
+        MedusaError.Types.NOT_ALLOWED,
+        `unpublish needs confirm_rows equal to the ${toUnpublish.length} pages that are published now; got ${input.confirm_rows}`
+      )
+    if (toUnpublish.length)
+      await service.updateContentPages(
+        toUnpublish.map((id) => ({ id, is_published: false }))
+      )
+    out("unpublished", { rows: toUnpublish.length })
+    return
+  }
+
   if (input.confirm_rows !== writes)
     throw new MedusaError(
       MedusaError.Types.NOT_ALLOWED,

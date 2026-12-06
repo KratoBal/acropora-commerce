@@ -66,9 +66,11 @@ describe("a fejléc fő sávja", () => {
    * az asztali es a mobil menu mast mutat.
    */
   it("mindkét menü a feloldott Figma-pontokat kapja, nem a nyers gyökereket", () => {
-    expect(nav).toContain(
-      "const menuPontok = fejlecMenuPontok(menuAdat.gyokerek)",
+    expect(nav).toMatch(
+      /const menuPontok = fejlecMenuPontok\(\s*menuAdat\.gyokerek/,
     )
+    // a nyelvet is megkapja: az angol menube a csak magyarul letezo Tudastar pont nem kerul (d99794b8, barracuda #943)
+    expect(nav).toContain("localeOf(countryCode)")
     expect(nav.match(/pontok=\{menuPontok\}/g) ?? []).toHaveLength(2)
     expect(nav).not.toContain("kategoriak=")
   })
