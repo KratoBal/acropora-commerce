@@ -58,6 +58,17 @@ updates:
       - dependency-name: "vite"
         update-types:
           - "version-update:semver-major"
+    # THE STOREFRONT STAYS ON TAILWIND 3 (2026-12-06, #920: 3.4.19 to 4.3.5). Tailwind 4 is a migration, not a bump. Measured on #920's head with the
+    # repo's own PostCSS config: compiling `src/styles/globals.css` fails with "It looks like you're trying to use `tailwindcss` directly as a PostCSS
+    # plugin ... moved to a separate package" (the unit tests, the typecheck and the lint do not compile the stylesheet, only `next build` does, and
+    # that cannot run without the Medusa backend, so the CI is where it would show). The move needs `@tailwindcss/postcss`, the three
+    # `@import "tailwindcss/base|components|utilities"` lines replaced by one import, the 227-line `tailwind.config.js` and the `tailwind-acropora.js`
+    # preset moved to `@config` or `@theme`, the `tailwindcss-radix` plugin and the `@medusajs/ui-preset` checked under v4, and a visual check of the
+    # whole storefront (about 900 lines of `@apply` in `globals.css`). A planned PR of its own, with screenshots on 390 and 1440. REMOVE THIS ENTRY
+    # when that PR lands.
+      - dependency-name: "tailwindcss"
+        update-types:
+          - "version-update:semver-major"
     groups:
       medusa:
         patterns:
