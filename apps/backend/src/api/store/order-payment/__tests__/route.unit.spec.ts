@@ -109,14 +109,15 @@ describe("the store's payment link routes", () => {
   })
 
   it("the POSTs validate their body", () => {
-    for (const matcher of [
-      "/store/order-payment/:token/session",
-      "/store/order-payment/:token/complete",
-      "/admin/order-payment/:order_id/payment-link",
-    ]) {
+    // the two store POSTs carry the attempt limit BEFORE the validator (B56, payment-link-limits.unit.spec.ts); the admin one only the validator
+    for (const [matcher, count] of [
+      ["/store/order-payment/:token/session", 2],
+      ["/store/order-payment/:token/complete", 2],
+      ["/admin/order-payment/:order_id/payment-link", 1],
+    ] as const) {
       const route = (middlewares.routes ?? []).find((r) => r.matcher === matcher)
       expect(route?.methods).toEqual(["POST"])
-      expect(route?.middlewares?.length).toBe(1)
+      expect(route?.middlewares?.length).toBe(count)
     }
   })
 })

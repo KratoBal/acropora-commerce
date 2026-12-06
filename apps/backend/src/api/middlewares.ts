@@ -78,6 +78,9 @@ import {
   guestOrderNumberAttempts,
   guestInvoiceAddressAttempts,
   guestInvoiceNumberAttempts,
+  paymentLinkCompleteAttempts,
+  paymentLinkReadAttempts,
+  paymentLinkSessionAttempts,
   guestProblemAddressAttempts,
   guestProblemNumberAttempts,
   guestWithdrawalAddressAttempts,
@@ -397,15 +400,21 @@ export default defineMiddlewares({
       middlewares: [validateAndTransformBody(AdminSwitchOrderToTransfer)],
     },
     {
-      // The payment page's Stripe session; the token in the path is all it takes.
+      // B56: the payment page's summary; counted per order of a token this server signed (attempt-limits.ts, paymentLinkKeyOf)
+      matcher: "/store/order-payment/:token",
+      method: "GET",
+      middlewares: [paymentLinkReadAttempts],
+    },
+    {
+      // The payment page's Stripe session; the token in the path is all it takes. Counted per order, before the body is validated.
       matcher: "/store/order-payment/:token/session",
       method: "POST",
-      middlewares: [validateAndTransformBody(StoreOrderPaymentEmptyBody)],
+      middlewares: [paymentLinkSessionAttempts, validateAndTransformBody(StoreOrderPaymentEmptyBody)],
     },
     {
       matcher: "/store/order-payment/:token/complete",
       method: "POST",
-      middlewares: [validateAndTransformBody(StoreOrderPaymentEmptyBody)],
+      middlewares: [paymentLinkCompleteAttempts, validateAndTransformBody(StoreOrderPaymentEmptyBody)],
     },
     {
       // the checkout's two notes (card d3b54954)

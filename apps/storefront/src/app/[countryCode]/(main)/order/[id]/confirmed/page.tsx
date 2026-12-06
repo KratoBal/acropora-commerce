@@ -23,6 +23,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return {
     title: t("orderConfirmed.metaTitle"),
     description: t("orderConfirmed.metaDescription"),
+    // B56: a vevő rendelése, az azonosító a címben áll: ne kerüljön keresőbe
+    robots: { index: false, follow: false },
   }
 }
 

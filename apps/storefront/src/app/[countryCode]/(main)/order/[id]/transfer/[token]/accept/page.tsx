@@ -3,6 +3,10 @@ import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { Heading, Text } from "@modules/common/components/ui"
 import TransferConfirm from "@modules/order/components/transfer-confirm"
 import TransferImage from "@modules/order/components/transfer-image"
+import type { Metadata } from "next"
+
+/** B56: a rendelés-átadás linkje (a token a címben áll): ne kerüljön keresőbe */
+export const metadata: Metadata = { robots: { index: false, follow: false } }
 
 /**
  * AZ ELFOGADÁS OLDALA CSAK MEGJELENÍT (kártya b9912381): az átvétel a gomb megnyomására megy (`TransferConfirm`, szerver-akció), NEM a lap renderelésekor. Egy GET-kérés
