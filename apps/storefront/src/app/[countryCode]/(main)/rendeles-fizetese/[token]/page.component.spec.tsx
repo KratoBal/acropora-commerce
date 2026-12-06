@@ -93,6 +93,16 @@ describe("Rendelés fizetése lap", () => {
     }
   })
 
+  it("a hatter probalkozas-korlatja (429): a vevo a sajat mondatat kapja, nem 404-et, es fizetesi mezo nincs", async () => {
+    adat.osszegzes = "tul-sok-probalkozas"
+    await lap()
+    expect(screen.getByTestId("rendeles-fizetese-tul-sok")).toBeDefined()
+    expect(szoveg()).toContain(
+      "Túl sok próbálkozás. Próbáld újra pár perc múlva.",
+    )
+    expect(screen.queryByTestId("link-fizetes")).toBeNull()
+  })
+
   it("egy ismeretlen token 404", async () => {
     adat.osszegzes = null
     await expect(lap()).rejects.toThrow("NEXT_NOT_FOUND")

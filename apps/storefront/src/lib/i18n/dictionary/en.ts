@@ -1536,6 +1536,7 @@ export const en: Dictionary = {
         notConfirmed:
           "The card payment has not gone through, and your card was not charged. Please try again.",
         notFound: "The payment link could not be found.",
+        tooMany: "Too many attempts. Try again in a few minutes.",
       },
       cardDeclined:
         "The card payment did not go through. Try again, or try another card.",

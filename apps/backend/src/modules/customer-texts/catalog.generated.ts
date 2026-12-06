@@ -4508,6 +4508,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "The payment link could not be found."
   },
   {
+    "key": "guestOrder.payLink.refusal.tooMany",
+    "group": "rendeles-allapota",
+    "hu": "Túl sok próbálkozás. Próbáld újra pár perc múlva.",
+    "en": "Too many attempts. Try again in a few minutes."
+  },
+  {
     "key": "guestOrder.payLink.cardDeclined",
     "group": "rendeles-allapota",
     "hu": "A kártyás fizetés nem sikerült. Próbáld újra, vagy próbálj másik kártyát.",

@@ -1585,6 +1585,7 @@ export const hu = {
         notConfirmed:
           "A kártyás fizetés még nem ment végbe, a kártyádat nem terheltük meg. Próbáld újra.",
         notFound: "A fizetési link nem található.",
+        tooMany: "Túl sok próbálkozás. Próbáld újra pár perc múlva.",
       },
       cardDeclined:
         "A kártyás fizetés nem sikerült. Próbáld újra, vagy próbálj másik kártyát.",
