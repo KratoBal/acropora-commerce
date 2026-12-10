@@ -68,6 +68,16 @@ type RelatedProductsProps = {
    * utan kevesebb marad.
    */
   eladott?: boolean
+  /**
+   * A MASIK LISTA AZONOSITOI, AMIKET ITT NEM ISMETELUNK (a teszt kirakat QA-ja, 2026-12-10).
+   *
+   * A muszaki lapon KET lista all egymas alatt: "Ami meg kellhet hozza" (gondozott kiegeszitok, tartalek nelkul) es "Hasonlo termekek"
+   * (gondozott hasonlok, vagy a legmelyebb kategoria). Merve 61 lapon: 30-nak van kiegeszito doboza, ebbol 15-nel UGYANAZ a termek a
+   * hasonlo dobozban is (az AC Runner 3.2 lapjan a DC Runner 1.3 mindkettoben). Egy termek a ket cim kozul csak az egyiket allithatja:
+   * a kiegeszito a SZIGORUBB allitas (valaki gondozottan kapcsolta ide), ezert az ott allo termek a hasonlo listabol KIMARAD, es a
+   * hasonlo lista a hatarig toltodik a kategoria tobbi tagjaval. Csak a `hasonlo` listara szol; az eladott-lap (V2.4) valtozatlan.
+   */
+  kizarAzonositok?: readonly string[]
 }
 
 export default async function RelatedProducts({
@@ -78,6 +88,7 @@ export default async function RelatedProducts({
   tartalekKategoriaId,
   valtozat,
   eladott = false,
+  kizarAzonositok,
 }: RelatedProductsProps) {
   const region = await getRegion(countryCode)
 
@@ -126,12 +137,23 @@ export default async function RelatedProducts({
     return eladott ? nincsKaphato : null
   }
 
+  // a kiegeszito dobozban mar allo termekek (csak a hasonlo lista kapja): ott a szigorubb allitas all, itt kimaradnak
+  const kizart = new Set(kapcsolat === "hasonlo" ? (kizarAzonositok ?? []) : [])
+  const kertAzonositok =
+    forras.mod === "gondozott"
+      ? forras.azonositok.filter((id) => !kizart.has(id))
+      : []
+  // a gondozott lista minden tagja a masik dobozban all: nincs mit mutatni (a tartalek kategoria NEM lep be: a gondozott lista a dontes)
+  if (forras.mod === "gondozott" && kertAzonositok.length === 0) {
+    return eladott ? nincsKaphato : null
+  }
+
   const valasz = await listProducts({
     queryParams:
       forras.mod === "gondozott"
         ? {
-            id: forras.azonositok,
-            limit: forras.azonositok.length,
+            id: kertAzonositok,
+            limit: kertAzonositok.length,
             ...(eladott ? { fields: ELADOTT_LAP_MEZOK } : {}),
           }
         : eladott
@@ -150,18 +172,20 @@ export default async function RelatedProducts({
           */
             {
               category_id: [forras.kategoriaId],
-              limit: KAPCSOLAT_HATAR + 1,
+              // a sajat termek (egy) es a masik dobozban allok (kizart.size) kiszurese utan is a hatarig toltodjon
+              limit: KAPCSOLAT_HATAR + 1 + kizart.size,
             },
     countryCode,
   }).then(({ response }) => response.products)
 
   const sajatNelkul = valasz.filter(
-    (responseProduct) => responseProduct.id !== product.id,
+    (responseProduct) =>
+      responseProduct.id !== product.id && !kizart.has(responseProduct.id),
   )
 
   const rendezett =
     forras.mod === "gondozott"
-      ? kertSorrendben(sajatNelkul, forras.azonositok)
+      ? kertSorrendben(sajatNelkul, kertAzonositok)
       : sajatNelkul
   const products = eladott
     ? kaphatoHasonlok(rendezett, product, KAPCSOLAT_HATAR)

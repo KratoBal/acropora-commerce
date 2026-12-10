@@ -5,6 +5,7 @@ import ImageGallery from "@modules/products/components/image-gallery"
 import { kepAltok } from "@modules/products/components/image-gallery/kep-alt"
 import ProductActions from "@modules/products/components/product-actions"
 import RelatedProducts from "@modules/products/components/related-products"
+import { kiegeszitoAzonositok } from "@modules/products/components/related-products/gondozott-kapcsolatok"
 import Erkezik from "@modules/products/components/erkezik"
 import SzoljHasonlo from "@modules/products/components/szolj-hasonlo"
 import ProductInfo from "@modules/products/templates/product-info"
@@ -282,6 +283,10 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
                       eladott={ragadosSavAllapota === "ELADVA"}
                       valtozat={vilagosLap ? "1b" : undefined}
                       fejlecNelkul
+                      /* a kiegeszito dobozban allo termek a hasonlo listabol kimarad (QA, 2026-12-10) */
+                      kizarAzonositok={kiegeszitoAzonositok(
+                        product.metadata as Record<string, unknown> | null,
+                      )}
                       /*
                         A TARTALEK KATEGORIA ITT SZAMOLODIK, ES NEM A
                         KOMPONENSBEN.
