@@ -24,6 +24,7 @@ import { getProductPrice } from "@lib/util/get-product-price"
 import { besorolasUt } from "@lib/util/kategoria-fa"
 import { termeklapCanonical } from "@lib/util/lap-canonical"
 import { termekSajatLeiras } from "@lib/seo/oldal-metaadat"
+import { egySzokoz } from "@lib/util/egy-szokoz"
 import JsonLd from "@modules/common/components/json-ld"
 import { cikkszam } from "@modules/products/components/lap-vaz/valodi-tartalom"
 import {
@@ -200,7 +201,8 @@ export function strukturaltAdat(
   const url = `${alap}${termeklapCanonical(params.countryCode, params.handle)}`
   const handleAzonositora = new Map(kategoriak.map((k) => [k.id, k.handle]))
   const ut = besorolasUt(termek, kategoriak)
-  const nev = termek.title ?? ""
+  // a nyers HTML-ben (a Product blokk neve) is egy szokoz all, ahogy a lapon (egySzokoz)
+  const nev = egySzokoz(termek.title ?? "")
   // elo allat: a lap vilaganak szabalya (ugyanaz a gyoker-feloldas), es a lap
   // is kiirja, hogy csak az uzletben adjuk at -> `InStoreOnly` (t12)
   const csakBoltban = termekGyokerNevei(termek, kategoriak).some((n) =>

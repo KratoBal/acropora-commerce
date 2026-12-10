@@ -1,3 +1,4 @@
+import { nemElerhetoLapCim } from "@lib/util/eladott-darab"
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join, relative } from "node:path"
 
@@ -378,5 +379,28 @@ describe("az angol út metaadata", () => {
     expect(openGraph({ ...alap, locale: "en" })).toMatchObject({
       locale: "en_US",
     })
+  })
+})
+
+describe("a lapcím a katalógus dupla szóközét egyre vonja", () => {
+  it("a termék neve a címben egy szóközzel áll, a bolt neve mellett", () => {
+    expect(lapCim("Tubastrea  faulkneri (Orange) - napkorall")).toBe(
+      "Tubastrea faulkneri (Orange) - napkorall | Acropora",
+    )
+    expect(lapCim("  Coral Wow!  250ml \t- táp\n")).toBe(
+      "Coral Wow! 250ml - táp | Acropora",
+    )
+  })
+
+  it("az ékezetek és a jelek változatlanok, az egyszeres szóköz is", () => {
+    expect(lapCim("Árvíztűrő tükörfúrógép (Ő)")).toBe(
+      "Árvíztűrő tükörfúrógép (Ő) | Acropora",
+    )
+  })
+
+  it("a nem elérhető darab címe is: az előtag, az egy szóközös név, a bolt", () => {
+    expect(nemElerhetoLapCim("Coral  Wow!  250ml", "Nem elérhető: ")).toBe(
+      "Nem elérhető: Coral Wow! 250ml | Acropora",
+    )
   })
 })
