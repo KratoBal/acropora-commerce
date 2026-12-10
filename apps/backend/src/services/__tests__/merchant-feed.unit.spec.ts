@@ -595,3 +595,36 @@ describe("the excluded categories", () => {
   })
 })
 
+describe("the product name in the feed", () => {
+  /*
+    A catalogue name can carry a double space ("Tubastrea  faulkneri", "Coral Wow!  250ml"). The storefront's title tag, og:title and structured data say one space
+    (egySzokoz, commerce #969); Google Merchant and Meta read the raw title, so they said two. WHAT TURNS RED: a double space in the feed title, in the Meta title, in the
+    description fallback (the name used when there is no description), or in a variant's title; a name changed beyond its whitespace.
+  */
+  it("MF-TITLE-SPACE: runs of whitespace are one space in the feed title, the Meta title and the description fallback", () => {
+    const item = toMerchantItem(
+      product({ title: "  Tubastrea  faulkneri (Orange) - napkorall ", description: "" }),
+      variant(),
+      context()
+    )!
+    expect(item.title).toBe("Tubastrea faulkneri (Orange) - napkorall")
+    expect(item.description).toBe("Tubastrea faulkneri (Orange) - napkorall")
+    expect(toMetaCatalogItem(item).title).toBe("Tubastrea faulkneri (Orange) - napkorall")
+  })
+
+  it("MF-TITLE-SPACE: a multi-variant title is the one-spaced name plus the options", () => {
+    const first = variant({ id: "variant_1", options: [{ value: "100 ml" } as never] })
+    const second = variant({ id: "variant_2", options: [{ value: "250 ml" } as never] })
+    const item = toMerchantItem(
+      product({ title: "Coral Wow!  250ml", variants: [first, second] }),
+      first,
+      context()
+    )!
+    expect(item.title).toBe("Coral Wow! 250ml (100 ml)")
+  })
+
+  it("MF-TITLE-SPACE: a name with single spaces is unchanged (accents, signs, case)", () => {
+    const item = toMerchantItem(product({ title: "Árvíztűrő TÜKÖRFÚRÓGÉP (Ő) & társa" }), variant(), context())!
+    expect(item.title).toBe("Árvíztűrő TÜKÖRFÚRÓGÉP (Ő) & társa")
+  })
+})

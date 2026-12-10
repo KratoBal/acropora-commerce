@@ -159,7 +159,7 @@ export function toMerchantItem(
     ...(multi ? { item_group_id: product.handle } : {}),
     title: cut(fullTitle, TITLE_MAX),
     description: cut(
-      plainText(product.description ?? "") || product.title,
+      plainText(product.description ?? "") || oneSpace(product.title),
       DESCRIPTION_MAX
     ),
     link: `${context.storefrontUrl}/hu/termek/${encodeURIComponent(product.handle)}`,
@@ -275,9 +275,13 @@ function titleOf(
   const values = (variant.options ?? [])
     .map((option) => option.value?.trim())
     .filter(Boolean)
-  return multi && values.length
-    ? `${product.title} (${values.join(", ")})`
-    : product.title
+  // the catalogue name can carry a double space; the storefront's title tag and structured data say one (egySzokoz there), so does the feed
+  const name = oneSpace(product.title)
+  return multi && values.length ? `${name} (${values.join(", ")})` : name
+}
+
+function oneSpace(text: string): string {
+  return text.replace(/\s+/g, " ").trim()
 }
 
 function imagesOf(product: MerchantFeedProduct): string[] {
