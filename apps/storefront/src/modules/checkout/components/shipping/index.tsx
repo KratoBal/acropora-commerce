@@ -578,8 +578,10 @@ const Shipping: React.FC<ShippingProps> = ({
                           <span className="justify-self-end text-[14px] leading-[22px] text-acr-ink">
                             {option.price_type === "flat" ? (
                               arSzovegIde(option.amount!)
-                            ) : calculatedPricesMap[option.id] ? (
-                              arSzovegIde(calculatedPricesMap[option.id])
+                            ) : typeof calculatedPricesMap[option.id] ===
+                              "number" ? (
+                              // a NULLA is ar ("Ingyenes", a kosar a kuszob folott): a `? :` a nullat hamisnak olvasta, es kotojelet irt (QA, 2026-12-10)
+                              arSzovegIde(calculatedPricesMap[option.id]!)
                             ) : isLoadingPrices ? (
                               <Loader />
                             ) : (
