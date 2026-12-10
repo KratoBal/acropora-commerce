@@ -41,6 +41,8 @@ export type KategoriaKeres = Record<string, string | string[] | undefined> & {
   nehezseg?: string | string[]
   korallos?: string | string[]
   medence?: string | string[]
+  /** A halmozott lista: az 1..N. lap egyben (a "Tovabbi termekek" JS-es utja, csak a `_szurt` uton). */
+  lapig?: string | string[]
 }
 
 export async function kategoriaLapTorzs(
@@ -131,6 +133,11 @@ export async function kategoriaLapTorzs(
         nevek={megjelenitendoNevek(mindenKategoria)}
         sortBy={sortBy}
         page={page}
+        lapig={
+          typeof searchParams.lapig === "string"
+            ? searchParams.lapig
+            : undefined
+        }
         countryCode={params.countryCode}
         optionValueIds={optionValueIds}
         markak={markak}

@@ -106,6 +106,8 @@ describe("a listák", () => {
         "nehezseg",
         "korallos",
         "medence",
+        // the "load more" accumulated list (task commerce-kategoria-rendezes-lapozas)
+        "lapig",
       ]),
     )
   })

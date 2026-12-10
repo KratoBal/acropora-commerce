@@ -43,6 +43,8 @@ const SZURO_KULCSOK = [
   "nehezseg",
   "korallos",
   "medence",
+  // a "Tovabbi termekek" halmozott listaja (az 1..N. lap egyben; task commerce-kategoria-rendezes-lapozas): dinamikus, noindex
+  "lapig",
 ]
 
 /** A Medusa valtozat-azonositoja (ULID); mas ertekre nincs atiras. */
