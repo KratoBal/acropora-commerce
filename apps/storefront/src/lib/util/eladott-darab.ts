@@ -1,4 +1,5 @@
 import { STORE_NAME } from "@lib/store"
+import { egySzokoz } from "@lib/util/egy-szokoz"
 import { TERMEKLISTA_MEZOK } from "@lib/util/termeklista-mezok"
 import {
   valtozatKaphato,
@@ -81,6 +82,8 @@ export function nemElerhetoLapCim(
 ): string {
   const vege = ` | ${STORE_NAME}`
   const hely = max - elotag.length - vege.length
-  const rovid = nev.length > hely ? `${nev.slice(0, hely - 1).trimEnd()}…` : nev
+  const tiszta = egySzokoz(nev)
+  const rovid =
+    tiszta.length > hely ? `${tiszta.slice(0, hely - 1).trimEnd()}…` : tiszta
   return `${elotag}${rovid}${vege}`
 }

@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import { translator } from "@lib/i18n/dictionary"
 import { DEFAULT_LOCALE, type Locale } from "@lib/i18n/locale"
 import { STORE_NAME } from "@lib/store"
+import { egySzokoz } from "@lib/util/egy-szokoz"
 
 /**
  * AZ OLDALAK METAADATA, OLDALTIPUSONKENT, EGY HELYEN (SEO frontend FE-1,
@@ -128,7 +129,7 @@ export function openGraph(input: {
 
 /** A cim a bolt nevevel, egyetlen formaban. */
 export function lapCim(nev: string): string {
-  return `${nev} | ${STORE_NAME}`
+  return `${egySzokoz(nev)} | ${STORE_NAME}`
 }
 
 /**

@@ -66,6 +66,18 @@ const PARAMS = { countryCode: "hu", handle: "hanna-hi780-25" }
 const KEP = [{ id: "img_1", url: "https://bolt.test/static/1-k.webp" }] as never
 
 describe("a terméklap strukturált adata", () => {
+  it("a termék neve a nyers JSON-ban egy szóközzel áll, ahogy a lapon (a katalógus dupla szóköze nem utazik)", () => {
+    const { termek: t } = strukturaltAdat(
+      termek({ title: "Tubastrea  faulkneri (Orange) - napkorall" }),
+      KATEGORIAK,
+      KEP,
+      PARAMS,
+    )
+    expect((t as { name: string }).name).toBe(
+      "Tubastrea faulkneri (Orange) - napkorall",
+    )
+  })
+
   it("egyváltozatos: Product a lap árával, HUF, InStock, és a morzsamenü lánca", () => {
     const { termek: t, morzsa } = strukturaltAdat(
       termek(),
