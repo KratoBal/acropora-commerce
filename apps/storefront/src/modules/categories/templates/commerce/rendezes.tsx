@@ -1,10 +1,11 @@
 "use client"
 
-import { useParams, usePathname, useRouter } from "next/navigation"
+import { useParams, usePathname } from "next/navigation"
 
 import { localeOf } from "@lib/i18n/locale"
 import { translator } from "@lib/i18n/dictionary"
 import { aktualisKeres } from "@lib/util/aktualis-keres"
+import { teljesNavigacio } from "@lib/util/teljes-navigacio"
 
 import {
   SortOptions,
@@ -18,9 +19,13 @@ import {
  * keretbol: a keret "Ajánlott sorrend" felirata olyan valogatast igerne, ami
  * nincs. Rendezes-valtaskor a lap az elso oldalra ugrik, kulonben a mar
  * lapozott allas egy masik sorrend kozepen nyilna ki.
+ *
+ * TELJES NAVIGACIO, NEM `router.push` (task commerce-kategoria-rendezes-lapozas, murena QA, merve a teszt kirakaton 2026-12-10): a
+ * `?sortBy=` cimet a `next.config` `beforeFiles` atirasa egy MASIK utvonal-fara viszi (`/_szurt/...`, `belso-utvonalak.js`), es a
+ * kliensoldali navigacio ezt nem tolti be: a cim atirodott, a lista a regi sorrendben maradt, csak ujratoltesre valtozott. A szurok
+ * linkjei ugyanezert sima `<a>`-k (teljes betoltes); a rendezes ugyanigy megy.
  */
 export default function CommerceRendezes({ sortBy }: { sortBy: SortOptions }) {
-  const router = useRouter()
   const pathname = usePathname()
   // the language is the path's (`/hu/...`, `/en-hu/...`): the label follows it
   const t = translator(localeOf(String(useParams().countryCode ?? "hu")))
@@ -30,7 +35,8 @@ export default function CommerceRendezes({ sortBy }: { sortBy: SortOptions }) {
     const params = aktualisKeres()
     params.set("sortBy", ertek)
     params.delete("page")
-    router.push(`${pathname}?${params.toString()}`, { scroll: false })
+    params.delete("lapig")
+    teljesNavigacio(`${pathname}?${params.toString()}`)
   }
 
   return (

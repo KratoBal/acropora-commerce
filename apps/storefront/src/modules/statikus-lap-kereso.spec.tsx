@@ -5,6 +5,9 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }))
+// the sort goes by a full navigation since task commerce-kategoria-rendezes-lapozas (the router did not load the `_szurt` rewrite)
+const navigacio = vi.hoisted(() => ({ teljesNavigacio: vi.fn() }))
+vi.mock("@lib/util/teljes-navigacio", () => navigacio)
 vi.mock("next/navigation", () => ({
   // the sort label follows the page's language (the first path segment)
   useParams: () => ({ countryCode: "hu" }),
@@ -75,9 +78,9 @@ describe("a rendezés a címet a böngészőből olvassa", () => {
       target: { value: "price_asc" },
     })
 
-    expect(router.push).toHaveBeenCalledWith(
+    expect(navigacio.teljesNavigacio).toHaveBeenCalledWith(
       "/hu/categories/a?marka=boyu&sortBy=price_asc",
-      { scroll: false },
     )
+    expect(router.push).not.toHaveBeenCalled()
   })
 })

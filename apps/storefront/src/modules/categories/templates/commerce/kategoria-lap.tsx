@@ -8,6 +8,7 @@ import {
   listProducts,
   listProductsWithSort,
 } from "@lib/data/products"
+import { HALMOZOTT_MAX } from "@lib/util/halmozott-lap"
 import { gyermekCimkek } from "@lib/util/kategoria-fa"
 import { korMegosztott } from "@lib/util/katalogus-kor-egyseru"
 import {
@@ -54,6 +55,8 @@ type Props = {
   nevek?: Map<string, string>
   sortBy?: SortOptions
   page: number
+  /** A halmozott lista (`?lapig=N`): az 1..N. lap egyben; `null` vagy hianyzo: a sima lap. */
+  lapig?: number | null
   countryCode: string
   optionValueIds?: OptionValueIds
   /** A kivalasztott markak (gyujtemeny-azonositok), a cim `marka` parameterei. */
@@ -150,6 +153,20 @@ async function alkategoriaSzamok(
   )
 }
 
+/**
+ * A "Tovabbi termekek" JS-es cime: az 1..N+1. lap egyben (`?lapig=`), az elso uj termekre ugorva (`#kartya-`). A szurok es a
+ * rendezes megmaradnak, mint a `kovetkezoLap`-nal (task commerce-kategoria-rendezes-lapozas).
+ */
+export function halmozoLap(
+  lathato: number,
+  sortBy?: SortOptions,
+  optionValueIds?: OptionValueIds,
+  markak?: string[],
+  tartas?: TartasiSzuro,
+): string {
+  return `${szuroCim({ sortBy, optionValueIds, markak, tartas, lapig: lathato + 1 })}#kartya-${lathato * LAP_MERET + 1}`
+}
+
 /** A kovetkezo lap cime: a rendezes, az opcio-szurok es a markak megmaradnak. */
 export function kovetkezoLap(
   page: number,
@@ -217,6 +234,7 @@ export default async function CommerceKategoriaLap({
   nevek,
   sortBy,
   page,
+  lapig = null,
   countryCode,
   optionValueIds,
   markak = [],
@@ -268,10 +286,11 @@ export default async function CommerceKategoriaLap({
     tartasIdk?.length === 0
       ? { response: { products: [], count: 0 } }
       : listProductsWithSort({
-          page,
+          // the accumulated list (`?lapig=N`): pages 1..N in one query, from the first product
+          page: lapig ? 1 : page,
           queryParams: {
             category_id: [category.id],
-            limit: LAP_MERET,
+            limit: lapig ? lapig * LAP_MERET : LAP_MERET,
             fields: `${TERMEKLISTA_MEZOK}*collection`,
             ...(markak.length > 0 ? { collection_id: markak } : {}),
             ...(tartasIdk ? { id: tartasIdk } : {}),
@@ -353,7 +372,9 @@ export default async function CommerceKategoriaLap({
       ? sav.elemek.map(({ kategoria, szam }) => ({ gyerek: kategoria, szam }))
       : []
 
-  const tovabbi = count > page * LAP_MERET
+  // the last page the list shows: on the accumulated list every page up to N is on it
+  const lathato = lapig ?? page
+  const tovabbi = count > lathato * LAP_MERET
 
   return (
     <ListaLap
@@ -380,7 +401,8 @@ export default async function CommerceKategoriaLap({
         })),
       }}
       count={count}
-      page={page}
+      page={lathato}
+      halmozott={Boolean(lapig)}
       rendezes={sortBy ?? "created_at"}
       szuroAktiv={
         Boolean(sortBy) ||
@@ -415,7 +437,12 @@ export default async function CommerceKategoriaLap({
       uresSzoveg={t("category.empty")}
       kovetkezoHref={
         tovabbi
-          ? kovetkezoLap(page, sortBy, optionValueIds, markak, tartas)
+          ? kovetkezoLap(lathato, sortBy, optionValueIds, markak, tartas)
+          : null
+      }
+      halmozoHref={
+        tovabbi && lathato < HALMOZOTT_MAX
+          ? halmozoLap(lathato, sortBy, optionValueIds, markak, tartas)
           : null
       }
     />

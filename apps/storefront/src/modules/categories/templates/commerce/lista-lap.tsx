@@ -12,6 +12,7 @@ import EloAllatKartya from "./elo-allat-kartya"
 import MarkaLista from "./marka-lista"
 import CommerceRendezes from "./rendezes"
 import CommerceTermekKartya from "./termek-kartya"
+import TovabbiGomb from "./tovabbi-gomb"
 
 export { LAP_MERET }
 
@@ -99,6 +100,13 @@ export type ListaLapProps = {
   szuro?: boolean
   /** The address of the next page; empty when this is the last. */
   kovetkezoHref: string | null
+  /**
+   * The "load more" address with JS: pages 1..N+1 in one, scrolled to the first new product (`halmozott-lap.ts`). Missing: the button
+   * is the plain next-page link (the lists that do not accumulate).
+   */
+  halmozoHref?: string | null
+  /** The list holds pages 1..`page` (the accumulated list): the counter says how far it goes, from the first product. */
+  halmozott?: boolean
   testId?: string
 }
 
@@ -138,11 +146,14 @@ export default function ListaLap({
   uresSzoveg,
   szuro = true,
   kovetkezoHref,
+  halmozoHref = null,
+  halmozott = false,
   testId = "commerce-kategoria-lap",
 }: ListaLapProps) {
   const markaNev = new Map(markaLista.map((sor) => [sor.id, sor.nev]))
   const eddig = Math.min(page * LAP_MERET, count)
-  const elso = count === 0 ? 0 : (page - 1) * LAP_MERET + 1
+  // the first product's place in the whole list: 1 on the accumulated list, which starts from the first
+  const elso = count === 0 ? 0 : halmozott ? 1 : (page - 1) * LAP_MERET + 1
   // the side margin of the bands; the breadcrumb's old one was wider (80)
   const szel = kezdolapStilus ? "small:px-16" : "small:px-[56px]"
   const morzsaSzel = kezdolapStilus ? "small:px-16" : "small:px-[80px]"
@@ -477,7 +488,8 @@ export default function ListaLap({
               data-testid="category-products-list"
             >
               {products.map((product, i) => (
-                <li key={product.id}>
+                // the anchor of the "load more" jump: the product's place in the whole list, not on this page
+                <li key={product.id} id={`kartya-${elso + i}`}>
                   {eloAllatKartya(product) ? (
                     <EloAllatKartya
                       product={product}
@@ -507,19 +519,19 @@ export default function ListaLap({
                 data-testid="kategoria-hol-tartunk"
               >
                 {t(count === 1 ? "category.positionOne" : "category.position", {
-                  from: page === 1 ? eddig : `${elso}–${eddig}`,
+                  from: page === 1 || halmozott ? eddig : `${elso}–${eddig}`,
                   count,
                 })}
               </p>
               {kovetkezoHref ? (
-                <a
+                <TovabbiGomb
                   href={kovetkezoHref}
+                  halmozoHref={halmozoHref}
                   rel={szuroLinkRel(kovetkezoHref)}
                   className="flex h-[54px] w-full max-w-[320px] items-center justify-center border border-acr-line bg-acr-white px-8 text-[15px] font-medium text-acr-ink"
-                  data-testid="category-more-products"
                 >
                   {t("category.loadMore")}
-                </a>
+                </TovabbiGomb>
               ) : null}
             </div>
           ) : null}

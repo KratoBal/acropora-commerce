@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation"
 
+import { halmozottLapszam } from "@lib/util/halmozott-lap"
 import { OptionValueIds } from "@lib/util/product-option-filters"
 import type { TartasiSzuro } from "@lib/util/tartasi-szuro"
 import { HttpTypes } from "@medusajs/types"
@@ -20,6 +21,7 @@ export default function CategoryTemplate({
   nevek,
   sortBy,
   page,
+  lapig,
   countryCode,
   optionValueIds,
   markak,
@@ -42,6 +44,8 @@ export default function CategoryTemplate({
   nevek?: Map<string, string>
   sortBy?: SortOptions
   page?: string
+  /** The "load more" accumulated list: pages 1..N in one (the `?lapig=N` address). */
+  lapig?: string
   countryCode: string
   optionValueIds?: OptionValueIds
   markak?: string[]
@@ -51,6 +55,7 @@ export default function CategoryTemplate({
   if (!category || !countryCode) notFound()
 
   const pageNumber = Math.max(Number.parseInt(page ?? "1", 10) || 1, 1)
+  const halmozva = halmozottLapszam(lapig)
 
   return (
     /*
@@ -72,6 +77,7 @@ export default function CategoryTemplate({
         nevek={nevek}
         sortBy={sortBy}
         page={pageNumber}
+        lapig={halmozva}
         countryCode={countryCode}
         optionValueIds={optionValueIds}
         markak={markak}
