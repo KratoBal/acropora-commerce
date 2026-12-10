@@ -2,14 +2,17 @@ import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { translator } from "@lib/i18n/dictionary"
 import { localeOf } from "@lib/i18n/locale"
+import { termeklistaMezok } from "@lib/util/termeklista-mezok"
 import { ELADOTT_LAP_MEZOK, kaphatoHasonlok } from "@lib/util/eladott-darab"
 import { HttpTypes } from "@medusajs/types"
 import Product from "../product-preview"
 import KapcsolatKartya from "./kapcsolat-kartya"
 import {
   KAPCSOLAT_HATAR,
+  KIEGESZITO_OLVASAS_HATAR,
   kapcsolatForras,
   kertSorrendben,
+  kiegeszitoAzonositok,
 } from "./gondozott-kapcsolatok"
 
 type RelatedProductsProps = {
@@ -78,6 +81,13 @@ type RelatedProductsProps = {
    * hasonlo lista a hatarig toltodik a kategoria tobbi tagjaval. Csak a `hasonlo` listara szol; az eladott-lap (V2.4) valtozatlan.
    */
   kizarAzonositok?: readonly string[]
+  /**
+   * A TERMEK SAJAT LEGMELYEBB KATEGORIAJA, CSAK A KIEGESZITO LISTANAK (Balazs, 2026-12-10 10:15 UTC: "a kiegeszito doboz ne mutasson semmit a termek sajat legmelyebb
+   * kategoriajabol; ha nem marad tartozek, a doboz ne jelenjen meg"). A teszt Medusan mert 8908 kiegeszito hivatkozas 66 %-a a forras sajat kategoriajaba esik (a
+   * termekcsalad tagjai, nem tartozekok). Ami ebbe a kategoriaba tartozik, az kimarad; a lista a kesobbi tagokbol a hatarig (12) toltodik (a kiegeszito azonositokat
+   * ilyenkor szelesebben olvassuk, `KIEGESZITO_OLVASAS_HATAR`), es ha nem marad tartozek, a doboz nem jelenik meg. A hasonlo lista ezt a tulajdonsagot nem olvassa.
+   */
+  sajatKategoriaId?: string | null
 }
 
 export default async function RelatedProducts({
@@ -89,6 +99,7 @@ export default async function RelatedProducts({
   valtozat,
   eladott = false,
   kizarAzonositok,
+  sajatKategoriaId,
 }: RelatedProductsProps) {
   const region = await getRegion(countryCode)
 
@@ -118,11 +129,20 @@ export default async function RelatedProducts({
    * szuretlen lista visszahozasa -- a kulonbseget a `hasonloForras` fejlece
    * fejti ki.
    */
-  const forras = kapcsolatForras(
-    kapcsolat,
-    product.metadata as Record<string, unknown> | null,
-    tartalekKategoriaId,
-  )
+  // a kiegeszito lista a sajat kategoriabeli tagok kiszurese ELOTT szelesebben olvas: a hosszu listak eleje gyakran csupa termekcsalad-tag
+  const kategoriaSzures = kapcsolat === "kiegeszito" && !!sajatKategoriaId
+  const metaadat = product.metadata as Record<string, unknown> | null
+  const forras = kategoriaSzures
+    ? ((): ReturnType<typeof kapcsolatForras> => {
+        const azonositok = kiegeszitoAzonositok(
+          metaadat,
+          KIEGESZITO_OLVASAS_HATAR,
+        )
+        return azonositok.length > 0
+          ? { mod: "gondozott", azonositok }
+          : { mod: "nincs" }
+      })()
+    : kapcsolatForras(kapcsolat, metaadat, tartalekKategoriaId)
 
   const t = translator(localeOf(countryCode))
   const nincsKaphato = (
@@ -155,6 +175,8 @@ export default async function RelatedProducts({
             id: kertAzonositok,
             limit: kertAzonositok.length,
             ...(eladott ? { fields: ELADOTT_LAP_MEZOK } : {}),
+            // a kategoria-szureshez a termekek kategoriai is kellenek (felulirja az alap mezoket: a termeklista-kartya mezoi + a kategoriak)
+            ...(kategoriaSzures ? { fields: termeklistaMezok } : {}),
           }
         : eladott
           ? {
@@ -187,9 +209,16 @@ export default async function RelatedProducts({
     forras.mod === "gondozott"
       ? kertSorrendben(sajatNelkul, kertAzonositok)
       : sajatNelkul
+  // a kiegeszitok kozul ami a termek SAJAT legmelyebb kategoriajaban all, kimarad (a kategoria nelkuli valasz-elem marad)
+  const kategoriaNelkul = kategoriaSzures
+    ? rendezett.filter(
+        (elem) =>
+          !(elem.categories ?? []).some((k) => k.id === sajatKategoriaId),
+      )
+    : rendezett
   const products = eladott
-    ? kaphatoHasonlok(rendezett, product, KAPCSOLAT_HATAR)
-    : rendezett.slice(0, KAPCSOLAT_HATAR)
+    ? kaphatoHasonlok(kategoriaNelkul, product, KAPCSOLAT_HATAR)
+    : kategoriaNelkul.slice(0, KAPCSOLAT_HATAR)
 
   /*
     NULLA HASONLO NEM URES DOBOZ, HANEM HIANYZO SZAKASZ (acrobot kikotese,

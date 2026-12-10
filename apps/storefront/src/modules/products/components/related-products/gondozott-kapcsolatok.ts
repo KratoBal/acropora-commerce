@@ -163,6 +163,8 @@ export const KAPCSOLAT_HATAR = 12
 export function kapcsolatAzonositok(
   metadata: Record<string, unknown> | null | undefined,
   kulcs: string,
+  /** Alapesetben a doboz hatara; a kiegeszito lista a sajat kategoriabeli tagok kiszurese ELOTT szelesebben olvas (`KIEGESZITO_OLVASAS_HATAR`). */
+  hatar: number = KAPCSOLAT_HATAR,
 ): string[] {
   const nyers = metadata?.[kulcs]
   if (typeof nyers !== "string") return []
@@ -174,7 +176,7 @@ export function kapcsolatAzonositok(
     if (!id || latott.has(id)) continue
     latott.add(id)
     ki.push(id)
-    if (ki.length === KAPCSOLAT_HATAR) break
+    if (ki.length === hatar) break
   }
   return ki
 }
@@ -199,9 +201,18 @@ export function hasonloAzonositok(
 
 export function kiegeszitoAzonositok(
   metadata: Record<string, unknown> | null | undefined,
+  hatar: number = KAPCSOLAT_HATAR,
 ): string[] {
-  return kapcsolatAzonositok(metadata, KIEGESZITO_KULCS)
+  return kapcsolatAzonositok(metadata, KIEGESZITO_KULCS, hatar)
 }
+
+/**
+ * A KIEGESZITO LISTA SZELESEBB OLVASASA, AMIKOR A SAJAT KATEGORIAT KISZURJUK (Balazs, 2026-12-10 10:15 UTC, "a kiegeszito doboz ne mutasson semmit a termek sajat
+ * legmelyebb kategoriajabol"). A teszt Medusan mert 812 kiegeszito listabol 314 hosszabb tizenkettonel, es a kiegeszitok ~67 %-a a termek sajat kategoriajaba
+ * esik: ha csak az elso tizenkettot olvasnank es abbol szurnenk, egy 40 tagu lista, aminek az elso tizenkettoje csupa sajat kategoriabeli, ures dobozt adna, mikozben
+ * a kesobbi tagok kozott van valodi tartozek. Egyetlen termeklap-keres egy 48 azonositos `id` szurovel megy (a doboz utana a hatarig vag).
+ */
+export const KIEGESZITO_OLVASAS_HATAR = 48
 
 /**
  * A KERT SORRENd HELYREALLITASA -- ES EZ NEM KENYELMI LEPES.
