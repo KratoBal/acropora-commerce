@@ -330,6 +330,10 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
                       kapcsolat="kiegeszito"
                       valtozat={vilagosLap ? "1b" : undefined}
                       fejlecNelkul
+                      /* a termek sajat legmelyebb kategoriajabol semmi (Balazs, 2026-12-10): ugyanaz a fuggveny, mint a hasonlo tartalekaban */
+                      sajatKategoriaId={
+                        besorolasUt(product, categories).at(-1)?.id
+                      }
                     />
                   </Suspense>
                 </div>
