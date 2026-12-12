@@ -405,11 +405,13 @@ class AcroporaFulfillmentService extends AbstractFulfillmentProviderService {
       )
     }
 
-    // the Packli place id goes to the OS as `place_id` when the parcel is created; the rest is for the order's pages
+    // the Packli place id goes to the OS as `place_id`, and its service as `service_id`, when the parcel is created (a Postapont is
+    // a post office or a partner site, two services); the rest is for the order's pages
     return {
       mpl_pickup_point: {
         id: point.id,
         kind: point.kind,
+        service_id: point.service_id,
         name: point.name,
         address: mplPointAddress(point),
         zip: point.zip,

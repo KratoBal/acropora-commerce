@@ -14,7 +14,7 @@ const place = (id: number, name: string) => ({
   zip: "2100",
   city: "Gödöllő",
   address: "Fő tér 1.",
-  delivery_available: true,
+  delivery_available: 1,
 });
 
 // The routes build their service at import time, from fetch and the env (the Packli setting is read on each call).
@@ -25,21 +25,25 @@ const load = async ({ packli = true, fetchOk = true } = {}) => {
   process.env.ACROPORA_SO_MPL_LOCKER = "so_automata";
   if (packli) {
     process.env.PACKLI_API_TOKEN = "tok";
-    process.env.PACKLI_MPL_SERVICE_ID_POSTAPONT = "11";
-    process.env.PACKLI_MPL_SERVICE_ID_LOCKER = "12";
+    process.env.PACKLI_MPL_SERVICE_IDS_POSTAPONT = "4,3";
+    process.env.PACKLI_MPL_SERVICE_ID_LOCKER = "2";
   } else {
     delete process.env.PACKLI_API_TOKEN;
   }
   global.fetch = jest.fn(async (url: string) => {
     if (!fetchOk) throw new Error("net");
-    const service = new URL(url).searchParams.get("provider_service_ids[]");
-    return {
-      ok: true,
-      json: async () => ({
-        data: service === "11" ? [place(501, "Gödöllő 1 posta")] : [place(902, "Gödöllő automata")],
-        last_page: 1,
-      }),
-    };
+    // the measured shape (acrobot 71108): only `data`, the list ends at an empty page
+    const params = new URL(url).searchParams;
+    const service = params.get("provider_service_ids[]");
+    const data =
+      params.get("page") !== "1"
+        ? []
+        : service === "4"
+          ? [place(501, "Gödöllő 1 posta")]
+          : service === "3"
+            ? [place(601, "Gödöllő MOL Postapont")]
+            : [place(902, "Gödöllő automata")];
+    return { ok: true, json: async () => ({ data }) };
   }) as never;
   return {
     search: (await import("../route")).GET,
@@ -78,7 +82,8 @@ describe("GET /store/mpl and /store/mpl/pickup-points", () => {
   it("the option decides the kind: the Postapont option finds Postaponts, the locker option lockers", async () => {
     const { search } = await load();
     const posta = await call(search, { q: "gödöllő", option_id: "so_posta", limit: 20 });
-    expect((posta.body as { pickup_points: { id: string }[] }).pickup_points.map((p) => p.id)).toEqual(["501"]);
+    // a Postapont is both services: the post office and the partner site
+    expect((posta.body as { pickup_points: { id: string }[] }).pickup_points.map((p) => p.id).sort()).toEqual(["501", "601"]);
     const automata = await call(search, { q: "gödöllő", option_id: "so_automata", limit: 20 });
     expect((automata.body as { pickup_points: { id: string }[] }).pickup_points.map((p) => p.id)).toEqual(["902"]);
   });
