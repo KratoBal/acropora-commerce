@@ -176,11 +176,20 @@ export function glsSzallitasiAdat(
 }
 
 /**
- * Az MPL-pont szallitasi adata (0588e52b): csak a Packli pont-azonosito megy; a hatter a sajat listajabol ellenorzi, hogy
- * a mod fajtajaba tartozik-e (Postapont vagy automata), es o irja a nevet es a cimet.
+ * Az MPL-pont szallitasi adata (0588e52b): a pont azonositoja, es az iranyitoszama, ahol all. A Posta API-nak nincs teljes
+ * pontlistaja, ezert a hatter erre az iranyitoszamra kerdezi ujra, es csak azt irja a modra, amit a Posta ott listaz (a fajtat is
+ * a mod donti el); a nevet es a cimet a hatter irja. A Packli-forras az iranyitoszamot nem hasznalja.
  */
-export function mplSzallitasiAdat(pontId: string) {
-  return { mpl_pickup_point: { id: pontId } }
+export function mplSzallitasiAdat(
+  pontId: string,
+  iranyitoszam?: string | null,
+) {
+  return {
+    mpl_pickup_point: {
+      id: pontId,
+      ...(iranyitoszam ? { zip: iranyitoszam } : {}),
+    },
+  }
 }
 
 /** Egy MPL pontos szallitasi mod (`GET /store/mpl`), es hogy Postapontba vagy automataba megy. */

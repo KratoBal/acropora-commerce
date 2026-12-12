@@ -102,7 +102,8 @@ describe("az MPL a szállítási lépésben", () => {
     expect(screen.getByTestId("mpl-valaszto")).toBeTruthy()
   })
 
-  it("a mód azonosítójával keres, és csak a pont azonosítója megy a módra", async () => {
+  // a Posta API-nak nincs teljes listája: a háttér a pont irányítószámára kérdez újra, ezért az is megy, a név és a cím nem
+  it("a mód azonosítójával keres, és a pont azonosítója meg az irányítószáma megy a módra", async () => {
     searchMplPickupPoints.mockResolvedValue({
       elerheto: true,
       pontok: [
@@ -119,6 +120,10 @@ describe("az MPL a szállítási lépésben", () => {
     setShippingMethod.mockResolvedValue({ ok: true })
     rajzol()
     fireEvent.click(radio(2))
+    // a Posta irányítószámra vagy településre keres, és a felirat ezt mondja
+    expect(screen.getByTestId("mpl-valaszto").textContent).toContain(
+      "Irányítószám vagy település",
+    )
     fireEvent.change(screen.getByTestId("csomagpont-kereses"), {
       target: { value: "1117" },
     })
@@ -133,7 +138,7 @@ describe("az MPL a szállítási lépésben", () => {
     expect(setShippingMethod).toHaveBeenCalledWith({
       cartId: "cart-1",
       shippingMethodId: "so-mpl-auto",
-      data: { mpl_pickup_point: { id: "902" } },
+      data: { mpl_pickup_point: { id: "902", zip: "1117" } },
     })
   })
 

@@ -1152,6 +1152,7 @@ export const en: Dictionary = {
     modeMplLocker: "MPL parcel locker",
     modeMplLockerText: "Pickup from the MPL parcel locker you choose",
     mplListHeading: "MPL pickup points",
+    mplSearchLabel: "Postal code or town",
     mplListFailed: "Could not load the MPL points.",
     errorRejected: "We could not set this shipping method. Choose another one.",
     errorFailed: "Setting the shipping method failed just now. Try again.",

@@ -2798,6 +2798,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "MPL pickup points"
   },
   {
+    "key": "checkoutShipping.mplSearchLabel",
+    "group": "penztar",
+    "hu": "Irányítószám vagy település",
+    "en": "Postal code or town"
+  },
+  {
     "key": "checkoutShipping.mplListFailed",
     "group": "penztar",
     "hu": "Nem sikerült betölteni az MPL pontokat.",

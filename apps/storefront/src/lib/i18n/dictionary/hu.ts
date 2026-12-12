@@ -1191,6 +1191,8 @@ export const hu = {
     modeMplLocker: "MPL csomagautomata",
     modeMplLockerText: "Átvétel a választott MPL csomagautomatából",
     mplListHeading: "MPL átvételi pontok",
+    // a Posta pontkeresője irányítószámra vagy településre keres (az MPL API /deliveryplace)
+    mplSearchLabel: "Irányítószám vagy település",
     // "az MPL": a közös listFailed mondat "a {provider}" névelője az MPL elé nem jó
     mplListFailed: "Nem sikerült betölteni az MPL pontokat.",
     errorRejected:

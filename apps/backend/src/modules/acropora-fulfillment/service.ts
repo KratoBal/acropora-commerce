@@ -33,11 +33,11 @@ import {
   glsPointAddress,
   glsPointAllowed,
 } from "../../services/gls-pickup-points"
+import { MplPointKind, mplPointAddress } from "../../services/mpl-pickup-points"
 import {
-  MplPickupPointsService,
-  MplPointKind,
-  mplPointAddress,
-} from "../../services/mpl-pickup-points"
+  createMplPointDirectory,
+  MplPointDirectory,
+} from "../../services/mpl-point-directory"
 import { linesForCourierPrice } from "../../workflows/utils/split-pricing-context"
 
 const optionRole = (
@@ -194,14 +194,14 @@ class AcroporaFulfillmentService extends AbstractFulfillmentProviderService {
   protected readonly commerceSettings_: CommerceSettingsService
   protected readonly foxpostPickupPoints_: FoxpostPickupPointsService
   protected readonly glsPickupPoints_: GlsPickupPointsService
-  protected readonly mplPickupPoints_: MplPickupPointsService
+  protected readonly mplPickupPoints_: MplPointDirectory
 
   constructor(
     dependencies: {
       commerce_settings: CommerceSettingsService
       foxpostPickupPoints?: FoxpostPickupPointsService
       glsPickupPoints?: GlsPickupPointsService
-      mplPickupPoints?: MplPickupPointsService
+      mplPickupPoints?: MplPointDirectory
     },
   ) {
     super()
@@ -226,8 +226,8 @@ class AcroporaFulfillmentService extends AbstractFulfillmentProviderService {
       dependencies,
       "mplPickupPoints",
     )
-      ? dependencies.mplPickupPoints ?? new MplPickupPointsService()
-      : new MplPickupPointsService()
+      ? dependencies.mplPickupPoints ?? createMplPointDirectory()
+      : createMplPointDirectory()
   }
 
   async getFulfillmentOptions(): Promise<FulfillmentOption[]> {
@@ -366,9 +366,10 @@ class AcroporaFulfillmentService extends AbstractFulfillmentProviderService {
   }
 
   /**
-   * AN MPL POINT OPTION NEEDS A POINT (card 0588e52b), as GLS's: the id comes from the browser, everything stored comes from our own
-   * copy of Packli's list, and the point must be of the option's kind (a Postapont for the Postapont option, a locker for the locker).
-   * Without a Packli account the directory is not configured, and the option is refused here, loudly.
+   * AN MPL POINT OPTION NEEDS A POINT (card 0588e52b), as GLS's: the browser gives the id (and, for the Posta, the postcode the point
+   * stands at), everything stored comes from the source (`mpl-point-directory.ts`): our copy of Packli's list, or the Posta asked
+   * again for that postcode. The point must be of the option's kind. Without keys the source is not configured, and the option is
+   * refused here, loudly.
    */
   private async validateMplPickupPoint(
     data: Record<string, unknown>,
@@ -385,33 +386,34 @@ class AcroporaFulfillmentService extends AbstractFulfillmentProviderService {
       )
     }
 
-    const availability = await this.mplPickupPoints_.getAvailability()
+    const zip = chosen && typeof chosen === "object" ? Reflect.get(chosen, "zip") : undefined
+    const point = await this.mplPickupPoints_.resolvePickupPoint({
+      id,
+      kind,
+      zip: typeof zip === "string" ? zip : null,
+    })
 
-    if (!availability.available) {
+    if (point === "unavailable") {
       throw new MedusaError(
         MedusaError.Types.NOT_ALLOWED,
         "MPL points are currently unavailable",
       )
     }
 
-    const point = availability.pickup_points.find(
-      (candidate) => candidate.id === id && candidate.kind === kind,
-    )
-
-    if (!point) {
+    if (!point || point.kind !== kind) {
       throw new MedusaError(
         MedusaError.Types.INVALID_DATA,
         "The selected MPL point is unavailable for this shipping method",
       )
     }
 
-    // the Packli place id goes to the OS as `place_id`, and its service as `service_id`, when the parcel is created (a Postapont is
-    // a post office or a partner site, two services); the rest is for the order's pages
+    // for the parcel: the point's id, and its Packli service or its Posta type (the delivery mode); the rest is for the order's pages
     return {
       mpl_pickup_point: {
         id: point.id,
         kind: point.kind,
-        service_id: point.service_id,
+        ...(point.service_id !== undefined ? { service_id: point.service_id } : {}),
+        ...(point.service_point_type !== undefined ? { service_point_type: point.service_point_type } : {}),
         name: point.name,
         address: mplPointAddress(point),
         zip: point.zip,
