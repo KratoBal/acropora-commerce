@@ -1,5 +1,5 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
-import { MedusaError } from "@medusajs/framework/utils";
+import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils";
 
 import { createMplPointDirectory } from "../../../../services/mpl-point-directory";
 import { mplPointOptionOf } from "../../../../workflows/utils/shipping-option-roles";
@@ -31,5 +31,10 @@ export const GET = async (
   }
 
   const answer = await mplPickupPoints.searchPickupPoints({ query: q, kind: option.kind, limit });
+  // the search budget ran out (a flood of new searches): one line per window, not one per refused search
+  if (!answer.available && answer.reason === "busy" && mplPickupPoints.takeBudgetWarning?.())
+    req.scope
+      .resolve(ContainerRegistrationKeys.LOGGER)
+      .warn("MPL point search: the Posta search budget is spent for this window; new searches answer busy");
   res.status(answer.available ? 200 : 503).json(answer);
 };

@@ -10,6 +10,8 @@ export type MplPointDirectory = {
   searchPickupPoints(input: { query: string; kind: MplPointKind; limit?: number }): Promise<MplPickupPointSearch>;
   /** The order's point, as the source lists it now; null when it does not; "unavailable" when the source cannot be asked. */
   resolvePickupPoint(input: { id: string; kind: MplPointKind; zip?: string | null }): Promise<MplPickupPoint | null | "unavailable">;
+  /** The Posta source's once-per-window signal that its search budget ran out; Packli's list has none. */
+  takeBudgetWarning?(): boolean;
 };
 
 export type MplPointSource = "posta" | "packli";

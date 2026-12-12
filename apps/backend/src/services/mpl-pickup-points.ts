@@ -57,7 +57,8 @@ export type MplAvailability =
 
 export type MplPickupPointSearch =
   | { available: true; pickup_points: MplPickupPoint[]; count: number }
-  | { available: false; reason: "not_configured" | "service_unavailable" };
+  // `busy`: the Posta source's search budget is spent for the window (`POSTA_SEARCH_BUDGET`)
+  | { available: false; reason: "not_configured" | "service_unavailable" | "busy" };
 
 type PackliFetch = (
   url: string,

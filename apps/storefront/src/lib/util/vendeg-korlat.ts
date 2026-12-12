@@ -26,6 +26,14 @@ export const SZAMLA_KORLAT = { max: 20, ablakMs: 10 * 60 * 1000 } as const
 export const BEJELENTES_KORLAT = { max: 15, ablakMs: 10 * 60 * 1000 } as const
 export const FOTO_KORLAT = { max: 40, ablakMs: 10 * 60 * 1000 } as const
 
+/**
+ * AZ MPL-PONTKERESES (0588e52b, barracuda #978): Posta-forrasnal minden uj varosnev egy Posta-hivas, es a kereses nyilvanos. A
+ * valaszto csak gombnyomasra keres, egy vevo nehany keresest futtat; ennyi egy latogatonak bo. A bolt a sajat, kozos keretevel
+ * vedi a Posta-kulcsot a kirakatot megkerulo hivok ellen is.
+ */
+export const MPL_PONT_KORLAT = { max: 20, ablakMs: 10 * 60 * 1000 } as const
+export const mplPontKorlat = (): SebessegKorlat =>
+  sebessegKorlat(MPL_PONT_KORLAT)
 export const bejelentesKorlat = (): SebessegKorlat =>
   sebessegKorlat(BEJELENTES_KORLAT)
 export const fotoKorlat = (): SebessegKorlat => sebessegKorlat(FOTO_KORLAT)

@@ -1,6 +1,12 @@
 "use server"
 
 import { sdk } from "@lib/config"
+import {
+  engedelyezett,
+  latogatoKulcs,
+  mplPontKorlat,
+} from "@lib/util/vendeg-korlat"
+import { headers } from "next/headers"
 import { translator } from "@lib/i18n/dictionary"
 import type { Locale } from "@lib/i18n/locale"
 import type {
@@ -213,6 +219,8 @@ type MplValasz =
  * MPL-PONT KERESES (0588e52b), a GLS-evel azonos alakban. A mod donti el, Postapontot vagy automatat keres: a bongeszo
  * nem kuld fajtat. Packli-fiok nelkul vagy hibanal `elerheto: false`, es a valaszto a betoltesi hiba mondatat mutatja.
  */
+const mplKorlat = mplPontKorlat()
+
 export async function searchMplPickupPoints(
   kereses: string,
   optionId: string,
@@ -220,6 +228,8 @@ export async function searchMplPickupPoints(
 ): Promise<CsomagpontKereses> {
   const q = kereses.trim()
   if (!q) return NINCS
+  // latogatonkent (0588e52b): a bolt a kirakat cimet latja, a latogatot csak a kirakat ismeri
+  if (!engedelyezett(mplKorlat, latogatoKulcs(await headers()))) return NINCS
   return sdk.client
     .fetch<MplValasz>(`/store/mpl/pickup-points`, {
       method: "GET",
