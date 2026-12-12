@@ -10,6 +10,7 @@ import {
   type ProductGuideSource,
   type ShippedOrder,
 } from "../shipped"
+import { mplPointOf } from "../operations"
 import { AdminOrderShippingNotice } from "../../../../api/admin/order-shipping-notice/validators"
 import middlewares from "../../../../api/middlewares"
 
@@ -153,6 +154,58 @@ describe("when the shipping mail goes", () => {
       gls_logo_url: `${base}/images/gls-automata.png`,
       gls_point_type: "parcel-locker",
     })
+  })
+
+  /**
+   * MPL (card 0588e52b): a point by its kind in the customer's words and its name, home by the address; the facts carry the
+   * point and its kind for the OS; no carrier logo yet (none was designed), so no image.
+   */
+  it("MPL: the point's kind and name, home by the address, the facts for the OS, no logo", async () => {
+    const pont = (await prepareShippedMail(
+      "order_42",
+      { carrier: "mpl", tracking_number: "JJH30000000000001" },
+      deps(
+        rendeles({
+          cash_on_delivery: false,
+          foxpost_point: null,
+          mpl_point: { name: "Posta 1011 Budapest", address: "1011 Budapest, Fő u. 1.", type: "MPL Postapont" },
+        })
+      ),
+      ON
+    )) as { mail: { content: { text: string; html: string }; render: { facts: { shipped: Record<string, unknown> } } } }
+    expect(pont.mail.content.text).toContain("MPL Postapont")
+    expect(pont.mail.content.text).toContain("Posta 1011 Budapest")
+    expect(pont.mail.content.text).not.toContain("GLS")
+    expect(pont.mail.content.html).not.toContain("<img")
+    expect(pont.mail.render.facts.shipped).toMatchObject({ carrier: "mpl", mpl_point: true, mpl_point_type: "MPL Postapont", gls_point: false })
+    const haz = (await prepareShippedMail(
+      "order_42",
+      { carrier: "mpl", tracking_number: "JJH30000000000002" },
+      deps(rendeles({ foxpost_point: null, method_name: "Posta házhoz" })),
+      ON
+    )) as { mail: { content: { text: string }; render: { facts: { shipped: Record<string, unknown> } } } }
+    expect(haz.mail.content.text).toContain("MPL házhozszállítás")
+    expect(haz.mail.content.text).toContain("1111 Budapest, Teszt utca 1.")
+    expect(haz.mail.render.facts.shipped).toMatchObject({ mpl_point: false, mpl_point_type: null })
+    // a Foxpost or GLS parcel carries no MPL facts
+    const fox = (await prepareShippedMail("order_42", { carrier: "foxpost", tracking_number: "F2" }, deps(rendeles()), ON)) as {
+      mail: { render: { facts: { shipped: Record<string, unknown> } } }
+    }
+    expect("mpl_point" in fox.mail.render.facts.shipped).toBe(false)
+  })
+
+  it("the stored MPL point's kind: the Posta's type, else its kind; nothing without a name", () => {
+    const base = { name: "Pont", address: "1011 Budapest, Fő u. 1." }
+    expect(mplPointOf({ ...base, service_point_type: "PM" })?.type).toBe("Posta")
+    expect(mplPointOf({ ...base, service_point_type: "PP" })?.type).toBe("MPL Postapont")
+    expect(mplPointOf({ ...base, service_point_type: "CS" })?.type).toBe("MPL csomagautomata")
+    expect(mplPointOf({ ...base, kind: "locker" })?.type).toBe("MPL csomagautomata")
+    expect(mplPointOf({ ...base, kind: "postapont" })?.type).toBe("MPL Postapont")
+    expect(mplPointOf({ ...base, service_point_type: "XX" })?.type).toBeNull()
+    expect(mplPointOf({ address: "x" })).toBeNull()
+    expect(mplPointOf({ name: "", address: "x" })).toBeNull()
+    expect(mplPointOf(null)).toBeNull()
+    expect(mplPointOf({ name: "Pont" })).toEqual({ name: "Pont", address: "", type: null })
   })
 
   it("not sent: unknown order, switched off, no address, already sent for this parcel", async () => {
@@ -345,6 +398,7 @@ describe("the parcel's usage guides", () => {
 describe("the shipping notice body", () => {
   it("strict: known carriers, a barcode, https tracking only, nothing else", () => {
     expect(AdminOrderShippingNotice.safeParse({ carrier: "foxpost", tracking_number: "CLFOX1" }).success).toBe(true)
+    expect(AdminOrderShippingNotice.safeParse({ carrier: "mpl", tracking_number: "JJH30000000000001" }).success).toBe(true)
     expect(AdminOrderShippingNotice.safeParse({ carrier: "dhl", tracking_number: "1" }).success).toBe(false)
     expect(AdminOrderShippingNotice.safeParse({ carrier: "gls", tracking_number: "" }).success).toBe(false)
     expect(

@@ -17,6 +17,21 @@ import { livestockKindsOfOrder } from "./livestock-kinds"
 import { PRODUCT_KNOWLEDGE_MODULE } from "../../../modules/product-knowledge"
 import type ProductKnowledgeModuleService from "../../../modules/product-knowledge/service"
 
+/**
+ * AN MPL ORDER'S POINT FOR THE "FELADTUK" MAIL (card 0588e52b): its name, its address, and its kind in the customer's words, from the
+ * Posta's type the fulfillment stored (PM post office, PP Postapont, CS parcel locker), or from its kind when the type is missing.
+ */
+const MPL_POINT_KINDS: Record<string, string> = { PM: "Posta", PP: "MPL Postapont", CS: "MPL csomagautomata" }
+export const mplPointOf = (data: unknown): { name: string; address: string; type: string | null } | null => {
+  if (!data || typeof data !== "object") return null
+  const p = data as Record<string, unknown>
+  if (typeof p.name !== "string" || !p.name) return null
+  const type =
+    (typeof p.service_point_type === "string" ? MPL_POINT_KINDS[p.service_point_type] : undefined) ??
+    (p.kind === "locker" ? "MPL csomagautomata" : p.kind === "postapont" ? "MPL Postapont" : null)
+  return { name: p.name, address: typeof p.address === "string" ? p.address : "", type }
+}
+
 const ORDER_FIELDS = [
   "id",
   "display_id",
@@ -197,6 +212,7 @@ export const shippedMailOperations = (container: MedusaContainer): ShippedDeps =
       method_name: String(method?.name ?? ""),
       foxpost_point: point("foxpost_pickup_point"),
       gls_point: point("gls_pickup_point"),
+      mpl_point: mplPointOf(method?.data?.mpl_pickup_point),
       shipping_address: [
         [address?.postal_code, address?.city].filter(Boolean).join(" "),
         address?.address_1,

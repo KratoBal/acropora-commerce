@@ -262,6 +262,9 @@ export const WEBSHOP_MAIL_FACTS_CONTRACT = {
     "gls_point_type",
     // V3.3 S3 (69b5f2ef): optional, the OS parses it tolerantly (acropora-os #2373): version 1 stays
     "usage_guides",
+    // MPL (card 0588e52b): optional, as the GLS ones; the OS parses tolerantly, version 1 stays
+    "mpl_point",
+    "mpl_point_type",
   ],
   RefundMailFacts: ["display_id", "amount", "refunded_total", "last4"],
 } as const
