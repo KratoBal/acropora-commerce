@@ -56,6 +56,30 @@ export const SHIPPING_OPTION_ROLE_BINDINGS: ShippingOptionRoleBinding[] = [
     id: "so_01M0K783R7D71AKJXC5D0SQ1SN",
     env: "ACROPORA_SO_FOXPOST",
   },
+  /*
+    MPL THROUGH PACKLI (card 0588e52b): NO DEFAULT ID. The three options do not exist yet in any environment, and the start-up check
+    refuses to start a shop whose bound id is missing (`verify-shipping-option-roles.ts`), so a made-up id would stop the shop. An MPL
+    binding exists only where its variable names the option the environment created; without it the binding is left out
+    (`resolveShippingOptionRoleBindings`), and the shop runs as before.
+  */
+  {
+    role: "MPL_HOME",
+    name: "MPL házhozszállítás",
+    id: "",
+    env: "ACROPORA_SO_MPL_HOME",
+  },
+  {
+    role: "MPL_POSTAPONT",
+    name: "MPL Postapont",
+    id: "",
+    env: "ACROPORA_SO_MPL_POSTAPONT",
+  },
+  {
+    role: "MPL_LOCKER",
+    name: "MPL csomagautomata",
+    id: "",
+    env: "ACROPORA_SO_MPL_LOCKER",
+  },
 ]
 
 /**
@@ -77,6 +101,8 @@ export const resolveShippingOptionRoleBindings = (
 
     return { ...binding, id: override || binding.id }
   })
+    // a binding with no id at all (an MPL option whose variable is unset) is not a binding: left out, not mapped to ""
+    .filter((binding) => binding.id !== "")
 
 /**
  * WHETHER A SHIPPING OPTION PLAYS THE STORE PICKUP ROLE, by its id (never by its name: names are translated and
@@ -152,3 +178,38 @@ export const glsPointOptionOf = (
   return found ? { heavy: found.heavy } : null
 }
 
+
+/**
+ * THE MPL OPTIONS THAT GO TO A POINT (card 0588e52b), by binding: a Postapont or a parcel locker. Only the bound ones (an MPL option
+ * whose variable is unset does not exist here).
+ */
+const MPL_POINT_OPTIONS: Record<string, { kind: "postapont" | "locker" }> = {
+  ACROPORA_SO_MPL_POSTAPONT: { kind: "postapont" },
+  ACROPORA_SO_MPL_LOCKER: { kind: "locker" },
+}
+
+export const mplPointOptions = (
+  env: NodeJS.ProcessEnv = process.env
+): { option_id: string; kind: "postapont" | "locker" }[] =>
+  resolveShippingOptionRoleBindings(env)
+    .filter((binding) => binding.env in MPL_POINT_OPTIONS)
+    .map((binding) => ({
+      option_id: binding.id,
+      kind: MPL_POINT_OPTIONS[binding.env].kind,
+    }))
+
+export const mplPointOptionOf = (
+  optionId: string,
+  env: NodeJS.ProcessEnv = process.env
+): { kind: "postapont" | "locker" } | null => {
+  const found = mplPointOptions(env).find((o) => o.option_id === optionId)
+  return found ? { kind: found.kind } : null
+}
+
+/** The MPL home delivery, when bound: the checkout shows it with the MPL name. */
+export const mplHomeOptions = (
+  env: NodeJS.ProcessEnv = process.env
+): { option_id: string }[] =>
+  resolveShippingOptionRoleBindings(env)
+    .filter((binding) => binding.env === "ACROPORA_SO_MPL_HOME")
+    .map((binding) => ({ option_id: binding.id }))

@@ -114,7 +114,9 @@ describe("a seed hét mért tétele", () => {
    * ami ugyanazokat a neveket hordozza mas valtozo-nevekkel, ugyanugy elcsuszott.
    */
   it("ugyanazokat a módokat írja, amiket a szerep-tábla ismer", () => {
-    const aSzerepTablabol = SHIPPING_OPTION_ROLE_BINDINGS.map((binding) => ({
+    // AZ MPL HAROM MODJA NEM A SEED DOLGA (card 0588e52b): beepitett azonositojuk nincs, es a sajat ket lepeses szkriptjuk
+    // (`create-mpl-shipping-options.ts`) rejtve hozza letre oket, amig a kotes es az ar meg nem all
+    const aSzerepTablabol = SHIPPING_OPTION_ROLE_BINDINGS.filter((binding) => !binding.role.startsWith("MPL_")).map((binding) => ({
       name: binding.name,
       env: binding.env,
     }));

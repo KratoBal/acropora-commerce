@@ -15,6 +15,9 @@ const SEED = {
   GLS_NORMAL: ["ONLINE_CARD", "COD", "BANK_TRANSFER"],
   GLS_HEAVY: ["ONLINE_CARD", "COD", "BANK_TRANSFER"],
   FOXPOST: ["ONLINE_CARD", "COD", "BANK_TRANSFER"],
+  MPL_HOME: ["ONLINE_CARD", "BANK_TRANSFER"],
+  MPL_POSTAPONT: ["ONLINE_CARD", "BANK_TRANSFER"],
+  MPL_LOCKER: ["ONLINE_CARD", "BANK_TRANSFER"],
 } as const
 const matrix = (over: Partial<Record<keyof typeof SEED, string[]>> = {}) =>
   ({ ...SEED, ...over }) as unknown as Parameters<typeof matrixToRows>[0]
@@ -41,6 +44,10 @@ describe("matrixToRows", () => {
     expect(() => matrixToRows(matrix({ PICKUP: ["ONLINE_CARD", "COD"] }))).toThrow(/Személyes átvételnél nincs utánvét/)
     expect(() => matrixToRows(matrix({ GLS_NORMAL: ["PAY_AT_STORE"] }))).toThrow(/nincs fizetés az üzletben/)
     expect(() => matrixToRows(matrix({ FOXPOST: ["PAY_AT_STORE", "COD"] }))).toThrow(/nincs fizetés az üzletben/)
+    // MPL is a courier too, to the door or to a point: the customer does not come to the shop (card 0588e52b)
+    for (const role of ["MPL_HOME", "MPL_POSTAPONT", "MPL_LOCKER"] as const)
+      expect(() => matrixToRows(matrix({ [role]: ["PAY_AT_STORE"] }))).toThrow(/nincs fizetés az üzletben/)
+    expect(() => matrixToRows(matrix({ MPL_LOCKER: ["COD"] }))).not.toThrow()
     // the nearest allowed neighbours go through: pickup with transfer only, a courier with transfer only
     expect(() => matrixToRows(matrix({ PICKUP: ["BANK_TRANSFER"], GLS_HEAVY: ["BANK_TRANSFER"] }))).not.toThrow()
   })

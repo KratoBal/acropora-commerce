@@ -60,6 +60,22 @@ describe("courierOptions", () => {
     ])
   })
 
+  it("bound MPL options are not offered here yet, and their unset placeholder price takes nothing down (card 0588e52b)", () => {
+    const env = { ...process.env, ACROPORA_SO_MPL_HOME: "so_mpl_home", ACROPORA_SO_MPL_POSTAPONT: "so_mpl_pp", ACROPORA_SO_MPL_LOCKER: "so_mpl_locker" }
+    const withMpl = { ...names, so_mpl_home: "MPL házhozszállítás", so_mpl_pp: "MPL Postapont", so_mpl_locker: "MPL csomagautomata" }
+    const rolePayments = {
+      ...SEED_MATRIX,
+      MPL_HOME: ["ONLINE_CARD" as const],
+      MPL_POSTAPONT: ["ONLINE_CARD" as const],
+      MPL_LOCKER: ["ONLINE_CARD" as const],
+    }
+    expect(ids(courierOptions({ rolePayments, shippingClass: "NORMAL", paymentRole: "ONLINE_CARD", goodsTotalHuf: 10000, settings, names: withMpl, env }))).toEqual([
+      GLS_HOME,
+      GLS_POINT,
+      FOXPOST,
+    ])
+  })
+
   it("an option the shop has no name for is not offered", () => {
     const { [FOXPOST]: _gone, ...without } = names
     expect(ids(courierOptions({ rolePayments: SEED_MATRIX, shippingClass: "NORMAL", paymentRole: "COD", goodsTotalHuf: 1, settings, names: without }))).not.toContain(FOXPOST)

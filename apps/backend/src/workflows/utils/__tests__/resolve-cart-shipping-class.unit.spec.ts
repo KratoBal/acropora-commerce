@@ -311,6 +311,9 @@ describe("resolveCartShippingClass", () => {
       "PICKUP",
       "GLS_NORMAL",
       "FOXPOST",
+      "MPL_HOME",
+      "MPL_POSTAPONT",
+      "MPL_LOCKER",
     ])
 
     // Adding a pickup-only line to a shippable cart keeps the courier options
@@ -324,6 +327,9 @@ describe("resolveCartShippingClass", () => {
       "PICKUP",
       "GLS_NORMAL",
       "FOXPOST",
+      "MPL_HOME",
+      "MPL_POSTAPONT",
+      "MPL_LOCKER",
     ])
     expect(afterAdding.split_line_ids).toEqual(["l2"])
 
@@ -342,6 +348,9 @@ describe("resolveCartShippingClass", () => {
       "PICKUP",
       "GLS_NORMAL",
       "FOXPOST",
+      "MPL_HOME",
+      "MPL_POSTAPONT",
+      "MPL_LOCKER",
     ])
   })
 })

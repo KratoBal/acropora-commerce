@@ -32,7 +32,7 @@ const IMPOSSIBLE: { shipping: ShippingOptionRole[]; payment: PaymentRole; reason
     reason: "Személyes átvételnél nincs utánvét: nincs kiszállítás, amin fizetni lehetne.",
   },
   {
-    shipping: ["GLS_NORMAL", "GLS_HEAVY", "FOXPOST"],
+    shipping: ["GLS_NORMAL", "GLS_HEAVY", "FOXPOST", "MPL_HOME", "MPL_POSTAPONT", "MPL_LOCKER"],
     payment: "PAY_AT_STORE",
     reason: "Futáros vagy csomagpontos szállításnál nincs fizetés az üzletben: a vevő nem jön be.",
   },

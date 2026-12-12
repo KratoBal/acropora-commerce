@@ -1,6 +1,8 @@
 import { Migration20261118220000 } from "../../../modules/commerce-settings/migrations/Migration20261118220000"
+import { Migration20261212180000 } from "../../../modules/commerce-settings/migrations/Migration20261212180000"
 
 const ROWS_INSERTED_HERE = Migration20261118220000.ROWS_INSERTED_HERE
+const MPL_ROWS_INSERTED_HERE = Migration20261212180000.ROWS_INSERTED_HERE
 import { SHIPPING_OPTION_ROLES } from "../shipping-eligibility"
 import {
   SHIPPING_PAYMENT_RULE_READ_LIMIT,
@@ -11,8 +13,8 @@ import {
 } from "../shipping-payment-rules"
 
 describe("the starting matrix (card e0e2378b: the table took over from the code matrix)", () => {
-  it("the migration inserted exactly the recorded rows", () => {
-    expect([...ROWS_INSERTED_HERE]).toEqual(SHIPPING_PAYMENT_RULE_SEED)
+  it("the two migrations together inserted exactly the recorded rows", () => {
+    expect([...ROWS_INSERTED_HERE, ...MPL_ROWS_INSERTED_HERE]).toEqual(SHIPPING_PAYMENT_RULE_SEED)
   })
 
   it("reproduces the matrix the checkout used before the switch, so the switch changes no behaviour", () => {
@@ -22,7 +24,27 @@ describe("the starting matrix (card e0e2378b: the table took over from the code 
       GLS_NORMAL: ["ONLINE_CARD", "COD", "BANK_TRANSFER"],
       GLS_HEAVY: ["ONLINE_CARD", "COD", "BANK_TRANSFER"],
       FOXPOST: ["ONLINE_CARD", "COD", "BANK_TRANSFER"],
+      // card 0588e52b: card and transfer, no cash on delivery until Balázs decides
+      MPL_HOME: ["ONLINE_CARD", "BANK_TRANSFER"],
+      MPL_POSTAPONT: ["ONLINE_CARD", "BANK_TRANSFER"],
+      MPL_LOCKER: ["ONLINE_CARD", "BANK_TRANSFER"],
     })
+  })
+
+  it("the MPL migration writes only for an MPL role with no live row, and never cash on delivery (card 0588e52b)", async () => {
+    const sql: string[] = []
+    const migration = Object.create(Migration20261212180000.prototype) as Migration20261212180000
+    ;(migration as unknown as { addSql: (text: string) => void }).addSql = (text) => sql.push(text)
+    await migration.up()
+    expect(sql).toHaveLength(1)
+    for (const row of MPL_ROWS_INSERTED_HERE) {
+      expect(sql[0]).toContain(`('${row.shipping_role}', '${row.payment_role}', ${row.position})`)
+    }
+    expect(MPL_ROWS_INSERTED_HERE.every((row) => row.shipping_role.startsWith("MPL_"))).toBe(true)
+    expect(MPL_ROWS_INSERTED_HERE.some((row) => row.payment_role === "COD")).toBe(false)
+    expect(sql[0]).toContain(
+      'where not exists (select 1 from "shipping_payment_rule" r where r."deleted_at" is null and r."shipping_role" = v.shipping_role)'
+    )
   })
 
   it("the migration writes only into an empty table: every recorded pair, guarded by NOT EXISTS on the live rows", async () => {
@@ -116,7 +138,7 @@ describe("turning stored rows into the eligibility map", () => {
 
     expect(result.GLS_NORMAL).toEqual(["ONLINE_CARD"])
     expect(Object.keys(result).sort()).toEqual(
-      ["FOXPOST", "GLS_HEAVY", "GLS_NORMAL", "PICKUP"].sort(),
+      ["FOXPOST", "GLS_HEAVY", "GLS_NORMAL", "MPL_HOME", "MPL_LOCKER", "MPL_POSTAPONT", "PICKUP"].sort(),
     )
   })
 

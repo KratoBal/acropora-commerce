@@ -20,6 +20,20 @@ export const FREE_SHIPPING_THRESHOLD_FOXPOST_SETTING_KEY =
   "free_shipping_threshold_foxpost_huf" as const
 
 /**
+ * MPL THROUGH PACKLI (card 0588e52b; acrobot 71069): one price per MPL service and one free-shipping threshold. ALL FOUR ARE
+ * PLACEHOLDERS until Balázs decides (the price to the customer per service, the threshold): no default here, on purpose, so nothing is
+ * invented. They are set in the Admin like the GLS and Foxpost prices. Unlike those they are OPTIONAL for the shop as a whole
+ * (`getShippingPricingSettings`): an unset MPL price stops only an MPL option's pricing, never GLS's or Foxpost's; an unset MPL
+ * threshold means no free MPL shipping.
+ */
+export const SHIPPING_MPL_HOME_SETTING_KEY = "shipping_mpl_home_huf" as const
+export const SHIPPING_MPL_POSTAPONT_SETTING_KEY =
+  "shipping_mpl_postapont_huf" as const
+export const SHIPPING_MPL_LOCKER_SETTING_KEY = "shipping_mpl_locker_huf" as const
+export const FREE_SHIPPING_THRESHOLD_MPL_SETTING_KEY =
+  "free_shipping_threshold_mpl_huf" as const
+
+/**
  * THE MERCHANT FEED'S RESTOCK LEAD TIME, in days (card 69d18bff; acrobot 56624). Google requires an
  * `availability_date` for a `backorder` item, and today nothing in the OS holds a supplier lead time that
  * is read anywhere (`SupplierProduct.leadTimeDays` exists, unwritten). Unset (no default, on purpose): a
@@ -98,6 +112,10 @@ export const COMMERCE_SETTING_KEYS = [
   SHIPPING_FOXPOST_SETTING_KEY,
   FREE_SHIPPING_THRESHOLD_GLS_SETTING_KEY,
   FREE_SHIPPING_THRESHOLD_FOXPOST_SETTING_KEY,
+  SHIPPING_MPL_HOME_SETTING_KEY,
+  SHIPPING_MPL_POSTAPONT_SETTING_KEY,
+  SHIPPING_MPL_LOCKER_SETTING_KEY,
+  FREE_SHIPPING_THRESHOLD_MPL_SETTING_KEY,
   FEED_BACKORDER_LEAD_TIME_DAYS_SETTING_KEY,
   OMNIBUS_MIN_HISTORY_DAYS_SETTING_KEY,
   LOYALTY_REDEMPTION_ENABLED_SETTING_KEY,
@@ -267,6 +285,22 @@ export const COMMERCE_SETTING_DEFINITIONS: Record<
     FREE_SHIPPING_THRESHOLD_FOXPOST_SETTING_KEY,
     "Az ingyenes Foxpost szállítás áruérték-küszöbe, forintban.",
     DEFAULT_FREE_SHIPPING_THRESHOLD_FOXPOST_HUF
+  ),
+  [SHIPPING_MPL_HOME_SETTING_KEY]: hufDefinition(
+    SHIPPING_MPL_HOME_SETTING_KEY,
+    "HELYŐRZŐ, Balázs döntéséig: MPL házhozszállítás díja, forintban. Üresen az MPL házhozszállítás nem árazható."
+  ),
+  [SHIPPING_MPL_POSTAPONT_SETTING_KEY]: hufDefinition(
+    SHIPPING_MPL_POSTAPONT_SETTING_KEY,
+    "HELYŐRZŐ, Balázs döntéséig: MPL Postapont díja, forintban. Üresen az MPL Postapont nem árazható."
+  ),
+  [SHIPPING_MPL_LOCKER_SETTING_KEY]: hufDefinition(
+    SHIPPING_MPL_LOCKER_SETTING_KEY,
+    "HELYŐRZŐ, Balázs döntéséig: MPL csomagautomata díja, forintban. Üresen az MPL csomagautomata nem árazható."
+  ),
+  [FREE_SHIPPING_THRESHOLD_MPL_SETTING_KEY]: hufDefinition(
+    FREE_SHIPPING_THRESHOLD_MPL_SETTING_KEY,
+    "HELYŐRZŐ, Balázs döntéséig: az ingyenes MPL-szállítás áruérték-küszöbe, forintban. Üresen az MPL-szállítás nem ingyenes."
   ),
   [FEED_BACKORDER_LEAD_TIME_DAYS_SETTING_KEY]: {
     key: FEED_BACKORDER_LEAD_TIME_DAYS_SETTING_KEY,

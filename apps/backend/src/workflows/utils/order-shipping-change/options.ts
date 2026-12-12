@@ -38,6 +38,9 @@ export const courierOptions = (input: {
   const env = input.env ?? process.env
   return resolveShippingOptionRoleBindings(env)
     .filter((binding) => binding.role !== "PICKUP")
+    // MPL (card 0588e52b) is a checkout method only for now: changing a placed order to it needs its point picker here and a
+    // decided price (an unset placeholder would throw and take every other option with it), so it is not offered yet
+    .filter((binding) => !binding.role.startsWith("MPL_"))
     .filter((binding) => isRoleAllowedFor(binding.role, input.shippingClass))
     .filter((binding) => !input.paymentRole || (input.rolePayments[binding.role] ?? []).includes(input.paymentRole))
     .filter((binding) => typeof input.names[binding.id] === "string")

@@ -14,6 +14,7 @@ import { CommerceSettingsService } from "../../../commerce-settings/accessor"
 import AcroporaFulfillmentService from "../../service"
 import { FoxpostPickupPointsService } from "../../../../services/foxpost-pickup-points"
 import { GlsPickupPointsService } from "../../../../services/gls-pickup-points"
+import { MplPickupPointsService } from "../../../../services/mpl-pickup-points"
 
 const configuredSettings: Record<string, unknown> = {
   shipping_gls_normal_huf: 3_500,
@@ -710,5 +711,137 @@ describe("GLS pickup-point shipping", () => {
     await expect(
       service.validateFulfillmentData({ id: POINT }, { gls_pickup_point: { id: "SHOP1" } }, {} as never),
     ).rejects.toThrow("currently unavailable")
+  })
+})
+
+/*
+  MPL THROUGH PACKLI (card 0588e52b; acrobot 71069). WHAT TURNS THIS RED: an MPL point option accepted without a point, with an unknown
+  one, or with a point of the other kind (a locker for the Postapont option); the stored point taken from the browser's words instead of
+  our copy of Packli's list; the option accepted while the directory is not configured (no Packli account yet); the home delivery made
+  to ask for a point; an MPL option priced with another role's setting.
+*/
+describe("MPL shipping", () => {
+  const MPL_ENV = {
+    ACROPORA_SO_MPL_HOME: "so_mpl_home",
+    ACROPORA_SO_MPL_POSTAPONT: "so_mpl_pp",
+    ACROPORA_SO_MPL_LOCKER: "so_mpl_locker",
+  }
+  const saved: Record<string, string | undefined> = {}
+  beforeEach(() => {
+    for (const [key, value] of Object.entries(MPL_ENV)) {
+      saved[key] = process.env[key]
+      process.env[key] = value
+    }
+  })
+  afterEach(() => {
+    for (const key of Object.keys(MPL_ENV)) {
+      if (saved[key] === undefined) delete process.env[key]
+      else process.env[key] = saved[key]
+    }
+  })
+
+  const place = (id: number, name: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    name,
+    zip: "1011",
+    city: "Budapest",
+    address: "Fő utca 1.",
+    position_lat: "47.5",
+    position_lng: 19.04,
+    delivery_available: true,
+    ...extra,
+  })
+  // Packli lists a service's points by its id: 11 the Postapont, 12 the locker here
+  const mplFrom = (byService: Record<string, unknown[]>, configured = true) =>
+    new MplPickupPointsService({
+      config: () =>
+        configured ? { baseUrl: "https://packli.test/api", token: "t", services: { postapont: 11, locker: 12 } } : null,
+      fetcher: async (url) => ({
+        ok: true,
+        json: async () => ({ data: byService[new URL(url).searchParams.get("provider_service_ids[]")!] ?? [], last_page: 1 }),
+      }),
+    })
+  const withMpl = (directory: MplPickupPointsService, settings = configuredSettings) =>
+    new AcroporaFulfillmentService({
+      ...cradleWith(settings),
+      mplPickupPoints: directory,
+    } as never)
+  const directory = () => mplFrom({ "11": [place(501, "Posta 1")], "12": [place(902, "Automata 2")] })
+
+  it("stores the Postapont from our copy, with Packli's place id, whatever the browser sent", async () => {
+    const stored = await withMpl(directory()).validateFulfillmentData(
+      { id: "so_mpl_pp" },
+      { mpl_pickup_point: { id: "501", name: "Kitalált", kind: "locker" } },
+      {} as never,
+    )
+    expect(stored).toEqual({
+      mpl_pickup_point: {
+        id: "501",
+        kind: "postapont",
+        name: "Posta 1",
+        address: "1011 Budapest, Fő utca 1.",
+        zip: "1011",
+        city: "Budapest",
+        street: "Fő utca 1.",
+        lat: 47.5,
+        lng: 19.04,
+      },
+    })
+  })
+
+  it("a point of the other kind is refused: a locker for the Postapont option, a Postapont for the locker option", async () => {
+    const service = withMpl(directory())
+    await expect(
+      service.validateFulfillmentData({ id: "so_mpl_pp" }, { mpl_pickup_point: { id: "902" } }, {} as never),
+    ).rejects.toThrow("unavailable for this shipping method")
+    await expect(
+      service.validateFulfillmentData({ id: "so_mpl_locker" }, { mpl_pickup_point: { id: "501" } }, {} as never),
+    ).rejects.toThrow("unavailable for this shipping method")
+    await expect(
+      service.validateFulfillmentData({ id: "so_mpl_locker" }, { mpl_pickup_point: { id: "902" } }, {} as never),
+    ).resolves.toMatchObject({ mpl_pickup_point: { id: "902", kind: "locker" } })
+  })
+
+  it("refuses an MPL point option without a point, or with an unknown one", async () => {
+    const service = withMpl(directory())
+    await expect(service.validateFulfillmentData({ id: "so_mpl_pp" }, {}, {} as never)).rejects.toThrow(
+      "needs an mpl_pickup_point id",
+    )
+    await expect(
+      service.validateFulfillmentData({ id: "so_mpl_pp" }, { mpl_pickup_point: { id: "NINCS" } }, {} as never),
+    ).rejects.toThrow("unavailable for this shipping method")
+  })
+
+  it("without a Packli account the point options are refused, loudly", async () => {
+    await expect(
+      withMpl(mplFrom({}, false)).validateFulfillmentData(
+        { id: "so_mpl_pp" },
+        { mpl_pickup_point: { id: "501" } },
+        {} as never,
+      ),
+    ).rejects.toThrow("MPL points are currently unavailable")
+  })
+
+  it("the home delivery asks for no point", async () => {
+    await expect(
+      withMpl(mplFrom({}, false)).validateFulfillmentData({ id: "so_mpl_home" }, { anything: 1 }, {} as never),
+    ).resolves.toEqual({ anything: 1 })
+  })
+
+  it("prices each MPL option with its own placeholder, and refuses one that is unset", async () => {
+    const settings = {
+      ...configuredSettings,
+      shipping_mpl_home_huf: 2_490,
+      shipping_mpl_postapont_huf: 1_890,
+      shipping_mpl_locker_huf: 1_390,
+    }
+    const items = contextWith([{ unit_price: 10_000, quantity: 1, is_tax_inclusive: true }])
+    const service = new AcroporaFulfillmentService(cradleWith(settings))
+    await expect(service.calculatePrice({ id: "so_mpl_home" }, {}, items)).resolves.toMatchObject({ calculated_amount: 2_490 })
+    await expect(service.calculatePrice({ id: "so_mpl_pp" }, {}, items)).resolves.toMatchObject({ calculated_amount: 1_890 })
+    await expect(service.calculatePrice({ id: "so_mpl_locker" }, {}, items)).resolves.toMatchObject({ calculated_amount: 1_390 })
+    await expect(
+      new AcroporaFulfillmentService(cradleWith(configuredSettings)).calculatePrice({ id: "so_mpl_locker" }, {}, items),
+    ).rejects.toThrow("shipping_mpl_locker_huf must be configured")
   })
 })
