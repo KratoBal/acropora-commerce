@@ -92,6 +92,11 @@ describe("a termék", () => {
     kategoriaNevek: ["Termékek"],
   }
 
+  it("a név dupla szóközét egyre vonja össze, mint a lap h1-e", () => {
+    const t = termekLd({ ...bemenet, nev: "Tubastrea  faulkneri " })
+    expect(t.name).toBe("Tubastrea faulkneri")
+  })
+
   it("az ajánlat a lap értékeit viszi, kitalált mező nélkül", () => {
     const t = termekLd(bemenet)
     expect(t).toMatchObject({
@@ -239,6 +244,17 @@ describe("termekCsoportLd", () => {
     penznem: "HUF",
     kategoriaNevek: ["Termékek"],
   }
+
+  it("a csoport és a változat neve is egy szóközzel írja a dupla szóközt", () => {
+    const ld = termekCsoportLd({
+      ...alap,
+      nev: "Só  extra",
+      valtozatok: [valtozat([{ nev: "Kiszerelés", ertek: "1 kg" }])],
+    })
+    expect(ld.name).toBe("Só extra")
+    const v = (ld.hasVariant as Record<string, unknown>[])[0]!
+    expect(v.name).toBe("Só extra (1 kg)")
+  })
 
   it("ismeretlen opció: nincs variesBy és nincs kitalált tulajdonság, a név viszi az értéket", () => {
     const ld = termekCsoportLd({
