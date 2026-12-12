@@ -2756,6 +2756,54 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Delivery to the address you gave · 1–2 working days"
   },
   {
+    "key": "checkoutShipping.modeMplHome",
+    "group": "penztar",
+    "hu": "MPL házhozszállítás",
+    "en": "MPL home delivery"
+  },
+  {
+    "key": "checkoutShipping.modeMplHomeText",
+    "group": "penztar",
+    "hu": "Kézbesítés a megadott címre",
+    "en": "Delivery to the address you gave"
+  },
+  {
+    "key": "checkoutShipping.modeMplPostapont",
+    "group": "penztar",
+    "hu": "MPL Postapont",
+    "en": "MPL Postapont pickup point"
+  },
+  {
+    "key": "checkoutShipping.modeMplPostapontText",
+    "group": "penztar",
+    "hu": "Átvétel a választott Postaponton",
+    "en": "Pickup at the Postapont you choose"
+  },
+  {
+    "key": "checkoutShipping.modeMplLocker",
+    "group": "penztar",
+    "hu": "MPL csomagautomata",
+    "en": "MPL parcel locker"
+  },
+  {
+    "key": "checkoutShipping.modeMplLockerText",
+    "group": "penztar",
+    "hu": "Átvétel a választott MPL csomagautomatából",
+    "en": "Pickup from the MPL parcel locker you choose"
+  },
+  {
+    "key": "checkoutShipping.mplListHeading",
+    "group": "penztar",
+    "hu": "MPL átvételi pontok",
+    "en": "MPL pickup points"
+  },
+  {
+    "key": "checkoutShipping.mplListFailed",
+    "group": "penztar",
+    "hu": "Nem sikerült betölteni az MPL pontokat.",
+    "en": "Could not load the MPL points."
+  },
+  {
     "key": "checkoutShipping.errorRejected",
     "group": "penztar",
     "hu": "Ezt a szállítási módot nem tudtuk beállítani. Válassz másikat.",

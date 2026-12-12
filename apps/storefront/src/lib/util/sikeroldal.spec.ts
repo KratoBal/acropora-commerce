@@ -211,6 +211,53 @@ describe("a visszaigazoló lap", () => {
       logo: "/images/gls-csomagpont.png",
     })
   })
+
+  // 0588e52b: az MPL-pont a fajtájával a szótárból, a hely és a cím a háttér listájából; a házhozszállítás a mód nevéből
+  it("az MPL Postapont és automata a fajtájával, az MPL házhoz MPL-ként", () => {
+    const mplPont = (kind: string) =>
+      sikeroldal(
+        {
+          ...foxpostRendeles,
+          shipping_methods: [
+            {
+              name: "MPL Postapont",
+              total: 1890,
+              data: {
+                mpl_pickup_point: {
+                  id: "501",
+                  kind,
+                  name: "Budapest 62 posta",
+                  address: "1062 Budapest, Teréz krt. 51.",
+                },
+              },
+            },
+          ],
+        },
+        null,
+        false,
+      ).teljesitesek[0]
+    expect(mplPont("postapont")).toMatchObject({
+      szallito: "mpl",
+      tipus: "MPL Postapont",
+      hely: "Budapest 62 posta",
+      cim: "1062 Budapest, Teréz krt. 51.",
+    })
+    expect(mplPont("locker")).toMatchObject({
+      szallito: "mpl",
+      tipus: "MPL csomagautomata",
+    })
+    const haz = sikeroldal(
+      {
+        ...foxpostRendeles,
+        shipping_methods: [
+          { name: "MPL házhozszállítás", total: 2490, data: {} },
+        ],
+      },
+      null,
+      false,
+    ).teljesitesek[0]
+    expect(haz).toMatchObject({ szallito: "mpl", tipus: "MPL házhozszállítás" })
+  })
 })
 
 /**

@@ -161,7 +161,15 @@ export function glsPontWidgetbol(detail: unknown): { id: string } | null {
 
 /** A szállítási sor fajtái; a szöveg a szótárból jön, a FOXPOST név márkanév. */
 export type SzallitasiSorFajta =
-  "foxpost" | "glsPont" | "glsPontNehez" | "glsHaz" | "glsHazNehez"
+  | "foxpost"
+  | "glsPont"
+  | "glsPontNehez"
+  | "glsHaz"
+  | "glsHazNehez"
+  // MPL a Packlin at (0588e52b): hazhoz, Postapont, csomagautomata
+  | "mplHaz"
+  | "mplPostapont"
+  | "mplAutomata"
 
 const SZALLITASI_SOR_KULCS: Record<
   Exclude<SzallitasiSorFajta, "foxpost">,
@@ -183,6 +191,18 @@ const SZALLITASI_SOR_KULCS: Record<
   glsHazNehez: {
     nev: "checkoutShipping.modeGlsHomeHeavy",
     leiras: "checkoutShipping.modeGlsHomeHeavyText",
+  },
+  mplHaz: {
+    nev: "checkoutShipping.modeMplHome",
+    leiras: "checkoutShipping.modeMplHomeText",
+  },
+  mplPostapont: {
+    nev: "checkoutShipping.modeMplPostapont",
+    leiras: "checkoutShipping.modeMplPostapontText",
+  },
+  mplAutomata: {
+    nev: "checkoutShipping.modeMplLocker",
+    leiras: "checkoutShipping.modeMplLockerText",
   },
 }
 

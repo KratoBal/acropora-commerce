@@ -130,6 +130,7 @@ export function szallitasiCsoportok(
         ? SHOP_ADDRESS
         : pont("foxpost_pickup_point") ||
           pont("gls_pickup_point") ||
+          pont("mpl_pickup_point") ||
           cimSor(kosar.shipping_address),
     })
   }

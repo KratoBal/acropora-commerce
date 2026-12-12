@@ -3,13 +3,15 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 const sdk = vi.hoisted(() => ({ client: { fetch: vi.fn() } }))
 vi.mock("@lib/config", () => ({ sdk }))
 
-import { foxpostSzallitasiAdat } from "@lib/util/csomagpont"
+import { foxpostSzallitasiAdat, mplSzallitasiAdat } from "@lib/util/csomagpont"
 
 import {
   retrieveGlsModok,
   retrieveGlsOptions,
+  retrieveMplModok,
   searchFoxpostPickupPoints,
   searchGlsPickupPoints,
+  searchMplPickupPoints,
 } from "./csomagpont"
 
 afterEach(() => vi.clearAllMocks())
@@ -247,5 +249,93 @@ describe("a GLS-csomagpont keresése", () => {
       pont: [{ option_id: "so_pont", heavy: false }],
       haz: [{ option_id: "so_haz", heavy: false }],
     })
+  })
+})
+
+/**
+ * AZ MPL (0588e52b). MI PIROSIT: ha ures keresesre kerdez; ha nem a modot kuldi (a fajtat a hatter a modbol donti el), vagy
+ * fajtat kuld a bongeszobol; ha a cim nem iranyitoszammal kezdodik, mint a tobbie; ha Packli-fiok nelkul vagy hibanal
+ * elerhetonek latszik; ha a mod adata nem az az alak, amit a hatter ellenoriz; ha a modok hibanal nem uresek.
+ */
+describe("az MPL-pont keresése", () => {
+  it("üres keresésre nem kérdez", async () => {
+    expect(await searchMplPickupPoints(" ", "so_posta")).toEqual({
+      elerheto: false,
+      pontok: [],
+      talalat: 0,
+    })
+    expect(sdk.client.fetch).not.toHaveBeenCalled()
+  })
+
+  it("a móddal és a kereséssel kérdez, fajtát nem küld, és a címet irányítószámmal kezdi", async () => {
+    sdk.client.fetch.mockResolvedValue({
+      available: true,
+      pickup_points: [
+        {
+          id: "501",
+          kind: "postapont",
+          name: "Gödöllő 1 posta",
+          zip: "2100",
+          city: "Gödöllő",
+          address: "Kossuth L. u. 18.",
+        },
+      ],
+      count: 3,
+    })
+    const valasz = await searchMplPickupPoints(" gödöllő ", "so_posta", 5)
+    const [ut, opciok] = sdk.client.fetch.mock.calls[0]
+    expect(ut).toBe("/store/mpl/pickup-points")
+    expect(opciok.query).toEqual({
+      q: "gödöllő",
+      option_id: "so_posta",
+      limit: 5,
+    })
+    expect(valasz).toEqual({
+      elerheto: true,
+      pontok: [
+        {
+          id: "501",
+          name: "Gödöllő 1 posta",
+          address: "2100 Gödöllő, Kossuth L. u. 18.",
+          zip: "2100",
+          city: "Gödöllő",
+        },
+      ],
+      talalat: 3,
+    })
+  })
+
+  it("Packli-fiók nélkül vagy hibánál nem elérhető", async () => {
+    sdk.client.fetch.mockResolvedValueOnce({
+      available: false,
+      reason: "not_configured",
+    })
+    expect((await searchMplPickupPoints("2100", "so_posta")).elerheto).toBe(
+      false,
+    )
+    sdk.client.fetch.mockRejectedValueOnce(new Error("503"))
+    expect((await searchMplPickupPoints("2100", "so_posta")).elerheto).toBe(
+      false,
+    )
+  })
+
+  it("a mód adata csak a pont azonosítója", () => {
+    expect(mplSzallitasiAdat("501")).toEqual({
+      mpl_pickup_point: { id: "501" },
+    })
+  })
+
+  it("a módok a /store/mpl válaszából jönnek, hibánál üresek", async () => {
+    sdk.client.fetch.mockResolvedValueOnce({
+      options: [{ option_id: "so_posta", kind: "postapont" }],
+      home_options: [{ option_id: "so_haz" }],
+    })
+    expect(await retrieveMplModok()).toEqual({
+      pont: [{ option_id: "so_posta", kind: "postapont" }],
+      haz: [{ option_id: "so_haz" }],
+    })
+    expect(sdk.client.fetch.mock.calls[0][0]).toBe("/store/mpl")
+    sdk.client.fetch.mockRejectedValueOnce(new Error("x"))
+    expect(await retrieveMplModok()).toEqual({ pont: [], haz: [] })
   })
 })
