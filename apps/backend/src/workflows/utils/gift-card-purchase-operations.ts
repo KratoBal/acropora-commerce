@@ -34,6 +34,15 @@ export const giftCardShopUrl = (env: NodeJS.ProcessEnv = process.env): string | 
   }
 }
 
+/** The rows with something left to do (the job's `open()`); measured on a real Postgres in the module's integration spec. */
+export const GIFT_CARD_OPEN_FILTER = {
+  $or: [
+    { state: ["placed", "paid", "issuing"] },
+    { state: "sent", confirmed_at: null },
+    { state: "sent", notified_at: null, to_self: false },
+  ],
+}
+
 const dateOrNull = (value: unknown): Date | null => (value ? new Date(value as string) : null)
 
 const rowOf = (row: any): GiftCardPurchaseRow => ({
@@ -93,13 +102,7 @@ export const giftCardRunOperations = (
     record: (input) => giftCards.recordGiftCardPurchase(input),
 
     open: async () => {
-      const rows = await giftCards.listGiftCardPurchases({
-        $or: [
-          { state: ["placed", "paid", "issuing"] },
-          { state: "sent", confirmed_at: null },
-          { state: "sent", notified_at: null, to_self: false },
-        ],
-      } as never)
+      const rows = await giftCards.listGiftCardPurchases(GIFT_CARD_OPEN_FILTER as never)
       return rows.map(rowOf)
     },
 
