@@ -20,6 +20,7 @@ import { ShippingOptionRole } from "../../workflows/utils/shipping-eligibility"
 import {
   buildShippingOptionRoleMap,
   glsPointOptionOf,
+  mplPointOptionOf,
   resolveShippingOptionRoleBindings,
 } from "../../workflows/utils/shipping-option-roles"
 import { calculateShippingPrice } from "../../workflows/utils/shipping-pricing"
@@ -32,6 +33,11 @@ import {
   glsPointAddress,
   glsPointAllowed,
 } from "../../services/gls-pickup-points"
+import {
+  MplPickupPointsService,
+  MplPointKind,
+  mplPointAddress,
+} from "../../services/mpl-pickup-points"
 import { linesForCourierPrice } from "../../workflows/utils/split-pricing-context"
 
 const optionRole = (
@@ -188,12 +194,14 @@ class AcroporaFulfillmentService extends AbstractFulfillmentProviderService {
   protected readonly commerceSettings_: CommerceSettingsService
   protected readonly foxpostPickupPoints_: FoxpostPickupPointsService
   protected readonly glsPickupPoints_: GlsPickupPointsService
+  protected readonly mplPickupPoints_: MplPickupPointsService
 
   constructor(
     dependencies: {
       commerce_settings: CommerceSettingsService
       foxpostPickupPoints?: FoxpostPickupPointsService
       glsPickupPoints?: GlsPickupPointsService
+      mplPickupPoints?: MplPickupPointsService
     },
   ) {
     super()
@@ -213,6 +221,13 @@ class AcroporaFulfillmentService extends AbstractFulfillmentProviderService {
     )
       ? dependencies.glsPickupPoints ?? new GlsPickupPointsService()
       : new GlsPickupPointsService()
+    // the same guard: an unregistered key in the awilix cradle throws when read
+    this.mplPickupPoints_ = Object.prototype.hasOwnProperty.call(
+      dependencies,
+      "mplPickupPoints",
+    )
+      ? dependencies.mplPickupPoints ?? new MplPickupPointsService()
+      : new MplPickupPointsService()
   }
 
   async getFulfillmentOptions(): Promise<FulfillmentOption[]> {
@@ -236,6 +251,10 @@ class AcroporaFulfillmentService extends AbstractFulfillmentProviderService {
     const glsPoint = glsPointOptionOf(String(optionData.id))
     if (glsPoint) {
       return this.validateGlsPickupPoint(data, glsPoint.heavy)
+    }
+    const mplPoint = mplPointOptionOf(String(optionData.id))
+    if (mplPoint) {
+      return this.validateMplPickupPoint(data, mplPoint.kind)
     }
 
     if (role !== "FOXPOST") {
@@ -342,6 +361,64 @@ class AcroporaFulfillmentService extends AbstractFulfillmentProviderService {
         locker_saturation: point.locker_saturation,
         external_id: point.external_id,
         source: source === "finder" ? "finder" : "fallback",
+      },
+    }
+  }
+
+  /**
+   * AN MPL POINT OPTION NEEDS A POINT (card 0588e52b), as GLS's: the id comes from the browser, everything stored comes from our own
+   * copy of Packli's list, and the point must be of the option's kind (a Postapont for the Postapont option, a locker for the locker).
+   * Without a Packli account the directory is not configured, and the option is refused here, loudly.
+   */
+  private async validateMplPickupPoint(
+    data: Record<string, unknown>,
+    kind: MplPointKind,
+  ): Promise<Record<string, unknown>> {
+    const chosen = data.mpl_pickup_point
+    const id =
+      chosen && typeof chosen === "object" ? Reflect.get(chosen, "id") : undefined
+
+    if (typeof id !== "string" || !id.trim()) {
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        "MPL point shipping needs an mpl_pickup_point id",
+      )
+    }
+
+    const availability = await this.mplPickupPoints_.getAvailability()
+
+    if (!availability.available) {
+      throw new MedusaError(
+        MedusaError.Types.NOT_ALLOWED,
+        "MPL points are currently unavailable",
+      )
+    }
+
+    const point = availability.pickup_points.find(
+      (candidate) => candidate.id === id && candidate.kind === kind,
+    )
+
+    if (!point) {
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        "The selected MPL point is unavailable for this shipping method",
+      )
+    }
+
+    // the Packli place id goes to the OS as `place_id`, and its service as `service_id`, when the parcel is created (a Postapont is
+    // a post office or a partner site, two services); the rest is for the order's pages
+    return {
+      mpl_pickup_point: {
+        id: point.id,
+        kind: point.kind,
+        service_id: point.service_id,
+        name: point.name,
+        address: mplPointAddress(point),
+        zip: point.zip,
+        city: point.city,
+        street: point.address,
+        lat: point.lat,
+        lng: point.lng,
       },
     }
   }

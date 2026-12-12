@@ -7,21 +7,25 @@ import {
 } from "../shipping-eligibility"
 
 describe("shipping option eligibility", () => {
-  it("NORMAL: pickup, normal GLS and Foxpost", () => {
+  it("NORMAL: pickup, normal GLS, Foxpost and the three MPL methods", () => {
     expect(allowedRolesFor("NORMAL")).toEqual([
       "PICKUP",
       "GLS_NORMAL",
       "FOXPOST",
+      "MPL_HOME",
+      "MPL_POSTAPONT",
+      "MPL_LOCKER",
     ])
   })
 
   // a82ed229: the GLS pickup point stays; that it must be a parcel shop is the point checks' job (locker-rule.ts)
   it("NO_LOCKER: pickup and normal GLS, no Foxpost and no heavy-goods option", () => {
-    expect(allowedRolesFor("NO_LOCKER")).toEqual(["PICKUP", "GLS_NORMAL"])
+    // MPL (card 0588e52b): the door and a Postapont counter take it, the MPL parcel locker does not
+    expect(allowedRolesFor("NO_LOCKER")).toEqual(["PICKUP", "GLS_NORMAL", "MPL_HOME", "MPL_POSTAPONT"])
   })
 
   it("NO_FOXPOST: pickup and normal GLS, no Foxpost", () => {
-    expect(allowedRolesFor("NO_FOXPOST")).toEqual(["PICKUP", "GLS_NORMAL"])
+    expect(allowedRolesFor("NO_FOXPOST")).toEqual(["PICKUP", "GLS_NORMAL", "MPL_HOME", "MPL_POSTAPONT"])
   })
 
   it("HEAVY: pickup and heavy GLS only", () => {
@@ -44,6 +48,9 @@ describe("shipping option eligibility", () => {
   it("never offers normal GLS or Foxpost to a heavy cart", () => {
     expect(allowedRolesFor("HEAVY")).not.toContain("GLS_NORMAL")
     expect(allowedRolesFor("HEAVY")).not.toContain("FOXPOST")
+    // heavy goods by MPL is Balázs's open decision (card 0588e52b): until then no MPL method for a heavy cart
+    for (const role of ["MPL_HOME", "MPL_POSTAPONT", "MPL_LOCKER"] as const)
+      expect(allowedRolesFor("HEAVY")).not.toContain(role)
   })
 
   it("always leaves store pickup available", () => {

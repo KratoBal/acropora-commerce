@@ -23,6 +23,10 @@ import {
   SHIPPING_FOXPOST_SETTING_KEY,
   SHIPPING_GLS_HEAVY_SETTING_KEY,
   SHIPPING_GLS_NORMAL_SETTING_KEY,
+  FREE_SHIPPING_THRESHOLD_MPL_SETTING_KEY,
+  SHIPPING_MPL_HOME_SETTING_KEY,
+  SHIPPING_MPL_LOCKER_SETTING_KEY,
+  SHIPPING_MPL_POSTAPONT_SETTING_KEY,
 } from "../../../modules/commerce-settings/definitions"
 import {
   defaultSetting,
@@ -45,6 +49,11 @@ describe("commerce setting definitions", () => {
         SHIPPING_FOXPOST_SETTING_KEY,
         FREE_SHIPPING_THRESHOLD_GLS_SETTING_KEY,
         FREE_SHIPPING_THRESHOLD_FOXPOST_SETTING_KEY,
+        // MPL through Packli (card 0588e52b): placeholders until Balázs decides, no default
+        SHIPPING_MPL_HOME_SETTING_KEY,
+        SHIPPING_MPL_POSTAPONT_SETTING_KEY,
+        SHIPPING_MPL_LOCKER_SETTING_KEY,
+        FREE_SHIPPING_THRESHOLD_MPL_SETTING_KEY,
         // the merchant feed's restock lead time (card 69d18bff): days, not forints, and no default
         FEED_BACKORDER_LEAD_TIME_DAYS_SETTING_KEY,
         // the least price history a reduction needs to be announced (card 90c54873): days, default 15
@@ -189,7 +198,48 @@ describe("typed commerce setting access", () => {
       shipping_foxpost_huf: 1_490,
       free_shipping_threshold_gls_huf: 50_000,
       free_shipping_threshold_foxpost_huf: 30_000,
+      // MPL unset: the shop's pricing still reads, the MPL values are null (card 0588e52b)
+      shipping_mpl_home_huf: null,
+      shipping_mpl_postapont_huf: null,
+      shipping_mpl_locker_huf: null,
+      free_shipping_threshold_mpl_huf: null,
     })
+  })
+
+  /*
+    THE MPL PLACEHOLDERS (card 0588e52b; acrobot 71069). WHAT TURNS THIS RED: a default invented for an MPL price or threshold;
+    an unset MPL value stopping the GLS and Foxpost pricing; a stored MPL value not read; the Admin description not saying it is a
+    placeholder until Balázs decides.
+  */
+  it("reads the MPL placeholders when stored, and they have no default and say so", async () => {
+    await expect(
+      getShippingPricingSettings(
+        serviceWith([
+          { key: SHIPPING_GLS_NORMAL_SETTING_KEY, value: "1990" },
+          { key: SHIPPING_GLS_HEAVY_SETTING_KEY, value: "5990" },
+          { key: SHIPPING_FOXPOST_SETTING_KEY, value: "1490" },
+          { key: SHIPPING_MPL_HOME_SETTING_KEY, value: "2490" },
+          { key: SHIPPING_MPL_POSTAPONT_SETTING_KEY, value: "1890" },
+          { key: SHIPPING_MPL_LOCKER_SETTING_KEY, value: "1390" },
+          { key: FREE_SHIPPING_THRESHOLD_MPL_SETTING_KEY, value: "40000" },
+        ]),
+      ),
+    ).resolves.toMatchObject({
+      shipping_gls_normal_huf: 1_990,
+      shipping_mpl_home_huf: 2_490,
+      shipping_mpl_postapont_huf: 1_890,
+      shipping_mpl_locker_huf: 1_390,
+      free_shipping_threshold_mpl_huf: 40_000,
+    })
+    for (const key of [
+      SHIPPING_MPL_HOME_SETTING_KEY,
+      SHIPPING_MPL_POSTAPONT_SETTING_KEY,
+      SHIPPING_MPL_LOCKER_SETTING_KEY,
+      FREE_SHIPPING_THRESHOLD_MPL_SETTING_KEY,
+    ]) {
+      expect(COMMERCE_SETTING_DEFINITIONS[key].defaultValue).toBeUndefined()
+      expect(COMMERCE_SETTING_DEFINITIONS[key].description).toMatch(/^HELYŐRZŐ, Balázs döntéséig/)
+    }
   })
 
   /*

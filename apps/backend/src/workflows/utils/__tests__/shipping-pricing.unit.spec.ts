@@ -101,3 +101,43 @@ describe("shipping pricing policy", () => {
     ).toThrow(/whole number/)
   })
 })
+
+/*
+  MPL (card 0588e52b; acrobot 71069): each service its own placeholder price, one shared threshold, both set in the Admin until
+  Balázs decides. WHAT TURNS THIS RED: an MPL role priced with another role's or carrier's setting; an unset MPL price read as 0 (an
+  invented free shipping) instead of refusing loudly; an unset threshold read as 0 (everything free); the threshold not applied.
+*/
+describe("MPL pricing from its placeholders", () => {
+  const mpl: ShippingPricingSettings = {
+    ...settings,
+    shipping_mpl_home_huf: 2_490,
+    shipping_mpl_postapont_huf: 1_890,
+    shipping_mpl_locker_huf: 1_390,
+    free_shipping_threshold_mpl_huf: 40_000,
+  }
+  const mplPrice = (role: "MPL_HOME" | "MPL_POSTAPONT" | "MPL_LOCKER", goodsTotalHuf: number, over: Partial<ShippingPricingSettings> = {}) =>
+    calculateShippingPrice({ role, goodsTotalHuf, settings: { ...mpl, ...over } })
+
+  it("each MPL service reads its own price below the threshold", () => {
+    expect(mplPrice("MPL_HOME", 39_999)).toBe(2_490)
+    expect(mplPrice("MPL_POSTAPONT", 39_999)).toBe(1_890)
+    expect(mplPrice("MPL_LOCKER", 39_999)).toBe(1_390)
+  })
+
+  it("the MPL threshold makes all three free from it", () => {
+    for (const role of ["MPL_HOME", "MPL_POSTAPONT", "MPL_LOCKER"] as const) expect(mplPrice(role, 40_000)).toBe(0)
+  })
+
+  it("an unset MPL threshold means never free, not free from 0", () => {
+    expect(mplPrice("MPL_LOCKER", 1_000_000, { free_shipping_threshold_mpl_huf: null })).toBe(1_390)
+    expect(mplPrice("MPL_HOME", 1_000_000, { free_shipping_threshold_mpl_huf: undefined })).toBe(2_490)
+  })
+
+  it("an unset MPL price refuses, naming its setting, and leaves GLS and Foxpost priced", () => {
+    expect(() => mplPrice("MPL_POSTAPONT", 100, { shipping_mpl_postapont_huf: null })).toThrow(/shipping_mpl_postapont_huf must be configured/)
+    expect(() => calculateShippingPrice({ role: "MPL_HOME", goodsTotalHuf: 100, settings })).toThrow(/shipping_mpl_home_huf must be configured/)
+    expect(() => calculateShippingPrice({ role: "MPL_LOCKER", goodsTotalHuf: 100, settings })).toThrow(/shipping_mpl_locker_huf must be configured/)
+    expect(calculateShippingPrice({ role: "GLS_NORMAL", goodsTotalHuf: 100, settings })).toBe(1_990)
+    expect(calculateShippingPrice({ role: "FOXPOST", goodsTotalHuf: 100, settings })).toBe(1_490)
+  })
+})

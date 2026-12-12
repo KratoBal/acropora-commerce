@@ -11,6 +11,10 @@ export const SHIPPING_OPTION_ROLES = [
   "GLS_NORMAL",
   "GLS_HEAVY",
   "FOXPOST",
+  // MPL through Packli (card 0588e52b): to the door, to a Postapont, to a parcel locker
+  "MPL_HOME",
+  "MPL_POSTAPONT",
+  "MPL_LOCKER",
 ] as const
 
 export type ShippingOptionRole = (typeof SHIPPING_OPTION_ROLES)[number]
@@ -26,6 +30,14 @@ export const ROLE_ELIGIBILITY: Record<ShippingOptionRole, ShippingClass[]> = {
   GLS_NORMAL: ["NORMAL", "NO_FOXPOST", "NO_LOCKER"],
   GLS_HEAVY: ["HEAVY"],
   FOXPOST: ["NORMAL"],
+  /*
+    MPL (card 0588e52b, acrobot 71066-71069): the door and a Postapont as GLS's ordinary delivery (a Postapont is a counter, not a
+    locker, so NO_LOCKER keeps it); the parcel locker as Foxpost's, NORMAL only. NO HEAVY class: whether heavy goods may go by MPL is
+    Balázs's decision (the card's list), and until then heavy goods stay with GLS.
+  */
+  MPL_HOME: ["NORMAL", "NO_FOXPOST", "NO_LOCKER"],
+  MPL_POSTAPONT: ["NORMAL", "NO_FOXPOST", "NO_LOCKER"],
+  MPL_LOCKER: ["NORMAL"],
 }
 
 export const isRoleAllowedFor = (

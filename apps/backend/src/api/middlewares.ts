@@ -70,6 +70,7 @@ import { StoreOrderPaymentEmptyBody } from "./store/order-payment/validators";
 import { StoreChangePassword } from "./store/customers/me/password/validators";
 import { StoreGetFoxpostPickupPointsParams } from "./store/foxpost/pickup-points/validators";
 import { StoreGetGlsPickupPointsParams } from "./store/gls/pickup-points/validators";
+import { StoreGetMplPickupPointsParams } from "./store/mpl/pickup-points/validators";
 import { refuseClientSessionData } from "./refuse-client-session-data";
 import { refuseClientCartMetadata } from "./refuse-client-cart-metadata";
 import { guardOrderRead } from "./order-read-guard";
@@ -595,6 +596,13 @@ export default defineMiddlewares({
       method: "GET",
       middlewares: [
         validateAndTransformQuery(StoreGetGlsPickupPointsParams, {}),
+      ],
+    },
+    {
+      matcher: "/store/mpl/pickup-points",
+      method: "GET",
+      middlewares: [
+        validateAndTransformQuery(StoreGetMplPickupPointsParams, {}),
       ],
     },
     {

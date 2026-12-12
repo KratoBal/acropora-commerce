@@ -5,7 +5,11 @@ import {
   CommerceSettingKey,
   FREE_SHIPPING_THRESHOLD_FOXPOST_SETTING_KEY,
   FREE_SHIPPING_THRESHOLD_GLS_SETTING_KEY,
+  FREE_SHIPPING_THRESHOLD_MPL_SETTING_KEY,
   SHIPPING_FOXPOST_SETTING_KEY,
+  SHIPPING_MPL_HOME_SETTING_KEY,
+  SHIPPING_MPL_LOCKER_SETTING_KEY,
+  SHIPPING_MPL_POSTAPONT_SETTING_KEY,
   SHIPPING_GLS_HEAVY_SETTING_KEY,
   SHIPPING_GLS_NORMAL_SETTING_KEY,
 } from "./definitions"
@@ -53,13 +57,30 @@ export type ShippingPricingSettings = {
   shipping_foxpost_huf: number
   free_shipping_threshold_gls_huf: number
   free_shipping_threshold_foxpost_huf: number
+  /** MPL (card 0588e52b): placeholders until Balázs decides; null = not set (optional, unlike the GLS and Foxpost prices) */
+  shipping_mpl_home_huf?: number | null
+  shipping_mpl_postapont_huf?: number | null
+  shipping_mpl_locker_huf?: number | null
+  free_shipping_threshold_mpl_huf?: number | null
+}
+
+/** A setting the shop runs without (the MPL placeholders): its value, or null when no row is stored and there is no default. */
+export const getOptionalCommerceSettingValue = async (
+  service: CommerceSettingsService,
+  key: CommerceSettingKey
+): Promise<number | null> => {
+  const [setting] = await service.listCommerceSettings({ key }, { take: 1 })
+  if (setting) {
+    return COMMERCE_SETTING_DEFINITIONS[key].normalize(setting.value)
+  }
+  return COMMERCE_SETTING_DEFINITIONS[key].defaultValue ?? null
 }
 
 /** Reads all values required by the future calculated-price provider. */
 export const getShippingPricingSettings = async (
   service: CommerceSettingsService
 ): Promise<ShippingPricingSettings> => {
-  const [glsNormal, glsHeavy, foxpost, freeGls, freeFoxpost] =
+  const [glsNormal, glsHeavy, foxpost, freeGls, freeFoxpost, mplHome, mplPostapont, mplLocker, freeMpl] =
     await Promise.all([
       getCommerceSettingValue(service, SHIPPING_GLS_NORMAL_SETTING_KEY),
       getCommerceSettingValue(service, SHIPPING_GLS_HEAVY_SETTING_KEY),
@@ -69,6 +90,10 @@ export const getShippingPricingSettings = async (
         service,
         FREE_SHIPPING_THRESHOLD_FOXPOST_SETTING_KEY
       ),
+      getOptionalCommerceSettingValue(service, SHIPPING_MPL_HOME_SETTING_KEY),
+      getOptionalCommerceSettingValue(service, SHIPPING_MPL_POSTAPONT_SETTING_KEY),
+      getOptionalCommerceSettingValue(service, SHIPPING_MPL_LOCKER_SETTING_KEY),
+      getOptionalCommerceSettingValue(service, FREE_SHIPPING_THRESHOLD_MPL_SETTING_KEY),
     ])
 
   return {
@@ -77,5 +102,9 @@ export const getShippingPricingSettings = async (
     shipping_foxpost_huf: foxpost,
     free_shipping_threshold_gls_huf: freeGls,
     free_shipping_threshold_foxpost_huf: freeFoxpost,
+    shipping_mpl_home_huf: mplHome,
+    shipping_mpl_postapont_huf: mplPostapont,
+    shipping_mpl_locker_huf: mplLocker,
+    free_shipping_threshold_mpl_huf: freeMpl,
   }
 }

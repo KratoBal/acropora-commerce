@@ -97,8 +97,15 @@ export const toShippingRolePayments = (
  * dijbekerot"; offered with every method on murena's proposal, approved by
  * acrobot 2026-10-06 18:34, card bb3a6bd5).
  *
+ * `MPL_HOME`, `MPL_POSTAPONT`, `MPL_LOCKER` (card 0588e52b, `Migration20261212180000`):
+ * card and transfer, the two every shipping method has. NO cash on delivery
+ * until Balázs decides it for MPL; the Admin adds it then.
+ *
  * The positions are the order the methods are offered in, per shipping method.
  * Card first, because it is the one every shipping method allows.
+ *
+ * THIS IS WHAT A FRESH DATABASE HOLDS AFTER EVERY MIGRATION: the first twelve
+ * rows from `Migration20261118220000`, the MPL rows from `Migration20261212180000`.
  */
 export const SHIPPING_PAYMENT_RULE_SEED: ShippingPaymentRuleRow[] = [
   { shipping_role: "PICKUP", payment_role: "ONLINE_CARD", position: 1 },
@@ -113,9 +120,15 @@ export const SHIPPING_PAYMENT_RULE_SEED: ShippingPaymentRuleRow[] = [
   { shipping_role: "FOXPOST", payment_role: "ONLINE_CARD", position: 1 },
   { shipping_role: "FOXPOST", payment_role: "COD", position: 2 },
   { shipping_role: "FOXPOST", payment_role: "BANK_TRANSFER", position: 3 },
+  { shipping_role: "MPL_HOME", payment_role: "ONLINE_CARD", position: 1 },
+  { shipping_role: "MPL_HOME", payment_role: "BANK_TRANSFER", position: 2 },
+  { shipping_role: "MPL_POSTAPONT", payment_role: "ONLINE_CARD", position: 1 },
+  { shipping_role: "MPL_POSTAPONT", payment_role: "BANK_TRANSFER", position: 2 },
+  { shipping_role: "MPL_LOCKER", payment_role: "ONLINE_CARD", position: 1 },
+  { shipping_role: "MPL_LOCKER", payment_role: "BANK_TRANSFER", position: 2 },
 ]
 
-/** More than the matrix can ever hold (four shipping roles times four payment roles, one row per pair). */
+/** More than the matrix can ever hold (seven shipping roles times four payment roles, one row per pair). */
 export const SHIPPING_PAYMENT_RULE_READ_LIMIT = 1000
 
 export type ShippingPaymentRuleReader = {

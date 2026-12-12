@@ -185,7 +185,8 @@ const PAYMENT_STATUSES = new Set([
 export const emailKey = (value: string | null | undefined): string => (value ?? "").trim().toLowerCase()
 
 const pickupPointOf = (data: Record<string, unknown> | null | undefined) => {
-  for (const key of ["foxpost_pickup_point", "gls_pickup_point"]) {
+  // the MPL point too (card 0588e52b): the fulfillment provider stores its name and address the same way
+  for (const key of ["foxpost_pickup_point", "gls_pickup_point", "mpl_pickup_point"]) {
     const point = data?.[key] as { name?: unknown; address?: unknown } | undefined
     if (point && typeof point.name === "string" && point.name !== "")
       return {

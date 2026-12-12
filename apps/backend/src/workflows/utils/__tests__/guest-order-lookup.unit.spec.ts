@@ -267,6 +267,24 @@ describe("guestOrderView: only named fields leave", () => {
     expect(guestOrderView(source({ id: "o", display_id: 1 }), null).tracking).toBeNull()
   })
 
+  it("an MPL Postapont or locker shows as the parcel shop, as GLS's (card 0588e52b)", () => {
+    const mpl = guestOrderView(
+      source({
+        id: "o",
+        display_id: 1,
+        shipping_method: {
+          name: "MPL Postapont",
+          data: { mpl_pickup_point: { id: "501", kind: "postapont", name: "Budapest 62 posta", address: "1062 Budapest, Teréz krt. 51." } },
+        },
+      }),
+      null,
+    )
+    expect(mpl.shipping).toMatchObject({
+      method_name: "MPL Postapont",
+      pickup_point: { name: "Budapest 62 posta", address: "1062 Budapest, Teréz krt. 51." },
+    })
+  })
+
   it("a home delivery has no parcel shop, a missing shipping method is null", () => {
     expect(
       guestOrderView(source({ id: "o", display_id: 1, shipping_method: { name: "GLS házhoz", data: {}, store_pickup: false } }), null)
