@@ -14,6 +14,7 @@ import { useParams } from "next/navigation"
 import React from "react"
 
 import { applyPromotions } from "@lib/data/cart"
+import { elesettKodok, kodElfelejt, kodMegjegyez } from "@lib/util/kupon-emlek"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import Trash from "@modules/common/icons/trash"
@@ -24,11 +25,21 @@ type DiscountCodeProps = {
   cart: HttpTypes.StoreCart
 }
 
+/** A böngésző munkamenet-tárolója; a szerveroldali renderelésben és tiltott tárolónál nincs (a megjegyzés nélküli működés a mérték). */
+const sessionTarolo = () => {
+  try {
+    return typeof window === "undefined" ? undefined : window.sessionStorage
+  } catch {
+    return undefined
+  }
+}
+
 const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
   const { countryCode } = useParams() as { countryCode: string }
   const t = useTranslateFor(localeOf(countryCode))
   const [isOpen, setIsOpen] = React.useState(false)
   const [errorMessage, setErrorMessage] = React.useState("")
+  const [pendingMessage, setPendingMessage] = React.useState("")
 
   const { promotions = [] } = cart
   /**
@@ -40,6 +51,9 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
    */
   const removePromotionCode = async (code: string) => {
     setErrorMessage("")
+    setPendingMessage("")
+    // a levett kódot a megjegyzés sem hozza vissza a szállítási mód váltásakor
+    kodElfelejt(sessionTarolo(), cart.id, code)
 
     const validPromotions = promotions.filter(
       (promotion) => promotion.code !== code,
@@ -72,8 +86,20 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
       .map((p) => p.code!)
     codes.push(code.toString())
 
+    setPendingMessage("")
     const eredmeny = await applyPromotions(codes)
     if (!eredmeny.ok) setErrorMessage(t(eredmeny.kod))
+    else {
+      // A KÓD MEGJEGYZÉSE (card 2cc0fb18, 4/4): a szerver elfogadta a kérést, de a Medusa a nem alkalmazható kódot (a
+      // szállítási módra nem szóló, vagy a mód előtt beírt szállítási kupont) hiba nélkül eldobja. A kódot ilyenkor is
+      // megjegyezzük, és a vevő ezt meg is tudja: a szállítási mód választása után a pénztár újra megpróbálja.
+      kodMegjegyez(sessionTarolo(), cart.id, code.toString())
+      if (
+        eredmeny.elfogadva &&
+        elesettKodok([code.toString()], eredmeny.elfogadva).length > 0
+      )
+        setPendingMessage(t("cartPage.discountPending"))
+    }
 
     if (input) {
       input.value = ""
@@ -122,6 +148,14 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
                 error={errorMessage}
                 data-testid="discount-error-message"
               />
+              {pendingMessage && (
+                <p
+                  className="pt-2 text-[13px] leading-5 text-acr-slate"
+                  data-testid="discount-pending-message"
+                >
+                  {pendingMessage}
+                </p>
+              )}
             </>
           )}
         </form>
