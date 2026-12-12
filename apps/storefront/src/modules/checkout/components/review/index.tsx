@@ -2,6 +2,7 @@
 
 import { useTranslate } from "@lib/i18n/use-translate"
 import { ajandekkartyavalFizetve } from "@lib/util/ajandekkartya"
+import { szallitasKesz } from "@lib/util/ajandekkartya-vasarlas"
 import { clx } from "@modules/common/components/ui"
 
 import PaymentButton from "../payment-button"
@@ -33,7 +34,7 @@ const Review = ({
 
   const previousStepsCompleted =
     cart.shipping_address &&
-    (cart.shipping_methods?.length ?? 0) > 0 &&
+    szallitasKesz(cart) &&
     (cart.payment_collection || paidByGiftcard)
 
   return (

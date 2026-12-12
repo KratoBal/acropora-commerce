@@ -8,6 +8,10 @@ import { hu } from "@lib/i18n/dictionary/hu"
 
 import { ajandekkartyaUzenet } from "./ajandekkartya"
 import { linkHibaUzenet } from "./rendeles-fizetese"
+import {
+  AJANDEKKARTYA_VASARLAS_HIBA,
+  ajandekkartyaVasarlasUzenet,
+} from "./ajandekkartya-vasarlas"
 
 /**
  * A WEBSHOP MINDEN VEVONEK SZANT 4xx KODJA SZOTAR-SORT KAP (t-20261203-backend-4xx-kod). A kodokat a webshop forrasa mondja (az
@@ -67,6 +71,44 @@ describe("a webshop 4xx kodjai a kirakat szotaraban", () => {
     const kulcsok = linkKodok.map((kod) => linkHibaUzenet(409, kod).kod)
     linkKodok.forEach((kod, i) => {
       expect(kulcsok[i], kod).not.toBe("guestOrder.payLink.failed")
+      expect(typeof kulcs(hu, kulcsok[i]!), `hu ${kulcsok[i]}`).toBe("string")
+      expect(typeof kulcs(en, kulcsok[i]!), `en ${kulcsok[i]}`).toBe("string")
+    })
+    expect(new Set(kulcsok).size).toBe(kulcsok.length)
+  })
+})
+
+/*
+  AZ AJÁNDÉKKÁRTYA MEGVÉTELÉNEK KÓDJAI (fc2b3d19, S4): a vásárlás végpontja és az ellenőrzője minden 4xx kódjához saját, mindkét
+  nyelven kitöltött mondat. A mérő a backend forrását olvassa; a `refuse(` hívás több sorba is törhet, a minta ezt is látja.
+*/
+describe("az ajándékkártya megvételének kódjai a kirakat szótárában", () => {
+  const forras =
+    olvas("api/store/carts/[id]/gift-card-purchase/route.ts") +
+    olvas("workflows/utils/gift-card-purchase.ts")
+  const vasarlasKodok = Array.from(
+    new Set(
+      kodok(forras, /code:\s*"([a-z_]+)"/g).concat(
+        kodok(forras, /refuse\(\s*"([a-z_]+)"/g),
+      ),
+    ),
+  ).sort()
+
+  it("a mérő olvasható kódokat talál (pozitív kontroll)", () => {
+    expect(vasarlasKodok).toEqual(
+      expect.arrayContaining([
+        "gift_card_amount_invalid",
+        "gift_card_send_at_invalid",
+        "gift_card_purchase_mixed_cart",
+      ]),
+    )
+    expect(vasarlasKodok.length).toBeGreaterThanOrEqual(10)
+  })
+
+  it("minden kódnak külön, mindkét nyelven kitöltött mondata van", () => {
+    const kulcsok = vasarlasKodok.map((kod) => ajandekkartyaVasarlasUzenet(kod))
+    vasarlasKodok.forEach((kod, i) => {
+      expect(kulcsok[i], kod).not.toBe(AJANDEKKARTYA_VASARLAS_HIBA)
       expect(typeof kulcs(hu, kulcsok[i]!), `hu ${kulcsok[i]}`).toBe("string")
       expect(typeof kulcs(en, kulcsok[i]!), `en ${kulcsok[i]}`).toBe("string")
     })

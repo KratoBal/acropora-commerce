@@ -7,7 +7,7 @@ import { z } from "@medusajs/framework/zod"
  */
 export const AdminOrderShippingNotice = z
   .object({
-    carrier: z.enum(["foxpost", "gls"]),
+    carrier: z.enum(["foxpost", "gls", "mpl"]),
     tracking_number: z.string().trim().min(1).max(64),
     tracking_url: z
       .string()

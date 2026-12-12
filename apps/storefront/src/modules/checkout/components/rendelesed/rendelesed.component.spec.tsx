@@ -10,7 +10,19 @@ vi.mock("@modules/checkout/components/gift-card-code", () => ({
   default: () => null,
 }))
 vi.mock("@modules/common/components/localized-client-link", () => ({
-  default: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
+  default: ({
+    children,
+    href,
+    ...props
+  }: {
+    children: React.ReactNode
+    href?: string
+    "data-testid"?: string
+  }) => (
+    <a href={href} data-testid={props["data-testid"]}>
+      {children}
+    </a>
+  ),
 }))
 
 import Rendelesed from "./index"
@@ -142,6 +154,29 @@ describe("a Rendelésed összesítő sora árcsökkentésnél", () => {
     )
     expect(screen.getByTestId("rendelesed-fizetendo").textContent).toMatch(
       /7\s180\s+Ft/,
+    )
+  })
+})
+
+/*
+  A VISSZA-LINK (fc2b3d19, S4): csak ajándékkártyás kosárnál nincs szállítási lépés, a link a cím lépésére visz. MI PIROSÍT: a
+  kártya-kosár a (nem létező) szállítási lépésre küld, vagy az árus kosár linkje elmozdul.
+*/
+describe("a Rendelésed vissza-linkje", () => {
+  it("a kártya-kosárnál a címre, az árus kosárnál a szállításra", () => {
+    // a jel a SOR sajat metaadata (S1), nem a valtozate
+    const kartya = {
+      ...sor("ajandekkartya", 10000, 1, null),
+      metadata: { acropora_line_item_kind: "gift_card" },
+    }
+    render(<Rendelesed cart={kosar([kartya], 10000)} t={t} />)
+    expect(screen.getByTestId("vissza-az-adatokhoz").getAttribute("href")).toBe(
+      "/checkout?step=address",
+    )
+    cleanup()
+    render(<Rendelesed cart={kosar([sor("aru", 3680, 1, null)], 7180)} t={t} />)
+    expect(screen.getByTestId("vissza-az-adatokhoz").getAttribute("href")).toBe(
+      "/checkout?step=delivery",
     )
   })
 })

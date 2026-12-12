@@ -13,7 +13,7 @@ import type { MailContent } from "./order-placed-mail"
  * The contact line names the shop's own address (webshop@, the sender and the
  * storefront footer's address); the frame shows info@.
  */
-export type ShippedCarrier = "foxpost" | "gls"
+export type ShippedCarrier = "foxpost" | "gls" | "mpl"
 
 export type ShippedMailFacts = {
   display_id: number | string
@@ -34,6 +34,10 @@ export type ShippedMailFacts = {
   gls_logo_url?: string | null
   /** A GLS point's kind (parcel-shop / parcel-locker), for the logo's alt text. */
   gls_point_type?: string | null
+  /** MPL (card 0588e52b): true when the parcel goes to an MPL point, false for home; optional, as the GLS fields were added. */
+  mpl_point?: boolean
+  /** The MPL point's kind in the customer's words ("Posta", "MPL Postapont", "MPL csomagautomata"). */
+  mpl_point_type?: string | null
   /**
    * V3.3 (card 69b5f2ef, korall's spec): per product of the parcel, its name, the "Mire való" excerpt of its approved guide,
    * its manufacturer's dose, whether it is a treatment, and its product page (`shippedUsageGuides`). OPTIONAL: the OS reads it
@@ -57,9 +61,13 @@ export const SHOP_CONTACT = "webshop@acropora.hu"
 const carrierName = (facts: ShippedMailFacts) =>
   facts.carrier === "foxpost"
     ? "FOXPOST – Packeta Group"
-    : facts.gls_point
-      ? "GLS csomagpont"
-      : "GLS házhozszállítás"
+    : facts.carrier === "mpl"
+      ? facts.mpl_point
+        ? (facts.mpl_point_type ?? "MPL csomagpont")
+        : "MPL házhozszállítás"
+      : facts.gls_point
+        ? "GLS csomagpont"
+        : "GLS házhozszállítás"
 
 export const renderShippedMail = (facts: ShippedMailFacts): MailContent => {
   const subject = `Feladtuk a csomagodat (#${facts.display_id})`

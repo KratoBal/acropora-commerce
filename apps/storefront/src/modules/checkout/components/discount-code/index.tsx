@@ -20,6 +20,7 @@ import { HttpTypes } from "@medusajs/types"
 import Trash from "@modules/common/icons/trash"
 import ErrorMessage from "../error-message"
 import { SubmitButton } from "../submit-button"
+import { digitalisKosar } from "@lib/util/ajandekkartya-vasarlas"
 
 type DiscountCodeProps = {
   cart: HttpTypes.StoreCart
@@ -239,4 +240,8 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
   )
 }
 
-export default DiscountCode
+/** Csak ajandekkartya a kosarban (fc2b3d19, S4): kartya nem fizethet kartyat, es a kartya-sor nem kedvezmenyezheto, tehat a mezo nem all. */
+const DiscountCodeHaVanMit: React.FC<DiscountCodeProps> = (props) =>
+  digitalisKosar(props.cart) ? null : <DiscountCode {...props} />
+
+export default DiscountCodeHaVanMit

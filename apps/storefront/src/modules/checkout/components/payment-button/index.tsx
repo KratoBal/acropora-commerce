@@ -9,6 +9,7 @@ import {
 } from "@lib/data/stripe"
 import { useTranslate } from "@lib/i18n/use-translate"
 import { ajandekkartyavalFizetve } from "@lib/util/ajandekkartya"
+import { szallitasKesz } from "@lib/util/ajandekkartya-vasarlas"
 import { hibaSzoveg } from "@lib/util/penztar-hiba"
 import { HttpTypes } from "@medusajs/types"
 import { Button } from "@modules/common/components/ui"
@@ -51,7 +52,7 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
     !cart.shipping_address ||
     !cart.billing_address ||
     !cart.email ||
-    (cart.shipping_methods?.length ?? 0) < 1
+    !szallitasKesz(cart)
 
   const paymentSession = cart.payment_collection?.payment_sessions?.[0]
 
