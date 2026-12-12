@@ -2398,8 +2398,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "cartPage.giftCardPurchaseNoCredit",
     "group": "penztar",
-    "hu": "Ajándékkártyát csak bankkártyával lehet venni: ajándékkártyával nem fizethető.",
-    "en": "A gift card can only be bought by bank card: it cannot be paid with another gift card."
+    "hu": "Ajándékkártyát csak bankkártyával lehet venni: ajándékkártyával vagy hűségponttal nem fizethető.",
+    "en": "A gift card can only be bought by bank card: it cannot be paid with another gift card or with points."
   },
   {
     "key": "cartPage.giftCardNoCart",
