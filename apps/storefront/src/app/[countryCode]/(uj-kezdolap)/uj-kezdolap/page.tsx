@@ -1,0 +1,40 @@
+import { kategoriaOszlop } from "@lib/data/uj-kezdolap"
+import KategoriaOszlop from "@modules/uj-kezdolap/kategoria-oszlop"
+import MertEztNezted from "@modules/uj-kezdolap/mert-ezt-nezted"
+import MostErkezett from "@modules/uj-kezdolap/most-erkezett"
+import SzolgaltatasSav from "@modules/uj-kezdolap/szolgaltatas-sav"
+
+/*
+ * ISR, mint a kezdolap (a lap igeny szerint keszul, es gyorsitotarba kerul); a `generateStaticParams` nelkul a dinamikus szegmens minden keresre ujra renderelne.
+ */
+export const revalidate = 300
+
+export async function generateStaticParams() {
+  return []
+}
+
+/**
+ * AZ A V2 NYITOOLDAL (card e9517f61; a mockup: `irany-A-v2`), 1. kor: kategoria-oszlop, szolgaltatas-sav, "Most erkezett", "Mert ezt nezted". A felso carousel (2. kor, az OS admin
+ * kezdolap-carouselebol) helye a kategoria-oszlop jobb oldalan szabadon marad; a Blog es a YouTube blokk (3. kor), majd a "Friss a boltbol" sor (Facebook-bejegyzesek, Luca) a sorok
+ * koze es ala kerul. Nem indexelt utvonal, a `/` addig a regi kezdolap.
+ */
+export default async function UjKezdolap(props: {
+  params: Promise<{ countryCode: string }>
+}) {
+  const { countryCode } = await props.params
+  const sorok = await kategoriaOszlop(countryCode)
+
+  return (
+    <div className="bg-[#f4f7f9]" data-testid="uj-kezdolap">
+      <section className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-4 px-4 pt-4 small:grid-cols-[240px_1fr] small:px-16">
+        <KategoriaOszlop sorok={sorok} countryCode={countryCode} />
+        <div data-slot="carousel" />
+      </section>
+      <SzolgaltatasSav countryCode={countryCode} />
+      <MostErkezett countryCode={countryCode} />
+      <MertEztNezted countryCode={countryCode} />
+      <div data-slot="blog-youtube" />
+      <div data-slot="friss-a-boltbol" />
+    </div>
+  )
+}

@@ -1,3 +1,4 @@
+import MegnezettJegyzo from "@modules/products/components/megnezett-jegyzo"
 import React, { Suspense } from "react"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 
@@ -506,6 +507,10 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
    */
   return (
     <>
+      <MegnezettJegyzo
+        handle={product.handle ?? ""}
+        title={product.title ?? ""}
+      />
       <div className="content-container pt-6">
         <ProductBreadcrumb
           product={product}

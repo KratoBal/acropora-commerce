@@ -1205,6 +1205,24 @@ export const hu = {
     taxIdChecksumError:
       "Az adószám nem érvényes (az ellenőrző számjegye nem stimmel). Nézd meg újra.",
   },
+  ujKezdolap: {
+    categoriesTitle: "Kategóriák",
+    allProducts: "Termékeink",
+    arrivalsTitle: "Most érkezett",
+    arrivalsHint: "élőállat, a legújabbak elöl",
+    arrivalsAll: "Összes élőállat",
+    newBadge: "Új a boltban",
+    viewedTitle: "Mert a {name} terméket nézted",
+    viewedHint: "ehhez kell még",
+    adviceTitle: "Szaktanácsadás",
+    adviceText: "Kérdezz a korallról, a technikáról, a beindításról.",
+    shippingTitle: "Foxpost és GLS szállítás",
+    shippingText: "Csomagpontra és házhoz; a díjat a pénztárban látod.",
+    pickupTitle: "Személyes átvétel",
+    serviceTitle: "Szerviz és karbantartás",
+    serviceText:
+      "Lámpák, lehabzók, vezérlők javítása, rendszeres karbantartás.",
+  },
   checkoutShipping: {
     couponNotForMethod: "A kupon erre a szállítási módra nem érvényes.",
     heading: "Szállítás",
