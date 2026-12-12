@@ -524,7 +524,13 @@ export async function initiatePaymentSession(
  * ha van, az all ott.
  */
 export type KedvezmenyEredmeny =
-  { ok: true } | { ok: false; kod: Key; szerverUzenet?: string }
+  /**
+   * `elfogadva`: a kosáron MARADT kódok a művelet után (a szerver válaszából). A Medusa a nem alkalmazható kódot (például a
+   * szállítási módra nem szóló kupont) hiba nélkül eldobja, ezért a siker nem jelenti, hogy a kód a kosáron van; ha a válasz
+   * nem hozta, a mező hiányzik, és a hívó nem állíthat semmit a kódról.
+   */
+  | { ok: true; elfogadva?: string[] }
+  | { ok: false; kod: Key; szerverUzenet?: string }
 
 export async function applyPromotions(
   codes: string[],
@@ -541,8 +547,20 @@ export async function applyPromotions(
     ...(await getAuthHeaders()),
   }
 
+  let elfogadva: string[] | undefined
   try {
-    await sdk.store.cart.update(cartId, { promo_codes: codes }, {}, headers)
+    const valasz = await sdk.store.cart.update(
+      cartId,
+      { promo_codes: codes },
+      { fields: "id,*promotions" },
+      headers,
+    )
+    const promotions = valasz?.cart?.promotions
+    if (Array.isArray(promotions)) {
+      elfogadva = promotions
+        .map((p) => p.code)
+        .filter((c): c is string => typeof c === "string")
+    }
   } catch (hiba) {
     const allapot = hibaAllapota(hiba)
     // A VALODI OK A SZERVER NAPLOJABAN MARAD: a vevo elol elvesszuk, magunk
@@ -561,7 +579,7 @@ export async function applyPromotions(
   const fulfillmentCacheTag = await getCacheTag("fulfillment")
   updateTag(fulfillmentCacheTag)
 
-  return { ok: true }
+  return { ok: true, ...(elfogadva ? { elfogadva } : {}) }
 }
 
 /*

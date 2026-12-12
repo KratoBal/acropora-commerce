@@ -101,7 +101,10 @@ export const refuseShippingDiscount = (
 export const SHIPPING_COUPON_LOCKED =
   "Az ingyenes szállítású kupon célja, értéke, típusa és kódja nem módosítható: csak a státusza, az érvényessége és a korlátja."
 
-/** What makes a shipping promotion what it is: a body that touches one of these changes it. */
+/**
+ * What makes a shipping promotion what it is: a body that touches one of these changes it. A new Medusa update field that can change
+ * a promotion's shape must be added here, or the update guard lets it through.
+ */
 const SHIPPING_COUPON_LOCKED_KEYS = [
   "application_method",
   "is_automatic",

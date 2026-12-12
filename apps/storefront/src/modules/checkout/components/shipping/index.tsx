@@ -1,6 +1,10 @@
 "use client"
 import { Radio, RadioGroup } from "@headlessui/react"
-import { mentsMegjegyzeseket, setShippingMethod } from "@lib/data/cart"
+import {
+  applyPromotions,
+  mentsMegjegyzeseket,
+  setShippingMethod,
+} from "@lib/data/cart"
 import { calculatePriceForShippingOption } from "@lib/data/fulfillment"
 import {
   searchFoxpostPickupPoints,
@@ -25,6 +29,11 @@ import {
 import { GLS_LOGO, szallitasiSor } from "@lib/util/gls"
 import { megjegyzesekKosarbol, megjegyzesValtozas } from "@lib/util/megjegyzes"
 import { arSzoveg } from "@lib/util/ar-szoveg"
+import {
+  elesettKodok,
+  emlekezettKodok,
+  ujraAlkalmazandoKodok,
+} from "@lib/util/kupon-emlek"
 import { orszagNev, varosSor } from "@lib/util/penztar-cim"
 import { CheckCircleSolid, Loader } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
@@ -168,6 +177,7 @@ const Shipping: React.FC<ShippingProps> = ({
     Record<string, number>
   >({})
   const [error, setError] = useState<string | null>(null)
+  const [kuponUzenet, setKuponUzenet] = useState<string | null>(null)
   const [megjegyzesek, setMegjegyzesek] = useState(() =>
     megjegyzesekKosarbol(cart.metadata),
   )
@@ -324,6 +334,8 @@ const Shipping: React.FC<ShippingProps> = ({
       if (!eredmeny.ok) {
         setShippingMethodId(currentId)
         setError(eredmeny.kod ? t(eredmeny.kod) : eredmeny.uzenet)
+      } else {
+        await kuponUjraAlkalmaz()
       }
     } catch {
       setShippingMethodId(currentId)
@@ -331,6 +343,32 @@ const Shipping: React.FC<ShippingProps> = ({
     } finally {
       setIsLoading(false)
     }
+  }
+
+  /**
+   * A MEGJEGYZETT KUPONKÓD ÚJRAALKALMAZÁSA a szállítási mód beállítása UTÁN (card 2cc0fb18, 4/4). A Medusa a nem alkalmazható
+   * szállítási kupont a mód váltásakor csendben leveszi, és a váltás a leesett kódot nem hozza vissza (mérve a teszt boltban).
+   * A SZERVER VÁLASZA A MÉRTÉK: ha egy megjegyzett kód a kosáron maradt, nincs mit mondani; ha nem, egy mondatban megmondjuk,
+   * hogy erre a módra nem érvényes. Nincs ciklus: egy módváltás egy újrapróbálás, és a kód a megjegyzésben marad, ha a vevő
+   * visszavált a módra, amire szól.
+   */
+  const kuponUjraAlkalmaz = async () => {
+    setKuponUzenet(null)
+    let megjegyzett: string[] = []
+    try {
+      megjegyzett = emlekezettKodok(window.sessionStorage, cart.id)
+    } catch {
+      return
+    }
+    if (megjegyzett.length === 0) return
+    const kosaron = (cart.promotions ?? [])
+      .map((p) => p.code)
+      .filter((c): c is string => typeof c === "string")
+    const kodok = ujraAlkalmazandoKodok(kosaron, megjegyzett)
+    const eredmeny = await applyPromotions(kodok)
+    if (!eredmeny.ok || !eredmeny.elfogadva) return
+    if (elesettKodok(megjegyzett, eredmeny.elfogadva).length > 0)
+      setKuponUzenet(t("checkoutShipping.couponNotForMethod"))
   }
 
   const aktivPontMod = shippingMethodId
@@ -357,6 +395,7 @@ const Shipping: React.FC<ShippingProps> = ({
       })
       if (!eredmeny.ok)
         setError(eredmeny.kod ? t(eredmeny.kod) : eredmeny.uzenet)
+      else await kuponUjraAlkalmaz()
     } catch {
       setError(t("checkoutShipping.errorFailed"))
     } finally {
@@ -812,6 +851,14 @@ const Shipping: React.FC<ShippingProps> = ({
               error={error}
               data-testid="delivery-option-error-message"
             />
+            {kuponUzenet && (
+              <p
+                className="pt-2 text-[13px] leading-5 text-acr-slate"
+                data-testid="shipping-coupon-note"
+              >
+                {kuponUzenet}
+              </p>
+            )}
             <PenztarGomb
               type="button"
               className="mt-2"

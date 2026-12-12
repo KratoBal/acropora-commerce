@@ -2036,6 +2036,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Shipping"
   },
   {
+    "key": "cartPage.shippingDiscount",
+    "group": "penztar",
+    "hu": "Szállítási kedvezmény",
+    "en": "Shipping discount"
+  },
+  {
     "key": "cartPage.discount",
     "group": "penztar",
     "hu": "Kedvezmény",
@@ -2310,6 +2316,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "penztar",
     "hu": "Alkalmazott kedvezmények:",
     "en": "Applied discounts:"
+  },
+  {
+    "key": "cartPage.discountPending",
+    "group": "penztar",
+    "hu": "A kódot megjegyeztük, de a kosáron most nem érvényesíthető. Ha szállításra szóló kupon, a szállítási mód kiválasztása után újra megpróbáljuk.",
+    "en": "We kept the code, but it cannot be applied to the cart right now. If it is a shipping coupon, we try again once you choose the shipping method."
   },
   {
     "key": "cartPage.giftCardAdd",
@@ -2634,6 +2646,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "penztar",
     "hu": "Az adószám nem érvényes (az ellenőrző számjegye nem stimmel). Nézd meg újra.",
     "en": "The tax number is not valid (its check digit does not match). Please check it again."
+  },
+  {
+    "key": "checkoutShipping.couponNotForMethod",
+    "group": "penztar",
+    "hu": "A kupon erre a szállítási módra nem érvényes.",
+    "en": "The coupon is not valid for this shipping method."
   },
   {
     "key": "checkoutShipping.heading",

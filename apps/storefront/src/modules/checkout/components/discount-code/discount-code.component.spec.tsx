@@ -19,6 +19,7 @@ import DiscountCode from "./index"
 afterEach(cleanup)
 beforeEach(() => {
   applyPromotions.mockReset()
+  window.sessionStorage.clear()
 })
 
 const kosar = (promotions: unknown[] = []) =>
@@ -162,5 +163,72 @@ describe("a kedvezménykód hozzáadása link stílusa", () => {
     expect(gomb).toContain("text-acr-ocean")
     expect(gomb).toContain("underline")
     expect(gomb).not.toContain("ui-fg-interactive")
+  })
+})
+
+/**
+ * A KÓD MEGJEGYZÉSE ÉS A CSENDES ELDOBÁS (card 2cc0fb18, 4/4). A Medusa a szállítási módra nem szóló kupont hiba nélkül
+ * eldobja (mérve a teszt boltban), a siker ezért nem jelenti, hogy a kód a kosáron van. MI PIROSÍT: az eldobott kódról a vevő
+ * semmit nem lát; a kód nem jegyződik meg (a pénztár a módváltás után nem tudja újra próbálni); a kosáron maradó kódnál is
+ * üzenet jelenik meg; a levett kód a megjegyzésben marad.
+ */
+describe("a kuponkód megjegyzése", () => {
+  it("az eldobott (elfogadva nélkül) kódról szól a vevőnek, és megjegyzi", async () => {
+    applyPromotions.mockResolvedValue({ ok: true, elfogadva: [] })
+    await kodotKuld("TESZT-FOX")
+    expect(
+      (await screen.findByTestId("discount-pending-message")).textContent,
+    ).toContain("újra megpróbáljuk")
+    expect(window.sessionStorage.getItem("acr-kupon-kodok")).toContain(
+      "TESZT-FOX",
+    )
+  })
+
+  it("a kosáron maradt kódról nem szól, de megjegyzi (a módváltás levehetné)", async () => {
+    applyPromotions.mockResolvedValue({ ok: true, elfogadva: ["teszt-fox"] })
+    await kodotKuld("TESZT-FOX")
+    await waitFor(() => expect(applyPromotions).toHaveBeenCalled())
+    expect(screen.queryByTestId("discount-pending-message")).toBeNull()
+    await waitFor(() =>
+      expect(window.sessionStorage.getItem("acr-kupon-kodok")).toContain(
+        "TESZT-FOX",
+      ),
+    )
+  })
+
+  it("a szerver válasza nélkül (nincs elfogadva) nem állít semmit a kódról", async () => {
+    applyPromotions.mockResolvedValue({ ok: true })
+    await kodotKuld("TESZT-FOX")
+    await waitFor(() => expect(applyPromotions).toHaveBeenCalled())
+    expect(screen.queryByTestId("discount-pending-message")).toBeNull()
+  })
+
+  it("az elutasított (hibás) kód nem jegyződik meg", async () => {
+    applyPromotions.mockResolvedValue({
+      ok: false,
+      kod: "cartPage.discountInvalid",
+    })
+    await kodotKuld("HIBAS")
+    await screen.findByText("Ez a kedvezménykód nem érvényes.")
+    expect(window.sessionStorage.getItem("acr-kupon-kodok")).toBeNull()
+  })
+
+  it("a levett kódot elfelejti", async () => {
+    window.sessionStorage.setItem(
+      "acr-kupon-kodok",
+      JSON.stringify({ kosar: "cart-1", kodok: ["TESZT-FOX"] }),
+    )
+    applyPromotions.mockResolvedValue({ ok: true, elfogadva: [] })
+    render(
+      <DiscountCode
+        cart={kosar([{ id: "p1", code: "TESZT-FOX", is_automatic: false }])}
+      />,
+    )
+    screen.getByTestId("remove-discount-button").click()
+    await waitFor(() => expect(applyPromotions).toHaveBeenCalledWith([]))
+    expect(
+      JSON.parse(window.sessionStorage.getItem("acr-kupon-kodok") ?? "{}")
+        .kodok,
+    ).toEqual([])
   })
 })
