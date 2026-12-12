@@ -29,6 +29,14 @@ jest.mock("../../utils/cart-hold", () => ({
   },
 }))
 
+// fc2b3d19: the gift-card mix rule runs first, on every addition, with the cart and what is added
+jest.mock("../../utils/gift-card-purchase-guards", () => ({
+  assertGiftCardAddAllowed: async (cartId: string, items: unknown[]) => {
+    calls.push(["gift-card-mix", cartId, items.length])
+    if (items.some((item: any) => item?.metadata?.refuse)) throw new Error("mixed")
+  },
+}))
+
 beforeAll(() => {
   require("../cart-order-maximum")
 })
@@ -44,16 +52,30 @@ describe("the order maximum on the cart's two ways in", () => {
       { container: {} }
     )
     expect(calls).toEqual([
+      ["gift-card-mix", "cart_1", 2],
       ["cart_1", [{ kind: "add", variant_id: "v1", quantity: 3 }]],
       ["hold", "cart_1", ["v1"]],
     ])
+  })
+
+  it("a refused gift-card mix stops the addition before the maximum and the hold", async () => {
+    await expect(
+      handlers.add!(
+        { input: { items: [{ variant_id: "v1", quantity: 1, metadata: { refuse: true } }] }, cart: { id: "cart_1" } },
+        { container: {} }
+      )
+    ).rejects.toThrow("mixed")
+    expect(calls).toEqual([["gift-card-mix", "cart_1", 1]])
   })
 
   it("a line over the maximum asks for no hold", async () => {
     await expect(
       handlers.add!({ input: { items: [{ variant_id: "v1", quantity: 100 }] }, cart: { id: "cart_1" } }, { container: {} })
     ).rejects.toThrow("over the maximum")
-    expect(calls).toEqual([["cart_1", [{ kind: "add", variant_id: "v1", quantity: 100 }]]])
+    expect(calls).toEqual([
+      ["gift-card-mix", "cart_1", 1],
+      ["cart_1", [{ kind: "add", variant_id: "v1", quantity: 100 }]],
+    ])
   })
 
   it("updating passes the line as a new quantity", async () => {

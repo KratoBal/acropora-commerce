@@ -27,6 +27,8 @@ import {
   SHIPPING_MPL_HOME_SETTING_KEY,
   SHIPPING_MPL_LOCKER_SETTING_KEY,
   SHIPPING_MPL_POSTAPONT_SETTING_KEY,
+  GIFT_CARD_AMOUNT_MAX_SETTING_KEY,
+  GIFT_CARD_AMOUNT_MIN_SETTING_KEY,
 } from "../../../modules/commerce-settings/definitions"
 import {
   defaultSetting,
@@ -49,6 +51,9 @@ describe("commerce setting definitions", () => {
         SHIPPING_FOXPOST_SETTING_KEY,
         FREE_SHIPPING_THRESHOLD_GLS_SETTING_KEY,
         FREE_SHIPPING_THRESHOLD_FOXPOST_SETTING_KEY,
+        // a gift card's free amount (card fc2b3d19): 3 000 to 200 000 by default, set in the Admin
+        GIFT_CARD_AMOUNT_MIN_SETTING_KEY,
+        GIFT_CARD_AMOUNT_MAX_SETTING_KEY,
         // MPL through Packli (card 0588e52b): placeholders until Balázs decides, no default
         SHIPPING_MPL_HOME_SETTING_KEY,
         SHIPPING_MPL_POSTAPONT_SETTING_KEY,

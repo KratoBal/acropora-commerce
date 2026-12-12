@@ -88,6 +88,12 @@ describe("POST /store/carts/:id/gift-card: every refusal has a code", () => {
     for (const a of [noCart, ordered, mixed, points, unusable, nothing]) expect(a.body.message).toMatch(/\S/)
   })
 
+  // fc2b3d19: a gift card is bought by card only, never with another gift card; the code is checked before the card is even looked up
+  it("refuses a cart that buys a gift card", async () => {
+    const buying = await call(POST, openCart({ items: [{ id: "li_g", metadata: { acropora_line_item_kind: "gift_card" } }] }), usableCard())
+    expect([buying.status, buying.body.code]).toEqual([409, "gift_card_purchase_no_credit"])
+  })
+
   it("the codes are all different, and the sentences stay Hungarian", async () => {
     const noCart = await call(POST, null)
     const ordered = await call(POST, openCart({ completed_at: "x" }))

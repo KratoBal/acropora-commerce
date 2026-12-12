@@ -71,6 +71,7 @@ import { StoreChangePassword } from "./store/customers/me/password/validators";
 import { StoreGetFoxpostPickupPointsParams } from "./store/foxpost/pickup-points/validators";
 import { StoreGetGlsPickupPointsParams } from "./store/gls/pickup-points/validators";
 import { StoreGetMplPickupPointsParams } from "./store/mpl/pickup-points/validators";
+import { StorePostCartGiftCardPurchase } from "./store/carts/[id]/gift-card-purchase/validators";
 import { refuseClientSessionData } from "./refuse-client-session-data";
 import { refuseClientCartMetadata } from "./refuse-client-cart-metadata";
 import { guardOrderRead } from "./order-read-guard";
@@ -599,6 +600,13 @@ export default defineMiddlewares({
       method: "GET",
       middlewares: [
         validateAndTransformQuery(StoreGetGlsPickupPointsParams, {}),
+      ],
+    },
+    {
+      matcher: "/store/carts/:id/gift-card-purchase",
+      method: "POST",
+      middlewares: [
+        validateAndTransformBody(StorePostCartGiftCardPurchase),
       ],
     },
     {

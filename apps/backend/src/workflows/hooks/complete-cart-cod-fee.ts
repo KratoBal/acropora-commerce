@@ -21,6 +21,7 @@ import {
   type CartLoyaltyRedemption,
 } from "../utils/redeem-cart-loyalty"
 import { resolveCartPaymentContext } from "../utils/resolve-cart-payment-context"
+import { assertGiftCardCartPlaceable } from "../utils/gift-card-purchase-guards"
 
 /**
  * Refuses to turn a cart into an order while its fee lines disagree with its
@@ -62,6 +63,8 @@ completeCartWorkflow.hooks.validate(async ({ cart }, { container }) => {
   // A workflow hook takes one handler, so the P4-2 check lives here too: a
   // mixed cart is completed as two orders, never as one.
   await assertCartNotMixed(cart, container)
+  // fc2b3d19: a gift-card cart holds nothing else and is paid by card only (no gift card, no points)
+  await assertGiftCardCartPlaceable(cart.id, container)
   // a coupon put on before the customer logged in reaches the cart without a code change: the own discount stops it here (20713f62)
   await assertCartHasNoCouponWithPersonalDiscount(container as never, cart.id)
   // a82ed229: an item that does not fit a parcel locker never completes on one

@@ -20,6 +20,15 @@ export const FREE_SHIPPING_THRESHOLD_FOXPOST_SETTING_KEY =
   "free_shipping_threshold_foxpost_huf" as const
 
 /**
+ * A GIFT CARD'S FREE AMOUNT (card fc2b3d19): besides the fixed amounts (5, 10, 20 and 50 thousand, Balázs) the customer may type one
+ * between these two. acrobot's proposal, Balázs did not dispute it; the defaults are a starting point, set in the Admin.
+ */
+export const GIFT_CARD_AMOUNT_MIN_SETTING_KEY = "gift_card_amount_min_huf" as const
+export const GIFT_CARD_AMOUNT_MAX_SETTING_KEY = "gift_card_amount_max_huf" as const
+export const DEFAULT_GIFT_CARD_AMOUNT_MIN_HUF = 3_000
+export const DEFAULT_GIFT_CARD_AMOUNT_MAX_HUF = 200_000
+
+/**
  * MPL THROUGH PACKLI (card 0588e52b; acrobot 71069): one price per MPL service and one free-shipping threshold. ALL FOUR ARE
  * PLACEHOLDERS until Balázs decides (the price to the customer per service, the threshold): no default here, on purpose, so nothing is
  * invented. They are set in the Admin like the GLS and Foxpost prices. Unlike those they are OPTIONAL for the shop as a whole
@@ -112,6 +121,8 @@ export const COMMERCE_SETTING_KEYS = [
   SHIPPING_FOXPOST_SETTING_KEY,
   FREE_SHIPPING_THRESHOLD_GLS_SETTING_KEY,
   FREE_SHIPPING_THRESHOLD_FOXPOST_SETTING_KEY,
+  GIFT_CARD_AMOUNT_MIN_SETTING_KEY,
+  GIFT_CARD_AMOUNT_MAX_SETTING_KEY,
   SHIPPING_MPL_HOME_SETTING_KEY,
   SHIPPING_MPL_POSTAPONT_SETTING_KEY,
   SHIPPING_MPL_LOCKER_SETTING_KEY,
@@ -285,6 +296,16 @@ export const COMMERCE_SETTING_DEFINITIONS: Record<
     FREE_SHIPPING_THRESHOLD_FOXPOST_SETTING_KEY,
     "Az ingyenes Foxpost szállítás áruérték-küszöbe, forintban.",
     DEFAULT_FREE_SHIPPING_THRESHOLD_FOXPOST_HUF
+  ),
+  [GIFT_CARD_AMOUNT_MIN_SETTING_KEY]: hufDefinition(
+    GIFT_CARD_AMOUNT_MIN_SETTING_KEY,
+    "Az ajándékkártya szabadon választható összegének alsó határa, forintban (a fix címletek mellett).",
+    DEFAULT_GIFT_CARD_AMOUNT_MIN_HUF
+  ),
+  [GIFT_CARD_AMOUNT_MAX_SETTING_KEY]: hufDefinition(
+    GIFT_CARD_AMOUNT_MAX_SETTING_KEY,
+    "Az ajándékkártya szabadon választható összegének felső határa, forintban.",
+    DEFAULT_GIFT_CARD_AMOUNT_MAX_HUF
   ),
   [SHIPPING_MPL_HOME_SETTING_KEY]: hufDefinition(
     SHIPPING_MPL_HOME_SETTING_KEY,
