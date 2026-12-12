@@ -53,6 +53,19 @@ const SEARCH_CACHE_TTL_MS = 10 * 60 * 1000;
  */
 const REQUEST_TIMEOUT_MS = 10_000;
 const SEARCH_CACHE_MAX = 500;
+/**
+ * THE SEARCH'S SHARE OF THE POSTA (card 0588e52b, barracuda #978): the point search is public, and a city the cache has not seen is a
+ * Posta call. A visitor is limited by the storefront (it sees the visitor; this backend sees the storefront's address), so this is the
+ * ceiling for every caller together, a direct one included: at most this many UNCACHED search calls in the window, per instance. Past
+ * it a new search answers "busy" (cached searches still answer). The point CHECK at an order's placement does not count and is never
+ * refused by it: a flood of searches must not stop a real order.
+ */
+export const POSTA_SEARCH_BUDGET = { max: 120, windowMs: 10 * 60 * 1000 } as const;
+/**
+ * WHAT A CITY CAN LOOK LIKE (letters, then letters, spaces, dots, dashes and apostrophes; 2 to 40): anything else is not asked of the
+ * Posta at all ("x1y2", a long paste). "Budapest 13" is not one, but its first word is.
+ */
+const CITY_SHAPE = /^\p{L}[\p{L}\p{M} .'’-]{1,39}$/u;
 /** Renew the token this long before the answer says it expires. */
 const TOKEN_MARGIN_MS = 60 * 1000;
 
@@ -134,6 +147,10 @@ export class MplPostaPointsService {
   private readonly timeoutMs: number;
   private token: { value: string; expiresAt: number } | null = null;
   private readonly cache = new Map<string, { expiresAt: number; points: MplPickupPoint[] }>();
+  /** The uncached search calls in the budget's window (their times). */
+  private searchCalls: number[] = [];
+  // never yet: any clock's first window warns (0 would not, on a clock that starts at 0)
+  private budgetWarnedAt = Number.NEGATIVE_INFINITY;
 
   constructor({
     fetcher = fetch as unknown as PostaFetch,
@@ -171,10 +188,21 @@ export class MplPostaPointsService {
   }
 
   /** The points of these types for one postcode or one city; null when the Posta cannot be asked (or answers an error). */
-  private async deliveryPlaces(config: MplApiConfig, query: Query, kind: MplPointKind): Promise<MplPickupPoint[] | null> {
+  private async deliveryPlaces(
+    config: MplApiConfig,
+    query: Query,
+    kind: MplPointKind,
+    search = false,
+  ): Promise<MplPickupPoint[] | null | "busy"> {
     const key = `${kind}|${JSON.stringify(query)}`;
     const cached = this.cache.get(key);
     if (cached && cached.expiresAt > this.now()) return cached.points;
+    if (search) {
+      const since = this.now() - POSTA_SEARCH_BUDGET.windowMs;
+      this.searchCalls = this.searchCalls.filter((at) => at > since);
+      if (this.searchCalls.length >= POSTA_SEARCH_BUDGET.max) return "busy";
+      this.searchCalls.push(this.now());
+    }
 
     for (let attempt = 0; attempt < 2; attempt++) {
       const bearer = await this.bearer(config);
@@ -210,6 +238,15 @@ export class MplPostaPointsService {
     return null;
   }
 
+  /** True once per budget window when the search's budget ran out: the route logs it, without a line per refused search. */
+  takeBudgetWarning(): boolean {
+    const since = this.now() - POSTA_SEARCH_BUDGET.windowMs;
+    if (this.searchCalls.filter((at) => at > since).length < POSTA_SEARCH_BUDGET.max) return false;
+    if (this.budgetWarnedAt > since) return false;
+    this.budgetWarnedAt = this.now();
+    return true;
+  }
+
   /**
    * A SEARCH, AS THE CHECKOUT TYPES IT: four digits are a postcode; a shorter number finds nothing (the Posta takes no postcode
    * prefix); anything else is a city, and if the whole text is not one, its first word is, and the rest narrows the list ("budapest
@@ -228,18 +265,22 @@ export class MplPostaPointsService {
     if (!config) return { available: false, reason: "not_configured" };
     const trimmed = query.trim().replace(/\s+/g, " ");
     try {
-      let points: MplPickupPoint[] | null;
+      let points: MplPickupPoint[] | null | "busy";
       if (/^\d{4}$/.test(trimmed)) {
-        points = await this.deliveryPlaces(config, { postCode: trimmed }, kind);
+        points = await this.deliveryPlaces(config, { postCode: trimmed }, kind, true);
       } else if (/^\d{1,3}$/.test(trimmed)) {
         points = [];
       } else {
-        points = await this.deliveryPlaces(config, { city: trimmed }, kind);
-        const first = trimmed.split(" ")[0];
-        if (points && !points.length && first !== trimmed) {
-          points = await this.deliveryPlaces(config, { city: first }, kind);
+        // only what looks like a city is asked of the Posta: the whole text, then its first word
+        const first = trimmed.split(" ")[0]!;
+        const cities = [trimmed, first].filter((city, i, all) => CITY_SHAPE.test(city) && all.indexOf(city) === i);
+        points = [];
+        for (const city of cities) {
+          points = await this.deliveryPlaces(config, { city }, kind, true);
+          if (points === "busy" || !points || points.length) break;
         }
       }
+      if (points === "busy") return { available: false, reason: "busy" };
       if (!points) return { available: false, reason: "service_unavailable" };
       const matches = /^\d{4}$/.test(trimmed)
         ? points
@@ -272,8 +313,9 @@ export class MplPostaPointsService {
     if (!config) return "unavailable";
     if (typeof zip !== "string" || !/^\d{4}$/.test(zip.trim())) return null;
     try {
+      // the order's check: never counted against the search's budget, never refused by it
       const points = await this.deliveryPlaces(config, { postCode: zip.trim() }, kind);
-      if (!points) return "unavailable";
+      if (!points || points === "busy") return "unavailable";
       return points.find((point) => point.id === id) ?? null;
     } catch {
       return "unavailable";

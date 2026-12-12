@@ -2,8 +2,16 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 const sdk = vi.hoisted(() => ({ client: { fetch: vi.fn() } }))
 vi.mock("@lib/config", () => ({ sdk }))
+// the visitor's address, as Traefik writes it (x-real-ip); null: no header
+const latogato = vi.hoisted(() => ({ ip: null as string | null }))
+vi.mock("next/headers", () => ({
+  headers: async () => ({
+    get: (nev: string) => (nev === "x-real-ip" ? latogato.ip : null),
+  }),
+}))
 
 import { foxpostSzallitasiAdat, mplSzallitasiAdat } from "@lib/util/csomagpont"
+import { MPL_PONT_KORLAT } from "@lib/util/vendeg-korlat"
 
 import {
   retrieveGlsModok,
@@ -340,5 +348,41 @@ describe("az MPL-pont keresése", () => {
     expect(sdk.client.fetch.mock.calls[0][0]).toBe("/store/mpl")
     sdk.client.fetch.mockRejectedValueOnce(new Error("x"))
     expect(await retrieveMplModok()).toEqual({ pont: [], haz: [] })
+  })
+})
+
+/*
+  A LÁTOGATÓNKÉNTI KORLÁT AZ MPL-KERESÉSEN (0588e52b, barracuda #978). MI PIROSÍT: egy látogató korlát nélkül keres (minden új
+  városnév egy Posta-hívás); a korlát nem látogatónként, hanem közösen számol (egy látogató mindenkit kizárna); fejléc nélkül
+  közös kulcsra esik.
+*/
+describe("az MPL-keresés látogatónkénti korlátja", () => {
+  const talal = { available: true, pickup_points: [], count: 0 }
+
+  it("egy látogató a keretig keres, utána a bolt nem kap kérést; egy másik látogató közben keres", async () => {
+    sdk.client.fetch.mockResolvedValue(talal)
+    latogato.ip = "203.0.113.7"
+    for (let i = 0; i < MPL_PONT_KORLAT.max; i++)
+      expect(
+        (await searchMplPickupPoints(`varos${i}`, "so_posta")).elerheto,
+      ).toBe(true)
+    expect(await searchMplPickupPoints("tobb", "so_posta")).toEqual({
+      elerheto: false,
+      pontok: [],
+      talalat: 0,
+    })
+    expect(sdk.client.fetch).toHaveBeenCalledTimes(MPL_PONT_KORLAT.max)
+    latogato.ip = "198.51.100.9"
+    expect((await searchMplPickupPoints("masik", "so_posta")).elerheto).toBe(
+      true,
+    )
+    // fejléc nélkül nincs közös kulcs: nem számol
+    latogato.ip = null
+    for (let i = 0; i < MPL_PONT_KORLAT.max + 2; i++)
+      await searchMplPickupPoints(`fej${i}`, "so_posta")
+    expect(sdk.client.fetch).toHaveBeenCalledTimes(
+      MPL_PONT_KORLAT.max + 1 + MPL_PONT_KORLAT.max + 2,
+    )
+    latogato.ip = null
   })
 })

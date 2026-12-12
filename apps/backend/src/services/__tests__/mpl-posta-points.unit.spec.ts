@@ -1,4 +1,4 @@
-import { MPL_API_HOSTS, MplPostaPointsService, mplApiConfig } from "../mpl-posta-points";
+import { MPL_API_HOSTS, MplPostaPointsService, mplApiConfig, POSTA_SEARCH_BUDGET } from "../mpl-posta-points";
 
 /*
   THE MPL POINTS FROM THE MAGYAR POSTA (card 0588e52b; acrobot 71135). The fake answers in the MPL API v2 spec's shape (MPLAPI_openapi
@@ -246,3 +246,60 @@ describe("MplPostaPointsService", () => {
     expect(places()).toBe(2);
   });
 });
+
+/*
+  THE SEARCH'S SHARE OF THE POSTA (barracuda #978, before going live). MI PIROSÍT: a nyilvános keresés korlát nélkül hív új városra;
+  a keret a gyorsítótárból válaszolt keresést is elutasítja; a keret nem nyílik újra az ablak után; a rendelés pont-ellenőrzése a
+  keretbe számít, vagy egy kimerült keret mellett elutasít; egy nem városnak látszó szöveg Posta-hívást indít; a figyelmeztetés
+  minden elutasított keresésnél, vagy egyszer sem jön.
+*/
+describe("MplPostaPointsService, the search budget", () => {
+  const letters = (n: number) => {
+    let out = ""
+    do {
+      out = String.fromCharCode(97 + (n % 26)) + out
+      n = Math.floor(n / 26) - 1
+    } while (n >= 0)
+    return out
+  }
+  const placeCalls = (calls: Call[]) => calls.filter((c) => c.url.endsWith("/deliveryplace")).length
+
+  it("at most the budget's new searches in the window; then busy, a cached one still answers, and the window reopens", async () => {
+    let clock = 0
+    const calls: Call[] = []
+    const { service } = posta((body) => ((body.deliveryplacesQuery as { postCode?: string }).postCode ? [place(1, "PP")] : []), {
+      calls,
+      now: () => clock,
+    })
+    for (let i = 0; i < POSTA_SEARCH_BUDGET.max; i++) {
+      expect(await service.searchPickupPoints({ query: `x${letters(i)}`, kind: "postapont" })).toMatchObject({ available: true })
+    }
+    expect(placeCalls(calls)).toBe(POSTA_SEARCH_BUDGET.max)
+    expect(await service.searchPickupPoints({ query: "Ujvaros", kind: "postapont" })).toEqual({ available: false, reason: "busy" })
+    expect(placeCalls(calls)).toBe(POSTA_SEARCH_BUDGET.max)
+    expect(service.takeBudgetWarning()).toBe(true)
+    expect(service.takeBudgetWarning()).toBe(false)
+    // a search the cache holds is no Posta call, so the budget does not refuse it
+    expect(await service.searchPickupPoints({ query: "xa", kind: "postapont" })).toMatchObject({ available: true })
+    // the order's check is never counted, never refused
+    expect(await service.resolvePickupPoint({ id: "1", kind: "postapont", zip: "1062" })).toMatchObject({ id: "1" })
+    expect(placeCalls(calls)).toBe(POSTA_SEARCH_BUDGET.max + 1)
+    clock += POSTA_SEARCH_BUDGET.windowMs + 1
+    expect(await service.searchPickupPoints({ query: "Ujvaros", kind: "postapont" })).toMatchObject({ available: true })
+    expect(service.takeBudgetWarning()).toBe(false)
+  })
+
+  it("only what looks like a city is asked: none for a code-like text, the first word for a city with a number", async () => {
+    const calls: Call[] = []
+    const { service } = posta(() => [], { calls })
+    expect(await service.searchPickupPoints({ query: "x1y2", kind: "postapont" })).toEqual({ available: true, pickup_points: [], count: 0 })
+    expect(await service.searchPickupPoints({ query: "a".repeat(41), kind: "postapont" })).toMatchObject({ available: true, count: 0 })
+    expect(placeCalls(calls)).toBe(0)
+    await service.searchPickupPoints({ query: "Budapest 13", kind: "postapont" })
+    expect(calls.filter((c) => c.url.endsWith("/deliveryplace")).map((c) => JSON.parse(c.body).deliveryplacesQuery)).toEqual([
+      { city: "Budapest" },
+    ])
+    await service.searchPickupPoints({ query: "Hódmezővásárhely", kind: "postapont" })
+    expect(placeCalls(calls)).toBe(2)
+  })
+})
