@@ -44,6 +44,8 @@ export type ShippedOrder = {
   foxpost_point: { name: string; address: string } | null
   /** `type`: parcel-shop or parcel-locker, as stored (G1); null on an older order. */
   gls_point: { name: string; address: string; type?: string | null } | null
+  /** MPL (card 0588e52b): the point, its kind in the customer's words ("Posta", "MPL Postapont", "MPL csomagautomata"). */
+  mpl_point?: { name: string; address: string; type?: string | null } | null
   shipping_address: string
 }
 
@@ -263,7 +265,12 @@ export const prepareShippedMail = async (
   const key = shippedKey(order.id, notice.tracking_number)
   if (await deps.alreadySent(key)) return { status: "skip", reason: "already_sent" }
 
-  const point = notice.carrier === "foxpost" ? order.foxpost_point : order.gls_point
+  const point =
+    notice.carrier === "foxpost"
+      ? order.foxpost_point
+      : notice.carrier === "mpl"
+        ? (order.mpl_point ?? null)
+        : order.gls_point
   const shipped = {
     display_id: order.display_id,
     carrier: notice.carrier,
@@ -277,6 +284,10 @@ export const prepareShippedMail = async (
     foxpost_logo_url: foxpostLogoUrl(env),
     gls_logo_url: notice.carrier === "gls" ? glsLogoUrl(env, order.gls_point) : null,
     gls_point_type: notice.carrier === "gls" ? (order.gls_point?.type ?? null) : null,
+    // MPL (card 0588e52b): optional facts, as the GLS ones were added (the OS parses tolerantly; version 1 stays)
+    ...(notice.carrier === "mpl"
+      ? { mpl_point: !!order.mpl_point, mpl_point_type: order.mpl_point?.type ?? null }
+      : {}),
   }
   const guides = await shippedUsageGuides(order, deps, env)
   if (guides.length > 0) Object.assign(shipped, { usage_guides: guides })
