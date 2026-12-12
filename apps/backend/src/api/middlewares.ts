@@ -18,6 +18,7 @@ import {
 import { AdminPutShippingPaymentRules } from "./admin/shipping-payment-rules/validators";
 import { AdminStorefrontRevalidate } from "./admin/storefront-revalidate/validators";
 import { AdminIssueGiftCard } from "./admin/gift-cards/validators";
+import { AdminPutGiftCardDesigns } from "./admin/gift-card-designs/validators";
 import {
   AdminGetShippingAttributesParams,
   AdminShippingAttributeFlags,
@@ -203,6 +204,12 @@ export default defineMiddlewares({
       matcher: "/admin/storefront-revalidate",
       method: "POST",
       middlewares: [validateAndTransformBody(AdminStorefrontRevalidate)],
+    },
+    {
+      // the gift card designs, the whole list (card fc2b3d19, S3)
+      matcher: "/admin/gift-card-designs",
+      method: "PUT",
+      middlewares: [validateAndTransformBody(AdminPutGiftCardDesigns)],
     },
     {
       // issuing a gift card (card 495c0007)

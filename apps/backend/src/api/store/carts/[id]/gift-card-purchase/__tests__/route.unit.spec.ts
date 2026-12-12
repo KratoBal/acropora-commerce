@@ -16,7 +16,12 @@ import { StorePostCartGiftCardPurchase } from "../validators"
 */
 const body = { design_id: "d1", amount: 10_000, message: "Boldog születésnapot!", from_name: "Emese", recipient_email: "anna@example.hu" }
 const cartRow = (over: Record<string, unknown> = {}) => ({ id: "cart_1", completed_at: null, items: [], credit_lines: [], ...over })
-const call = async (cart: Record<string, unknown> | null, sent: Record<string, unknown> = body, settingRows: unknown[] = []) => {
+const call = async (
+  cart: Record<string, unknown> | null,
+  sent: Record<string, unknown> = body,
+  settingRows: unknown[] = [],
+  activeDesigns: string[] = [],
+) => {
   const res: any = { statusCode: 200 }
   res.status = (code: number) => ((res.statusCode = code), res)
   res.json = (b: unknown) => ((res.body = b), res)
@@ -28,7 +33,9 @@ const call = async (cart: Record<string, unknown> | null, sent: Record<string, u
         resolve: (key: string) =>
           key === "query"
             ? { graph: async () => ({ data: cart ? [cart] : [] }) }
-            : { listCommerceSettings: async ({ key: wanted }: { key: string }) => (settingRows as any[]).filter((r) => r.key === wanted) },
+            : key === "gift_card"
+              ? { listGiftCardDesigns: async () => activeDesigns.map((slug) => ({ slug })) }
+              : { listCommerceSettings: async ({ key: wanted }: { key: string }) => (settingRows as any[]).filter((r) => r.key === wanted) },
       },
     } as never,
     res,
@@ -102,5 +109,25 @@ describe("POST /store/carts/:id/gift-card-purchase", () => {
     expect(StorePostCartGiftCardPurchase.safeParse(body).success).toBe(true)
     expect(StorePostCartGiftCardPurchase.safeParse({ ...body, price: 1 }).success).toBe(false)
     expect(StorePostCartGiftCardPurchase.safeParse({ ...body, amount: "10000" }).success).toBe(false)
+  })
+})
+
+/*
+  THE DESIGNS ON OFFER (S3). MI PIROSÍT: a beállított dizájnok mellett egy nem kínált dizájn is a kosárba kerül; vagy dizájnok
+  nélkül (a kirakat próbakártyái) a vásárlás elakad.
+*/
+describe("POST /store/carts/:id/gift-card-purchase, the designs on offer", () => {
+  it("once the OS wrote designs, only an active one is taken", async () => {
+    const refused = await call(cartRow(), body, [], ["karacsony", "korall"])
+    expect(refused.statusCode).toBe(400)
+    expect(refused.body.code).toBe("gift_card_design_invalid")
+    expect(added).toEqual([])
+    const ok = await call(cartRow(), { ...body, design_id: "korall" }, [], ["karacsony", "korall"])
+    expect(ok.statusCode).toBe(200)
+    expect(added).toHaveLength(1)
+  })
+
+  it("with no design written, any well-formed design passes (S1)", async () => {
+    expect((await call(cartRow(), body, [], [])).statusCode).toBe(200)
   })
 })

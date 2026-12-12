@@ -87,3 +87,15 @@ describe("the gift card mails", () => {
     expect(mail.html).toContain("a&lt;b@example.test")
   })
 })
+
+describe("the code mail's picture (S3)", () => {
+  const base = { amount: 5_000, code: "AAAA-BBBB-CCCC-DDDD", message: "", from_name: "", to_self: false, expires_at: EXPIRES, shop_url: null }
+  it("an https picture, escaped, above the text; none without one or on http", () => {
+    expect(renderGiftCardCodeMail({ ...base, image_url: 'https://x.hu/a.png?b="c"' }).html).toContain(
+      '<img src="https://x.hu/a.png?b=&quot;c&quot;" alt="" width="480"'
+    )
+    expect(renderGiftCardCodeMail({ ...base, image_url: null }).html).not.toContain("<img")
+    expect(renderGiftCardCodeMail({ ...base, image_url: "http://x.hu/a.png" }).html).not.toContain("<img")
+    expect(renderGiftCardCodeMail(base).html).not.toContain("<img")
+  })
+})

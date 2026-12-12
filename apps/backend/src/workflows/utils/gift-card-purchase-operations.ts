@@ -22,6 +22,17 @@ export const GIFT_CARD_LIVE_ENV = "ACROPORA_GIFT_CARD_LIVE"
 export const giftCardCaptureAllowed = (env: NodeJS.ProcessEnv = process.env): boolean =>
   isStripeTestKey(env.STRIPE_API_KEY) || env[GIFT_CARD_LIVE_ENV]?.trim() === "on"
 
+/**
+ * A DESIGN'S PICTURE AS A MAIL CAN SHOW IT (slice S3): an https address as it is; a shop path on the storefront's https origin;
+ * anything else (no picture, no storefront, http) is none.
+ */
+export const designImageAddress = (imageUrl: string | null, shopUrl: string | null): string | null => {
+  if (!imageUrl) return null
+  if (/^https:\/\/[^\s]+$/.test(imageUrl)) return imageUrl
+  if (shopUrl && /^\/(?![/\\])[^\s\\]*$/.test(imageUrl)) return `${shopUrl}${imageUrl}`
+  return null
+}
+
 /** The storefront's https origin, for the code mail's "where to use it" line; null without one. */
 export const giftCardShopUrl = (env: NodeJS.ProcessEnv = process.env): string | null => {
   const base = env.ACROPORA_WEBSHOP_URL?.trim()
@@ -50,6 +61,7 @@ const rowOf = (row: any): GiftCardPurchaseRow => ({
   order_id: row.order_id,
   display_id: row.display_id ?? null,
   state: row.state,
+  design_id: row.design_id,
   amount: Number(row.amount),
   message: row.message ?? "",
   from_name: row.from_name ?? "",
@@ -123,6 +135,11 @@ export const giftCardRunOperations = (
 
     disableCard: async (giftCardId) => {
       await giftCards.disableGiftCard(giftCardId)
+    },
+
+    designImage: async (designId) => {
+      const [design] = await giftCards.listGiftCardDesigns({ slug: designId }, { take: 1, select: ["image_url"] })
+      return designImageAddress(design?.image_url ?? null, giftCardShopUrl(env))
     },
 
     mailDelivered: async (idempotencyKey) => {
