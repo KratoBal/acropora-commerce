@@ -104,7 +104,10 @@ import { StorePostAszfElfogadas } from "./store/carts/[id]/aszf-elfogadas/valida
 import { StorePostCartGiftCard } from "./store/carts/[id]/gift-card/validators"
 import { StorePostCartLoyaltyPoints } from "./store/carts/[id]/loyalty-points/validators";
 import { StorePostSutiHozzajarulas } from "./store/customers/me/suti-hozzajarulas/validators";
-import { refuseShippingDiscount } from "./refuse-shipping-discount";
+import {
+  refuseShippingDiscount,
+  refuseShippingDiscountExceptCoupon,
+} from "./refuse-shipping-discount";
 import { orderEditConfirmKeepsHold } from "./order-edit-confirm-keeps-hold";
 import { refundBeforeOrderCancel } from "./refund-before-order-cancel";
 import { captureOnlyOrderTotal } from "./capture-only-order-total";
@@ -606,10 +609,11 @@ export default defineMiddlewares({
       ],
     },
     {
-      // 790da0cd: a discount comes off the products only, never the shipping
+      // 790da0cd: a discount comes off the products only, never the shipping;
+      // 2cc0fb18: except a free-shipping coupon, which can be CREATED (never changed into)
       matcher: "/admin/promotions",
       method: "POST",
-      middlewares: [refuseShippingDiscount],
+      middlewares: [refuseShippingDiscountExceptCoupon],
     },
     {
       matcher: "/admin/promotions/:id",
