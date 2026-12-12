@@ -220,8 +220,8 @@ foglalás), és az OS→Medusa irány már létezik. A fordított (Medusa→OS) 
 végpont lenne, ami a biztonsági irány miatt most nem épül.
 
 **Miért nem promóció:** a promóció `order`/`items` célja csak a tételekre megy, a `shipping_methods`
-célt a `refuse-shipping-discount.ts` őrző tiltja (a kedvezmény nem vonható a szállításból). A pont
-viszont a szállítást is fedezi. A Medusa 2.22.4-ben erre a kosár- és rendelés-szintű *credit line*
+célt a `refuse-shipping-discount.ts` őrző tiltja (a kedvezmény nem vonható a szállításból; egyetlen
+kivétel az ingyenes szállítású kupon, lásd D-2026-12-12-01). A pont viszont a szállítást is fedezi. A Medusa 2.22.4-ben erre a kosár- és rendelés-szintű *credit line*
 való (az adó után vonódik le a végösszegből, tételhez nem kötött); a beváltás a következő PR-ok dolga.
 
 **Ebben a PR-ban (1/n):** a modul, a migráció, az egyenleg olvasása (`GET /store/customers/me/loyalty`
@@ -330,3 +330,28 @@ minden szám és kapcsoló adminból állítható.
   minimum rendelési összege van; ha Balázs szigorítást kér, az egy külön szabály.
 - **Nyitott, nem döntöttem el:** a lezárt rendelés utólagos visszavonása (lemondás, visszáru) a pontot nem veszi vissza;
   a regisztráció és a hírlevél 500-500 pontja külön tétel; az ÁFA-kezelés (árengedmény vagy fizetési mód) Balázs döntése.
+
+## D-2026-12-12-01: Az ingyenes szállítású kupon az egyetlen szállítási kedvezmény-promóció
+
+**Döntés:** Balázs 2026-12-12 17:28 UTC (OS szál: „csinaljatok meg a szallitasra is”), kártya `2cc0fb18`, acrobot
+2026-12-12 (emlék 3171). Ez a kuponra felülírja a 2026-10-06-i „kedvezmény csak a termékek árából” szabályt
+(kártya `790da0cd`): egy kupon adhat **ingyenes szállítást**, kívánt esetben csak megadott szállítási módokra
+(például csak Foxpost), hogy a YouTube-tagok UNAS-kuponja átvihető legyen. Csak a teszt kirakaton; éles
+telepítés Balázs külön szavára.
+
+**Hogyan:** a `POST /admin/promotions` őrzője (`refuseShippingDiscountExceptCoupon`) PONTOSAN ezt az alakot engedi
+a `shipping_methods` célra: gépelt kód (nem automatikus), standard típus, 100 százalékos érték. Minden más
+szállításra célzott promóció (részleges, fix összegű, automatikus, kód nélküli) továbbra is 400. A frissítő út
+(`POST /admin/promotions/:id`, `refuseShippingDiscountOnUpdate`) a promóció MEGLÉVŐ célját is nézi (barracuda
+#977-es review-ja: a Medusa frissítése részleges, a csak a body-t néző őrzőn egy `{ application_method: { value: 50 } }`
+vagy `{ is_automatic: true }` átcsúszott volna): egy létező szállítási promócióról a célt, az értéket, a típust, az
+automatikus jelzőt és a kódot nem lehet átírni (400), a státuszt, a kampányt (érvényesség) és a korlátot igen. A
+célszabály-köteg (`/target-rules/batch`) csak a szabályt írja, célt és értéket nem, ott a kupon alakja nem változhat. A szállítási módra szűkítés a Medusa `target_rules` szabálya (`shipping_option_id`), amit az OS ír.
+
+**Nem változik:** a hűségpont a szállítást credit line-nal fedezi, nem promócióval (D-2026-11-19-01); a saját
+kedvezmény melletti kupon tiltása (D-2026-11-19, kártya `20713f62`) a szállítási kuponra is áll; az ingyenes
+szállítás küszöbe szolgáltatónként (D-2026-08-23-18) külön szabály, ez a kupon nem a küszöb helyett van.
+
+**Nincs lemérve (a teszt kirakaton mérendő):** a Medusa 2.23.2 melyik összegmezőbe írja a szállítási
+kedvezményt, és a kirakat pénztára jól mutatja-e; a vegyes kosár két rendelésre osztása után egyezik-e a
+kedvezmény összege (`SPLIT_DISCOUNT_CHANGED`).
