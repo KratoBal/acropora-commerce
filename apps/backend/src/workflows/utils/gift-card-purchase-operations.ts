@@ -6,10 +6,21 @@ import type GiftCardModuleService from "../../modules/gift-card/service"
 import { GIFT_CARD_PURCHASE_METADATA_KEY, isGiftCardPurchaseLine } from "./gift-card-purchase"
 import type { GiftCardOrder, GiftCardPurchaseRow, GiftCardRunOperations } from "./gift-card-purchase-run"
 import { orderPaymentLock } from "./order-payment/lock"
+import { isStripeTestKey } from "./order-payment/refund-measure"
 import { capturePlainStripePayment } from "./plain-stripe-capture"
 import { sharedCaptureOperations } from "./shared-stripe-capture-operations"
 import { webshopMailState } from "./webshop-mail-config"
 import { sendShopMail } from "./webshop-mail/send"
+
+/** The switch that lets the gift card job capture with a live key: Balázs's word on gift cards going live, not a default. */
+export const GIFT_CARD_LIVE_ENV = "ACROPORA_GIFT_CARD_LIVE"
+
+/**
+ * THE JOB TAKES MONEY ONLY WITH A STRIPE TEST KEY, or once gift cards are let go live (`ACROPORA_GIFT_CARD_LIVE=on`; acrobot 71288:
+ * the test shop only). The key is the provider's own (`STRIPE_API_KEY`); it is only looked at, never printed.
+ */
+export const giftCardCaptureAllowed = (env: NodeJS.ProcessEnv = process.env): boolean =>
+  isStripeTestKey(env.STRIPE_API_KEY) || env[GIFT_CARD_LIVE_ENV]?.trim() === "on"
 
 /** The storefront's https origin, for the code mail's "where to use it" line; null without one. */
 export const giftCardShopUrl = (env: NodeJS.ProcessEnv = process.env): string | null => {
@@ -123,6 +134,7 @@ export const giftCardRunOperations = (
       await sendShopMail(container.resolve(Modules.NOTIFICATION), mail, env)
     },
 
+    captureAllowed: giftCardCaptureAllowed(env),
     mailOn: webshopMailState(env) === "on",
     shopUrl: giftCardShopUrl(env),
     now: () => new Date(),

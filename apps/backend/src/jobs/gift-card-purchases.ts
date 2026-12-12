@@ -17,6 +17,9 @@ export default async function giftCardPurchasesJob(container: MedusaContainer) {
       `Gift card purchases: recorded ${report.recorded}, captured ${report.captured}, sent ${report.sent}, void ${report.voided.join(",") || 0}`
     )
   }
+  if (report.held) {
+    logger.info(`Gift card purchases: ${report.held} waiting, the job may not capture here (no Stripe test key, gift cards not live)`)
+  }
   for (const failure of report.failed) {
     logger.warn(`Gift card purchase ${failure.id}, ${failure.step}: ${failure.error}`)
   }

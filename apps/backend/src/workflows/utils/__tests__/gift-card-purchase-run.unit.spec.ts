@@ -54,6 +54,7 @@ type World = {
   sendFails: (mail: MailToSend) => "ok" | "throw" | "throw_after_delivery"
   canceled: Set<string>
   mailOn: boolean
+  captureAllowed: boolean
 }
 
 const world = (over: Partial<World> = {}): World => ({
@@ -67,6 +68,7 @@ const world = (over: Partial<World> = {}): World => ({
   sendFails: () => "ok",
   canceled: new Set(),
   mailOn: true,
+  captureAllowed: true,
   ...over,
 })
 
@@ -124,6 +126,7 @@ const opsOf = (w: World): GiftCardRunOperations => ({
     if (outcome === "throw_after_delivery") throw new Error("timeout after send")
   },
   mailOn: w.mailOn,
+  captureAllowed: w.captureAllowed,
   shopUrl: "https://shop-staging.acropora.hu",
   now: () => w.now,
 })
@@ -234,6 +237,17 @@ describe("the capture", () => {
     const w = world({ capture: async () => ({ captured: false, reason: "not_card" }) })
     await run(w)
     expect(state(w)).toBe("void")
+    expect(w.cards).toHaveLength(0)
+    expect(w.mails).toHaveLength(0)
+  })
+
+  it("not allowed to take money here (a live key, gift cards not live): the row waits, nothing is captured", async () => {
+    let asked = 0
+    const w = world({ captureAllowed: false, capture: async () => (asked++, { captured: true, amount: 10_000 }) })
+    const report = await run(w)
+    expect(report.held).toBe(1)
+    expect(asked).toBe(0)
+    expect(state(w)).toBe("placed")
     expect(w.cards).toHaveLength(0)
     expect(w.mails).toHaveLength(0)
   })

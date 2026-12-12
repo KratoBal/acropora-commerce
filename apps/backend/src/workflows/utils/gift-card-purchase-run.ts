@@ -86,6 +86,11 @@ export type GiftCardRunOperations = {
   /** A notification with this key went out (`success`). */
   mailDelivered(idempotencyKey: string): Promise<boolean>
   send(mail: MailToSend): Promise<void>
+  /**
+   * The job may take money: a Stripe TEST key, or the live switch (`giftCardCaptureAllowed`). Without it a placed row waits, so a
+   * live key on a shop where gift cards were never let go live takes nothing.
+   */
+  captureAllowed: boolean
   /** The shop's mail channel is on: without it no card is issued (its code could not reach anyone). */
   mailOn: boolean
   /** The storefront's address, for the mail's "where to use it" line; null: the line names no address. */
@@ -95,6 +100,8 @@ export type GiftCardRunOperations = {
 
 export type GiftCardRunReport = {
   recorded: number
+  /** Placed rows left waiting because the job may not take money here. */
+  held: number
   captured: number
   sent: number
   voided: string[]
@@ -169,7 +176,7 @@ export const giftCardDeliveredMailKey = (purchaseId: string) => `gift-card-deliv
 const due = (at: Date | null, now: Date) => !at || at.getTime() <= now.getTime()
 
 export const runGiftCardPurchases = async (ops: GiftCardRunOperations): Promise<GiftCardRunReport> => {
-  const report: GiftCardRunReport = { recorded: 0, captured: 0, sent: 0, voided: [], failed: [] }
+  const report: GiftCardRunReport = { recorded: 0, held: 0, captured: 0, sent: 0, voided: [], failed: [] }
   const started = ops.now()
 
   // 1. RECORD
@@ -202,6 +209,10 @@ const advance = async (row: GiftCardPurchaseRow, ops: GiftCardRunOperations, rep
 
   // 2. CAPTURE
   if (state === "placed") {
+    if (!ops.captureAllowed) {
+      report.held++
+      return
+    }
     if (!due(row.next_attempt_at, now)) return
     let result: PlainCaptureResult
     try {
