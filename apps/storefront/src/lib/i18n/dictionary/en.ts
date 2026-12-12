@@ -1166,6 +1166,25 @@ export const en: Dictionary = {
     taxIdChecksumError:
       "The tax number is not valid (its check digit does not match). Please check it again.",
   },
+  ujKezdolap: {
+    categoriesTitle: "Categories",
+    allProducts: "Our products",
+    arrivalsTitle: "Just arrived",
+    arrivalsHint: "livestock, newest first",
+    arrivalsAll: "All livestock",
+    newBadge: "New in the shop",
+    viewedTitle: "Because you viewed {name}",
+    viewedHint: "goes with it",
+    adviceTitle: "Expert advice",
+    adviceText: "Ask about corals, equipment and starting up.",
+    shippingTitle: "Foxpost and GLS delivery",
+    shippingText:
+      "To a parcel point or to your door; you see the fee at checkout.",
+    pickupTitle: "Collect in person",
+    serviceTitle: "Service and maintenance",
+    serviceText:
+      "Repair of lights, skimmers and controllers, regular maintenance.",
+  },
   checkoutShipping: {
     couponNotForMethod: "The coupon is not valid for this shipping method.",
     heading: "Shipping",
