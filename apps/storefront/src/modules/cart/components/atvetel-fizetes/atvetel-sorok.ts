@@ -34,6 +34,9 @@ export interface SzallitasiOsztaly {
   foxpostOptionId: string | null
   glsPont: readonly { option_id: string; heavy: boolean }[]
   glsHaz: readonly { option_id: string; heavy: boolean }[]
+  /** Az MPL modjai (`/store/mpl`, 0588e52b); regi hivonal hianyozhat. */
+  mplPont?: readonly { option_id: string; kind: "postapont" | "locker" }[]
+  mplHaz?: readonly { option_id: string }[]
 }
 
 /** Az opcio fajtaja a penztar osztalyozasa szerint; `null`: ismeretlen opcio (a bolt neve marad). */
@@ -48,6 +51,9 @@ export function szallitasiFajta(
   if (pont) return pont.heavy ? "glsPontNehez" : "glsPont"
   const haz = osztaly.glsHaz.find((o) => o.option_id === azonosito)
   if (haz) return haz.heavy ? "glsHazNehez" : "glsHaz"
+  const mpl = osztaly.mplPont?.find((o) => o.option_id === azonosito)
+  if (mpl) return mpl.kind === "locker" ? "mplAutomata" : "mplPostapont"
+  if (osztaly.mplHaz?.some((o) => o.option_id === azonosito)) return "mplHaz"
   return null
 }
 

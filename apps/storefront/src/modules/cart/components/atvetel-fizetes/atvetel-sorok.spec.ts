@@ -111,6 +111,22 @@ describe("szallitasiFajta", () => {
     expect(szallitasiFajta("so_haz_nehez", osztaly)).toBe("glsHazNehez")
   })
 
+  // 0588e52b: az MPL a Postapontot és az automatát a fajtája szerint, a házhozt külön; régi osztályozás nélküle is működik
+  it("az MPL módjai a fajtájuk szerint, és MPL nélküli osztályozással is működik", () => {
+    const mpl = {
+      ...osztaly,
+      mplPont: [
+        { option_id: "so_mpl_pp", kind: "postapont" as const },
+        { option_id: "so_mpl_auto", kind: "locker" as const },
+      ],
+      mplHaz: [{ option_id: "so_mpl_haz" }],
+    }
+    expect(szallitasiFajta("so_mpl_pp", mpl)).toBe("mplPostapont")
+    expect(szallitasiFajta("so_mpl_auto", mpl)).toBe("mplAutomata")
+    expect(szallitasiFajta("so_mpl_haz", mpl)).toBe("mplHaz")
+    expect(szallitasiFajta("so_mpl_pp", osztaly)).toBeNull()
+  })
+
   it("az ismeretlen, az azonosító nélküli opció és az osztályozás hiánya nem ad fajtát", () => {
     expect(szallitasiFajta("so_mas", osztaly)).toBeNull()
     expect(szallitasiFajta(undefined, osztaly)).toBeNull()

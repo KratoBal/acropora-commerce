@@ -101,6 +101,32 @@ describe("a szállítási csoportok", () => {
     })
   })
 
+  it("az MPL-pontos mód is a pontot mutatja (0588e52b)", () => {
+    const [cs] = szallitasiCsoportok(
+      {
+        items: items.slice(0, 1),
+        shipping_address: cim,
+        shipping_methods: [
+          {
+            name: "MPL csomagautomata",
+            total: 1390,
+            data: {
+              mpl_pickup_point: {
+                id: "902",
+                name: "MPL automata Allee",
+                address: "1117 Budapest, Október 23. u. 8.",
+              },
+            },
+          },
+        ],
+      },
+      new Set(),
+    )
+    expect(cs.hova).toBe(
+      "MPL automata Allee · 1117 Budapest, Október 23. u. 8.",
+    )
+  })
+
   it("vegyes kosárnál az élő állat külön, személyes átvétellel, a bolt címével", () => {
     const csoportok = szallitasiCsoportok(
       {

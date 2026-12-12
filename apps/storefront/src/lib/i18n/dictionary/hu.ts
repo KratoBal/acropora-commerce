@@ -1184,6 +1184,15 @@ export const hu = {
     modeGlsHomeText: "Kézbesítés a megadott címre · 1–2 munkanap",
     modeGlsHomeHeavy: "GLS nehézáru házhozszállítás",
     modeGlsHomeHeavyText: "Kézbesítés a megadott címre · 1–2 munkanap",
+    modeMplHome: "MPL házhozszállítás",
+    modeMplHomeText: "Kézbesítés a megadott címre",
+    modeMplPostapont: "MPL Postapont",
+    modeMplPostapontText: "Átvétel a választott Postaponton",
+    modeMplLocker: "MPL csomagautomata",
+    modeMplLockerText: "Átvétel a választott MPL csomagautomatából",
+    mplListHeading: "MPL átvételi pontok",
+    // "az MPL": a közös listFailed mondat "a {provider}" névelője az MPL elé nem jó
+    mplListFailed: "Nem sikerült betölteni az MPL pontokat.",
     errorRejected:
       "Ezt a szállítási módot nem tudtuk beállítani. Válassz másikat.",
     errorFailed:

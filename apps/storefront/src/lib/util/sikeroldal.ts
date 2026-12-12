@@ -27,6 +27,8 @@ type Pont = {
   /** GLS: parcel-shop vagy parcel-locker (a hatter irja, G1). */
   type?: string
   hours?: { day: number; from: string; to: string }[]
+  /** MPL (0588e52b): postapont vagy locker (a hatter irja). */
+  kind?: string
 }
 
 /**
@@ -80,7 +82,7 @@ type Rendeles = {
 
 export type Teljesites = {
   cimke: string
-  szallito: "foxpost" | "gls" | "bolt" | "haz"
+  szallito: "foxpost" | "gls" | "mpl" | "bolt" | "haz"
   tipus: string
   hely: string
   cim: string
@@ -145,7 +147,11 @@ function szallitasiMod<
   const dijas = (m: M) => Number(m.total ?? m.amount ?? 0) > 0
   const pontos = (m: M) => {
     const adat = (m.data ?? {}) as Record<string, unknown>
-    return Boolean(adat.foxpost_pickup_point || adat.gls_pickup_point)
+    return Boolean(
+      adat.foxpost_pickup_point ||
+      adat.gls_pickup_point ||
+      adat.mpl_pickup_point,
+    )
   }
   const rang = (m: M) =>
     dijas(m) && pontos(m) ? 3 : dijas(m) ? 2 : pontos(m) ? 1 : 0
@@ -164,6 +170,7 @@ export function teljesites(
   const mod = szallitasiMod(rendeles.shipping_methods ?? [])
   const fox = mod?.data?.foxpost_pickup_point as Pont | undefined
   const gls = mod?.data?.gls_pickup_point as Pont | undefined
+  const mpl = mod?.data?.mpl_pickup_point as Pont | undefined
   const sorok = rendeles.items ?? []
   const tetelek = sorok
     .filter((t) => !utanvetDijSor(t))
@@ -219,7 +226,10 @@ export function teljesites(
     csak arra kell, hogy ne "kiszallitandonak" nevezzuk; ha atnevezik, a lap a
     mod nevet es a cimet mutatja, hamis allitas nelkul.
   */
-  if (bolti || (!fox?.name && !gls?.name && /átvétel/i.test(mod?.name ?? ""))) {
+  if (
+    bolti ||
+    (!fox?.name && !gls?.name && !mpl?.name && /átvétel/i.test(mod?.name ?? ""))
+  ) {
     return {
       ...alap,
       cimke: t("orderConfirmed.labelStore", { n: sorszam }),
@@ -256,13 +266,29 @@ export function teljesites(
       logo: glsTipusLogo(gls.type),
     }
   }
+  if (mpl?.name) {
+    // MPL Postapont vagy csomagautomata (0588e52b): a fajta a szotarbol, a hely es a cim a hatter listajabol
+    return {
+      ...alap,
+      cimke,
+      szallito: "mpl",
+      tipus: t(
+        mpl.kind === "locker"
+          ? "checkoutShipping.modeMplLocker"
+          : "checkoutShipping.modeMplPostapont",
+      ),
+      hely: mpl.name,
+      cim: mpl.address ?? "",
+    }
+  }
   const cim = rendeles.shipping_address
-  // a GLS hazhozszallitasat a mod neve mondja meg (a mi elnevezesunk, P4)
+  // a GLS hazhozszallitasat a mod neve mondja meg (a mi elnevezesunk, P4); az MPL-et is (0588e52b)
   const glsHaz = /^GLS\b/i.test(mod?.name ?? "")
+  const mplHaz = /^MPL\b/i.test(mod?.name ?? "")
   return {
     ...alap,
     cimke,
-    szallito: glsHaz ? "gls" : "haz",
+    szallito: glsHaz ? "gls" : mplHaz ? "mpl" : "haz",
     tipus: mod?.name ?? "",
     hely: mod?.name ?? "",
     cim: [

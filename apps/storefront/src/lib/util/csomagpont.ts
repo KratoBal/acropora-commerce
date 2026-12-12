@@ -175,6 +175,17 @@ export function glsSzallitasiAdat(
   return { gls_pickup_point: { id: pontId, source: forras } }
 }
 
+/**
+ * Az MPL-pont szallitasi adata (0588e52b): csak a Packli pont-azonosito megy; a hatter a sajat listajabol ellenorzi, hogy
+ * a mod fajtajaba tartozik-e (Postapont vagy automata), es o irja a nevet es a cimet.
+ */
+export function mplSzallitasiAdat(pontId: string) {
+  return { mpl_pickup_point: { id: pontId } }
+}
+
+/** Egy MPL pontos szallitasi mod (`GET /store/mpl`), es hogy Postapontba vagy automataba megy. */
+export type MplPontMod = { option_id: string; kind: "postapont" | "locker" }
+
 /** Egy GLS csomagpontos szallitasi mod, es hogy nehezarus-e (csak csomagbolt). */
 export type GlsPontMod = { option_id: string; heavy: boolean }
 

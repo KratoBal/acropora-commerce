@@ -5,13 +5,16 @@ import { calculatePriceForShippingOption } from "@lib/data/fulfillment"
 import {
   searchFoxpostPickupPoints,
   searchGlsPickupPoints,
+  searchMplPickupPoints,
 } from "@lib/data/csomagpont"
 import {
   type CsomagpontKereses,
   foxpostSzallitasiAdat,
   foxpostTiltvaSzoveg,
   glsSzallitasiAdat,
+  mplSzallitasiAdat,
   type GlsPontMod,
+  type MplPontMod,
 } from "@lib/util/csomagpont"
 import type { Locale } from "@lib/i18n/locale"
 import { useLocale, useTranslate } from "@lib/i18n/use-translate"
@@ -25,7 +28,9 @@ import { arSzoveg } from "@lib/util/ar-szoveg"
 import { orszagNev, varosSor } from "@lib/util/penztar-cim"
 import { CheckCircleSolid, Loader } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
-import CsomagpontValaszto from "@modules/checkout/components/csomagpont-valaszto"
+import CsomagpontValaszto, {
+  listaSzovegek,
+} from "@modules/checkout/components/csomagpont-valaszto"
 import FoxpostLogo from "@modules/checkout/components/foxpost-logo"
 import FoxpostValaszto, {
   type FoxpostKivalasztott,
@@ -66,6 +71,10 @@ type ShippingProps = {
   glsOptions?: GlsPontMod[]
   /** A GLS hazhoz szallito modok (`GET /store/gls`): a soruk GLS-logot kap. */
   glsHomeOptions?: GlsPontMod[]
+  /** Az MPL pontos modjai (`GET /store/mpl`, 0588e52b): Postapont vagy automata, valasztot nyitnak. */
+  mplOptions?: MplPontMod[]
+  /** Az MPL hazhoz szallito modja (`GET /store/mpl`): a sora az MPL nevet kapja. */
+  mplHomeOptions?: { option_id: string }[]
   /**
    * A tetel neve, ami miatt a FOXPOST nem jar (Foxpost-prompt 7.5,
    * `foxpostTiltottTetel`); `null`, ha jar, vagy nem tudjuk megnevezni.
@@ -88,7 +97,7 @@ type PontMod = {
   szolgaltato: string
   kereso: (kereses: string) => Promise<CsomagpontKereses>
   adat: (pontId: string) => Record<string, unknown>
-  adatKulcs: "foxpost_pickup_point" | "gls_pickup_point"
+  adatKulcs: "foxpost_pickup_point" | "gls_pickup_point" | "mpl_pickup_point"
 }
 
 function formatAddress(
@@ -114,6 +123,8 @@ const Shipping: React.FC<ShippingProps> = ({
   foxpostOptionId = null,
   glsOptions = [],
   glsHomeOptions = [],
+  mplOptions = [],
+  mplHomeOptions = [],
   foxpostTiltottTetel = null,
   csakCsomagbolt = false,
   boltiHiany = null,
@@ -138,6 +149,14 @@ const Shipping: React.FC<ShippingProps> = ({
         searchGlsPickupPoints(q, gls.option_id, 20, locale, cart?.id),
       adat: glsSzallitasiAdat,
       adatKulcs: "gls_pickup_point",
+    })
+  }
+  for (const mpl of mplOptions) {
+    pontModok.set(mpl.option_id, {
+      szolgaltato: "MPL",
+      kereso: (q) => searchMplPickupPoints(q, mpl.option_id),
+      adat: mplSzallitasiAdat,
+      adatKulcs: "mpl_pickup_point",
     })
   }
   const [isLoading, setIsLoading] = useState(false)
@@ -332,7 +351,9 @@ const Shipping: React.FC<ShippingProps> = ({
         data:
           aktivPontMod.adatKulcs === "gls_pickup_point"
             ? glsSzallitasiAdat(pont.id, forras ?? "fallback")
-            : foxpostSzallitasiAdat(pont.id, forras ?? "fallback"),
+            : aktivPontMod.adatKulcs === "mpl_pickup_point"
+              ? mplSzallitasiAdat(pont.id)
+              : foxpostSzallitasiAdat(pont.id, forras ?? "fallback"),
       })
       if (!eredmeny.ok)
         setError(eredmeny.kod ? t(eredmeny.kod) : eredmeny.uzenet)
@@ -374,6 +395,7 @@ const Shipping: React.FC<ShippingProps> = ({
       : null
   const foxpostAktiv = !!foxpostOptionId && shippingMethodId === foxpostOptionId
   const glsPontAktiv = glsOptions.find((o) => o.option_id === shippingMethodId)
+  const mplPontAktiv = mplOptions.find((o) => o.option_id === shippingMethodId)
 
   /**
    * A SOR SZOVEGE ES LOGOJA SZOLGALTATONKENT (a GLS-prompt 2. pontja, Figma
@@ -394,6 +416,18 @@ const Shipping: React.FC<ShippingProps> = ({
         ...szallitasiSor(haz.heavy ? "glsHazNehez" : "glsHaz", t),
         logo: GLS_LOGO.altalanos,
       }
+    // MPL (0588e52b): a nev es a leiras a szotarbol; hivatalos MPL-logo meg nincs a kirakatban, tehat nincs logo
+    const mplPont = mplOptions.find((o) => o.option_id === optionId)
+    if (mplPont)
+      return {
+        ...szallitasiSor(
+          mplPont.kind === "locker" ? "mplAutomata" : "mplPostapont",
+          t,
+        ),
+        logo: null,
+      }
+    if (mplHomeOptions.some((o) => o.option_id === optionId))
+      return { ...szallitasiSor("mplHaz", t), logo: null }
     return null
   }
 
@@ -637,6 +671,27 @@ const Shipping: React.FC<ShippingProps> = ({
                     kivalasztott={(kosarPont as GlsKivalasztott) ?? null}
                     onValaszt={(id, forras) => handlePont({ id }, forras)}
                   />
+                ) : mplPontAktiv && aktivPontMod ? (
+                  <div
+                    className="flex flex-col gap-2"
+                    data-testid="mpl-valaszto"
+                  >
+                    <p className="text-[15px] font-medium text-acr-ink">
+                      {t("checkoutShipping.mplListHeading")}
+                    </p>
+                    <CsomagpontValaszto
+                      key={shippingMethodId ?? ""}
+                      szolgaltato="MPL"
+                      kereso={aktivPontMod.kereso}
+                      kivalasztott={kosarPont ?? null}
+                      onValaszt={handlePont}
+                      szovegek={{
+                        ...listaSzovegek(t, "MPL"),
+                        hiba: t("checkoutShipping.mplListFailed"),
+                      }}
+                      keresoCimke={t("checkoutShipping.glsSearchLabel")}
+                    />
+                  </div>
                 ) : aktivPontMod ? (
                   <CsomagpontValaszto
                     key={shippingMethodId ?? ""}

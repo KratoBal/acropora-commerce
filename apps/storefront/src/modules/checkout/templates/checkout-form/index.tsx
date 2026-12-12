@@ -1,6 +1,10 @@
 import { retrieveCartShippingClass } from "@lib/data/cart"
 import { boltiHianyLekerdezes } from "@lib/data/bolti-hiany"
-import { retrieveFoxpostOption, retrieveGlsModok } from "@lib/data/csomagpont"
+import {
+  retrieveFoxpostOption,
+  retrieveGlsModok,
+  retrieveMplModok,
+} from "@lib/data/csomagpont"
 import {
   csakCsomagboltOsztaly,
   foxpostTiltottTetel,
@@ -51,6 +55,8 @@ export default async function CheckoutForm({
   // P4: melyik mod a Foxpost; annal a mod csomagpont-valasztot nyit.
   const foxpost = await retrieveFoxpostOption()
   const glsModok = await retrieveGlsModok()
+  // 0588e52b: az MPL modjai (csak a bekotottek); hibanal ures
+  const mplModok = await retrieveMplModok()
 
   if (!shippingMethods || !paymentMethods) {
     return null
@@ -72,6 +78,8 @@ export default async function CheckoutForm({
         foxpostOptionId={foxpost?.option_id ?? null}
         glsOptions={glsModok.pont}
         glsHomeOptions={glsModok.haz}
+        mplOptions={mplModok.pont}
+        mplHomeOptions={mplModok.haz}
         foxpostTiltottTetel={foxpostTiltottTetel(
           cart.items ?? [],
           szallitasiOsztaly,

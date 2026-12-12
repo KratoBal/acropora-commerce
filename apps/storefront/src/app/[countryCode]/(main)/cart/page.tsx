@@ -3,7 +3,11 @@ import { localeOf } from "@lib/i18n/locale"
 import { retrieveCart, retrieveCartShippingClass } from "@lib/data/cart"
 import { retrieveCustomer } from "@lib/data/customer"
 import { kosarFoglalasai } from "@lib/data/kosar-foglalas"
-import { retrieveFoxpostOption, retrieveGlsModok } from "@lib/data/csomagpont"
+import {
+  retrieveFoxpostOption,
+  retrieveGlsModok,
+  retrieveMplModok,
+} from "@lib/data/csomagpont"
 import { listCartShippingOptionsFresh } from "@lib/data/fulfillment"
 import { ELKELT_PARAM, elkeltKezelok } from "@lib/util/elkelt-darab"
 import CartTemplate from "@modules/cart/templates"
@@ -66,11 +70,17 @@ export default async function Cart(props: {
    * nevüket a lap nyelvén a szótárból veszi; a kosár doboza ugyanazt az osztályozást kapja. Nincs opció, nincs lekérdezés; a hiba itt sem állítja meg a lapot.
    */
   const szallitasiOsztaly = szallitasiOpciok?.length
-    ? await Promise.all([retrieveFoxpostOption(), retrieveGlsModok()])
-        .then(([foxpost, gls]) => ({
+    ? await Promise.all([
+        retrieveFoxpostOption(),
+        retrieveGlsModok(),
+        retrieveMplModok(),
+      ])
+        .then(([foxpost, gls, mpl]) => ({
           foxpostOptionId: foxpost?.option_id ?? null,
           glsPont: gls.pont,
           glsHaz: gls.haz,
+          mplPont: mpl.pont,
+          mplHaz: mpl.haz,
         }))
         .catch(() => null)
     : null

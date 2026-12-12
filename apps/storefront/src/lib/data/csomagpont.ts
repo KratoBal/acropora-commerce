@@ -7,6 +7,7 @@ import type {
   CsomagpontKereses,
   FoxpostCsomagpont,
   GlsPontMod,
+  MplPontMod,
 } from "@lib/util/csomagpont"
 import {
   type GlsPont,
@@ -186,6 +187,74 @@ export async function retrieveGlsModok(): Promise<{
   return sdk.client
     .fetch<{ options?: GlsPontMod[]; home_options?: GlsPontMod[] }>(
       `/store/gls`,
+      { method: "GET", cache: "no-store" },
+    )
+    .then((valasz) => ({
+      pont: valasz.options ?? [],
+      haz: valasz.home_options ?? [],
+    }))
+    .catch(() => ({ pont: [], haz: [] }))
+}
+
+type MplPont = {
+  id: string
+  kind: "postapont" | "locker"
+  name: string
+  zip: string
+  city: string
+  address: string
+}
+
+type MplValasz =
+  | { available: true; pickup_points: MplPont[]; count: number }
+  | { available: false; reason: string }
+
+/**
+ * MPL-PONT KERESES (0588e52b), a GLS-evel azonos alakban. A mod donti el, Postapontot vagy automatat keres: a bongeszo
+ * nem kuld fajtat. Packli-fiok nelkul vagy hibanal `elerheto: false`, es a valaszto a betoltesi hiba mondatat mutatja.
+ */
+export async function searchMplPickupPoints(
+  kereses: string,
+  optionId: string,
+  limit = 20,
+): Promise<CsomagpontKereses> {
+  const q = kereses.trim()
+  if (!q) return NINCS
+  return sdk.client
+    .fetch<MplValasz>(`/store/mpl/pickup-points`, {
+      method: "GET",
+      query: { q, option_id: optionId, limit },
+      cache: "no-store",
+    })
+    .then((valasz) =>
+      valasz.available
+        ? {
+            elerheto: true,
+            pontok: valasz.pickup_points.map((pont) => ({
+              id: pont.id,
+              name: pont.name,
+              address: `${pont.zip} ${pont.city}, ${pont.address}`,
+              zip: pont.zip,
+              city: pont.city,
+            })),
+            talalat: valasz.count,
+          }
+        : NINCS,
+    )
+    .catch(() => NINCS)
+}
+
+/**
+ * AZ MPL MODJAI (`GET /store/mpl`): a pontosak a fajtajukkal, es a hazhoz szallito. Csak a bekotott modok jonnek;
+ * hibanal ures, es a penztar az MPL modokat a bolt neveivel, valaszto nelkul mutatja (a hatter pont nelkul elutasit).
+ */
+export async function retrieveMplModok(): Promise<{
+  pont: MplPontMod[]
+  haz: { option_id: string }[]
+}> {
+  return sdk.client
+    .fetch<{ options?: MplPontMod[]; home_options?: { option_id: string }[] }>(
+      `/store/mpl`,
       { method: "GET", cache: "no-store" },
     )
     .then((valasz) => ({
