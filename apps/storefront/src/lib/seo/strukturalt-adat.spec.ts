@@ -51,6 +51,16 @@ describe("morzsamenü", () => {
     ])
   })
 
+  it("a nevek dupla szóközét egyre vonja össze, mint a lap morzsamenüje", () => {
+    const m = morzsaLd([
+      { nev: "Élő  állat", url: `${ALAP}/hu/categories/elo-allat` },
+      { nev: "Tubastrea  faulkneri " },
+    ])!
+    expect(
+      (m.itemListElement as { name: string }[]).map((e) => e.name),
+    ).toEqual(["Élő állat", "Tubastrea faulkneri"])
+  })
+
   it("üres lánc: nincs blokk", () => {
     expect(morzsaLd([])).toBeNull()
   })
