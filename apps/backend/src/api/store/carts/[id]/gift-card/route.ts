@@ -19,6 +19,10 @@ import {
 import { LOYALTY_WITH_GIFT_CARD_MESSAGE, loyaltyCredits } from "../../../../../workflows/utils/loyalty/loyalty-credit"
 import { resolveCartShippingClass } from "../../../../../workflows/utils/resolve-cart-shipping-class"
 import type { StorePostCartGiftCardType } from "./validators"
+import {
+  cartHasGiftCardPurchase,
+  GIFT_CARD_PURCHASE_NO_CREDIT_MESSAGE,
+} from "../../../../../workflows/utils/gift-card-purchase"
 
 /**
  * THE CODES OF THE ROUTE'S 4xx ANSWERS, every one of them (t-20261203-backend-4xx-kod): the storefront picks the customer's sentence
@@ -35,7 +39,9 @@ type CartRow = {
   total?: unknown
   credit_line_total?: unknown
   credit_lines?: CreditLineRow[] | null
-  items?: { id?: string | null; variant_id?: string | null; requires_shipping?: boolean | null }[] | null
+  items?:
+    | { id?: string | null; variant_id?: string | null; requires_shipping?: boolean | null; metadata?: Record<string, unknown> | null }[]
+    | null
 }
 
 const CART_FIELDS = [
@@ -48,6 +54,7 @@ const CART_FIELDS = [
   "items.id",
   "items.variant_id",
   "items.requires_shipping",
+  "items.metadata",
 ]
 
 async function loadCart(scope: MedusaRequest["scope"], id: string): Promise<CartRow | null> {
@@ -91,6 +98,11 @@ export const POST = async (req: MedusaRequest<StorePostCartGiftCardType>, res: M
   }
   if (cart.completed_at) {
     res.status(409).json({ code: GIFT_CARD_CART_ORDERED, message: "Ebből a kosárból már rendelés lett." })
+    return
+  }
+  // fc2b3d19: a gift card is bought by card only, never with another gift card
+  if (cartHasGiftCardPurchase(cart.items)) {
+    res.status(409).json({ code: "gift_card_purchase_no_credit", message: GIFT_CARD_PURCHASE_NO_CREDIT_MESSAGE })
     return
   }
   const { split_line_ids } = await resolveCartShippingClass(cart, req.scope)

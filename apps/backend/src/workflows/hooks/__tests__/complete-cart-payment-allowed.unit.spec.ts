@@ -16,6 +16,10 @@ jest.mock("@medusajs/medusa/core-flows", () => ({
 }))
 jest.mock("../../utils/aszf-guard", () => ({ guardAszf: () => ({ action: "allow" }) }))
 jest.mock("../../utils/assert-cart-not-mixed", () => ({ assertCartNotMixed: async () => undefined }))
+const giftCardPlaceable = jest.fn(async (_cartId: string, _container: unknown) => undefined)
+jest.mock("../../utils/gift-card-purchase-guards", () => ({
+  assertGiftCardCartPlaceable: (cartId: string, container: unknown) => giftCardPlaceable(cartId, container),
+}))
 jest.mock("../../utils/locker-rule", () => ({ assertCartPointsFitLocker: async () => undefined }))
 jest.mock("../../utils/assert-card-share", () => ({ assertCardShare: async () => undefined }))
 jest.mock("../../utils/cod-fee-reconciliation", () => ({ assertCashOnDeliveryFeeMatchesPayment: () => undefined }))
@@ -69,5 +73,18 @@ describe("the complete-cart hook and the payment offer", () => {
   it("an offered provider is placed, and then the redemptions run", async () => {
     await expect(run(cartWith("pp_stripe_stripe"))).resolves.toBeDefined()
     expect(calls).toEqual(["redeem-loyalty", "redeem-gift"])
+  })
+
+  // fc2b3d19: a gift-card cart's rule (nothing beside it, no gift card or points) is asked on every placement, before anything is taken
+  it("the gift-card cart's rule is asked with the cart, and its refusal stops the placement before the redemptions", async () => {
+    giftCardPlaceable.mockClear()
+    await run(cartWith("pp_stripe_stripe"))
+    expect(giftCardPlaceable.mock.calls.map((call) => call[0])).toEqual(["cart_1"])
+    calls.length = 0
+    giftCardPlaceable.mockImplementationOnce(async () => {
+      throw new Error("csak bankkártyával")
+    })
+    await expect(run(cartWith("pp_stripe_stripe"))).rejects.toThrow("csak bankkártyával")
+    expect(calls).toEqual([])
   })
 })
