@@ -105,8 +105,8 @@ import { StorePostCartGiftCard } from "./store/carts/[id]/gift-card/validators"
 import { StorePostCartLoyaltyPoints } from "./store/carts/[id]/loyalty-points/validators";
 import { StorePostSutiHozzajarulas } from "./store/customers/me/suti-hozzajarulas/validators";
 import {
-  refuseShippingDiscount,
   refuseShippingDiscountExceptCoupon,
+  refuseShippingDiscountOnUpdate,
 } from "./refuse-shipping-discount";
 import { orderEditConfirmKeepsHold } from "./order-edit-confirm-keeps-hold";
 import { refundBeforeOrderCancel } from "./refund-before-order-cancel";
@@ -618,7 +618,7 @@ export default defineMiddlewares({
     {
       matcher: "/admin/promotions/:id",
       method: "POST",
-      middlewares: [refuseShippingDiscount],
+      middlewares: [refuseShippingDiscountOnUpdate],
     },
     {
       matcher: "/store/payment-collections/:id/payment-sessions",

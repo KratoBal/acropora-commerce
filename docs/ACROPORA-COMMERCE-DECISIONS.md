@@ -342,8 +342,11 @@ telepítés Balázs külön szavára.
 **Hogyan:** a `POST /admin/promotions` őrzője (`refuseShippingDiscountExceptCoupon`) PONTOSAN ezt az alakot engedi
 a `shipping_methods` célra: gépelt kód (nem automatikus), standard típus, 100 százalékos érték. Minden más
 szállításra célzott promóció (részleges, fix összegű, automatikus, kód nélküli) továbbra is 400. A frissítő út
-(`POST /admin/promotions/:id`) változatlanul szigorú: az OS ott csak státuszt ír, egy létező promóció célja nem
-írható át. A szállítási módra szűkítés a Medusa `target_rules` szabálya (`shipping_option_id`), amit az OS ír.
+(`POST /admin/promotions/:id`, `refuseShippingDiscountOnUpdate`) a promóció MEGLÉVŐ célját is nézi (barracuda
+#977-es review-ja: a Medusa frissítése részleges, a csak a body-t néző őrzőn egy `{ application_method: { value: 50 } }`
+vagy `{ is_automatic: true }` átcsúszott volna): egy létező szállítási promócióról a célt, az értéket, a típust, az
+automatikus jelzőt és a kódot nem lehet átírni (400), a státuszt, a kampányt (érvényesség) és a korlátot igen. A
+célszabály-köteg (`/target-rules/batch`) csak a szabályt írja, célt és értéket nem, ott a kupon alakja nem változhat. A szállítási módra szűkítés a Medusa `target_rules` szabálya (`shipping_option_id`), amit az OS ír.
 
 **Nem változik:** a hűségpont a szállítást credit line-nal fedezi, nem promócióval (D-2026-11-19-01); a saját
 kedvezmény melletti kupon tiltása (D-2026-11-19, kártya `20713f62`) a szállítási kuponra is áll; az ingyenes

@@ -1,9 +1,11 @@
 import middlewares from "../middlewares"
 import {
+  SHIPPING_COUPON_LOCKED,
   SHIPPING_DISCOUNT_REFUSAL,
   isFreeShippingCoupon,
   refuseShippingDiscount,
   refuseShippingDiscountExceptCoupon,
+  refuseShippingDiscountOnUpdate,
 } from "../refuse-shipping-discount"
 
 const call = (
@@ -63,8 +65,8 @@ describe("discounts come off the products only", () => {
         .filter((r) => r.matcher === matcher)
         .flatMap((r) => (r.middlewares ?? []) as unknown[])
     expect(guardsOf("/admin/promotions")).toContain(refuseShippingDiscountExceptCoupon)
-    expect(guardsOf("/admin/promotions")).not.toContain(refuseShippingDiscount)
-    expect(guardsOf("/admin/promotions/:id")).toContain(refuseShippingDiscount)
+    expect(guardsOf("/admin/promotions")).not.toContain(refuseShippingDiscountOnUpdate)
+    expect(guardsOf("/admin/promotions/:id")).toContain(refuseShippingDiscountOnUpdate)
     expect(guardsOf("/admin/promotions/:id")).not.toContain(refuseShippingDiscountExceptCoupon)
   })
 })
@@ -125,7 +127,7 @@ describe("a free-shipping coupon may be created", () => {
     }
   })
 
-  it("keeps the product discount path of the create route, and the update route strict even for the coupon shape", () => {
+  it("keeps the product discount path of the create route, and the strict body guard strict even for the coupon shape", () => {
     const product = call(
       { code: "TIZ", application_method: { type: "percentage", value: 10, target_type: "order" } },
       refuseShippingDiscountExceptCoupon
@@ -140,5 +142,97 @@ describe("a free-shipping coupon may be created", () => {
     for (const body of [undefined, null, "x", 5, [], { application_method: [] }]) {
       expect(isFreeShippingCoupon(body)).toBe(false)
     }
+  })
+})
+
+/**
+ * AN EXISTING FREE-SHIPPING COUPON CANNOT BE CHANGED INTO ANOTHER PROMOTION (barracuda's review of #977). The Medusa update is
+ * partial: a body with no target of its own passed the body-only guard, and with a shipping promotion now existing it would have
+ * made the coupon a partial, a fixed or an automatic (code-less, every cart) shipping discount. What must fail: any of those
+ * bodies gets through on a shipping promotion; the status switch (what the OS writes) or the validity is refused; the lookup is
+ * made for a status-only body; a product promotion is held up; a failed lookup lets the change through.
+ */
+const updateCall = async (
+  body: unknown,
+  existingTarget: string | null | "missing" | "boom"
+) => {
+  const graph = jest.fn(async () => {
+    if (existingTarget === "boom") throw new Error("query down")
+    return {
+      data:
+        existingTarget === "missing"
+          ? []
+          : [{ id: "promo_1", application_method: existingTarget === null ? null : { target_type: existingTarget } }],
+    }
+  })
+  const res = {
+    statusCode: 0,
+    sent: undefined as unknown,
+    status(code: number) {
+      this.statusCode = code
+      return this
+    },
+    json(b: unknown) {
+      this.sent = b
+    },
+  }
+  const next = jest.fn()
+  await refuseShippingDiscountOnUpdate(
+    { body, params: { id: "promo_1" }, scope: { resolve: () => ({ graph }) } } as never,
+    res as never,
+    next
+  )
+  return { res, next, graph }
+}
+
+describe("an existing free-shipping coupon keeps what it is", () => {
+  it("refuses a body that changes the value, the type, the automatic flag, the code or the target", async () => {
+    for (const body of [
+      { application_method: { value: 50 } },
+      { application_method: { type: "fixed", value: 990 } },
+      { is_automatic: true },
+      { type: "buyget" },
+      { code: "MASIK" },
+      { application_method: { target_type: "order" } },
+    ]) {
+      const { res, next } = await updateCall(body, "shipping_methods")
+      expect(res.statusCode).toBe(400)
+      expect(res.sent).toEqual({ type: "invalid_data", message: SHIPPING_COUPON_LOCKED })
+      expect(next).not.toHaveBeenCalled()
+    }
+  })
+
+  it("lets the status, the campaign and the limit through, without a lookup for a status-only body", async () => {
+    const status = await updateCall({ status: "inactive" }, "shipping_methods")
+    expect(status.next).toHaveBeenCalledTimes(1)
+    expect(status.res.statusCode).toBe(0)
+    expect(status.graph).not.toHaveBeenCalled()
+    for (const body of [{ campaign_id: "camp_1" }, { limit: 50 }]) {
+      const { next } = await updateCall(body, "shipping_methods")
+      expect(next).toHaveBeenCalledTimes(1)
+    }
+  })
+
+  it("holds back a body that names the shipping target itself, without a lookup", async () => {
+    const { res, graph } = await updateCall({ application_method: { target_type: "shipping_methods" } }, "order")
+    expect(res.statusCode).toBe(400)
+    expect(res.sent).toEqual({ type: "invalid_data", message: SHIPPING_DISCOUNT_REFUSAL })
+    expect(graph).not.toHaveBeenCalled()
+  })
+
+  it("does not hold up a product promotion, or one that does not exist (Medusa answers that itself)", async () => {
+    for (const existing of ["order", "items", null, "missing"] as const) {
+      const { next, res } = await updateCall({ application_method: { value: 20 } }, existing)
+      expect(next).toHaveBeenCalledTimes(1)
+      expect(next).toHaveBeenCalledWith()
+      expect(res.statusCode).toBe(0)
+    }
+  })
+
+  it("fails closed: a lookup that breaks hands the error on, it does not let the change through", async () => {
+    const { next, res } = await updateCall({ is_automatic: true }, "boom")
+    expect(next).toHaveBeenCalledTimes(1)
+    expect((next.mock.calls[0] as unknown[])[0]).toBeInstanceOf(Error)
+    expect(res.statusCode).toBe(0)
   })
 })
