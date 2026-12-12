@@ -10,6 +10,7 @@ import {
 
 import { giftCardCodeHash, newGiftCardCode, normalizeGiftCardCode } from "./code"
 import GiftCard from "./models/gift-card"
+import GiftCardDesign from "./models/gift-card-design"
 import GiftCardPurchase from "./models/gift-card-purchase"
 import GiftCardTransaction from "./models/gift-card-transaction"
 
@@ -99,7 +100,10 @@ type Knex = {
  * (#811: the ORM wrote an insert before an update in one transaction). A redeem repeated for the same cart, or a
  * refund repeated under the same key, finds its ledger row and does nothing a second time.
  */
-class GiftCardModuleService extends MedusaService({ GiftCard, GiftCardTransaction, GiftCardPurchase }) {
+/** One design as the OS writes it (slice S3); the list's order is the page's. */
+export type GiftCardDesignInput = { slug: string; name_hu: string; name_en: string; image_url: string | null }
+
+class GiftCardModuleService extends MedusaService({ GiftCard, GiftCardTransaction, GiftCardPurchase, GiftCardDesign }) {
   /** Issues a card; the answer is the ONLY place its full code appears. */
   @InjectManager()
   async issueGiftCard(input: GiftCardIssue, @MedusaContext() sharedContext: Context = {}) {
@@ -514,6 +518,40 @@ class GiftCardModuleService extends MedusaService({ GiftCard, GiftCardTransactio
     )
     await knex.raw(`update gift_card_purchase set gift_card_id = ?, updated_at = now() where id = ?`, [giftCardId, input.id])
     return { gift_card_id: giftCardId, code, code_last4: normalized.slice(-4) }
+  }
+
+  /**
+   * THE DESIGNS AS THE OS WRITES THEM (slice S3), the whole list in one transaction: each named design is written (active, in the
+   * list's order), and every design the list no longer names becomes inactive. None is deleted: a bought card keeps its design's
+   * slug, and its mail still finds the picture.
+   */
+  @InjectManager()
+  async replaceGiftCardDesigns(designs: GiftCardDesignInput[], @MedusaContext() sharedContext: Context = {}) {
+    return await this.replaceDesigns_(designs, sharedContext)
+  }
+
+  @InjectTransactionManager()
+  protected async replaceDesigns_(
+    designs: GiftCardDesignInput[],
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<void> {
+    const knex = this.transaction(sharedContext.transactionManager)
+    for (const [sort, design] of designs.entries()) {
+      await knex.raw(
+        `insert into gift_card_design (id, slug, name_hu, name_en, image_url, sort, active, created_at, updated_at)
+         values (?, ?, ?, ?, ?, ?, true, now(), now())
+         on conflict (slug) where deleted_at is null do update
+           set name_hu = excluded.name_hu, name_en = excluded.name_en, image_url = excluded.image_url, sort = excluded.sort,
+               active = true, updated_at = now()`,
+        [generateEntityId(undefined, "gcdes"), design.slug, design.name_hu, design.name_en, design.image_url, sort]
+      )
+    }
+    const named = designs.map((design) => design.slug)
+    await knex.raw(
+      `update gift_card_design set active = false, updated_at = now()
+       where deleted_at is null and active = true${named.length ? ` and slug not in (${named.map(() => "?").join(", ")})` : ""}`,
+      named
+    )
   }
 
   /** The caller's transaction for a raw statement. */

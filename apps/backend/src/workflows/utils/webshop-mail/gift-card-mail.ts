@@ -4,7 +4,7 @@ import { SHOP_CONTACT } from "./shipped-mail"
 
 /**
  * THE GIFT CARD'S THREE MAILS (card fc2b3d19, slice S2), built-in text only: the code mail must not go through the outbox's stored
- * facts (`gift-card-purchase-run.ts`). The card's picture (its design) comes with slice S3; until then the mail names no design.
+ * facts (`gift-card-purchase-run.ts`). The code mail shows the design's picture when it has one (slice S3).
  *
  *   purchased   to the buyer, once the money is taken: what was bought, for whom, when it goes; NO CODE
  *   code        to the recipient (or the buyer, "to self"): the amount, the text, from whom, the code, until when, where to use it
@@ -68,6 +68,8 @@ export type GiftCardCodeFacts = {
   to_self: boolean
   expires_at: Date
   shop_url: string | null
+  /** The design's picture, absolute https (slice S3); null or missing: the mail shows none. */
+  image_url?: string | null
 }
 
 export const renderGiftCardCodeMail = (facts: GiftCardCodeFacts): MailContent => {
@@ -86,6 +88,9 @@ export const renderGiftCardCodeMail = (facts: GiftCardCodeFacts): MailContent =>
   const html = htmlDocument(
     [
       `<h1 style="font-size:22px;">${escapeHtml(subject)}</h1>`,
+      ...(facts.image_url && /^https:\/\//.test(facts.image_url)
+        ? [`<img src="${escapeHtml(facts.image_url)}" alt="" width="480" style="display:block;max-width:100%;margin:8px 0 16px;" />`]
+        : []),
       paragraphs(head),
       `<p style="margin:16px 0;font-size:22px;font-weight:bold;letter-spacing:0.08em;">${escapeHtml(facts.code)}</p>`,
       paragraphs(tail),

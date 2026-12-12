@@ -3,6 +3,7 @@ import { moduleIntegrationTestRunner } from "@medusajs/test-utils"
 import { GIFT_CARD_MODULE } from ".."
 import { Migration20261212210000 } from "../migrations/Migration20261212210000"
 import GiftCard from "../models/gift-card"
+import GiftCardDesign from "../models/gift-card-design"
 import GiftCardPurchase from "../models/gift-card-purchase"
 import GiftCardTransaction from "../models/gift-card-transaction"
 import type GiftCardModuleService from "../service"
@@ -38,7 +39,7 @@ moduleIntegrationTestRunner<GiftCardModuleService>({
   moduleName: GIFT_CARD_MODULE,
   resolve: "./src/modules/gift-card",
   // the spec's own model instances: the runner loading them again discovers every entity twice
-  moduleModels: [GiftCard, GiftCardTransaction, GiftCardPurchase],
+  moduleModels: [GiftCard, GiftCardTransaction, GiftCardPurchase, GiftCardDesign],
   pathToMigrations: "./src/modules/gift-card/migrations",
   testSuite: ({ service, MikroOrmWrapper }) => {
     const knex = () => (MikroOrmWrapper.getManager() as any).getKnex()

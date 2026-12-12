@@ -55,6 +55,7 @@ type World = {
   canceled: Set<string>
   mailOn: boolean
   captureAllowed: boolean
+  images: Record<string, string>
 }
 
 const world = (over: Partial<World> = {}): World => ({
@@ -69,6 +70,7 @@ const world = (over: Partial<World> = {}): World => ({
   canceled: new Set(),
   mailOn: true,
   captureAllowed: true,
+  images: {},
   ...over,
 })
 
@@ -114,6 +116,7 @@ const opsOf = (w: World): GiftCardRunOperations => ({
     Object.assign(row, { state: "issuing", issued_at: now, gift_card_id: card.id })
     return { gift_card_id: card.id, code: card.code, code_last4: "EFGH" }
   },
+  designImage: async (designId) => w.images[designId] ?? null,
   disableCard: async (id) => {
     w.cards.find((card) => card.id === id)!.status = "disabled"
   },
@@ -165,6 +168,15 @@ describe("a gift card bought in the shop, sent at once", () => {
     expect(again).toMatchObject({ recorded: 0, captured: 0, sent: 0, failed: [] })
     expect(w.mails).toHaveLength(3)
     expect(w.cards).toHaveLength(1)
+  })
+
+  it("the code mail shows the design's picture when it has one (S3), and none otherwise", async () => {
+    const w = world({ images: { karacsony: "https://shop-staging.acropora.hu/images/karacsony.png" } })
+    await run(w)
+    expect(w.mails[1]!.content.html).toContain('<img src="https://shop-staging.acropora.hu/images/karacsony.png"')
+    const masik = world({ images: { korall: "https://shop-staging.acropora.hu/images/korall.png" } })
+    await run(masik)
+    expect(masik.mails[1]!.content.html).not.toContain("<img")
   })
 
   it("to self: the code goes to the buyer, and no notice follows", async () => {
@@ -304,6 +316,7 @@ describe("an issue that lost its run (a crash between the card and the mail)", (
       order_id: "order_gc1",
       display_id: 501,
       state: "issuing",
+      design_id: "karacsony",
       amount: 10_000,
       message: "",
       from_name: "",
