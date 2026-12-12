@@ -102,3 +102,40 @@ describe("a sáv az ellenőrzés lépésben", () => {
     expect(container.querySelector('[data-testid="split-notice"]')).toBeNull()
   })
 })
+
+/*
+  CSAK AJÁNDÉKKÁRTYA A KOSÁRBAN (fc2b3d19, S4): nincs szállítási mód, mert nincs mit szállítani, és a leadó gomb mégis ott áll. MI
+  PIROSÍT: a kártya-kosár szállítási módra vár (a vevő nem tud rendelni), vagy egy ÁRUS kosár szállítási mód nélkül is gombot kap.
+*/
+describe("az ellenőrzés lépése szállítás nélkül", () => {
+  const kartyaSor = {
+    id: "li-1",
+    metadata: { acropora_line_item_kind: "gift_card" },
+  }
+  it("a kártya-kosár szállítási mód nélkül is leadható", () => {
+    render(
+      <Review
+        cart={{ ...kosar, shipping_methods: [], items: [kartyaSor] } as never}
+        fizetesiSzerep={null}
+      />,
+    )
+    expect(screen.getByTestId("submit-order-button")).toHaveTextContent(
+      MEGRENDEL_GOMB_FELIRAT,
+    )
+  })
+  it("az árus kosár szállítási mód nélkül nem", () => {
+    render(
+      <Review
+        cart={
+          {
+            ...kosar,
+            shipping_methods: [],
+            items: [{ id: "li-2", metadata: {} }],
+          } as never
+        }
+        fizetesiSzerep={null}
+      />,
+    )
+    expect(screen.queryByTestId("submit-order-button")).toBeNull()
+  })
+})

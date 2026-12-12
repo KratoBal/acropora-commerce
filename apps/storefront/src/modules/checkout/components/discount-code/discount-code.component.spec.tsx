@@ -166,6 +166,30 @@ describe("a kedvezménykód hozzáadása link stílusa", () => {
   })
 })
 
+/* CSAK AJÁNDÉKKÁRTYA A KOSÁRBAN (fc2b3d19, S4): a kártya-sor nem kedvezményezhető, tehát a kódmező nem áll (egy kód hatás nélkül „sikerülne”). */
+describe("a kedvezménykód kártya-kosárnál", () => {
+  it("nem áll; árus kosárnál igen", () => {
+    const { container } = render(
+      <DiscountCode
+        cart={
+          {
+            ...(kosar() as object),
+            items: [{ metadata: { acropora_line_item_kind: "gift_card" } }],
+          } as never
+        }
+      />,
+    )
+    expect(container.innerHTML).toBe("")
+    cleanup()
+    render(
+      <DiscountCode
+        cart={{ ...(kosar() as object), items: [{ metadata: {} }] } as never}
+      />,
+    )
+    expect(screen.getByTestId("add-discount-button")).toBeInTheDocument()
+  })
+})
+
 /**
  * A KÓD MEGJEGYZÉSE ÉS A CSENDES ELDOBÁS (card 2cc0fb18, 4/4). A Medusa a szállítási módra nem szóló kupont hiba nélkül
  * eldobja (mérve a teszt boltban), a siker ezért nem jelenti, hogy a kód a kosáron van. MI PIROSÍT: az eldobott kódról a vevő

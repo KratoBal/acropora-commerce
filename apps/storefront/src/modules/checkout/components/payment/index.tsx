@@ -2,6 +2,7 @@
 import { RadioGroup } from "@headlessui/react"
 import { isStripeLike, paymentInfoMap } from "@lib/constants"
 import { ajandekkartyavalFizetve } from "@lib/util/ajandekkartya"
+import { szallitasKesz } from "@lib/util/ajandekkartya-vasarlas"
 import {
   type EngedelyezettFizetesiMod,
   engedelyezettFizetesiModok,
@@ -275,9 +276,7 @@ const Payment = ({
   // a kártya mindent fizet: nincs fizetési lépés (495c0007; a starter `gift_cards` mezője a Medusa 2-ben nincs)
   const paidByGiftcard = ajandekkartyavalFizetve(cart)
 
-  const paymentReady =
-    (activeSession && (cart?.shipping_methods?.length ?? 0) !== 0) ||
-    paidByGiftcard
+  const paymentReady = (activeSession && szallitasKesz(cart)) || paidByGiftcard
 
   /**
    * Az ellenorzes lepesenek cime. A `fizetes` jelzes minden mas modnal LE KELL
@@ -414,7 +413,7 @@ const Payment = ({
     !cart.shipping_address ||
     !cart.billing_address ||
     !cart.email ||
-    (cart.shipping_methods?.length ?? 0) < 1
+    !szallitasKesz(cart)
 
   /*
     A CSELEKVO GOMB BLOKKJA. Oldal-modban az osszesitobe kerul, a valasztott

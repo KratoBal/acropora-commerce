@@ -16,6 +16,7 @@ import { convertToLocale } from "@lib/util/money"
 import Trash from "@modules/common/icons/trash"
 import ErrorMessage from "../error-message"
 import { SubmitButton } from "../submit-button"
+import { digitalisKosar } from "@lib/util/ajandekkartya-vasarlas"
 
 /**
  * AZ AJÁNDÉKKÁRTYA BEVÁLTÁSA (kártya 495c0007), a kedvezménykód mellett, külön mezőben: a kártya fizetőeszköz, nem
@@ -124,4 +125,11 @@ const GiftCardCode: React.FC<{
   )
 }
 
-export default GiftCardCode
+/** Csak ajandekkartya a kosarban (fc2b3d19, S4): kartya nem fizethet kartyat, es a kartya-sor nem kedvezmenyezheto, tehat a mezo nem all. */
+const GiftCardCodeHaVanMit: React.FC<{
+  cart: React.ComponentProps<typeof GiftCardCode>["cart"] &
+    NonNullable<Parameters<typeof digitalisKosar>[0]>
+}> = (props) =>
+  digitalisKosar(props.cart) ? null : <GiftCardCode {...props} />
+
+export default GiftCardCodeHaVanMit
