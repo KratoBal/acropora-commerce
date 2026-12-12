@@ -15,6 +15,8 @@ import AcroporaFulfillmentService from "../../service"
 import { FoxpostPickupPointsService } from "../../../../services/foxpost-pickup-points"
 import { GlsPickupPointsService } from "../../../../services/gls-pickup-points"
 import { MplPickupPointsService } from "../../../../services/mpl-pickup-points"
+import { MplPostaPointsService } from "../../../../services/mpl-posta-points"
+import type { MplPointDirectory } from "../../../../services/mpl-point-directory"
 
 const configuredSettings: Record<string, unknown> = {
   shipping_gls_normal_huf: 3_500,
@@ -763,7 +765,7 @@ describe("MPL shipping", () => {
         return { ok: true, json: async () => ({ data }) }
       },
     })
-  const withMpl = (directory: MplPickupPointsService, settings = configuredSettings) =>
+  const withMpl = (directory: MplPointDirectory, settings = configuredSettings) =>
     new AcroporaFulfillmentService({
       ...cradleWith(settings),
       mplPickupPoints: directory,
@@ -833,6 +835,72 @@ describe("MPL shipping", () => {
     await expect(
       withMpl(mplFrom({}, false)).validateFulfillmentData({ id: "so_mpl_home" }, { anything: 1 }, {} as never),
     ).resolves.toEqual({ anything: 1 })
+  })
+
+  /*
+    THE POSTA SOURCE (acrobot 71135): no full list, so the point is asked again for the postcode the browser sends. WHAT TURNS THIS
+    RED: a point taken without asking the Posta, or for another postcode; the browser's name kept; the Posta's type (the parcel's
+    delivery mode) not stored; a Packli service id stored for a Posta point.
+  */
+  it("from the Posta: the point is asked again for its postcode, and stored with the Posta's type", async () => {
+    const asked: string[] = []
+    const directory = new MplPostaPointsService({
+      config: () => ({ host: "https://posta.test", clientId: "c", clientSecret: "s", accountingCode: "V" }),
+      fetcher: async (url, init) => {
+        if (url.endsWith("/oauth2/token"))
+          return { ok: true, status: 200, json: async () => ({ access_token: "t", expires_in: 1799 }) }
+        const query = JSON.parse(init.body).deliveryplacesQuery as { postCode?: string }
+        asked.push(query.postCode ?? "")
+        return {
+          ok: true,
+          status: 200,
+          json: async () =>
+            query.postCode === "1062"
+              ? [
+                  {
+                    deliveryplacesQueryResult: {
+                      id: "PP-77",
+                      deliveryplace: "MOL Teréz krt.",
+                      postCode: "1062",
+                      city: "Budapest",
+                      address: "Teréz krt. 51.",
+                    },
+                    servicePointType: ["PP"],
+                  },
+                ]
+              : [],
+        }
+      },
+    })
+    const service = withMpl(directory)
+    const stored = await service.validateFulfillmentData(
+      { id: "so_mpl_pp" },
+      { mpl_pickup_point: { id: "PP-77", zip: "1062", name: "Kitalált" } },
+      {} as never,
+    )
+    expect(asked).toEqual(["1062"])
+    expect(stored).toEqual({
+      mpl_pickup_point: {
+        id: "PP-77",
+        kind: "postapont",
+        service_point_type: "PP",
+        name: "MOL Teréz krt.",
+        address: "1062 Budapest, Teréz krt. 51.",
+        zip: "1062",
+        city: "Budapest",
+        street: "Teréz krt. 51.",
+        lat: null,
+        lng: null,
+      },
+    })
+    // the same id said to stand elsewhere is no point; without a postcode the Posta is not even asked
+    await expect(
+      service.validateFulfillmentData({ id: "so_mpl_pp" }, { mpl_pickup_point: { id: "PP-77", zip: "1063" } }, {} as never),
+    ).rejects.toThrow("unavailable for this shipping method")
+    await expect(
+      service.validateFulfillmentData({ id: "so_mpl_pp" }, { mpl_pickup_point: { id: "PP-77" } }, {} as never),
+    ).rejects.toThrow("unavailable for this shipping method")
+    expect(asked).toEqual(["1062", "1063"])
   })
 
   it("prices each MPL option with its own placeholder, and refuses one that is unset", async () => {

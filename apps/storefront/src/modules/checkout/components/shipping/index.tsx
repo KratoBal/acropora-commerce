@@ -338,7 +338,7 @@ const Shipping: React.FC<ShippingProps> = ({
     : undefined
 
   const handlePont = async (
-    pont: { id: string },
+    pont: { id: string; zip?: string },
     forras?: "finder" | "fallback",
   ) => {
     if (!shippingMethodId || !aktivPontMod) return
@@ -352,7 +352,7 @@ const Shipping: React.FC<ShippingProps> = ({
           aktivPontMod.adatKulcs === "gls_pickup_point"
             ? glsSzallitasiAdat(pont.id, forras ?? "fallback")
             : aktivPontMod.adatKulcs === "mpl_pickup_point"
-              ? mplSzallitasiAdat(pont.id)
+              ? mplSzallitasiAdat(pont.id, pont.zip)
               : foxpostSzallitasiAdat(pont.id, forras ?? "fallback"),
       })
       if (!eredmeny.ok)
@@ -689,7 +689,7 @@ const Shipping: React.FC<ShippingProps> = ({
                         ...listaSzovegek(t, "MPL"),
                         hiba: t("checkoutShipping.mplListFailed"),
                       }}
-                      keresoCimke={t("checkoutShipping.glsSearchLabel")}
+                      keresoCimke={t("checkoutShipping.mplSearchLabel")}
                     />
                   </div>
                 ) : aktivPontMod ? (
