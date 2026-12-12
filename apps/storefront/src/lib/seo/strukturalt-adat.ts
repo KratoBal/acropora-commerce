@@ -84,6 +84,13 @@ export function webhelyLd(alapUrl: string): JsonLd {
   }
 }
 
+/**
+ * A TERMEKNEV EGYSZERUSITETT SZOKOZZEL (teszt kirakat QA, kartya f1e2f861, 8. pont): a katalogus neve dupla szokozt
+ * hordozhat ("Tubastrea  faulkneri"), a h1 HTML-ben osszevonodik, a strukturalt adat viszont megtartotta, es a ketto
+ * eltert. A nev ugyanaz marad, csak a szokoz-sorozat egy szokoz.
+ */
+const tisztaNev = (nev: string): string => nev.replace(/\s+/g, " ").trim()
+
 export type MorzsaElem = { nev: string; url?: string }
 
 /**
@@ -99,7 +106,7 @@ export function morzsaLd(elemek: MorzsaElem[]): JsonLd | null {
     itemListElement: elemek.map((elem, i) => ({
       "@type": "ListItem",
       position: i + 1,
-      name: elem.nev,
+      name: tisztaNev(elem.nev),
       ...(elem.url ? { item: elem.url } : {}),
     })),
   }
@@ -190,13 +197,6 @@ function ajanlatLd(b: {
       : { hasMerchantReturnPolicy: VISSZAKULDESI_SZABALY }),
   }
 }
-
-/**
- * A TERMEKNEV EGYSZERUSITETT SZOKOZZEL (teszt kirakat QA, kartya f1e2f861, 8. pont): a katalogus neve dupla szokozt
- * hordozhat ("Tubastrea  faulkneri"), a h1 HTML-ben osszevonodik, a strukturalt adat viszont megtartotta, es a ketto
- * eltert. A nev ugyanaz marad, csak a szokoz-sorozat egy szokoz.
- */
-const tisztaNev = (nev: string): string => nev.replace(/\s+/g, " ").trim()
 
 /**
  * A TERMEK, EGY AJANLATTAL. Csak egyvaltozatos termekre: a hivo ellenorzi
