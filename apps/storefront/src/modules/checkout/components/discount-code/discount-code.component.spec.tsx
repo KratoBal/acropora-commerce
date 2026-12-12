@@ -164,3 +164,27 @@ describe("a kedvezménykód hozzáadása link stílusa", () => {
     expect(gomb).not.toContain("ui-fg-interactive")
   })
 })
+
+/* CSAK AJÁNDÉKKÁRTYA A KOSÁRBAN (fc2b3d19, S4): a kártya-sor nem kedvezményezhető, tehát a kódmező nem áll (egy kód hatás nélkül „sikerülne”). */
+describe("a kedvezménykód kártya-kosárnál", () => {
+  it("nem áll; árus kosárnál igen", () => {
+    const { container } = render(
+      <DiscountCode
+        cart={
+          {
+            ...(kosar() as object),
+            items: [{ metadata: { acropora_line_item_kind: "gift_card" } }],
+          } as never
+        }
+      />,
+    )
+    expect(container.innerHTML).toBe("")
+    cleanup()
+    render(
+      <DiscountCode
+        cart={{ ...(kosar() as object), items: [{ metadata: {} }] } as never}
+      />,
+    )
+    expect(screen.getByTestId("add-discount-button")).toBeInTheDocument()
+  })
+})

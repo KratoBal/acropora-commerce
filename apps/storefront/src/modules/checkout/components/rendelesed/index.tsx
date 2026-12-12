@@ -8,6 +8,7 @@ import { convertToLocale } from "@lib/util/money"
 import DiscountCode from "@modules/checkout/components/discount-code"
 import GiftCardCode from "@modules/checkout/components/gift-card-code"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { digitalisKosar } from "@lib/util/ajandekkartya-vasarlas"
 
 /** A cselekvo gomb helye az osszesitoben: a fizetesi resz ide rajzolja (portal). */
 export const PENZTAR_CTA_HELY = "penztar-cta-hely"
@@ -143,7 +144,12 @@ export default function Rendelesed({
       {ertesites ? <div className="mt-4">{ertesites}</div> : null}
       <div id={PENZTAR_CTA_HELY} className="mt-4 flex flex-col gap-3" />
       <LocalizedClientLink
-        href="/checkout?step=delivery"
+        // csak ajandekkartya (fc2b3d19, S4): szallitasi lepes nincs, az adatok a cim lepeseben allnak
+        href={
+          digitalisKosar(cart)
+            ? "/checkout?step=address"
+            : "/checkout?step=delivery"
+        }
         className="mt-3 flex h-11 items-center justify-center border border-acr-line text-[14px] font-medium text-acr-ink hover:border-acr-slate"
         data-testid="vissza-az-adatokhoz"
       >

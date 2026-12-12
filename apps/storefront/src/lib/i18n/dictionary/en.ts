@@ -960,6 +960,46 @@ export const en: Dictionary = {
     holdVisitorLimit:
       "You cannot put more unique pieces in a cart right now. Please try again in half an hour.",
   },
+  giftCardPage: {
+    title: "Gift card",
+    lead: "Surprise someone with a marine aquarium gift: we send the card by e-mail, and it pays for anything in the shop.",
+    designHeading: "Choose a design",
+    designCoral: "Coral",
+    designReef: "Reef",
+    designFestive: "Festive",
+    amountHeading: "Amount",
+    amountCustom: "Other amount",
+    amountCustomLabel: "Amount in forint",
+    messageLabel: "Message on the card",
+    fromLabel: "From",
+    recipientHeading: "Who is it for?",
+    recipientEmailLabel: "The recipient's e-mail address",
+    toSelfLabel: "It is for me, to my own e-mail address",
+    whenHeading: "When should it go?",
+    whenNow: "As soon as you have paid",
+    whenLater: "At a set time",
+    whenDate: "Day",
+    whenTime: "Time",
+    whenHint: "Hungarian time.",
+    previewHeading: "Preview",
+    previewFrom: "From: {name}",
+    validity:
+      "The card can be used for 12 months from the purchase, in several parts.",
+    payNote: "It can be paid by card only, in a cart of its own.",
+    submit: "Continue to checkout",
+    errorDesign: "Choose a card design.",
+    errorAmount:
+      "This amount cannot go on a card. Choose one of the amounts, or enter another.",
+    errorMessage: "The card's message can be 200 characters at most.",
+    errorFrom: "The “From” field can be 40 characters at most.",
+    errorRecipient:
+      "Enter the recipient's e-mail address, or choose that it is for you.",
+    errorSendAt: "The time to send it can be from now to a year from now.",
+    errorMixedCart:
+      "A gift card is bought in a cart of its own. Finish or empty your current cart, then buy the card.",
+    errorGeneric:
+      "The card could not be put in the cart just now. Try again in a few minutes.",
+  },
   cartPage: {
     holdMine: "{title}: we keep this piece for you until {ido}.",
     holdEnded:

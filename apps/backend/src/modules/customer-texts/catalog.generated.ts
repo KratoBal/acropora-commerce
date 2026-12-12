@@ -1856,6 +1856,204 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "That did not work. Please try again later."
   },
   {
+    "key": "giftCardPage.title",
+    "group": "penztar",
+    "hu": "Ajándékkártya",
+    "en": "Gift card"
+  },
+  {
+    "key": "giftCardPage.lead",
+    "group": "penztar",
+    "hu": "Lepj meg valakit tengeri akvarisztikai ajándékkal: a kártyát e-mailben küldjük, és a webshopban bármire beváltható.",
+    "en": "Surprise someone with a marine aquarium gift: we send the card by e-mail, and it pays for anything in the shop."
+  },
+  {
+    "key": "giftCardPage.designHeading",
+    "group": "penztar",
+    "hu": "Válassz dizájnt",
+    "en": "Choose a design"
+  },
+  {
+    "key": "giftCardPage.designCoral",
+    "group": "penztar",
+    "hu": "Korall",
+    "en": "Coral"
+  },
+  {
+    "key": "giftCardPage.designReef",
+    "group": "penztar",
+    "hu": "Zátony",
+    "en": "Reef"
+  },
+  {
+    "key": "giftCardPage.designFestive",
+    "group": "penztar",
+    "hu": "Ünnepi",
+    "en": "Festive"
+  },
+  {
+    "key": "giftCardPage.amountHeading",
+    "group": "penztar",
+    "hu": "Összeg",
+    "en": "Amount"
+  },
+  {
+    "key": "giftCardPage.amountCustom",
+    "group": "penztar",
+    "hu": "Más összeg",
+    "en": "Other amount"
+  },
+  {
+    "key": "giftCardPage.amountCustomLabel",
+    "group": "penztar",
+    "hu": "Összeg forintban",
+    "en": "Amount in forint"
+  },
+  {
+    "key": "giftCardPage.messageLabel",
+    "group": "penztar",
+    "hu": "Üzenet a kártyán",
+    "en": "Message on the card"
+  },
+  {
+    "key": "giftCardPage.fromLabel",
+    "group": "penztar",
+    "hu": "Kitől",
+    "en": "From"
+  },
+  {
+    "key": "giftCardPage.recipientHeading",
+    "group": "penztar",
+    "hu": "Kinek küldjük?",
+    "en": "Who is it for?"
+  },
+  {
+    "key": "giftCardPage.recipientEmailLabel",
+    "group": "penztar",
+    "hu": "A címzett e-mail-címe",
+    "en": "The recipient's e-mail address"
+  },
+  {
+    "key": "giftCardPage.toSelfLabel",
+    "group": "penztar",
+    "hu": "Magamnak kérem, a saját e-mail-címemre",
+    "en": "It is for me, to my own e-mail address"
+  },
+  {
+    "key": "giftCardPage.whenHeading",
+    "group": "penztar",
+    "hu": "Mikor menjen?",
+    "en": "When should it go?"
+  },
+  {
+    "key": "giftCardPage.whenNow",
+    "group": "penztar",
+    "hu": "Amint kifizetted",
+    "en": "As soon as you have paid"
+  },
+  {
+    "key": "giftCardPage.whenLater",
+    "group": "penztar",
+    "hu": "Megadott időpontban",
+    "en": "At a set time"
+  },
+  {
+    "key": "giftCardPage.whenDate",
+    "group": "penztar",
+    "hu": "Nap",
+    "en": "Day"
+  },
+  {
+    "key": "giftCardPage.whenTime",
+    "group": "penztar",
+    "hu": "Időpont",
+    "en": "Time"
+  },
+  {
+    "key": "giftCardPage.whenHint",
+    "group": "penztar",
+    "hu": "Magyarországi idő szerint.",
+    "en": "Hungarian time."
+  },
+  {
+    "key": "giftCardPage.previewHeading",
+    "group": "penztar",
+    "hu": "Előnézet",
+    "en": "Preview"
+  },
+  {
+    "key": "giftCardPage.previewFrom",
+    "group": "penztar",
+    "hu": "Tőle: {name}",
+    "en": "From: {name}"
+  },
+  {
+    "key": "giftCardPage.validity",
+    "group": "penztar",
+    "hu": "A kártya a vásárlástól számított 12 hónapig használható, több részletben is.",
+    "en": "The card can be used for 12 months from the purchase, in several parts."
+  },
+  {
+    "key": "giftCardPage.payNote",
+    "group": "penztar",
+    "hu": "Csak bankkártyával fizethető, és külön kosárban vehető meg.",
+    "en": "It can be paid by card only, in a cart of its own."
+  },
+  {
+    "key": "giftCardPage.submit",
+    "group": "penztar",
+    "hu": "Tovább a pénztárhoz",
+    "en": "Continue to checkout"
+  },
+  {
+    "key": "giftCardPage.errorDesign",
+    "group": "penztar",
+    "hu": "Válassz egy kártyadizájnt.",
+    "en": "Choose a card design."
+  },
+  {
+    "key": "giftCardPage.errorAmount",
+    "group": "penztar",
+    "hu": "Ezt az összeget nem tudjuk kártyára tenni. Válassz egy címletet, vagy adj meg más összeget.",
+    "en": "This amount cannot go on a card. Choose one of the amounts, or enter another."
+  },
+  {
+    "key": "giftCardPage.errorMessage",
+    "group": "penztar",
+    "hu": "A kártya szövege legfeljebb 200 karakter lehet.",
+    "en": "The card's message can be 200 characters at most."
+  },
+  {
+    "key": "giftCardPage.errorFrom",
+    "group": "penztar",
+    "hu": "A „Kitől” mező legfeljebb 40 karakter lehet.",
+    "en": "The “From” field can be 40 characters at most."
+  },
+  {
+    "key": "giftCardPage.errorRecipient",
+    "group": "penztar",
+    "hu": "Add meg a címzett e-mail-címét, vagy válaszd, hogy magadnak kéred.",
+    "en": "Enter the recipient's e-mail address, or choose that it is for you."
+  },
+  {
+    "key": "giftCardPage.errorSendAt",
+    "group": "penztar",
+    "hu": "A küldés időpontja most és egy év múlva közötti lehet.",
+    "en": "The time to send it can be from now to a year from now."
+  },
+  {
+    "key": "giftCardPage.errorMixedCart",
+    "group": "penztar",
+    "hu": "Az ajándékkártyát külön kosárban lehet megvenni. Fejezd be vagy ürítsd ki a mostani kosaradat, és utána vedd meg a kártyát.",
+    "en": "A gift card is bought in a cart of its own. Finish or empty your current cart, then buy the card."
+  },
+  {
+    "key": "giftCardPage.errorGeneric",
+    "group": "penztar",
+    "hu": "Most nem sikerült a kártyát a kosárba tenni. Próbáld újra néhány perc múlva.",
+    "en": "The card could not be put in the cart just now. Try again in a few minutes."
+  },
+  {
     "key": "cartPage.holdMine",
     "group": "penztar",
     "hu": "{title}: ezt a darabot {ido}-ig neked tartjuk.",

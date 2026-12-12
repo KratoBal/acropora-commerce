@@ -132,3 +132,27 @@ describe("GiftCardCode", () => {
     expect(screen.getByTestId("add-gift-card-button")).toBeTruthy()
   })
 })
+
+/* CSAK AJÁNDÉKKÁRTYA A KOSÁRBAN (fc2b3d19, S4): kártya nem fizethet kártyát, tehát a beváltó mező nem áll. Árus kosárnál ott van. */
+describe("a beváltó mező kártya-kosárnál", () => {
+  it("nem áll; árus kosárnál igen", () => {
+    const { container } = render(
+      <GiftCardCode
+        cart={
+          {
+            ...(kosar() as object),
+            items: [{ metadata: { acropora_line_item_kind: "gift_card" } }],
+          } as never
+        }
+      />,
+    )
+    expect(container.innerHTML).toBe("")
+    cleanup()
+    render(
+      <GiftCardCode
+        cart={{ ...(kosar() as object), items: [{ metadata: {} }] } as never}
+      />,
+    )
+    expect(screen.getByTestId("add-gift-card-button")).toBeInTheDocument()
+  })
+})

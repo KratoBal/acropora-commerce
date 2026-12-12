@@ -281,3 +281,47 @@ describe("a cím lépés zárva", () => {
     )
   })
 })
+
+/*
+  CSAK AJÁNDÉKKÁRTYA A KOSÁRBAN (fc2b3d19, S4): a cím a számlázási cím, a „megegyezik” pipa helyett rejtett „on” áll (a setAddresses
+  ebből a számlázási címet tölti), és a beküldés a fizetésre visz (`digitalis=1`). MI PIROSÍT: a kártya-kosár szállítási címet kér,
+  a pipa megmarad (a vevő külön számlázási címet nyithat, ami üresen menne), vagy a jelzés nem megy a szerverre; és a MÁSIK irány:
+  egy árus kosár is digitálisnak látszik.
+*/
+describe("a cím lépés ajándékkártya-kosárnál", () => {
+  it("számlázási cím, rejtett pipa és jelzés, tovább a fizetéshez", () => {
+    const { container } = render(
+      <Addresses cart={kosar} customer={null} digitalis />,
+    )
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toMatch(
+      /Számlázási cím/,
+    )
+    expect(screen.queryByTestId("billing-address-checkbox")).toBeNull()
+    expect(
+      (
+        container.querySelector(
+          'input[name="same_as_billing"]',
+        ) as HTMLInputElement
+      ).value,
+    ).toBe("on")
+    expect(
+      (container.querySelector('input[name="digitalis"]') as HTMLInputElement)
+        .value,
+    ).toBe("1")
+    expect(screen.getByTestId("submit-address-button").textContent).toMatch(
+      /Tovább a fizetéshez/,
+    )
+  })
+
+  it("árus kosárnál minden a régi", () => {
+    const { container } = render(<Addresses cart={kosar} customer={null} />)
+    expect(
+      screen.getAllByRole("heading", { level: 2 })[0]!.textContent,
+    ).toMatch(/Szállítási cím/)
+    expect(screen.getByTestId("billing-address-checkbox")).toBeInTheDocument()
+    expect(container.querySelector('input[name="digitalis"]')).toBeNull()
+    expect(screen.getByTestId("submit-address-button").textContent).toMatch(
+      /Tovább a szállításhoz/,
+    )
+  })
+})

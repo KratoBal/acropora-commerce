@@ -1002,6 +1002,46 @@ export const hu = {
     holdVisitorLimit:
       "Most nem tehetsz több egyedi darabot kosárba. Próbáld újra fél óra múlva.",
   },
+  giftCardPage: {
+    title: "Ajándékkártya",
+    lead: "Lepj meg valakit tengeri akvarisztikai ajándékkal: a kártyát e-mailben küldjük, és a webshopban bármire beváltható.",
+    designHeading: "Válassz dizájnt",
+    designCoral: "Korall",
+    designReef: "Zátony",
+    designFestive: "Ünnepi",
+    amountHeading: "Összeg",
+    amountCustom: "Más összeg",
+    amountCustomLabel: "Összeg forintban",
+    messageLabel: "Üzenet a kártyán",
+    fromLabel: "Kitől",
+    recipientHeading: "Kinek küldjük?",
+    recipientEmailLabel: "A címzett e-mail-címe",
+    toSelfLabel: "Magamnak kérem, a saját e-mail-címemre",
+    whenHeading: "Mikor menjen?",
+    whenNow: "Amint kifizetted",
+    whenLater: "Megadott időpontban",
+    whenDate: "Nap",
+    whenTime: "Időpont",
+    whenHint: "Magyarországi idő szerint.",
+    previewHeading: "Előnézet",
+    previewFrom: "Tőle: {name}",
+    validity:
+      "A kártya a vásárlástól számított 12 hónapig használható, több részletben is.",
+    payNote: "Csak bankkártyával fizethető, és külön kosárban vehető meg.",
+    submit: "Tovább a pénztárhoz",
+    errorDesign: "Válassz egy kártyadizájnt.",
+    errorAmount:
+      "Ezt az összeget nem tudjuk kártyára tenni. Válassz egy címletet, vagy adj meg más összeget.",
+    errorMessage: "A kártya szövege legfeljebb 200 karakter lehet.",
+    errorFrom: "A „Kitől” mező legfeljebb 40 karakter lehet.",
+    errorRecipient:
+      "Add meg a címzett e-mail-címét, vagy válaszd, hogy magadnak kéred.",
+    errorSendAt: "A küldés időpontja most és egy év múlva közötti lehet.",
+    errorMixedCart:
+      "Az ajándékkártyát külön kosárban lehet megvenni. Fejezd be vagy ürítsd ki a mostani kosaradat, és utána vedd meg a kártyát.",
+    errorGeneric:
+      "Most nem sikerült a kártyát a kosárba tenni. Próbáld újra néhány perc múlva.",
+  },
   cartPage: {
     // V2.3 kosárfoglalás (a terv javaslatai, korall szövegéig)
     holdMine: "{title}: ezt a darabot {ido}-ig neked tartjuk.",

@@ -22,6 +22,7 @@
  */
 export const ISMERT_LAP_SZAKASZOK = [
   "account",
+  "ajandekkartya",
   "cart",
   "categories",
   "cegtortenet",

@@ -20,6 +20,8 @@ export const VEVOI_SZOVEG_CSOPORTOK = [
       "cart",
       "cartMenu",
       "cartPage",
+      // the gift card's own page (fc2b3d19, S4): the buying path, so the same group; a new group would need the OS to know it
+      "giftCardPage",
       "checkoutPage",
       "checkoutShipping",
       "checkoutPayment",

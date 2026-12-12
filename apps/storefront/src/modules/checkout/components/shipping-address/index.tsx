@@ -31,6 +31,7 @@ const ShippingAddress = ({
   onChange,
   ceges,
   onCegesChange,
+  digitalis = false,
 }: {
   customer: HttpTypes.StoreCustomer | null
   cart: HttpTypes.StoreCart | null
@@ -39,6 +40,8 @@ const ShippingAddress = ({
   /** Ceges vasarlas (c977aed2): a szamlat cegre kerik, adoszam kell. */
   ceges: boolean
   onCegesChange: () => void
+  /** Csak ajandekkartya (fc2b3d19, S4): ez a cim a szamlazasi cim, a "megegyezik" pipa helyett rejtett mezo all. */
+  digitalis?: boolean
 }) => {
   const t = useTranslate()
   const locale = useLocale()
@@ -282,23 +285,27 @@ const ShippingAddress = ({
           </div>
         )}
       </div>
-      <div className="my-6">
-        <label
-          htmlFor={pipaId}
-          className="flex items-center gap-3 text-[14px] leading-[22px] text-acr-ink"
-        >
-          <input
-            id={pipaId}
-            type="checkbox"
-            name="same_as_billing"
-            checked={checked}
-            onChange={onChange}
-            className="h-[18px] w-[18px] accent-[var(--acr-color-navy)]"
-            data-testid="billing-address-checkbox"
-          />
-          {t("checkoutPage.sameAsBilling")}
-        </label>
-      </div>
+      {digitalis ? (
+        <input type="hidden" name="same_as_billing" value="on" />
+      ) : (
+        <div className="my-6">
+          <label
+            htmlFor={pipaId}
+            className="flex items-center gap-3 text-[14px] leading-[22px] text-acr-ink"
+          >
+            <input
+              id={pipaId}
+              type="checkbox"
+              name="same_as_billing"
+              checked={checked}
+              onChange={onChange}
+              className="h-[18px] w-[18px] accent-[var(--acr-color-navy)]"
+              data-testid="billing-address-checkbox"
+            />
+            {t("checkoutPage.sameAsBilling")}
+          </label>
+        </div>
+      )}
       <div className="mb-4 grid grid-cols-1 gap-4 small:grid-cols-2">
         <PenztarMezo
           label={t("checkoutPage.email")}

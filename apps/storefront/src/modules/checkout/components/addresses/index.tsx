@@ -29,9 +29,12 @@ const SOR = "text-[14px] leading-[22px] text-acr-ink"
 const Addresses = ({
   cart,
   customer,
+  digitalis = false,
 }: {
   cart: HttpTypes.StoreCart | null
   customer: HttpTypes.StoreCustomer | null
+  /** Csak ajandekkartya a kosarban (fc2b3d19, S4): a cim a szamlazasi cim, utana a fizetes jon. */
+  digitalis?: boolean
 }) => {
   const t = useTranslate()
   const locale = useLocale()
@@ -64,7 +67,11 @@ const Addresses = ({
     <section className="border border-acr-line bg-acr-white px-4 py-5 small:px-6 small:py-6">
       <div className="mb-4 flex flex-row items-center justify-between">
         <h2 className={CIM_CIM}>
-          {t("checkoutPage.shippingAddress")}
+          {t(
+            digitalis
+              ? "checkoutPage.billingAddress"
+              : "checkoutPage.shippingAddress",
+          )}
           {!isOpen && <CheckCircleSolid />}
         </h2>
         {!isOpen && cart?.shipping_address && (
@@ -85,6 +92,9 @@ const Addresses = ({
             name="page_segment"
             value={String(countryCode ?? "hu")}
           />
+          {digitalis ? (
+            <input type="hidden" name="digitalis" value="1" />
+          ) : null}
           <ShippingAddress
             customer={customer}
             checked={sameAsBilling}
@@ -92,9 +102,10 @@ const Addresses = ({
             ceges={ceges}
             onCegesChange={() => setCeges((elozo) => !elozo)}
             cart={cart}
+            digitalis={digitalis}
           />
 
-          {!sameAsBilling && (
+          {!sameAsBilling && !digitalis && (
             <div>
               <h2 className={CIM_CIM + " pb-4 pt-6"}>
                 {t("checkoutPage.billingAddress")}
@@ -104,7 +115,11 @@ const Addresses = ({
             </div>
           )}
           <PenztarGomb className="mt-6" data-testid="submit-address-button">
-            {t("checkoutPage.toShipping")}
+            {t(
+              digitalis
+                ? "checkoutShipping.toPayment"
+                : "checkoutPage.toShipping",
+            )}
           </PenztarGomb>
           <ErrorMessage error={message} data-testid="address-error-message" />
         </form>

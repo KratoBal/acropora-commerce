@@ -17,6 +17,7 @@ import {
   kedvezmenyUzenet,
 } from "@lib/util/kedvezmeny-uzenet"
 import { ajandekkartyaUzenet } from "@lib/util/ajandekkartya"
+import { ajandekkartyaVasarlasUzenet } from "@lib/util/ajandekkartya-vasarlas"
 import { boltKeres } from "@lib/util/bolt-keres"
 import { kosarUzenet } from "@lib/util/kosar-uzenet"
 import {
@@ -608,6 +609,50 @@ async function giftCardRequest(
   return { ok: true }
 }
 
+/** Amit a vevo az ajandekkartya oldalan valasztott (fc2b3d19, S4); a webshop ellenorzi (S1). */
+export type AjandekkartyaValasztas = {
+  design_id: string
+  amount: number
+  message: string
+  from_name: string
+  recipient_email: string | null
+  to_self: boolean
+  /** UTC ISO; null: amint kifizette. */
+  send_at: string | null
+}
+
+/**
+ * AZ AJANDEKKARTYA A KOSARBA (fc2b3d19, S4): kosar, ha meg nincs, aztan a webshop sajat vegpontja (S1), ami a kosar korabbi
+ * kartyajat csereli. A hiba szotar-kulcs, a webshop kodja szerint; a valodi ok a szerver naplojaba megy. Siker utan a penztar cim
+ * lepese jon: szallitas nincs, a cim a szamlazasi cim.
+ */
+export async function ajandekkartyaKosarba(
+  countryCode: string,
+  valasztas: AjandekkartyaValasztas,
+): Promise<{ ok: false; kod: Key }> {
+  const cart = await getOrSetCart(countryCode)
+  const headers = { ...(await getAuthHeaders()) }
+  const valasz = await boltKeres({
+    boltCime: BOLT_CIME,
+    kulcs: BOLT_KULCS,
+    ut: `/store/carts/${cart.id}/gift-card-purchase`,
+    method: "POST",
+    headers,
+    body: valasztas,
+  })
+  if (!valasz.ok) {
+    console.error(
+      "Az ajándékkártya kosárba tétele nem sikerült:",
+      valasz.allapot ?? "(nincs állapotkód)",
+      valasz.kod ?? "(nincs kód)",
+      valasz.uzenet ?? "",
+    )
+    return { ok: false, kod: ajandekkartyaVasarlasUzenet(valasz.kod) }
+  }
+  updateTag(await getCacheTag("carts"))
+  redirect(`/${countryCode}/checkout?step=address`)
+}
+
 /**
  * A `useActionState` alaku burkolat a kedvezmenykod urlapjahoz.
  *
@@ -729,11 +774,13 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
   }
 
   // THE LANGUAGE STAYS (the form carries the page's own segment: `en-hu` on the English checkout); the country is the address's, as before
+  // a csak ajandekkartyat tarto kosar (fc2b3d19, S4): nincs mit szallitani, a fizetes jon
+  const kovetkezo = formData.get("digitalis") === "1" ? "payment" : "delivery"
   redirect(
     `/${segmentInLanguageOf(
       String(formData.get("shipping_address.country_code")),
       formData.get("page_segment"),
-    )}/checkout?step=delivery`,
+    )}/checkout?step=${kovetkezo}`,
   )
 }
 

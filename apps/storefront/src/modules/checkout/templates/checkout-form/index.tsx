@@ -22,6 +22,7 @@ import Addresses from "@modules/checkout/components/addresses"
 import Payment from "@modules/checkout/components/payment"
 import Review from "@modules/checkout/components/review"
 import Shipping from "@modules/checkout/components/shipping"
+import { digitalisKosar } from "@lib/util/ajandekkartya-vasarlas"
 
 export default async function CheckoutForm({
   cart,
@@ -68,25 +69,30 @@ export default async function CheckoutForm({
     ? await boltiHianyLekerdezes(cart.id, letiltottRaktar)
     : null
 
+  // csak ajandekkartya (fc2b3d19, S4): nincs mit szallitani, a cim a szamlazasi cim
+  const digitalis = digitalisKosar(cart)
+
   return (
     <div className="w-full grid grid-cols-1 gap-y-8">
-      <Addresses cart={cart} customer={customer} />
+      <Addresses cart={cart} customer={customer} digitalis={digitalis} />
 
-      <Shipping
-        cart={cart}
-        availableShippingMethods={shippingMethods}
-        foxpostOptionId={foxpost?.option_id ?? null}
-        glsOptions={glsModok.pont}
-        glsHomeOptions={glsModok.haz}
-        mplOptions={mplModok.pont}
-        mplHomeOptions={mplModok.haz}
-        foxpostTiltottTetel={foxpostTiltottTetel(
-          cart.items ?? [],
-          szallitasiOsztaly,
-        )}
-        csakCsomagbolt={csakCsomagboltOsztaly(szallitasiOsztaly)}
-        boltiHiany={boltiHiany}
-      />
+      {digitalis ? null : (
+        <Shipping
+          cart={cart}
+          availableShippingMethods={shippingMethods}
+          foxpostOptionId={foxpost?.option_id ?? null}
+          glsOptions={glsModok.pont}
+          glsHomeOptions={glsModok.haz}
+          mplOptions={mplModok.pont}
+          mplHomeOptions={mplModok.haz}
+          foxpostTiltottTetel={foxpostTiltottTetel(
+            cart.items ?? [],
+            szallitasiOsztaly,
+          )}
+          csakCsomagbolt={csakCsomagboltOsztaly(szallitasiOsztaly)}
+          boltiHiany={boltiHiany}
+        />
+      )}
 
       <Payment
         cart={cart}
