@@ -13,6 +13,10 @@ import { ACROPORA_LINE_ITEM_KIND_METADATA_KEY } from "./goods-total"
  *
  * A GIFT-CARD CART IS ITS OWN CART: no goods beside it (and no gift card beside goods), and it is paid by card only, never by a gift card
  * or loyalty points (Balázs: "kizárólag bankkártyával").
+ *
+ * THE LINE IS RECOGNISED BY ITS METADATA MARKER ONLY, and that rests on `refuseClientCartMetadata` (middlewares.ts): no store route lets
+ * a client write a line's metadata (the cart, the line-item routes). A goods line marked by the customer would pass as "not goods", and
+ * the cart as a gift-card cart. If a new store route ever writes lines, it needs that guard too (barracuda, #979).
  */
 export const GIFT_CARD_LINE_KIND = "gift_card" as const
 /** Where the customer's choices ride on the line. */
