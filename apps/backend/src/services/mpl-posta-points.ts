@@ -47,6 +47,11 @@ export const MPL_POINT_TYPES: Record<MplPointKind, readonly MplServicePointType[
 };
 
 const SEARCH_CACHE_TTL_MS = 10 * 60 * 1000;
+/**
+ * BOTH CALLS RUN INSIDE A CUSTOMER'S CHECKOUT REQUEST (the point search, the point check), so a slow Posta must not hold it: past this
+ * the call is aborted and the source is "unavailable" (barracuda, #978).
+ */
+const REQUEST_TIMEOUT_MS = 10_000;
 const SEARCH_CACHE_MAX = 500;
 /** Renew the token this long before the answer says it expires. */
 const TOKEN_MARGIN_MS = 60 * 1000;
@@ -61,9 +66,13 @@ export const mplApiConfig = (env: NodeJS.ProcessEnv = process.env): MplApiConfig
   return { host: MPL_API_HOSTS[which], clientId, clientSecret, accountingCode };
 };
 
+/**
+ * `redirect: "error"`: the token request carries the client secret in its Basic header, and the fixed host only fixes the first hop;
+ * a redirect must not carry it on (barracuda, #978; the same as the AquaWiz client, #3433).
+ */
 type PostaFetch = (
   url: string,
-  init: { method: string; headers: Record<string, string>; body: string },
+  init: { method: string; headers: Record<string, string>; body: string; redirect: "error"; signal: AbortSignal },
 ) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -122,6 +131,7 @@ export class MplPostaPointsService {
   private readonly fetcher: PostaFetch;
   private readonly now: () => number;
   private readonly config: () => MplApiConfig | null;
+  private readonly timeoutMs: number;
   private token: { value: string; expiresAt: number } | null = null;
   private readonly cache = new Map<string, { expiresAt: number; points: MplPickupPoint[] }>();
 
@@ -129,10 +139,12 @@ export class MplPostaPointsService {
     fetcher = fetch as unknown as PostaFetch,
     now = Date.now,
     config = () => mplApiConfig(),
-  }: { fetcher?: PostaFetch; now?: () => number; config?: () => MplApiConfig | null } = {}) {
+    timeoutMs = REQUEST_TIMEOUT_MS,
+  }: { fetcher?: PostaFetch; now?: () => number; config?: () => MplApiConfig | null; timeoutMs?: number } = {}) {
     this.fetcher = fetcher;
     this.now = now;
     this.config = config;
+    this.timeoutMs = timeoutMs;
   }
 
   private async bearer(config: MplApiConfig): Promise<string | null> {
@@ -146,6 +158,8 @@ export class MplPostaPointsService {
         Accept: "application/json",
       },
       body: "grant_type=client_credentials",
+      redirect: "error",
+      signal: AbortSignal.timeout(this.timeoutMs),
     });
     if (!response.ok) return null;
     const payload: unknown = await response.json();
@@ -175,6 +189,8 @@ export class MplPostaPointsService {
           Accept: "application/json",
         },
         body: JSON.stringify({ deliveryplacesQuery: query, servicePointType: MPL_POINT_TYPES[kind] }),
+        redirect: "error",
+        signal: AbortSignal.timeout(this.timeoutMs),
       });
       // an expired token is answered 401: one new token, one more try
       if (response.status === 401 && attempt === 0) {

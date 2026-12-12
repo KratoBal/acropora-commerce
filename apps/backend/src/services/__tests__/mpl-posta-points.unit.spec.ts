@@ -11,7 +11,7 @@ import { MPL_API_HOSTS, MplPostaPointsService, mplApiConfig } from "../mpl-posta
 */
 const CONFIG = { host: "https://posta.test", clientId: "cid", clientSecret: "secret", accountingCode: "VEVO123" };
 
-type Call = { url: string; headers: Record<string, string>; body: string };
+type Call = { url: string; headers: Record<string, string>; body: string; redirect?: string };
 
 const place = (id: string | number, type: string, extra: Record<string, unknown> = {}) => ({
   deliveryplacesQueryResult: {
@@ -40,7 +40,7 @@ const posta = (
     config: () => CONFIG,
     now,
     fetcher: async (url, init) => {
-      calls.push({ url, headers: init.headers, body: init.body });
+      calls.push({ url, headers: init.headers, body: init.body, redirect: init.redirect });
       if (url.endsWith("/oauth2/token")) {
         issued++;
         return { ok: true, status: 200, json: async () => ({ access_token: `tok${issued}`, expires_in: String(tokenSeconds) }) };
@@ -98,6 +98,34 @@ describe("MplPostaPointsService", () => {
     // a Postapont is a post office or a partner site
     expect(JSON.parse(first.body)).toEqual({ deliveryplacesQuery: { postCode: "1062" }, servicePointType: ["PM", "PP"] });
   });
+
+  // barracuda, #978: the Basic secret must not follow a redirect, and a slow Posta must not hold the customer's checkout
+  it("follows no redirect on any call", async () => {
+    const { service, calls } = posta(() => [place(1, "PM")]);
+    await service.searchPickupPoints({ query: "1062", kind: "postapont" });
+    expect(calls).toHaveLength(2);
+    expect(calls.every((c) => c.redirect === "error")).toBe(true);
+  });
+
+  it("gives up on a Posta that does not answer: unavailable, not a hung checkout", async () => {
+    // truly hanging: it settles only if the caller gave it an abort signal, so a missing time limit hangs this test (and fails it)
+    const hanging = (url: string, init: { signal?: AbortSignal }) =>
+      new Promise<never>((_, reject) => init.signal?.addEventListener("abort", () => reject(init.signal?.reason)));
+    const tokenHangs = new MplPostaPointsService({ config: () => CONFIG, timeoutMs: 20, fetcher: hanging as never });
+    expect(await tokenHangs.searchPickupPoints({ query: "1062", kind: "postapont" })).toEqual({
+      available: false,
+      reason: "service_unavailable",
+    });
+    const placesHang = new MplPostaPointsService({
+      config: () => CONFIG,
+      timeoutMs: 20,
+      fetcher: (async (url: string, init: { signal: AbortSignal }) =>
+        url.endsWith("/oauth2/token")
+          ? { ok: true, status: 200, json: async () => ({ access_token: "t", expires_in: 1799 }) }
+          : hanging(url, init)) as never,
+    });
+    expect(await placesHang.resolvePickupPoint({ id: "1", kind: "postapont", zip: "1062" })).toBe("unavailable");
+  }, 2_000);
 
   it("renews the token shortly before its expires_in, and once on a 401", async () => {
     let now = 0;
