@@ -1076,6 +1076,7 @@ export const hu = {
     toCheckout: "Tovább a fizetéshez",
     subtotal: "Részösszeg",
     shipping: "Szállítás",
+    shippingDiscount: "Szállítási kedvezmény",
     discount: "Kedvezmény",
     vat: "Ebből áfa",
     payable: "Fizetendő",
@@ -1131,6 +1132,8 @@ export const hu = {
     discountAdd: "Kedvezménykód hozzáadása",
     discountApply: "Alkalmazás",
     discountApplied: "Alkalmazott kedvezmények:",
+    discountPending:
+      "A kódot megjegyeztük, de a kosáron most nem érvényesíthető. Ha szállításra szóló kupon, a szállítási mód kiválasztása után újra megpróbáljuk.",
     giftCardAdd: "Ajándékkártya beváltása",
     giftCardApply: "Beváltás",
     giftCard: "Ajándékkártya",
@@ -1203,6 +1206,7 @@ export const hu = {
       "Az adószám nem érvényes (az ellenőrző számjegye nem stimmel). Nézd meg újra.",
   },
   checkoutShipping: {
+    couponNotForMethod: "A kupon erre a szállítási módra nem érvényes.",
     heading: "Szállítás",
     modeHeading: "Szállítási mód",
     modeLead: "Hogyan szeretnéd átvenni a rendelésedet?",

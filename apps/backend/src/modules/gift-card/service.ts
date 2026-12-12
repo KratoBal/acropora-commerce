@@ -10,6 +10,7 @@ import {
 
 import { giftCardCodeHash, newGiftCardCode, normalizeGiftCardCode } from "./code"
 import GiftCard from "./models/gift-card"
+import GiftCardPurchase from "./models/gift-card-purchase"
 import GiftCardTransaction from "./models/gift-card-transaction"
 
 export type GiftCardIssue = {
@@ -20,7 +21,52 @@ export type GiftCardIssue = {
   recipient_email?: string | null
   note?: string | null
   issued_by?: string | null
+  /** `sale`: bought in the shop, with its order (slice S2). */
+  source?: "sale" | null
+  order_id?: string | null
 }
+
+/** A purchase as the order recorded it (slice S2); the states are the model's. */
+export type GiftCardPurchaseRecord = {
+  order_id: string
+  display_id: number | null
+  design_id: string
+  amount: number
+  message: string
+  from_name: string
+  buyer_email: string
+  recipient_email: string | null
+  to_self: boolean
+  send_at: Date | null
+  expires_at: Date
+}
+
+export type GiftCardPurchaseState = "placed" | "paid" | "issuing" | "sent" | "void" | "capture_failed"
+
+/** The fields a state step may set besides the state. */
+export type GiftCardPurchasePatch = Partial<{
+  gift_card_id: string | null
+  captured_at: Date | null
+  issued_at: Date | null
+  sent_at: Date | null
+  confirmed_at: Date | null
+  notified_at: Date | null
+  attempts: number
+  next_attempt_at: Date | null
+  last_error: string | null
+}>
+
+const PURCHASE_PATCH_COLUMNS = [
+  "gift_card_id",
+  "captured_at",
+  "issued_at",
+  "sent_at",
+  "confirmed_at",
+  "notified_at",
+  "attempts",
+  "next_attempt_at",
+  "last_error",
+] as const
 
 export type GiftCardMovement = {
   gift_card_id: string
@@ -53,7 +99,7 @@ type Knex = {
  * (#811: the ORM wrote an insert before an update in one transaction). A redeem repeated for the same cart, or a
  * refund repeated under the same key, finds its ledger row and does nothing a second time.
  */
-class GiftCardModuleService extends MedusaService({ GiftCard, GiftCardTransaction }) {
+class GiftCardModuleService extends MedusaService({ GiftCard, GiftCardTransaction, GiftCardPurchase }) {
   /** Issues a card; the answer is the ONLY place its full code appears. */
   @InjectManager()
   async issueGiftCard(input: GiftCardIssue, @MedusaContext() sharedContext: Context = {}) {
@@ -78,6 +124,8 @@ class GiftCardModuleService extends MedusaService({ GiftCard, GiftCardTransactio
         recipient_email: input.recipient_email ?? null,
         note: input.note ?? null,
         issued_by: input.issued_by ?? null,
+        source: input.source ?? null,
+        order_id: input.order_id ?? null,
       },
       sharedContext
     )
@@ -343,6 +391,139 @@ class GiftCardModuleService extends MedusaService({ GiftCard, GiftCardTransactio
         row.idempotency_key,
       ]
     )
+  }
+
+  /**
+   * RECORDS A SHOP PURCHASE FROM ITS ORDER (slice S2), once per order: a second call for the same order does nothing and says so
+   * (`false`), so the job and a retry can both try.
+   */
+  @InjectManager()
+  async recordGiftCardPurchase(input: GiftCardPurchaseRecord, @MedusaContext() sharedContext: Context = {}) {
+    return await this.record_(input, sharedContext)
+  }
+
+  @InjectTransactionManager()
+  protected async record_(input: GiftCardPurchaseRecord, @MedusaContext() sharedContext: Context = {}): Promise<boolean> {
+    wholePositive(input.amount)
+    const knex = this.transaction(sharedContext.transactionManager)
+    const inserted = await knex.raw(
+      `insert into gift_card_purchase
+         (id, order_id, display_id, state, design_id, amount, currency_code, message, from_name, buyer_email, recipient_email,
+          to_self, send_at, expires_at, attempts, created_at, updated_at)
+       values (?, ?, ?, 'placed', ?, ?, 'huf', ?, ?, ?, ?, ?, ?, ?, 0, now(), now())
+       on conflict (order_id) where deleted_at is null do nothing
+       returning id`,
+      [
+        generateEntityId(undefined, "gcpur"),
+        input.order_id,
+        input.display_id,
+        input.design_id,
+        input.amount,
+        input.message,
+        input.from_name,
+        input.buyer_email,
+        input.recipient_email,
+        input.to_self,
+        input.send_at,
+        input.expires_at,
+      ]
+    )
+    return inserted.rows.length > 0
+  }
+
+  /**
+   * ONE STATE STEP OF A PURCHASE, only from the state the caller saw: `false` when the row moved meanwhile (another run took it),
+   * so two runs never both act on one purchase.
+   */
+  @InjectManager()
+  async stepGiftCardPurchase(
+    input: { id: string; from: GiftCardPurchaseState; to: GiftCardPurchaseState; patch?: GiftCardPurchasePatch },
+    @MedusaContext() sharedContext: Context = {}
+  ) {
+    return await this.step_(input, sharedContext)
+  }
+
+  @InjectTransactionManager()
+  protected async step_(
+    input: { id: string; from: GiftCardPurchaseState; to: GiftCardPurchaseState; patch?: GiftCardPurchasePatch },
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<boolean> {
+    const knex = this.transaction(sharedContext.transactionManager)
+    const set = PURCHASE_PATCH_COLUMNS.filter((column) => input.patch && column in input.patch)
+    const updated = await knex.raw(
+      `update gift_card_purchase set state = ?, ${set.map((column) => `"${column}" = ?, `).join("")}updated_at = now()
+       where id = ? and state = ? and deleted_at is null returning id`,
+      [input.to, ...set.map((column) => input.patch![column] ?? null), input.id, input.from]
+    )
+    return updated.rows.length > 0
+  }
+
+  /**
+   * ISSUES THE CARD OF A PAID PURCHASE, in one transaction with the step to `issuing`: the row is taken only from `paid`, the card and
+   * its ledger row are written, and the purchase names the card. `null`: the row was not `paid` any more (another run took it). The
+   * answer is the only place the code appears; the caller mails it and keeps it nowhere.
+   */
+  @InjectManager()
+  async issueGiftCardForPurchase(input: { id: string; now: Date }, @MedusaContext() sharedContext: Context = {}) {
+    return await this.issueForPurchase_(input, sharedContext)
+  }
+
+  @InjectTransactionManager()
+  protected async issueForPurchase_(
+    input: { id: string; now: Date },
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<{ gift_card_id: string; code: string; code_last4: string } | null> {
+    const knex = this.transaction(sharedContext.transactionManager)
+    const taken = await knex.raw(
+      `update gift_card_purchase set state = 'issuing', issued_at = ?, updated_at = now()
+       where id = ? and state = 'paid' and deleted_at is null
+       returning order_id, amount, currency_code, recipient_email, buyer_email, expires_at, display_id`,
+      [input.now, input.id]
+    )
+    const purchase = taken.rows[0]
+    if (!purchase) return null
+    const amount = Number(purchase.amount)
+    wholePositive(amount)
+    const code = newGiftCardCode()
+    const normalized = normalizeGiftCardCode(code)!
+    const giftCardId = generateEntityId(undefined, "gcard")
+    const note = `Webshop${purchase.display_id !== null && purchase.display_id !== undefined ? ` #${purchase.display_id}` : ""}`
+    await knex.raw(
+      `insert into gift_card
+         (id, code_hash, code_last4, currency_code, initial_amount, balance, status, expires_at, recipient_email, note, issued_by,
+          source, order_id, created_at, updated_at)
+       values (?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, null, 'sale', ?, now(), now())`,
+      [
+        giftCardId,
+        giftCardCodeHash(normalized),
+        normalized.slice(-4),
+        purchase.currency_code,
+        amount,
+        amount,
+        purchase.expires_at,
+        purchase.recipient_email ?? purchase.buyer_email,
+        note,
+        purchase.order_id,
+      ]
+    )
+    await knex.raw(
+      `insert into gift_card_transaction
+         (id, gift_card_id, kind, amount, balance_after, reference, idempotency_key, note, created_at, updated_at)
+       values (?, ?, 'issue', ?, ?, ?, null, ?, now(), now())`,
+      [generateEntityId(undefined, "gctx"), giftCardId, amount, amount, purchase.order_id, note]
+    )
+    await knex.raw(`update gift_card_purchase set gift_card_id = ?, updated_at = now() where id = ?`, [giftCardId, input.id])
+    return { gift_card_id: giftCardId, code, code_last4: normalized.slice(-4) }
+  }
+
+  /** The caller's transaction for a raw statement. */
+  private transaction(transactionManager: unknown): Knex {
+    const knex = (
+      transactionManager as { getTransactionContext(): Knex | undefined } | undefined
+    )?.getTransactionContext()
+    if (!knex)
+      throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "A gift card purchase moves only inside a transaction.")
+    return knex
   }
 
   /** A disabled card cannot pay; its balance and ledger stay. */

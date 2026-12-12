@@ -1033,6 +1033,7 @@ export const en: Dictionary = {
     toCheckout: "Continue to payment",
     subtotal: "Subtotal",
     shipping: "Shipping",
+    shippingDiscount: "Shipping discount",
     discount: "Discount",
     vat: "VAT included",
     payable: "Total to pay",
@@ -1091,6 +1092,8 @@ export const en: Dictionary = {
     discountAdd: "Add a discount code",
     discountApply: "Apply",
     discountApplied: "Applied discounts:",
+    discountPending:
+      "We kept the code, but it cannot be applied to the cart right now. If it is a shipping coupon, we try again once you choose the shipping method.",
     giftCardAdd: "Redeem a gift card",
     giftCardApply: "Redeem",
     giftCard: "Gift card",
@@ -1164,6 +1167,7 @@ export const en: Dictionary = {
       "The tax number is not valid (its check digit does not match). Please check it again.",
   },
   checkoutShipping: {
+    couponNotForMethod: "The coupon is not valid for this shipping method.",
     heading: "Shipping",
     modeHeading: "Shipping method",
     modeLead: "How would you like to receive your order?",

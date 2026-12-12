@@ -59,6 +59,18 @@ const Summary = ({ cart }: SummaryProps) => {
             {penz(o.shippingGross)}
           </span>
         </div>
+        {!!o.shippingDiscount && (
+          <div className="flex items-center justify-between">
+            <span>{t("cartPage.shippingDiscount")}</span>
+            <span
+              className="text-acr-ocean"
+              data-testid="cart-shipping-discount"
+              data-value={o.shippingDiscount}
+            >
+              - {penz(o.shippingDiscount)}
+            </span>
+          </div>
+        )}
         {!!o.discount && (
           <div className="flex items-center justify-between">
             <span>{t("cartPage.discount")}</span>

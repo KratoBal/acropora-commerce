@@ -127,3 +127,56 @@ describe("a kosár összegzése", () => {
     expect(szoveg).not.toContain("2756")
   })
 })
+
+/**
+ * AZ INGYENES SZÁLLÍTÁSÚ KUPON A PÉNZTÁR OLDALSÁVJÁN (card 2cc0fb18, 4/4; mérve a teszt boltban 2026-12-12). MI PIROSÍT: a
+ * szállítás sora a kedvezmény utáni összeget mutatja, a kedvezmény nem külön sor; a szállítási kedvezmény sora hiányzik vagy
+ * a tételkedvezmény sorában duplán jelenik meg; kupon nélkül mégis megjelenik a sor.
+ */
+describe("az ingyenes szállítású kupon sorai", () => {
+  const INGYENES = {
+    currency_code: "huf",
+    item_subtotal: 779.53,
+    item_tax_total: 210.47,
+    shipping_subtotal: 905.51,
+    shipping_tax_total: 0,
+    shipping_total: 0,
+    original_shipping_total: 1150,
+    original_shipping_subtotal: 905.51,
+    discount_subtotal: 905.51,
+    tax_total: 210.47,
+    total: 990,
+  }
+
+  it("a szállítás a teljes bruttó, a kedvezmény külön sor, a tételkedvezmény sora nincs, a fizetendő 990", () => {
+    render(<CartTotals totals={INGYENES} />)
+    expect(screen.getByTestId("cart-shipping")).toHaveAttribute(
+      "data-value",
+      "1150",
+    )
+    expect(screen.getByTestId("cart-shipping-discount")).toHaveAttribute(
+      "data-value",
+      "1150",
+    )
+    expect(screen.queryByTestId("cart-discount")).toBeNull()
+    expect(screen.getByTestId("cart-total")).toHaveAttribute(
+      "data-value",
+      "990",
+    )
+  })
+
+  it("kupon nélkül nincs szállítási kedvezmény sor", () => {
+    render(
+      <CartTotals
+        totals={{
+          ...INGYENES,
+          shipping_total: 1150,
+          shipping_tax_total: 244.49,
+          discount_subtotal: 0,
+          total: 2140,
+        }}
+      />,
+    )
+    expect(screen.queryByTestId("cart-shipping-discount")).toBeNull()
+  })
+})
