@@ -32,11 +32,16 @@ const MAX_PAGES = 200;
 
 export type MplPointKind = "postapont" | "locker";
 
+/** The Posta's own point types (MPL API `servicePointType`): PM post office, PP Postapont partner, CS parcel locker. */
+export type MplServicePointType = "PM" | "PP" | "CS";
+
 export type MplPickupPoint = {
   id: string;
   kind: MplPointKind;
-  /** The Packli service the point belongs to (post office, partner site, locker): the OS creates the parcel with it. */
-  service_id: number;
+  /** Packli only: the Packli service the point belongs to (post office, partner site, locker); the parcel is created with it. */
+  service_id?: number;
+  /** Posta only: the point's type at the Posta, the parcel's delivery mode (`mpl-posta-points.ts`). */
+  service_point_type?: MplServicePointType;
   name: string;
   zip: string;
   city: string;
@@ -227,6 +232,13 @@ export class MplPickupPointsService {
   async findPickupPoint(id: string, kind: MplPointKind): Promise<MplPickupPoint | null> {
     const availability = await this.getAvailability();
     if (!availability.available) return null;
+    return availability.pickup_points.find((point) => point.id === id && point.kind === kind) ?? null;
+  }
+
+  /** The order's point from our copy of the whole list (the postcode is not needed here); "unavailable" when the list is down. */
+  async resolvePickupPoint({ id, kind }: { id: string; kind: MplPointKind; zip?: string | null }) {
+    const availability = await this.getAvailability();
+    if (!availability.available) return "unavailable" as const;
     return availability.pickup_points.find((point) => point.id === id && point.kind === kind) ?? null;
   }
 }

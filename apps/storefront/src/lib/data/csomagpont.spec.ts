@@ -319,7 +319,10 @@ describe("az MPL-pont keresése", () => {
     )
   })
 
-  it("a mód adata csak a pont azonosítója", () => {
+  it("a mód adata a pont azonosítója és az irányítószáma, név és cím nélkül", () => {
+    expect(mplSzallitasiAdat("501", "1062")).toEqual({
+      mpl_pickup_point: { id: "501", zip: "1062" },
+    })
     expect(mplSzallitasiAdat("501")).toEqual({
       mpl_pickup_point: { id: "501" },
     })

@@ -1,18 +1,20 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { MedusaError } from "@medusajs/framework/utils";
 
-import { MplPickupPointsService } from "../../../../services/mpl-pickup-points";
+import { createMplPointDirectory } from "../../../../services/mpl-point-directory";
 import { mplPointOptionOf } from "../../../../workflows/utils/shipping-option-roles";
 import { StoreGetMplPickupPointsParamsType } from "./validators";
 
-const mplPickupPoints = new MplPickupPointsService();
+// the source the switch names (`MPL_POINT_SOURCE`): the Posta asked per search, or Packli's list
+const mplPickupPoints = createMplPointDirectory();
 
 /**
  * GET /store/mpl/pickup-points?q=…&option_id=…&limit=…
  *
  * The MPL points an option may use (card 0588e52b): the Postapont option offers Postaponts, the parcel locker option lockers. The
- * option decides, not a flag from the browser. Searched as GLS's and Foxpost's (`pickup-point-search.ts`). Without a Packli account
- * the directory is not configured: 503 with the reason, and the checkout says the option cannot be used now.
+ * option decides, not a flag from the browser. Searched as GLS's and Foxpost's (`pickup-point-search.ts`), from the source
+ * `MPL_POINT_SOURCE` names (the Posta, or Packli). Without its keys the source is not configured: 503 with the reason, and the
+ * checkout says the option cannot be used now.
  */
 export const GET = async (
   req: MedusaRequest<unknown, StoreGetMplPickupPointsParamsType>,
