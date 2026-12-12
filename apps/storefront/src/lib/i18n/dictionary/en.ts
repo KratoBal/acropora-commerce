@@ -1073,6 +1073,8 @@ export const en: Dictionary = {
     giftCardWithLoyalty:
       "Points cannot be used together with a gift card for now: remove the gift card or the points.",
     giftCardNothingToPay: "There is nothing left to pay in the cart.",
+    giftCardPurchaseNoCredit:
+      "A gift card can only be bought by bank card: it cannot be paid with another gift card.",
     giftCardNoCart: "There is no such cart.",
     giftCardCartOrdered: "This cart has already become an order.",
     transferFailed: "Something went wrong while moving your cart",

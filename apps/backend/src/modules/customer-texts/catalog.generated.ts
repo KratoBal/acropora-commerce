@@ -2396,6 +2396,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "There is nothing left to pay in the cart."
   },
   {
+    "key": "cartPage.giftCardPurchaseNoCredit",
+    "group": "penztar",
+    "hu": "Ajándékkártyát csak bankkártyával lehet venni: ajándékkártyával nem fizethető.",
+    "en": "A gift card can only be bought by bank card: it cannot be paid with another gift card."
+  },
+  {
     "key": "cartPage.giftCardNoCart",
     "group": "penztar",
     "hu": "Nincs ilyen kosár.",

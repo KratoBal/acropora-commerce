@@ -1113,6 +1113,8 @@ export const hu = {
     giftCardWithLoyalty:
       "Ajándékkártyával együtt a hűségpont egyelőre nem használható: vedd le az ajándékkártyát, vagy a pontot.",
     giftCardNothingToPay: "A kosárban nincs fizetendő összeg.",
+    giftCardPurchaseNoCredit:
+      "Ajándékkártyát csak bankkártyával lehet venni: ajándékkártyával nem fizethető.",
     giftCardNoCart: "Nincs ilyen kosár.",
     giftCardCartOrdered: "Ebből a kosárból már rendelés lett.",
     transferFailed: "Hiba történt a kosarad átvitelekor",
