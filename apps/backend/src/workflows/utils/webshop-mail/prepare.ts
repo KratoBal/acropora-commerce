@@ -40,6 +40,10 @@ export type MailToSend = {
     | "stock-alert-arrival"
     // the customer's password-reset link (OS-rendered only: it has no built-in text)
     | "password-reset"
+    // a gift card bought in the shop (slice S2): the buyer's receipt, the code to its recipient, the buyer's notice (built-in only)
+    | "gift-card-purchased"
+    | "gift-card-code"
+    | "gift-card-delivered"
   /** The notification's `trigger_type`; the template when not given. */
   trigger?: string
   idempotency_key: string
