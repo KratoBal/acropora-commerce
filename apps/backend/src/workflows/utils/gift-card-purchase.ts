@@ -101,7 +101,7 @@ export const validateGiftCardPurchase = (
   const refuse = (code: string, message: string) => ({ ok: false as const, refusal: { code, message } })
 
   const design_id = text(input.design_id)
-  if (!DESIGN_ID_PATTERN.test(design_id)) return refuse("gift_card_design_invalid", "Válassz egy kártyadizájnt.")
+  if (!DESIGN_ID_PATTERN.test(design_id)) return refuse("gift_card_design_invalid", GIFT_CARD_DESIGN_MESSAGE)
 
   const amount = input.amount
   const fixed = (GIFT_CARD_DENOMINATIONS_HUF as readonly number[]).includes(amount as number)
@@ -150,6 +150,15 @@ export const validateGiftCardPurchase = (
     purchase: { design_id, amount, message, from_name, recipient_email: to_self ? null : email, to_self, send_at },
   }
 }
+
+/**
+ * THE DESIGN MUST BE ONE ON OFFER (slice S3): once the OS has written designs, a purchase takes only an active one's slug. Before
+ * that (no active design at all), any well-formed design passes, as in S1: the storefront shows its own trial cards.
+ */
+export const designOffered = (designId: string, activeSlugs: readonly string[]): boolean =>
+  activeSlugs.length === 0 || activeSlugs.includes(designId)
+
+export const GIFT_CARD_DESIGN_MESSAGE = "Válassz egy kártyadizájnt."
 
 export type GiftCardPurchaseLineData = {
   title: string

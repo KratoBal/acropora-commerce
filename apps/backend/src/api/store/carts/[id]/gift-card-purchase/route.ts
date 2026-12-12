@@ -4,6 +4,8 @@ import { addToCartWorkflow, deleteLineItemsWorkflow } from "@medusajs/medusa/cor
 
 import { COMMERCE_SETTINGS_MODULE } from "../../../../../modules/commerce-settings"
 import { getGiftCardAmountLimits } from "../../../../../modules/commerce-settings/accessor"
+import { GIFT_CARD_MODULE } from "../../../../../modules/gift-card"
+import type GiftCardModuleService from "../../../../../modules/gift-card/service"
 import { giftCardCredits } from "../../../../../workflows/utils/gift-card-credit"
 import {
   buildGiftCardPurchaseLine,
@@ -12,6 +14,8 @@ import {
   GIFT_CARD_PURCHASE_NO_CREDIT_MESSAGE,
   isGiftCardPurchaseLine,
   validateGiftCardPurchase,
+  designOffered,
+  GIFT_CARD_DESIGN_MESSAGE,
 } from "../../../../../workflows/utils/gift-card-purchase"
 import { loyaltyCredits } from "../../../../../workflows/utils/loyalty/loyalty-credit"
 import type { StorePostCartGiftCardPurchaseType } from "./validators"
@@ -64,6 +68,14 @@ export const POST = async (req: MedusaRequest<StorePostCartGiftCardPurchaseType>
   const checked = validateGiftCardPurchase(req.validatedBody, limits)
   if (!checked.ok) {
     res.status(400).json(checked.refusal)
+    return
+  }
+  // S3: once the OS has written designs, only an active one (an empty list: S1's shape check alone)
+  const offered = await req.scope
+    .resolve<GiftCardModuleService>(GIFT_CARD_MODULE)
+    .listGiftCardDesigns({ active: true }, { select: ["slug"] })
+  if (!designOffered(checked.purchase.design_id, offered.map((design) => design.slug))) {
+    res.status(400).json({ code: "gift_card_design_invalid", message: GIFT_CARD_DESIGN_MESSAGE })
     return
   }
 

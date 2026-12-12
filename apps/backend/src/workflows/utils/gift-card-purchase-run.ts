@@ -45,6 +45,7 @@ export type GiftCardPurchaseRow = {
   order_id: string
   display_id: number | null
   state: GiftCardPurchaseState
+  design_id: string
   amount: number
   message: string
   from_name: string
@@ -83,6 +84,11 @@ export type GiftCardRunOperations = {
   step(input: { id: string; from: GiftCardPurchaseState; to: GiftCardPurchaseState; patch?: GiftCardPurchasePatch }): Promise<boolean>
   issue(input: { id: string; now: Date }): Promise<{ gift_card_id: string; code: string; code_last4: string } | null>
   disableCard(giftCardId: string): Promise<void>
+  /**
+   * The design's picture for the code mail (slice S3), as an absolute https address; null: none, or not one a mail can show. An
+   * inactive design is still found: the card was bought while it was on offer.
+   */
+  designImage(designId: string): Promise<string | null>
   /** A notification with this key went out (`success`). */
   mailDelivered(idempotencyKey: string): Promise<boolean>
   send(mail: MailToSend): Promise<void>
@@ -314,6 +320,7 @@ const advance = async (row: GiftCardPurchaseRow, ops: GiftCardRunOperations, rep
           to_self: row.to_self,
           expires_at: row.expires_at,
           shop_url: ops.shopUrl,
+          image_url: await ops.designImage(row.design_id).catch(() => null),
         }),
       })
       delivered = true
