@@ -57,6 +57,8 @@ const KARTYA_KODOK: Record<string, Key> = {
   gift_card_mixed_cart: "cartPage.giftCardMixedCart",
   gift_card_with_loyalty: "cartPage.giftCardWithLoyalty",
   gift_card_nothing_to_pay: "cartPage.giftCardNothingToPay",
+  // fc2b3d19: a gift card is bought by card only, so no gift card pays for one
+  gift_card_purchase_no_credit: "cartPage.giftCardPurchaseNoCredit",
   cart_not_found: "cartPage.giftCardNoCart",
   cart_already_ordered: "cartPage.giftCardCartOrdered",
 }

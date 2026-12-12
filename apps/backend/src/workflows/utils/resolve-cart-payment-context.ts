@@ -16,6 +16,8 @@ import {
 } from "./cod-fee"
 import { COMMERCE_SETTINGS_MODULE } from "../../modules/commerce-settings"
 import { loadShippingRolePayments } from "./shipping-payment-rules"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { cartHasGiftCardPurchase } from "./gift-card-purchase"
 
 export type CartPaymentContext = {
   shipping_roles: ShippingOptionRole[]
@@ -43,6 +45,31 @@ export type CartForPayment = {
   payment_collection?: {
     payment_sessions?: ({ provider_id?: string | null } | null)[] | null
   } | null
+  /** When the caller has the lines with their metadata; otherwise they are read by the cart's id. */
+  items?: ({ metadata?: Record<string, unknown> | null } | null)[] | null
+}
+
+/**
+ * A GIFT-CARD CART IS PAID BY CARD ONLY (card fc2b3d19; Balázs: "kizárólag bankkártyával"), whatever shipping it has (it has none: the
+ * line is not shipped). The lines are read when the caller did not bring their metadata, so every caller (the offer, the placement check,
+ * the fee state) answers the same.
+ */
+const isGiftCardPurchaseCart = async (
+  cart: CartForPayment,
+  container: { resolve: (key: string) => any }
+): Promise<boolean> => {
+  const brought = cart?.items
+  if (brought && brought.every((item) => !item || item.metadata !== undefined)) {
+    return cartHasGiftCardPurchase(brought as never)
+  }
+  if (!cart?.id) return false
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data } = await query.graph({
+    entity: "cart",
+    filters: { id: cart.id },
+    fields: ["id", "items.metadata"],
+  })
+  return cartHasGiftCardPurchase((data?.[0]?.items ?? []) as never)
 }
 
 /**
@@ -106,13 +133,15 @@ export const resolveCartPaymentContext = async (
     buildShippingOptionRoleMap(env)
   )
   const commerceSettings = container.resolve(COMMERCE_SETTINGS_MODULE)
-  // the matrix from the table (card e0e2378b): the Admin's order and pairs
-  const allowed_payment_roles = shipping_roles.length
-    ? allowedPaymentRolesFor(
-        shipping_roles,
-        await loadShippingRolePayments(commerceSettings)
-      )
-    : []
+  // the matrix from the table (card e0e2378b): the Admin's order and pairs; a gift-card cart is card only (fc2b3d19)
+  const allowed_payment_roles: PaymentRole[] = (await isGiftCardPurchaseCart(cart, container))
+    ? ["ONLINE_CARD"]
+    : shipping_roles.length
+      ? allowedPaymentRolesFor(
+          shipping_roles,
+          await loadShippingRolePayments(commerceSettings)
+        )
+      : []
   const providerRoles = buildProviderRoleMap(env)
   const allowed_payment_providers = allowedPaymentProvidersFor(
     allowed_payment_roles,

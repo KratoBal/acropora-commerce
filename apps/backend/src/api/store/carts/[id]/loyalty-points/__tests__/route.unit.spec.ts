@@ -96,6 +96,13 @@ describe("POST /store/carts/:id/loyalty-points", () => {
     expect(created[0].amount).toBe(20_000)
   })
 
+  // fc2b3d19: a gift card is bought by card only
+  it("refuses points on a cart that buys a gift card", async () => {
+    const res = await run(POST, { cart: cartRow({ items: [{ id: "li_g", metadata: { acropora_line_item_kind: "gift_card" } }] }) })
+    expect([res.statusCode, res.body.code]).toEqual([409, "gift_card_purchase_no_credit"])
+    expect(created).toEqual([])
+  })
+
   it("refuses fewer points than the minimum", async () => {
     const res = await run(POST, { balance: 5_000, body: { points: 99 } })
     expect(res.statusCode).toBe(400)

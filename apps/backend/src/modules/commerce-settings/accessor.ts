@@ -6,6 +6,8 @@ import {
   FREE_SHIPPING_THRESHOLD_FOXPOST_SETTING_KEY,
   FREE_SHIPPING_THRESHOLD_GLS_SETTING_KEY,
   FREE_SHIPPING_THRESHOLD_MPL_SETTING_KEY,
+  GIFT_CARD_AMOUNT_MAX_SETTING_KEY,
+  GIFT_CARD_AMOUNT_MIN_SETTING_KEY,
   SHIPPING_FOXPOST_SETTING_KEY,
   SHIPPING_MPL_HOME_SETTING_KEY,
   SHIPPING_MPL_LOCKER_SETTING_KEY,
@@ -107,4 +109,15 @@ export const getShippingPricingSettings = async (
     shipping_mpl_locker_huf: mplLocker,
     free_shipping_threshold_mpl_huf: freeMpl,
   }
+}
+
+/** The free amount's limits of a gift card (card fc2b3d19), from the Admin or their defaults. */
+export const getGiftCardAmountLimits = async (
+  service: CommerceSettingsService
+): Promise<{ minHuf: number; maxHuf: number }> => {
+  const [minHuf, maxHuf] = await Promise.all([
+    getCommerceSettingValue(service, GIFT_CARD_AMOUNT_MIN_SETTING_KEY),
+    getCommerceSettingValue(service, GIFT_CARD_AMOUNT_MAX_SETTING_KEY),
+  ])
+  return { minHuf, maxHuf }
 }

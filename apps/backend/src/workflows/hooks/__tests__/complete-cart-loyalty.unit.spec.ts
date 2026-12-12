@@ -19,6 +19,7 @@ jest.mock("@medusajs/medusa/core-flows", () => ({
 }))
 jest.mock("../../utils/aszf-guard", () => ({ guardAszf: () => ({ action: "allow" }) }))
 jest.mock("../../utils/assert-cart-not-mixed", () => ({ assertCartNotMixed: async () => undefined }))
+jest.mock("../../utils/gift-card-purchase-guards", () => ({ assertGiftCardCartPlaceable: async () => undefined }))
 jest.mock("../../utils/locker-rule", () => ({ assertCartPointsFitLocker: async () => undefined }))
 jest.mock("../../utils/assert-card-share", () => ({ assertCardShare: async () => undefined }))
 jest.mock("../../utils/resolve-cart-payment-context", () => ({

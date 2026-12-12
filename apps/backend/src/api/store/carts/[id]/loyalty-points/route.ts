@@ -24,6 +24,10 @@ import {
 import { loadLoyaltySettings } from "../../../../../workflows/utils/loyalty/loyalty-settings"
 import { resolveCartShippingClass } from "../../../../../workflows/utils/resolve-cart-shipping-class"
 import type { StorePostCartLoyaltyPointsType } from "./validators"
+import {
+  cartHasGiftCardPurchase,
+  GIFT_CARD_PURCHASE_NO_CREDIT_MESSAGE,
+} from "../../../../../workflows/utils/gift-card-purchase"
 
 type CartRow = {
   id: string
@@ -32,7 +36,9 @@ type CartRow = {
   total?: unknown
   credit_line_total?: unknown
   credit_lines?: CreditLineRow[] | null
-  items?: { id?: string | null; variant_id?: string | null; requires_shipping?: boolean | null }[] | null
+  items?:
+    | { id?: string | null; variant_id?: string | null; requires_shipping?: boolean | null; metadata?: Record<string, unknown> | null }[]
+    | null
 }
 
 const CART_FIELDS = [
@@ -45,6 +51,7 @@ const CART_FIELDS = [
   "items.id",
   "items.variant_id",
   "items.requires_shipping",
+  "items.metadata",
 ]
 
 async function loadCart(scope: AuthenticatedMedusaRequest["scope"], id: string): Promise<CartRow | null> {
@@ -124,6 +131,11 @@ export const POST = async (req: AuthenticatedMedusaRequest<StorePostCartLoyaltyP
   const { cart, customerId } = g
   const settings = (await loadLoyaltySettings(req.scope)).settings
 
+  // fc2b3d19: a gift card is bought by card only, never with points
+  if (cartHasGiftCardPurchase(cart.items)) {
+    res.status(409).json({ code: "gift_card_purchase_no_credit", message: GIFT_CARD_PURCHASE_NO_CREDIT_MESSAGE })
+    return
+  }
   const { split_line_ids } = await resolveCartShippingClass(cart, req.scope)
   if (split_line_ids.length) {
     res.status(409).json({ code: "loyalty_mixed_cart", message: LOYALTY_MIXED_CART_MESSAGE })
