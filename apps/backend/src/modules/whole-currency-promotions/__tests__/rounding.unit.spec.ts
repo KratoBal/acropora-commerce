@@ -41,6 +41,41 @@ describe("roundAdjustmentActions", () => {
     ])
   })
 
+  // card 2cc0fb18 (measured on the test shop 2026-12-12): Foxpost 1 150 Ft gross is 905.511811 net, the free-shipping coupon
+  // took 906 and the shipping line went -0.62 Ft, the payable 989.38. WHAT TURNS RED: a shipping adjustment above its method's
+  // net subtotal; a cap that also lowers a discount that is below the net, or one taken from another method; a method the
+  // context does not name (the old whole-unit rounding stays); a cap that is read from the wrong place (the wrapper's context).
+  it("a shipping adjustment is never above its own method's net subtotal", () => {
+    const net = 1150 / 1.27
+    const subtotals = new Map<string, unknown>([["s1", net], ["s2", 3000]])
+    const rounded = roundAdjustmentActions(
+      [
+        { action: "addShippingMethodAdjustment", shipping_method_id: "s1", amount: net, code: "FREE" },
+        { action: "addShippingMethodAdjustment", shipping_method_id: "s2", amount: 1000.4, code: "PART" },
+        { action: "addShippingMethodAdjustment", shipping_method_id: "s3", amount: 172.5, code: "OTHER" },
+      ],
+      "huf",
+      subtotals
+    )
+    expect(rounded.map((a) => a.amount)).toEqual([net, 1000, 173])
+  })
+
+  it("the wrapper hands the context's shipping subtotals to the rounding", async () => {
+    const net = 1150 / 1.27
+    class FakePromotionService {
+      async computeActions() {
+        return [{ action: "addShippingMethodAdjustment", shipping_method_id: "s1", amount: net, code: "FREE" }]
+      }
+    }
+    installWholeCurrencyRounding(FakePromotionService)
+    const result = await new FakePromotionService().computeActions(
+      ["FREE"],
+      { currency_code: "huf", shipping_methods: [{ id: "s1", subtotal: net }] },
+      {}
+    )
+    expect(result).toEqual([{ action: "addShippingMethodAdjustment", shipping_method_id: "s1", amount: net, code: "FREE" }])
+  })
+
   it("a code's lines add up to its rounded whole: a 1 000 Ft coupon over three lines is 1 000, not 999", () => {
     const third = 1000 / 3
     const rounded = roundAdjustmentActions(

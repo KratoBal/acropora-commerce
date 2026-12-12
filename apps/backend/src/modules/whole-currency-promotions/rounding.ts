@@ -11,6 +11,12 @@ import { BigNumber, defaultCurrencies, MathBN, MedusaError } from "@medusajs/fra
  * amounts rounded down plus one unit each for the lines with the largest fractions until the whole is reached. Rounding
  * each line alone would let a 1 000 Ft coupon spread over three lines come to 333 + 333 + 333 = 999 Ft in the checkout
  * (barracuda, #807). A currency Medusa does not know is left as it is.
+ *
+ * A SHIPPING ADJUSTMENT NEVER EXCEEDS THE METHOD'S OWN NET (card 2cc0fb18, measured on the test shop 2026-12-12): Medusa
+ * works the shipping discount on the net `subtotal` (Foxpost 1 150 Ft gross = 905,51 net), so a free-shipping coupon
+ * is 905,51, and rounding it up to 906 made the shipping line -0,62 Ft and the payable 989,38 instead of 990. When the
+ * context names the method's subtotal, the rounded amount is capped at it: a 100% coupon then takes exactly the whole
+ * net, the tax on the rest is zero, and the shipping line is 0.
  */
 
 const ADJUSTMENT_ACTIONS = new Set(["addItemAdjustment", "addShippingMethodAdjustment"])
@@ -26,7 +32,12 @@ export function roundToCurrency(amount: unknown, currencyCode: string | undefine
   return Math.round(scaled) / multiplier
 }
 
-type ComputedAction = { action?: string; amount?: unknown; code?: string }
+type ComputedAction = {
+  action?: string
+  amount?: unknown
+  code?: string
+  shipping_method_id?: string
+}
 
 const currencyDigits = (currencyCode: string | undefined) =>
   currencyCode ? defaultCurrencies[currencyCode.toUpperCase()]?.decimal_digits : undefined
@@ -36,7 +47,11 @@ const currencyDigits = (currencyCode: string | undefined) =>
  * untouched. Each code's lines add up to its exact total rounded half up; the lines with the largest fractions take the
  * units the rounding-down left over, the earlier line first on a tie.
  */
-export function roundAdjustmentActions<T>(actions: T, currencyCode: string | undefined): T {
+export function roundAdjustmentActions<T>(
+  actions: T,
+  currencyCode: string | undefined,
+  shippingSubtotals?: ReadonlyMap<string, unknown>
+): T {
   if (!Array.isArray(actions)) return actions
   const digits = currencyDigits(currencyCode)
   if (digits === undefined) return actions
@@ -67,7 +82,17 @@ export function roundAdjustmentActions<T>(actions: T, currencyCode: string | und
       left -= 1
     }
     indices.forEach((i, at) => {
-      out[i] = { ...out[i]!, amount: units[at]! / multiplier }
+      const rounded = units[at]! / multiplier
+      const subtotal =
+        out[i]!.action === "addShippingMethodAdjustment" && out[i]!.shipping_method_id
+          ? shippingSubtotals?.get(out[i]!.shipping_method_id!)
+          : undefined
+      // the unrounded net when the rounding went above it: the discount is the whole net, not a unit more
+      const capped =
+        subtotal !== undefined && subtotal !== null && MathBN.gt(rounded, subtotal as number)
+          ? (subtotal as number)
+          : rounded
+      out[i] = { ...out[i]!, amount: capped }
     })
   }
   return out as T
@@ -96,11 +121,21 @@ export function installWholeCurrencyRounding(
       "whole-currency-promotions: the promotion service has no computeActions to wrap"
     )
   prototype.computeActions = async function (this: unknown, ...args: unknown[]) {
-    const context = args[1] as { currency_code?: string } | undefined
+    const context = args[1] as
+      | { currency_code?: string; shipping_methods?: Array<{ id?: string; subtotal?: unknown }> }
+      | undefined
     // the rounding rests on the context's currency (computeActions' second argument): if an upgrade moves it, say so
     // instead of leaving the fractions in silently (barracuda, #807)
     if (!context?.currency_code) onMissingCurrency()
-    return roundAdjustmentActions(await original.apply(this, args), context?.currency_code)
+    const shippingSubtotals = new Map<string, unknown>()
+    for (const method of context?.shipping_methods ?? [])
+      if (method?.id && method.subtotal !== undefined && method.subtotal !== null)
+        shippingSubtotals.set(method.id, method.subtotal)
+    return roundAdjustmentActions(
+      await original.apply(this, args),
+      context?.currency_code,
+      shippingSubtotals
+    )
   }
   prototype[INSTALLED] = true
   return true
