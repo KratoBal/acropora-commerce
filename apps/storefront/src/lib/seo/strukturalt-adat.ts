@@ -192,6 +192,13 @@ function ajanlatLd(b: {
 }
 
 /**
+ * A TERMEKNEV EGYSZERUSITETT SZOKOZZEL (teszt kirakat QA, kartya f1e2f861, 8. pont): a katalogus neve dupla szokozt
+ * hordozhat ("Tubastrea  faulkneri"), a h1 HTML-ben osszevonodik, a strukturalt adat viszont megtartotta, es a ketto
+ * eltert. A nev ugyanaz marad, csak a szokoz-sorozat egy szokoz.
+ */
+const tisztaNev = (nev: string): string => nev.replace(/\s+/g, " ").trim()
+
+/**
  * A TERMEK, EGY AJANLATTAL. Csak egyvaltozatos termekre: a hivo ellenorzi
  * (`egyValtozatos`). Tobbvaltozatosnal a Product blokk inkabb elmarad, mint
  * hogy egy valtozat arat az egesz termekre allitsa (acrobot 27553).
@@ -200,7 +207,7 @@ export function termekLd(b: TermekLdBemenet): JsonLd {
   return {
     "@context": "https://schema.org",
     "@type": "Product",
-    name: b.nev,
+    name: tisztaNev(b.nev),
     url: b.url,
     ...(b.leiras ? { description: b.leiras } : {}),
     ...(b.kepek.length ? { image: b.kepek } : {}),
@@ -285,7 +292,7 @@ export function termekCsoportLd(b: TermekCsoportLdBemenet): JsonLd {
   return {
     "@context": "https://schema.org",
     "@type": "ProductGroup",
-    name: b.nev,
+    name: tisztaNev(b.nev),
     url: b.url,
     productGroupID: b.csoportAzonosito,
     ...(b.leiras ? { description: b.leiras } : {}),
@@ -309,7 +316,9 @@ export function termekCsoportLd(b: TermekCsoportLdBemenet): JsonLd {
       const kepek = v.kepek.length ? v.kepek : b.kepek
       return {
         "@type": "Product",
-        name: ertekek.length ? `${b.nev} (${ertekek.join(", ")})` : b.nev,
+        name: ertekek.length
+          ? `${tisztaNev(b.nev)} (${ertekek.join(", ")})`
+          : tisztaNev(b.nev),
         url: v.url,
         ...(kepek.length ? { image: kepek } : {}),
         ...(v.cikkszam ? { sku: v.cikkszam } : {}),
