@@ -119,6 +119,11 @@ describe("accrualPoints", () => {
     expect(isFeeLine({ total: 1, metadata: null })).toBe(false)
   })
 
+  it("a gift card bought earns nothing (fc2b3d19, D2: it is not goods); the goods it later pays for earn their own share", () => {
+    const card = line(10_000, { metadata: { acropora_line_item_kind: "gift_card" } })
+    expect(accrualPoints({ customer_id: "c", total: 10_000, items: [card] }, ON, 1)).toBe(0)
+  })
+
   it("a line bought at a sale price earns nothing, the others in the same order do", () => {
     const order = { customer_id: "c", total: 15_000, items: [line(10_000), line(5_000, { compare_at_unit_price: 6_500 })] }
     expect(accrualPoints(order, ON, 1)).toBe(300)

@@ -10,6 +10,7 @@ import {
 } from "../../../modules/commerce-settings/definitions"
 import { amountOf } from "../gift-card-credit"
 import { ACROPORA_LINE_ITEM_KIND_METADATA_KEY } from "../goods-total"
+import { isGiftCardPurchaseLine } from "../gift-card-purchase"
 
 /**
  * THE LOYALTY ACCRUAL: WHAT AN ORDER EARNS, AND THE SETTINGS THAT SAY SO (card dfb79916; Balázs 2026-11-24: every number and
@@ -177,6 +178,8 @@ export function accrualPoints(order: AccrualOrder, settings: LoyaltyAccrualSetti
   const eligible = (order.items ?? []).reduce((sum, line) => {
     if (!line) return sum
     if (isFeeLine(line)) return sum
+    // a gift card bought is not goods: it earns nothing (fc2b3d19, D2), and the goods it later pays for earn their own share
+    if (isGiftCardPurchaseLine(line)) return sum
     if (!settings.onSaleItems && wasOnSale(line)) return sum
     return sum + Math.max(0, amountOf(line.total))
   }, 0)
