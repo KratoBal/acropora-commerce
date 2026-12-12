@@ -7,7 +7,9 @@
  * spec-jében áll; itt csak a szabály van:
  *
  * - a részösszeg a tételek BRUTTÓ összege (nettó + adó),
- * - a szállítás is bruttó (nettó + adó),
+ * - a szállítás is bruttó (nettó + adó), és KEDVEZMÉNY ELŐTTI: a szállítási kedvezmény (ingyenes szállítású kupon) külön sor,
+ *   nem a szállítás sorát viszi le (card 2cc0fb18, mérve a teszt boltban 2026-12-12: "Szállítás 905,38, Kedvezmény 906" olvasható
+ *   volt "1 150 és -1 150" helyett),
  * - az áfa INFORMÁCIÓS sor ("ebből"), nem összeadandó tétel,
  * - az ajándékkártya (kosár-jóváírás, `credit_line_total`) fizetőeszköz: külön sor, a `total` már nélküle áll,
  * - a fizetendő mindig a `total`.
@@ -23,6 +25,10 @@ export type KosarOsszegekBemenet = {
   item_tax_total?: number | null
   shipping_subtotal?: number | null
   shipping_tax_total?: number | null
+  /** a szállítás a kedvezmény UTÁN (bruttó), és a kedvezmény ELŐTTI bruttó és nettó összege */
+  shipping_total?: number | null
+  original_shipping_total?: number | null
+  original_shipping_subtotal?: number | null
   discount_subtotal?: number | null
   credit_line_total?: number | null
 }
@@ -31,9 +37,11 @@ export type KosarOsszegek = {
   currencyCode: string
   /** a tételek bruttó összege */
   itemGross: number
-  /** a szállítás bruttó összege */
+  /** a szállítás bruttó összege a kedvezmény ELŐTT */
   shippingGross: number
-  /** a kedvezmény, 0 ha nincs */
+  /** a szállítási kedvezmény bruttó összege (ingyenes szállítású kupon), 0 ha nincs */
+  shippingDiscount: number
+  /** a tételek kedvezménye, 0 ha nincs (a szállítási kedvezmény nélkül) */
   discount: number
   /** az ajándékkártyával fizetett rész, 0 ha nincs */
   giftCard: number
@@ -43,13 +51,38 @@ export type KosarOsszegek = {
   total: number
 }
 
+/** A forint (és minden tizedesjegy nélküli pénz) kerekítési zaja ne jelenjen meg: két tizedesre. */
+const tiszta = (value: number) => Math.round(value * 100) / 100
+
 export function kosarOsszegek(totals: KosarOsszegekBemenet): KosarOsszegek {
+  // a kedvezmény ELŐTTI szállítás: ha a Medusa megadja, az (bruttó); különben a nettó + adó, ahogy eddig
+  const shippingGross =
+    totals.original_shipping_total ??
+    (totals.shipping_subtotal ?? 0) + (totals.shipping_tax_total ?? 0)
+  const shippingDiscount =
+    totals.original_shipping_total != null && totals.shipping_total != null
+      ? Math.max(
+          0,
+          tiszta(totals.original_shipping_total - totals.shipping_total),
+        )
+      : 0
+  // a `discount_subtotal` NETTÓ és a szállítási kedvezmény nettóját is tartalmazza: az a szállítási sor arányával
+  // (nettó / bruttó) vonódik ki, hogy a tételek kedvezménye ne duplázódjon a külön sorral
+  const shippingDiscountNet =
+    shippingDiscount > 0 &&
+    totals.original_shipping_subtotal != null &&
+    shippingGross > 0
+      ? (shippingDiscount * totals.original_shipping_subtotal) / shippingGross
+      : 0
   return {
     currencyCode: totals.currency_code,
     itemGross: (totals.item_subtotal ?? 0) + (totals.item_tax_total ?? 0),
-    shippingGross:
-      (totals.shipping_subtotal ?? 0) + (totals.shipping_tax_total ?? 0),
-    discount: totals.discount_subtotal ?? 0,
+    shippingGross,
+    shippingDiscount,
+    discount: Math.max(
+      0,
+      tiszta((totals.discount_subtotal ?? 0) - shippingDiscountNet),
+    ),
     giftCard: totals.credit_line_total ?? 0,
     tax: totals.tax_total ?? 0,
     total: totals.total ?? 0,

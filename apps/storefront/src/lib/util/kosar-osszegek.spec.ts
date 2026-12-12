@@ -46,6 +46,7 @@ describe("a kosár összegei", () => {
       currencyCode: "huf",
       itemGross: 0,
       shippingGross: 0,
+      shippingDiscount: 0,
       discount: 0,
       giftCard: 0,
       tax: 0,
@@ -63,5 +64,78 @@ describe("a kosár összegei", () => {
       total: 6700,
     })
     expect([o.itemGross, o.giftCard, o.total]).toEqual([12700, 6000, 6700])
+  })
+})
+
+/**
+ * AZ INGYENES SZÁLLÍTÁSÚ KUPON (card 2cc0fb18, 4/4). A mért kosár a teszt boltban (2026-12-12): egy 990 Ft-os termék, Foxpost
+ * 1 150 Ft (nettó 905,51), a kupon a szállítás teljes nettóját viszi. MI PIROSÍT: a szállítás sora a kedvezmény UTÁN jelenik
+ * meg (a vevő 0-t látna, a kedvezmény sora nélkül); a szállítási kedvezmény a tételek kedvezményébe is beleszámít (kétszer
+ * jelenik meg); a tételkupon kedvezménye elveszik; a Medusa régi, tört kerekítése látszik a vevőnek.
+ */
+const INGYENES = {
+  currency_code: "huf",
+  item_subtotal: 779.53,
+  item_tax_total: 210.47,
+  shipping_subtotal: 905.51,
+  shipping_tax_total: 0,
+  shipping_total: 0,
+  original_shipping_total: 1150,
+  original_shipping_subtotal: 905.51,
+  discount_subtotal: 905.51,
+  tax_total: 210.47,
+  total: 990,
+}
+
+describe("az ingyenes szállítású kupon összegei", () => {
+  it("a szállítás a kedvezmény ELŐTTI bruttó, a kedvezmény külön sor, a tételeké nulla, a fizetendő a total", () => {
+    const o = kosarOsszegek(INGYENES)
+    expect(o.shippingGross).toBe(1150)
+    expect(o.shippingDiscount).toBe(1150)
+    expect(o.discount).toBe(0)
+    expect(o.total).toBe(990)
+  })
+
+  it("tételkupon és szállítási kupon együtt: a tételek kedvezménye a szállításié nélkül marad", () => {
+    const o = kosarOsszegek({
+      ...INGYENES,
+      discount_subtotal: 905.51 + 100,
+      total: 890,
+    })
+    expect(o.shippingDiscount).toBe(1150)
+    expect(o.discount).toBe(100)
+  })
+
+  it("szállítási kupon nélkül a tételkedvezmény változatlan, és nincs szállítási kedvezmény sor", () => {
+    const o = kosarOsszegek({
+      ...INGYENES,
+      shipping_total: 1150,
+      shipping_tax_total: 244.49,
+      discount_subtotal: 100,
+    })
+    expect(o.shippingGross).toBe(1150)
+    expect(o.shippingDiscount).toBe(0)
+    expect(o.discount).toBe(100)
+  })
+
+  it("részleges szállítási kedvezménynél csak a kedvezmény sora jelenik meg, a szállítás a teljes ár", () => {
+    const o = kosarOsszegek({
+      ...INGYENES,
+      shipping_total: 575,
+      discount_subtotal: 452.76,
+    })
+    expect(o.shippingGross).toBe(1150)
+    expect(o.shippingDiscount).toBe(575)
+    expect(o.discount).toBe(0)
+  })
+
+  it("a kedvezmény ELŐTTI mezők nélkül a régi nettó + adó számolás marad", () => {
+    const o = kosarOsszegek({
+      currency_code: "huf",
+      shipping_subtotal: 2755.91,
+      shipping_tax_total: 744.09,
+    })
+    expect(o.shippingGross).toBeCloseTo(3500, 6)
+    expect(o.shippingDiscount).toBe(0)
   })
 })
