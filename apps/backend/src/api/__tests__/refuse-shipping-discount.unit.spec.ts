@@ -111,6 +111,8 @@ describe("a free-shipping coupon may be created", () => {
     for (const body of [
       freeShipping({ application_method: method({ value: 50 }) }),
       freeShipping({ application_method: method({ type: "fixed", value: 1000 }) }),
+      // a fix 100 forint nem "100 százalék": a típus nélkül a 100-as érték átmenne
+      freeShipping({ application_method: method({ type: "fixed", value: 100 }) }),
       freeShipping({ is_automatic: true }),
       freeShipping({ code: undefined }),
       freeShipping({ code: "  " }),
