@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({
 const adat = vi.hoisted(() => ({ mostErkezett: vi.fn(), getRegion: vi.fn() }))
 vi.mock("@lib/data/uj-kezdolap", () => ({ mostErkezett: adat.mostErkezett }))
 vi.mock("@lib/data/regions", () => ({ getRegion: adat.getRegion }))
-vi.mock("@modules/products/components/product-preview", () => ({
+vi.mock("@modules/uj-kezdolap/termek-kartya", () => ({
   default: ({ product }: { product: { title: string } }) => (
     <span>{product.title}</span>
   ),
