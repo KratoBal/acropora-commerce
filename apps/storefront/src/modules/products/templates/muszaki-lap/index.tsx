@@ -1,6 +1,7 @@
 import { HttpTypes } from "@medusajs/types"
 import { DEFAULT_LOCALE, type Locale } from "@lib/i18n/locale"
 import LapVaz from "@modules/products/components/lap-vaz"
+import A2Lap from "../a2-lap"
 import { uniquePieceOf } from "@modules/products/components/stock-state/availability"
 import { vazTartalom } from "@modules/products/components/lap-vaz/valodi-tartalom"
 import {
@@ -150,6 +151,8 @@ type Props = {
   tartalek?: boolean
   /** A lap nyelve; alapertek magyar. */
   locale?: Locale
+  /** `a2`: the A v2 layout (`/uj-termek`); none keeps the frame. */
+  arculat?: "a2"
 }
 
 const MuszakiLap = ({
@@ -164,6 +167,7 @@ const MuszakiLap = ({
   tudas,
   tartalek,
   locale = DEFAULT_LOCALE,
+  arculat,
 }: Props) => {
   /*
     A JOVAHAGYOTT SZOVEG A TUDASBOL JON, NEM A TERMEK LEIRASABOL, ha van: a
@@ -215,6 +219,8 @@ const MuszakiLap = ({
         <TartasiBlokk metadata={product.metadata} locale={locale} />
       </>
     )
+  if (arculat === "a2")
+    return <A2Lap tartalom={tartalom} morzsa={morzsaResz} locale={locale} />
   return (
     <LapVaz
       locale={locale}
