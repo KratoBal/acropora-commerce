@@ -873,6 +873,30 @@ describe("a váz valódi tartalma", () => {
     expect(sor).not.toMatch(/\bMa\b|-ig\b/)
   })
 
+  it("`atvetelKulon` mellett a rekesz NEM rajzolja ki a bolti átvétel sorát (az A v2 lap külön blokkja viszi), és üres marad", () => {
+    render(
+      <LapVaz
+        tartalom={vazTartalom(
+          TERMEK,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          true,
+        )}
+      />,
+    )
+
+    expect(screen.queryByTestId("vaz-bolti-atvetel")).toBeNull()
+    const doboz = document.querySelector('[data-vaz-szakasz="elerhetoseg"]')
+    expect(doboz?.getAttribute("data-vaz-ures")).toBe("igen")
+  })
+
   it("utánrendelhető termék is a bolti átvétel sorát kapja (a háttér ott is engedi)", () => {
     render(
       <LapVaz

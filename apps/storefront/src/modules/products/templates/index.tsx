@@ -273,6 +273,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
                     <A2Szallitas
                       productId={product.id}
                       countryCode={countryCode}
+                      boltiAtvetel={anyVariantPurchasable(product)}
                     />
                   </Suspense>
                 ) : undefined

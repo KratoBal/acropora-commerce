@@ -204,6 +204,7 @@ const MuszakiLap = ({
     besorolasUt(product, kategoriak ?? []).at(-1)?.id,
     tartalek,
     locale,
+    arculat === "a2",
   )
   /*
     A TUDAS-BLOKK A LEIRAS ALA KERUL, A `fulek` SLOTBA, ES NEM UJ SZAKASZKENT:
