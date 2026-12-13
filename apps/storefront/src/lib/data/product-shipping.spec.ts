@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const sdkMock = vi.hoisted(() => ({ fetch: vi.fn() }))
 vi.mock("@lib/config", () => ({ sdk: { client: sdkMock } }))
 
-import { productShipping } from "./product-shipping"
+import { kosarSzallitasiSorok, productShipping } from "./product-shipping"
 
 beforeEach(() => {
   sdkMock.fetch.mockReset()
@@ -64,6 +64,50 @@ describe("productShipping", () => {
     expect(await productShipping("p")).toBeNull()
     sdkMock.fetch.mockClear()
     expect(await productShipping("")).toBeNull()
+    expect(sdkMock.fetch).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * A KOSAR SZALLITASI SORAI ES ARUOSSZEGE (`/store/shipping-lines`, barracuda 71790): az aruosszeg a BACKENDE, a kirakat nem szamol sajatot. MI PIROSIT: ha a kerdes nem az osztaly es a kosar kodolt azonositojaval menne, vagy
+ * gyorsitotarbol (a kosar valtozik); ha egy hibas sor a savba jutna; ha a hiba kivetel lenne; ha tort vagy szoveg aruosszeg szamnak szamitana; ha ures osztalyra vagy kosarra hivas menne ki.
+ */
+describe("kosarSzallitasiSorok", () => {
+  it("asks by the encoded class and cart, without a cache, and reads the backend's goods total", async () => {
+    sdkMock.fetch.mockResolvedValue({
+      lines: [
+        { role: "FOXPOST", amount_huf: 1150, free_from_huf: 30000 },
+        { role: "NOPE", amount_huf: 1, free_from_huf: null },
+      ],
+      goods_total_huf: 25990,
+    })
+    expect(await kosarSzallitasiSorok("NORMAL", "cart 1")).toEqual({
+      sorok: [{ role: "FOXPOST", amount_huf: 1150, free_from_huf: 30000 }],
+      arukOsszege: 25990,
+    })
+    expect(sdkMock.fetch).toHaveBeenCalledWith(
+      "/store/shipping-lines?shipping_class=NORMAL&cart_id=cart%201",
+      { method: "GET", cache: "no-store" },
+    )
+  })
+
+  it("a total that is not a whole number of forints is null, never a number made up here", async () => {
+    for (const rossz of [null, undefined, "25990", 12.5, -1]) {
+      sdkMock.fetch.mockResolvedValue({ lines: [], goods_total_huf: rossz })
+      expect(
+        (await kosarSzallitasiSorok("NORMAL", "c"))?.arukOsszege,
+      ).toBeNull()
+    }
+  })
+
+  it("is null on a failure, on a malformed answer and on an empty class or cart (no call)", async () => {
+    sdkMock.fetch.mockRejectedValue(new Error("503"))
+    expect(await kosarSzallitasiSorok("NORMAL", "c")).toBeNull()
+    sdkMock.fetch.mockResolvedValue("nem objektum")
+    expect(await kosarSzallitasiSorok("NORMAL", "c")).toBeNull()
+    sdkMock.fetch.mockClear()
+    expect(await kosarSzallitasiSorok("", "c")).toBeNull()
+    expect(await kosarSzallitasiSorok("NORMAL", "")).toBeNull()
     expect(sdkMock.fetch).not.toHaveBeenCalled()
   })
 })

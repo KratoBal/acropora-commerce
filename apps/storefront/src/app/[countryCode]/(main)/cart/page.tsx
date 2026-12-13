@@ -9,6 +9,8 @@ import {
   retrieveMplModok,
 } from "@lib/data/csomagpont"
 import { listCartShippingOptionsFresh } from "@lib/data/fulfillment"
+import { kosarSzallitasiSorok } from "@lib/data/product-shipping"
+import { a2Aktiv } from "@lib/util/a2-kapcsolo"
 import { ELKELT_PARAM, elkeltKezelok } from "@lib/util/elkelt-darab"
 import CartTemplate from "@modules/cart/templates"
 import { Metadata } from "next"
@@ -85,8 +87,27 @@ export default async function Cart(props: {
         .catch(() => null)
     : null
 
+  /**
+   * AZ A V2 KOSAR (a kapcsolo mogott, futasidoben olvasva, mint a tobbi A v2 oldal): az ingyenes szallitas savja a kosar sajat szallitasi osztalyanak
+   * dijaibol es hatarabol. Nincs osztaly vagy nincs valasz: nincs sav, a kosar a regi.
+   */
+  const a2 =
+    a2Aktiv(process.env) && cart?.items?.length
+      ? {
+          szallitas:
+            shippingClass && cart.id
+              ? await kosarSzallitasiSorok(
+                  shippingClass.shipping_class,
+                  cart.id,
+                )
+              : null,
+          t: await vevoiForditas(localeOf(countryCode)),
+        }
+      : undefined
+
   return (
     <CartTemplate
+      a2={a2}
       szallitasiOpciok={szallitasiOpciok}
       szallitasiOsztaly={szallitasiOsztaly}
       cart={cart}
