@@ -1,0 +1,66 @@
+import { sdk } from "@lib/config"
+
+/** The shipping roles the backend names (`workflows/utils/shipping-eligibility.ts`); only the delivery ones come over the wire. */
+export type ProductShippingRole =
+  | "GLS_NORMAL"
+  | "GLS_HEAVY"
+  | "FOXPOST"
+  | "MPL_HOME"
+  | "MPL_POSTAPONT"
+  | "MPL_LOCKER"
+
+export type ProductShippingLine = {
+  role: ProductShippingRole
+  amount_huf: number
+  free_from_huf: number | null
+}
+
+const ROLES: readonly string[] = [
+  "GLS_NORMAL",
+  "GLS_HEAVY",
+  "FOXPOST",
+  "MPL_HOME",
+  "MPL_POSTAPONT",
+  "MPL_LOCKER",
+]
+
+const wholeHuf = (value: unknown): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value >= 0
+
+/**
+ * THE SHIPPING FEES OF ONE PRODUCT, WITHOUT A CART (card eedb3e4e): `/store/product-shipping`, which reads the same
+ * settings and the same functions the checkout prices with. A line that does not have the agreed shape is dropped, an
+ * answer that is not an object (or any failure) is `null`: a missing line on a product page is a missing sentence, never an
+ * error, and nothing here may invent a number. Cached for five minutes like the page itself.
+ */
+export async function productShipping(
+  productId: string,
+): Promise<ProductShippingLine[] | null> {
+  if (!productId) return null
+  try {
+    const answer = await sdk.client.fetch<unknown>(
+      `/store/product-shipping?product_id=${encodeURIComponent(productId)}`,
+      { method: "GET", next: { revalidate: 300 } },
+    )
+    const lines = (answer as { lines?: unknown } | null)?.lines
+    if (!Array.isArray(lines)) return null
+    return lines.flatMap((line: unknown) => {
+      const l = line as Partial<ProductShippingLine> | null
+      return l &&
+        typeof l.role === "string" &&
+        ROLES.includes(l.role) &&
+        wholeHuf(l.amount_huf) &&
+        (l.free_from_huf === null || wholeHuf(l.free_from_huf))
+        ? [
+            {
+              role: l.role as ProductShippingRole,
+              amount_huf: l.amount_huf,
+              free_from_huf: l.free_from_huf as number | null,
+            },
+          ]
+        : []
+    })
+  } catch {
+    return null
+  }
+}
