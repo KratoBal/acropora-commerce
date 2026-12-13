@@ -212,3 +212,42 @@ describe("a kezdőlap-rekord: a hírlevél-sor", () => {
     expect(ok(modosit((r) => (r.newsletter = cimNelkul)))).toBe(false)
   })
 })
+
+describe("a dia gombja a csatorna-cimekre is mehet (A v2)", () => {
+  const dia = (over: Record<string, unknown>) => ({
+    eyebrow: "YouTube",
+    title: "Cím",
+    text: "Szöveg",
+    cta: "Megnézem",
+    cta_href: "/hu/store",
+    cta2: "",
+    cta2_href: null,
+    caption: "",
+    caption2: "",
+    image_url: null,
+    image_alt: "",
+    ...over,
+  })
+  const diaval = (over: Record<string, unknown>) =>
+    modosit((r) => (r.slides = [dia(over)]))
+
+  it("a shop path is still fine (the control of the cases below)", () => {
+    expect(ok(diaval({}))).toBe(true)
+  })
+
+  it("a YouTube/Facebook https address is accepted on both buttons, any other external address is not", () => {
+    expect(ok(diaval({ cta_href: "https://www.youtube.com/@acropora" }))).toBe(
+      true,
+    )
+    expect(ok(diaval({ cta2_href: "https://www.facebook.com/acropora" }))).toBe(
+      true,
+    )
+    for (const rossz of [
+      "https://evil.example/x",
+      "https://youtube.com.evil.example/x",
+      "http://www.youtube.com/x",
+      "javascript:alert(1)",
+    ])
+      expect([rossz, ok(diaval({ cta_href: rossz }))]).toEqual([rossz, false])
+  })
+})
