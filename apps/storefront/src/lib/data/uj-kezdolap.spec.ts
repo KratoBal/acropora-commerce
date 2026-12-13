@@ -13,7 +13,12 @@ vi.mock("./categories", () => ({
 vi.mock("./products", () => ({ listProducts: adat.listProducts }))
 vi.mock("./regions", () => ({ getRegion: adat.getRegion }))
 
-import { mostErkezett, SZUK_MEZOK } from "./uj-kezdolap"
+import {
+  mostErkezett,
+  SZUK_MEZOK,
+  vasarlasiCel,
+  veletlenValogatas,
+} from "./uj-kezdolap"
 
 const kulcs = (nap: string) => JSON.stringify({ v: 1, arrived_on: nap })
 const jelolt = (id: string, nap: string | null) => ({
@@ -139,5 +144,144 @@ describe("mostErkezett", () => {
     await mostErkezett("hu", "2026-12-13")
     expect(figyel).not.toHaveBeenCalled()
     figyel.mockRestore()
+  })
+})
+
+const kat = (
+  id: string,
+  name: string,
+  handle: string,
+  parent: string | null = null,
+) => ({
+  id,
+  name,
+  handle,
+  parent_category_id: parent,
+})
+
+/**
+ * A VASARLASI CEL SOR ADATA (A v2, acrobot 71662). MI PIROSIT: ha a csempe kategoria-keresese a TELJES reszfara (a leszarmazottakra) nem terne ki; ha a kep nem a kategoria termekebol (az elso kepes termekbol)
+ * jonne; ha kep nelkuli kategoria csempet kapna; ha a hianyzo kategoria csempe maradna; ha a lekeres nem a szuk mezoket (id, thumbnail) kerne.
+ */
+describe("vasarlasiCel", () => {
+  beforeEach(() => {
+    adat.listCategories.mockResolvedValue([
+      kat("c-halak", "Halak", "halak"),
+      kat("c-bohoc", "Bohóchalak", "bohochalak", "c-halak"),
+      kat("c-sps", "SPS", "sps"),
+      kat("c-nano", "Nano akváriumok", "nano-akvariumok"),
+    ])
+  })
+
+  it("a tile per category found by name, with the photo of the first product that has one, searched in the whole subtree", async () => {
+    adat.listProducts.mockImplementation(
+      async ({ queryParams }: { queryParams: { category_id: string[] } }) => ({
+        response: {
+          products: queryParams.category_id.includes("c-bohoc")
+            ? [
+                { id: "a", thumbnail: null },
+                { id: "b", thumbnail: "https://x.test/hal.jpg" },
+              ]
+            : queryParams.category_id.includes("c-sps")
+              ? [{ id: "c", thumbnail: "https://x.test/sps.jpg" }]
+              : [],
+        },
+      }),
+    )
+    const csempek = await vasarlasiCel("hu")
+    expect(csempek.map((c) => [c.kulcs, c.handle, c.kep])).toEqual([
+      ["sps", "sps", "https://x.test/sps.jpg"],
+      ["halak", "halak", "https://x.test/hal.jpg"],
+    ])
+    for (const hivas of adat.listProducts.mock.calls) {
+      expect(hivas[0].queryParams.fields).toBe("id,thumbnail")
+      expect(hivas[0].countryCode).toBe("hu")
+    }
+    const halak = adat.listProducts.mock.calls.find((h) =>
+      h[0].queryParams.category_id.includes("c-halak"),
+    )
+    expect(halak![0].queryParams.category_id).toEqual(
+      expect.arrayContaining(["c-halak", "c-bohoc"]),
+    )
+  })
+
+  it("no categories, or categories without a photographed product: no tile", async () => {
+    adat.listProducts.mockResolvedValue({
+      response: { products: [{ id: "a", thumbnail: null }] },
+    })
+    expect(await vasarlasiCel("hu")).toEqual([])
+    adat.listCategories.mockResolvedValue([])
+    expect(await vasarlasiCel("hu")).toEqual([])
+  })
+})
+
+/**
+ * A "NEKED VALOGATTUK" KESZLET (Balazs 2026-12-13 19:00 UTC). MI PIROSIT: ha nem eladhato (nincs keszleten), kep nelkuli vagy handle nelkuli termek bekerulne; ha a keszlet nem legfeljebb tizennyolc;
+ * ha a sorrend nem a veletlen (mindig a lekeres sorrendje); ha a kartya mezoi (id, handle, cim, kep, ar) elmaradnak.
+ */
+describe("veletlenValogatas", () => {
+  const termek = (i: number, over: Record<string, unknown> = {}) => ({
+    id: `p${i}`,
+    handle: `termek-${i}`,
+    title: `Termék ${i}`,
+    thumbnail: `https://x.test/${i}.jpg`,
+    variants: [
+      {
+        id: `v${i}`,
+        manage_inventory: false,
+        calculated_price: {
+          calculated_amount: 1000 + i,
+          original_amount: 1000 + i,
+          currency_code: "huf",
+          calculated_price: { price_list_type: "default" },
+        },
+      },
+    ],
+    ...over,
+  })
+
+  it("only buyable, photographed products with a handle, at most eighteen, as card data", async () => {
+    adat.listProducts.mockResolvedValue({
+      response: {
+        products: [
+          ...Array.from({ length: 30 }, (_, i) => termek(i)),
+          termek(100, { thumbnail: null }),
+          termek(101, { handle: null }),
+          termek(102, {
+            variants: [
+              {
+                id: "v",
+                manage_inventory: true,
+                allow_backorder: false,
+                inventory_quantity: 0,
+              },
+            ],
+          }),
+        ],
+      },
+    })
+    const lista = await veletlenValogatas("hu")
+    expect(lista).toHaveLength(18)
+    for (const k of lista) {
+      expect(Number(k.id.slice(1))).toBeLessThan(30)
+      expect(Object.keys(k).sort()).toEqual([
+        "ar",
+        "handle",
+        "id",
+        "thumbnail",
+        "title",
+      ])
+    }
+    expect(new Set(lista.map((k) => k.id)).size).toBe(18)
+  })
+
+  it("the order is random, not the list's own", async () => {
+    adat.listProducts.mockResolvedValue({
+      response: { products: Array.from({ length: 30 }, (_, i) => termek(i)) },
+    })
+    const rendek = new Set<string>()
+    for (let i = 0; i < 8; i++)
+      rendek.add((await veletlenValogatas("hu")).map((k) => k.id).join())
+    expect(rendek.size).toBeGreaterThan(1)
   })
 })

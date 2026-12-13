@@ -64,4 +64,24 @@ describe("YoutubeSor", () => {
       screen.getByRole("heading", { name: "Our latest videos" }),
     ).toBeTruthy()
   })
+
+  // Balazs 2026-12-13 19:00 UTC ("ezek legyenek ugyanolyan magasak"): a ketsoros cimu kartya magasabb volt a tobbinel
+  it("the cards stretch to the height of the row, and the title area is two lines tall whatever the title", async () => {
+    adat.legutobbiVideok.mockResolvedValue([
+      { id: "abcdefghijk", title: "Rövid", published: "2026-12-12" },
+      {
+        id: "bcdefghijkl",
+        title:
+          "Egy nagyon hosszú cím, ami két sorba tördelődik a kártyán belül",
+        published: "2026-12-11",
+      },
+    ])
+    render(await YoutubeSor({ countryCode: "hu" }))
+    for (const kartya of screen.getAllByTestId("uj-youtube-video")) {
+      expect(kartya.className).toContain("h-full")
+      expect(kartya.className).toContain("flex-col")
+      expect(kartya.parentElement!.className).toContain("flex")
+      expect(kartya.querySelector("p")!.className).toContain("min-h-10")
+    }
+  })
 })

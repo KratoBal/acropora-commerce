@@ -72,6 +72,17 @@ describe("Carousel", () => {
     }
   })
 
+  // Balazs 2026-12-13 18:53 UTC ("itt eleg nagy az ures hely"): a kategoria-oszlop magasabb a carouselnel, a racs sora az oszlop magassaga, a carousel
+  // pedig a sor tetejen allt meg: a lapozo alatt ~85 px ures sav. A carousel a sor teljes magassagat kitolti, a csempek viszik a tobbletet.
+  it("fills the height of its grid row: the section is a full-height column and the tile grid takes the spare room", () => {
+    render(<Carousel diak={diak(3)} />)
+    const szekcio = screen.getByTestId("uj-carousel")
+    expect(szekcio.className).toContain("h-full")
+    expect(szekcio.className).toContain("flex-col")
+    const racs = szekcio.firstElementChild as HTMLElement
+    expect(racs.className).toContain("flex-1")
+  })
+
   it("steps every 7 seconds, rolling the three tiles by one", () => {
     // a kovetelmeny maga: HET masodperc (a konstansra hivatkozo lepesek onmagukban nem fognak meg egy elirt erteket)
     expect(VALTAS_MS).toBe(7000)

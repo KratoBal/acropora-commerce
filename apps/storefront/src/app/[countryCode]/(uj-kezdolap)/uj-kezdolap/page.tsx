@@ -1,11 +1,12 @@
 import { kezdolapTartalom } from "@lib/data/kezdolap-tartalom"
-import { kategoriaOszlop } from "@lib/data/uj-kezdolap"
+import { kategoriaOszlop, veletlenValogatas } from "@lib/data/uj-kezdolap"
 import Blog from "@modules/uj-kezdolap/blog"
 import Carousel from "@modules/uj-kezdolap/carousel"
 import KategoriaOszlop from "@modules/uj-kezdolap/kategoria-oszlop"
 import MertEztNezted from "@modules/uj-kezdolap/mert-ezt-nezted"
 import MostErkezett from "@modules/uj-kezdolap/most-erkezett"
 import SzolgaltatasSav from "@modules/uj-kezdolap/szolgaltatas-sav"
+import VasarlasiCel from "@modules/uj-kezdolap/vasarlasi-cel"
 import YoutubeSor from "@modules/uj-kezdolap/youtube"
 
 /*
@@ -32,9 +33,10 @@ export default async function UjKezdolap(props: {
   params: Promise<{ countryCode: string }>
 }) {
   const { countryCode } = await props.params
-  const [sorok, tartalom] = await Promise.all([
+  const [sorok, tartalom, valogatas] = await Promise.all([
     kategoriaOszlop(countryCode),
     kezdolapTartalom(),
+    veletlenValogatas(countryCode),
   ])
   // CSAK az OS-ben szerkesztett diak: a kezdoertek-diak (minta) soha nem kerul erre a lapra
   const diak = tartalom?.slides ?? []
@@ -47,7 +49,8 @@ export default async function UjKezdolap(props: {
       </section>
       <SzolgaltatasSav countryCode={countryCode} />
       <MostErkezett countryCode={countryCode} />
-      <MertEztNezted countryCode={countryCode} />
+      <MertEztNezted countryCode={countryCode} valogatas={valogatas} />
+      <VasarlasiCel countryCode={countryCode} />
       <Blog countryCode={countryCode} />
       <YoutubeSor countryCode={countryCode} />
       <div data-slot="friss-a-boltbol" />

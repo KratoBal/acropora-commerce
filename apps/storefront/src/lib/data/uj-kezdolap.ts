@@ -1,5 +1,14 @@
 import { HttpTypes } from "@medusajs/types"
 
+import type { Key } from "@lib/i18n/dictionary"
+import { getProductPrice } from "@lib/util/get-product-price"
+import { anyVariantPurchasable } from "@modules/products/components/stock-state/availability"
+import {
+  csempeKategoriak,
+  type CsempeMeghatarozas,
+} from "@modules/uj-kezdolap/vasarlasi-cel/csempek"
+import type { MegnezettKartya } from "./uj-kezdolap-megnezett"
+
 import { listCategories, listNonEmptyRootCategories } from "./categories"
 import { listProducts } from "./products"
 import { getRegion } from "./regions"
@@ -123,4 +132,85 @@ export async function mostErkezett(
     const termek = teljes.get(k.id)
     return termek ? [{ termek, erkezett: k.erkezett }] : []
   })
+}
+
+export type VasarlasiCelCsempe = {
+  kulcs: CsempeMeghatarozas["kulcs"]
+  felirat: Key
+  /** The category's handle: the tile leads to `/categories/{handle}`. */
+  handle: string
+  kep: string
+}
+
+/**
+ * THE "VASARLASI CEL SZERINT" TILES (card e9517f61): each of the six goals matched to a category of the shop's own tree by name (`csempek.ts`), with the photo of
+ * the first product of that category's subtree that has one. A tile without a category or without a photo is left out; no category at all: an empty list (the row is
+ * absent).
+ */
+export async function vasarlasiCel(
+  countryCode: string,
+): Promise<VasarlasiCelCsempe[]> {
+  const mind = await listCategories({
+    fields: "id,name,handle,parent_category_id",
+  })
+  const talalatok = csempeKategoriak(mind)
+  const csempek = await Promise.all(
+    talalatok.map(async ({ csempe, kategoria }) => {
+      const {
+        response: { products },
+      } = await listProducts({
+        countryCode,
+        queryParams: {
+          category_id: leszarmazottAzonositok(mind, kategoria.id),
+          limit: 12,
+          fields: "id,thumbnail",
+        },
+      })
+      const kep = products.find((p) => !!p.thumbnail)?.thumbnail
+      return kep
+        ? [
+            {
+              kulcs: csempe.kulcs,
+              felirat: csempe.felirat,
+              handle: kategoria.handle,
+              kep,
+            },
+          ]
+        : []
+    }),
+  )
+  return csempek.flat()
+}
+
+const VALOGATAS_MERET = 18
+const VALOGATAS_KOR = 60
+
+/**
+ * THE POOL OF THE "NEKED VALOGATTUK" ROW (Balázs 2026-12-13 19:00 UTC: "szerintem random kivalasztott termekek jelenjenek meg"): sellable, in-stock products with
+ * a photo, in a RANDOM order, at most eighteen. The page is cached for five minutes, so the visitor's browser picks its own six from these on arrival (`mert-ezt-nezted`);
+ * this only offers a varied, shuffled pool.
+ */
+export async function veletlenValogatas(
+  countryCode: string,
+): Promise<MegnezettKartya[]> {
+  const {
+    response: { products },
+  } = await listProducts({
+    countryCode,
+    queryParams: { limit: VALOGATAS_KOR },
+  })
+  const jok = products.filter(
+    (p) => !!p.handle && !!p.thumbnail && anyVariantPurchasable(p),
+  )
+  for (let i = jok.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[jok[i], jok[j]] = [jok[j]!, jok[i]!]
+  }
+  return jok.slice(0, VALOGATAS_MERET).map((p) => ({
+    id: p.id,
+    handle: p.handle as string,
+    title: p.title ?? "",
+    thumbnail: p.thumbnail ?? null,
+    ar: getProductPrice({ product: p }).cheapestPrice?.calculated_price ?? null,
+  }))
 }
