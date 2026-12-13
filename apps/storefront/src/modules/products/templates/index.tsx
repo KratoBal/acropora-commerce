@@ -233,6 +233,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
           fallback={
             <MuszakiLap
               tartalek
+              arculat={arculat}
               locale={locale}
               product={product}
               kategoriak={categories}
@@ -264,6 +265,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
             valtozatId={valtozatId}
           >
             <MuszakiLap
+              arculat={arculat}
               product={product}
               locale={locale}
               kategoriak={categories}
