@@ -1,0 +1,143 @@
+import { cleanup, render, screen, within } from "@testing-library/react"
+import { afterEach, describe, expect, it, vi } from "vitest"
+
+vi.mock("next/navigation", () => ({
+  useParams: () => ({ countryCode: "hu" }),
+  usePathname: () => "/hu/categories/vizkezeles",
+  useRouter: () => ({ push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}))
+vi.mock("@lib/data/cart", () => ({ addToCart: vi.fn() }))
+vi.mock("@lib/data/megnezett-termekek", () => ({
+  megnezettKartyak: vi.fn().mockResolvedValue([]),
+}))
+
+import { translator } from "@lib/i18n/dictionary"
+
+import ListaLap, { type ListaLapProps } from "./lista-lap"
+
+afterEach(cleanup)
+
+/**
+ * AZ A V2 KATEGORIA NEZET A KOZOS LISTA-LAPON (task commerce-a2-kategoria; mockup `irany-A/kategoria`). MI PIROSIT: ha az `a2` nelkul az oldal valtozna (a regi fej, a regi kartya); ha az `a2` mellett a
+ * darabszam vagy a rendezes elhagyna a cim sorat (a mockup egy sorban mutatja); ha a gyors-kategoria chip nem tojasdad alaku volna, vagy az Osszes chip nem az aktiv; ha a racs nem az A karyat adna a muszaki
+ * termekeknek, vagy az elo allat a sajat kartyajat vesztene el; ha a "Nemreg nezted" sor nem lenne a lap alatt; ha a ket kategoria-sav az `a2`-ben ketszer mutatna darabszamot.
+ */
+const termek = (n: number) =>
+  ({
+    id: `prod_${n}`,
+    handle: `termek-${n}`,
+    title: `Teszt termék ${n}`,
+    thumbnail: null,
+    images: [],
+    variants: [{ id: `v${n}` }],
+  }) as never
+
+const props = (o: Partial<ListaLapProps> = {}): ListaLapProps => ({
+  t: translator("hu"),
+  morzsa: [
+    { id: "termekek", nev: "Termékek", href: "/store" },
+    { id: "kat", nev: "Vízkezelés" },
+  ],
+  cim: "Vízkezelés",
+  eloAllat: false,
+  sav: {
+    osszes: true,
+    elemek: [
+      { id: "a", nev: "Szűrőanyagok", href: "/categories/a", aktiv: false },
+      {
+        id: "b",
+        nev: "Baktériumkultúrák",
+        href: "/categories/b",
+        aktiv: false,
+      },
+    ],
+  },
+  count: 121,
+  page: 1,
+  rendezes: "created_at",
+  szuroAktiv: false,
+  szuroNyitva: false,
+  torlesHref: "/categories/vizkezeles",
+  keresoAction: "/hu/store",
+  kategoriak: [],
+  markaLista: [],
+  markak: [],
+  markaLink: () => "/x",
+  products: [termek(1), termek(2), termek(3)],
+  eloAllatKartya: () => false,
+  uresSzoveg: "nincs",
+  kovetkezoHref: null,
+  ...o,
+})
+
+const A2 = { countryCode: "hu", t: translator("hu") }
+
+describe("a lista-lap az A v2 nézetben", () => {
+  it("a cím, a darabszám és a rendezés EGY sorban áll, és a darabszám csak egyszer szerepel", () => {
+    render(<ListaLap {...props({ a2: A2 })} />)
+    const fej = screen.getByTestId("a2-kategoria-fej")
+    expect(within(fej).getByTestId("category-page-title").textContent).toBe(
+      "Vízkezelés",
+    )
+    expect(within(fej).getByTestId("kategoria-termekszam").textContent).toBe(
+      "121 termék",
+    )
+    expect(within(fej).getByTestId("commerce-rendezes")).toBeTruthy()
+    expect(screen.getAllByTestId("kategoria-termekszam")).toHaveLength(1)
+    expect(screen.getAllByTestId("commerce-rendezes")).toHaveLength(1)
+  })
+
+  it("a gyors-kategória chipek tojásdad alakúak, az Összes az aktív, a többi link", () => {
+    render(<ListaLap {...props({ a2: A2 })} />)
+    const sav = screen.getByTestId("gyors-kategoriak")
+    const osszes = within(sav).getByText("Összes")
+    expect(osszes.className).toContain("rounded-full")
+    expect(osszes.getAttribute("aria-current")).toBe("page")
+    const link = within(sav).getByRole("link", { name: "Szűrőanyagok" })
+    expect(link.className).toContain("rounded-full")
+  })
+
+  it("a műszaki termékek az A kártyát kapják, négy oszlopos rácson", () => {
+    render(<ListaLap {...props({ a2: A2 })} />)
+    expect(screen.getAllByTestId("a2-kartya")).toHaveLength(3)
+    expect(screen.queryByTestId("commerce-termek-kartya")).toBeNull()
+    expect(screen.getByTestId("category-products-list").className).toContain(
+      "large:grid-cols-4",
+    )
+  })
+
+  it("az élő állat a SAJÁT kártyáját kapja az A v2 nézetben is", () => {
+    render(
+      <ListaLap
+        {...props({ a2: A2, eloAllat: true, eloAllatKartya: () => true })}
+      />,
+    )
+    expect(screen.queryByTestId("a2-kartya")).toBeNull()
+    expect(
+      screen.getAllByTestId("category-product-card-livestock"),
+    ).toHaveLength(3)
+  })
+
+  it("a sáv, ha nincs benne chip, el is marad (az A v2 nézetben nincs üres sáv)", () => {
+    render(
+      <ListaLap {...props({ a2: A2, sav: { osszes: false, elemek: [] } })} />,
+    )
+    expect(screen.queryByTestId("gyors-kategoriak")).toBeNull()
+  })
+
+  it("a régi nézet, ha nincs `a2`: a régi fej, a régi kártya, a darabszám a sávban", () => {
+    render(<ListaLap {...props()} />)
+    expect(screen.queryByTestId("a2-kategoria-fej")).toBeNull()
+    expect(screen.queryByTestId("a2-kartya")).toBeNull()
+    expect(screen.getAllByTestId("commerce-termek-kartya")).toHaveLength(3)
+    expect(
+      within(
+        screen.getByTestId("gyors-kategoriak").parentElement!.parentElement!,
+      ).getByTestId("kategoria-termekszam").textContent,
+    ).toBe("121 termék")
+    expect(
+      screen.getByTestId("gyors-kategoriak").querySelector("a")!.className,
+    ).not.toContain("rounded-full")
+  })
+})

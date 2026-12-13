@@ -3,6 +3,7 @@ import { HttpTypes } from "@medusajs/types"
 import { listCategories } from "@lib/data/categories"
 import { translator } from "@lib/i18n/dictionary"
 import { localeOf } from "@lib/i18n/locale"
+import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import {
   katalogusKorLista,
   listProducts,
@@ -391,6 +392,7 @@ export default async function CommerceKategoriaLap({
       leiras={category.description}
       eloAllat={kind === "livestock"}
       kezdolapStilus
+      a2={{ countryCode, t: await vevoiForditas(localeOf(countryCode)) }}
       sav={{
         osszes: sav.mod === "gyerekek",
         elemek: sav.elemek.map(({ kategoria, aktiv }) => ({

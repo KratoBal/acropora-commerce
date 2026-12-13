@@ -8,6 +8,9 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }))
 vi.mock("@lib/data/cart", () => ({ addToCart: vi.fn() }))
+vi.mock("@lib/data/megnezett-termekek", () => ({
+  megnezettKartyak: vi.fn().mockResolvedValue([]),
+}))
 
 import { translator } from "@lib/i18n/dictionary"
 import {

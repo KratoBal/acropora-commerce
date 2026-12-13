@@ -22,6 +22,9 @@ const tartasAdat = vi.hoisted(() => ({ tartasiSzuroValasz: vi.fn() }))
 vi.mock("@lib/data/tartasi-szuro", () => tartasAdat)
 // A kartya gombja a kosar szerver-muveletet importalja; itt nem hivodik.
 vi.mock("@lib/data/cart", () => ({ addToCart: vi.fn() }))
+vi.mock("@lib/data/megnezett-termekek", () => ({
+  megnezettKartyak: vi.fn().mockResolvedValue([]),
+}))
 
 import CommerceKategoriaLap, {
   LAP_MERET,
@@ -550,9 +553,8 @@ describe("a kategorialap angolul", () => {
     expect(
       Array.from(rendezes.querySelectorAll("option")).map((o) => o.textContent),
     ).toEqual(["Newest", "Price: low to high", "Price: high to low"])
-    expect(screen.getAllByTestId("kartya-reszletek")[0]!.textContent).toBe(
-      "Details",
-    )
+    // the A card's button on a product without a one-click add: "View" (the vevoi texts, English)
+    expect(screen.getAllByTestId("a2-megnezem")[0]!.textContent).toBe("View")
   })
 
   it("a magyar lap valtozatlan, es az angol lap ugyanazt a listat kerdezi (a nyelv a regio utjan nem valtoztat adatot)", async () => {
@@ -622,9 +624,8 @@ describe("az élőállat-ág ugyanazon az oldalon", () => {
   it("a műszaki oldalon nincs átvétel sor, és a műszaki kártya áll", async () => {
     await lap()
     expect(screen.queryByTestId("category-helper-livestock")).toBeNull()
-    expect(screen.getAllByTestId("commerce-termek-kartya")).toHaveLength(
-      LAP_MERET,
-    )
+    expect(screen.getAllByTestId("a2-kartya")).toHaveLength(LAP_MERET)
+    expect(screen.queryByTestId("commerce-termek-kartya")).toBeNull()
   })
 
   it("az angol oldalon az átvétel sor és a jelvény angol", async () => {
@@ -739,14 +740,18 @@ describe("a kategórialap a kezdőlap stílusában", () => {
     ["műszaki", {}],
     ["élő állat", { category: KORALL, kind: "livestock" }],
   ])(
-    "%s ág: a cím a kezdőlap betűjével, normál vastagsággal",
+    "%s ág: az A v2 fej, a cím félkövér, a darabszám és a rendezés a cím sorában",
     async (_n, props) => {
       await lap(props)
-      const cim = screen.getByTestId("category-page-title").className
-      expect(cim).toContain("font-kiemelt")
-      expect(cim).toContain("font-normal")
-      expect(cim).toContain("tracking-[-0.01em]")
-      expect(cim).not.toContain("font-light")
+      const fej = screen.getByTestId("a2-kategoria-fej")
+      const cim = screen.getByTestId("category-page-title")
+      expect(cim.className).toContain("font-bold")
+      expect(cim.className).not.toContain("font-kiemelt")
+      expect(fej.contains(cim)).toBe(true)
+      expect(fej.contains(screen.getByTestId("kategoria-termekszam"))).toBe(
+        true,
+      )
+      expect(fej.contains(screen.getByTestId("commerce-rendezes"))).toBe(true)
     },
   )
 
