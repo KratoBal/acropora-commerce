@@ -4,7 +4,7 @@ import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/util
 import { COMMERCE_SETTINGS_MODULE } from "../../../modules/commerce-settings"
 import { getShippingPricingSettings } from "../../../modules/commerce-settings/accessor"
 import type { ShippingClass } from "../../../workflows/utils/compute-shipping-class"
-import { calculateGoodsTotal } from "../../../workflows/utils/goods-total"
+import { calculateGoodsTotal, type GoodsTotalLineItem } from "../../../workflows/utils/goods-total"
 import { productShippingLines } from "../../../workflows/utils/product-shipping-summary"
 import { resolveCartShippingClass } from "../../../workflows/utils/resolve-cart-shipping-class"
 import { resolveShippingOptionRoleBindings } from "../../../workflows/utils/shipping-option-roles"
@@ -80,10 +80,19 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
     req.scope
   )
 
+  // the lines in the shape the goods total reads (and their id, which the split uses): stated, not cast
+  const goodsLines: (GoodsTotalLineItem & { id: string })[] = items.map((item) => ({
+    id: item.id,
+    unit_price: item.unit_price,
+    quantity: item.quantity,
+    is_tax_inclusive: item.is_tax_inclusive,
+    metadata: item.metadata,
+  }))
+
   let goodsTotalHuf: number | null
   try {
     goodsTotalHuf = calculateGoodsTotal(
-      linesForCourierPrice(items, { [SPLIT_LINE_IDS_CONTEXT_KEY]: split_line_ids })
+      linesForCourierPrice(goodsLines, { [SPLIT_LINE_IDS_CONTEXT_KEY]: split_line_ids })
     )
   } catch {
     goodsTotalHuf = null
