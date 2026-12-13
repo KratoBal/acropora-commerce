@@ -1,3 +1,4 @@
+import { kulsoCsatornaCim } from "@lib/util/kulso-link"
 import { BLOKK_KULCSOK } from "@modules/kezdolap/blokkok"
 import type { KezdolapTartalom } from "@modules/kezdolap/tartalom"
 
@@ -73,7 +74,8 @@ function diaHiba(dia: unknown): string | null {
   ]
   for (const [k, max] of mezok) if (!szoveg(dia[k], max)) return `slides: ${k}`
   for (const k of ["cta_href", "cta2_href"])
-    if (dia[k] !== null && !boltiUt(dia[k])) return `slides: ${k}`
+    if (dia[k] !== null && !boltiUt(dia[k]) && !kulsoCsatornaCim(dia[k]))
+      return `slides: ${k}`
   if (dia.image_url !== null && !kepCim(dia.image_url))
     return "slides: image_url"
   return null

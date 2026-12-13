@@ -684,3 +684,45 @@ describe("HomepageContentModuleService.upsertMainHomepageContent", () => {
     expect(removedTextKeys({ a: "1" }, { a: "" })).toEqual([])
   })
 })
+
+describe("HPC-SLIDE-CHANNEL-LINK: a slide button may lead to the shop's own YouTube and Facebook channels", () => {
+  const hrefOk = (cta_href: string | null) => ok(record({ slides: [slide({ cta_href })] }))
+
+  it("https on exactly a YouTube or a Facebook host is accepted, on both buttons", () => {
+    for (const u of [
+      "https://www.youtube.com/@acropora",
+      "https://youtube.com/channel/UCtQwjyC9gaFl2kPsp5ZVxZQ",
+      "https://m.youtube.com/watch?v=abc",
+      "https://youtu.be/abcdefghijk",
+      "https://www.facebook.com/acropora",
+      "https://facebook.com/acropora",
+      "https://m.facebook.com/acropora",
+    ]) {
+      expect([u, hrefOk(u)]).toEqual([u, true])
+      expect([u, ok(record({ slides: [slide({ cta2_href: u })] }))]).toEqual([u, true])
+    }
+  })
+
+  it("any other host, a look-alike, credentials, http, a script, a space are refused", () => {
+    for (const u of [
+      "http://www.youtube.com/@acropora",
+      "https://evil.example/youtube.com",
+      "https://youtube.com.evil.example/x",
+      "https://www.youtube.com@evil.example/x",
+      "https://user:pw@www.youtube.com/x",
+      "https://notyoutube.com/x",
+      "https://instagram.com/acropora",
+      "javascript:alert(1)",
+      "https://www.youtube.com/a b",
+      "//www.youtube.com/x",
+      "",
+    ])
+      expect([u, hrefOk(u)]).toEqual([u, false])
+  })
+
+  it("the shop path and null still work, and the link is at most 300 characters", () => {
+    expect(hrefOk("/hu/store")).toBe(true)
+    expect(hrefOk(null)).toBe(true)
+    expect(hrefOk("https://www.youtube.com/" + "a".repeat(300))).toBe(false)
+  })
+})
