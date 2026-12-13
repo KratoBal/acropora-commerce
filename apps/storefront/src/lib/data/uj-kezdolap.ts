@@ -59,6 +59,9 @@ export async function kategoriaOszlop(
 export const ELOALLAT_HANDLEK = ["halak", "korallok", "gerinctelenek"] as const
 const KOR_LAP = 100
 const KOR_LAPOK_FELSO_HATARA = 5
+/** A szuk lekeres mezoi: a kivalasztashoz kell (datum, metaadat) es a megvehetoseghez (valtozat-keszlet); a teljes adat csak a kivalasztottaknak. */
+export const SZUK_MEZOK =
+  "id,created_at,metadata,variants.id,variants.manage_inventory,variants.allow_backorder,+variants.inventory_quantity"
 
 export type ErkezettTermek = {
   termek: HttpTypes.StoreProduct
@@ -93,11 +96,16 @@ export async function mostErkezett(
       queryParams: {
         category_id: azonositok,
         limit: KOR_LAP,
-        fields: "id,created_at,metadata",
+        fields: SZUK_MEZOK,
       },
     })
     szuk.push(...(products as unknown as Jelolt[]))
     if (szuk.length >= count || products.length === 0) break
+    // a felso hatar elerese NEM csendes vagas: a fennmarado elo termekek rendezes nelkul kimaradnak, ezt a naplo megmondja
+    if (lap === KOR_LAPOK_FELSO_HATARA)
+      console.warn(
+        `[uj-kezdolap] a "Most érkezett" sor lekérése elérte a felső határt (${KOR_LAPOK_FELSO_HATARA * KOR_LAP} termék): a többi élő termék kimarad. Összesen ${count}.`,
+      )
   }
   const kivalasztott = mostErkezettValogatas(szuk, ma)
   if (kivalasztott.length === 0) return []

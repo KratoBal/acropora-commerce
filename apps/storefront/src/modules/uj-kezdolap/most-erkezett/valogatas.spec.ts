@@ -9,14 +9,22 @@ import {
 
 const kulcs = (nap: string, over: Record<string, unknown> = {}) =>
   JSON.stringify({ v: 1, arrived_on: nap, ...over })
+const RAKTAR = [
+  { manage_inventory: true, allow_backorder: false, inventory_quantity: 1 },
+]
+const ELADVA = [
+  { manage_inventory: true, allow_backorder: false, inventory_quantity: 0 },
+]
 const t = (
   id: string,
   nap: string | null,
   letrehozva = "2026-11-15T00:00:00Z",
+  variants: typeof RAKTAR | null = RAKTAR,
 ) => ({
   id,
   created_at: letrehozva,
   metadata: nap ? { livestock_arrived: kulcs(nap) } : {},
+  variants,
 })
 const MA = "2026-12-13"
 
@@ -100,6 +108,49 @@ describe("mostErkezettValogatas", () => {
         (e) => e.id,
       ),
     ).toEqual(["egy"])
+  })
+})
+
+describe("only buyable products (barracuda 71500)", () => {
+  it("a sold unique piece, or a product without variants, is not in the row, with a key or without one", () => {
+    const kulcsos = [
+      t("eladva", "2026-12-12", undefined, ELADVA),
+      t("nincs-valtozat", "2026-12-11", undefined, null),
+      t("jo", "2026-12-10"),
+    ]
+    expect(mostErkezettValogatas(kulcsos, MA).map((e) => e.id)).toEqual(["jo"])
+    const kulcsNelkul = [
+      t("eladva", null, "2026-12-01T00:00:00Z", ELADVA),
+      t("jo", null, "2026-11-01T00:00:00Z"),
+    ]
+    expect(mostErkezettValogatas(kulcsNelkul, MA).map((e) => e.id)).toEqual([
+      "jo",
+    ])
+  })
+
+  it("a sold fresh piece alone leaves no row; a backorderable or unmanaged one stays", () => {
+    expect(
+      mostErkezettValogatas([t("eladva", "2026-12-12", undefined, ELADVA)], MA),
+    ).toEqual([])
+    const rendelheto = [
+      { manage_inventory: true, allow_backorder: true, inventory_quantity: 0 },
+    ]
+    const nemKezelt = [
+      {
+        manage_inventory: false,
+        allow_backorder: false,
+        inventory_quantity: 0,
+      },
+    ]
+    expect(
+      mostErkezettValogatas(
+        [
+          t("a", "2026-12-12", undefined, rendelheto),
+          t("b", "2026-12-11", undefined, nemKezelt),
+        ],
+        MA,
+      ).map((e) => e.id),
+    ).toEqual(["a", "b"])
   })
 })
 

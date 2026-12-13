@@ -1,4 +1,5 @@
 import { isDay } from "@lib/util/livestock-arrival"
+import { anyVariantPurchasable } from "@modules/products/components/stock-state/availability"
 
 /**
  * A "MOST ERKEZETT" SOR VALOGATASA (A v2; card e4352fe7 + e9517f61). Az OS a termek metaadataban a `livestock_arrived` kulcsra egy JSON szoveget ir: `{"v":1,"arrived_on":"2026-12-10"}`, az UTOLSO valodi
@@ -6,6 +7,9 @@ import { isDay } from "@lib/util/livestock-arrival"
  * Hogy mi "friss", a boltoldal dontese (az OS nem allit ablakot): `ERKEZETT_ABLAK_NAP` nap.
  *
  * KETTO ES FELE ESET, ES A SOR NEM HAZUDIK:
+ * CSAK MEGVEHETO TERMEK jon szamitasba (barracuda 71500, e4352fe7 terve: "keszleten levokre szurve"): egy eladott egyedi darab nem marad a "Most erkezett" sorban megvehetetlen kartyakent. A megvehetoseg ugyanaz a szabaly, mint
+ * a termeklapon (`anyVariantPurchasable`: nem kezelt keszlet, rendelheto utanrendelessel, vagy van darab); valtozat nelkuli termek nem megveheto.
+ *
  *   - van friss, kulccsal ellatott termek: csak ezek, a beerkezes napja szerint csokkenoen (a feliraton a nap);
  *   - egyetlen termeken sincs kulcs (az OS meg nem vetitette): a LETREHOZASI datum szerinti sor, "Uj a boltban" felirattal, nem beerkezesi allitassal;
  *   - van kulcs, de egyik sem friss: nincs sor (egy honapos erkezes nem "most erkezett").
@@ -17,6 +21,13 @@ export type Jelolt = {
   id: string
   created_at?: string | null
   metadata?: Record<string, unknown> | null
+  variants?:
+    | {
+        manage_inventory?: boolean | null
+        allow_backorder?: boolean | null
+        inventory_quantity?: number | null
+      }[]
+    | null
 }
 export type ValogatottElem = {
   id: string
@@ -50,11 +61,12 @@ const napEltolas = (nap: string, napok: number): string =>
     .slice(0, 10)
 
 export function mostErkezettValogatas(
-  lista: readonly Jelolt[],
+  mind: readonly Jelolt[],
   ma: string,
   n: number = ERKEZETT_DB,
   ablak: number = ERKEZETT_ABLAK_NAP,
 ): ValogatottElem[] {
+  const lista = mind.filter((t) => anyVariantPurchasable(t))
   const kulcsosok = lista.flatMap((t, i) => {
     const nap = erkezettNap(t.metadata)
     return nap ? [{ id: t.id, nap, i, letrehozva: t.created_at ?? "" }] : []

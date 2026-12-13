@@ -13,13 +13,14 @@ vi.mock("./categories", () => ({
 vi.mock("./products", () => ({ listProducts: adat.listProducts }))
 vi.mock("./regions", () => ({ getRegion: adat.getRegion }))
 
-import { mostErkezett } from "./uj-kezdolap"
+import { mostErkezett, SZUK_MEZOK } from "./uj-kezdolap"
 
 const kulcs = (nap: string) => JSON.stringify({ v: 1, arrived_on: nap })
 const jelolt = (id: string, nap: string | null) => ({
   id,
   created_at: "2026-11-15T00:00:00Z",
   metadata: nap ? { livestock_arrived: kulcs(nap) } : {},
+  variants: [{ manage_inventory: false }],
 })
 
 beforeEach(() => {
@@ -53,7 +54,7 @@ describe("mostErkezett", () => {
     ]
     adat.listProducts.mockImplementation(
       async (arg: { queryParams: Record<string, unknown> }) => {
-        if (arg.queryParams.fields === "id,created_at,metadata")
+        if (arg.queryParams.fields === SZUK_MEZOK)
           return { response: { products: szuk, count: 3 } }
         return {
           response: {
@@ -71,7 +72,7 @@ describe("mostErkezett", () => {
     const [elso, masodik] = adat.listProducts.mock.calls.map(
       (c) => c[0].queryParams,
     )
-    expect(elso.fields).toBe("id,created_at,metadata")
+    expect(elso.fields).toBe(SZUK_MEZOK)
     expect([...(elso.category_id as string[])].sort()).toEqual([
       "c-fiu",
       "c-gerinc",
@@ -94,7 +95,7 @@ describe("mostErkezett", () => {
         pageParam?: number
         queryParams: Record<string, unknown>
       }) => {
-        if (arg.queryParams.fields === "id,created_at,metadata") {
+        if (arg.queryParams.fields === SZUK_MEZOK) {
           const n = arg.pageParam ?? 1
           return {
             response: {
@@ -108,8 +109,35 @@ describe("mostErkezett", () => {
     )
     await mostErkezett("hu", "2026-12-13")
     const szukHivasok = adat.listProducts.mock.calls.filter(
-      (c) => c[0].queryParams.fields === "id,created_at,metadata",
+      (c) => c[0].queryParams.fields === SZUK_MEZOK,
     )
     expect(szukHivasok.map((c) => c[0].pageParam)).toEqual([1, 2, 3])
+  })
+
+  it("the lean request asks for the stock fields the buyable filter needs, and nothing heavier", () => {
+    expect(SZUK_MEZOK).toContain("variants.manage_inventory")
+    expect(SZUK_MEZOK).toContain("variants.allow_backorder")
+    expect(SZUK_MEZOK).toContain("inventory_quantity")
+    expect(SZUK_MEZOK).not.toContain("*variants")
+  })
+
+  it("reaching the page limit is said in the log, not a silent cut", async () => {
+    const figyel = vi.spyOn(console, "warn").mockImplementation(() => undefined)
+    const lap = Array.from({ length: 100 }, (_, i) => jelolt(`p${i}`, null))
+    const valasz =
+      (count: number) =>
+      async (arg: { queryParams: Record<string, unknown> }) =>
+        arg.queryParams.fields === SZUK_MEZOK
+          ? { response: { products: lap, count } }
+          : { response: { products: [], count: 0 } }
+    adat.listProducts.mockImplementation(valasz(900))
+    await mostErkezett("hu", "2026-12-13")
+    expect(figyel).toHaveBeenCalledTimes(1)
+    expect(figyel.mock.calls[0][0]).toContain("felső határt")
+    figyel.mockClear()
+    adat.listProducts.mockImplementation(valasz(100))
+    await mostErkezett("hu", "2026-12-13")
+    expect(figyel).not.toHaveBeenCalled()
+    figyel.mockRestore()
   })
 })
