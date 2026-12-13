@@ -46,6 +46,7 @@ describe("az uj termekoldal utvonala", () => {
     )
     expect(adat.termekLapTorzs).toHaveBeenCalledWith(params, undefined, {
       strukturaltAdat: false,
+      arculat: "a2",
     })
   })
 

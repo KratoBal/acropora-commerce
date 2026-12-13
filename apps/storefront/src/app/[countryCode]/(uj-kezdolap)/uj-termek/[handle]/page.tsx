@@ -39,5 +39,6 @@ export async function generateStaticParams() {
 export default async function UjTermekOldal(props: Props) {
   return termekLapTorzs(await props.params, undefined, {
     strukturaltAdat: false,
+    arculat: "a2",
   })
 }

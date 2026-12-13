@@ -6,6 +6,15 @@ vi.mock("next/navigation", () => ({
 }))
 const data = vi.hoisted(() => ({ listProducts: vi.fn() }))
 vi.mock("@lib/data/products", () => data)
+// a kapcsolodo kartyak (A v2 `a2` valtozat) kliens-gombja a termeklap `addToCart` muveletet hivja: itt nem fut, de az importja a `server-only` csomagot huzna be
+vi.mock("@lib/data/cart", () => ({ addToCart: vi.fn() }))
+vi.mock("@lib/i18n/vevoi-forditas", async () => {
+  const { translator } = await import("@lib/i18n/dictionary")
+  return { vevoiForditas: async (l: "hu" | "en") => translator(l) }
+})
+vi.mock("@modules/layout/components/kosar-allapot/kosar-esemeny", () => ({
+  kosarValtozott: vi.fn(),
+}))
 vi.mock("@lib/data/regions", () => ({
   getRegion: vi.fn(async () => ({ id: "reg_1" })),
 }))

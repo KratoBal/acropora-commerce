@@ -1,0 +1,114 @@
+import { cleanup, render, screen } from "@testing-library/react"
+import { afterEach, describe, expect, it, vi } from "vitest"
+
+vi.mock("next/navigation", () => ({
+  useParams: () => ({ countryCode: "hu" }),
+  usePathname: () => "/hu",
+}))
+vi.mock("@lib/data/cart", () => ({ addToCart: vi.fn() }))
+vi.mock("@modules/layout/components/kosar-allapot/kosar-esemeny", () => ({
+  kosarValtozott: vi.fn(),
+}))
+vi.mock("@modules/products/components/product-preview/price", () => ({
+  default: ({ price }: { price: { calculated_price: string } }) => (
+    <span>{price.calculated_price}</span>
+  ),
+}))
+
+import { translator } from "@lib/i18n/dictionary"
+
+import A2Kartya from "./a2-kartya"
+
+afterEach(cleanup)
+
+const termek = (over: Record<string, unknown> = {}) =>
+  ({
+    id: "p1",
+    handle: "fauna-marin-phos",
+    title: "Fauna Marin Phos 0,04",
+    thumbnail: "https://x.test/kep.jpg",
+    images: [],
+    metadata: null,
+    collection: { title: "Fauna Marin" },
+    variants: [
+      {
+        id: "v1",
+        manage_inventory: true,
+        allow_backorder: false,
+        inventory_quantity: 4,
+        calculated_price: {
+          calculated_amount: 12500,
+          original_amount: 12500,
+          currency_code: "huf",
+          calculated_price: { price_list_type: "default" },
+        },
+      },
+    ],
+    ...over,
+  }) as never
+
+/**
+ * AZ A V2 KAPCSOLODO KARTYA (termekoldal 2. kor). MI PIROSIT: ha a kep levagva (cover) jelenne meg (a termekfoto egesze latszik); ha a nev, az ar, a marka, a keszlet-mondat hianyozna; ha a gomb
+ * nem "Kosarba" lenne, ahol egy kattintas egyertelmu; ha tobbvaltozatos, elfogyott vagy egyedi termeken is Kosarba gomb lenne ("Megnezem" kell, a termeklapra); ha a link nem a termeklapra mutatna.
+ */
+describe("A2Kartya", () => {
+  it("shows the whole photo, brand, name, price and the stock sentence, with the add-to-cart button", () => {
+    render(
+      <A2Kartya product={termek()} countryCode="hu" t={translator("hu")} />,
+    )
+    expect(screen.getByTestId("a2-kartya-kep").className).toContain(
+      "object-contain",
+    )
+    expect(screen.getByTestId("a2-kartya").textContent).toContain("Fauna Marin")
+    expect(screen.getByTestId("a2-kartya").textContent).toContain(
+      "Fauna Marin Phos 0,04",
+    )
+    expect(screen.getByTestId("a2-kartya-ar").textContent).toContain("12")
+    expect(screen.getByTestId("a2-kosarba").textContent).toBe("Kosárba")
+    expect(screen.queryByTestId("a2-megnezem")).toBeNull()
+    expect(screen.getAllByRole("link")[0].getAttribute("href")).toContain(
+      "/termek/fauna-marin-phos",
+    )
+  })
+
+  it("a sold-out, a unique-piece or a several-variant product gets a view link instead of the cart button", () => {
+    for (const t of [
+      termek({
+        variants: [
+          {
+            id: "v1",
+            manage_inventory: true,
+            allow_backorder: false,
+            inventory_quantity: 0,
+          },
+        ],
+      }),
+      termek({ metadata: { unique_piece: true } }),
+      termek({
+        variants: [
+          { id: "v1", manage_inventory: false },
+          { id: "v2", manage_inventory: false },
+        ],
+      }),
+    ]) {
+      cleanup()
+      render(<A2Kartya product={t} countryCode="hu" t={translator("hu")} />)
+      expect(screen.queryByTestId("a2-kosarba")).toBeNull()
+      expect(screen.getByTestId("a2-megnezem").textContent).toBe("Megnézem")
+    }
+  })
+
+  it("a product without a photo or a brand still renders", () => {
+    render(
+      <A2Kartya
+        product={termek({ thumbnail: null, images: [], collection: null })}
+        countryCode="hu"
+        t={translator("hu")}
+      />,
+    )
+    expect(screen.queryByTestId("a2-kartya-kep")).toBeNull()
+    expect(screen.getByTestId("a2-kartya").textContent).toContain(
+      "Fauna Marin Phos 0,04",
+    )
+  })
+})

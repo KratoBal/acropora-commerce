@@ -1,11 +1,13 @@
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { translator } from "@lib/i18n/dictionary"
+import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { localeOf } from "@lib/i18n/locale"
 import { termeklistaMezok } from "@lib/util/termeklista-mezok"
 import { ELADOTT_LAP_MEZOK, kaphatoHasonlok } from "@lib/util/eladott-darab"
 import { HttpTypes } from "@medusajs/types"
 import Product from "../product-preview"
+import A2Kartya from "./a2-kartya"
 import KapcsolatKartya from "./kapcsolat-kartya"
 import {
   KAPCSOLAT_HATAR,
@@ -64,6 +66,10 @@ type RelatedProductsProps = {
    */
   valtozat?: "1b"
   /**
+   * AZ A V2 TERMEKOLDAL (card e9517f61, `/uj-termek`): `a2` mellett a lista az A mockup kartyait rajzolja (egy kattintasos "Kosarba"), a `valtozat`-tol fuggetlenul. Alapertelmezes: nincs, a regi utak valtozatlanok.
+   */
+  arculat?: "a2"
+  /**
    * AZ ELADOTT EGYEDI DARAB LAPJA (V2.4): csak most kaphato darabok, elol az
    * azonos faj (a cimbol), sajat cimmel, es ures listanal nem tunik el, hanem
    * kimondja, hogy most nincs kaphato hasonlo. A kaphatosaghoz bovebb mezokeszlet
@@ -97,6 +103,7 @@ export default async function RelatedProducts({
   kapcsolat = "hasonlo",
   tartalekKategoriaId,
   valtozat,
+  arculat,
   eladott = false,
   kizarAzonositok,
   sajatKategoriaId,
@@ -145,6 +152,8 @@ export default async function RelatedProducts({
     : kapcsolatForras(kapcsolat, metaadat, tartalekKategoriaId)
 
   const t = translator(localeOf(countryCode))
+  const vevoiT =
+    arculat === "a2" ? await vevoiForditas(localeOf(countryCode)) : t
   const nincsKaphato = (
     <div className="product-page-constraint" data-testid="eladott-hasonlok">
       <p className="text-base-regular text-gray-600">
@@ -257,7 +266,22 @@ export default async function RelatedProducts({
         </div>
       )}
 
-      {valtozat === "1b" ? (
+      {arculat === "a2" ? (
+        <ul
+          className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+          data-testid="kapcsolat-racs-a2"
+        >
+          {products.map((product) => (
+            <li key={product.id}>
+              <A2Kartya
+                product={product}
+                countryCode={countryCode}
+                t={vevoiT}
+              />
+            </li>
+          ))}
+        </ul>
+      ) : valtozat === "1b" ? (
         <ul
           className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4"
           data-testid="kapcsolat-racs-1b"
