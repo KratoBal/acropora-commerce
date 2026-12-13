@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 
 import { useTranslate } from "@lib/i18n/use-translate"
-import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import DiaLink from "@modules/common/components/dia-link"
 import type { HeroDia } from "@modules/kezdolap/tartalom"
 
 import { ablakok, csempeFajta, type CsempeFajta } from "./ablakok"
@@ -87,13 +87,13 @@ function Csempe({ dia, nagy }: { dia: CarouselDia; nagy: boolean }) {
       : "min-h-[150px]"
   }`
   return dia.cta_href ? (
-    <LocalizedClientLink
+    <DiaLink
       href={dia.cta_href}
       className={osztaly}
       data-testid="uj-carousel-csempe"
     >
       {belso}
-    </LocalizedClientLink>
+    </DiaLink>
   ) : (
     <div className={osztaly} data-testid="uj-carousel-csempe">
       {belso}

@@ -6,7 +6,7 @@ import { useTranslate } from "@lib/i18n/use-translate"
 
 import RovidSzoveg from "@modules/kezdolap/components/rovid-szoveg"
 import { rovidErtek } from "@modules/kezdolap/rovid"
-import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import DiaLink from "@modules/common/components/dia-link"
 import Konteiner from "@modules/kezdolap/components/konteiner"
 import MintaJelzo from "@modules/kezdolap/components/minta-jelzo"
 import type { HeroDia } from "@modules/kezdolap/tartalom"
@@ -152,7 +152,7 @@ const HeroCsuszka = ({
             />
             <div className="mt-10 flex flex-wrap gap-[14px]">
               {dia.cta && dia.cta_href ? (
-                <LocalizedClientLink
+                <DiaLink
                   href={dia.cta_href}
                   className="rounded-[28px] px-[26px] py-4 text-[15px] font-semibold"
                   style={{
@@ -161,10 +161,10 @@ const HeroCsuszka = ({
                   }}
                 >
                   {dia.cta}
-                </LocalizedClientLink>
+                </DiaLink>
               ) : null}
               {dia.cta2 && dia.cta2_href ? (
-                <LocalizedClientLink
+                <DiaLink
                   href={dia.cta2_href}
                   className="rounded-[28px] border px-[26px] py-[15px] text-[15px] font-semibold"
                   style={{
@@ -173,7 +173,7 @@ const HeroCsuszka = ({
                   }}
                 >
                   {dia.cta2}
-                </LocalizedClientLink>
+                </DiaLink>
               ) : null}
             </div>
           </div>

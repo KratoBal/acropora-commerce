@@ -2,6 +2,7 @@ import { kezdolapTartalom } from "@lib/data/kezdolap-tartalom"
 import { kategoriaOszlop } from "@lib/data/uj-kezdolap"
 import Blog from "@modules/uj-kezdolap/blog"
 import Carousel from "@modules/uj-kezdolap/carousel"
+import FrissABoltbol from "@modules/uj-kezdolap/friss-a-boltbol"
 import KategoriaOszlop from "@modules/uj-kezdolap/kategoria-oszlop"
 import MertEztNezted from "@modules/uj-kezdolap/mert-ezt-nezted"
 import MostErkezett from "@modules/uj-kezdolap/most-erkezett"
@@ -50,7 +51,7 @@ export default async function UjKezdolap(props: {
       <MertEztNezted countryCode={countryCode} />
       <Blog countryCode={countryCode} />
       <YoutubeSor countryCode={countryCode} />
-      <div data-slot="friss-a-boltbol" />
+      <FrissABoltbol countryCode={countryCode} tartalom={tartalom} />
     </div>
   )
 }
