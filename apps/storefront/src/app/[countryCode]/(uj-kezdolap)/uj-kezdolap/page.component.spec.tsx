@@ -35,6 +35,11 @@ vi.mock("@modules/uj-kezdolap/most-erkezett", () => ({ default: () => null }))
 vi.mock("@modules/uj-kezdolap/youtube", () => ({
   default: () => <div data-testid="x-youtube" />,
 }))
+vi.mock("@modules/uj-kezdolap/friss-a-boltbol", () => ({
+  default: ({ tartalom }: { tartalom: unknown }) => (
+    <div data-testid="x-friss" data-tartalom={tartalom ? "van" : "nincs"} />
+  ),
+}))
 vi.mock("@modules/uj-kezdolap/szolgaltatas-sav", () => ({
   default: () => null,
 }))
@@ -87,13 +92,13 @@ describe("az uj kezdolap carousel-adata", () => {
 })
 
 describe("a YouTube-sor helye", () => {
-  it("is on the page, after the Tudástár block and before the Facebook slot", async () => {
+  it("is on the page, after the Tudástár block and before the Friss a boltból row", async () => {
     adat.kezdolapTartalom.mockResolvedValue(null)
     const { container } = render(
       await UjKezdolap({ params: Promise.resolve({ countryCode: "hu" }) }),
     )
     const yt = container.querySelector('[data-testid="x-youtube"]')
-    const fb = container.querySelector('[data-slot="friss-a-boltbol"]')
+    const fb = container.querySelector('[data-testid="x-friss"]')
     expect(yt).not.toBeNull()
     expect(container.querySelector('[data-slot="youtube"]')).toBeNull()
     expect(
@@ -127,5 +132,18 @@ describe("a Vásárlási cél sor és a véletlen válogatás helye", () => {
     expect(
       cel!.compareDocumentPosition(yt!) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
+  })
+})
+
+describe("a Friss a boltból sor helye", () => {
+  it("is the last row, gets the homepage record, and the old slot is gone", async () => {
+    adat.kezdolapTartalom.mockResolvedValue({ texts: {}, slides: null })
+    const { container } = render(
+      await UjKezdolap({ params: Promise.resolve({ countryCode: "hu" }) }),
+    )
+    const friss = container.querySelector('[data-testid="x-friss"]')
+    expect(friss?.getAttribute("data-tartalom")).toBe("van")
+    expect(container.querySelector('[data-slot="friss-a-boltbol"]')).toBeNull()
+    expect(friss!.nextElementSibling).toBeNull()
   })
 })

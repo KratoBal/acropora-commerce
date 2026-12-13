@@ -18,6 +18,36 @@ const shopPath = z
   .max(300)
   .regex(SHOP_PATH, "A shop path starts with one slash")
 
+/**
+ * A slide's button may also lead OUT of the shop, but only to the shop's own channels (Balázs 2026-12-13: "Facebook es youtube mehet", acrobot
+ * 71566): an https address, no credentials, on exactly a YouTube or a Facebook host (`youtube.com.evil.example` and `user@host` are not).
+ * The storefront opens it in a new tab with `rel="noopener noreferrer"`.
+ */
+const CHANNEL_HOSTS = new Set([
+  "youtube.com",
+  "www.youtube.com",
+  "m.youtube.com",
+  "youtu.be",
+  "facebook.com",
+  "www.facebook.com",
+  "m.facebook.com",
+])
+const channelAddress = z
+  .string()
+  .max(300)
+  .refine((v) => {
+    if (/\s/.test(v)) return false
+    try {
+      const u = new URL(v)
+      return u.protocol === "https:" && !u.username && !u.password && CHANNEL_HOSTS.has(u.hostname)
+    } catch {
+      return false
+    }
+  }, "A channel address is https on youtube.com or facebook.com")
+
+/** A slide button's target: a shop path, or an address on the shop's own channels. */
+const slideLink = z.union([shopPath, channelAddress])
+
 /** An image address: http(s) or a shop path. Never `javascript:` or `data:`. */
 const imageAddress = z
   .string()
@@ -33,9 +63,9 @@ const slide = z
     title: z.string().max(300),
     text: z.string().max(1000),
     cta: z.string().max(100),
-    cta_href: shopPath.nullable(),
+    cta_href: slideLink.nullable(),
     cta2: z.string().max(100),
-    cta2_href: shopPath.nullable(),
+    cta2_href: slideLink.nullable(),
     caption: z.string().max(300),
     caption2: z.string().max(300),
     image_url: imageAddress.nullable(),

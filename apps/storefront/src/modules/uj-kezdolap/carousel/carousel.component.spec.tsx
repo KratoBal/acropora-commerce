@@ -140,4 +140,25 @@ describe("Carousel", () => {
     expect(cimek()).toHaveLength(2)
     expect(cimek()[1]).toContain("8:42")
   })
+
+  it("a YouTube slide leads out: an external anchor in a new tab, not a country-prefixed shop link", () => {
+    render(
+      <Carousel
+        diak={[
+          dia(1, {
+            eyebrow: "YouTube",
+            cta_href: "https://www.youtube.com/@acropora",
+          }),
+          dia(2),
+          dia(3),
+        ]}
+      />,
+    )
+    const [nagy] = screen.getAllByTestId("uj-carousel-csempe")
+    expect(nagy!.getAttribute("href")).toBe("https://www.youtube.com/@acropora")
+    expect(nagy!.getAttribute("target")).toBe("_blank")
+    expect(nagy!.getAttribute("rel")).toBe("noopener noreferrer")
+    const [, masodik] = screen.getAllByTestId("uj-carousel-csempe")
+    expect(masodik!.getAttribute("target")).toBeNull()
+  })
 })
