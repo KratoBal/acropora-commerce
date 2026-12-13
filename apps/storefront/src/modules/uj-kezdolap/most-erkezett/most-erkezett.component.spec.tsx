@@ -30,15 +30,17 @@ describe("MostErkezett", () => {
   it("no products, or no region: the row is absent", async () => {
     adat.mostErkezett.mockResolvedValue([])
     expect(await MostErkezett({ countryCode: "hu" })).toBeNull()
-    adat.mostErkezett.mockResolvedValue([{ id: "p", title: "X" }])
+    adat.mostErkezett.mockResolvedValue([
+      { termek: { id: "p", title: "X" }, erkezett: null },
+    ])
     adat.getRegion.mockResolvedValue(null)
     expect(await MostErkezett({ countryCode: "hu" })).toBeNull()
   })
 
   it("every product with the creation-based badge, never an arrival-day claim", async () => {
     adat.mostErkezett.mockResolvedValue([
-      { id: "a", title: "Joe's Mango Garden" },
-      { id: "b", title: "Tubastrea" },
+      { termek: { id: "a", title: "Joe's Mango Garden" }, erkezett: null },
+      { termek: { id: "b", title: "Tubastrea" }, erkezett: null },
     ])
     render((await MostErkezett({ countryCode: "hu" }))!)
     const sor = screen.getByTestId("uj-most-erkezett")
@@ -46,5 +48,25 @@ describe("MostErkezett", () => {
     expect(sor.textContent).toContain("Tubastrea")
     expect(sor.textContent).toContain("Új a boltban")
     expect(sor.textContent).not.toMatch(/Beérkezett/)
+  })
+
+  it("with an arrival day the badge says that day, in the page's language, and never 'new in the shop'", async () => {
+    adat.mostErkezett.mockResolvedValue([
+      {
+        termek: { id: "a", title: "Joe's Mango Garden" },
+        erkezett: "2026-12-12",
+      },
+      { termek: { id: "b", title: "Tubastrea" }, erkezett: "2026-12-10" },
+    ])
+    render((await MostErkezett({ countryCode: "hu" }))!)
+    const sor = screen.getByTestId("uj-most-erkezett")
+    expect(sor.textContent).toContain("Beérkezett dec. 12.")
+    expect(sor.textContent).toContain("Beérkezett dec. 10.")
+    expect(sor.textContent).not.toContain("Új a boltban")
+    cleanup()
+    render((await MostErkezett({ countryCode: "en-hu" }))!)
+    expect(screen.getByTestId("uj-most-erkezett").textContent).toContain(
+      "Arrived 12 Dec",
+    )
   })
 })

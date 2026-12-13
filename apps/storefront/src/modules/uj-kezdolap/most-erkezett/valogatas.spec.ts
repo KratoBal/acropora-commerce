@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest"
+
+import {
+  ERKEZETT_ABLAK_NAP,
+  erkezettNap,
+  mostErkezettValogatas,
+  rovidNap,
+} from "./valogatas"
+
+const kulcs = (nap: string, over: Record<string, unknown> = {}) =>
+  JSON.stringify({ v: 1, arrived_on: nap, ...over })
+const t = (
+  id: string,
+  nap: string | null,
+  letrehozva = "2026-11-15T00:00:00Z",
+) => ({
+  id,
+  created_at: letrehozva,
+  metadata: nap ? { livestock_arrived: kulcs(nap) } : {},
+})
+const MA = "2026-12-13"
+
+/**
+ * A "MOST ERKEZETT" VALOGATAS (A v2, e4352fe7). MI PIROSIT: ha a kulcsot nem a szerzodes szerint olvasna (rossz verzio, kitalalt nap, tobbletkulcs, nem szoveg); ha a regi (30 napnal regebbi) vagy jovobeli
+ * erkezes "most erkezett" lenne; ha a beerkezes napja nem csokkeno sorrendben allna; ha kulcs nelkul a letrehozasi sor ne jonne; ha vegyes lenne a ketto (kulcsos es kulcs nelkuli egy sorban); ha volna kulcs,
+ * de egyik sem friss, mégis lenne sor; ha a nap-felirat rossz nyelvu.
+ */
+describe("erkezettNap", () => {
+  it("exactly the contract: v1, a real day, no other key", () => {
+    expect(erkezettNap({ livestock_arrived: kulcs("2026-12-10") })).toBe(
+      "2026-12-10",
+    )
+    expect(erkezettNap({ livestock_arrived: kulcs("2026-02-31") })).toBeNull()
+    expect(
+      erkezettNap({
+        livestock_arrived: JSON.stringify({ v: 2, arrived_on: "2026-12-10" }),
+      }),
+    ).toBeNull()
+    expect(
+      erkezettNap({ livestock_arrived: kulcs("2026-12-10", { x: 1 }) }),
+    ).toBeNull()
+    expect(erkezettNap({ livestock_arrived: "nem json" })).toBeNull()
+    expect(
+      erkezettNap({ livestock_arrived: { v: 1, arrived_on: "2026-12-10" } }),
+    ).toBeNull()
+    expect(erkezettNap({})).toBeNull()
+    expect(erkezettNap(null)).toBeNull()
+  })
+})
+
+describe("mostErkezettValogatas", () => {
+  it("fresh keyed products only, newest arrival first, the badge day is the arrival day", () => {
+    const lista = [
+      t("regi", "2026-10-01"),
+      t("a", "2026-12-05"),
+      t("b", "2026-12-12"),
+      t("kulcs-nelkul", null),
+      t("jovo", "2027-01-01"),
+      t("c", "2026-12-10"),
+    ]
+    expect(mostErkezettValogatas(lista, MA)).toEqual([
+      { id: "b", erkezett: "2026-12-12" },
+      { id: "c", erkezett: "2026-12-10" },
+      { id: "a", erkezett: "2026-12-05" },
+    ])
+  })
+
+  it("the window's first day counts, the day before does not", () => {
+    expect(ERKEZETT_ABLAK_NAP).toBe(30)
+    const lista = [t("hatar", "2026-11-13"), t("kint", "2026-11-12")]
+    expect(mostErkezettValogatas(lista, MA).map((e) => e.id)).toEqual(["hatar"])
+  })
+
+  it("no product has a key yet: the creation-date row, with no arrival day claimed", () => {
+    const lista = [
+      t("regi", null, "2026-11-01T00:00:00Z"),
+      t("uj", null, "2026-12-01T00:00:00Z"),
+      t("kozep", null, "2026-11-15T00:00:00Z"),
+    ]
+    expect(mostErkezettValogatas(lista, MA)).toEqual([
+      { id: "uj", erkezett: null },
+      { id: "kozep", erkezett: null },
+      { id: "regi", erkezett: null },
+    ])
+  })
+
+  it("keys exist but none is fresh: no row (a month-old arrival is not 'just arrived')", () => {
+    expect(
+      mostErkezettValogatas([t("regi", "2026-09-01"), t("x", null)], MA),
+    ).toEqual([])
+  })
+
+  it("at most six, and a mixed list is never mixed: keyed products do not pull in unkeyed ones", () => {
+    const sok = Array.from({ length: 9 }, (_, i) => t(`k${i}`, "2026-12-10"))
+    expect(mostErkezettValogatas([...sok, t("nincs", null)], MA)).toHaveLength(
+      6,
+    )
+    expect(
+      mostErkezettValogatas([t("egy", "2026-12-10"), t("nincs", null)], MA).map(
+        (e) => e.id,
+      ),
+    ).toEqual(["egy"])
+  })
+})
+
+describe("rovidNap", () => {
+  it("short day in the page's language", () => {
+    expect(rovidNap("2026-12-12", "hu")).toBe("dec. 12.")
+    expect(rovidNap("2026-12-12", "en")).toBe("12 Dec")
+  })
+})

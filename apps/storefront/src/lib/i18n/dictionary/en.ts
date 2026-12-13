@@ -1177,6 +1177,7 @@ export const en: Dictionary = {
     arrivalsHint: "livestock, newest first",
     arrivalsAll: "All livestock",
     newBadge: "New in the shop",
+    arrivedOn: "Arrived {date}",
     viewedTitle: "Because you viewed {name}",
     viewedHint: "goes with it",
     adviceTitle: "Expert advice",

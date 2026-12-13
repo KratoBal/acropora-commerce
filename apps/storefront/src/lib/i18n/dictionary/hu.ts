@@ -1216,6 +1216,7 @@ export const hu = {
     arrivalsHint: "élőállat, a legújabbak elöl",
     arrivalsAll: "Összes élőállat",
     newBadge: "Új a boltban",
+    arrivedOn: "Beérkezett {date}",
     viewedTitle: "Mert a {name} terméket nézted",
     viewedHint: "ehhez kell még",
     adviceTitle: "Szaktanácsadás",
