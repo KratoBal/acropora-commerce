@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 const adat = vi.hoisted(() => ({
   kezdolapTartalom: vi.fn(),
   kategoriaOszlop: vi.fn(),
+  veletlenValogatas: vi.fn(),
   regiMetaadat: vi.fn(),
 }))
 vi.mock("@lib/data/kezdolap-tartalom", () => ({
@@ -11,6 +12,7 @@ vi.mock("@lib/data/kezdolap-tartalom", () => ({
 }))
 vi.mock("@lib/data/uj-kezdolap", () => ({
   kategoriaOszlop: adat.kategoriaOszlop,
+  veletlenValogatas: adat.veletlenValogatas,
 }))
 vi.mock("@modules/uj-kezdolap/carousel", () => ({
   default: ({ diak }: { diak: unknown[] }) => (
@@ -21,7 +23,14 @@ vi.mock("@modules/uj-kezdolap/blog", () => ({ default: () => null }))
 vi.mock("@modules/uj-kezdolap/kategoria-oszlop", () => ({
   default: () => null,
 }))
-vi.mock("@modules/uj-kezdolap/mert-ezt-nezted", () => ({ default: () => null }))
+vi.mock("@modules/uj-kezdolap/mert-ezt-nezted", () => ({
+  default: ({ valogatas }: { valogatas: unknown[] }) => (
+    <div data-testid="x-mert" data-darab={valogatas.length} />
+  ),
+}))
+vi.mock("@modules/uj-kezdolap/vasarlasi-cel", () => ({
+  default: () => <div data-testid="x-cel" />,
+}))
 vi.mock("@modules/uj-kezdolap/most-erkezett", () => ({ default: () => null }))
 vi.mock("@modules/uj-kezdolap/youtube", () => ({
   default: () => <div data-testid="x-youtube" />,
@@ -43,6 +52,9 @@ import UjKezdolap, { generateMetadata } from "./page"
 
 beforeEach(() => {
   adat.kategoriaOszlop.mockReset().mockResolvedValue([])
+  adat.veletlenValogatas
+    .mockReset()
+    .mockResolvedValue([{ id: "p1" }, { id: "p2" }])
   adat.kezdolapTartalom.mockReset()
 })
 afterEach(cleanup)
@@ -101,6 +113,25 @@ describe("a YouTube-sor helye", () => {
 describe("az uj nyitooldal metaadata", () => {
   it("is the old homepage's own function", () => {
     expect(generateMetadata).toBe(adat.regiMetaadat)
+  })
+})
+
+describe("a Vásárlási cél sor és a véletlen válogatás helye", () => {
+  it("the goal row sits between the viewed row and the Tudástár block, and the viewed row gets the pool", async () => {
+    adat.kezdolapTartalom.mockResolvedValue(null)
+    const { container } = render(
+      await UjKezdolap({ params: Promise.resolve({ countryCode: "hu" }) }),
+    )
+    const mert = container.querySelector('[data-testid="x-mert"]')
+    const cel = container.querySelector('[data-testid="x-cel"]')
+    const yt = container.querySelector('[data-testid="x-youtube"]')
+    expect(mert?.getAttribute("data-darab")).toBe("2")
+    expect(
+      mert!.compareDocumentPosition(cel!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(
+      cel!.compareDocumentPosition(yt!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
   })
 })
 

@@ -148,6 +148,7 @@ export default function Carousel({ diak }: { diak: readonly CarouselDia[] }) {
     <section
       aria-roledescription="carousel"
       aria-label={t("ujKezdolap.carouselLabel")}
+      className="flex h-full flex-col"
       data-testid="uj-carousel"
       data-automata={darab < 2 || rajta || csokkentett ? "all" : "lep"}
       onMouseEnter={() => setRajta(true)}
@@ -156,7 +157,7 @@ export default function Carousel({ diak }: { diak: readonly CarouselDia[] }) {
       onBlur={() => setRajta(false)}
     >
       <div
-        className="grid grid-cols-2 gap-3 small:grid-cols-[2fr_1fr] small:grid-rows-2"
+        className="grid flex-1 grid-cols-2 gap-3 small:grid-cols-[2fr_1fr] small:grid-rows-2"
         aria-live="off"
       >
         {oldal.map((dia, i) => (

@@ -46,12 +46,12 @@ export default async function YoutubeSor({
       </div>
       <ul className="mt-4 grid grid-cols-2 gap-3 small:grid-cols-4">
         {videok.map((video) => (
-          <li key={video.id}>
+          <li key={video.id} className="flex">
             <a
               href={videoCim(video.id)}
               target="_blank"
               rel="noopener noreferrer"
-              className="group block rounded-[4px] border border-[#dfe5ea] bg-white p-3 text-[#1b2733]"
+              className="group flex h-full w-full flex-col rounded-[4px] border border-[#dfe5ea] bg-white p-3 text-[#1b2733]"
               data-testid="uj-youtube-video"
             >
               <div className="aspect-video w-full overflow-hidden bg-[#0f2a44]">
@@ -63,10 +63,10 @@ export default async function YoutubeSor({
                   className="h-full w-full object-cover"
                 />
               </div>
-              <p className="mt-2 line-clamp-2 text-[14px] font-medium leading-5 group-hover:underline">
+              <p className="mt-2 line-clamp-2 min-h-10 text-[14px] font-medium leading-5 group-hover:underline">
                 {video.title}
               </p>
-              <p className="mt-1 text-[12px] text-[#6b7885]">
+              <p className="mt-auto pt-1 text-[12px] text-[#6b7885]">
                 {nap(video.published)}
               </p>
             </a>

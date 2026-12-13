@@ -15,15 +15,36 @@ import Thumbnail from "@modules/products/components/thumbnail"
  * A "MERT A ... TERMEKET NEZTED" SOR (A v2; acrobot 71375): a vevo UTOLSO megnezett termekenek gondozott kiegeszitoi. A megnezett termek a BONGESZOBOL jon (`localStorage`, a termeklap jegyzi);
  * ures elozmenynel, ismeretlen termeknel vagy kiegeszito nelkuli termeknel a sor NEM jelenik meg (a latogato nem lat ures cimet). A lekerdezes egy szerver-muvelet: csak a handle megy ki.
  */
+/** How many cards the row shows (the same either way: the viewed product's companions, or the picked ones). */
+export const KARTYA_DARAB = 6
+
+/** `darab` of the list in a random order (Fisher-Yates over a copy). */
+export function veletlenek<T>(lista: readonly T[], darab: number): T[] {
+  const masolat = [...lista]
+  for (let i = masolat.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[masolat[i], masolat[j]] = [masolat[j]!, masolat[i]!]
+  }
+  return masolat.slice(0, darab)
+}
+
 export default function MertEztNezted({
   countryCode,
+  valogatas = [],
 }: {
   countryCode: string
+  /**
+   * THE POOL OF THE "NEKED VALOGATTUK" ROW (Balázs 2026-12-13 19:00 UTC: "random kivalasztott termekek jelenjenek meg"): with no viewing history, or when the last viewed
+   * product has no companions, the row shows SIX OF THESE at random (the browser picks them on arrival, so two visitors on the same cached page see different ones), under
+   * its own title. An empty pool and no history: the row is absent.
+   */
+  valogatas?: MegnezettKartya[]
 }) {
   const t = useTranslate()
   const [adat, setAdat] = useState<{
     cim: string
     termekek: MegnezettKartya[]
+    valogatott?: boolean
   } | null>(null)
 
   useEffect(() => {
@@ -35,19 +56,31 @@ export default function MertEztNezted({
       tarolo = undefined
     }
     const utolso = utolsoMegnezett(tarolo)
-    if (!utolso) return
+    const valogatott = () => {
+      if (valogatas.length > 0)
+        setAdat({
+          cim: "",
+          termekek: veletlenek(valogatas, KARTYA_DARAB),
+          valogatott: true,
+        })
+    }
+    if (!utolso) {
+      valogatott()
+      return
+    }
     void megnezettKiegeszitok(utolso.handle, countryCode)
       .then((valasz) => {
-        if (aktiv)
-          setAdat(
-            valasz ? { ...valasz, cim: valasz.cim || utolso.title } : null,
-          )
+        if (!aktiv) return
+        if (valasz) setAdat({ ...valasz, cim: valasz.cim || utolso.title })
+        else valogatott()
       })
-      .catch(() => undefined)
+      .catch(() => {
+        if (aktiv) valogatott()
+      })
     return () => {
       aktiv = false
     }
-  }, [countryCode])
+  }, [countryCode, valogatas])
 
   if (!adat) return null
   // a cim sablonja a nyelve (a nev a sorrendben mashol all); a nev kiemelve, ezert a jelolo mentén vagjuk ketto
@@ -60,18 +93,29 @@ export default function MertEztNezted({
       data-testid="uj-mert-ezt-nezted"
     >
       <h2 className="text-[22px] font-semibold text-[#1b2733]">
-        {cimReszek[0]}
-        <span className="text-[#c4571f]">{adat.cim}</span>
-        {cimReszek[1]}
-        <span className="ml-3 text-[13px] font-normal text-[#6b7885]">
-          {t("ujKezdolap.viewedHint")}
-        </span>
+        {adat.valogatott ? (
+          <>
+            {t("ujKezdolap.pickedTitle")}
+            <span className="ml-3 text-[13px] font-normal text-[#6b7885]">
+              {t("ujKezdolap.pickedHint")}
+            </span>
+          </>
+        ) : (
+          <>
+            {cimReszek[0]}
+            <span className="text-[#c4571f]">{adat.cim}</span>
+            {cimReszek[1]}
+            <span className="ml-3 text-[13px] font-normal text-[#6b7885]">
+              {t("ujKezdolap.viewedHint")}
+            </span>
+          </>
+        )}
       </h2>
       <ul className="mt-4 grid grid-cols-2 gap-3 small:grid-cols-6">
         {adat.termekek.map((termek) => (
           <li key={termek.id}>
             <LocalizedClientLink
-              href={`/products/${termek.handle}`}
+              href={`/termek/${termek.handle}`}
               className="block rounded-[4px] border border-[#dfe5ea] bg-white p-3 text-[#1b2733] hover:border-[#17426a]"
             >
               <Thumbnail

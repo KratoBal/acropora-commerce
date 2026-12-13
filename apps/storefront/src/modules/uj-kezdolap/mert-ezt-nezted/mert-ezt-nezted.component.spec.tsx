@@ -58,7 +58,7 @@ describe("MertEztNezted", () => {
     expect(sor.textContent).toContain("Teszt készlet")
     expect(sor.textContent).toContain("4 300 Ft")
     expect(sor.querySelector("a")?.getAttribute("href")).toBe(
-      "/hu/products/tesztkeszlet",
+      "/hu/termek/tesztkeszlet",
     )
   })
 
@@ -79,5 +79,101 @@ describe("MertEztNezted", () => {
       expect(adat.megnezettKiegeszitok).toHaveBeenCalledTimes(2),
     )
     expect(container.firstChild).toBeNull()
+  })
+
+  /*
+    A "NEKED VALOGATTUK" ALAK (Balazs 2026-12-13 19:00 UTC: "random kivalasztott termekek jelenjenek meg"): ures elozmenynel, vagy ha az utolso megnezett termeknek nincs kiegeszitoje, a sor a kapott
+    KESZLETBOL hatot mutat veletlen sorrendben, sajat cimmel. MI PIROSIT: ha ures elozmenynel az ures keszlet is sort rajzolna; ha a keszletbol nem hat darab, vagy mindig ugyanaz a sorrend jonne;
+    ha a sajat cim hianyozna, vagy a valasztott sor a "Mert a ... nezted" cimet viselne; ha a keszleten kivuli termek bekerulne; ha kiegeszitoval rendelkezo megnezett termeknel a keszlet
+    felulirna a kiegeszitoket; ha hiba vagy kiegeszito nelkuli termek eseten a sor eltunne ahelyett, hogy a keszletre esne.
+  */
+  describe("the picked row (random products)", () => {
+    const keszlet = Array.from({ length: 12 }, (_, i) => ({
+      id: `p${i}`,
+      handle: `termek-${i}`,
+      title: `Termék ${i}`,
+      thumbnail: null,
+      ar: `${i + 1} 000 Ft`,
+    }))
+
+    it("empty history: six of the pool, with its own title, linking to the product pages", async () => {
+      render(<MertEztNezted countryCode="hu" valogatas={keszlet} />)
+      const sor = await screen.findByTestId("uj-mert-ezt-nezted")
+      expect(adat.megnezettKiegeszitok).not.toHaveBeenCalled()
+      expect(sor.textContent).toContain("Neked válogattuk")
+      expect(sor.textContent).not.toContain("Mert a")
+      const linkek = Array.from(sor.querySelectorAll("a")).map((a) =>
+        a.getAttribute("href"),
+      )
+      expect(linkek).toHaveLength(6)
+      expect(new Set(linkek).size).toBe(6)
+      for (const l of linkek) expect(l).toMatch(/^\/hu\/termek\/termek-\d+$/)
+    })
+
+    it("the six are picked at random, not always the first six", async () => {
+      const kep = async () => {
+        const { unmount } = render(
+          <MertEztNezted countryCode="hu" valogatas={keszlet} />,
+        )
+        const sor = await screen.findByTestId("uj-mert-ezt-nezted")
+        const lista = Array.from(sor.querySelectorAll("a")).map((a) =>
+          a.getAttribute("href"),
+        )
+        unmount()
+        return lista.join("|")
+      }
+      const valtozatok = new Set<string>()
+      for (let i = 0; i < 12; i++) valtozatok.add(await kep())
+      expect(valtozatok.size).toBeGreaterThan(1)
+    })
+
+    it("an empty pool and an empty history: nothing", () => {
+      const { container } = render(
+        <MertEztNezted countryCode="hu" valogatas={[]} />,
+      )
+      expect(container.firstChild).toBeNull()
+    })
+
+    it("a viewed product with companions keeps its own row; the pool does not replace it", async () => {
+      window.localStorage.setItem(
+        MEGNEZETT_KULCS,
+        JSON.stringify([{ handle: "utolso", title: "Utolsó" }]),
+      )
+      adat.megnezettKiegeszitok.mockResolvedValue({
+        cim: "Utolsó",
+        termekek: [
+          {
+            id: "k1",
+            handle: "kieg",
+            title: "Kiegészítő",
+            thumbnail: null,
+            ar: null,
+          },
+        ],
+      })
+      render(<MertEztNezted countryCode="hu" valogatas={keszlet} />)
+      const sor = await screen.findByTestId("uj-mert-ezt-nezted")
+      expect(sor.textContent).toContain("Mert a Utolsó terméket nézted")
+      expect(sor.textContent).not.toContain("Neked válogattuk")
+      expect(sor.querySelectorAll("a")).toHaveLength(1)
+    })
+
+    it("a viewed product without companions, or a failing lookup, falls to the pool", async () => {
+      window.localStorage.setItem(
+        MEGNEZETT_KULCS,
+        JSON.stringify([{ handle: "utolso", title: "Utolsó" }]),
+      )
+      adat.megnezettKiegeszitok.mockResolvedValue(null)
+      render(<MertEztNezted countryCode="hu" valogatas={keszlet} />)
+      expect(
+        (await screen.findByTestId("uj-mert-ezt-nezted")).textContent,
+      ).toContain("Neked válogattuk")
+      cleanup()
+      adat.megnezettKiegeszitok.mockRejectedValue(new Error("503"))
+      render(<MertEztNezted countryCode="hu" valogatas={keszlet} />)
+      expect(
+        (await screen.findByTestId("uj-mert-ezt-nezted")).textContent,
+      ).toContain("Neked válogattuk")
+    })
   })
 })
