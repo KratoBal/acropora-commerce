@@ -2054,6 +2054,24 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "The card could not be put in the cart just now. Try again in a few minutes."
   },
   {
+    "key": "cartPage.freeShipRemaining",
+    "group": "penztar",
+    "hu": "Még {amount} az ingyenes szállításig ({carrier})",
+    "en": "{amount} more for free shipping ({carrier})"
+  },
+  {
+    "key": "cartPage.freeShipReached",
+    "group": "penztar",
+    "hu": "Ingyenes a szállítás ({carrier})",
+    "en": "Shipping is free ({carrier})"
+  },
+  {
+    "key": "cartPage.freeShipOther",
+    "group": "penztar",
+    "hu": "{carrier}: ingyenes {from} felett",
+    "en": "{carrier}: free from {from}"
+  },
+  {
     "key": "cartPage.holdMine",
     "group": "penztar",
     "hu": "{title}: ezt a darabot {ido}-ig neked tartjuk.",

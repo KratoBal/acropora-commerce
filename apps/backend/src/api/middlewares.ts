@@ -30,6 +30,7 @@ import {
 } from "./store/payment-options/validators";
 import { StoreGetShippingClassParams } from "./store/shipping-class/validators";
 import { StoreGetProductShippingParams } from "./store/product-shipping/validators";
+import { StoreGetShippingLinesParams } from "./store/shipping-lines/validators";
 import { StoreGetCartHoldsParams } from "./store/cart-holds/validators";
 import { StoreGetPickupShortageParams } from "./store/pickup-shortage/validators";
 import { AdminPutProductKnowledge } from "./admin/product-knowledge/validators";
@@ -651,6 +652,12 @@ export default defineMiddlewares({
       matcher: "/store/product-shipping",
       method: "GET",
       middlewares: [validateAndTransformQuery(StoreGetProductShippingParams, {})],
+    },
+    {
+      // the delivery fees and free-shipping thresholds of one shipping class, for the cart page's free-shipping bar
+      matcher: "/store/shipping-lines",
+      method: "GET",
+      middlewares: [validateAndTransformQuery(StoreGetShippingLinesParams, {})],
     },
     {
       // V2.3 S2: a unique piece's hold, for the product page and the cart

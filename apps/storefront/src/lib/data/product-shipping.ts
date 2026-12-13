@@ -42,25 +42,50 @@ export async function productShipping(
       `/store/product-shipping?product_id=${encodeURIComponent(productId)}`,
       { method: "GET", next: { revalidate: 300 } },
     )
-    const lines = (answer as { lines?: unknown } | null)?.lines
-    if (!Array.isArray(lines)) return null
-    return lines.flatMap((line: unknown) => {
-      const l = line as Partial<ProductShippingLine> | null
-      return l &&
-        typeof l.role === "string" &&
-        ROLES.includes(l.role) &&
-        wholeHuf(l.amount_huf) &&
-        (l.free_from_huf === null || wholeHuf(l.free_from_huf))
-        ? [
-            {
-              role: l.role as ProductShippingRole,
-              amount_huf: l.amount_huf,
-              free_from_huf: l.free_from_huf as number | null,
-            },
-          ]
-        : []
-    })
+    return shippingLinesOf(answer)
   } catch {
     return null
   }
+}
+
+/**
+ * THE SHIPPING FEES AND FREE THRESHOLDS OF ONE SHIPPING CLASS (`/store/shipping-lines`), for the cart page's free-shipping bar: the same
+ * lines `productShipping` reads, by the same backend function, asked with the class the shop gave the cart. Failure or a malformed answer
+ * is `null` (the bar is then simply not drawn); nothing here invents a number.
+ */
+export async function shippingLinesOfClass(
+  shippingClass: string,
+): Promise<ProductShippingLine[] | null> {
+  if (!shippingClass) return null
+  try {
+    const answer = await sdk.client.fetch<unknown>(
+      `/store/shipping-lines?shipping_class=${encodeURIComponent(shippingClass)}`,
+      { method: "GET", next: { revalidate: 300 } },
+    )
+    return shippingLinesOf(answer)
+  } catch {
+    return null
+  }
+}
+
+/** The lines of an answer, each with the agreed shape or dropped; an answer that is not an object with a `lines` list is `null`. */
+function shippingLinesOf(answer: unknown): ProductShippingLine[] | null {
+  const lines = (answer as { lines?: unknown } | null)?.lines
+  if (!Array.isArray(lines)) return null
+  return lines.flatMap((line: unknown) => {
+    const l = line as Partial<ProductShippingLine> | null
+    return l &&
+      typeof l.role === "string" &&
+      ROLES.includes(l.role) &&
+      wholeHuf(l.amount_huf) &&
+      (l.free_from_huf === null || wholeHuf(l.free_from_huf))
+      ? [
+          {
+            role: l.role as ProductShippingRole,
+            amount_huf: l.amount_huf,
+            free_from_huf: l.free_from_huf as number | null,
+          },
+        ]
+      : []
+  })
 }

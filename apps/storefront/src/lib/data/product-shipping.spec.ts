@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const sdkMock = vi.hoisted(() => ({ fetch: vi.fn() }))
 vi.mock("@lib/config", () => ({ sdk: { client: sdkMock } }))
 
-import { productShipping } from "./product-shipping"
+import { productShipping, shippingLinesOfClass } from "./product-shipping"
 
 beforeEach(() => {
   sdkMock.fetch.mockReset()
@@ -64,6 +64,39 @@ describe("productShipping", () => {
     expect(await productShipping("p")).toBeNull()
     sdkMock.fetch.mockClear()
     expect(await productShipping("")).toBeNull()
+    expect(sdkMock.fetch).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * A KOSAR OSZTALYANAK SORAI (`/store/shipping-lines`): ugyanaz az alak-ellenorzes, mint a termekoldale. MI PIROSIT: ha a kerdes nem az osztaly kodolt nevevel menne; ha egy hibas sor a savba jutna; ha a hiba kivetel lenne;
+ * ha ures osztalynevre hivas menne ki.
+ */
+describe("shippingLinesOfClass", () => {
+  it("asks by the encoded class name, with a five-minute cache, and keeps well-formed lines only", async () => {
+    sdkMock.fetch.mockResolvedValue({
+      lines: [
+        { role: "FOXPOST", amount_huf: 1150, free_from_huf: 30000 },
+        { role: "NOPE", amount_huf: 1, free_from_huf: null },
+        { role: "GLS_NORMAL", amount_huf: -5, free_from_huf: null },
+      ],
+    })
+    expect(await shippingLinesOfClass("NORMAL")).toEqual([
+      { role: "FOXPOST", amount_huf: 1150, free_from_huf: 30000 },
+    ])
+    expect(sdkMock.fetch).toHaveBeenCalledWith(
+      "/store/shipping-lines?shipping_class=NORMAL",
+      { method: "GET", next: { revalidate: 300 } },
+    )
+  })
+
+  it("is null on a failure, on a malformed answer and on an empty class (no call)", async () => {
+    sdkMock.fetch.mockRejectedValue(new Error("503"))
+    expect(await shippingLinesOfClass("NORMAL")).toBeNull()
+    sdkMock.fetch.mockResolvedValue("nem objektum")
+    expect(await shippingLinesOfClass("NORMAL")).toBeNull()
+    sdkMock.fetch.mockClear()
+    expect(await shippingLinesOfClass("")).toBeNull()
     expect(sdkMock.fetch).not.toHaveBeenCalled()
   })
 })

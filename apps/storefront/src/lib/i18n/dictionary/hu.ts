@@ -1044,6 +1044,9 @@ export const hu = {
       "Most nem sikerült a kártyát a kosárba tenni. Próbáld újra néhány perc múlva.",
   },
   cartPage: {
+    freeShipRemaining: "Még {amount} az ingyenes szállításig ({carrier})",
+    freeShipReached: "Ingyenes a szállítás ({carrier})",
+    freeShipOther: "{carrier}: ingyenes {from} felett",
     // V2.3 kosárfoglalás (a terv javaslatai, korall szövegéig)
     holdMine: "{title}: ezt a darabot {ido}-ig neked tartjuk.",
     holdEnded:
