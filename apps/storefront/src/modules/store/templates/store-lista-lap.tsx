@@ -9,6 +9,7 @@ import {
   kategoriaMarkai,
   kovetkezoLap,
 } from "@modules/categories/templates/commerce/kategoria-lap"
+import { a2Lista } from "@modules/categories/templates/commerce/a2-lista"
 import ListaLap, {
   LAP_MERET,
 } from "@modules/categories/templates/commerce/lista-lap"
@@ -85,6 +86,7 @@ export default async function StoreListaLap({
       morzsa={[{ id: "store", nev: t("category.allProducts") }]}
       cim={t("category.allProducts")}
       eloAllat={false}
+      a2={await a2Lista(countryCode)}
       sav={{
         osszes: true,
         elemek: gyokerek.map((gyoker) => ({

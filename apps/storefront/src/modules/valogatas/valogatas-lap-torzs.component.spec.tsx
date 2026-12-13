@@ -192,3 +192,32 @@ describe("a válogatás oldal a közös lista-lapon", () => {
     ).not.toBeNull()
   })
 })
+
+/**
+ * AZ A V2 NEZET A KAPCSOLO MOGOTT (barracuda 71741, acrobot 71744; a `a2Lista` egyetlen dontese). MI PIROSIT: ha a kapcsolo nelkul az A v2 fej vagy kartya jelenne meg; ha a kapcsolo mellett a regi fej es kartya maradna;
+ * ha a kapcsolo mellett a muszaki termek nem az A kartyat kapna, vagy a lista a 64 pixeles szelet vesztene; ha a pontos `true` helyett barmi mas bekapcsolna.
+ */
+describe("a válogatás oldal az A v2 nézete a kapcsoló mögött", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it("a kapcsoló nélkül és hibás értékkel a régi fej és a régi kártya áll", async () => {
+    await lap()
+    expect(screen.queryByTestId("a2-kategoria-fej")).toBeNull()
+    expect(screen.queryByTestId("a2-kartya")).toBeNull()
+    cleanup()
+    vi.stubEnv("ACROPORA_A2_AKTIV", "1")
+    await lap()
+    expect(screen.queryByTestId("a2-kategoria-fej")).toBeNull()
+  })
+
+  it("a kapcsolóval az A v2 fej, az A kártya a műszaki terméken és a 64 pixeles szél áll", async () => {
+    vi.stubEnv("ACROPORA_A2_AKTIV", "true")
+    const { container } = await lap()
+    const fej = screen.getByTestId("a2-kategoria-fej")
+    expect(fej.contains(screen.getByTestId("category-page-title"))).toBe(true)
+    expect(screen.getAllByTestId("a2-kartya").length).toBeGreaterThan(0)
+    expect(container.querySelector("[class*='small:px-[56px]']")).toBeNull()
+  })
+})

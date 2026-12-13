@@ -14,6 +14,7 @@ import { LAP_MERET } from "@lib/util/lap-meret"
 import { termeklistaMezok } from "@lib/util/termeklista-mezok"
 import { valogatasErvenyes, valogatasLapja } from "@lib/util/valogatas"
 import { kovetkezoLap } from "@modules/categories/templates/commerce/kategoria-lap"
+import { a2Lista } from "@modules/categories/templates/commerce/a2-lista"
 import ListaLap from "@modules/categories/templates/commerce/lista-lap"
 import { vilagaTermeknek } from "@modules/products/components/lap-vaz/vilag-valto"
 
@@ -72,6 +73,7 @@ export async function valogatasLapTorzs(
       leiras={valogatas.intro}
       leirasSortoressel
       eloAllat={false}
+      a2={await a2Lista(params.countryCode)}
       sav={{ osszes: false, elemek: [] }}
       count={azonositok.length}
       page={lapSzam}

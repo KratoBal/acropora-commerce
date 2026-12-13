@@ -166,8 +166,10 @@ export default function ListaLap({
   // the first product's place in the whole list: 1 on the accumulated list, which starts from the first
   const elso = count === 0 ? 0 : halmozott ? 1 : (page - 1) * LAP_MERET + 1
   // the side margin of the bands; the breadcrumb's old one was wider (80)
-  const szel = kezdolapStilus ? "small:px-16" : "small:px-[56px]"
-  const morzsaSzel = kezdolapStilus ? "small:px-16" : "small:px-[80px]"
+  // the A v2 look takes the home page's 64 px margin on every list page, like the category page does
+  const kezdoSzel = kezdolapStilus || Boolean(a2)
+  const szel = kezdoSzel ? "small:px-16" : "small:px-[56px]"
+  const morzsaSzel = kezdoSzel ? "small:px-16" : "small:px-[80px]"
 
   const termekszamSzoveg = t(
     count === 1 ? "category.productCountOne" : "category.productCount",
