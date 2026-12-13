@@ -29,6 +29,7 @@ import {
   StorePostPaymentOptions,
 } from "./store/payment-options/validators";
 import { StoreGetShippingClassParams } from "./store/shipping-class/validators";
+import { StoreGetProductShippingParams } from "./store/product-shipping/validators";
 import { StoreGetCartHoldsParams } from "./store/cart-holds/validators";
 import { StoreGetPickupShortageParams } from "./store/pickup-shortage/validators";
 import { AdminPutProductKnowledge } from "./admin/product-knowledge/validators";
@@ -644,6 +645,12 @@ export default defineMiddlewares({
       matcher: "/store/shipping-class",
       method: "GET",
       middlewares: [validateAndTransformQuery(StoreGetShippingClassParams, {})],
+    },
+    {
+      // card eedb3e4e: the shipping fees of one product for its page, without a cart
+      matcher: "/store/product-shipping",
+      method: "GET",
+      middlewares: [validateAndTransformQuery(StoreGetProductShippingParams, {})],
     },
     {
       // V2.3 S2: a unique piece's hold, for the product page and the cart

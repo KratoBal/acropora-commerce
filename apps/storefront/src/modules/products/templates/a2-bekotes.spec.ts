@@ -45,4 +45,9 @@ describe("az a2 arculat bekotese", () => {
       sablon.match(/<MuszakiLap\s+(?:tartalek\s+)?arculat=\{arculat\}/g),
     ).toHaveLength(2)
   })
+
+  it("the shipping lines are handed to the a2 layout only", () => {
+    expect(sablon).toMatch(/szallitasResz=\{\s*arculat === "a2" \? \(/)
+    expect(sablon.match(/<A2Szallitas/g)).toHaveLength(1)
+  })
 })

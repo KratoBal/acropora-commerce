@@ -25,6 +25,8 @@ export const A2_NARANCS = "#e8672a"
 type Props = {
   tartalom: Record<string, ReactNode>
   morzsa?: ReactNode
+  /** The shipping lines (card eedb3e4e); between the availability box and the ask-us box. */
+  szallitas?: ReactNode
   locale?: Locale
 }
 
@@ -63,6 +65,7 @@ function Szakasz({
 export default function A2Lap({
   tartalom,
   morzsa,
+  szallitas,
   locale = DEFAULT_LOCALE,
 }: Props) {
   const sav = tartalom[RAGADOS_SAV_KULCS]
@@ -101,6 +104,7 @@ export default function A2Lap({
           {tartalom.valaszto}
           {tartalom.mennyiseg}
           {tartalom.elerhetoseg}
+          {szallitas}
           {uresTartalom(tartalom.kerdezd) ? null : (
             <div data-testid="a2-kerdezd">
               <h2 className="mb-1 text-[15px] font-semibold">

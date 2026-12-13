@@ -27,6 +27,7 @@ import {
 } from "@modules/products/components/stock-state/availability"
 
 import ProductActionsWrapper from "./product-actions-wrapper"
+import A2Szallitas from "./a2-lap/szallitas"
 import MuszakiLap, { galeriatAdunkAt, hasznaljaVazat } from "./muszaki-lap"
 import type { TermekTudas } from "@lib/data/product-knowledge"
 import VasarlasKeret from "./vasarlas-keret"
@@ -266,6 +267,16 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
           >
             <MuszakiLap
               arculat={arculat}
+              szallitasResz={
+                arculat === "a2" ? (
+                  <Suspense fallback={null}>
+                    <A2Szallitas
+                      productId={product.id}
+                      countryCode={countryCode}
+                    />
+                  </Suspense>
+                ) : undefined
+              }
               product={product}
               locale={locale}
               kategoriak={categories}
