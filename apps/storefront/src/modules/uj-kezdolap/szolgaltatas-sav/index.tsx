@@ -23,7 +23,7 @@ export default function SzolgaltatasSav({
       {csempek.map(([cim, szoveg]) => (
         <div
           key={cim}
-          className="rounded-[4px] border border-[#dfe5ea] bg-white p-4 text-[#1b2733]"
+          className="rounded-[4px] border border-a2-line bg-white p-4 text-a2-ink"
         >
           <p className="text-[14px] font-semibold">{cim}</p>
           <p className="mt-1 text-[13px] leading-5 text-[#5a6773]">{szoveg}</p>

@@ -175,10 +175,10 @@ export default function ListaLap({
   )
   // the chips: the sharp bars of the old look, the pills of the A v2 look
   const chipAktiv = a2
-    ? "flex h-9 items-center rounded-full bg-[#0f2a44] px-4 text-[14px] font-medium text-white"
+    ? "flex h-9 items-center rounded-full bg-a2-navy px-4 text-[14px] font-medium text-white"
     : "flex h-[42px] items-center bg-acr-navy px-6 text-[14px] font-medium text-acr-white"
   const chipLink = a2
-    ? "flex h-9 items-center rounded-full border border-[#dfe5ea] bg-white px-4 text-[14px] font-medium text-[#1b2733] hover:border-[#17426a]"
+    ? "flex h-9 items-center rounded-full border border-a2-line bg-white px-4 text-[14px] font-medium text-a2-ink hover:border-a2-ocean"
     : "flex h-[44px] items-center border border-acr-line bg-acr-white px-6 text-[14px] font-medium text-acr-ink hover:border-acr-slate"
 
   return (
@@ -228,7 +228,7 @@ export default function ListaLap({
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
               <h1
-                className="text-[26px] font-bold leading-[34px] text-[#1b2733] small:text-[30px]"
+                className="text-[26px] font-bold leading-[34px] text-a2-ink small:text-[30px]"
                 data-testid="category-page-title"
               >
                 {cim}
@@ -254,10 +254,10 @@ export default function ListaLap({
           ) : null}
           {eloAllat ? (
             <aside
-              className="mt-4 max-w-[560px] rounded-[4px] border border-[#dfe5ea] bg-white px-4 py-3"
+              className="mt-4 max-w-[560px] rounded-[4px] border border-a2-line bg-white px-4 py-3"
               data-testid="category-helper-livestock"
             >
-              <h2 className="text-[15px] font-bold leading-5 text-[#1b2733]">
+              <h2 className="text-[15px] font-bold leading-5 text-a2-ink">
                 {t("category.pickupTitle")}
               </h2>
               <p className="mt-1 text-[14px] leading-[22px] text-acr-slate">

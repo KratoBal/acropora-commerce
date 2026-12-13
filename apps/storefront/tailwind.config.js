@@ -22,6 +22,18 @@ module.exports = {
       },
       colors: {
         ...acr.colors,
+        // THE A v2 PALETTE (the A mockup `A.css`): one name per colour, used by every A v2 component instead of a raw hex
+        a2: {
+          ink: "#1b2733",
+          "ink-strong": "#16212b",
+          line: "#dfe5ea",
+          slate: "#6b7885",
+          navy: "#0f2a44",
+          ocean: "#17426a",
+          orange: "#e8672a",
+          "orange-dark": "#c4571f",
+          green: "#1f8a4c",
+        },
         grey: {
           0: "#FFFFFF",
           5: "#F9FAFB",

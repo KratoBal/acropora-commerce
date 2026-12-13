@@ -54,7 +54,7 @@ function Szakasz({
       data-testid={`a2-szakasz-${kulcs}`}
     >
       {cim ? (
-        <h2 className="mb-3 text-[20px] font-semibold text-[#16212b]">
+        <h2 className="mb-3 text-[20px] font-semibold text-a2-ink-strong">
           {knownText(locale, "frameText", cim) ?? cim}
         </h2>
       ) : null}
@@ -72,7 +72,7 @@ export default function A2Lap({
   const sav = tartalom[RAGADOS_SAV_KULCS]
   return (
     <div
-      className="mx-auto w-full max-w-[1352px] px-4 pb-8 font-acr-sans text-[#16212b] lg:px-6"
+      className="mx-auto w-full max-w-[1352px] px-4 pb-8 font-acr-sans text-a2-ink-strong lg:px-6"
       style={
         {
           "--terv-kiemel": A2_NARANCS,

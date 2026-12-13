@@ -55,7 +55,7 @@ describe("a készlet-jelző", () => {
     ])
     expect(allapot()!.getAttribute("data-allapot")).toBe("raktaron")
     expect(allapot()!.textContent).toBe("Raktáron")
-    expect(allapot()!.querySelector("span")!.className).toContain("#1f8a4c")
+    expect(allapot()!.querySelector("span")!.className).toContain("bg-a2-green")
   })
 
   it("pozitív készlet, hátralék tiltva és kiválasztott változat: Raktáron – N db", () => {
@@ -84,7 +84,9 @@ describe("a készlet-jelző", () => {
     ])
     expect(allapot()!.getAttribute("data-allapot")).toBe("rendelheto")
     expect(allapot()!.textContent).toBe("Rendelhető")
-    expect(allapot()!.querySelector("span")!.className).toContain("#e8672a")
+    expect(allapot()!.querySelector("span")!.className).toContain(
+      "bg-a2-orange",
+    )
   })
 
   it("nem kezelt készlet: Rendelhető, soha nem Raktáron", () => {

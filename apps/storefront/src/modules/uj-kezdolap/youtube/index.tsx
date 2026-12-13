@@ -32,14 +32,14 @@ export default async function YoutubeSor({
       data-testid="uj-youtube"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[22px] font-semibold text-[#1b2733]">
+        <h2 className="text-[22px] font-semibold text-a2-ink">
           {t("ujKezdolap.youtubeTitle")}
         </h2>
         <a
           href={YOUTUBE_CSATORNA_CIM}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[13px] font-medium text-[#c4571f]"
+          className="text-[13px] font-medium text-a2-orange-dark"
         >
           {t("ujKezdolap.youtubeAll")} →
         </a>
@@ -51,10 +51,10 @@ export default async function YoutubeSor({
               href={videoCim(video.id)}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex h-full w-full flex-col rounded-[4px] border border-[#dfe5ea] bg-white p-3 text-[#1b2733]"
+              className="group flex h-full w-full flex-col rounded-[4px] border border-a2-line bg-white p-3 text-a2-ink"
               data-testid="uj-youtube-video"
             >
-              <div className="aspect-video w-full overflow-hidden bg-[#0f2a44]">
+              <div className="aspect-video w-full overflow-hidden bg-a2-navy">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={bemutatoKep(video.id)}
@@ -66,7 +66,7 @@ export default async function YoutubeSor({
               <p className="mt-2 line-clamp-2 min-h-10 text-[14px] font-medium leading-5 group-hover:underline">
                 {video.title}
               </p>
-              <p className="mt-auto pt-1 text-[12px] text-[#6b7885]">
+              <p className="mt-auto pt-1 text-[12px] text-a2-slate">
                 {nap(video.published)}
               </p>
             </a>

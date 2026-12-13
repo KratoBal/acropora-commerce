@@ -81,7 +81,7 @@ function Sor({
 }) {
   return (
     <li className="py-2" data-testid={testId}>
-      <div className="flex items-baseline justify-between gap-4 font-medium text-[#16212b]">
+      <div className="flex items-baseline justify-between gap-4 font-medium text-a2-ink-strong">
         <span>{nev}</span>
         <span className="whitespace-nowrap">{ar}</span>
       </div>

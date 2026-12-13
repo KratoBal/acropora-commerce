@@ -31,15 +31,15 @@ export default async function Blog({ countryCode }: { countryCode: string }) {
       data-testid="uj-blog"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[22px] font-semibold text-[#1b2733]">
+        <h2 className="text-[22px] font-semibold text-a2-ink">
           {t("knowledge.title")}
-          <span className="ml-3 text-[13px] font-normal text-[#6b7885]">
+          <span className="ml-3 text-[13px] font-normal text-a2-slate">
             {t("ujKezdolap.blogHint")}
           </span>
         </h2>
         <LocalizedClientLink
           href="/tudastar"
-          className="text-[13px] font-medium text-[#c4571f]"
+          className="text-[13px] font-medium text-a2-orange-dark"
         >
           {t("ujKezdolap.blogAll")} →
         </LocalizedClientLink>
@@ -51,7 +51,7 @@ export default async function Blog({ countryCode }: { countryCode: string }) {
             <li key={cikk.handle}>
               <LocalizedClientLink
                 href={`/tudastar/${cikk.handle}`}
-                className="block overflow-hidden rounded-[4px] border border-[#dfe5ea] bg-white text-[#1b2733] hover:border-[#17426a]"
+                className="block overflow-hidden rounded-[4px] border border-a2-line bg-white text-a2-ink hover:border-a2-ocean"
                 data-testid="uj-blog-cikk"
               >
                 <div className="aspect-[16/9] w-full bg-[#e9eef2]">
@@ -73,7 +73,7 @@ export default async function Blog({ countryCode }: { countryCode: string }) {
                 </div>
                 <div className="space-y-1 p-4">
                   {datum ? (
-                    <p className="text-[12px] text-[#6b7885]">{datum}</p>
+                    <p className="text-[12px] text-a2-slate">{datum}</p>
                   ) : null}
                   <p className="text-[17px] font-semibold leading-snug">
                     {cikk.title}
@@ -83,7 +83,7 @@ export default async function Blog({ countryCode }: { countryCode: string }) {
                       {cikk.summary}
                     </p>
                   ) : null}
-                  <p className="pt-1 text-[13px] font-medium text-[#c4571f]">
+                  <p className="pt-1 text-[13px] font-medium text-a2-orange-dark">
                     {t("ujKezdolap.blogRead")} ›
                   </p>
                 </div>

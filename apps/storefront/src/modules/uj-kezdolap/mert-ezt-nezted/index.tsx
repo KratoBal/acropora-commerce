@@ -92,20 +92,20 @@ export default function MertEztNezted({
       className="mx-auto w-full max-w-[1440px] px-4 py-6 small:px-16"
       data-testid="uj-mert-ezt-nezted"
     >
-      <h2 className="text-[22px] font-semibold text-[#1b2733]">
+      <h2 className="text-[22px] font-semibold text-a2-ink">
         {adat.valogatott ? (
           <>
             {t("ujKezdolap.pickedTitle")}
-            <span className="ml-3 text-[13px] font-normal text-[#6b7885]">
+            <span className="ml-3 text-[13px] font-normal text-a2-slate">
               {t("ujKezdolap.pickedHint")}
             </span>
           </>
         ) : (
           <>
             {cimReszek[0]}
-            <span className="text-[#c4571f]">{adat.cim}</span>
+            <span className="text-a2-orange-dark">{adat.cim}</span>
             {cimReszek[1]}
-            <span className="ml-3 text-[13px] font-normal text-[#6b7885]">
+            <span className="ml-3 text-[13px] font-normal text-a2-slate">
               {t("ujKezdolap.viewedHint")}
             </span>
           </>
@@ -116,7 +116,7 @@ export default function MertEztNezted({
           <li key={termek.id}>
             <LocalizedClientLink
               href={`/termek/${termek.handle}`}
-              className="block rounded-[4px] border border-[#dfe5ea] bg-white p-3 text-[#1b2733] hover:border-[#17426a]"
+              className="block rounded-[4px] border border-a2-line bg-white p-3 text-a2-ink hover:border-a2-ocean"
             >
               <Thumbnail
                 thumbnail={termek.thumbnail}
