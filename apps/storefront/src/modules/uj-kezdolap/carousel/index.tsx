@@ -81,7 +81,7 @@ function Csempe({ dia, nagy }: { dia: CarouselDia; nagy: boolean }) {
       ) : null}
     </>
   )
-  const osztaly = `relative block overflow-hidden rounded-[4px] bg-[#0f2a44] ${
+  const osztaly = `relative block h-full overflow-hidden rounded-[4px] bg-[#0f2a44] ${
     nagy
       ? "min-h-[260px] small:row-span-2 small:min-h-[420px]"
       : "min-h-[150px]"
@@ -163,7 +163,9 @@ export default function Carousel({ diak }: { diak: readonly CarouselDia[] }) {
           <div
             key={`${allas}-${i}`}
             className={
-              i === 0 ? "col-span-2 small:col-span-1 small:row-span-2" : ""
+              i === 0
+                ? "col-span-2 h-full small:col-span-1 small:row-span-2"
+                : "h-full"
             }
           >
             <Csempe dia={dia} nagy={i === 0} />

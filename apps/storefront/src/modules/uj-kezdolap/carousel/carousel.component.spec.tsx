@@ -63,6 +63,15 @@ describe("Carousel", () => {
     expect(screen.queryByLabelText("Következő")).toBeNull()
   })
 
+  // a stage-kepen latszott (13.): a kicsi csempek nem toltottek ki a racs soraikat, mert a csempe es a kore tett elem nem volt `h-full`
+  it("every tile and its grid cell fill the grid row (the small tiles are half the large one, not a short strip)", () => {
+    render(<Carousel diak={diak(4)} />)
+    for (const csempe of screen.getAllByTestId("uj-carousel-csempe")) {
+      expect(csempe.className).toContain("h-full")
+      expect(csempe.parentElement?.className).toContain("h-full")
+    }
+  })
+
   it("steps every 7 seconds, rolling the three tiles by one", () => {
     // a kovetelmeny maga: HET masodperc (a konstansra hivatkozo lepesek onmagukban nem fognak meg egy elirt erteket)
     expect(VALTAS_MS).toBe(7000)

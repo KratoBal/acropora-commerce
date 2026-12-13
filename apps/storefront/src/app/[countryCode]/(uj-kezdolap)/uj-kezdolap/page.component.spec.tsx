@@ -16,6 +16,7 @@ vi.mock("@modules/uj-kezdolap/carousel", () => ({
     <div data-testid="carousel-diak" data-darab={diak.length} />
   ),
 }))
+vi.mock("@modules/uj-kezdolap/blog", () => ({ default: () => null }))
 vi.mock("@modules/uj-kezdolap/kategoria-oszlop", () => ({
   default: () => null,
 }))

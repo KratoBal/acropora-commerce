@@ -1,5 +1,6 @@
 import { kezdolapTartalom } from "@lib/data/kezdolap-tartalom"
 import { kategoriaOszlop } from "@lib/data/uj-kezdolap"
+import Blog from "@modules/uj-kezdolap/blog"
 import Carousel from "@modules/uj-kezdolap/carousel"
 import KategoriaOszlop from "@modules/uj-kezdolap/kategoria-oszlop"
 import MertEztNezted from "@modules/uj-kezdolap/mert-ezt-nezted"
@@ -17,7 +18,7 @@ export async function generateStaticParams() {
 
 /**
  * AZ A V2 NYITOOLDAL (card e9517f61; a mockup: `irany-A-v2`), 1. kor: kategoria-oszlop, szolgaltatas-sav, "Most erkezett", "Mert ezt nezted". A felso carousel (2. kor, az OS admin
- * kezdolap-carouselebol) helye a kategoria-oszlop jobb oldalan szabadon marad; a Blog es a YouTube blokk (3. kor), majd a "Friss a boltbol" sor (Facebook-bejegyzesek, Luca) a sorok
+ * kezdolap-carouselebol) a kategoria-oszlop jobb oldalan all; a Tudastar-blokk (a legfrissebb harom cikk) a sorok alatt; a YouTube-blokk (3. kor, amig nincs forrasa, rejtett) es a "Friss a boltbol" sor (Facebook-bejegyzesek, Luca) a sorok
  * koze es ala kerul. Nem indexelt utvonal, a `/` addig a regi kezdolap.
  */
 export default async function UjKezdolap(props: {
@@ -40,7 +41,8 @@ export default async function UjKezdolap(props: {
       <SzolgaltatasSav countryCode={countryCode} />
       <MostErkezett countryCode={countryCode} />
       <MertEztNezted countryCode={countryCode} />
-      <div data-slot="blog-youtube" />
+      <Blog countryCode={countryCode} />
+      <div data-slot="youtube" />
       <div data-slot="friss-a-boltbol" />
     </div>
   )
