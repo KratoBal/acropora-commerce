@@ -741,18 +741,18 @@ describe("HPC-FRESH-VALIDATOR: the Friss a boltból posts", () => {
       "/hu/store",
       "",
     ])
-      expect(ok(record({ fresh_posts: [freshPost({ url })] })), url).toBe(false)
+      expect([url, ok(record({ fresh_posts: [freshPost({ url })] }))]).toEqual([url, false])
     for (const url of [
       "https://www.facebook.com/acropora/posts/1",
       "https://facebook.com/acropora/posts/1",
       "https://m.facebook.com/acropora/posts/1",
     ])
-      expect(ok(record({ fresh_posts: [freshPost({ url })] })), url).toBe(true)
+      expect([url, ok(record({ fresh_posts: [freshPost({ url })] }))]).toEqual([url, true])
   })
 
   it("the image is an https address; a shop path, http, data: and a space are refused", () => {
     for (const image_url of ["http://os.example/x.jpg", "/x.jpg", "data:image/png;base64,AAA", "https://os.example/a b.jpg", ""])
-      expect(ok(record({ fresh_posts: [freshPost({ image_url })] })), image_url).toBe(false)
+      expect([image_url, ok(record({ fresh_posts: [freshPost({ image_url })] }))]).toEqual([image_url, false])
   })
 
   it("the text is at most 300 characters (an empty one is allowed: a post of only a picture)", () => {
@@ -763,9 +763,9 @@ describe("HPC-FRESH-VALIDATOR: the Friss a boltból posts", () => {
 
   it("the day is an ISO 8601 UTC time only", () => {
     for (const published_at of ["2026-12-13", "2026-12-13T10:00:00+01:00", "2026-12-13T10:00:00", "tegnap", ""])
-      expect(ok(record({ fresh_posts: [freshPost({ published_at })] })), published_at).toBe(false)
+      expect([published_at, ok(record({ fresh_posts: [freshPost({ published_at })] }))]).toEqual([published_at, false])
     for (const published_at of ["2026-12-13T10:00:00Z", "2026-12-13T10:00:00.123Z"])
-      expect(ok(record({ fresh_posts: [freshPost({ published_at })] })), published_at).toBe(true)
+      expect([published_at, ok(record({ fresh_posts: [freshPost({ published_at })] }))]).toEqual([published_at, true])
   })
 
   it("an unknown or missing field of a post is refused", () => {
