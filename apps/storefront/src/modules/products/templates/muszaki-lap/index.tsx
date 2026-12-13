@@ -2,6 +2,7 @@ import { HttpTypes } from "@medusajs/types"
 import { DEFAULT_LOCALE, type Locale } from "@lib/i18n/locale"
 import LapVaz from "@modules/products/components/lap-vaz"
 import A2Lap from "../a2-lap"
+import { kompaktLeiras } from "../a2-lap/leiras"
 import { uniquePieceOf } from "@modules/products/components/stock-state/availability"
 import { vazTartalom } from "@modules/products/components/lap-vaz/valodi-tartalom"
 import {
@@ -175,8 +176,14 @@ const MuszakiLap = ({
     (`tudasLeiras`). Csak a leiras-ful kapja; a lap tobbi resze a termeket latja.
   */
   const leiras = tudasLeiras(tudas)
+  const forrasTermek = leiras ? { ...product, description: leiras } : product
   const tartalom = vazTartalom(
-    leiras ? { ...product, description: leiras } : product,
+    arculat === "a2"
+      ? {
+          ...forrasTermek,
+          description: kompaktLeiras(forrasTermek.description),
+        }
+      : forrasTermek,
     vasarlasAktiv,
     hasonloResz,
     fotoResz,

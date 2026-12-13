@@ -55,4 +55,15 @@ describe("az a2 arculat bekotese", () => {
       muszaki.indexOf("<LapVaz"),
     )
   })
+
+  it("the description is compacted for the a2 look only", () => {
+    const muszaki = readFileSync(
+      join(__dirname, "muszaki-lap/index.tsx"),
+      "utf-8",
+    )
+    expect(muszaki).toMatch(
+      /arculat === "a2"\s*\?\s*\{\s*\.\.\.forrasTermek,\s*description: kompaktLeiras\(forrasTermek\.description\),\s*\}\s*:\s*forrasTermek/,
+    )
+    expect(muszaki.match(/kompaktLeiras\(/g)).toHaveLength(1)
+  })
 })
