@@ -46,6 +46,8 @@
 
 /** A Foxpost atveteli pont kereso eredete (`foxpost-kereso/index.tsx`). */
 const FOXPOST = "https://cdn.foxpost.hu"
+// the YouTube row of the A v2 homepage: the thumbnails of the channel's videos (card e9517f61)
+const YOUTUBE_KEP = "https://i.ytimg.com"
 
 /**
  * A kezdolap-elonezet eleresi utja, az orszagkoddal (`/hu/kezdolap-elonezet`).
@@ -141,6 +143,7 @@ function jelentoCsp(env) {
       ...sajat,
       FOXPOST,
       "https://*.stripe.com",
+      YOUTUBE_KEP,
       ...mero.img,
     ),
     irany(

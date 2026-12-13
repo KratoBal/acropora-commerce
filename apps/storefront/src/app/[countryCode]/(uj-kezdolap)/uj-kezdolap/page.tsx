@@ -6,6 +6,7 @@ import KategoriaOszlop from "@modules/uj-kezdolap/kategoria-oszlop"
 import MertEztNezted from "@modules/uj-kezdolap/mert-ezt-nezted"
 import MostErkezett from "@modules/uj-kezdolap/most-erkezett"
 import SzolgaltatasSav from "@modules/uj-kezdolap/szolgaltatas-sav"
+import YoutubeSor from "@modules/uj-kezdolap/youtube"
 
 /*
  * THE HOMEPAGE'S OWN METADATA (title, description, Open Graph, canonical = the final `/{country}` address). Whether the preview is indexed is the
@@ -48,7 +49,7 @@ export default async function UjKezdolap(props: {
       <MostErkezett countryCode={countryCode} />
       <MertEztNezted countryCode={countryCode} />
       <Blog countryCode={countryCode} />
-      <div data-slot="youtube" />
+      <YoutubeSor countryCode={countryCode} />
       <div data-slot="friss-a-boltbol" />
     </div>
   )

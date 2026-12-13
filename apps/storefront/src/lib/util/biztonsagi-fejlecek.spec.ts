@@ -105,6 +105,9 @@ describe("a CSP", () => {
       /frame-src [^;]*https:\/\/www\.youtube-nocookie\.com/,
     )
     expect(jelento).not.toMatch(/frame-src [^;]*https:\/\/www\.youtube\.com/)
+    // az A v2 nyitooldal YouTube-sora: a csatorna videoinak bemutato kepei az i.ytimg.com-rol jonnek (a kep-forrasban), mas YouTube-host nem
+    expect(jelento).toMatch(/img-src [^;]*https:\/\/i\.ytimg\.com/)
+    expect(jelento).not.toMatch(/(?:script|connect|frame)-src [^;]*ytimg/)
     // a hatter hosztja a kep- es a kapcsolat-forrasban
     expect(jelento).toMatch(
       /img-src [^;]*https:\/\/commerce-stage\.example\.test/,
