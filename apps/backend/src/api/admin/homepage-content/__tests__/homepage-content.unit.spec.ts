@@ -33,6 +33,14 @@ const record = (over: Record<string, unknown> = {}) => ({
 })
 const ok = (body: unknown) => AdminPutHomepageContent.safeParse(body).success
 
+const freshPost = (over: Record<string, unknown> = {}) => ({
+  image_url: "https://os.example/public/article-images/img_1",
+  text: "Egy friss poszt.",
+  url: "https://www.facebook.com/acropora/posts/1",
+  published_at: "2026-12-13T10:00:00Z",
+  ...over,
+})
+
 const BLOCK_KEYS = [
   "hero",
   "mit-keresel",
@@ -248,6 +256,7 @@ describe("store homepage content route", () => {
       "featured_brand_handles",
       "featured_handles",
       "footer",
+      "fresh_posts",
       "newsletter",
       "slides",
       "texts",
@@ -564,6 +573,29 @@ describe("HomepageContentModuleService.upsertMainHomepageContent", () => {
     expect(stored()?.newsletter).toBeNull()
   })
 
+  it("HPC-SVC-FRESH: absent keeps the stored posts, null and [] clear them, a new list replaces them", async () => {
+    const { save, stored } = fake()
+    const lista = [freshPost(), freshPost({ url: "https://www.facebook.com/acropora/posts/2" })]
+    await save({ ...base, fresh_posts: lista })
+    await save({ ...base, texts: { "mit.cim": "Új" } })
+    expect(stored()?.fresh_posts).toEqual(lista)
+    await save({ ...base, fresh_posts: [lista[1]] })
+    expect(stored()?.fresh_posts).toEqual([lista[1]])
+    await save({ ...base, fresh_posts: [] })
+    expect(stored()?.fresh_posts).toBeNull()
+    await save({ ...base, fresh_posts: lista })
+    await save({ ...base, fresh_posts: null })
+    expect(stored()?.fresh_posts).toBeNull()
+  })
+
+  it("HPC-SVC-FRESH-COPY: the stored posts are copies, not the caller's objects", async () => {
+    const { save, stored } = fake()
+    const input = [freshPost()]
+    await save({ ...base, fresh_posts: input })
+    input[0]!.text = "Átírva"
+    expect((stored()?.fresh_posts as { text: string }[])[0]!.text).toBe("Egy friss poszt.")
+  })
+
   it("HPC-SVC-BLOCKS-COPY: the stored footer is a copy, not the caller's object", async () => {
     const { save, stored } = fake()
     const input = footer()
@@ -682,5 +714,63 @@ describe("HomepageContentModuleService.upsertMainHomepageContent", () => {
     expect(removedTextKeys(undefined, {})).toEqual([])
     // an empty-string value is still a sent key: an editor's deliberate empty text is not a removal
     expect(removedTextKeys({ a: "1" }, { a: "" })).toEqual([])
+  })
+})
+
+describe("HPC-FRESH-VALIDATOR: the Friss a boltból posts", () => {
+  it("an absent key, null, [] and up to six well-formed posts are accepted", () => {
+    expect(ok(record())).toBe(true)
+    expect(ok(record({ fresh_posts: null }))).toBe(true)
+    expect(ok(record({ fresh_posts: [] }))).toBe(true)
+    expect(ok(record({ fresh_posts: Array.from({ length: 6 }, () => freshPost()) }))).toBe(true)
+  })
+
+  it("a seventh post is refused", () => {
+    expect(ok(record({ fresh_posts: Array.from({ length: 7 }, () => freshPost()) }))).toBe(false)
+  })
+
+  it("a permalink that is not https on a Facebook host is refused (scheme, host, a look-alike host, credentials, spaces)", () => {
+    for (const url of [
+      "http://www.facebook.com/a/posts/1",
+      "https://evil.example/a/posts/1",
+      "https://facebook.com.evil.example/a/posts/1",
+      "https://www.facebook.com@evil.example/a/posts/1",
+      "https://user:pw@www.facebook.com/a/posts/1",
+      "javascript:alert(1)",
+      "https://www.facebook.com/a b",
+      "/hu/store",
+      "",
+    ])
+      expect([url, ok(record({ fresh_posts: [freshPost({ url })] }))]).toEqual([url, false])
+    for (const url of [
+      "https://www.facebook.com/acropora/posts/1",
+      "https://facebook.com/acropora/posts/1",
+      "https://m.facebook.com/acropora/posts/1",
+    ])
+      expect([url, ok(record({ fresh_posts: [freshPost({ url })] }))]).toEqual([url, true])
+  })
+
+  it("the image is an https address; a shop path, http, data: and a space are refused", () => {
+    for (const image_url of ["http://os.example/x.jpg", "/x.jpg", "data:image/png;base64,AAA", "https://os.example/a b.jpg", ""])
+      expect([image_url, ok(record({ fresh_posts: [freshPost({ image_url })] }))]).toEqual([image_url, false])
+  })
+
+  it("the text is at most 300 characters (an empty one is allowed: a post of only a picture)", () => {
+    expect(ok(record({ fresh_posts: [freshPost({ text: "" })] }))).toBe(true)
+    expect(ok(record({ fresh_posts: [freshPost({ text: "a".repeat(300) })] }))).toBe(true)
+    expect(ok(record({ fresh_posts: [freshPost({ text: "a".repeat(301) })] }))).toBe(false)
+  })
+
+  it("the day is an ISO 8601 UTC time only", () => {
+    for (const published_at of ["2026-12-13", "2026-12-13T10:00:00+01:00", "2026-12-13T10:00:00", "tegnap", ""])
+      expect([published_at, ok(record({ fresh_posts: [freshPost({ published_at })] }))]).toEqual([published_at, false])
+    for (const published_at of ["2026-12-13T10:00:00Z", "2026-12-13T10:00:00.123Z"])
+      expect([published_at, ok(record({ fresh_posts: [freshPost({ published_at })] }))]).toEqual([published_at, true])
+  })
+
+  it("an unknown or missing field of a post is refused", () => {
+    expect(ok(record({ fresh_posts: [{ ...freshPost(), likes: 3 }] }))).toBe(false)
+    const { text: _text, ...hianyos } = freshPost()
+    expect(ok(record({ fresh_posts: [hianyos] }))).toBe(false)
   })
 })

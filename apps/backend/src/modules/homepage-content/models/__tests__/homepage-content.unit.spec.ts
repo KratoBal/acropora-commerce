@@ -11,6 +11,7 @@ describe("homepage content model", () => {
       "featured_brand_handles",
       "featured_handles",
       "footer",
+      "fresh_posts",
       "id",
       "key",
       "newsletter",

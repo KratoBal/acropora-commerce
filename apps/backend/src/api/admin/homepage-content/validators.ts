@@ -160,6 +160,47 @@ const newsletter = z
   .strict()
 
 /**
+ * A Facebook permalink: https, and only the Facebook hosts (the OS takes it from the Graph's `permalink_url`). The shop links out to it
+ * from the "Friss a boltból" row, so no other host and no other scheme goes through.
+ */
+const FACEBOOK_HOSTS = new Set(["facebook.com", "www.facebook.com", "m.facebook.com"])
+const facebookPermalink = z
+  .string()
+  .max(2000)
+  .refine((v) => {
+    if (/\s/.test(v)) return false
+    try {
+      const u = new URL(v)
+      return u.protocol === "https:" && !u.username && !u.password && FACEBOOK_HOSTS.has(u.hostname)
+    } catch {
+      return false
+    }
+  }, "A permalink is an https address on facebook.com")
+
+/**
+ * One post of the "Friss a boltból" row (card cac48419). The image is an https address on the OS's own storage (never the expiring
+ * Facebook CDN address; the OS copies it), the text an excerpt (the OS cuts at 280 characters, a little room is left here), the day an
+ * ISO 8601 UTC time.
+ */
+const freshPost = z
+  .object({
+    image_url: z
+      .string()
+      .max(1000)
+      .regex(/^https:\/\/[^\s]+$/, "A post image is an https address"),
+    text: z.string().max(300),
+    url: facebookPermalink,
+    published_at: z
+      .string()
+      .max(40)
+      .regex(
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$/,
+        "published_at is an ISO 8601 UTC time"
+      ),
+  })
+  .strict()
+
+/**
  * The whole home page content, as the Acropora OS sends it. Every key is
  * required, so an OS that forgets one is refused rather than leaving an old
  * value in place. An empty string is how a text is cleared: the storefront
@@ -231,6 +272,8 @@ export const AdminPutHomepageContent = z
     footer: footer.nullable().optional(),
     // absent keeps, null clears ("not set": the storefront's own row)
     newsletter: newsletter.nullable().optional(),
+    // the "Friss a boltból" posts: absent keeps, null or [] clears (the storefront hides the row)
+    fresh_posts: z.array(freshPost).max(6).nullable().optional(),
   })
   .strict()
 

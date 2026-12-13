@@ -48,6 +48,14 @@ export type HomepageNewsletter = {
   button: string
 }
 
+/** One post of the "Friss a boltból" row; the OS projects it, the validator guards its shape. */
+export type HomepageFreshPost = {
+  image_url: string
+  text: string
+  url: string
+  published_at: string
+}
+
 export type HomepageContentInput = {
   texts: Record<string, string>
   /** `null`: not set, the storefront shows its starting slides. `[]`: no hero. */
@@ -62,6 +70,8 @@ export type HomepageContentInput = {
   footer?: HomepageFooter | null
   /** The footer's newsletter row; absent keeps, null clears. */
   newsletter?: HomepageNewsletter | null
+  /** The "Friss a boltból" posts; absent keeps, null or [] clears. */
+  fresh_posts?: HomepageFreshPost[] | null
 }
 
 /**
@@ -150,6 +160,14 @@ class HomepageContentModuleService extends MedusaService({ HomepageContent }) {
         : {
             newsletter: (input.newsletter
               ? { ...input.newsletter }
+              : null) as unknown as Record<string, unknown>,
+          }),
+      // `fresh_posts` follows the same rule: written only when sent; null or [] empties it
+      ...(input.fresh_posts === undefined
+        ? {}
+        : {
+            fresh_posts: (input.fresh_posts?.length
+              ? input.fresh_posts.map((p) => ({ ...p }))
               : null) as unknown as Record<string, unknown>,
           }),
     }
