@@ -6,8 +6,12 @@ import { StoreGetShippingLinesParams } from "../validators"
  * nehez kosarnak nincs ingyenes hatara). A validator csak az ismert osztalyokat engedi.
  */
 const beallitasok = jest.fn()
+const feloldo = jest.fn()
 jest.mock("../../../../modules/commerce-settings/accessor", () => ({
   getShippingPricingSettings: (...a: unknown[]) => beallitasok(...a),
+}))
+jest.mock("../../../../workflows/utils/resolve-cart-shipping-class", () => ({
+  resolveCartShippingClass: (...a: unknown[]) => feloldo(...a),
 }))
 
 const keres = (shipping_class: string) => {
@@ -19,9 +23,35 @@ const keres = (shipping_class: string) => {
   return { req, res }
 }
 
+type Sor = {
+  id: string
+  unit_price: number
+  quantity: number
+  is_tax_inclusive: boolean | null
+  metadata?: Record<string, unknown> | null
+}
+const sor = (id: string, ar: number, db = 1, extra: Partial<Sor> = {}): Sor => ({
+  id,
+  unit_price: ar,
+  quantity: db,
+  is_tax_inclusive: true,
+  ...extra,
+})
+const kosarKeres = (cart: { items: Sor[] } | null) => {
+  const graph = jest.fn().mockResolvedValue({ data: cart ? [{ id: "cart_1", ...cart }] : [] })
+  const req = {
+    validatedQuery: { shipping_class: "NORMAL", cart_id: "cart_1" },
+    scope: { resolve: (kulcs: string) => (kulcs === "query" ? { graph } : {}) },
+  }
+  const res = { json: jest.fn() }
+  return { req, res, graph }
+}
+
 describe("GET /store/shipping-lines", () => {
   beforeEach(() => {
     beallitasok.mockReset()
+    feloldo.mockReset()
+    feloldo.mockResolvedValue({ shipping_class: "NORMAL", shipping_class_source: null, split_line_ids: [] })
     beallitasok.mockResolvedValue({
       shipping_gls_normal_huf: 111,
       shipping_gls_heavy_huf: 222,
@@ -61,10 +91,70 @@ describe("GET /store/shipping-lines", () => {
   })
 })
 
+/**
+ * A KOSAR ARUOSSZEGE (barracuda 71790): a sav UGYANAZT a szamot hasonlitja a hatarhoz, mint a penztar. MI PIROSIT: ha az utanvet-dij (fee sor) beleszamolodna; ha a kulon bolti atvetelre valo sor beleszamolodna; ha az adoval nem
+ * novelt (netto) ar csendben osszeadodna; ha a kosar nelkuli hivas szamot adna; ha ismeretlen kosar ures valaszt adna.
+ */
+describe("GET /store/shipping-lines with a cart", () => {
+  beforeEach(() => {
+    beallitasok.mockReset()
+    beallitasok.mockResolvedValue({
+      shipping_gls_normal_huf: 111,
+      shipping_gls_heavy_huf: 222,
+      shipping_foxpost_huf: 333,
+      free_shipping_threshold_gls_huf: 4444,
+      free_shipping_threshold_foxpost_huf: 5555,
+      shipping_mpl_home_huf: null,
+      shipping_mpl_postapont_huf: null,
+      shipping_mpl_locker_huf: null,
+      free_shipping_threshold_mpl_huf: null,
+    })
+    feloldo.mockReset()
+    feloldo.mockResolvedValue({ shipping_class: "NORMAL", shipping_class_source: null, split_line_ids: [] })
+  })
+
+  it("the goods total is the checkout's own: unit price times quantity, gross, no cart means no number", async () => {
+    const { req, res } = kosarKeres({ items: [sor("a", 12500, 2), sor("b", 990)] })
+    await GET(req as never, res as never)
+    expect(res.json.mock.calls[0][0].goods_total_huf).toBe(25990)
+    const nincs = keres("NORMAL")
+    await GET(nincs.req as never, nincs.res as never)
+    expect("goods_total_huf" in nincs.res.json.mock.calls[0][0]).toBe(false)
+  })
+
+  it("a fee line (the cash-on-delivery fee) does not count: over the threshold with it, under without it", async () => {
+    const fee = sor("fee", 600, 1, { metadata: { acropora_line_item_kind: "fee" } })
+    const { req, res } = kosarKeres({ items: [sor("a", 5200), fee] })
+    await GET(req as never, res as never)
+    // 5 200 + 600 = 5 800 would be over the 5 555 Foxpost threshold; the goods are 5 200
+    expect(res.json.mock.calls[0][0].goods_total_huf).toBe(5200)
+  })
+
+  it("the lines split off into the pickup order do not count (the courier price counts the courier lines only)", async () => {
+    feloldo.mockResolvedValue({ shipping_class: "NORMAL", shipping_class_source: null, split_line_ids: ["b"] })
+    const { req, res } = kosarKeres({ items: [sor("a", 3000), sor("b", 9000)] })
+    await GET(req as never, res as never)
+    expect(res.json.mock.calls[0][0].goods_total_huf).toBe(3000)
+  })
+
+  it("a line priced without tax makes the total null, never a wrong number", async () => {
+    const { req, res } = kosarKeres({ items: [sor("a", 3000, 1, { is_tax_inclusive: false })] })
+    await GET(req as never, res as never)
+    expect(res.json.mock.calls[0][0].goods_total_huf).toBeNull()
+  })
+
+  it("an unknown cart is not found, not an empty answer", async () => {
+    const { req, res } = kosarKeres(null)
+    await expect(GET(req as never, res as never)).rejects.toThrow(/was not found/)
+  })
+})
+
 describe("the request schema", () => {
   it("takes only a known class, and nothing else", () => {
     expect(StoreGetShippingLinesParams.safeParse({ shipping_class: "NORMAL" }).success).toBe(true)
     expect(StoreGetShippingLinesParams.safeParse({ shipping_class: "EVERYTHING" }).success).toBe(false)
+    expect(StoreGetShippingLinesParams.safeParse({ shipping_class: "NORMAL", cart_id: "cart_1" }).success).toBe(true)
+    expect(StoreGetShippingLinesParams.safeParse({ shipping_class: "NORMAL", cart_id: "" }).success).toBe(false)
     expect(StoreGetShippingLinesParams.safeParse({}).success).toBe(false)
     expect(StoreGetShippingLinesParams.safeParse({ shipping_class: "NORMAL", x: 1 }).success).toBe(false)
   })

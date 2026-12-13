@@ -1,21 +1,35 @@
 import { MedusaResponse, MedusaStoreRequest } from "@medusajs/framework/http"
+import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 
 import { COMMERCE_SETTINGS_MODULE } from "../../../modules/commerce-settings"
 import { getShippingPricingSettings } from "../../../modules/commerce-settings/accessor"
 import type { ShippingClass } from "../../../workflows/utils/compute-shipping-class"
+import { calculateGoodsTotal } from "../../../workflows/utils/goods-total"
 import { productShippingLines } from "../../../workflows/utils/product-shipping-summary"
+import { resolveCartShippingClass } from "../../../workflows/utils/resolve-cart-shipping-class"
 import { resolveShippingOptionRoleBindings } from "../../../workflows/utils/shipping-option-roles"
+import {
+  linesForCourierPrice,
+  SPLIT_LINE_IDS_CONTEXT_KEY,
+} from "../../../workflows/utils/split-pricing-context"
 
 /**
- * GET /store/shipping-lines?shipping_class=NORMAL: the delivery fees and the free-shipping thresholds of ONE shipping class, without a
- * product and without a cart. The cart page asks it with the class the shop itself gave its cart (`/store/shipping-class`), to
- * show how far the goods total is from the free shipping. It is the product page's answer (`/store/product-shipping`) by the same
- * function over the same settings (`productShippingLines`), so a threshold changed in the Admin moves the product page, the cart
- * and the checkout together; there is no second copy of a number. Public like the other store reads; no customer data.
+ * GET /store/shipping-lines?shipping_class=NORMAL[&cart_id=...]: the delivery fees and the free-shipping thresholds of ONE shipping class,
+ * without a product. The cart page asks it with the class the shop itself gave its cart (`/store/shipping-class`), to show how far the
+ * goods total is from the free shipping. The lines are the product page's answer (`/store/product-shipping`) by the same function over the
+ * same settings (`productShippingLines`), so a threshold changed in the Admin moves the product page, the cart and the checkout together;
+ * there is no second copy of a number.
+ *
+ * WITH `cart_id` the answer also carries `goods_total_huf`: the very number the courier price is compared to the threshold with. It is NOT
+ * computed in the storefront: it is `calculateGoodsTotal` over the cart's lines, minus the lines split off into the pickup order
+ * (`linesForCourierPrice`, the same two calls `calculate price` makes in the fulfillment module), so a fee line (the cash-on-delivery fee) never counts and the
+ * rounding is the checkout's own. When the total cannot be computed (a line without a known tax status) it is `null`, and the bar is simply not drawn.
+ * Public like the other store reads; the cart id is the same unguessable id `/store/shipping-class` takes, and the answer is a class, thresholds and one number.
  */
 export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
-  const { shipping_class } = req.validatedQuery as {
+  const { shipping_class, cart_id } = req.validatedQuery as {
     shipping_class: ShippingClass
+    cart_id?: string
   }
   const settings = await getShippingPricingSettings(
     req.scope.resolve(COMMERCE_SETTINGS_MODULE)
@@ -23,9 +37,57 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
   const bound = new Set(
     resolveShippingOptionRoleBindings().map((binding) => binding.role)
   )
+  const lines = productShippingLines(shipping_class, settings, bound)
 
-  res.json({
-    shipping_class,
-    lines: productShippingLines(shipping_class, settings, bound),
+  if (!cart_id) {
+    res.json({ shipping_class, lines })
+    return
+  }
+
+  const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
+  const { data: carts } = await query.graph({
+    entity: "cart",
+    filters: { id: cart_id },
+    fields: [
+      "id",
+      "items.id",
+      "items.variant_id",
+      "items.requires_shipping",
+      "items.unit_price",
+      "items.quantity",
+      "items.is_tax_inclusive",
+      "items.metadata",
+    ],
   })
+  const cart = carts?.[0]
+  if (!cart) {
+    throw new MedusaError(
+      MedusaError.Types.NOT_FOUND,
+      `Cart with id ${cart_id} was not found`
+    )
+  }
+  const items = (cart.items ?? []).filter(
+    (item): item is NonNullable<typeof item> => Boolean(item)
+  )
+  const { split_line_ids } = await resolveCartShippingClass(
+    {
+      items: items.map((item) => ({
+        id: item.id,
+        variant_id: item.variant_id,
+        requires_shipping: item.requires_shipping,
+      })),
+    },
+    req.scope
+  )
+
+  let goodsTotalHuf: number | null
+  try {
+    goodsTotalHuf = calculateGoodsTotal(
+      linesForCourierPrice(items, { [SPLIT_LINE_IDS_CONTEXT_KEY]: split_line_ids })
+    )
+  } catch {
+    goodsTotalHuf = null
+  }
+
+  res.json({ shipping_class, lines, goods_total_huf: goodsTotalHuf })
 }

@@ -49,20 +49,29 @@ export async function productShipping(
 }
 
 /**
- * THE SHIPPING FEES AND FREE THRESHOLDS OF ONE SHIPPING CLASS (`/store/shipping-lines`), for the cart page's free-shipping bar: the same
- * lines `productShipping` reads, by the same backend function, asked with the class the shop gave the cart. Failure or a malformed answer
- * is `null` (the bar is then simply not drawn); nothing here invents a number.
+ * THE SHIPPING LINES AND THE GOODS TOTAL OF A CART (`/store/shipping-lines`), for the cart page's free-shipping bar: the same lines `productShipping`
+ * reads, by the same backend function, asked with the class the shop gave the cart, and with the cart id so that the answer carries the goods total
+ * the courier price is compared to the threshold with (`goods_total_huf`: the backend's own `calculateGoodsTotal`, fee lines and the pickup order's
+ * lines left out). The storefront computes no total of its own. Failure or a malformed answer is `null`; a total that is not a whole number of forints
+ * is `null` too (the bar is then not drawn); nothing here invents a number.
  */
-export async function shippingLinesOfClass(
+export async function kosarSzallitasiSorok(
   shippingClass: string,
-): Promise<ProductShippingLine[] | null> {
-  if (!shippingClass) return null
+  cartId: string,
+): Promise<{
+  sorok: ProductShippingLine[]
+  arukOsszege: number | null
+} | null> {
+  if (!shippingClass || !cartId) return null
   try {
     const answer = await sdk.client.fetch<unknown>(
-      `/store/shipping-lines?shipping_class=${encodeURIComponent(shippingClass)}`,
-      { method: "GET", next: { revalidate: 300 } },
+      `/store/shipping-lines?shipping_class=${encodeURIComponent(shippingClass)}&cart_id=${encodeURIComponent(cartId)}`,
+      { method: "GET", cache: "no-store" },
     )
-    return shippingLinesOf(answer)
+    const sorok = shippingLinesOf(answer)
+    if (!sorok) return null
+    const osszeg = (answer as { goods_total_huf?: unknown }).goods_total_huf
+    return { sorok, arukOsszege: wholeHuf(osszeg) ? osszeg : null }
   } catch {
     return null
   }

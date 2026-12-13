@@ -23,20 +23,26 @@ const KOSAR = {
   id: "cart_1",
   currency_code: "huf",
   items: [{ id: "i1", quantity: 1 }],
-  // 12 500 Ft goods total with tax: net 9 843 + tax 2 657
-  item_subtotal: 9843,
-  item_tax_total: 2657,
+  // the cart's own summary says 33 000 (a fee line is in it); the backend's goods total below is what the bar uses
+  item_subtotal: 25984,
+  item_tax_total: 7016,
 } as never
 
 const FOX = { role: "FOXPOST", amount_huf: 1150, free_from_huf: 30000 } as const
 
-const lap = (a2?: { sorok: (typeof FOX)[] | null }) =>
+const lap = (
+  szallitas?: { sorok: (typeof FOX)[]; arukOsszege: number | null } | null,
+) =>
   render(
     <CartTemplate
       cart={KOSAR}
       customer={null}
       countryCode="hu"
-      a2={a2 ? { sorok: a2.sorok as never, t: translator("hu") } : undefined}
+      a2={
+        szallitas === undefined
+          ? undefined
+          : { szallitas: szallitas as never, t: translator("hu") }
+      }
     />,
   )
 
@@ -50,10 +56,9 @@ describe("a kosár oldal az ingyenes szállítás sávjával", () => {
     expect(screen.queryByTestId("ingyenes-szallitas-sav")).toBeNull()
   })
 
-  it("with it the bar stands in the left column and counts from the gross goods total", () => {
-    lap({ sorok: [FOX] })
+  it("with it the bar stands in the left column and counts from the BACKEND's goods total, not from the cart's own summary", () => {
+    lap({ sorok: [FOX], arukOsszege: 12500 })
     const sav = screen.getByTestId("ingyenes-szallitas-sav")
-    expect(sav).toBeTruthy()
     expect(
       (
         screen.getByTestId("ingyenes-szallitas-szoveg").textContent ?? ""
@@ -63,8 +68,24 @@ describe("a kosár oldal az ingyenes szállítás sávjával", () => {
     expect(sav.parentElement?.className).toContain("flex-col")
   })
 
-  it("with no lines (no answer) there is no bar", () => {
-    lap({ sorok: null })
+  it("a fee line in the cart's summary (33 000 with it) does not reach the threshold: the backend total (without it) decides", () => {
+    // the summary of this cart is above the 30 000 threshold, the goods total of the backend is 5 200
+    lap({ sorok: [FOX], arukOsszege: 5200 })
+    expect(
+      screen.getByTestId("ingyenes-szallitas-sav").getAttribute("data-eleri"),
+    ).toBe("nem")
+    expect(
+      (
+        screen.getByTestId("ingyenes-szallitas-szoveg").textContent ?? ""
+      ).replace(/\s/g, ""),
+    ).toContain("Még24800Ft")
+  })
+
+  it("with no lines, no answer or no total there is no bar", () => {
+    lap(null)
+    expect(screen.queryByTestId("ingyenes-szallitas-sav")).toBeNull()
+    cleanup()
+    lap({ sorok: [FOX], arukOsszege: null })
     expect(screen.queryByTestId("ingyenes-szallitas-sav")).toBeNull()
   })
 })

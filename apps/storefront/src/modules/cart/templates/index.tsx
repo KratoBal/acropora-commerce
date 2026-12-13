@@ -20,7 +20,6 @@ import SignInPrompt from "../components/sign-in-prompt"
 import { HttpTypes } from "@medusajs/types"
 import type { ProductShippingLine } from "@lib/data/product-shipping"
 import type { Translate } from "@lib/i18n/dictionary"
-import { kosarOsszegek } from "@lib/util/kosar-osszegek"
 import IngyenesSzallitasSav from "../components/ingyenes-szallitas-sav"
 
 const CartTemplate = ({
@@ -36,9 +35,16 @@ const CartTemplate = ({
 }: {
   /**
    * THE A v2 LOOK OF THE CART (behind `ACROPORA_A2_AKTIV`; the page decides): the free-shipping bar over the items. `sorok` are the delivery lines of the cart's
-   * shipping class (`null`: no answer, no bar). Missing: the cart as before.
+   * shipping class and the goods total the BACKEND computes (`null`: no answer, no bar). Missing: the cart as before.
    */
-  a2?: { sorok: ProductShippingLine[] | null; t: Translate }
+  a2?: {
+    szallitas: {
+      sorok: ProductShippingLine[]
+      /** the backend's own goods total (fee lines and the pickup order's lines left out); `null`: it could not be computed */
+      arukOsszege: number | null
+    } | null
+    t: Translate
+  }
   /** A bolt szállítási opciói a kosárhoz (az ÁTVÉTEL doboz tájékoztatója); `null`: a bolt nem válaszolt, nincs doboz */
   szallitasiOpciok?: readonly SzallitasiOpcioBemenet[] | null
   /** a penztar osztalyozasa (Foxpost, GLS pont es haz): a doboz a mod nevet ebbol a szotarbol veszi; `null`: a bolt neve */
@@ -100,8 +106,8 @@ const CartTemplate = ({
               })()}
               {a2 ? (
                 <IngyenesSzallitasSav
-                  sorok={a2.sorok}
-                  arukOsszege={kosarOsszegek(cart).itemGross}
+                  sorok={a2.szallitas?.sorok ?? null}
+                  arukOsszege={a2.szallitas?.arukOsszege ?? 0}
                   penznem={cart.currency_code}
                   t={a2.t}
                 />

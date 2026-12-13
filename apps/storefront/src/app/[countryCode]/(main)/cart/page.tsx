@@ -9,7 +9,7 @@ import {
   retrieveMplModok,
 } from "@lib/data/csomagpont"
 import { listCartShippingOptionsFresh } from "@lib/data/fulfillment"
-import { shippingLinesOfClass } from "@lib/data/product-shipping"
+import { kosarSzallitasiSorok } from "@lib/data/product-shipping"
 import { a2Aktiv } from "@lib/util/a2-kapcsolo"
 import { ELKELT_PARAM, elkeltKezelok } from "@lib/util/elkelt-darab"
 import CartTemplate from "@modules/cart/templates"
@@ -94,9 +94,13 @@ export default async function Cart(props: {
   const a2 =
     a2Aktiv(process.env) && cart?.items?.length
       ? {
-          sorok: shippingClass
-            ? await shippingLinesOfClass(shippingClass.shipping_class)
-            : null,
+          szallitas:
+            shippingClass && cart.id
+              ? await kosarSzallitasiSorok(
+                  shippingClass.shipping_class,
+                  cart.id,
+                )
+              : null,
           t: await vevoiForditas(localeOf(countryCode)),
         }
       : undefined
