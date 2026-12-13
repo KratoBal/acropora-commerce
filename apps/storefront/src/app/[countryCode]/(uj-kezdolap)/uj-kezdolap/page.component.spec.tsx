@@ -22,6 +22,9 @@ vi.mock("@modules/uj-kezdolap/kategoria-oszlop", () => ({
 }))
 vi.mock("@modules/uj-kezdolap/mert-ezt-nezted", () => ({ default: () => null }))
 vi.mock("@modules/uj-kezdolap/most-erkezett", () => ({ default: () => null }))
+vi.mock("@modules/uj-kezdolap/youtube", () => ({
+  default: () => <div data-testid="x-youtube" />,
+}))
 vi.mock("@modules/uj-kezdolap/szolgaltatas-sav", () => ({
   default: () => null,
 }))
@@ -63,5 +66,21 @@ describe("az uj kezdolap carousel-adata", () => {
         ],
       }),
     ).toBe(4)
+  })
+})
+
+describe("a YouTube-sor helye", () => {
+  it("is on the page, after the Tudástár block and before the Facebook slot", async () => {
+    adat.kezdolapTartalom.mockResolvedValue(null)
+    const { container } = render(
+      await UjKezdolap({ params: Promise.resolve({ countryCode: "hu" }) }),
+    )
+    const yt = container.querySelector('[data-testid="x-youtube"]')
+    const fb = container.querySelector('[data-slot="friss-a-boltbol"]')
+    expect(yt).not.toBeNull()
+    expect(container.querySelector('[data-slot="youtube"]')).toBeNull()
+    expect(
+      yt!.compareDocumentPosition(fb!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
   })
 })

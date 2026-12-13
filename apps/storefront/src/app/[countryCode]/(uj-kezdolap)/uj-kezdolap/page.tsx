@@ -6,6 +6,7 @@ import KategoriaOszlop from "@modules/uj-kezdolap/kategoria-oszlop"
 import MertEztNezted from "@modules/uj-kezdolap/mert-ezt-nezted"
 import MostErkezett from "@modules/uj-kezdolap/most-erkezett"
 import SzolgaltatasSav from "@modules/uj-kezdolap/szolgaltatas-sav"
+import YoutubeSor from "@modules/uj-kezdolap/youtube"
 
 /*
  * ISR, mint a kezdolap (a lap igeny szerint keszul, es gyorsitotarba kerul); a `generateStaticParams` nelkul a dinamikus szegmens minden keresre ujra renderelne.
@@ -42,7 +43,7 @@ export default async function UjKezdolap(props: {
       <MostErkezett countryCode={countryCode} />
       <MertEztNezted countryCode={countryCode} />
       <Blog countryCode={countryCode} />
-      <div data-slot="youtube" />
+      <YoutubeSor countryCode={countryCode} />
       <div data-slot="friss-a-boltbol" />
     </div>
   )

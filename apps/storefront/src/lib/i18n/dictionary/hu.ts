@@ -1220,6 +1220,8 @@ export const hu = {
     blogRead: "Elolvasom",
     newBadge: "Új a boltban",
     inCart: "Kosárban",
+    youtubeTitle: "Legutóbbi videóink",
+    youtubeAll: "Az összes videó a YouTube-on",
     addFailed: "Most nem sikerült, próbáld újra.",
     view: "Megnézem",
     recentTitle: "Nemrég nézted",

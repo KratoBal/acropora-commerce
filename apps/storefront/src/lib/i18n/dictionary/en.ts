@@ -1181,6 +1181,8 @@ export const en: Dictionary = {
     blogRead: "Read",
     newBadge: "New in the shop",
     inCart: "In the cart",
+    youtubeTitle: "Our latest videos",
+    youtubeAll: "All videos on YouTube",
     addFailed: "That did not work just now, please try again.",
     view: "View",
     recentTitle: "Recently viewed",
