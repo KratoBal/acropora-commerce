@@ -15,10 +15,14 @@ jest.mock("../../../../modules/commerce-settings/accessor", () => ({
   getShippingPricingSettings: (...a: unknown[]) => beallitasok(...a),
 }))
 
-const keres = (variants: unknown[]) => {
-  const graph = jest.fn().mockResolvedValue({ data: variants })
+const keres = (
+  product: { variants?: { id: string }[]; sales_channels?: { id: string }[] } | null,
+  channels?: string[]
+) => {
+  const graph = jest.fn().mockResolvedValue({ data: product ? [{ id: "prod_1", ...product }] : [] })
   const req = {
     validatedQuery: { product_id: "prod_1" },
+    publishable_key_context: channels ? { sales_channel_ids: channels } : undefined,
     scope: { resolve: (kulcs: string) => (kulcs === "query" ? { graph } : {}) },
   }
   const res = { json: jest.fn() }
@@ -43,16 +47,40 @@ describe("GET /store/product-shipping", () => {
     })
   })
 
-  it("classes the product by the cart resolver with one synthetic shippable line", async () => {
-    const { req, res } = keres([{ id: "variant_1" }])
+  it("classes the product by the cart resolver with every variant as a shippable line (the strictest class decides)", async () => {
+    const { req, res } = keres({ variants: [{ id: "variant_1" }, { id: "variant_2" }] })
     await GET(req as never, res as never)
     expect(feloldo.mock.calls[0][0]).toEqual({
-      items: [{ variant_id: "variant_1", requires_shipping: true }],
+      items: [
+        { variant_id: "variant_1", requires_shipping: true },
+        { variant_id: "variant_2", requires_shipping: true },
+      ],
     })
   })
 
+  it("asks only for a PUBLISHED product", async () => {
+    const { req, res, graph } = keres({ variants: [{ id: "variant_1" }] })
+    await GET(req as never, res as never)
+    expect(graph.mock.calls[0][0].filters).toEqual({ id: "prod_1", status: "published" })
+  })
+
+  it("a draft or unknown product (no row) is a 404, and says nothing about its class", async () => {
+    const { req, res } = keres(null)
+    await expect(GET(req as never, res as never)).rejects.toThrow(/was not found/)
+    expect(feloldo).not.toHaveBeenCalled()
+    expect(res.json).not.toHaveBeenCalled()
+  })
+
+  it("a product that is not on the key's sales channel is a 404, one that is is answered", async () => {
+    const masik = keres({ variants: [{ id: "v" }], sales_channels: [{ id: "sc_other" }] }, ["sc_shop"])
+    await expect(GET(masik.req as never, masik.res as never)).rejects.toThrow(/was not found/)
+    const sajat = keres({ variants: [{ id: "v" }], sales_channels: [{ id: "sc_shop" }] }, ["sc_shop"])
+    await GET(sajat.req as never, sajat.res as never)
+    expect(sajat.res.json).toHaveBeenCalled()
+  })
+
   it("answers with the class and the fees of the settings, not fixed numbers", async () => {
-    const { req, res } = keres([{ id: "variant_1" }])
+    const { req, res } = keres({ variants: [{ id: "variant_1" }] })
     await GET(req as never, res as never)
     const valasz = res.json.mock.calls[0][0]
     expect(valasz.shipping_class).toBe("NORMAL")
@@ -64,7 +92,7 @@ describe("GET /store/product-shipping", () => {
 
   it("the lines follow the class the resolver returned (a heavy product gets the heavy carrier only)", async () => {
     feloldo.mockResolvedValue({ shipping_class: "HEAVY", shipping_class_source: "x", split_line_ids: [] })
-    const { req, res } = keres([{ id: "variant_1" }])
+    const { req, res } = keres({ variants: [{ id: "variant_1" }] })
     await GET(req as never, res as never)
     const valasz = res.json.mock.calls[0][0]
     expect(valasz.shipping_class).toBe("HEAVY")
@@ -73,14 +101,14 @@ describe("GET /store/product-shipping", () => {
 
   it("a pickup-only product has no lines", async () => {
     feloldo.mockResolvedValue({ shipping_class: "PICKUP_ONLY", shipping_class_source: "x", split_line_ids: [] })
-    const { req, res } = keres([{ id: "variant_1" }])
+    const { req, res } = keres({ variants: [{ id: "variant_1" }] })
     await GET(req as never, res as never)
     expect(res.json.mock.calls[0][0]).toEqual({ shipping_class: "PICKUP_ONLY", lines: [] })
   })
 
   it("a product without a variant is an error, not an empty answer", async () => {
-    const { req, res } = keres([])
-    await expect(GET(req as never, res as never)).rejects.toThrow(/no variant/)
+    const { req, res } = keres({ variants: [] })
+    await expect(GET(req as never, res as never)).rejects.toThrow(/was not found/)
     expect(res.json).not.toHaveBeenCalled()
     expect(feloldo).not.toHaveBeenCalled()
   })
