@@ -1181,6 +1181,8 @@ export const en: Dictionary = {
     blogRead: "Read",
     newBadge: "New in the shop",
     inCart: "In the cart",
+    youtubeTitle: "Our latest videos",
+    youtubeAll: "All videos on YouTube",
     shipTitle: "Shipping",
     shipFoxpost: "Foxpost parcel point",
     shipGlsNormal: "GLS home delivery and parcel point",
