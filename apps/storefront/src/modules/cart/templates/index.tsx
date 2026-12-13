@@ -104,20 +104,25 @@ const CartTemplate = ({
                   />
                 ) : null
               })()}
-              {a2 ? (
-                <IngyenesSzallitasSav
-                  sorok={a2.szallitas?.sorok ?? null}
-                  arukOsszege={a2.szallitas?.arukOsszege ?? 0}
-                  penznem={cart.currency_code}
-                  t={a2.t}
-                />
-              ) : null}
               <FoglalasSorok
                 tetelek={cart.items}
                 foglalasok={foglalasok}
                 countryCode={countryCode}
               />
-              <ItemsTemplate cart={cart} countryCode={countryCode} />
+              <ItemsTemplate
+                cart={cart}
+                countryCode={countryCode}
+                sav={
+                  a2 ? (
+                    <IngyenesSzallitasSav
+                      sorok={a2.szallitas?.sorok ?? null}
+                      arukOsszege={a2.szallitas?.arukOsszege ?? 0}
+                      penznem={cart.currency_code}
+                      t={a2.t}
+                    />
+                  ) : undefined
+                }
+              />
               {/*
                 A TAJEKOZTATAS A TETELEK UTAN ALL (acrobot, 2026-11-02): a
                 vevo elobb a sajat tetelet latja, telefonon nem kell egy

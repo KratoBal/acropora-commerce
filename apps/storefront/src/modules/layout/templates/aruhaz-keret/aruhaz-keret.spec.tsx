@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 /*
   A KIRAKAT KERETE (2026-10-26, Balazs: minden aloldalon a kezdolap fejlece es
@@ -26,6 +26,7 @@ vi.mock("@lib/data/kezdolap-tartalom", () => ({
   kezdolapTartalom: adat.tartalom,
 }))
 vi.mock("@modules/kezdolap/fejlec", () => ({ default: () => null }))
+vi.mock("@modules/uj-kezdolap/fejlec", () => ({ default: () => null }))
 vi.mock("@modules/layout/templates/footer", () => ({ default: () => null }))
 vi.mock("@modules/layout/components/kosar-allapot", () => ({
   KosarAllapotProvider: () => null,
@@ -42,6 +43,7 @@ vi.mock("@modules/layout/templates/nav", () => ({
 }))
 
 import KezdolapFejlec from "@modules/kezdolap/fejlec"
+import UjFejlec from "@modules/uj-kezdolap/fejlec"
 import Footer from "@modules/layout/templates/footer"
 import Nav from "@modules/layout/templates/nav"
 import AruhazKeret from "."
@@ -106,5 +108,38 @@ describe("a kirakat kerete", () => {
     await AruhazKeret({ children: null, countryCode: "hu" })
     expect(suti.olvasasok).toBe(0)
     expect(regiFejlec.hivas).toBe(0)
+  })
+})
+
+/**
+ * AZ A V2 FEJLEC A KAPCSOLO MOGOTT, MINDEN PUBLIKUS OLDALON (acrobot 71799). MI PIROSIT: ha a kapcsolo nelkul az uj fejlec jonne (a regi oldalak valtoznanak); ha a pontos `true` mellett a regi fejlec maradna
+ * (sotet kek fooldal, vilagos kategoria-oldal: vegyes arculat); ha `1` vagy `TRUE` bekapcsolna; ha az uj fejlec mas parametereket kapna, mint a regi (a szerkesztheto szovegek es az orszag).
+ */
+describe("a kirakat kerete az A v2 kapcsoloval", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it("without the switch, and with a wrong value, the old header and not the new one", async () => {
+    for (const ertek of [undefined, "1", "TRUE", "false", ""]) {
+      if (ertek !== undefined) vi.stubEnv("ACROPORA_A2_AKTIV", ertek)
+      const fa = bejar(await AruhazKeret({ children: "x", countryCode: "hu" }))
+      expect(fa.some((e) => e.type === KezdolapFejlec)).toBe(true)
+      expect(fa.some((e) => e.type === UjFejlec)).toBe(false)
+    }
+  })
+
+  it("with the exact `true` the A v2 header, not the old one, with the same two parameters", async () => {
+    vi.stubEnv("ACROPORA_A2_AKTIV", "true")
+    const fa = bejar(await AruhazKeret({ children: "x", countryCode: "en-hu" }))
+    const fejlec = fa.find((e) => e.type === UjFejlec)
+    expect(fejlec?.props.countryCode).toBe("en-hu")
+    expect(
+      (fejlec?.props.s as { szoveg: (k: string) => string }).szoveg(
+        "fejlec.sav.3",
+      ),
+    ).toBe("Open: Tue–Fri 10:00–18:00, Sat 10:00–14:00")
+    expect(fa.some((e) => e.type === KezdolapFejlec)).toBe(false)
+    expect(fa.some((e) => e.type === Footer)).toBe(true)
   })
 })

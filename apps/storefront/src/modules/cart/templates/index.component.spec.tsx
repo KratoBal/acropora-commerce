@@ -12,7 +12,16 @@ vi.mock("../components/foglalas-sorok", nincs)
 vi.mock("../components/atvetel-fizetes", nincs)
 vi.mock("../components/empty-cart-message", nincs)
 vi.mock("../components/sign-in-prompt", nincs)
-vi.mock("./items", nincs)
+// the items template draws the step indicator, then the band it is given, then the title: the mock keeps that order
+vi.mock("./items", () => ({
+  default: ({ sav }: { sav?: unknown }) => (
+    <div data-testid="x-items">
+      <div data-testid="x-lepesjelzo" />
+      {sav as never}
+      <h1 data-testid="x-cim" />
+    </div>
+  ),
+}))
 vi.mock("./summary", nincs)
 
 import CartTemplate from "./index"
@@ -56,7 +65,7 @@ describe("a kosár oldal az ingyenes szállítás sávjával", () => {
     expect(screen.queryByTestId("ingyenes-szallitas-sav")).toBeNull()
   })
 
-  it("with it the bar stands in the left column and counts from the BACKEND's goods total, not from the cart's own summary", () => {
+  it("with it the bar stands between the step indicator and the title and counts from the BACKEND's goods total, not from the cart's own summary", () => {
     lap({ sorok: [FOX], arukOsszege: 12500 })
     const sav = screen.getByTestId("ingyenes-szallitas-sav")
     expect(
@@ -64,8 +73,13 @@ describe("a kosár oldal az ingyenes szállítás sávjával", () => {
         screen.getByTestId("ingyenes-szallitas-szoveg").textContent ?? ""
       ).replace(/\s/g, ""),
     ).toBe("Még17500Ftazingyenesszállításig(Foxpostcsomagpont)")
-    // the left column: the one that holds the items
-    expect(sav.parentElement?.className).toContain("flex-col")
+    // between the step indicator and the title: the indicator is the navigation, the bar speaks of the contents
+    const sorrend = Array.from(screen.getByTestId("x-items").children)
+    const jelzo = screen.getByTestId("x-lepesjelzo")
+    const cim = screen.getByTestId("x-cim")
+    const savHelye = sorrend.findIndex((e) => e.contains(sav))
+    expect(savHelye).toBeGreaterThan(sorrend.indexOf(jelzo))
+    expect(savHelye).toBeLessThan(sorrend.indexOf(cim))
   })
 
   it("a fee line in the cart's summary (33 000 with it) does not reach the threshold: the backend total (without it) decides", () => {

@@ -1,11 +1,13 @@
 import { kezdolapTartalom } from "@lib/data/kezdolap-tartalom"
 import { localeOf } from "@lib/i18n/locale"
+import { a2Aktiv } from "@lib/util/a2-kapcsolo"
 import KezdolapFejlec from "@modules/kezdolap/fejlec"
 import { KL_TOKENEK } from "@modules/kezdolap/kl-tokenek"
 import { kezdolapAdat } from "@modules/kezdolap/tartalom"
 import { KosarAllapotProvider } from "@modules/layout/components/kosar-allapot"
 import KosarSziget from "@modules/layout/components/kosar-allapot/kosar-sziget"
 import Footer from "@modules/layout/templates/footer"
+import UjFejlec from "@modules/uj-kezdolap/fejlec"
 
 /**
  * A KIRAKAT KERETE: MINDEN PUBLIKUS LAP UGYANAZT A FEJLECET ES LABLECET KAPJA
@@ -31,10 +33,17 @@ export default async function AruhazKeret(props: {
     localeOf(props.countryCode),
   )
 
+  /*
+    AZ A V2 FEJLEC MINDEN OLDALON, A KAPCSOLO MOGOTT (acrobot 71799; barracuda 71741): a nyitooldal es a termeklap mar az A v2 fejlecet kapja (`(uj-kezdolap)`), a tobbi publikus oldal ugyanezt, hogy a
+    `ACROPORA_A2_AKTIV=true` mellett ne keveredjen a ket fejlec (sotet kek a fooldalon, vilagos a kategorian). Futasidoben olvasva, mint a tobbi A v2 oldal; kapcsolo nelkul a regi fejlec.
+    Mindketto UGYANAZT a ket parametert kapja (a szerkesztheto kezdolap-szovegeket es az orszagot), ezert a csere egy sor.
+  */
+  const Fejlec = a2Aktiv(process.env) ? UjFejlec : KezdolapFejlec
+
   return (
     <KosarAllapotProvider>
       <div style={KL_TOKENEK}>
-        <KezdolapFejlec s={adat} countryCode={props.countryCode} />
+        <Fejlec s={adat} countryCode={props.countryCode} />
         <KosarSziget />
         {props.children}
       </div>
