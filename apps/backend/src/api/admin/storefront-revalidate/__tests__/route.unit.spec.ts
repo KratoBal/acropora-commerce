@@ -105,6 +105,7 @@ describe("the request schema", () => {
   it("takes no body, or known tags; refuses an unknown tag, an empty list and an extra key", () => {
     expect(AdminStorefrontRevalidate.safeParse({}).success).toBe(true)
     expect(AdminStorefrontRevalidate.safeParse({ tags: ["products", "brands"] }).success).toBe(true)
+    expect(AdminStorefrontRevalidate.safeParse({ tags: ["categories"] }).success).toBe(true)
     expect(AdminStorefrontRevalidate.safeParse({ tags: ["everything"] }).success).toBe(false)
     expect(AdminStorefrontRevalidate.safeParse({ tags: [] }).success).toBe(false)
     expect(AdminStorefrontRevalidate.safeParse({ tags: ["products"], path: "/" }).success).toBe(false)
