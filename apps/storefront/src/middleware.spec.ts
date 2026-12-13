@@ -291,3 +291,77 @@ describe("a kezdőlap-előnézet útja", () => {
     expect(valasz.headers.get("x-robots-tag")).toBeNull()
   })
 })
+
+/*
+  AZ A V2 ATKAPCSOLAS (acrobot 71576, Balazs: "atkapcsolaskor az A oldalak a MOSTANI cimekre kerulnek, az /uj-* 301-gyel a veglegesre mutat, nem 404"). Egy kapcsolo
+  (`ACROPORA_A2_AKTIV=true`), nem utvonal-atnevezes. MI PIROSIT: ha kikapcsolva barmi atiranyitodna vagy atiratodna (a regi lapok valtozatlanok); ha az elonezeti cim
+  kikapcsolva nem kapna noindex fejlecet (a ki nem kapcsolt elonezet bekerulne az indexbe); ha bekapcsolva a vegleges cim nem az A lapot adna a cim megtartasaval
+  (rewrite, nem redirect), a query-vel; ha az elonezeti cim bekapcsolva nem 301 (hanem 307/308/404/200) lenne a veglegesre, a query-vel; ha mas lap (kategoria, kosar)
+  rewrite-ot kapna; ha az angol `en-hu` szegmens kiesne; ha a 301 fejlece gyorsitotarazhatatlan lenne.
+*/
+describe("az A v2 átkapcsolás a middleware-ben", () => {
+  const rewrite = (valasz: Response) =>
+    valasz.headers.get("x-middleware-rewrite")
+
+  it("kikapcsolva a végleges címek változatlanok, az előnézeti cím noindex, nincs átirányítás", async () => {
+    vi.stubEnv("ACROPORA_A2_AKTIV", "")
+    for (const ut of ["/hu", "/hu/termek/x?v_id=1", "/hu/kategoria/y"]) {
+      const { valasz } = await futtat(ut)
+      expect(valasz.status).toBe(200)
+      expect(rewrite(valasz)).toBeNull()
+      expect(valasz.headers.get("x-robots-tag")).toBeNull()
+    }
+    for (const ut of ["/hu/uj-kezdolap", "/hu/uj-termek/x"]) {
+      const { valasz } = await futtat(ut)
+      expect(valasz.status).toBe(200)
+      expect(rewrite(valasz)).toBeNull()
+      expect(valasz.headers.get("x-robots-tag")).toBe("noindex, nofollow")
+    }
+  })
+
+  it("bekapcsolva a végleges cím az A lapot adja, a cím marad, a query megvan", async () => {
+    vi.stubEnv("ACROPORA_A2_AKTIV", "true")
+    const termek = await futtat("/hu/termek/x?v_id=1")
+    expect(termek.valasz.status).toBe(200)
+    expect(rewrite(termek.valasz)).toBe(
+      "https://bolt.test/hu/uj-termek/x?v_id=1",
+    )
+    const kezdolap = await futtat("/hu")
+    expect(rewrite(kezdolap.valasz)).toBe("https://bolt.test/hu/uj-kezdolap")
+    const angol = await futtat("/en-hu/termek/x", ["hu"])
+    expect(rewrite(angol.valasz)).toBe("https://bolt.test/en-hu/uj-termek/x")
+  })
+
+  it("bekapcsolva az előnézeti cím 301 a végleges címre, a query-vel, gyorsítótárazhatóan, és nincs noindex-fejléc rajta", async () => {
+    vi.stubEnv("ACROPORA_A2_AKTIV", "true")
+    const termek = await futtat("/hu/uj-termek/x?v_id=1")
+    expect(termek.valasz.status).toBe(301)
+    expect(termek.valasz.headers.get("location")).toBe(
+      "https://bolt.test/hu/termek/x?v_id=1",
+    )
+    expect(termek.valasz.headers.get("cache-control")).toContain("max-age")
+    const kezdolap = await futtat("/hu/uj-kezdolap")
+    expect(kezdolap.valasz.status).toBe(301)
+    expect(kezdolap.valasz.headers.get("location")).toBe("https://bolt.test/hu")
+    expect(kezdolap.valasz.headers.get("x-robots-tag")).toBeNull()
+  })
+
+  it("bekapcsolva sem kap rewrite-ot más lap", async () => {
+    vi.stubEnv("ACROPORA_A2_AKTIV", "true")
+    for (const ut of [
+      "/hu/kategoria/y",
+      "/hu/cart",
+      "/hu/termek",
+      "/hu/termek/x/y",
+    ]) {
+      const { valasz } = await futtat(ut)
+      expect(rewrite(valasz)).toBeNull()
+    }
+  })
+
+  it("csak a pontos `true` kapcsol (az `1` kikapcsolt marad)", async () => {
+    vi.stubEnv("ACROPORA_A2_AKTIV", "1")
+    const { valasz } = await futtat("/hu/termek/x")
+    expect(rewrite(valasz)).toBeNull()
+  })
+})

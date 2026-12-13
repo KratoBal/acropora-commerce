@@ -1,10 +1,4 @@
-import { Metadata } from "next"
-import { notFound } from "next/navigation"
-
-import { listProducts } from "@lib/data/products"
-import { getRegion } from "@lib/data/regions"
-import { lapCim } from "@lib/seo/oldal-metaadat"
-import { decodeHandleParam } from "@lib/util/decode-handle-param"
+import { a2Aktiv } from "@lib/util/a2-kapcsolo"
 import { termekLapTorzs } from "@modules/products/templates/termek-lap-torzs"
 
 type Props = {
@@ -16,19 +10,11 @@ type Props = {
  * kapcsolja. A regi utvonal es a regi oldal erintetlen. 1. kor: ugyanaz a termeklap-torzs, mint a regin (az osszes logika: kaphatosag, valtozat, kosar, egyedi darab, erkezes), JSON-LD NELKUL (a strukturalt adat a
  * regi cimet allitana sajatjanak); a kovetkezo korok a sorokat es a felso kartyat veszik at az A mockup szerint.
  */
-export async function generateMetadata(props: Props): Promise<Metadata> {
-  const params = await props.params
-  const region = await getRegion(params.countryCode)
-  if (!region) notFound()
-  const product = await listProducts({
-    countryCode: params.countryCode,
-    queryParams: { handle: decodeHandleParam(params.handle), fields: "title" },
-  }).then(({ response }) => response.products[0])
-  return {
-    title: product?.title ? lapCim(product.title) : undefined,
-    robots: { index: false, follow: false },
-  }
-}
+/*
+ * THE OLD PAGE'S OWN METADATA (title, description, Open Graph, and the canonical address, which is the FINAL `/termek/{handle}` one in both
+ * states of the A v2 switch). Whether the preview is indexed is the middleware's header, not a meta tag here.
+ */
+export { generateMetadata } from "../../../(main)/termek/[handle]/page"
 
 export const revalidate = 300
 
@@ -38,7 +24,8 @@ export async function generateStaticParams() {
 
 export default async function UjTermekOldal(props: Props) {
   return termekLapTorzs(await props.params, undefined, {
-    strukturaltAdat: false,
+    // the preview is not indexed, so it carries no structured data; once the switch is on this IS the product page
+    strukturaltAdat: a2Aktiv(process.env),
     arculat: "a2",
   })
 }
