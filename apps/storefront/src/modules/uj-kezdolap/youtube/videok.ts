@@ -60,8 +60,13 @@ export async function legutobbiVideok(legfeljebb = 4): Promise<Video[]> {
     const valasz = await fetch(YOUTUBE_FEED, {
       next: { revalidate: 1800 },
       signal: AbortSignal.timeout(4000),
+      // a redirect is an error: the feed address is fixed and trusted, a redirect would be a surprise
+      redirect: "error",
     })
     if (!valasz.ok) return []
+    // an oversized answer is refused BEFORE its body is read
+    if (Number(valasz.headers.get("content-length")) > LEGFELJEBB_MERET)
+      return []
     return videokFeedbol(await valasz.text(), legfeljebb)
   } catch {
     return []

@@ -105,6 +105,21 @@ describe("legutobbiVideok", () => {
     expect(cim).toContain("channel_id=UCtQwjyC9gaFl2kPsp5ZVxZQ")
     expect(opciok.next.revalidate).toBe(1800)
     expect(opciok.signal).toBeInstanceOf(AbortSignal)
+    expect((opciok as unknown as { redirect: string }).redirect).toBe("error")
+  })
+
+  it("an answer that declares itself oversized is refused before its body is read", async () => {
+    const torzs = vi.fn(async () => feed(bejegyzes("abcdefghijk", "X")))
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        headers: new Headers({ "content-length": "1000001" }),
+        text: torzs,
+      })),
+    )
+    expect(await legutobbiVideok()).toEqual([])
+    expect(torzs).not.toHaveBeenCalled()
   })
 
   it("a failure, a non-200 answer and a timeout are an empty list, never an exception", async () => {
