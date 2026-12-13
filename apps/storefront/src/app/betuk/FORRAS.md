@@ -33,10 +33,10 @@ Ugyanaz a két tartomány, amit a `next/font/google` a `subsets: ["latin",
 
 Mind a hat fájlban megvan: á é í ó ö ő ú ü ű (kis- és nagybetűvel), €, –, „, ”.
 
-| fájl | jelek | tengelyek |
-|---|---|---|
-| hanken-grotesk.woff2 | 410 | wght 100-900 |
-| space-grotesk.woff2 | 556 | wght 300-700 |
-| jetbrains-mono.woff2 | 404 | wght 100-800 |
-| newsreader.woff2, newsreader-italic.woff2 | 442 | wght 200-800, opsz 6-72 |
-| belleza.woff2 | 368 | (statikus) |
+| fájl                                      | jelek | tengelyek               |
+| ----------------------------------------- | ----- | ----------------------- |
+| hanken-grotesk.woff2                      | 410   | wght 100-900            |
+| space-grotesk.woff2                       | 556   | wght 300-700            |
+| jetbrains-mono.woff2                      | 404   | wght 100-800            |
+| newsreader.woff2, newsreader-italic.woff2 | 442   | wght 200-800, opsz 6-72 |
+| belleza.woff2                             | 368   | (statikus)              |

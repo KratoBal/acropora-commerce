@@ -83,6 +83,8 @@ export type KezdolapTartalom = {
   footer?: KezdolapLablec | null
   /** A hirlevel-sor; `null` vagy hiany: a lap sajat sora (bekapcsolva, a regi bolt szovegeivel). */
   newsletter?: KezdolapHirlevel | null
+  /** A "Friss a boltbol" bejegyzesek (az OS vetiti, a bolt validalja); `null` vagy hiany: a sor rejtett. A kirakat ujra szuri az alakjukat (`friss-a-boltbol/posztok.ts`). */
+  fresh_posts?: unknown[] | null
   /**
    * CSAK A SZERVER ALLITJA (`tisztitas.ts`), SOHA nem jon az OS-bol (a rekord
    * validatora ismeretlen kulcskent elutasitja): jelzi, hogy a formazott
