@@ -1,46 +1,39 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const adat = vi.hoisted(() => ({
   termekLapTorzs: vi.fn(),
-  listProducts: vi.fn(),
-  getRegion: vi.fn(),
+  regiMetaadat: vi.fn(),
 }))
 vi.mock("@modules/products/templates/termek-lap-torzs", () => ({
   termekLapTorzs: adat.termekLapTorzs,
 }))
-vi.mock("@lib/data/products", () => ({ listProducts: adat.listProducts }))
-vi.mock("@lib/data/regions", () => ({ getRegion: adat.getRegion }))
-vi.mock("next/navigation", () => ({
-  notFound: () => {
-    throw new Error("NEXT_NOT_FOUND")
-  },
+vi.mock("../../../(main)/termek/[handle]/page", () => ({
+  generateMetadata: adat.regiMetaadat,
 }))
 
 import UjTermekOldal, { generateMetadata, generateStaticParams } from "./page"
 
 beforeEach(() => {
   adat.termekLapTorzs.mockReset().mockResolvedValue("torzs")
-  adat.listProducts.mockReset().mockResolvedValue({
-    response: { products: [{ title: "Aquaforest Reef Salt" }] },
-  })
-  adat.getRegion.mockReset().mockResolvedValue({ id: "reg_1" })
+})
+afterEach(() => {
+  vi.unstubAllEnvs()
 })
 
 const params = { countryCode: "hu", handle: "aquaforest-reef-salt" }
 
 /**
- * AZ A V2 TERMEKOLDAL-ELONEZET UTVONALA (acrobot 71510). MI PIROSIT: ha az utvonal indexelheto lenne (a regi oldallal azonos tartalom ketszer a keresoben); ha a regi lap-torzs JSON-LD-vel jonne
- * (a strukturalt adat a regi cimet allitana a sajatjanak); ha nem a regi torzset hasznalna (a kaphatosag, a kosar, az egyedi darab szabalya ketszer lenne megirva); ha a build elore legyartana
- * az osszes termeket; ha ismeretlen regio 404 helyett hibat dobna.
+ * AZ A V2 TERMEKOLDAL UTVONALA (acrobot 71510, az atkapcsolas: 71576). MI PIROSIT: ha a metaadat nem a REGI oldale lenne (a kanonikus cim a vegleges
+ * `/termek/{handle}` cim, mindket allapotban); ha az utvonal sajat meta `robots` cimket tenne ki (az atkapcsolas utan a gyorsitotarazott HTML-ben maradna: az
+ * indexeles a middleware fejlece); ha a kapcsolo nelkul a strukturalt adat bekerulne (a ki nem indexelt elonezet a vegleges cimet allitana a sajatjanak),
+ * vagy kapcsolo mellett kimaradna (az atkapcsolt lap nem veszithet strukturalt adatot); ha nem a regi lap-torzset hasznalna; ha a build elore legyartana.
  */
 describe("az uj termekoldal utvonala", () => {
-  it("is not indexed and not followed", async () => {
-    const meta = await generateMetadata({ params: Promise.resolve(params) })
-    expect(meta.robots).toEqual({ index: false, follow: false })
-    expect(meta.title).toBeTruthy()
+  it("its metadata is the old page's own function, with no robots tag of its own", async () => {
+    expect(generateMetadata).toBe(adat.regiMetaadat)
   })
 
-  it("renders the existing body of the product page, without structured data", async () => {
+  it("renders the existing body with the A look; no structured data while the switch is off", async () => {
     expect(await UjTermekOldal({ params: Promise.resolve(params) })).toBe(
       "torzs",
     )
@@ -50,11 +43,16 @@ describe("az uj termekoldal utvonala", () => {
     })
   })
 
-  it("builds nothing ahead of time, and an unknown region is a 404", async () => {
+  it("with the switch on the page carries structured data (it IS the product page then)", async () => {
+    vi.stubEnv("ACROPORA_A2_AKTIV", "true")
+    await UjTermekOldal({ params: Promise.resolve(params) })
+    expect(adat.termekLapTorzs).toHaveBeenCalledWith(params, undefined, {
+      strukturaltAdat: true,
+      arculat: "a2",
+    })
+  })
+
+  it("builds nothing ahead of time", async () => {
     expect(await generateStaticParams()).toEqual([])
-    adat.getRegion.mockResolvedValue(null)
-    await expect(
-      generateMetadata({ params: Promise.resolve(params) }),
-    ).rejects.toThrow("NEXT_NOT_FOUND")
   })
 })

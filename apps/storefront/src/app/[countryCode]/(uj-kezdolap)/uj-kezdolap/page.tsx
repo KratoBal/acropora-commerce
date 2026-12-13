@@ -8,6 +8,12 @@ import MostErkezett from "@modules/uj-kezdolap/most-erkezett"
 import SzolgaltatasSav from "@modules/uj-kezdolap/szolgaltatas-sav"
 
 /*
+ * THE HOMEPAGE'S OWN METADATA (title, description, Open Graph, canonical = the final `/{country}` address). Whether the preview is indexed is the
+ * middleware's `X-Robots-Tag` header while the A v2 switch is off (lib/util/a2-kapcsolo.ts), not a meta tag here.
+ */
+export { generateMetadata } from "../../(kezdolap)/page"
+
+/*
  * ISR, mint a kezdolap (a lap igeny szerint keszul, es gyorsitotarba kerul); a `generateStaticParams` nelkul a dinamikus szegmens minden keresre ujra renderelne.
  */
 export const revalidate = 300
