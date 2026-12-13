@@ -6,6 +6,7 @@ import { termeklistaMezok } from "@lib/util/termeklista-mezok"
 import { ELADOTT_LAP_MEZOK, kaphatoHasonlok } from "@lib/util/eladott-darab"
 import { HttpTypes } from "@medusajs/types"
 import Product from "../product-preview"
+import A2Kartya from "./a2-kartya"
 import KapcsolatKartya from "./kapcsolat-kartya"
 import {
   KAPCSOLAT_HATAR,
@@ -62,7 +63,7 @@ type RelatedProductsProps = {
    * pixeles kozzel, a keret sajat kartyajaval (193:185). Nelkule a korabbi
    * racs es a kozos `ProductPreview` marad.
    */
-  valtozat?: "1b"
+  valtozat?: "1b" | "a2"
   /**
    * AZ ELADOTT EGYEDI DARAB LAPJA (V2.4): csak most kaphato darabok, elol az
    * azonos faj (a cimbol), sajat cimmel, es ures listanal nem tunik el, hanem
@@ -257,7 +258,18 @@ export default async function RelatedProducts({
         </div>
       )}
 
-      {valtozat === "1b" ? (
+      {valtozat === "a2" ? (
+        <ul
+          className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+          data-testid="kapcsolat-racs-a2"
+        >
+          {products.map((product) => (
+            <li key={product.id}>
+              <A2Kartya product={product} countryCode={countryCode} />
+            </li>
+          ))}
+        </ul>
+      ) : valtozat === "1b" ? (
         <ul
           className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4"
           data-testid="kapcsolat-racs-1b"

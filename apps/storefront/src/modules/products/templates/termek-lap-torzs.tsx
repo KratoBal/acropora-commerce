@@ -79,7 +79,7 @@ export async function termekLapTorzs(
    * `strukturaltAdat: false`: nincs JSON-LD (az A v2 termekoldal-elonezet, `/uj-termek`: nem indexelt, es a strukturalt adat a REGI utat (a kanonikus cimet) allitana
    * a sajatjakent). Alapertelmezes: igaz, a regi utak valtozatlanok.
    */
-  opciok: { strukturaltAdat?: boolean } = {},
+  opciok: { strukturaltAdat?: boolean; arculat?: "a2" } = {},
 ) {
   const region = await getRegion(params.countryCode)
 
@@ -168,6 +168,7 @@ export async function termekLapTorzs(
         categories={categories ?? []}
         tudas={tudas}
         valtozatId={selectedVariantId}
+        arculat={opciok.arculat}
       />
     </>
   )

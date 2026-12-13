@@ -5,6 +5,7 @@ import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import ImageGallery from "@modules/products/components/image-gallery"
 import { kepAltok } from "@modules/products/components/image-gallery/kep-alt"
 import ProductActions from "@modules/products/components/product-actions"
+import NemregNezted from "@modules/products/components/nemreg-nezted"
 import RelatedProducts from "@modules/products/components/related-products"
 import { kiegeszitoAzonositok } from "@modules/products/components/related-products/gondozott-kapcsolatok"
 import Erkezik from "@modules/products/components/erkezik"
@@ -58,6 +59,11 @@ type ProductTemplateProps = {
    * HTML-ben a helyes valtozat alljon.
    */
   valtozatId?: string
+  /**
+   * AZ A V2 ARCULAT (card e9517f61, `/uj-termek`, nem indexelt elonezet): a kapcsolodo sorok (kiegeszitok, hasonlok) az A mockup kartyait kapjak (egy kattintasos "Kosarba"), es
+   * egy "Nemreg nezted" sor zarja a lapot. Alapertelmezes: nincs, a regi utak valtozatlanok.
+   */
+  arculat?: "a2"
 }
 
 const ProductTemplate: React.FC<ProductTemplateProps> = async ({
@@ -68,6 +74,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
   categories,
   tudas,
   valtozatId,
+  arculat,
 }) => {
   if (!product || !product.id) {
     return notFound()
@@ -282,7 +289,9 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
                       product={product}
                       countryCode={countryCode}
                       eladott={ragadosSavAllapota === "ELADVA"}
-                      valtozat={vilagosLap ? "1b" : undefined}
+                      valtozat={
+                        arculat === "a2" ? "a2" : vilagosLap ? "1b" : undefined
+                      }
                       fejlecNelkul
                       /* a kiegeszito dobozban allo termek a hasonlo listabol kimarad (QA, 2026-12-10) */
                       kizarAzonositok={kiegeszitoAzonositok(
@@ -329,7 +338,9 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
                       product={product}
                       countryCode={countryCode}
                       kapcsolat="kiegeszito"
-                      valtozat={vilagosLap ? "1b" : undefined}
+                      valtozat={
+                        arculat === "a2" ? "a2" : vilagosLap ? "1b" : undefined
+                      }
                       fejlecNelkul
                       /* a termek sajat legmelyebb kategoriajabol semmi (Balazs, 2026-12-10): ugyanaz a fuggveny, mint a hasonlo tartalekaban */
                       sajatKategoriaId={
@@ -442,6 +453,12 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
             />
           </VasarlasKeret>
         </Suspense>
+        {arculat === "a2" ? (
+          <NemregNezted
+            countryCode={countryCode}
+            aktualisHandle={product.handle ?? ""}
+          />
+        ) : null}
       </>
     )
   }

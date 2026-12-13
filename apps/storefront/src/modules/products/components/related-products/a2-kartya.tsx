@@ -1,0 +1,98 @@
+import { getImageProps } from "next/image"
+
+import { translator } from "@lib/i18n/dictionary"
+import { localeOf } from "@lib/i18n/locale"
+import { getProductPrice } from "@lib/util/get-product-price"
+import type { HttpTypes } from "@medusajs/types"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import PreviewPrice from "@modules/products/components/product-preview/price"
+import { keszletSor } from "@modules/products/components/stock-state/availability"
+
+import { gyorsKosarFeltetel } from "./a2-gyors-kosar"
+import GyorsKosarGomb from "./a2-gyors-kosar-gomb"
+
+/**
+ * AZ A V2 TERMEKOLDAL KAPCSOLODO SORAINAK KARTYAJA (card e9517f61, 2. kor; az `irany-A/termek.html` kartyaja): feher kartya, a kep EGESZEN latszik (termekfoto: `contain`, nem vagjuk), a marka kis betuvel,
+ * a nev ket sorban, az ar, a keszlet mondata (a termeklista szabalya: `keszletSor`), es egy gomb: "Kosarba" (egy kattintas, ha a feltetel megvan: `gyorsKosarFeltetel`), kulonben "Megnezem" a termeklapra.
+ */
+export default function A2Kartya({
+  product,
+  countryCode,
+}: {
+  product: HttpTypes.StoreProduct
+  countryCode: string
+}) {
+  const locale = localeOf(countryCode)
+  const t = translator(locale)
+  const { cheapestPrice } = getProductPrice({ product })
+  const kep = product.thumbnail ?? product.images?.[0]?.url
+  const gyors = gyorsKosarFeltetel(product)
+  const keszlet = keszletSor(product, t)
+  const marka = product.collection?.title ?? null
+
+  return (
+    <div
+      className="flex h-full flex-col rounded-[4px] border border-[#dfe5ea] bg-white p-3 text-[#1b2733]"
+      data-testid="a2-kartya"
+    >
+      <LocalizedClientLink
+        href={`/termek/${product.handle}`}
+        className="group flex flex-1 flex-col"
+      >
+        <div className="aspect-[4/3] w-full overflow-hidden bg-white">
+          {kep ? (
+            <img
+              {...getImageProps({
+                src: kep,
+                alt: product.title ?? "",
+                width: 320,
+                height: 240,
+                sizes: "(min-width: 1024px) 220px, 45vw",
+              }).props}
+              alt={product.title ?? ""}
+              className="h-full w-full object-contain"
+              data-testid="a2-kartya-kep"
+            />
+          ) : null}
+        </div>
+        {marka ? (
+          <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6b7885]">
+            {marka}
+          </p>
+        ) : null}
+        <p className="mt-1 line-clamp-2 text-[14px] font-medium leading-5 group-hover:underline">
+          {product.title}
+        </p>
+        <div className="mt-1 flex items-baseline justify-between gap-2 text-[14px]">
+          <span className="font-semibold" data-testid="a2-kartya-ar">
+            {cheapestPrice ? <PreviewPrice price={cheapestPrice} /> : null}
+          </span>
+          <span
+            className={`text-[12px] ${keszlet.kaphato ? "text-[#1f8a4c]" : "text-[#6b7885]"}`}
+          >
+            {keszlet.szoveg}
+          </span>
+        </div>
+      </LocalizedClientLink>
+      <div className="mt-3">
+        {gyors ? (
+          <GyorsKosarGomb
+            variantId={gyors.variantId}
+            countryCode={countryCode}
+            rendelesiMaximum={gyors.rendelesiMaximum}
+            felirat={t("cart.add")}
+            kesz={t("ujKezdolap.inCart")}
+          />
+        ) : (
+          <LocalizedClientLink
+            href={`/termek/${product.handle}`}
+            className="flex h-11 w-full items-center justify-center rounded-[4px] border border-[#0f2a44] text-[13px] font-semibold uppercase tracking-[0.04em] text-[#0f2a44]"
+            data-testid="a2-megnezem"
+          >
+            {t("ujKezdolap.view")}
+          </LocalizedClientLink>
+        )}
+      </div>
+    </div>
+  )
+}
