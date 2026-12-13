@@ -1220,6 +1220,7 @@ export const hu = {
     blogRead: "Elolvasom",
     newBadge: "Új a boltban",
     inCart: "Kosárban",
+    addFailed: "Most nem sikerült, próbáld újra.",
     view: "Megnézem",
     recentTitle: "Nemrég nézted",
     arrivedOn: "Beérkezett {date}",

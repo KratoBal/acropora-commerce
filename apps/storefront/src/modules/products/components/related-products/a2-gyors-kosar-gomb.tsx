@@ -15,12 +15,15 @@ export default function GyorsKosarGomb({
   rendelesiMaximum,
   felirat,
   kesz,
+  hibaSzoveg,
 }: {
   variantId: string
   countryCode: string
   rendelesiMaximum: number | null
   felirat: string
   kesz: string
+  /** A halozati hiba mondata: a kivetel utan a vevo is lasson valamit. */
+  hibaSzoveg: string
 }) {
   const [allapot, setAllapot] = useState<"alap" | "folyamatban" | "kesz">(
     "alap",
@@ -47,6 +50,7 @@ export default function GyorsKosarGomb({
       setAllapot("kesz")
       window.setTimeout(() => setAllapot("alap"), 2000)
     } catch {
+      setHiba(hibaSzoveg)
       setAllapot("alap")
     }
   }

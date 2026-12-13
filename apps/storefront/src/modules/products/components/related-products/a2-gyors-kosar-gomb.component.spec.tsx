@@ -29,6 +29,7 @@ const gomb = () =>
       rendelesiMaximum={5}
       felirat="Kosárba"
       kesz="Kosárban"
+      hibaSzoveg="Most nem sikerült."
     />,
   )
 
@@ -62,6 +63,17 @@ describe("GyorsKosarGomb", () => {
     fireEvent.click(screen.getByTestId("a2-kosarba"))
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Ennyi nincs raktáron.",
+    )
+    expect(adat.kosarValtozott).not.toHaveBeenCalled()
+    expect(screen.getByTestId("a2-kosarba").textContent).toBe("Kosárba")
+  })
+
+  it("a thrown error shows the fallback sentence instead of nothing", async () => {
+    adat.addToCart.mockRejectedValue(new Error("network"))
+    gomb()
+    fireEvent.click(screen.getByTestId("a2-kosarba"))
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Most nem sikerült.",
     )
     expect(adat.kosarValtozott).not.toHaveBeenCalled()
     expect(screen.getByTestId("a2-kosarba").textContent).toBe("Kosárba")

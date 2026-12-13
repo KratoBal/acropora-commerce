@@ -24,6 +24,8 @@ beforeEach(() => {
 describe("megnezettKartyak", () => {
   it("nothing valid: nothing asked", async () => {
     expect(await megnezettKartyak([], "hu")).toEqual([])
+    expect(await megnezettKartyak("h1" as never, "hu")).toEqual([])
+    expect(await megnezettKartyak(null as never, "hu")).toEqual([])
     expect(await megnezettKartyak(["a/b", "", "x?y=1"], "hu")).toEqual([])
     expect(adat.listProducts).not.toHaveBeenCalled()
   })

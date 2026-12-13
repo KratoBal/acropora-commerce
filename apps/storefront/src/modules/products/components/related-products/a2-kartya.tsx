@@ -82,6 +82,7 @@ export default function A2Kartya({
             rendelesiMaximum={gyors.rendelesiMaximum}
             felirat={t("cart.add")}
             kesz={t("ujKezdolap.inCart")}
+            hibaSzoveg={t("ujKezdolap.addFailed")}
           />
         ) : (
           <LocalizedClientLink

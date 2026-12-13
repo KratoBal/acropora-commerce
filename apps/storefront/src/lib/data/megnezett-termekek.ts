@@ -16,6 +16,7 @@ export async function megnezettKartyak(
   handles: string[],
   countryCode: string,
 ): Promise<MegnezettKartya[]> {
+  if (!Array.isArray(handles)) return []
   const tiszta = Array.from(
     new Set(handles.filter((h) => typeof h === "string" && HANDLE.test(h))),
   ).slice(0, LEGFELJEBB)
