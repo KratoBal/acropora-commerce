@@ -1207,6 +1207,10 @@ export const hu = {
   },
   ujKezdolap: {
     categoriesTitle: "Kategóriák",
+    carouselLabel: "Kiemelések",
+    carouselPrev: "Előző",
+    carouselNext: "Következő",
+    carouselGo: "{n}. oldal",
     allProducts: "Termékeink",
     arrivalsTitle: "Most érkezett",
     arrivalsHint: "élőállat, a legújabbak elöl",

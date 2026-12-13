@@ -1,0 +1,209 @@
+"use client"
+
+import { useCallback, useEffect, useMemo, useState } from "react"
+
+import { useTranslate } from "@lib/i18n/use-translate"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import type { HeroDia } from "@modules/kezdolap/tartalom"
+
+import { ablakok, csempeFajta, type CsempeFajta } from "./ablakok"
+
+/** Az automata valtas ideje: 7 masodperc (Luca/Balazs, A v2). */
+export const VALTAS_MS = 7000
+
+export type CarouselDia = Pick<
+  HeroDia,
+  | "eyebrow"
+  | "title"
+  | "caption"
+  | "caption2"
+  | "cta_href"
+  | "image_url"
+  | "image_alt"
+>
+
+const CIMKE_SZIN: Record<CsempeFajta, string> = {
+  eloleny: "bg-[#1f8a4c]",
+  termek: "bg-[#17426a]",
+  reefclub: "bg-[#0f7c8a]",
+  youtube: "bg-[#c4301f]",
+  egyeb: "bg-[#0f2a44]",
+}
+
+function Csempe({ dia, nagy }: { dia: CarouselDia; nagy: boolean }) {
+  const fajta = csempeFajta(dia)
+  const belso = (
+    <>
+      {dia.image_url ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={dia.image_url}
+          alt={dia.image_alt}
+          loading={nagy ? "eager" : "lazy"}
+          draggable={false}
+          className="absolute inset-0 h-full w-full object-cover object-center"
+        />
+      ) : null}
+      <span className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/70 to-transparent" />
+      {dia.eyebrow ? (
+        <span
+          className={`absolute left-3 top-3 rounded-[3px] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.05em] text-white ${CIMKE_SZIN[fajta]}`}
+        >
+          {dia.eyebrow}
+        </span>
+      ) : null}
+      {fajta === "youtube" ? (
+        <span
+          aria-hidden="true"
+          className="absolute left-1/2 top-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#c4301f] text-white"
+        >
+          <svg width="22" height="22" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M6 4l10 6-10 6z" />
+          </svg>
+        </span>
+      ) : null}
+      <span className="absolute inset-x-0 bottom-0 p-4 text-white">
+        <span
+          className={`block font-semibold leading-tight ${nagy ? "text-[28px]" : "text-[17px]"}`}
+        >
+          {dia.title}
+        </span>
+        {dia.caption ? (
+          <span className="mt-1 block text-[13px] text-white/85">
+            {dia.caption}
+          </span>
+        ) : null}
+      </span>
+      {fajta === "youtube" && dia.caption2 ? (
+        <span className="absolute bottom-3 right-3 rounded-[3px] bg-black/75 px-1.5 py-0.5 text-[12px] font-semibold text-white">
+          {dia.caption2}
+        </span>
+      ) : null}
+    </>
+  )
+  const osztaly = `relative block overflow-hidden rounded-[4px] bg-[#0f2a44] ${
+    nagy
+      ? "min-h-[260px] small:row-span-2 small:min-h-[420px]"
+      : "min-h-[150px]"
+  }`
+  return dia.cta_href ? (
+    <LocalizedClientLink
+      href={dia.cta_href}
+      className={osztaly}
+      data-testid="uj-carousel-csempe"
+    >
+      {belso}
+    </LocalizedClientLink>
+  ) : (
+    <div className={osztaly} data-testid="uj-carousel-csempe">
+      {belso}
+    </div>
+  )
+}
+
+/**
+ * AZ A V2 NYITOOLDAL FELSO CAROUSELJE (card e9517f61): a meglevo hero-diak (OS-szerkeszto) HAROMESEVEL, egy nagy es ket kicsi csempe EGYUTT valt, 7 masodpercenkent. Egerre es fokuszra megall (az
+ * elhagyaskor folytatodik), csokkentett mozgasnal nincs automata valtas; a lapozo pottyok es a nyilak mindig mukodnek. Nincs dia (ures rekord): a hely rejtett, MINTA-adat soha nem rajzolodik.
+ * A csempe fajtajat a dia cimkeje (`eyebrow`) mondja (Eloleny, Termek, ReefClub, YouTube), a kep, a cim, a felirat es a hivatkozas a dia sajat mezoi.
+ */
+export default function Carousel({ diak }: { diak: readonly CarouselDia[] }) {
+  const t = useTranslate()
+  const oldalak = useMemo(() => ablakok(diak), [diak])
+  const darab = oldalak.length
+  const [allas, setAllas] = useState(0)
+  const [rajta, setRajta] = useState(false)
+  const [csokkentett, setCsokkentett] = useState(false)
+
+  const lep = useCallback(
+    (merre: number) =>
+      setAllas((mostani) => (mostani + merre + darab) % Math.max(darab, 1)),
+    [darab],
+  )
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) {
+      setCsokkentett(true)
+      return
+    }
+    const kerdes = window.matchMedia("(prefers-reduced-motion: reduce)")
+    setCsokkentett(kerdes.matches)
+    const valtozas = (e: MediaQueryListEvent) => setCsokkentett(e.matches)
+    kerdes.addEventListener("change", valtozas)
+    return () => kerdes.removeEventListener("change", valtozas)
+  }, [])
+
+  // minden lepes (automata vagy kezi) ujrainditja az idozitot: egy kezi lapozas utan nem kovetkezik azonnal egy automata
+  useEffect(() => {
+    if (darab < 2 || rajta || csokkentett) return
+    const idozito = window.setInterval(() => {
+      if (!document.hidden) lep(1)
+    }, VALTAS_MS)
+    return () => window.clearInterval(idozito)
+  }, [allas, darab, rajta, csokkentett, lep])
+
+  if (darab === 0) return null
+  const oldal = oldalak[Math.min(allas, darab - 1)]
+
+  return (
+    <section
+      aria-roledescription="carousel"
+      aria-label={t("ujKezdolap.carouselLabel")}
+      data-testid="uj-carousel"
+      data-automata={darab < 2 || rajta || csokkentett ? "all" : "lep"}
+      onMouseEnter={() => setRajta(true)}
+      onMouseLeave={() => setRajta(false)}
+      onFocus={() => setRajta(true)}
+      onBlur={() => setRajta(false)}
+    >
+      <div
+        className="grid grid-cols-2 gap-3 small:grid-cols-[2fr_1fr] small:grid-rows-2"
+        aria-live="off"
+      >
+        {oldal.map((dia, i) => (
+          <div
+            key={`${allas}-${i}`}
+            className={
+              i === 0 ? "col-span-2 small:col-span-1 small:row-span-2" : ""
+            }
+          >
+            <Csempe dia={dia} nagy={i === 0} />
+          </div>
+        ))}
+      </div>
+      {darab > 1 ? (
+        <div className="mt-3 flex items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => lep(-1)}
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-[#dfe5ea] bg-white text-[#1b2733]"
+            aria-label={t("ujKezdolap.carouselPrev")}
+          >
+            ‹
+          </button>
+          {oldalak.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => setAllas(i)}
+              aria-label={t("ujKezdolap.carouselGo", { n: String(i + 1) })}
+              aria-current={i === allas ? "true" : undefined}
+              className="flex h-11 w-7 items-center justify-center"
+            >
+              <span
+                className={`block h-1.5 w-7 rounded-full ${i === allas ? "bg-[#e8672a]" : "bg-[#c9d3db]"}`}
+              />
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => lep(1)}
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-[#dfe5ea] bg-white text-[#1b2733]"
+            aria-label={t("ujKezdolap.carouselNext")}
+          >
+            ›
+          </button>
+        </div>
+      ) : null}
+    </section>
+  )
+}

@@ -1,0 +1,123 @@
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+vi.mock("next/navigation", () => ({
+  useParams: () => ({ countryCode: "hu" }),
+  usePathname: () => "/hu",
+}))
+
+import Carousel, { VALTAS_MS, type CarouselDia } from "./index"
+
+const dia = (n: number, over: Partial<CarouselDia> = {}): CarouselDia => ({
+  eyebrow: "Termék",
+  title: `Dia ${n}`,
+  caption: `Felirat ${n}`,
+  caption2: "",
+  cta_href: `/hu/termek/dia-${n}`,
+  image_url: `https://x.test/${n}.jpg`,
+  image_alt: `Kép ${n}`,
+  ...over,
+})
+const diak = (n: number) => Array.from({ length: n }, (_, i) => dia(i + 1))
+const cimek = () =>
+  screen.getAllByTestId("uj-carousel-csempe").map((e) => e.textContent ?? "")
+
+const redukalt = (igen: boolean) =>
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn().mockImplementation((q: string) => ({
+      matches: igen && q.includes("reduced-motion"),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })),
+  )
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  redukalt(false)
+})
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+/**
+ * A FELSO CAROUSEL (A v2; Luca/Balazs: harom csempe egyutt, 7 mp, egerre megall, pottyok, nyilak, csokkentett mozgasnal nincs automata). MI PIROSIT: ha nem harom csempe latszik egyszerre; ha nem
+ * 7 masodperc utan lep (tobbszor, kevesebbszer); ha az eger alatt is lep, vagy elhagyas utan nem folytatja; ha csokkentett mozgasnal lep; ha a pottyok/nyilak nem lapoznak; ha ures lista is
+ * kirajzol valamit; ha egyetlen dianal lapozot mutat; ha a kep nelkuli dia hibat dob.
+ */
+describe("Carousel", () => {
+  it("nothing for no slides", () => {
+    const { container } = render(<Carousel diak={[]} />)
+    expect(container.firstChild).toBeNull()
+  })
+
+  it("three tiles together, the first is the large one, and a single slide has no pager", () => {
+    render(<Carousel diak={diak(4)} />)
+    expect(cimek()).toHaveLength(3)
+    expect(cimek()[0]).toContain("Dia 1")
+    cleanup()
+    render(<Carousel diak={diak(1)} />)
+    expect(cimek()).toHaveLength(1)
+    expect(screen.queryByLabelText("Következő")).toBeNull()
+  })
+
+  it("steps every 7 seconds, rolling the three tiles by one", () => {
+    // a kovetelmeny maga: HET masodperc (a konstansra hivatkozo lepesek onmagukban nem fognak meg egy elirt erteket)
+    expect(VALTAS_MS).toBe(7000)
+    render(<Carousel diak={diak(4)} />)
+    act(() => void vi.advanceTimersByTime(VALTAS_MS - 1))
+    expect(cimek()[0]).toContain("Dia 1")
+    act(() => void vi.advanceTimersByTime(1))
+    expect(cimek()[0]).toContain("Dia 2")
+    expect(cimek()[2]).toContain("Dia 4")
+    act(() => void vi.advanceTimersByTime(VALTAS_MS))
+    expect(cimek()[0]).toContain("Dia 3")
+  })
+
+  it("stops under the mouse and carries on after it leaves", () => {
+    render(<Carousel diak={diak(4)} />)
+    const sav = screen.getByTestId("uj-carousel")
+    fireEvent.mouseEnter(sav)
+    act(() => void vi.advanceTimersByTime(VALTAS_MS * 3))
+    expect(cimek()[0]).toContain("Dia 1")
+    expect(sav.getAttribute("data-automata")).toBe("all")
+    fireEvent.mouseLeave(sav)
+    act(() => void vi.advanceTimersByTime(VALTAS_MS))
+    expect(cimek()[0]).toContain("Dia 2")
+  })
+
+  it("reduced motion: no automatic stepping, the pager still works", () => {
+    redukalt(true)
+    render(<Carousel diak={diak(4)} />)
+    act(() => void vi.advanceTimersByTime(VALTAS_MS * 3))
+    expect(cimek()[0]).toContain("Dia 1")
+    fireEvent.click(screen.getByLabelText("Következő"))
+    expect(cimek()[0]).toContain("Dia 2")
+  })
+
+  it("the arrows and the dots page, wrapping around", () => {
+    render(<Carousel diak={diak(4)} />)
+    fireEvent.click(screen.getByLabelText("Előző"))
+    expect(cimek()[0]).toContain("Dia 4")
+    fireEvent.click(screen.getByLabelText("3. oldal"))
+    expect(cimek()[0]).toContain("Dia 3")
+    expect(screen.getByLabelText("3. oldal").getAttribute("aria-current")).toBe(
+      "true",
+    )
+  })
+
+  it("a slide without a photo or a link still renders, the video tile shows its length", () => {
+    render(
+      <Carousel
+        diak={[
+          dia(1, { image_url: null, cta_href: null }),
+          dia(2, { eyebrow: "YouTube", caption2: "8:42" }),
+        ]}
+      />,
+    )
+    expect(cimek()).toHaveLength(2)
+    expect(cimek()[1]).toContain("8:42")
+  })
+})
