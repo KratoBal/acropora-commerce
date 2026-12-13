@@ -13,6 +13,7 @@ import {
   elonezetFejlecek,
   elonezetiUt,
 } from "@lib/util/kezdolap-elonezet"
+import { a2Aktiv, a2Belso, a2Vegleges } from "@lib/util/a2-kapcsolo"
 import { orszagAtiranyitasKod } from "@lib/util/orszag-atiranyitas"
 import {
   ATIRANYITAS_CACHE_CONTROL,
@@ -136,8 +137,32 @@ async function getCountryCode(
  * (merve 2026-10-07, next 15.5, `build/analysis/get-page-static-info.js`). Ezert
  * a feltetel a NYERS `request.url`-t nezi, nem a `nextUrl`-t.
  */
+/**
+ * THE A v2 SWITCH (lib/util/a2-kapcsolo.ts): with `ACROPORA_A2_AKTIV=true` a preview address answers 301 to its final address, and
+ * a final address is rewritten to its A page; without it a preview address is served with `noindex, nofollow`. The query string is
+ * kept both ways. Called only where the address already has a valid country, so a missing country keeps the usual redirect first.
+ */
+function a2Tovabb(request: NextRequest): NextResponse {
+  if (!a2Aktiv(process.env)) return NextResponse.next()
+  const belso = a2Belso(request.nextUrl.pathname)
+  if (!belso) return NextResponse.next()
+  return NextResponse.rewrite(
+    new URL(`${belso}${request.nextUrl.search}`, request.url),
+  )
+}
+
 export async function middleware(request: NextRequest) {
+  const vegleges = a2Vegleges(request.nextUrl.pathname)
+  if (vegleges !== null && a2Aktiv(process.env)) {
+    const atiranyitas = NextResponse.redirect(
+      new URL(`${vegleges}${request.nextUrl.search}`, request.url),
+      301,
+    )
+    atiranyitas.headers.set("Cache-Control", ATIRANYITAS_CACHE_CONTROL)
+    return atiranyitas
+  }
   const valasz = await regioKozep(request)
+  if (vegleges !== null) valasz.headers.set("X-Robots-Tag", "noindex, nofollow")
   /*
    * AZ ANGOL OLDALAK NOINDEX-ELNEK, AMIG A BOLT EGESZEN LE NEM FORDULT (Balazs 2026-11-01; acrobot
    * 39622): egy fele lefordult angol lap a magyar tartalom masolata lenne a kereso szemeben. Egy
@@ -216,7 +241,7 @@ async function regioKozep(request: NextRequest): Promise<NextResponse> {
     // FE-7 3. resz: csak annak, akinek kosara vagy belepese van; a publikus
     // lap valasza igy `Set-Cookie` nelkul megy (`cache-azonosito.ts`).
     if (cacheAzonositoKell(request.cookies)) {
-      const response = NextResponse.next()
+      const response = a2Tovabb(request)
       response.cookies.set(CACHE_AZONOSITO_SUTI, cacheId, {
         maxAge: CACHE_AZONOSITO_ELETTARTAM_MP,
       })
@@ -225,7 +250,7 @@ async function regioKozep(request: NextRequest): Promise<NextResponse> {
       response.headers.set("Cache-Control", "private, no-store")
       return response
     }
-    return NextResponse.next()
+    return a2Tovabb(request)
   }
 
   // if the url doesn't have the country, redirect to it

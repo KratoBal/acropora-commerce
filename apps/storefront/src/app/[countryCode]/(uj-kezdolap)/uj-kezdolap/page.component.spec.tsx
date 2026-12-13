@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 const adat = vi.hoisted(() => ({
   kezdolapTartalom: vi.fn(),
   kategoriaOszlop: vi.fn(),
+  regiMetaadat: vi.fn(),
 }))
 vi.mock("@lib/data/kezdolap-tartalom", () => ({
   kezdolapTartalom: adat.kezdolapTartalom,
@@ -26,7 +27,11 @@ vi.mock("@modules/uj-kezdolap/szolgaltatas-sav", () => ({
   default: () => null,
 }))
 
-import UjKezdolap from "./page"
+vi.mock("../../(kezdolap)/page", () => ({
+  generateMetadata: adat.regiMetaadat,
+}))
+
+import UjKezdolap, { generateMetadata } from "./page"
 
 beforeEach(() => {
   adat.kategoriaOszlop.mockReset().mockResolvedValue([])
@@ -63,5 +68,14 @@ describe("az uj kezdolap carousel-adata", () => {
         ],
       }),
     ).toBe(4)
+  })
+})
+
+/**
+ * A NYITOOLDAL METAADATA A REGI KEZDOLAPE (az atkapcsolas, acrobot 71576): a kanonikus cim a vegleges `/{orszag}` cim mindket allapotban, es az utvonalnak nincs sajat meta `robots` cimkeje.
+ */
+describe("az uj nyitooldal metaadata", () => {
+  it("is the old homepage's own function", () => {
+    expect(generateMetadata).toBe(adat.regiMetaadat)
   })
 })
