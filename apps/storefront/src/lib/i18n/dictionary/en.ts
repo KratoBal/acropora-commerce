@@ -1180,6 +1180,7 @@ export const en: Dictionary = {
     blogAll: "All articles",
     blogRead: "Read",
     newBadge: "New in the shop",
+    arrivedOn: "Arrived {date}",
     viewedTitle: "Because you viewed {name}",
     viewedHint: "goes with it",
     adviceTitle: "Expert advice",

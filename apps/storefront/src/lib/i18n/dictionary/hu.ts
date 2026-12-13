@@ -1219,6 +1219,7 @@ export const hu = {
     blogAll: "Összes cikk",
     blogRead: "Elolvasom",
     newBadge: "Új a boltban",
+    arrivedOn: "Beérkezett {date}",
     viewedTitle: "Mert a {name} terméket nézted",
     viewedHint: "ehhez kell még",
     adviceTitle: "Szaktanácsadás",

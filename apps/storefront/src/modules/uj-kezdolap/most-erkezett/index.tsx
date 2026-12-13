@@ -5,6 +5,8 @@ import { localeOf } from "@lib/i18n/locale"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import UjTermekKartya from "@modules/uj-kezdolap/termek-kartya"
 
+import { rovidNap } from "./valogatas"
+
 /**
  * A "MOST ERKEZETT" SOR (A v2): az elo allat kategoriak legujabb termekei, a megszokott termekkartyaval (ar, egyedi darab jelveny). A DATUM A LETREHOZASE, nem a beerkezesi nap (az az e4352fe7
  * kartya, ma nincs a termekhez kotve), ezert a felirat "Uj a boltban", nem "Beerkezett ...". Ha nincs mit mutatni, a sor nem jelenik meg.
@@ -41,10 +43,14 @@ export default async function MostErkezett({
         </LocalizedClientLink>
       </div>
       <ul className="mt-4 grid grid-cols-2 gap-3 small:grid-cols-6">
-        {termekek.map((termek, i) => (
+        {termekek.map(({ termek, erkezett }, i) => (
           <li key={termek.id} className="relative">
             <span className="absolute left-2 top-2 z-10 rounded-[3px] bg-[#1f8a4c] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-white">
-              {t("ujKezdolap.newBadge")}
+              {erkezett
+                ? t("ujKezdolap.arrivedOn", {
+                    date: rovidNap(erkezett, locale === "hu" ? "hu" : "en"),
+                  })
+                : t("ujKezdolap.newBadge")}
             </span>
             <UjTermekKartya product={termek} elso={i === 0} locale={locale} />
           </li>
