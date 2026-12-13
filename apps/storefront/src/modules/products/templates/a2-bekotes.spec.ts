@@ -39,4 +39,10 @@ describe("az a2 arculat bekotese", () => {
     expect(torzs).toMatch(/arculat=\{opciok\.arculat\}/)
     expect(sablon).toMatch(/arculat\?: "a2"/)
   })
+
+  it("both MuszakiLap calls of the template get the look, the Suspense fallback included", () => {
+    expect(
+      sablon.match(/<MuszakiLap\s+(?:tartalek\s+)?arculat=\{arculat\}/g),
+    ).toHaveLength(2)
+  })
 })
