@@ -10,6 +10,7 @@ describe("kompaktLeiras", () => {
   it("a run of three or more breaks becomes one paragraph break, whatever its spelling", () => {
     expect(kompaktLeiras("a<br /><br /><br /><br />b")).toBe("a<br /><br />b")
     expect(kompaktLeiras("a<br><BR/> <br />\n<br>b")).toBe("a<br /><br />b")
+    expect(kompaktLeiras("a<br /><br /><br />b")).toBe("a<br /><br />b")
   })
 
   it("one or two breaks stay as they are", () => {

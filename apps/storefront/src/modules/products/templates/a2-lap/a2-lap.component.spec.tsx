@@ -66,6 +66,13 @@ describe("A2Lap", () => {
     )
   })
 
+  it("the description card gives a table the full width (a livestock sheet is a table)", () => {
+    render(<A2Lap {...mind} />)
+    expect(screen.getByTestId("a2-leiras").className).toContain(
+      "[&_table]:w-full",
+    )
+  })
+
   it("an empty slot leaves no card, no title and no bar wrapper", () => {
     render(
       <A2Lap
