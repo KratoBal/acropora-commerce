@@ -1,4 +1,6 @@
+import { kezdolapTartalom } from "@lib/data/kezdolap-tartalom"
 import { kategoriaOszlop } from "@lib/data/uj-kezdolap"
+import Carousel from "@modules/uj-kezdolap/carousel"
 import KategoriaOszlop from "@modules/uj-kezdolap/kategoria-oszlop"
 import MertEztNezted from "@modules/uj-kezdolap/mert-ezt-nezted"
 import MostErkezett from "@modules/uj-kezdolap/most-erkezett"
@@ -22,13 +24,18 @@ export default async function UjKezdolap(props: {
   params: Promise<{ countryCode: string }>
 }) {
   const { countryCode } = await props.params
-  const sorok = await kategoriaOszlop(countryCode)
+  const [sorok, tartalom] = await Promise.all([
+    kategoriaOszlop(countryCode),
+    kezdolapTartalom(),
+  ])
+  // CSAK az OS-ben szerkesztett diak: a kezdoertek-diak (minta) soha nem kerul erre a lapra
+  const diak = tartalom?.slides ?? []
 
   return (
     <div className="bg-[#f4f7f9]" data-testid="uj-kezdolap">
       <section className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-4 px-4 pt-4 small:grid-cols-[240px_1fr] small:px-16">
         <KategoriaOszlop sorok={sorok} countryCode={countryCode} />
-        <div data-slot="carousel" />
+        <Carousel diak={diak} />
       </section>
       <SzolgaltatasSav countryCode={countryCode} />
       <MostErkezett countryCode={countryCode} />

@@ -1168,6 +1168,10 @@ export const en: Dictionary = {
   },
   ujKezdolap: {
     categoriesTitle: "Categories",
+    carouselLabel: "Highlights",
+    carouselPrev: "Previous",
+    carouselNext: "Next",
+    carouselGo: "Page {n}",
     allProducts: "Our products",
     arrivalsTitle: "Just arrived",
     arrivalsHint: "livestock, newest first",

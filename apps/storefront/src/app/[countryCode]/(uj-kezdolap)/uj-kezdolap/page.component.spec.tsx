@@ -1,0 +1,66 @@
+import { cleanup, render, screen } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+const adat = vi.hoisted(() => ({
+  kezdolapTartalom: vi.fn(),
+  kategoriaOszlop: vi.fn(),
+}))
+vi.mock("@lib/data/kezdolap-tartalom", () => ({
+  kezdolapTartalom: adat.kezdolapTartalom,
+}))
+vi.mock("@lib/data/uj-kezdolap", () => ({
+  kategoriaOszlop: adat.kategoriaOszlop,
+}))
+vi.mock("@modules/uj-kezdolap/carousel", () => ({
+  default: ({ diak }: { diak: unknown[] }) => (
+    <div data-testid="carousel-diak" data-darab={diak.length} />
+  ),
+}))
+vi.mock("@modules/uj-kezdolap/kategoria-oszlop", () => ({
+  default: () => null,
+}))
+vi.mock("@modules/uj-kezdolap/mert-ezt-nezted", () => ({ default: () => null }))
+vi.mock("@modules/uj-kezdolap/most-erkezett", () => ({ default: () => null }))
+vi.mock("@modules/uj-kezdolap/szolgaltatas-sav", () => ({
+  default: () => null,
+}))
+
+import UjKezdolap from "./page"
+
+beforeEach(() => {
+  adat.kategoriaOszlop.mockReset().mockResolvedValue([])
+  adat.kezdolapTartalom.mockReset()
+})
+afterEach(cleanup)
+
+/**
+ * AZ A V2 NYITOOLDAL A CAROUSELNEK CSAK AZ OS-BEN SZERKESZTETT DIAKAT ADJA (acrobot: mintaadat nem kerulhet a kirakatra). MI PIROSIT: ha a rekord nelkul (null) vagy `slides: null` mellett
+ * valami diat kapna a carousel (a kezdoertek-diak a regi kezdolap sajatai); ha az OS diai nem jutnanak el hozza.
+ */
+const lap = async (tartalom: unknown) => {
+  adat.kezdolapTartalom.mockResolvedValue(tartalom)
+  render(await UjKezdolap({ params: Promise.resolve({ countryCode: "hu" }) }))
+  return Number(screen.getByTestId("carousel-diak").getAttribute("data-darab"))
+}
+
+describe("az uj kezdolap carousel-adata", () => {
+  it("no record, or slides not set: no slides at all (never the starting samples)", async () => {
+    expect(await lap(null)).toBe(0)
+    cleanup()
+    expect(await lap({ texts: {}, slides: null })).toBe(0)
+  })
+
+  it("the slides the OS wrote reach the carousel, all of them", async () => {
+    expect(
+      await lap({
+        texts: {},
+        slides: [
+          { title: "A" },
+          { title: "B" },
+          { title: "C" },
+          { title: "D" },
+        ],
+      }),
+    ).toBe(4)
+  })
+})
