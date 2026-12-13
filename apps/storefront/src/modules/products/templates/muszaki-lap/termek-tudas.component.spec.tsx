@@ -247,6 +247,40 @@ describe("a műszaki lap", () => {
     expect(screen.getByRole("tabpanel").textContent).toBe("A mai leírás.")
   })
 
+  /*
+    AZ A v2 ARCULAT RENDERELVE (card e9517f61, 4. kor): ugyanaz a leiras, ket rajzolas. MI PIROSIT: ha az `a2` arculat
+    nem az uj elrendezest rajzolna, vagy a hosszu sortores-sorozat az `a2` lapon megmaradna, vagy a REGI lapon (arculat
+    nelkul) osszehuzodna; ha az `a2` leirasban szo vagy cimke valtozna.
+  */
+  describe("az a2 arculat", () => {
+    const hosszu = leirassal(
+      "<p>Előtte</p>Egy<br /><br /><br /><br /><br /><br />Kettő<br />Három",
+    )
+    const brek = (html: string) => (html.match(/<br\s*\/?>/gi) ?? []).length
+
+    it("az új elrendezést rajzolja, arculat nélkül a váz marad", () => {
+      render(<MuszakiLap product={hosszu} arculat="a2" />)
+      expect(screen.getByTestId("a2-lap")).toBeTruthy()
+      cleanup()
+      render(<MuszakiLap product={hosszu} />)
+      expect(screen.queryByTestId("a2-lap")).toBeNull()
+      expect(screen.getByTestId("muszaki-lap-vaz")).toBeTruthy()
+    })
+
+    it("a hosszú sortörés-sorozat egy bekezdés-törés, a régi lapon érintetlen", () => {
+      render(<MuszakiLap product={hosszu} arculat="a2" />)
+      const uj = screen.getByTestId("a2-leiras").innerHTML
+      expect(brek(uj)).toBe(3)
+      expect(uj).toContain("Egy")
+      expect(uj).toContain("Kettő")
+      expect(uj).toContain("Három")
+      cleanup()
+      render(<MuszakiLap product={hosszu} />)
+      const regi = screen.getByRole("tabpanel").innerHTML
+      expect(brek(regi)).toBe(7)
+    })
+  })
+
   it("tudás nélkül a lap betűre a mai", () => {
     const ma = render(<MuszakiLap product={termek} />).container.innerHTML
     cleanup()

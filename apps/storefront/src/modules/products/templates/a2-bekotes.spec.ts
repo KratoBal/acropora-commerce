@@ -39,31 +39,4 @@ describe("az a2 arculat bekotese", () => {
     expect(torzs).toMatch(/arculat=\{opciok\.arculat\}/)
     expect(sablon).toMatch(/arculat\?: "a2"/)
   })
-
-  it("both MuszakiLap calls get the look, and the frame hands it to the a2 layout instead of LapVaz", () => {
-    expect(
-      sablon.match(/<MuszakiLap\s+(?:tartalek\s+)?arculat=\{arculat\}/g),
-    ).toHaveLength(2)
-    const muszaki = readFileSync(
-      join(__dirname, "muszaki-lap/index.tsx"),
-      "utf-8",
-    )
-    expect(muszaki).toMatch(
-      /if \(arculat === "a2"\)\s*return <A2Lap tartalom=\{tartalom\} morzsa=\{morzsaResz\} locale=\{locale\} \/>/,
-    )
-    expect(muszaki.indexOf('arculat === "a2"')).toBeLessThan(
-      muszaki.indexOf("<LapVaz"),
-    )
-  })
-
-  it("the description is compacted for the a2 look only", () => {
-    const muszaki = readFileSync(
-      join(__dirname, "muszaki-lap/index.tsx"),
-      "utf-8",
-    )
-    expect(muszaki).toMatch(
-      /arculat === "a2"\s*\?\s*\{\s*\.\.\.forrasTermek,\s*description: kompaktLeiras\(forrasTermek\.description\),\s*\}\s*:\s*forrasTermek/,
-    )
-    expect(muszaki.match(/kompaktLeiras\(/g)).toHaveLength(1)
-  })
 })
