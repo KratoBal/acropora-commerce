@@ -18,6 +18,13 @@ import {
   type MerokodAzonositok,
 } from "@lib/util/merokodok"
 import {
+  gtagParameterek,
+  MEROKOD_ESEMENY,
+  metaHivas,
+  tisztaEsemeny,
+  type MerokodEsemeny,
+} from "@lib/util/merokod-esemenyek"
+import {
   consentJelek,
   olvasDontes,
   SUTI_DONTES_ESEMENY,
@@ -36,6 +43,42 @@ type Ablak = Window & {
   }
   _fbq?: unknown
 }
+
+const ELKULDVE_KULCS = "acr-merokod-elkuldve"
+const ELKULDVE_LEGFELJEBB = 50
+const SOR_LEGFELJEBB = 10
+const SOR_ELET_MS = 10 * 60 * 1000
+
+/** Whether an order's purchase was already sent from this browser (a reload or a second visit of the confirmation page must not send it again). */
+function elkuldve(kulcs: string): boolean {
+  try {
+    const lista = JSON.parse(
+      window.localStorage.getItem(ELKULDVE_KULCS) ?? "[]",
+    )
+    return Array.isArray(lista) && lista.includes(kulcs)
+  } catch {
+    return false
+  }
+}
+
+function elkuldveJelol(kulcs: string): void {
+  try {
+    const regi = JSON.parse(window.localStorage.getItem(ELKULDVE_KULCS) ?? "[]")
+    const lista = (Array.isArray(regi) ? regi : []).filter((x) => x !== kulcs)
+    lista.push(kulcs)
+    window.localStorage.setItem(
+      ELKULDVE_KULCS,
+      JSON.stringify(lista.slice(-ELKULDVE_LEGFELJEBB)),
+    )
+  } catch {
+    // no storage: the order's number is still the Meta event id and GA4's transaction id, which dedupe on their side
+  }
+}
+
+const egyediAzonosito = (): string =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
 
 const GTAG_SCRIPT_ID = "acropora-gtag"
 const META_SCRIPT_ID = "acropora-fbevents"
@@ -93,6 +136,8 @@ export default function Merokodok(props: {
   const { ga4, ads, meta } = props
   const pathname = usePathname() ?? ""
   const [dontes, setDontes] = useState<SutiDontes | null>(null)
+  const sor = useRef<Array<{ esemeny: MerokodEsemeny; ido: number }>>([])
+  const kuldRef = useRef<() => void>(() => undefined)
   const allapot = useRef({
     ga4: false,
     ads: false,
@@ -105,6 +150,66 @@ export default function Merokodok(props: {
     // a latszo elozo lap (`page_referrer`): az elso lapon a megtisztitott `document.referrer`, utana az elozo lap LATSZO cime
     lapok: { jelenlegi: "", elozo: null as string | null },
   })
+
+  /*
+    THE E-COMMERCE EVENTS (view_item, add_to_cart, begin_checkout, purchase) go through the SAME gate as the page views: a tool is "active" only after the
+    visitor's decision loaded it (`allapot.current.ga4/ads/meta`). An event that finds no active tool WAITS (ten at most, ten minutes at most); a decision that
+    refuses both categories empties the wait. GA4 gets all four (statistics consent), Meta all four with an `eventID` (marketing consent), Google Ads only the
+    purchase (marketing consent). A purchase is sent once per order from this browser.
+  */
+  kuldRef.current = () => {
+    const ablak = window as Ablak
+    const a = allapot.current
+    if (dontes && !dontes.statisztika && !dontes.marketing) {
+      sor.current = []
+      return
+    }
+    const most = Date.now()
+    const marad: typeof sor.current = []
+    for (const elem of sor.current) {
+      const e = elem.esemeny
+      if (most - elem.ido > SOR_ELET_MS) continue
+      const kulcs = e.nev === "purchase" ? `purchase:${e.tranzakcio}` : null
+      if (kulcs && elkuldve(kulcs)) continue
+      let elment = false
+      if (a.ga4 && ga4 && ablak.gtag) {
+        ablak.gtag("event", e.nev, { ...gtagParameterek(e), send_to: [ga4] })
+        elment = true
+      }
+      if (e.nev === "purchase" && a.ads && ads && ablak.gtag) {
+        ablak.gtag("event", "purchase", {
+          ...gtagParameterek(e),
+          send_to: [ads],
+        })
+        elment = true
+      }
+      if (a.meta && meta && ablak.fbq) {
+        const hivas = metaHivas(e, egyediAzonosito())
+        ablak.fbq("track", hivas.nev, hivas.parameterek, {
+          eventID: hivas.eventID,
+        })
+        elment = true
+      }
+      if (elment) {
+        if (kulcs) elkuldveJelol(kulcs)
+      } else marad.push(elem)
+    }
+    sor.current = marad
+  }
+
+  useEffect(() => {
+    if (!vanMerokod({ ga4, ads, meta })) return
+    const figyel = (ev: Event) => {
+      const esemeny = tisztaEsemeny((ev as CustomEvent).detail)
+      if (!esemeny) return
+      sor.current = [...sor.current, { esemeny, ido: Date.now() }].slice(
+        -SOR_LEGFELJEBB,
+      )
+      kuldRef.current()
+    }
+    window.addEventListener(MEROKOD_ESEMENY, figyel)
+    return () => window.removeEventListener(MEROKOD_ESEMENY, figyel)
+  }, [ga4, ads, meta])
 
   useEffect(() => {
     if (!vanMerokod({ ga4, ads, meta })) return
@@ -244,6 +349,7 @@ export default function Merokodok(props: {
         }
       }
     }
+    kuldRef.current()
   }, [dontes, pathname, ga4, ads, meta])
 
   return null
