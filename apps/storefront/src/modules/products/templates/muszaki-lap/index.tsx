@@ -154,6 +154,8 @@ type Props = {
   locale?: Locale
   /** `a2`: the A v2 layout (`/uj-termek`); none keeps the frame. */
   arculat?: "a2"
+  /** The A v2 layout's shipping lines (card eedb3e4e). */
+  szallitasResz?: React.ReactNode
 }
 
 const MuszakiLap = ({
@@ -169,6 +171,7 @@ const MuszakiLap = ({
   tartalek,
   locale = DEFAULT_LOCALE,
   arculat,
+  szallitasResz,
 }: Props) => {
   /*
     A JOVAHAGYOTT SZOVEG A TUDASBOL JON, NEM A TERMEK LEIRASABOL, ha van: a
@@ -227,7 +230,14 @@ const MuszakiLap = ({
       </>
     )
   if (arculat === "a2")
-    return <A2Lap tartalom={tartalom} morzsa={morzsaResz} locale={locale} />
+    return (
+      <A2Lap
+        tartalom={tartalom}
+        morzsa={morzsaResz}
+        szallitas={szallitasResz}
+        locale={locale}
+      />
+    )
   return (
     <LapVaz
       locale={locale}

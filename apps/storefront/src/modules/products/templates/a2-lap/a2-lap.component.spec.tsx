@@ -66,6 +66,19 @@ describe("A2Lap", () => {
     )
   })
 
+  it("the shipping lines sit between the availability box and the ask-us box", () => {
+    render(<A2Lap {...mind} szallitas={<div>szállítás</div>} />)
+    const sorrend = Array.from(screen.getByTestId("a2-info").children).map(
+      (e) => e.textContent,
+    )
+    expect(sorrend.indexOf("szállítás")).toBe(
+      sorrend.indexOf("elérhetőség") + 1,
+    )
+    expect(sorrend.indexOf("szállítás")).toBeLessThan(
+      sorrend.indexOf("Kérdezd minketkérdezd"),
+    )
+  })
+
   it("the description card overrides a stored table's inline width and height (a livestock sheet comes as a 366px table)", () => {
     render(<A2Lap {...mind} />)
     const osztaly = screen.getByTestId("a2-leiras").className
