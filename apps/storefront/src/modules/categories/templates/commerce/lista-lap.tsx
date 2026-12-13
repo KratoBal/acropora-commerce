@@ -8,6 +8,9 @@ import type { MarkaSor } from "@lib/util/marka-szuro"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import type { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 
+import A2Kartya from "@modules/products/components/related-products/a2-kartya"
+import NemregNezted from "@modules/products/components/nemreg-nezted"
+
 import EloAllatKartya from "./elo-allat-kartya"
 import MarkaLista from "./marka-lista"
 import CommerceRendezes from "./rendezes"
@@ -108,6 +111,13 @@ export type ListaLapProps = {
   /** The list holds pages 1..`page` (the accumulated list): the counter says how far it goes, from the first product. */
   halmozott?: boolean
   testId?: string
+  /**
+   * THE A v2 LOOK (card e9517f61, Balazs 2026-12-13 "ez a design marad ... a kategoria nezetet is ebben a designban"; mockup `irany-A/kategoria`):
+   * the compact title row (title, count, sort in ONE row), the pill chips on the white page, the four-column grid of the A card (one-click
+   * "Kosarba"), the "Nemreg nezted" row. `countryCode` and the vevoi translator `t` are for the A card. The live-animal card is the
+   * live-animal one in both looks (the A v2 live-animal page is not designed yet). Default: no look, the page as before.
+   */
+  a2?: { countryCode: string; t: Translate }
 }
 
 /**
@@ -149,6 +159,7 @@ export default function ListaLap({
   halmozoHref = null,
   halmozott = false,
   testId = "commerce-kategoria-lap",
+  a2,
 }: ListaLapProps) {
   const markaNev = new Map(markaLista.map((sor) => [sor.id, sor.nev]))
   const eddig = Math.min(page * LAP_MERET, count)
@@ -158,14 +169,33 @@ export default function ListaLap({
   const szel = kezdolapStilus ? "small:px-16" : "small:px-[56px]"
   const morzsaSzel = kezdolapStilus ? "small:px-16" : "small:px-[80px]"
 
+  const termekszamSzoveg = t(
+    count === 1 ? "category.productCountOne" : "category.productCount",
+    { count },
+  )
+  // the chips: the sharp bars of the old look, the pills of the A v2 look
+  const chipAktiv = a2
+    ? "flex h-9 items-center rounded-full bg-[#0f2a44] px-4 text-[14px] font-medium text-white"
+    : "flex h-[42px] items-center bg-acr-navy px-6 text-[14px] font-medium text-acr-white"
+  const chipLink = a2
+    ? "flex h-9 items-center rounded-full border border-[#dfe5ea] bg-white px-4 text-[14px] font-medium text-[#1b2733] hover:border-[#17426a]"
+    : "flex h-[44px] items-center border border-acr-line bg-acr-white px-6 text-[14px] font-medium text-acr-ink hover:border-acr-slate"
+
   return (
     <div className="bg-acr-shell font-acr-sans" data-testid={testId}>
       {/* MORZSAMENU (117:42): nagybetus, 14 px, a szovegszinben. */}
       <nav
         aria-label={t("category.breadcrumbLabel")}
-        className={`mx-auto flex min-h-[58px] max-w-[1440px] items-center px-4 ${morzsaSzel}`}
+        className={`mx-auto flex max-w-[1440px] items-center px-4 ${morzsaSzel} ${a2 ? "min-h-[40px]" : "min-h-[58px]"}`}
       >
-        <ol className="flex flex-wrap items-center gap-x-2 text-[14px] uppercase leading-[22px] text-acr-slate">
+        <ol
+          className={
+            "flex flex-wrap items-center gap-x-2 text-acr-slate " +
+            (a2
+              ? "text-[12px] leading-[18px]"
+              : "text-[14px] uppercase leading-[22px]")
+          }
+        >
           {morzsa.map((elem) =>
             elem.href ? (
               <li key={elem.id} className="flex items-center gap-2">
@@ -189,110 +219,157 @@ export default function ListaLap({
       {/* BEVEZETO (117:44). A felulcim, a leiras es a "Rendszerem beállítása"
           seged adat es funkcio hijan nem jelenik meg; a leiras, ha egyszer
           lesz, igen. */}
-      <header
-        className={`mx-auto max-w-[1440px] px-4 pb-10 pt-8 ${szel} small:pb-[44px] small:pt-[52px]`}
-      >
-        <h1
-          className={
-            "text-[40px] leading-[44px] text-acr-ink small:text-[58px] small:leading-[62px] " +
-            (eloAllat || kezdolapStilus
-              ? "font-kiemelt font-normal tracking-[-0.01em]"
-              : "font-light tracking-[-1px]")
-          }
-          data-testid="category-page-title"
+      {a2 ? (
+        /* AZ A V2 FEJ: a cim, a darabszam es a rendezes EGY sorban (mockup `irany-A/kategoria`). */
+        <header
+          className={`mx-auto max-w-[1440px] px-4 pb-4 pt-2 ${szel}`}
+          data-testid="a2-kategoria-fej"
         >
-          {cim}
-        </h1>
-        {leiras ? (
-          <p
-            className={
-              "mt-[18px] max-w-[960px] text-[18px] leading-[30px] text-acr-slate" +
-              (leirasSortoressel ? " whitespace-pre-line" : "")
-            }
-          >
-            {leiras}
-          </p>
-        ) : null}
-        {eloAllat ? (
-          /* AZ ATVETEL SOR: elo allatot csak szemelyesen adunk at. A regi
-              sablon jobb oldali dobozabol lett, a bevezeto alatt all. */
-          <aside
-            className="mt-6 max-w-[560px] border border-acr-line bg-acr-white px-5 py-4"
-            data-testid="category-helper-livestock"
-          >
-            <p className="text-[12px] font-medium uppercase leading-[14px] tracking-[1.8px] text-acr-slate">
-              {t("category.pickupEyebrow")}
-            </p>
-            <h2 className="mt-2 text-[18px] font-bold leading-[22px] tracking-[-0.2px] text-acr-ink">
-              {t("category.pickupTitle")}
-            </h2>
-            <p className="mt-1 text-[14px] leading-[22px] text-acr-slate">
-              {t("category.pickupText")}
-            </p>
-          </aside>
-        ) : null}
-      </header>
-
-      {/* GYORS-KATEGORIAK ES RENDEZES (117:55), a `mist` savon. */}
-      <div className="bg-acr-mist">
-        <div
-          className={`mx-auto flex max-w-[1440px] flex-col gap-4 px-4 py-[18px] small:flex-row small:items-center small:justify-between ${szel}`}
-        >
-          {sav.osszes || sav.elemek.length > 0 ? (
-            <ul
-              className="flex min-w-0 gap-2 overflow-x-auto"
-              aria-label={t("category.subcategories")}
-              data-testid="gyors-kategoriak"
-            >
-              {sav.osszes ? (
-                <li className="shrink-0">
-                  <span
-                    className="flex h-[42px] items-center bg-acr-navy px-6 text-[14px] font-medium text-acr-white"
-                    aria-current="page"
-                  >
-                    {t("category.all")}
-                  </span>
-                </li>
-              ) : null}
-              {sav.elemek.map((elem) => (
-                <li key={elem.id} className="shrink-0">
-                  {elem.aktiv ? (
-                    <span
-                      className="flex h-[42px] items-center bg-acr-navy px-6 text-[14px] font-medium text-acr-white"
-                      aria-current="page"
-                    >
-                      {elem.nev}
-                    </span>
-                  ) : (
-                    <LocalizedClientLink
-                      href={elem.href}
-                      className="flex h-[44px] items-center border border-acr-line bg-acr-white px-6 text-[14px] font-medium text-acr-ink hover:border-acr-slate"
-                    >
-                      {elem.nev}
-                    </LocalizedClientLink>
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div />
-          )}
-          <div className="flex shrink-0 items-center gap-[10px]">
-            <span
-              className="text-[14px] leading-[22px] text-acr-slate"
-              data-testid="kategoria-termekszam"
-            >
-              {t(
-                count === 1
-                  ? "category.productCountOne"
-                  : "category.productCount",
-                { count },
-              )}
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+              <h1
+                className="text-[26px] font-bold leading-[34px] text-[#1b2733] small:text-[30px]"
+                data-testid="category-page-title"
+              >
+                {cim}
+              </h1>
+              <span
+                className="text-[14px] leading-[22px] text-acr-slate"
+                data-testid="kategoria-termekszam"
+              >
+                {termekszamSzoveg}
+              </span>
+            </div>
             {rendezes ? <CommerceRendezes sortBy={rendezes} /> : null}
           </div>
+          {leiras ? (
+            <p
+              className={
+                "mt-3 max-w-[960px] text-[15px] leading-6 text-acr-slate" +
+                (leirasSortoressel ? " whitespace-pre-line" : "")
+              }
+            >
+              {leiras}
+            </p>
+          ) : null}
+          {eloAllat ? (
+            <aside
+              className="mt-4 max-w-[560px] rounded-[4px] border border-[#dfe5ea] bg-white px-4 py-3"
+              data-testid="category-helper-livestock"
+            >
+              <h2 className="text-[15px] font-bold leading-5 text-[#1b2733]">
+                {t("category.pickupTitle")}
+              </h2>
+              <p className="mt-1 text-[14px] leading-[22px] text-acr-slate">
+                {t("category.pickupText")}
+              </p>
+            </aside>
+          ) : null}
+        </header>
+      ) : (
+        <header
+          className={`mx-auto max-w-[1440px] px-4 pb-10 pt-8 ${szel} small:pb-[44px] small:pt-[52px]`}
+        >
+          <h1
+            className={
+              "text-[40px] leading-[44px] text-acr-ink small:text-[58px] small:leading-[62px] " +
+              (eloAllat || kezdolapStilus
+                ? "font-kiemelt font-normal tracking-[-0.01em]"
+                : "font-light tracking-[-1px]")
+            }
+            data-testid="category-page-title"
+          >
+            {cim}
+          </h1>
+          {leiras ? (
+            <p
+              className={
+                "mt-[18px] max-w-[960px] text-[18px] leading-[30px] text-acr-slate" +
+                (leirasSortoressel ? " whitespace-pre-line" : "")
+              }
+            >
+              {leiras}
+            </p>
+          ) : null}
+          {eloAllat ? (
+            /* AZ ATVETEL SOR: elo allatot csak szemelyesen adunk at. A regi
+              sablon jobb oldali dobozabol lett, a bevezeto alatt all. */
+            <aside
+              className="mt-6 max-w-[560px] border border-acr-line bg-acr-white px-5 py-4"
+              data-testid="category-helper-livestock"
+            >
+              <p className="text-[12px] font-medium uppercase leading-[14px] tracking-[1.8px] text-acr-slate">
+                {t("category.pickupEyebrow")}
+              </p>
+              <h2 className="mt-2 text-[18px] font-bold leading-[22px] tracking-[-0.2px] text-acr-ink">
+                {t("category.pickupTitle")}
+              </h2>
+              <p className="mt-1 text-[14px] leading-[22px] text-acr-slate">
+                {t("category.pickupText")}
+              </p>
+            </aside>
+          ) : null}
+        </header>
+      )}
+
+      {/* GYORS-KATEGORIAK ES RENDEZES (117:55), a `mist` savon. */}
+      {!a2 || sav.osszes || sav.elemek.length > 0 ? (
+        <div className={a2 ? "bg-white" : "bg-acr-mist"}>
+          <div
+            className={`mx-auto flex max-w-[1440px] flex-col gap-4 px-4 ${a2 ? "py-3" : "py-[18px]"} small:flex-row small:items-center small:justify-between ${szel}`}
+          >
+            {sav.osszes || sav.elemek.length > 0 ? (
+              <ul
+                className="flex min-w-0 gap-2 overflow-x-auto"
+                aria-label={t("category.subcategories")}
+                data-testid="gyors-kategoriak"
+              >
+                {sav.osszes ? (
+                  <li className="shrink-0">
+                    <span className={chipAktiv} aria-current="page">
+                      {t("category.all")}
+                    </span>
+                  </li>
+                ) : null}
+                {sav.elemek.map((elem) => (
+                  <li key={elem.id} className="shrink-0">
+                    {elem.aktiv ? (
+                      <span className={chipAktiv} aria-current="page">
+                        {elem.nev}
+                      </span>
+                    ) : (
+                      <LocalizedClientLink
+                        href={elem.href}
+                        className={chipLink}
+                      >
+                        {elem.nev}
+                      </LocalizedClientLink>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div />
+            )}
+            {!a2 ? (
+              <div className="flex shrink-0 items-center gap-[10px]">
+                <span
+                  className="text-[14px] leading-[22px] text-acr-slate"
+                  data-testid="kategoria-termekszam"
+                >
+                  {t(
+                    count === 1
+                      ? "category.productCountOne"
+                      : "category.productCount",
+                    { count },
+                  )}
+                </span>
+                {rendezes ? <CommerceRendezes sortBy={rendezes} /> : null}
+              </div>
+            ) : null}
+          </div>
         </div>
-      </div>
+      ) : null}
 
       {/* SZUROK ES TALALATOK (117:74). */}
       <div
@@ -481,9 +558,11 @@ export default function ListaLap({
           ) : (
             <ul
               className={
-                eloAllat
-                  ? "grid grid-cols-2 gap-x-3 gap-y-5 small:gap-x-5 small:gap-y-[26px] medium:grid-cols-3"
-                  : "grid gap-x-5 gap-y-[26px] xsmall:grid-cols-2 medium:grid-cols-3"
+                a2
+                  ? "grid grid-cols-2 gap-3 small:grid-cols-3 large:grid-cols-4"
+                  : eloAllat
+                    ? "grid grid-cols-2 gap-x-3 gap-y-5 small:gap-x-5 small:gap-y-[26px] medium:grid-cols-3"
+                    : "grid gap-x-5 gap-y-[26px] xsmall:grid-cols-2 medium:grid-cols-3"
               }
               data-testid="category-products-list"
             >
@@ -496,6 +575,12 @@ export default function ListaLap({
                       elso={i === 0}
                       t={t}
                       tomor={eloAllat}
+                    />
+                  ) : a2 ? (
+                    <A2Kartya
+                      product={product}
+                      countryCode={a2.countryCode}
+                      t={a2.t}
                     />
                   ) : (
                     <CommerceTermekKartya
@@ -528,7 +613,10 @@ export default function ListaLap({
                   href={kovetkezoHref}
                   halmozoHref={halmozoHref}
                   rel={szuroLinkRel(kovetkezoHref)}
-                  className="flex h-[54px] w-full max-w-[320px] items-center justify-center border border-acr-line bg-acr-white px-8 text-[15px] font-medium text-acr-ink"
+                  className={
+                    "flex h-[54px] w-full max-w-[320px] items-center justify-center border border-acr-line bg-acr-white px-8 text-[15px] font-medium text-acr-ink" +
+                    (a2 ? " rounded-[4px]" : "")
+                  }
                 >
                   {t("category.loadMore")}
                 </TovabbiGomb>
@@ -537,6 +625,9 @@ export default function ListaLap({
           ) : null}
         </section>
       </div>
+      {a2 ? (
+        <NemregNezted countryCode={a2.countryCode} aktualisHandle="" />
+      ) : null}
     </div>
   )
 }

@@ -22,6 +22,9 @@ const tartasAdat = vi.hoisted(() => ({ tartasiSzuroValasz: vi.fn() }))
 vi.mock("@lib/data/tartasi-szuro", () => tartasAdat)
 // A kartya gombja a kosar szerver-muveletet importalja; itt nem hivodik.
 vi.mock("@lib/data/cart", () => ({ addToCart: vi.fn() }))
+vi.mock("@lib/data/megnezett-termekek", () => ({
+  megnezettKartyak: vi.fn().mockResolvedValue([]),
+}))
 
 import CommerceKategoriaLap, {
   LAP_MERET,
@@ -914,5 +917,56 @@ describe("a tartási szűrő az élő állat kategórián", () => {
       )
       cleanup()
     }
+  })
+})
+
+/**
+ * AZ A V2 NEZET A KAPCSOLO MOGOTT (barracuda 71741, acrobot 71744): a kategoria-oldal A v2 nezete CSAK `ACROPORA_A2_AKTIV=true` mellett jelenik meg, futasidoben olvasva (mint a termekoldal), hogy egy eles kiadas ne hozzon vegyes arculatot. MI PIROSIT:
+ * ha a kapcsolo nelkul az A v2 fej vagy kartya jelenne meg; ha a kapcsolo mellett a regi fej es kartya maradna; ha `1` vagy `TRUE` bekapcsolna (csak a pontos `true`).
+ */
+describe("a kategórialap A v2 nézete a kapcsoló mögött", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it("a kapcsoló nélkül a régi fej és a régi kártya áll", async () => {
+    await lap()
+    expect(screen.queryByTestId("a2-kategoria-fej")).toBeNull()
+    expect(screen.queryByTestId("a2-kartya")).toBeNull()
+    expect(screen.getAllByTestId("commerce-termek-kartya")).toHaveLength(
+      LAP_MERET,
+    )
+  })
+
+  it.each(["1", "TRUE", "false", ""])(
+    "a `%s` érték nem kapcsol be semmit (csak a pontos `true`)",
+    async (ertek) => {
+      vi.stubEnv("ACROPORA_A2_AKTIV", ertek)
+      await lap()
+      expect(screen.queryByTestId("a2-kategoria-fej")).toBeNull()
+    },
+  )
+
+  it("a kapcsolóval az A v2 fej (cím, darabszám, rendezés egy sorban) és az A kártya áll", async () => {
+    vi.stubEnv("ACROPORA_A2_AKTIV", "true")
+    await lap()
+    const fej = screen.getByTestId("a2-kategoria-fej")
+    expect(fej.contains(screen.getByTestId("category-page-title"))).toBe(true)
+    expect(fej.contains(screen.getByTestId("kategoria-termekszam"))).toBe(true)
+    expect(fej.contains(screen.getByTestId("commerce-rendezes"))).toBe(true)
+    expect(screen.getAllByTestId("a2-kartya")).toHaveLength(LAP_MERET)
+    expect(screen.queryByTestId("commerce-termek-kartya")).toBeNull()
+  })
+
+  it("a kapcsolóval az élő állat ág a saját kártyáját tartja", async () => {
+    vi.stubEnv("ACROPORA_A2_AKTIV", "true")
+    await lap({
+      category: kat("korallok", "Korallok", { category_children: [] }),
+      kind: "livestock",
+    })
+    expect(screen.queryByTestId("a2-kartya")).toBeNull()
+    expect(
+      screen.getAllByTestId("category-product-card-livestock").length,
+    ).toBeGreaterThan(0)
   })
 })

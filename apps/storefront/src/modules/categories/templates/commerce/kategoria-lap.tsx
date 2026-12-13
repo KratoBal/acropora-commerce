@@ -3,6 +3,8 @@ import { HttpTypes } from "@medusajs/types"
 import { listCategories } from "@lib/data/categories"
 import { translator } from "@lib/i18n/dictionary"
 import { localeOf } from "@lib/i18n/locale"
+import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
+import { a2Aktiv } from "@lib/util/a2-kapcsolo"
 import {
   katalogusKorLista,
   listProducts,
@@ -391,6 +393,11 @@ export default async function CommerceKategoriaLap({
       leiras={category.description}
       eloAllat={kind === "livestock"}
       kezdolapStilus
+      a2={
+        a2Aktiv(process.env)
+          ? { countryCode, t: await vevoiForditas(localeOf(countryCode)) }
+          : undefined
+      }
       sav={{
         osszes: sav.mod === "gyerekek",
         elemek: sav.elemek.map(({ kategoria, aktiv }) => ({
