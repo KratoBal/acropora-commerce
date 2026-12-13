@@ -50,6 +50,7 @@ export const ISMERT_LAP_SZAKASZOK = [
   "tudastar",
   "uj-jelszo",
   "uj-kezdolap",
+  "uj-termek",
   "valogatas",
   "verify-account",
 ] as const

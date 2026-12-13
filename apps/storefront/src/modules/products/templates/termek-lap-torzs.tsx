@@ -75,6 +75,11 @@ const LD_LEIRAS_MAX = 500
 export async function termekLapTorzs(
   params: { countryCode: string; handle: string },
   selectedVariantId?: string,
+  /**
+   * `strukturaltAdat: false`: nincs JSON-LD (az A v2 termekoldal-elonezet, `/uj-termek`: nem indexelt, es a strukturalt adat a REGI utat (a kanonikus cimet) allitana
+   * a sajatjakent). Alapertelmezes: igaz, a regi utak valtozatlanok.
+   */
+  opciok: { strukturaltAdat?: boolean } = {},
 ) {
   const region = await getRegion(params.countryCode)
 
@@ -149,11 +154,12 @@ export async function termekLapTorzs(
     params,
     modulMarka,
   )
+  const jsonLd = opciok.strukturaltAdat !== false
 
   return (
     <>
-      <JsonLd adat={morzsa} />
-      <JsonLd adat={termek} />
+      {jsonLd ? <JsonLd adat={morzsa} /> : null}
+      {jsonLd ? <JsonLd adat={termek} /> : null}
       <ProductTemplate
         product={pricedProduct}
         region={region}
