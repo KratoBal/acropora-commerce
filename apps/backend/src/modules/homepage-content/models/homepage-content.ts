@@ -30,6 +30,10 @@ import { model } from "@medusajs/framework/utils"
  * `footer` is the editable part of the footer (intro, link columns, social
  * addresses, bottom line); `null` means not set (the storefront's own footer).
  *
+ * `fresh_posts` is the "Friss a boltból" row (card cac48419, Balázs 2026-12-13): the newest Facebook posts tagged #acroporafriss
+ * that the OS projects (image on the OS's own storage, a text excerpt, the permalink, the day). `null` or `[]` means none: the
+ * storefront hides the row.
+ *
  * `newsletter` is the footer's newsletter row (kirakat-lablec-kep, 2026-10-27):
  * on or off, its title, text, consent text and button. `null` means not set:
  * the storefront shows its own row (on, with its own texts).
@@ -45,6 +49,7 @@ export const HomepageContent = model
     blocks: model.json().nullable(),
     footer: model.json().nullable(),
     newsletter: model.json().nullable(),
+    fresh_posts: model.json().nullable(),
   })
   .indexes([
     {

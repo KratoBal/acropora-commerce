@@ -16,6 +16,7 @@ export const forStore = (content: {
   blocks?: unknown
   footer?: unknown
   newsletter?: unknown
+  fresh_posts?: unknown
   updated_at?: Date | string | null
 }) => ({
   texts: content.texts,
@@ -25,5 +26,6 @@ export const forStore = (content: {
   blocks: content.blocks ?? null,
   footer: content.footer ?? null,
   newsletter: content.newsletter ?? null,
+  fresh_posts: content.fresh_posts ?? null,
   updated_at: content.updated_at ?? null,
 })
