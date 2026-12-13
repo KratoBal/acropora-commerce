@@ -66,11 +66,17 @@ describe("A2Lap", () => {
     )
   })
 
-  it("the description card gives a table the full width (a livestock sheet is a table)", () => {
+  it("the description card overrides a stored table's inline width and height (a livestock sheet comes as a 366px table)", () => {
     render(<A2Lap {...mind} />)
-    expect(screen.getByTestId("a2-leiras").className).toContain(
-      "[&_table]:w-full",
-    )
+    const osztaly = screen.getByTestId("a2-leiras").className
+    for (const kell of [
+      "[&_table]:!w-full",
+      "[&_table]:!h-auto",
+      "[&_tr]:!h-auto",
+      "[&_td]:!h-auto",
+      "[&_td:first-child]:!w-[24%]",
+    ])
+      expect(osztaly).toContain(kell)
   })
 
   it("an empty slot leaves no card, no title and no bar wrapper", () => {
