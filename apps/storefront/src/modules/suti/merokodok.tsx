@@ -157,45 +157,48 @@ export default function Merokodok(props: {
     refuses both categories empties the wait. GA4 gets all four (statistics consent), Meta all four with an `eventID` (marketing consent), Google Ads only the
     purchase (marketing consent). A purchase is sent once per order from this browser.
   */
-  kuldRef.current = () => {
-    const ablak = window as Ablak
-    const a = allapot.current
-    if (dontes && !dontes.statisztika && !dontes.marketing) {
-      sor.current = []
-      return
+  // the sender sees the latest state: it is renewed after every render, before the effects below use it
+  useEffect(() => {
+    kuldRef.current = () => {
+      const ablak = window as Ablak
+      const a = allapot.current
+      if (dontes && !dontes.statisztika && !dontes.marketing) {
+        sor.current = []
+        return
+      }
+      const most = Date.now()
+      const marad: typeof sor.current = []
+      for (const elem of sor.current) {
+        const e = elem.esemeny
+        if (most - elem.ido > SOR_ELET_MS) continue
+        const kulcs = e.nev === "purchase" ? `purchase:${e.tranzakcio}` : null
+        if (kulcs && elkuldve(kulcs)) continue
+        let elment = false
+        if (a.ga4 && ga4 && ablak.gtag) {
+          ablak.gtag("event", e.nev, { ...gtagParameterek(e), send_to: [ga4] })
+          elment = true
+        }
+        if (e.nev === "purchase" && a.ads && ads && ablak.gtag) {
+          ablak.gtag("event", "purchase", {
+            ...gtagParameterek(e),
+            send_to: [ads],
+          })
+          elment = true
+        }
+        if (a.meta && meta && ablak.fbq) {
+          const hivas = metaHivas(e, egyediAzonosito())
+          ablak.fbq("track", hivas.nev, hivas.parameterek, {
+            eventID: hivas.eventID,
+          })
+          elment = true
+        }
+        if (elment) {
+          if (kulcs) elkuldveJelol(kulcs)
+        } else marad.push(elem)
+      }
+      sor.current = marad
     }
-    const most = Date.now()
-    const marad: typeof sor.current = []
-    for (const elem of sor.current) {
-      const e = elem.esemeny
-      if (most - elem.ido > SOR_ELET_MS) continue
-      const kulcs = e.nev === "purchase" ? `purchase:${e.tranzakcio}` : null
-      if (kulcs && elkuldve(kulcs)) continue
-      let elment = false
-      if (a.ga4 && ga4 && ablak.gtag) {
-        ablak.gtag("event", e.nev, { ...gtagParameterek(e), send_to: [ga4] })
-        elment = true
-      }
-      if (e.nev === "purchase" && a.ads && ads && ablak.gtag) {
-        ablak.gtag("event", "purchase", {
-          ...gtagParameterek(e),
-          send_to: [ads],
-        })
-        elment = true
-      }
-      if (a.meta && meta && ablak.fbq) {
-        const hivas = metaHivas(e, egyediAzonosito())
-        ablak.fbq("track", hivas.nev, hivas.parameterek, {
-          eventID: hivas.eventID,
-        })
-        elment = true
-      }
-      if (elment) {
-        if (kulcs) elkuldveJelol(kulcs)
-      } else marad.push(elem)
-    }
-    sor.current = marad
-  }
+  })
 
   useEffect(() => {
     if (!vanMerokod({ ga4, ads, meta })) return

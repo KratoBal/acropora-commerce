@@ -2,6 +2,7 @@ import { getImageProps } from "next/image"
 
 import type { Translate } from "@lib/i18n/dictionary"
 import { getProductPrice } from "@lib/util/get-product-price"
+import { termekEsemeny } from "@lib/util/merokod-tetelek"
 import type { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PreviewPrice from "@modules/products/components/product-preview/price"
@@ -83,6 +84,12 @@ export default function A2Kartya({
             felirat={t("cart.add")}
             kesz={t("ujKezdolap.inCart")}
             hibaSzoveg={t("ujKezdolap.addFailed")}
+            esemeny={termekEsemeny(
+              "add_to_cart",
+              product,
+              product.variants?.find((v) => v.id === gyors.variantId),
+              1,
+            )}
           />
         ) : (
           <LocalizedClientLink

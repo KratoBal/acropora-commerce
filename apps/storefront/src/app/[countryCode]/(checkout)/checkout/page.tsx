@@ -1,4 +1,6 @@
 import { retrieveCart } from "@lib/data/cart"
+import { kosarEsemeny } from "@lib/util/merokod-tetelek"
+import { MerokodPenztar } from "@modules/suti/merokod-kibocsatok"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { retrieveCustomer } from "@lib/data/customer"
 import { getCartPaymentOptions } from "@lib/data/payment"
@@ -75,6 +77,8 @@ export default async function Checkout(props: {
     halasztott, a közös fizetés a leadáskor készül. A burok ehhez tudja meg,
     hogy a kosár vegyes-e, és kínálja-e a háttér a Stripe-ot.
   */
+  // begin_checkout: the page says it, once per cart (the measurement gate decides: modules/suti/merokodok.tsx)
+  const penztarEsemeny = kosarEsemeny(cart.items)
   const lehetosegek = await getCartPaymentOptions(cart.id)
   const stripeKinalva = !!lehetosegek?.allowed_payment_providers.some((mod) =>
     isStripeLike(mod.id),
@@ -88,13 +92,16 @@ export default async function Checkout(props: {
   */
   if (step === "payment") {
     return (
-      <PaymentWrapper
-        cart={cart}
-        vegyesStripe={vegyesStripe}
-        mindigHalasztott={stripeKinalva}
-      >
-        <FizetesiOldal cart={cart} countryCode={countryCode} />
-      </PaymentWrapper>
+      <>
+        <MerokodPenztar esemeny={penztarEsemeny} kosar={cart.id} />
+        <PaymentWrapper
+          cart={cart}
+          vegyesStripe={vegyesStripe}
+          mindigHalasztott={stripeKinalva}
+        >
+          <FizetesiOldal cart={cart} countryCode={countryCode} />
+        </PaymentWrapper>
+      </>
     )
   }
 
@@ -102,6 +109,7 @@ export default async function Checkout(props: {
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-8 small:px-16 small:py-[52px]">
+      <MerokodPenztar esemeny={penztarEsemeny} kosar={cart.id} />
       <div className="pb-4">
         <StepIndicator
           active={lepesjelzoAllas(step)}

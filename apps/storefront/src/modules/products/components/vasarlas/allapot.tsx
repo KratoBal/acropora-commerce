@@ -1,6 +1,8 @@
 "use client"
 
 import { addToCart } from "@lib/data/cart"
+import { merokodEsemeny } from "@lib/util/merokod-esemenyek"
+import { termekEsemeny } from "@lib/util/merokod-tetelek"
 import { termekFoglalas } from "@lib/data/kosar-foglalas"
 import { translator } from "@lib/i18n/dictionary"
 import { localeOf } from "@lib/i18n/locale"
@@ -371,6 +373,16 @@ export function VasarlasProvider({
       rendelesiMaximum: orderMaximum,
     })
     kosarValtozott()
+    // a mero-esemeny CSAK sikeres tetelrol szol (a hozzajarulas kapuja a Merokodok-ban all)
+    if (eredmeny.ok) {
+      const esemeny = termekEsemeny(
+        "add_to_cart",
+        product,
+        selectedVariant,
+        quantity,
+      )
+      if (esemeny) merokodEsemeny(esemeny)
+    }
 
     setKosarVisszajelzes(
       eredmeny.ok

@@ -10,6 +10,8 @@ import { getRegion } from "@lib/data/regions"
 import { TERMEKLAP_FIELDS } from "@lib/data/termeklap-fields"
 import { decodeHandleParam } from "@lib/util/decode-handle-param"
 import { HttpTypes } from "@medusajs/types"
+import { termekEsemeny } from "@lib/util/merokod-tetelek"
+import { MerokodTermekNezet } from "@modules/suti/merokod-kibocsatok"
 import ProductTemplate from "@modules/products/templates"
 import {
   morzsaLd,
@@ -160,6 +162,15 @@ export async function termekLapTorzs(
     <>
       {jsonLd ? <JsonLd adat={morzsa} /> : null}
       {jsonLd ? <JsonLd adat={termek} /> : null}
+      {/* view_item: the page says it, the measurement gate decides (modules/suti/merokodok.tsx) */}
+      <MerokodTermekNezet
+        esemeny={termekEsemeny(
+          "view_item",
+          pricedProduct,
+          pricedProduct.variants?.find((v) => v.id === selectedVariantId) ??
+            pricedProduct.variants?.[0],
+        )}
+      />
       <ProductTemplate
         product={pricedProduct}
         region={region}

@@ -3,6 +3,10 @@
 import { useState } from "react"
 
 import { addToCart } from "@lib/data/cart"
+import {
+  merokodEsemeny,
+  type MerokodEsemeny,
+} from "@lib/util/merokod-esemenyek"
 import { kosarValtozott } from "@modules/layout/components/kosar-allapot/kosar-esemeny"
 
 /**
@@ -16,6 +20,7 @@ export default function GyorsKosarGomb({
   felirat,
   kesz,
   hibaSzoveg,
+  esemeny = null,
 }: {
   variantId: string
   countryCode: string
@@ -24,6 +29,8 @@ export default function GyorsKosarGomb({
   kesz: string
   /** A halozati hiba mondata: a kivetel utan a vevo is lasson valamit. */
   hibaSzoveg: string
+  /** The `add_to_cart` measurement event of this card's product; sent only after a successful add. */
+  esemeny?: MerokodEsemeny | null
 }) {
   const [allapot, setAllapot] = useState<"alap" | "folyamatban" | "kesz">(
     "alap",
@@ -47,6 +54,7 @@ export default function GyorsKosarGomb({
         return
       }
       kosarValtozott()
+      if (esemeny) merokodEsemeny(esemeny)
       setAllapot("kesz")
       window.setTimeout(() => setAllapot("alap"), 2000)
     } catch {

@@ -1,6 +1,8 @@
 "use client"
 
 import { addToCart } from "@lib/data/cart"
+import { merokodEsemeny } from "@lib/util/merokod-esemenyek"
+import { termekEsemeny } from "@lib/util/merokod-tetelek"
 import { useIntersection } from "@lib/hooks/use-in-view"
 import { translator } from "@lib/i18n/dictionary"
 import { useLocale } from "@lib/i18n/use-translate"
@@ -228,13 +230,23 @@ export default function ProductActions({
     setIsAdding(true)
 
     // a regi termeklap-ag: a maximumot itt is atadjuk, a backend amugy is orzi
-    await addToCart({
+    const eredmeny = await addToCart({
       variantId: selectedVariant.id,
       quantity,
       countryCode,
       rendelesiMaximum: orderMaximum,
     })
     kosarValtozott()
+    // a mero-esemeny CSAK sikeres tetelrol szol (a hozzajarulas kapuja a Merokodok-ban all)
+    if (eredmeny?.ok !== false) {
+      const esemeny = termekEsemeny(
+        "add_to_cart",
+        product,
+        selectedVariant,
+        quantity,
+      )
+      if (esemeny) merokodEsemeny(esemeny)
+    }
 
     setIsAdding(false)
   }
