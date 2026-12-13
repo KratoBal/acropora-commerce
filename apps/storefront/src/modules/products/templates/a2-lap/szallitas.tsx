@@ -17,19 +17,22 @@ const CIMKE: Record<ProductShippingRole, Parameters<Translate>[0]> = {
 }
 
 /**
- * THE SHIPPING LINES OF THE A v2 PRODUCT PAGE (card eedb3e4e): per carrier its fee and, where there is one, the order value
- * from which it is free. Every number comes from `productShipping` (the checkout's own settings); a product with no
- * delivery line (pickup only, or the answer missing) shows nothing at all, not an empty heading.
+ * THE PICKUP AND SHIPPING BLOCK OF THE A v2 PRODUCT PAGE (cards eedb3e4e, then Balázs 2026-12-13 20:29 UTC "ezt rendezzük"): ONE heading and rows of ONE shape, all with the same left edge: the name on the left, the price
+ * on the right, a smaller grey second line under it, a thin rule between the rows. The first row is the shop pickup (when the product can be bought: the page's own `anyVariantPurchasable`), then one row per carrier.
+ * Every number comes from `productShipping` (the checkout's own settings) and the hours from the company data; nothing is written in here. A product with neither a pickup row nor a delivery line shows nothing, not an empty heading.
  */
 export default async function A2Szallitas({
   productId,
   countryCode,
+  boltiAtvetel = false,
 }: {
   productId: string
   countryCode: string
+  /** The product can be bought, so the shop pickup is offered (the same condition the checkout uses). */
+  boltiAtvetel?: boolean
 }) {
-  const sorok = await productShipping(productId)
-  if (!sorok?.length) return null
+  const sorok = (await productShipping(productId)) ?? []
+  if (!sorok.length && !boltiAtvetel) return null
   const t = await vevoiForditas(localeOf(countryCode))
   const ar = (amount: number) =>
     convertToLocale({ amount, currency_code: "huf", maximumFractionDigits: 0 })
@@ -38,22 +41,53 @@ export default async function A2Szallitas({
       <h2 className="mb-1 text-[15px] font-semibold">
         {t("ujKezdolap.shipTitle")}
       </h2>
-      <ul className="grid gap-[3px] text-[13px] text-[#5b6b7a]">
+      <ul className="divide-y divide-[#e6ebef] text-[14px]">
+        {boltiAtvetel ? (
+          <Sor
+            testId="a2-szallitas-ATVETEL"
+            nev={t("product.pickupLabel")}
+            ar={t("ujKezdolap.shipPickupFree")}
+            alsor={t("ujKezdolap.shipPickupHours")}
+          />
+        ) : null}
         {sorok.map((sor) => (
-          <li key={sor.role} data-testid={`a2-szallitas-${sor.role}`}>
-            {sor.free_from_huf === null
-              ? t("ujKezdolap.shipFee", {
-                  label: t(CIMKE[sor.role]),
-                  fee: ar(sor.amount_huf),
-                })
-              : t("ujKezdolap.shipFeeFree", {
-                  label: t(CIMKE[sor.role]),
-                  fee: ar(sor.amount_huf),
-                  from: ar(sor.free_from_huf),
-                })}
-          </li>
+          <Sor
+            key={sor.role}
+            testId={`a2-szallitas-${sor.role}`}
+            nev={t(CIMKE[sor.role])}
+            ar={ar(sor.amount_huf)}
+            alsor={
+              sor.free_from_huf === null
+                ? null
+                : t("ujKezdolap.shipFreeFrom", { from: ar(sor.free_from_huf) })
+            }
+          />
         ))}
       </ul>
     </div>
+  )
+}
+
+function Sor({
+  testId,
+  nev,
+  ar,
+  alsor,
+}: {
+  testId: string
+  nev: string
+  ar: string
+  alsor: string | null
+}) {
+  return (
+    <li className="py-2" data-testid={testId}>
+      <div className="flex items-baseline justify-between gap-4 font-medium text-[#16212b]">
+        <span>{nev}</span>
+        <span className="whitespace-nowrap">{ar}</span>
+      </div>
+      {alsor ? (
+        <p className="mt-0.5 text-[13px] text-[#5b6b7a]">{alsor}</p>
+      ) : null}
+    </li>
   )
 }

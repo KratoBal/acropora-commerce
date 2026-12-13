@@ -578,6 +578,11 @@ export function vazTartalom(
    * rendelesi mondat) ebbol fordulnak; alapertek magyar.
    */
   locale: Locale = DEFAULT_LOCALE,
+  /**
+   * A TIZENEGYEDIK, ES A VEGERE KERULT (pozicionalis): igaz, ha a bolti atvetel sora MAS helyen all (az A v2 lapon az "Atvetel es szallitas" blokkban), tehat az elerhetoseg doboz nem rajzolja ki ketszer.
+   * A lap tobbi doboza (a rendelesi mondat, a keszlet, az elo allat mondata) valtozatlan.
+   */
+  atvetelKulon: boolean = false,
 ): Record<string, React.ReactNode> {
   const tartalom: Record<string, React.ReactNode> = {
     cimsor: (
@@ -848,7 +853,7 @@ export function vazTartalom(
     feltetelen engedi (egy raktarhely, `variantHasStock`). Ettol a doboz a megveheto lapokon nem marad ures: a terv 1b es
     2a lapjan is ott all a sor.
   */
-  const boltiAtvetel = anyVariantPurchasable(termek)
+  const boltiAtvetel = anyVariantPurchasable(termek) && !atvetelKulon
   if (
     rendelesiMondat ||
     typeof keszlet === "number" ||

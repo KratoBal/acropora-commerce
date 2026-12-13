@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 
 import { knownText } from "@lib/i18n/dictionary"
 import { DEFAULT_LOCALE, type Locale } from "@lib/i18n/locale"
+import KeszletJelzo from "./keszlet-jelzo"
 import {
   RAGADOS_SAV_KULCS,
   uresTartalom,
@@ -101,6 +102,7 @@ export default function A2Lap({
         >
           {tartalom.cimsor}
           {tartalom.ar}
+          <KeszletJelzo />
           {tartalom.valaszto}
           {tartalom.mennyiseg}
           {tartalom.elerhetoseg}
