@@ -2,6 +2,8 @@ import { getRendelesMegtekintes } from "@lib/data/cookies"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { retrieveCustomer } from "@lib/data/customer"
 import { retrieveOrder } from "@lib/data/orders"
+import { rendelesEsemeny } from "@lib/util/merokod-tetelek"
+import { MerokodVasarlas } from "@modules/suti/merokod-kibocsatok"
 import {
   megtekintesEngedelyezett,
   sutiPar,
@@ -71,12 +73,19 @@ export default async function OrderConfirmedPage(props: Props) {
   const parRendeles = talaltPar && sajat(talaltPar) ? talaltPar : null
 
   return (
-    <OrderCompletedTemplate
-      order={order}
-      par={parRendeles}
-      parBolti={par?.bolti ?? false}
-      countryCode={countryCode}
-      vendeg={!vevo}
-    />
+    <>
+      {/* purchase: one event per order shown (a mixed cart has two); the measurement gate sends it once per order (modules/suti/merokodok.tsx) */}
+      <MerokodVasarlas esemeny={rendelesEsemeny(order)} />
+      {parRendeles ? (
+        <MerokodVasarlas esemeny={rendelesEsemeny(parRendeles)} />
+      ) : null}
+      <OrderCompletedTemplate
+        order={order}
+        par={parRendeles}
+        parBolti={par?.bolti ?? false}
+        countryCode={countryCode}
+        vendeg={!vevo}
+      />
+    </>
   )
 }

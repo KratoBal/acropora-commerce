@@ -13,6 +13,11 @@ import {
   sutiSor,
 } from "@lib/util/suti-hozzajarulas"
 
+import {
+  merokodEsemeny,
+  type MerokodEsemeny,
+} from "@lib/util/merokod-esemenyek"
+
 import Merokodok from "./merokodok"
 
 /**
@@ -439,5 +444,219 @@ describe("amit a merofelek maguk olvasnak: a valodi cim es a referrer", () => {
     expect(esemeny.page_path).toBe("/hu/store")
     expect(JSON.stringify(gtag.mock.calls)).not.toContain("titok-77")
     expect(JSON.stringify(gtag.mock.calls)).not.toContain("kereses")
+  })
+})
+
+/**
+ * AZ E-KERESKEDELMI ESEMENYEK (dc8cabd2 folytatasa; acrobot 71656): UGYANAZON a hozzajarulasi kapun mennek, mint az oldalmegtekintes. MI PIROSIT: ha a dontes elott, a ket "nem" utan,
+ * vagy azonosito nelkul BARMI kimenne (gtag-esemeny, fbq-track); ha a Statisztika a pixelnek/Ads-nek, a Marketing a GA4-nek kuldene; ha az Ads mas esemenyt kapna, mint a purchase; ha a pixel
+ * `eventID` nelkul kapna az esemenyt, vagy a purchase-e nem a rendelesszam lenne; ha egy rendeles purchase-e ketszer menne (ujratoltes, uj megnyitas); ha a dontes elott jott esemeny a ket
+ * "nem" utan, egy kesobbi igen hatasara mégis kimenne; ha a dontes utan nem mennenek ki a dontes elott varakozo esemenyek.
+ */
+describe("az e-kereskedelmi esemenyek", () => {
+  const tetel = {
+    id: "SKU-1",
+    name: "Reef Salt 4 kg",
+    price: 8990,
+    quantity: 2,
+    category: "Só",
+    brand: "Aquaforest",
+  }
+  const e = (
+    nev: MerokodEsemeny["nev"],
+    tranzakcio?: string,
+  ): MerokodEsemeny => ({
+    nev,
+    tetelek: [tetel],
+    value: 17980,
+    ...(tranzakcio ? { tranzakcio } : {}),
+  })
+  const kuld = (esemeny: MerokodEsemeny) => act(() => merokodEsemeny(esemeny))
+  const gaEsemenyek = () =>
+    esemenyek("event").filter((h) => h[1] !== "page_view")
+  const track = () =>
+    fbq.mock.calls.filter((h) => h[0] === "track" && h[1] !== "PageView")
+  const bekapcsol = (stat: boolean, mark: boolean) => {
+    dontes(stat, mark)
+    ;(window as { fbq?: unknown }).fbq = fbq
+    render(<Merokodok {...JO} />)
+  }
+  afterEach(() => window.localStorage.removeItem("acr-merokod-elkuldve"))
+
+  it("without a decision, or after two 'no', nothing goes out", () => {
+    ;(window as { fbq?: unknown }).fbq = fbq
+    render(<Merokodok {...JO} />)
+    kuld(e("view_item"))
+    kuld(e("purchase", "1001"))
+    expect(gaEsemenyek()).toEqual([])
+    expect(track()).toEqual([])
+    cleanup()
+    dontes(false, false)
+    render(<Merokodok {...JO} />)
+    kuld(e("add_to_cart"))
+    expect(gaEsemenyek()).toEqual([])
+    expect(track()).toEqual([])
+  })
+
+  it("without an identifier nothing goes out, even with the fullest decision", () => {
+    dontes(true, true)
+    ;(window as { fbq?: unknown }).fbq = fbq
+    render(<Merokodok ga4={null} ads={null} meta={null} />)
+    kuld(e("view_item"))
+    expect(gtag).not.toHaveBeenCalled()
+    expect(fbq).not.toHaveBeenCalled()
+  })
+
+  it("with both consents a view_item goes to GA4 and to the pixel (with an eventID), not to Ads", () => {
+    bekapcsol(true, true)
+    kuld(e("view_item"))
+    const ga = gaEsemenyek()
+    expect(ga).toHaveLength(1)
+    expect(ga[0]![1]).toBe("view_item")
+    expect(ga[0]![2]).toMatchObject({
+      currency: "HUF",
+      value: 17980,
+      send_to: ["G-ABCDE12345"],
+      items: [
+        {
+          item_id: "SKU-1",
+          item_name: "Reef Salt 4 kg",
+          price: 8990,
+          quantity: 2,
+        },
+      ],
+    })
+    const t = track()
+    expect(t).toHaveLength(1)
+    expect(t[0]![1]).toBe("ViewContent")
+    expect(t[0]![2]).toMatchObject({
+      currency: "HUF",
+      value: 17980,
+      content_ids: ["SKU-1"],
+    })
+    expect(t[0]![3].eventID).toMatch(/^view_item-.+/)
+  })
+
+  it("add_to_cart and begin_checkout go the same way, each with its own unique eventID", () => {
+    bekapcsol(true, true)
+    kuld(e("add_to_cart"))
+    kuld(e("add_to_cart"))
+    kuld(e("begin_checkout"))
+    expect(gaEsemenyek().map((h) => h[1])).toEqual([
+      "add_to_cart",
+      "add_to_cart",
+      "begin_checkout",
+    ])
+    expect(track().map((h) => h[1])).toEqual([
+      "AddToCart",
+      "AddToCart",
+      "InitiateCheckout",
+    ])
+    const idk = track().map((h) => h[3].eventID)
+    expect(new Set(idk).size).toBe(3)
+  })
+
+  it("the purchase goes to GA4 with its transaction id, to Ads, and to the pixel with the order number as eventID", () => {
+    bekapcsol(true, true)
+    kuld(e("purchase", "1234"))
+    const ga = gaEsemenyek()
+    expect(ga.map((h) => h[2].send_to)).toEqual([
+      ["G-ABCDE12345"],
+      ["AW-123456789"],
+    ])
+    for (const h of ga) {
+      expect(h[1]).toBe("purchase")
+      expect(h[2]).toMatchObject({
+        transaction_id: "1234",
+        currency: "HUF",
+        value: 17980,
+      })
+    }
+    const t = track()
+    expect(t).toHaveLength(1)
+    expect(t[0]![1]).toBe("Purchase")
+    expect(t[0]![3]).toEqual({ eventID: "1234" })
+  })
+
+  it("Statistics only: GA4 gets the events, the pixel and Ads get nothing", () => {
+    bekapcsol(true, false)
+    kuld(e("view_item"))
+    kuld(e("purchase", "55"))
+    expect(gaEsemenyek().map((h) => [h[1], h[2].send_to])).toEqual([
+      ["view_item", ["G-ABCDE12345"]],
+      ["purchase", ["G-ABCDE12345"]],
+    ])
+    expect(track()).toEqual([])
+  })
+
+  it("Marketing only: the pixel gets the events and Ads the purchase only, GA4 nothing", () => {
+    bekapcsol(false, true)
+    kuld(e("view_item"))
+    kuld(e("purchase", "56"))
+    expect(gaEsemenyek().map((h) => [h[1], h[2].send_to])).toEqual([
+      ["purchase", ["AW-123456789"]],
+    ])
+    expect(track().map((h) => h[1])).toEqual(["ViewContent", "Purchase"])
+  })
+
+  it("a purchase goes out once per order, also after a reload", () => {
+    bekapcsol(true, true)
+    kuld(e("purchase", "777"))
+    kuld(e("purchase", "777"))
+    expect(
+      gaEsemenyek().filter((h) => h[2].send_to[0] === "G-ABCDE12345"),
+    ).toHaveLength(1)
+    expect(track()).toHaveLength(1)
+    cleanup()
+    gtag.mockReset()
+    fbq.mockReset()
+    ;(window as { fbq?: unknown }).fbq = fbq
+    render(<Merokodok {...JO} />)
+    kuld(e("purchase", "777"))
+    expect(gaEsemenyek()).toEqual([])
+    expect(track()).toEqual([])
+    kuld(e("purchase", "778"))
+    expect(track()).toHaveLength(1)
+  })
+
+  it("an event that came before the decision waits and goes out once the consent is given", () => {
+    ;(window as { fbq?: unknown }).fbq = fbq
+    render(<Merokodok {...JO} />)
+    kuld(e("view_item"))
+    expect(gaEsemenyek()).toEqual([])
+    dontes(true, true)
+    valtozas()
+    expect(gaEsemenyek().map((h) => h[1])).toEqual(["view_item"])
+    expect(track().map((h) => h[1])).toEqual(["ViewContent"])
+  })
+
+  it("an event that waited for a decision is dropped by two 'no', and a later 'yes' does not send it", () => {
+    ;(window as { fbq?: unknown }).fbq = fbq
+    render(<Merokodok {...JO} />)
+    kuld(e("add_to_cart"))
+    dontes(false, false)
+    valtozas()
+    dontes(true, true)
+    valtozas()
+    expect(gaEsemenyek()).toEqual([])
+    expect(track()).toEqual([])
+  })
+
+  it("a malformed event is never sent", () => {
+    bekapcsol(true, true)
+    act(() =>
+      window.dispatchEvent(
+        new CustomEvent("acropora:merokod", {
+          detail: { nev: "purchase", tetelek: [tetel], value: 1 },
+        }),
+      ),
+    )
+    act(() =>
+      window.dispatchEvent(
+        new CustomEvent("acropora:merokod", { detail: { nev: "view_item" } }),
+      ),
+    )
+    expect(gaEsemenyek()).toEqual([])
+    expect(track()).toEqual([])
   })
 })

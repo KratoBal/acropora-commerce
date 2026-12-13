@@ -7,6 +7,10 @@ import { useState } from "react"
 import { addToCart } from "@lib/data/cart"
 import { type Translate } from "@lib/i18n/dictionary"
 import { localeOf } from "@lib/i18n/locale"
+import {
+  merokodEsemeny,
+  type MerokodEsemeny,
+} from "@lib/util/merokod-esemenyek"
 import { kosarValtozott } from "@modules/layout/components/kosar-allapot/kosar-esemeny"
 
 type Allapot = "kesz" | "folyamatban" | "sikerult" | "hiba"
@@ -29,12 +33,15 @@ export default function KosarbaGomb({
   quantity,
   termekNev,
   rendelesiMaximum = null,
+  esemeny = null,
 }: {
   variantId: string
   quantity: number
   termekNev: string
   /** A termek rendelesi maximuma (kartya 6994c9a3); `null`: nincs. */
   rendelesiMaximum?: number | null
+  /** The `add_to_cart` measurement event of this card's product (built by the parent from the shop's data); sent only after a successful add. */
+  esemeny?: MerokodEsemeny | null
 }) {
   const countryCode = useParams().countryCode as string
   const t = useTranslateFor(localeOf(countryCode))
@@ -55,6 +62,7 @@ export default function KosarbaGomb({
       })
       kosarValtozott()
       if (eredmeny.ok) {
+        if (esemeny) merokodEsemeny(esemeny)
         setAllapot("sikerult")
         setMondat(eredmeny.megjegyzes ?? null)
       } else {

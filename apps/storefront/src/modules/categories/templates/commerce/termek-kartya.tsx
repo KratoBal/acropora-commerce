@@ -12,6 +12,7 @@ import {
 } from "@modules/products/components/product-actions/minimum-order-quantity"
 import { keszletSor } from "@modules/products/components/stock-state/availability"
 
+import { termekEsemeny } from "@lib/util/merokod-tetelek"
 import KosarbaGomb from "./kosarba-gomb"
 
 /**
@@ -240,6 +241,12 @@ export default function CommerceTermekKartya({
               quantity={gyors.quantity}
               termekNev={product.title ?? ""}
               rendelesiMaximum={maximumOrderQuantity(product)}
+              esemeny={termekEsemeny(
+                "add_to_cart",
+                product,
+                product.variants?.find((v) => v.id === gyors.variantId),
+                gyors.quantity,
+              )}
             />
           ) : (
             <LocalizedClientLink
