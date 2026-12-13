@@ -1,6 +1,7 @@
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { translator } from "@lib/i18n/dictionary"
+import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { localeOf } from "@lib/i18n/locale"
 import { termeklistaMezok } from "@lib/util/termeklista-mezok"
 import { ELADOTT_LAP_MEZOK, kaphatoHasonlok } from "@lib/util/eladott-darab"
@@ -63,7 +64,11 @@ type RelatedProductsProps = {
    * pixeles kozzel, a keret sajat kartyajaval (193:185). Nelkule a korabbi
    * racs es a kozos `ProductPreview` marad.
    */
-  valtozat?: "1b" | "a2"
+  valtozat?: "1b"
+  /**
+   * AZ A V2 TERMEKOLDAL (card e9517f61, `/uj-termek`): `a2` mellett a lista az A mockup kartyait rajzolja (egy kattintasos "Kosarba"), a `valtozat`-tol fuggetlenul. Alapertelmezes: nincs, a regi utak valtozatlanok.
+   */
+  arculat?: "a2"
   /**
    * AZ ELADOTT EGYEDI DARAB LAPJA (V2.4): csak most kaphato darabok, elol az
    * azonos faj (a cimbol), sajat cimmel, es ures listanal nem tunik el, hanem
@@ -98,6 +103,7 @@ export default async function RelatedProducts({
   kapcsolat = "hasonlo",
   tartalekKategoriaId,
   valtozat,
+  arculat,
   eladott = false,
   kizarAzonositok,
   sajatKategoriaId,
@@ -146,6 +152,8 @@ export default async function RelatedProducts({
     : kapcsolatForras(kapcsolat, metaadat, tartalekKategoriaId)
 
   const t = translator(localeOf(countryCode))
+  const vevoiT =
+    arculat === "a2" ? await vevoiForditas(localeOf(countryCode)) : t
   const nincsKaphato = (
     <div className="product-page-constraint" data-testid="eladott-hasonlok">
       <p className="text-base-regular text-gray-600">
@@ -258,14 +266,18 @@ export default async function RelatedProducts({
         </div>
       )}
 
-      {valtozat === "a2" ? (
+      {arculat === "a2" ? (
         <ul
           className="grid grid-cols-2 gap-3 lg:grid-cols-4"
           data-testid="kapcsolat-racs-a2"
         >
           {products.map((product) => (
             <li key={product.id}>
-              <A2Kartya product={product} countryCode={countryCode} />
+              <A2Kartya
+                product={product}
+                countryCode={countryCode}
+                t={vevoiT}
+              />
             </li>
           ))}
         </ul>

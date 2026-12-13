@@ -15,6 +15,8 @@ vi.mock("@modules/products/components/product-preview/price", () => ({
   ),
 }))
 
+import { translator } from "@lib/i18n/dictionary"
+
 import A2Kartya from "./a2-kartya"
 
 afterEach(cleanup)
@@ -51,7 +53,9 @@ const termek = (over: Record<string, unknown> = {}) =>
  */
 describe("A2Kartya", () => {
   it("shows the whole photo, brand, name, price and the stock sentence, with the add-to-cart button", () => {
-    render(<A2Kartya product={termek()} countryCode="hu" />)
+    render(
+      <A2Kartya product={termek()} countryCode="hu" t={translator("hu")} />,
+    )
     expect(screen.getByTestId("a2-kartya-kep").className).toContain(
       "object-contain",
     )
@@ -88,7 +92,7 @@ describe("A2Kartya", () => {
       }),
     ]) {
       cleanup()
-      render(<A2Kartya product={t} countryCode="hu" />)
+      render(<A2Kartya product={t} countryCode="hu" t={translator("hu")} />)
       expect(screen.queryByTestId("a2-kosarba")).toBeNull()
       expect(screen.getByTestId("a2-megnezem").textContent).toBe("Megnézem")
     }
@@ -99,6 +103,7 @@ describe("A2Kartya", () => {
       <A2Kartya
         product={termek({ thumbnail: null, images: [], collection: null })}
         countryCode="hu"
+        t={translator("hu")}
       />,
     )
     expect(screen.queryByTestId("a2-kartya-kep")).toBeNull()

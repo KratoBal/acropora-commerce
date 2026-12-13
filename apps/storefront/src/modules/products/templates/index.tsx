@@ -289,10 +289,9 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
                       product={product}
                       countryCode={countryCode}
                       eladott={ragadosSavAllapota === "ELADVA"}
-                      valtozat={
-                        arculat === "a2" ? "a2" : vilagosLap ? "1b" : undefined
-                      }
+                      valtozat={vilagosLap ? "1b" : undefined}
                       fejlecNelkul
+                      arculat={arculat}
                       /* a kiegeszito dobozban allo termek a hasonlo listabol kimarad (QA, 2026-12-10) */
                       kizarAzonositok={kiegeszitoAzonositok(
                         product.metadata as Record<string, unknown> | null,
@@ -338,10 +337,9 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
                       product={product}
                       countryCode={countryCode}
                       kapcsolat="kiegeszito"
-                      valtozat={
-                        arculat === "a2" ? "a2" : vilagosLap ? "1b" : undefined
-                      }
+                      valtozat={vilagosLap ? "1b" : undefined}
                       fejlecNelkul
+                      arculat={arculat}
                       /* a termek sajat legmelyebb kategoriajabol semmi (Balazs, 2026-12-10): ugyanaz a fuggveny, mint a hasonlo tartalekaban */
                       sajatKategoriaId={
                         besorolasUt(product, categories).at(-1)?.id

@@ -1,7 +1,6 @@
 import { getImageProps } from "next/image"
 
-import { translator } from "@lib/i18n/dictionary"
-import { localeOf } from "@lib/i18n/locale"
+import type { Translate } from "@lib/i18n/dictionary"
 import { getProductPrice } from "@lib/util/get-product-price"
 import type { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -18,12 +17,13 @@ import GyorsKosarGomb from "./a2-gyors-kosar-gomb"
 export default function A2Kartya({
   product,
   countryCode,
+  t,
 }: {
   product: HttpTypes.StoreProduct
   countryCode: string
+  /** A vevoi szovegfeluliras-os fordito (a szerver-komponens szerez egyet es adja at). */
+  t: Translate
 }) {
-  const locale = localeOf(countryCode)
-  const t = translator(locale)
   const { cheapestPrice } = getProductPrice({ product })
   const kep = product.thumbnail ?? product.images?.[0]?.url
   const gyors = gyorsKosarFeltetel(product)

@@ -18,10 +18,10 @@ const utvonal = readFileSync(
 )
 
 describe("az a2 arculat bekotese", () => {
-  it("both related rows take the a2 variant when the look is a2, the other variants are kept", () => {
+  it("both related rows take the a2 variant when the look is a2, the 1b variant stays", () => {
     expect(
       sablon.match(
-        /valtozat=\{\s*arculat === "a2" \? "a2" : vilagosLap \? "1b" : undefined\s*\}/g,
+        /valtozat=\{vilagosLap \? "1b" : undefined\}\s*fejlecNelkul\s*arculat=\{arculat\}/g,
       ),
     ).toHaveLength(2)
   })
