@@ -53,7 +53,7 @@ export default function UjTermekKartya({
       </div>
       <div className="mt-3 space-y-1">
         <p
-          className="text-[14px] font-medium leading-5 text-[#1b2733]"
+          className="text-[14px] font-medium leading-5 text-a2-ink"
           data-testid="product-title"
         >
           {product.title}

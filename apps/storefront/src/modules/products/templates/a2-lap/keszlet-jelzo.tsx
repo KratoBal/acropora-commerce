@@ -41,16 +41,16 @@ export default function KeszletJelzo() {
     jel = "nincs"
   } else if (raktaron) {
     szoveg = db ? t("stock.inStockCount", { count: db }) : t("stock.inStock")
-    pont = "bg-[#1f8a4c]"
+    pont = "bg-a2-green"
     jel = "raktaron"
   } else {
     szoveg = t("stock.orderable")
-    pont = "bg-[#e8672a]"
+    pont = "bg-a2-orange"
     jel = "rendelheto"
   }
   return (
     <p
-      className="flex items-center gap-2 text-[14px] font-medium text-[#16212b]"
+      className="flex items-center gap-2 text-[14px] font-medium text-a2-ink-strong"
       data-testid="a2-keszlet"
       data-allapot={jel}
     >

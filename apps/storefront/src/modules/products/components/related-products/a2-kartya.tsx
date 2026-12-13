@@ -33,7 +33,7 @@ export default function A2Kartya({
 
   return (
     <div
-      className="flex h-full flex-col rounded-[4px] border border-[#dfe5ea] bg-white p-3 text-[#1b2733]"
+      className="flex h-full flex-col rounded-[4px] border border-a2-line bg-white p-3 text-a2-ink"
       data-testid="a2-kartya"
     >
       <LocalizedClientLink
@@ -57,7 +57,7 @@ export default function A2Kartya({
           ) : null}
         </div>
         {marka ? (
-          <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6b7885]">
+          <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.05em] text-a2-slate">
             {marka}
           </p>
         ) : null}
@@ -69,7 +69,7 @@ export default function A2Kartya({
             {cheapestPrice ? <PreviewPrice price={cheapestPrice} /> : null}
           </span>
           <span
-            className={`text-[12px] ${keszlet.kaphato ? "text-[#1f8a4c]" : "text-[#6b7885]"}`}
+            className={`text-[12px] ${keszlet.kaphato ? "text-a2-green" : "text-a2-slate"}`}
           >
             {keszlet.szoveg}
           </span>
@@ -94,7 +94,7 @@ export default function A2Kartya({
         ) : (
           <LocalizedClientLink
             href={`/termek/${product.handle}`}
-            className="flex h-11 w-full items-center justify-center rounded-[4px] border border-[#0f2a44] text-[13px] font-semibold uppercase tracking-[0.04em] text-[#0f2a44]"
+            className="flex h-11 w-full items-center justify-center rounded-[4px] border border-a2-navy text-[13px] font-semibold uppercase tracking-[0.04em] text-a2-navy"
             data-testid="a2-megnezem"
           >
             {t("ujKezdolap.view")}

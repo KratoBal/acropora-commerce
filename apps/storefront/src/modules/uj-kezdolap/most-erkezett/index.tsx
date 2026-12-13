@@ -29,15 +29,15 @@ export default async function MostErkezett({
       data-testid="uj-most-erkezett"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[22px] font-semibold text-[#1b2733]">
+        <h2 className="text-[22px] font-semibold text-a2-ink">
           {t("ujKezdolap.arrivalsTitle")}
-          <span className="ml-3 text-[13px] font-normal text-[#6b7885]">
+          <span className="ml-3 text-[13px] font-normal text-a2-slate">
             {t("ujKezdolap.arrivalsHint")}
           </span>
         </h2>
         <LocalizedClientLink
           href="/store?sortBy=created_at"
-          className="text-[13px] font-medium text-[#c4571f]"
+          className="text-[13px] font-medium text-a2-orange-dark"
         >
           {t("ujKezdolap.arrivalsAll")} →
         </LocalizedClientLink>
@@ -45,7 +45,7 @@ export default async function MostErkezett({
       <ul className="mt-4 grid grid-cols-2 gap-3 small:grid-cols-6">
         {termekek.map(({ termek, erkezett }, i) => (
           <li key={termek.id} className="relative">
-            <span className="absolute left-2 top-2 z-10 rounded-[3px] bg-[#1f8a4c] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-white">
+            <span className="absolute left-2 top-2 z-10 rounded-[3px] bg-a2-green px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-white">
               {erkezett
                 ? t("ujKezdolap.arrivedOn", {
                     date: rovidNap(erkezett, locale === "hu" ? "hu" : "en"),

@@ -34,9 +34,9 @@ export default async function FrissABoltbol({
       data-testid="uj-friss-a-boltbol"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[22px] font-semibold text-[#1b2733]">
+        <h2 className="text-[22px] font-semibold text-a2-ink">
           {t("ujKezdolap.freshTitle")}
-          <span className="ml-3 text-[13px] font-normal text-[#6b7885]">
+          <span className="ml-3 text-[13px] font-normal text-a2-slate">
             {t("ujKezdolap.freshHint")}
           </span>
         </h2>
@@ -45,7 +45,7 @@ export default async function FrissABoltbol({
             href={oldal}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[13px] font-medium text-[#c4571f]"
+            className="text-[13px] font-medium text-a2-orange-dark"
             data-testid="uj-friss-oldal"
           >
             {t("ujKezdolap.freshAll")} →
@@ -59,7 +59,7 @@ export default async function FrissABoltbol({
               href={poszt.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="group block h-full rounded-[4px] border border-[#dfe5ea] bg-white p-3 text-[#1b2733]"
+              className="group block h-full rounded-[4px] border border-a2-line bg-white p-3 text-a2-ink"
               data-testid="uj-friss-poszt"
             >
               <div className="aspect-[4/3] w-full overflow-hidden bg-[#eef1f4]">
@@ -71,7 +71,7 @@ export default async function FrissABoltbol({
                   className="h-full w-full object-cover"
                 />
               </div>
-              <p className="mt-2 text-[12px] text-[#6b7885]">
+              <p className="mt-2 text-[12px] text-a2-slate">
                 {nap(poszt.published_at)}
               </p>
               {poszt.text ? (

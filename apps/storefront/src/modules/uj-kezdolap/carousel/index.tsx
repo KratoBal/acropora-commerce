@@ -23,11 +23,11 @@ export type CarouselDia = Pick<
 >
 
 const CIMKE_SZIN: Record<CsempeFajta, string> = {
-  eloleny: "bg-[#1f8a4c]",
-  termek: "bg-[#17426a]",
+  eloleny: "bg-a2-green",
+  termek: "bg-a2-ocean",
   reefclub: "bg-[#0f7c8a]",
   youtube: "bg-[#c4301f]",
-  egyeb: "bg-[#0f2a44]",
+  egyeb: "bg-a2-navy",
 }
 
 function Csempe({ dia, nagy }: { dia: CarouselDia; nagy: boolean }) {
@@ -81,7 +81,7 @@ function Csempe({ dia, nagy }: { dia: CarouselDia; nagy: boolean }) {
       ) : null}
     </>
   )
-  const osztaly = `relative block h-full overflow-hidden rounded-[4px] bg-[#0f2a44] ${
+  const osztaly = `relative block h-full overflow-hidden rounded-[4px] bg-a2-navy ${
     nagy
       ? "min-h-[260px] small:row-span-2 small:min-h-[420px]"
       : "min-h-[150px]"
@@ -178,7 +178,7 @@ export default function Carousel({ diak }: { diak: readonly CarouselDia[] }) {
           <button
             type="button"
             onClick={() => lep(-1)}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-[#dfe5ea] bg-white text-[#1b2733]"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-a2-line bg-white text-a2-ink"
             aria-label={t("ujKezdolap.carouselPrev")}
           >
             ‹
@@ -193,14 +193,14 @@ export default function Carousel({ diak }: { diak: readonly CarouselDia[] }) {
               className="flex h-11 w-7 items-center justify-center"
             >
               <span
-                className={`block h-1.5 w-7 rounded-full ${i === allas ? "bg-[#e8672a]" : "bg-[#c9d3db]"}`}
+                className={`block h-1.5 w-7 rounded-full ${i === allas ? "bg-a2-orange" : "bg-[#c9d3db]"}`}
               />
             </button>
           ))}
           <button
             type="button"
             onClick={() => lep(1)}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-[#dfe5ea] bg-white text-[#1b2733]"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-a2-line bg-white text-a2-ink"
             aria-label={t("ujKezdolap.carouselNext")}
           >
             ›

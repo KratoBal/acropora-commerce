@@ -39,7 +39,7 @@ export default async function UjFejlec({
   return (
     <div className="sticky inset-x-0 top-0 z-50" data-testid="uj-fejlec">
       <InfoSav s={s} />
-      <header className="bg-[#0f2a44] font-acr-sans text-white">
+      <header className="bg-a2-navy font-acr-sans text-white">
         <div className="mx-auto flex h-[72px] w-full max-w-[1440px] items-center gap-4 px-4 small:gap-8 small:px-16">
           <LocalizedClientLink
             href="/"
@@ -57,7 +57,7 @@ export default async function UjFejlec({
             action={`/${countryCode}/store`}
             method="get"
             role="search"
-            className="flex h-11 min-w-0 flex-1 items-center overflow-hidden rounded-[4px] bg-white text-[14px] text-[#1b2733]"
+            className="flex h-11 min-w-0 flex-1 items-center overflow-hidden rounded-[4px] bg-white text-[14px] text-a2-ink"
             data-testid="uj-kereso"
           >
             <label className="sr-only" htmlFor="uj-kereso-mezo">
@@ -72,7 +72,7 @@ export default async function UjFejlec({
             />
             <button
               type="submit"
-              className="flex h-full w-12 shrink-0 items-center justify-center bg-[#e8672a] text-white"
+              className="flex h-full w-12 shrink-0 items-center justify-center bg-a2-orange text-white"
               aria-label={kereso}
             >
               <svg
@@ -98,7 +98,7 @@ export default async function UjFejlec({
           </LocalizedClientLink>
           <div
             data-testid="uj-kosar"
-            className="[&_[data-testid=nav-cart-link]]:flex [&_[data-testid=nav-cart-link]]:h-11 [&_[data-testid=nav-cart-link]]:min-w-11 [&_[data-testid=nav-cart-link]]:items-center [&_[data-testid=nav-cart-link]]:justify-center [&_[data-testid=nav-cart-link]]:rounded-[4px] [&_[data-testid=nav-cart-link]]:bg-[#17426a] [&_[data-testid=nav-cart-link]]:px-4 [&_[data-testid=nav-cart-link]]:text-white"
+            className="[&_[data-testid=nav-cart-link]]:flex [&_[data-testid=nav-cart-link]]:h-11 [&_[data-testid=nav-cart-link]]:min-w-11 [&_[data-testid=nav-cart-link]]:items-center [&_[data-testid=nav-cart-link]]:justify-center [&_[data-testid=nav-cart-link]]:rounded-[4px] [&_[data-testid=nav-cart-link]]:bg-a2-ocean [&_[data-testid=nav-cart-link]]:px-4 [&_[data-testid=nav-cart-link]]:text-white"
           >
             <Suspense fallback={<KosarLink darab={0} locale={locale} />}>
               <CartButton />
@@ -106,14 +106,14 @@ export default async function UjFejlec({
           </div>
         </div>
         <nav
-          className="bg-[#17426a]"
+          className="bg-a2-ocean"
           aria-label={t("header.mainMenu")}
           data-testid="uj-menusor"
         >
           <div className="mx-auto flex h-11 w-full max-w-[1440px] items-stretch gap-1 overflow-x-auto px-4 small:px-16">
             <LocalizedClientLink
               href="/store"
-              className="flex shrink-0 items-center bg-[#e8672a] px-5 text-[13px] font-semibold uppercase tracking-[0.04em] text-white"
+              className="flex shrink-0 items-center bg-a2-orange px-5 text-[13px] font-semibold uppercase tracking-[0.04em] text-white"
               data-testid="uj-termekeink"
             >
               {t("ujKezdolap.allProducts")}

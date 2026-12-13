@@ -69,7 +69,7 @@ export default function GyorsKosarGomb({
         type="button"
         onClick={() => void kattintas()}
         disabled={allapot === "folyamatban"}
-        className="flex h-11 w-full items-center justify-center rounded-[4px] bg-[#0f2a44] text-[13px] font-semibold uppercase tracking-[0.04em] text-white disabled:opacity-60"
+        className="flex h-11 w-full items-center justify-center rounded-[4px] bg-a2-navy text-[13px] font-semibold uppercase tracking-[0.04em] text-white disabled:opacity-60"
         data-testid="a2-kosarba"
       >
         {allapot === "kesz" ? kesz : felirat}

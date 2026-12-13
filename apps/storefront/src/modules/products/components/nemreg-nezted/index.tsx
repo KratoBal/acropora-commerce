@@ -51,7 +51,7 @@ export default function NemregNezted({
   if (kartyak.length === 0) return null
   return (
     <section className="content-container py-8" data-testid="nemreg-nezted">
-      <h2 className="text-[22px] font-semibold text-[#1b2733]">
+      <h2 className="text-[22px] font-semibold text-a2-ink">
         {t("ujKezdolap.recentTitle")}
       </h2>
       <ul className="mt-4 grid grid-cols-2 gap-3 small:grid-cols-6">
@@ -59,7 +59,7 @@ export default function NemregNezted({
           <li key={termek.id}>
             <LocalizedClientLink
               href={`/termek/${termek.handle}`}
-              className="block rounded-[4px] border border-[#dfe5ea] bg-white p-3 text-[#1b2733] hover:border-[#17426a]"
+              className="block rounded-[4px] border border-a2-line bg-white p-3 text-a2-ink hover:border-a2-ocean"
             >
               <Thumbnail
                 thumbnail={termek.thumbnail}
