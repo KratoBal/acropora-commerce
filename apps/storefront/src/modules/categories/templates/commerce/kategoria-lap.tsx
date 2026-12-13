@@ -3,8 +3,6 @@ import { HttpTypes } from "@medusajs/types"
 import { listCategories } from "@lib/data/categories"
 import { translator } from "@lib/i18n/dictionary"
 import { localeOf } from "@lib/i18n/locale"
-import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
-import { a2Aktiv } from "@lib/util/a2-kapcsolo"
 import {
   katalogusKorLista,
   listProducts,
@@ -32,6 +30,7 @@ import type { OptionValueIds } from "@lib/util/product-option-filters"
 import type { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 
 import type { CategoryPageKind } from "../category-page-data"
+import { a2Lista } from "./a2-lista"
 import ListaLap, { LAP_MERET } from "./lista-lap"
 import TartasiSzuroSzakasz from "./tartasi-szuro-szakasz"
 
@@ -393,11 +392,7 @@ export default async function CommerceKategoriaLap({
       leiras={category.description}
       eloAllat={kind === "livestock"}
       kezdolapStilus
-      a2={
-        a2Aktiv(process.env)
-          ? { countryCode, t: await vevoiForditas(localeOf(countryCode)) }
-          : undefined
-      }
+      a2={await a2Lista(countryCode)}
       sav={{
         osszes: sav.mod === "gyerekek",
         elemek: sav.elemek.map(({ kategoria, aktiv }) => ({

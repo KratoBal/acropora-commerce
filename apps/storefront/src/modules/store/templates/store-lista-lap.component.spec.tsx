@@ -25,6 +25,10 @@ vi.mock("@lib/data/regions", () => ({
 }))
 // A kartya gombja a kosar szerver-muveletet importalja; itt nem hivodik.
 vi.mock("@lib/data/cart", () => ({ addToCart: vi.fn() }))
+// the A card draws its price with an async server component, which jsdom cannot render
+vi.mock("@modules/products/components/product-preview/price", () => ({
+  default: () => <span data-testid="x-ar" />,
+}))
 
 import { LAP_MERET } from "@modules/categories/templates/commerce/lista-lap"
 
@@ -315,5 +319,34 @@ describe("a Minden termék lista a közös lista-lapon", () => {
     expect(
       kartya.querySelector("[data-testid='commerce-termek-kartya']"),
     ).not.toBeNull()
+  })
+})
+
+/**
+ * AZ A V2 NEZET A KAPCSOLO MOGOTT (barracuda 71741, acrobot 71744; a `a2Lista` egyetlen dontese). MI PIROSIT: ha a kapcsolo nelkul az A v2 fej vagy kartya jelenne meg; ha a kapcsolo mellett a regi fej es kartya maradna;
+ * ha a kapcsolo mellett a muszaki termek nem az A kartyat kapna, vagy a lista a 64 pixeles szelet vesztene; ha a pontos `true` helyett barmi mas bekapcsolna.
+ */
+describe("a Minden termék lista az A v2 nézete a kapcsoló mögött", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it("a kapcsoló nélkül és hibás értékkel a régi fej és a régi kártya áll", async () => {
+    await lap({})
+    expect(screen.queryByTestId("a2-kategoria-fej")).toBeNull()
+    expect(screen.queryByTestId("a2-kartya")).toBeNull()
+    cleanup()
+    vi.stubEnv("ACROPORA_A2_AKTIV", "1")
+    await lap({})
+    expect(screen.queryByTestId("a2-kategoria-fej")).toBeNull()
+  })
+
+  it("a kapcsolóval az A v2 fej, az A kártya a műszaki terméken és a 64 pixeles szél áll", async () => {
+    vi.stubEnv("ACROPORA_A2_AKTIV", "true")
+    const { container } = await lap({})
+    const fej = screen.getByTestId("a2-kategoria-fej")
+    expect(fej.contains(screen.getByTestId("category-page-title"))).toBe(true)
+    expect(screen.getAllByTestId("a2-kartya").length).toBeGreaterThan(0)
+    expect(container.querySelector("[class*='small:px-[56px]']")).toBeNull()
   })
 })

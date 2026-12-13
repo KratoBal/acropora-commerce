@@ -4,6 +4,7 @@ import { translator } from "@lib/i18n/dictionary"
 import { localeOf } from "@lib/i18n/locale"
 import { szuroCim } from "@lib/util/marka-szuro"
 import type { OptionValueIds } from "@lib/util/product-option-filters"
+import { a2Lista } from "@modules/categories/templates/commerce/a2-lista"
 import { kovetkezoLap } from "@modules/categories/templates/commerce/kategoria-lap"
 import ListaLap, {
   LAP_MERET,
@@ -57,6 +58,7 @@ export default async function CollectionTemplate({
       ]}
       cim={collection.title}
       eloAllat={false}
+      a2={await a2Lista(countryCode)}
       sav={{ osszes: false, elemek: [] }}
       count={count}
       page={pageNumber}
