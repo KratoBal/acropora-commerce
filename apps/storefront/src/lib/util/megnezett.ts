@@ -1,7 +1,8 @@
 /**
  * A VEVO MEGNEZETT TERMEKEI, A BONGESZOBEN (card e9517f61, A v2; acrobot 71375: "a Mert ezt nezted bongeszobol, ures elozmenynel rejtve"). A termeklap jegyzi, az uj nyitooldal olvassa.
  *
- * NEM FIOKHOZ KOTOTT, ES SEMMI NEM MEGY KI A BONGESZOBOL: egy `localStorage` kulcs, legfeljebb `MEGNEZETT_MAX` bejegyzes, elol a legujabb, ugyanaz a termek egyszer. A tarolo hibaja
+ * NEM FIOKHOZ KOTOTT: a LISTA a bongeszoben el (egy `localStorage` kulcs, legfeljebb `MEGNEZETT_MAX` bejegyzes, elol a legujabb, ugyanaz a termek egyszer), a szerver csak az UTOLSO handle-t kapja,
+ * a "Mert ezt nezted" sor kerelesekor, kerelesenkent, tarolas nelkul (barracuda 71414). A tarolo hibaja
  * (tiltott, tele, serult tartalom) nem dob: a sor ilyenkor egyszeruen nem jelenik meg.
  */
 export const MEGNEZETT_KULCS = "acr-megnezett"

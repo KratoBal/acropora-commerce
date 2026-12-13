@@ -3,7 +3,7 @@ import { getRegion } from "@lib/data/regions"
 import { translator } from "@lib/i18n/dictionary"
 import { localeOf } from "@lib/i18n/locale"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import ProductPreview from "@modules/products/components/product-preview"
+import UjTermekKartya from "@modules/uj-kezdolap/termek-kartya"
 
 /**
  * A "MOST ERKEZETT" SOR (A v2): az elo allat kategoriak legujabb termekei, a megszokott termekkartyaval (ar, egyedi darab jelveny). A DATUM A LETREHOZASE, nem a beerkezesi nap (az az e4352fe7
@@ -46,12 +46,7 @@ export default async function MostErkezett({
             <span className="absolute left-2 top-2 z-10 rounded-[3px] bg-[#1f8a4c] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-white">
               {t("ujKezdolap.newBadge")}
             </span>
-            <ProductPreview
-              product={termek}
-              region={region}
-              elso={i === 0}
-              locale={locale}
-            />
+            <UjTermekKartya product={termek} elso={i === 0} locale={locale} />
           </li>
         ))}
       </ul>
