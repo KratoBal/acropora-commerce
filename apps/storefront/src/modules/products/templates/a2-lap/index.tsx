@@ -114,7 +114,7 @@ export default function A2Lap({
       </section>
       {uresTartalom(tartalom.fulek) ? null : (
         <section
-          className="mt-4 rounded-[8px] bg-white p-4 lg:p-6 [&_table]:w-full"
+          className="mt-4 rounded-[8px] bg-white p-4 lg:p-6 [&_table]:!h-auto [&_table]:!w-full [&_td:first-child]:!w-[24%] [&_td]:!h-auto [&_tr]:!h-auto"
           data-testid="a2-leiras"
         >
           {tartalom.fulek}
