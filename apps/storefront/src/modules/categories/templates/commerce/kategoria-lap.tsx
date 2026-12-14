@@ -28,6 +28,7 @@ import {
 import { szuroLinkRel } from "@lib/seo/szuro-link"
 import type { OptionValueIds } from "@lib/util/product-option-filters"
 import type { SortOptions } from "@modules/store/components/refinement-list/sort-products"
+import { kategoriaKepe, metaSzoveg } from "@lib/util/kategoria-metaadat"
 
 import type { CategoryPageKind } from "../category-page-data"
 import { a2Lista } from "./a2-lista"
@@ -390,6 +391,8 @@ export default async function CommerceKategoriaLap({
       ]}
       cim={nev(category)}
       leiras={category.description}
+      kep={kategoriaKepe(category)}
+      alsoLeiras={metaSzoveg(category, "description_bottom")}
       eloAllat={kind === "livestock"}
       kezdolapStilus
       a2={await a2Lista(countryCode)}

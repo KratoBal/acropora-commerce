@@ -164,6 +164,11 @@ export function kepesTajekoztatoCanonical(countryCode: string): string {
   return `/${countryCode}/jogi/kepes-tajekoztato`
 }
 
+/** AZ "OSSZES KATEGORIA" OLDAL KANONIKUS CIME (`/hu/kategoriak`, card adf9ee85). */
+export function kategoriaListaCanonical(countryCode: string): string {
+  return `/${countryCode}/kategoriak`
+}
+
 /** A FORGALMAZOTT MARKAK LISTAJANAK KANONIKUS CIME (`/hu/marka`, kirakat-lablec-kep). */
 export function markaListaCanonical(countryCode: string): string {
   return `/${countryCode}/marka`

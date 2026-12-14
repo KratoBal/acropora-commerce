@@ -48,6 +48,12 @@ export type ListaLapProps = {
   /** Keep the line breaks of the intro text (a curated selection's own text). */
   leirasSortoressel?: boolean
   /**
+   * The category manager's fields (card adf9ee85): the category's image under the intro and the text below the list (plain text, line
+   * breaks kept). Missing: nothing is drawn, the page as before.
+   */
+  kep?: string | null
+  alsoLeiras?: string | null
+  /**
    * The page's world: the live-animal title face, the pickup note under the
    * intro and the two-column live-animal grid. A list that mixes both worlds
    * (all products) passes false and chooses the card per product.
@@ -135,6 +141,8 @@ export default function ListaLap({
   cim,
   leiras,
   leirasSortoressel = false,
+  kep = null,
+  alsoLeiras = null,
   eloAllat,
   kezdolapStilus = false,
   sav,
@@ -254,6 +262,15 @@ export default function ListaLap({
               {leiras}
             </p>
           ) : null}
+          {kep ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={kep}
+              alt=""
+              className="mt-3 block h-auto max-h-[200px] w-auto max-w-full rounded-[4px]"
+              data-testid="kategoria-kep"
+            />
+          ) : null}
           {eloAllat ? (
             <aside
               className="mt-4 max-w-[560px] rounded-[4px] border border-a2-line bg-white px-4 py-3"
@@ -292,6 +309,15 @@ export default function ListaLap({
             >
               {leiras}
             </p>
+          ) : null}
+          {kep ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={kep}
+              alt=""
+              className="mt-6 block h-auto max-h-[240px] w-auto max-w-full"
+              data-testid="kategoria-kep"
+            />
           ) : null}
           {eloAllat ? (
             /* AZ ATVETEL SOR: elo allatot csak szemelyesen adunk at. A regi
@@ -625,6 +651,15 @@ export default function ListaLap({
                 </TovabbiGomb>
               ) : null}
             </div>
+          ) : null}
+          {/* A LISTA ALATTI SZOVEG (card adf9ee85, `description_bottom`): sima szoveg, a sortoresekkel. */}
+          {alsoLeiras ? (
+            <p
+              className="mt-10 max-w-[960px] whitespace-pre-line text-[15px] leading-6 text-acr-slate"
+              data-testid="kategoria-also-leiras"
+            >
+              {alsoLeiras}
+            </p>
           ) : null}
         </section>
       </div>

@@ -19,30 +19,61 @@ import {
   type Jelolt,
 } from "@modules/uj-kezdolap/most-erkezett/valogatas"
 import {
+  jeloltOszlopKategoriak,
+  jeloltOszlopSorok,
   KONTENER_HANDLE,
   oszlopSorok,
+  type JeloltKategoria,
   type OszlopKategoria,
   type OszlopSor,
 } from "@modules/uj-kezdolap/kategoria-oszlop/sorok"
+import { megjelenitendoNevek } from "@lib/util/kategoria-fa"
+import { nyitolapOldalt } from "@lib/util/kategoria-metaadat"
 
 /**
  * AZ A V2 NYITOOLDAL ADATAI (card e9517f61; acrobot 71373). Csak olvas, a bolt nyilvanos Store API-jan at, gyorsitotarazva, mint a tobbi kezdolap-adat.
  */
 
-/** A kategoria-oszlop sorai a valodi kategoria-fabol: a gyokerek, utana a `Termekek` kontener gyerekei, darabszammal. */
+/**
+ * A kategoria-oszlop sorai a valodi kategoria-fabol, darabszammal. Ha az OS kategoria-kezeloje legalabb egy kategoriat "Nyitolapon oldalt"
+ * jelolt (`homepage_side`), az oszlop a jeloltekbol all (barmely szintrol, a fa sorrendjeben); ha egyet sem, a regi szabaly: a gyokerek,
+ * utana a `Termekek` kontener gyerekei. A darabszam mindket esetben a teljes reszfara ertendo.
+ */
 export async function kategoriaOszlop(
   countryCode: string,
 ): Promise<OszlopSor[]> {
   const region = await getRegion(countryCode)
   if (!region) return []
+  const lapos = (await listCategories({
+    fields: "id,name,handle,parent_category_id,rank,metadata",
+  })) as unknown as JeloltKategoria[]
+  const jeloltek = jeloltOszlopKategoriak(lapos, nyitolapOldalt)
+  if (jeloltek.length > 0) {
+    const jeloltSzamok = await Promise.all(
+      jeloltek.map(async (k) => {
+        const {
+          response: { count },
+        } = await listProducts({
+          regionId: region.id,
+          queryParams: {
+            limit: 1,
+            category_id: leszarmazottAzonositok(lapos, k.id),
+          },
+        })
+        return [k.id, count] as const
+      }),
+    )
+    return jeloltOszlopSorok(
+      jeloltek,
+      new Map(jeloltSzamok),
+      megjelenitendoNevek(lapos),
+    )
+  }
   const { gyokerek, szamok, nevek } = await listNonEmptyRootCategories(
     region.id,
   )
   const kontener = gyokerek.find((g) => g.handle === KONTENER_HANDLE)
   const gyerekek = kontener?.category_children ?? []
-  const mind = gyerekek.length
-    ? await listCategories({ fields: "id,parent_category_id" })
-    : []
   const gyerekSzamok = await Promise.all(
     gyerekek.map(async (gyerek) => {
       const {
@@ -51,7 +82,8 @@ export async function kategoriaOszlop(
         regionId: region.id,
         queryParams: {
           limit: 1,
-          category_id: leszarmazottAzonositok(mind, gyerek.id),
+          // a reszfa a fenti lapos listabol (azonosito es szulo): nem kell kulon lekeres
+          category_id: leszarmazottAzonositok(lapos, gyerek.id),
         },
       })
       return [gyerek.id, count] as const
