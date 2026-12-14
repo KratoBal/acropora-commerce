@@ -124,6 +124,25 @@ const Payment = ({
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState(
     activeSession?.provider_id ?? "",
   )
+  /*
+    THE CHOICE FOLLOWS THE SESSION WHEN THE SESSION GOES (0a1b0ee6, measured on the test storefront 2026-12-14, image case F): a gift
+    card covering part of the cart moves the total, the backend drops the cash-on-delivery session and its fee (#1050), but the
+    option stayed marked here, so "Tovább" went on to a cash-on-delivery order without its fee. When the session this choice was
+    made with is gone, the choice goes with it, and the customer picks again (the fee comes back with it). A choice made without a
+    session (the mixed cart's card) is not touched; a session that changed provider elsewhere is followed.
+  */
+  const sessionProvider = activeSession?.provider_id ?? ""
+  // adjusted while rendering, from the previous render's session (React's pattern for state that follows a prop)
+  const [elozoSession, setElozoSession] = useState(sessionProvider)
+  if (elozoSession !== sessionProvider) {
+    setElozoSession(sessionProvider)
+    if (sessionProvider) {
+      setSelectedPaymentMethod(sessionProvider)
+    } else {
+      if (selectedPaymentMethod === elozoSession) setSelectedPaymentMethod("")
+      setUtanvetDij(0)
+    }
+  }
 
   const searchParams = useSearchParams()
   const router = useRouter()
