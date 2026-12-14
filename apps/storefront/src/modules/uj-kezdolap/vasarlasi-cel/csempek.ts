@@ -2,65 +2,53 @@ import type { Key } from "@lib/i18n/dictionary"
 
 /**
  * THE "VASARLASI CEL SZERINT" TILES OF THE A v2 HOMEPAGE (card e9517f61; the v2 mockup `irany-A-v2/index.html`, Balázs via acrobot 71662): six tiles, each leading to
- * a category the shop ALREADY has. The tiles are matched to the shop's real category tree BY NAME (accent- and case-insensitive), not by a guessed handle: the
- * test shop's tree is a trimmed copy of the real one (it has no LPS or soft-coral category, for instance), and a handle written from memory would be a dead link.
- * A tile whose category is not in the tree, or has no product with a photo, is simply not drawn.
+ * a category the shop ALREADY has. Each tile names the HANDLE of its category (card acbcb7cc; measured on the live tree, acrobot 71823, 2026-12-14), not a name pattern.
+ * The names of the real tree carry their parent when the short name would collide ("Akvárium szettek - Termékek", "Akvárium szettek - Akváriumok"), and a name
+ * pattern took the FRESHWATER "Akvárium szettek - Akváriumok" for the beginner tile (measured on the stage: it has no product, so the tile never showed); a handle is exact.
+ * A tile with no handle in the tree, or whose category has no product with a photo, is simply not drawn.
+ *
+ * The live tree has NO soft-coral and NO LPS category yet: those two tiles have an empty list and are not drawn until the categories exist (add their handles here then).
+ * `nano-akvariumok` sits under "Édesvízi akvarisztika > Akváriumok" in the live tree: the tile leads there; it shows only if that category has a product with a photo.
  */
 export type CsempeMeghatarozas = {
   kulcs: "kezdo" | "lagy" | "sps" | "lps" | "nano" | "halak"
   felirat: Key
-  /** The first pattern that matches a category name wins; the patterns work on the normalised name (lowercase, no accents). */
-  minta: RegExp[]
+  /** The handles that serve the tile, in order of preference: the first one the tree has wins. Empty: no category yet. */
+  handlek: readonly string[]
 }
 
 export const CSEMPEK: CsempeMeghatarozas[] = [
   {
     kulcs: "kezdo",
     felirat: "ujKezdolap.goalBeginner",
-    minta: [
-      /kezdo.*akvarium/,
-      /^akvarium szettek - akvariumok$/,
-      /akvarium szettek/,
-    ],
+    handlek: ["akvarium-szettek-termekek"],
   },
-  { kulcs: "lagy", felirat: "ujKezdolap.goalSoft", minta: [/^lagy korall/] },
-  { kulcs: "sps", felirat: "ujKezdolap.goalSps", minta: [/^sps$/] },
-  { kulcs: "lps", felirat: "ujKezdolap.goalLps", minta: [/^lps$/] },
-  { kulcs: "nano", felirat: "ujKezdolap.goalNano", minta: [/^nano akvarium/] },
-  { kulcs: "halak", felirat: "ujKezdolap.goalFish", minta: [/^halak$/] },
+  { kulcs: "lagy", felirat: "ujKezdolap.goalSoft", handlek: [] },
+  { kulcs: "sps", felirat: "ujKezdolap.goalSps", handlek: ["sps"] },
+  { kulcs: "lps", felirat: "ujKezdolap.goalLps", handlek: [] },
+  {
+    kulcs: "nano",
+    felirat: "ujKezdolap.goalNano",
+    handlek: ["nano-akvariumok"],
+  },
+  { kulcs: "halak", felirat: "ujKezdolap.goalFish", handlek: ["halak"] },
 ]
-
-export const egyszerusit = (szoveg: string): string =>
-  szoveg.toLocaleLowerCase("hu").normalize("NFD").replace(/[̀-ͯ]/g, "").trim()
 
 type Kategoria = { id: string; name?: string | null; handle?: string | null }
 
-/** For each tile its category (the first pattern, then the first category in the tree's order), or nothing. */
+/** For each tile its category (the first listed handle the tree has), or nothing; in the tile order of the mockup. */
 export function csempeKategoriak(kategoriak: readonly Kategoria[]): Array<{
   csempe: CsempeMeghatarozas
   kategoria: Kategoria & { handle: string }
 }> {
-  const nevek = kategoriak.map((k) => ({
-    k,
-    egyszeru: egyszerusit(k.name ?? ""),
-  }))
-  const ki: Array<{
-    csempe: CsempeMeghatarozas
-    kategoria: Kategoria & { handle: string }
-  }> = []
-  for (const csempe of CSEMPEK) {
-    for (const minta of csempe.minta) {
-      const talalt = nevek.find(
-        ({ k, egyszeru }) => !!k.handle && minta.test(egyszeru),
-      )
-      if (talalt) {
-        ki.push({
-          csempe,
-          kategoria: { ...talalt.k, handle: talalt.k.handle as string },
-        })
-        break
-      }
+  const handlekszerint = new Map(
+    kategoriak.flatMap((k) => (k.handle ? [[k.handle, k] as const] : [])),
+  )
+  return CSEMPEK.flatMap((csempe) => {
+    for (const handle of csempe.handlek) {
+      const talalt = handlekszerint.get(handle)
+      if (talalt) return [{ csempe, kategoria: { ...talalt, handle } }]
     }
-  }
-  return ki
+    return []
+  })
 }
