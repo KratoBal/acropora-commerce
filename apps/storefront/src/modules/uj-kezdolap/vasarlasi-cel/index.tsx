@@ -20,7 +20,7 @@ export default async function VasarlasiCel({
       className="mx-auto w-full max-w-[1440px] px-4 py-6 small:px-16"
       data-testid="uj-vasarlasi-cel"
     >
-      <h2 className="text-[22px] font-semibold text-a2-ink">
+      <h2 className="font-text text-h2 text-tk-ink">
         {t("ujKezdolap.goalTitle")}
       </h2>
       <ul className="mt-4 grid grid-cols-2 gap-3 small:grid-cols-6">

@@ -34,9 +34,9 @@ export default async function FrissABoltbol({
       data-testid="uj-friss-a-boltbol"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[22px] font-semibold text-a2-ink">
+        <h2 className="font-text text-h2 text-tk-ink">
           {t("ujKezdolap.freshTitle")}
-          <span className="ml-3 text-[13px] font-normal text-a2-slate">
+          <span className="ml-3 font-text text-small font-normal text-tk-muted">
             {t("ujKezdolap.freshHint")}
           </span>
         </h2>

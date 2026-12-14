@@ -29,9 +29,9 @@ export default async function MostErkezett({
       data-testid="uj-most-erkezett"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[22px] font-semibold text-a2-ink">
+        <h2 className="font-text text-h2 text-tk-ink">
           {t("ujKezdolap.arrivalsTitle")}
-          <span className="ml-3 text-[13px] font-normal text-a2-slate">
+          <span className="ml-3 font-text text-small font-normal text-tk-muted">
             {t("ujKezdolap.arrivalsHint")}
           </span>
         </h2>

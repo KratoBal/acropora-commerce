@@ -9,6 +9,7 @@ import {
 import { useTranslate } from "@lib/i18n/use-translate"
 import { utolsoMegnezett } from "@lib/util/megnezett"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { KARTYA } from "@modules/common/megjelenes"
 import Thumbnail from "@modules/products/components/thumbnail"
 
 /**
@@ -92,11 +93,11 @@ export default function MertEztNezted({
       className="mx-auto w-full max-w-[1440px] px-4 py-6 small:px-16"
       data-testid="uj-mert-ezt-nezted"
     >
-      <h2 className="text-[22px] font-semibold text-a2-ink">
+      <h2 className="font-text text-h2 text-tk-ink">
         {adat.valogatott ? (
           <>
             {t("ujKezdolap.pickedTitle")}
-            <span className="ml-3 text-[13px] font-normal text-a2-slate">
+            <span className="ml-3 font-text text-small font-normal text-tk-muted">
               {t("ujKezdolap.pickedHint")}
             </span>
           </>
@@ -105,7 +106,7 @@ export default function MertEztNezted({
             {cimReszek[0]}
             <span className="text-a2-orange-dark">{adat.cim}</span>
             {cimReszek[1]}
-            <span className="ml-3 text-[13px] font-normal text-a2-slate">
+            <span className="ml-3 font-text text-small font-normal text-tk-muted">
               {t("ujKezdolap.viewedHint")}
             </span>
           </>
@@ -116,18 +117,18 @@ export default function MertEztNezted({
           <li key={termek.id}>
             <LocalizedClientLink
               href={`/termek/${termek.handle}`}
-              className="block rounded-[4px] border border-a2-line bg-white p-3 text-a2-ink hover:border-a2-ocean"
+              className={`${KARTYA} block p-3 text-tk-ink transition-[box-shadow,transform] duration-[var(--dur-base)] ease-[var(--ease-out)] hover:-translate-y-0.5 hover:shadow-[var(--sh-hover)]`}
             >
               <Thumbnail
                 thumbnail={termek.thumbnail}
                 alt={termek.title}
                 size="square"
               />
-              <p className="mt-2 line-clamp-2 text-[13px] leading-5">
+              <p className="mt-2 line-clamp-2 font-text text-body">
                 {termek.title}
               </p>
               {termek.ar ? (
-                <p className="mt-1 text-[14px] font-semibold">{termek.ar}</p>
+                <p className="mt-1 font-num text-price-card">{termek.ar}</p>
               ) : null}
             </LocalizedClientLink>
           </li>
