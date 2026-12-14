@@ -103,7 +103,7 @@ export default function A2Lap({
             <div className="relative">
               {tartalom.foto}
               <span
-                className="pointer-events-none absolute left-3 top-3 z-10 rounded-[3px] bg-a2-navy px-[10px] py-[5px] text-[12px] font-semibold text-white"
+                className="pointer-events-none absolute right-3 top-3 z-10 rounded-[3px] bg-a2-navy px-[10px] py-[5px] text-[12px] font-semibold text-white"
                 data-testid="a2-wysiwyg-szalag"
               >
                 {szalag}
