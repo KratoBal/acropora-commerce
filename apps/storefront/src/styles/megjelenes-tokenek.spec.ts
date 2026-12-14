@@ -108,6 +108,24 @@ describe("a megjelenés tokenei", () => {
     ).toBeGreaterThanOrEqual(4.5)
   })
 
+  it("barracuda akadálymentességi leletei: a számláló háttere és a link aláhúzása kontrasztos, az érintési cél legalább 44 px", () => {
+    // a fehér kis szöveg (13 px) a számlálón: 4,5:1; a szövegben álló link aláhúzása: legalább 3:1 a fehéren és a lap hátterén
+    expect(
+      kontraszt("#ffffff", valtozok.get("--count-bg")!),
+    ).toBeGreaterThanOrEqual(4.5)
+    expect(
+      kontraszt(valtozok.get("--link-underline")!, "#ffffff"),
+    ).toBeGreaterThanOrEqual(3)
+    expect(
+      kontraszt(valtozok.get("--link-underline")!, valtozok.get("--bg")!),
+    ).toBeGreaterThanOrEqual(3)
+    expect(Number.parseFloat(valtozok.get("--touch")!)).toBeGreaterThanOrEqual(
+      44,
+    )
+    // a --line nem lehet a link aláhúzása (1,33:1)
+    expect(valtozok.get("--link-underline")).not.toBe(valtozok.get("--line"))
+  })
+
   it("a zöld jelzés szövege a fehéren és a halványzöld alapon is legalább 4,5:1", () => {
     expect(kontraszt(valtozok.get("--ok")!, "#ffffff")).toBeGreaterThanOrEqual(
       4.5,

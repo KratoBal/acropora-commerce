@@ -71,6 +71,9 @@
   --warn-bg: #fff3cf;
   --warn-ink: #6a5200;
   --focus: #1b6fd1;
+  --link-underline: #5b6b7a; /* szovegben allo link alahuzasa: 5,48:1, nem --line (1,33:1) */
+  --count-bg: #c94f14; /* kosar-szamlalo hatter: feher 13 px szoveg 4,55:1 */
+  --touch: 44px; /* minimalis erintesi cel */
 
   /* TAVOLSAG: 8-as racs */
   --s-1: 4px;
