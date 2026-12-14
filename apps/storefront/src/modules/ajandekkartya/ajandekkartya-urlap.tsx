@@ -4,7 +4,10 @@ import { ajandekkartyaKosarba } from "@lib/data/cart"
 import type { Key } from "@lib/i18n/dictionary"
 import { localeOf } from "@lib/i18n/locale"
 import { useTranslateFor } from "@lib/i18n/use-translate"
-import type { KirakatDizajn } from "@lib/util/ajandekkartya-dizajn"
+import {
+  elonezetSotetitesCss,
+  type KirakatDizajn,
+} from "@lib/util/ajandekkartya-dizajn"
 import {
   AJANDEKKARTYA_CIMLETEK,
   AJANDEKKARTYA_KITOL_MAX,
@@ -304,14 +307,11 @@ export default function AjandekkartyaUrlap({
                 className="absolute inset-0 h-full w-full object-cover"
                 data-testid="elonezet-kep"
               />
-              {/* the white title and amount stay legible on a light picture too (measured on the test storefront, 12-14) */}
+              {/* the white title and amount stay legible on a light picture too: ELONEZET_SOTETITES */}
               <span
                 aria-hidden="true"
                 className="absolute inset-0"
-                style={{
-                  background:
-                    "linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.1) 45%, rgba(0,0,0,0.55) 100%)",
-                }}
+                style={{ background: elonezetSotetitesCss() }}
                 data-testid="elonezet-sotetites"
               />
             </>
