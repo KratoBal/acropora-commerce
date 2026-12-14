@@ -159,3 +159,33 @@ describe("az élőállat-kártya", () => {
       expect(link.getAttribute("href")).toBe("/hu/termek/acropora-austera")
   })
 })
+
+/**
+ * A GOMB FELIRATA AZ A V2 NEZETBEN ("Megnezem", acrobot 71833). MI PIROSIT: ha a megadott felirat a kaphato kartyan nem jelenne meg; ha az elkelt kartya a megadott felirat miatt elvesztene a "Hasonlot keresek"-et; ha felirat nelkul a "Reszletek" valtozna.
+ */
+describe("az élőállat-kártya gombfelirata", () => {
+  afterEach(cleanup)
+
+  it("an available card takes the given label, a sold one keeps its own, none given keeps Részletek", () => {
+    render(
+      <EloAllatKartya
+        product={termek([kezelt(1)], { unique_piece: true })}
+        gombFelirat="Megnézem"
+      />,
+    )
+    expect(screen.getByTestId("kartya-reszletek").textContent).toBe("Megnézem")
+    cleanup()
+    render(
+      <EloAllatKartya
+        product={termek([kezelt(0)], { unique_piece: true })}
+        gombFelirat="Megnézem"
+      />,
+    )
+    expect(screen.getByTestId("kartya-reszletek").textContent).toBe(
+      "Hasonlót keresek",
+    )
+    cleanup()
+    render(<EloAllatKartya product={termek([kezelt(1)])} />)
+    expect(screen.getByTestId("kartya-reszletek").textContent).toBe("Részletek")
+  })
+})

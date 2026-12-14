@@ -37,6 +37,7 @@ export default function EloAllatKartya({
   elso = false,
   t = translator("hu"),
   tomor = true,
+  gombFelirat,
 }: {
   product: HttpTypes.StoreProduct
   /** The first card of the list: its image is not lazy (FE-3). */
@@ -50,6 +51,8 @@ export default function EloAllatKartya({
    * at every width: it passes false, and the live card then reads the same.
    */
   tomor?: boolean
+  /** The button's text on an available card (the A v2 look: "Megnézem"); missing: the card's own "Részletek". A sold card keeps its "similar" label. */
+  gombFelirat?: string
 }) {
   /** The compact class below `small`, else the full-size one at every width. */
   const m = (tomorOsztaly: string, rendes: string) =>
@@ -180,7 +183,9 @@ export default function EloAllatKartya({
           }
           data-testid="kartya-reszletek"
         >
-          {eladva ? t("category.findSimilar") : t("category.details")}
+          {eladva
+            ? t("category.findSimilar")
+            : (gombFelirat ?? t("category.details"))}
         </LocalizedClientLink>
       </div>
     </article>

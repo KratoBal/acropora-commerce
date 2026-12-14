@@ -579,7 +579,7 @@ export function vazTartalom(
    */
   locale: Locale = DEFAULT_LOCALE,
   /**
-   * A TIZENEGYEDIK, ES A VEGERE KERULT (pozicionalis): igaz, ha a bolti atvetel sora MAS helyen all (az A v2 lapon az "Atvetel es szallitas" blokkban), tehat az elerhetoseg doboz nem rajzolja ki ketszer.
+   * A TIZENEGYEDIK, ES A VEGERE KERULT (pozicionalis): igaz, ha a bolti atvetel sora MAS helyen all (az A v2 lapon az "Atvetel es szallitas" blokkban, elo allatnal a "Csak szemelyes atvetel" dobozban), tehat az elerhetoseg doboz nem rajzolja ki ketszer (az elo allat sajat mondatat sem).
    * A lap tobbi doboza (a rendelesi mondat, a keszlet, az elo allat mondata) valtozatlan.
    */
   atvetelKulon: boolean = false,
@@ -847,7 +847,8 @@ export function vazTartalom(
     termek az OS szerint is bolti atveteles. A szoveg ugyanaz a konstans, mint a tartasi blokk aljan: nem allhat ket helyen.
     Az elo allat lapjan a doboz ettol sosem marad ures (a vilagos lapokon a tobbseg ures marad, azt ez nem erinti).
   */
-  const eloAllatMondat = eloAllat ? ELO_ALLAT_FIGYELMEZTETES : null
+  const eloAllatMondat =
+    eloAllat && !atvetelKulon ? ELO_ALLAT_FIGYELMEZTETES : null
   /*
     A BOLTI ATVETEL SORA (kartya 5b558e4c): ott all, ahol a termek megveheto, mert a hatter a bolti atvetelt ugyanezen a
     feltetelen engedi (egy raktarhely, `variantHasStock`). Ettol a doboz a megveheto lapokon nem marad ures: a terv 1b es

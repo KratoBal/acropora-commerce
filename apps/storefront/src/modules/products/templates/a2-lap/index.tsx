@@ -28,6 +28,10 @@ type Props = {
   morzsa?: ReactNode
   /** The shipping lines (card eedb3e4e); between the availability box and the ask-us box. */
   szallitas?: ReactNode
+  /**
+   * The ribbon over the photo of a WYSIWYG piece ("Ezt a példányt kapod"): a unique live piece, whose photo IS the piece. The caller decides (it knows the product); missing: no ribbon.
+   */
+  szalag?: ReactNode
   locale?: Locale
 }
 
@@ -67,6 +71,7 @@ export default function A2Lap({
   tartalom,
   morzsa,
   szallitas,
+  szalag,
   locale = DEFAULT_LOCALE,
 }: Props) {
   const sav = tartalom[RAGADOS_SAV_KULCS]
@@ -94,7 +99,19 @@ export default function A2Lap({
           className="min-w-0 [&>div]:min-w-0 [&>div>div]:min-w-0"
           data-testid="a2-foto"
         >
-          {tartalom.foto}
+          {szalag ? (
+            <div className="relative">
+              {tartalom.foto}
+              <span
+                className="pointer-events-none absolute left-3 top-3 z-10 rounded-[3px] bg-a2-navy px-[10px] py-[5px] text-[12px] font-semibold text-white"
+                data-testid="a2-wysiwyg-szalag"
+              >
+                {szalag}
+              </span>
+            </div>
+          ) : (
+            tartalom.foto
+          )}
         </div>
         <div
           className="flex min-w-0 flex-col gap-4 [&_h1]:text-[26px] [&_h1]:leading-[1.2] lg:[&_h1]:text-[26px]"

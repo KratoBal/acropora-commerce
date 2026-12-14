@@ -19,15 +19,21 @@ export default function A2Kartya({
   product,
   countryCode,
   t,
+  eloAllat = false,
 }: {
   product: HttpTypes.StoreProduct
   countryCode: string
   /** A vevoi szovegfeluliras-os fordito (a szerver-komponens szerez egyet es adja at). */
   t: Translate
+  /**
+   * A live animal: no one-click "Kosárba" on its card, only "Megnézem" (the proposal of 2026-12-14, the part both variants share: a live animal is bought on its own page, with the pickup box and the hold in front of the visitor).
+   * The caller decides (it knows the product's categories); default false: the card as before.
+   */
+  eloAllat?: boolean
 }) {
   const { cheapestPrice } = getProductPrice({ product })
   const kep = product.thumbnail ?? product.images?.[0]?.url
-  const gyors = gyorsKosarFeltetel(product)
+  const gyors = eloAllat ? null : gyorsKosarFeltetel(product)
   const keszlet = keszletSor(product, t)
   const marka = product.collection?.title ?? null
 

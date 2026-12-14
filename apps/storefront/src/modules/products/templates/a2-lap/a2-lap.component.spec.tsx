@@ -124,3 +124,22 @@ describe("A2Lap", () => {
     expect(sav).toContain("max-lg:bottom-0")
   })
 })
+
+/**
+ * A WYSIWYG SZALAG A FOTON (elo allat, A v2; acrobot 71833). MI PIROSIT: ha a szalag a kapott szoveggel nem jelenne meg a fotodoboz felett; ha szalag nelkul is allna egy ures szalag; ha a szalag a fotoban megakadalyozna a kattintast (pointer-events).
+ */
+describe("A2Lap szalag", () => {
+  it("draws the ribbon over the photo when given one, nothing without", () => {
+    render(<A2Lap {...mind} szalag="Ezt a példányt kapod" />)
+    const szalag = screen.getByTestId("a2-wysiwyg-szalag")
+    expect(szalag.textContent).toBe("Ezt a példányt kapod")
+    expect(szalag.className).toContain("pointer-events-none")
+    expect(
+      screen.getByTestId("a2-foto").contains(screen.getByTestId("x-foto")),
+    ).toBe(true)
+    expect(screen.getByTestId("a2-foto").contains(szalag)).toBe(true)
+    cleanup()
+    render(<A2Lap {...mind} />)
+    expect(screen.queryByTestId("a2-wysiwyg-szalag")).toBeNull()
+  })
+})

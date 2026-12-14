@@ -4,6 +4,7 @@ import { translator } from "@lib/i18n/dictionary"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { localeOf } from "@lib/i18n/locale"
 import { termeklistaMezok } from "@lib/util/termeklista-mezok"
+import { vilagaTermeknek } from "@modules/products/components/lap-vaz/vilag-valto"
 import { ELADOTT_LAP_MEZOK, kaphatoHasonlok } from "@lib/util/eladott-darab"
 import { HttpTypes } from "@medusajs/types"
 import Product from "../product-preview"
@@ -185,7 +186,9 @@ export default async function RelatedProducts({
             limit: kertAzonositok.length,
             ...(eladott ? { fields: ELADOTT_LAP_MEZOK } : {}),
             // a kategoria-szureshez a termekek kategoriai is kellenek (felulirja az alap mezoket: a termeklista-kartya mezoi + a kategoriak)
-            ...(kategoriaSzures ? { fields: termeklistaMezok } : {}),
+            ...(kategoriaSzures || (arculat === "a2" && !eladott)
+              ? { fields: termeklistaMezok }
+              : {}),
           }
         : eladott
           ? {
@@ -205,6 +208,8 @@ export default async function RelatedProducts({
               category_id: [forras.kategoriaId],
               // a sajat termek (egy) es a masik dobozban allok (kizart.size) kiszurese utan is a hatarig toltodjon
               limit: KAPCSOLAT_HATAR + 1 + kizart.size,
+              // the A v2 card needs the categories to know a live animal (no one-click add to cart on it)
+              ...(arculat === "a2" ? { fields: termeklistaMezok } : {}),
             },
     countryCode,
   }).then(({ response }) => response.products)
@@ -277,6 +282,7 @@ export default async function RelatedProducts({
                 product={product}
                 countryCode={countryCode}
                 t={vevoiT}
+                eloAllat={vilagaTermeknek(product) === "sotet"}
               />
             </li>
           ))}

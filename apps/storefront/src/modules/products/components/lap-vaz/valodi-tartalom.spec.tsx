@@ -978,6 +978,32 @@ describe("a váz valódi tartalma", () => {
     expect(screen.queryByTestId("vaz-eloallat-atvetel")).toBeNull()
   })
 
+  it("`atvetelKulon` az élő állat saját mondatát sem rajzolja (a külön doboz mondja), a rekesz üres marad", () => {
+    const KORALL = [
+      { id: "k1", name: "Korallok", mpath: "k1", parent_category_id: null },
+    ]
+    render(
+      <LapVaz
+        vilag="sotet"
+        tartalom={vazTartalom(
+          { ...(TERMEK as object), categories: KORALL } as never,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          KORALL as never,
+          undefined,
+          undefined,
+          undefined,
+          true,
+        )}
+      />,
+    )
+    expect(screen.queryByTestId("vaz-eloallat-atvetel")).toBeNull()
+    expect(screen.queryByTestId("vaz-bolti-atvetel")).toBeNull()
+  })
+
   /**
    * KÉP NÉLKÜLI TERMÉK: a fotó doboza üres marad, és a többi változatlan. A
    * katalógusban van kép nélküli termék, tehát ez nem elméleti eset.

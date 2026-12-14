@@ -27,6 +27,7 @@ import {
 } from "@modules/products/components/stock-state/availability"
 
 import ProductActionsWrapper from "./product-actions-wrapper"
+import EloAllatAtvetel from "./a2-lap/elo-allat-atvetel"
 import A2Szallitas from "./a2-lap/szallitas"
 import MuszakiLap, { galeriatAdunkAt, hasznaljaVazat } from "./muszaki-lap"
 import type { TermekTudas } from "@lib/data/product-knowledge"
@@ -269,14 +270,27 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
               arculat={arculat}
               szallitasResz={
                 arculat === "a2" ? (
-                  <Suspense fallback={null}>
-                    <A2Szallitas
-                      productId={product.id}
-                      countryCode={countryCode}
-                      boltiAtvetel={anyVariantPurchasable(product)}
-                    />
-                  </Suspense>
+                  /* a live animal: no carrier lines, one "Csak személyes átvétel" box (the proposal of 2026-12-14, the part both variants share) */
+                  vilagaTermeknek(product, categories) === "sotet" ? (
+                    <EloAllatAtvetel countryCode={countryCode} />
+                  ) : (
+                    <Suspense fallback={null}>
+                      <A2Szallitas
+                        productId={product.id}
+                        countryCode={countryCode}
+                        boltiAtvetel={anyVariantPurchasable(product)}
+                      />
+                    </Suspense>
+                  )
                 ) : undefined
+              }
+              szalagResz={
+                /* the photo of a unique LIVE piece is the piece itself (WYSIWYG): the ribbon says so */
+                arculat === "a2" &&
+                vilagaTermeknek(product, categories) === "sotet" &&
+                uniquePieceOf(product.metadata)
+                  ? t("ujKezdolap.thisPiece")
+                  : undefined
               }
               product={product}
               locale={locale}
