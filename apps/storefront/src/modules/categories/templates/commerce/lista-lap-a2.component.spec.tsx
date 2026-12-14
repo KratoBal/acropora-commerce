@@ -145,10 +145,18 @@ describe("a lista-lap az A v2 nézetben", () => {
       markaLista: [
         { id: "m1", nev: "Triton", szam: 3 },
         { id: "m2", nev: "BlueLife", szam: 2 },
+        // a "Tovabbi N marka" lenyilo csak MARKA_ELSO (8) felett all
+        ...Array.from({ length: 8 }, (_, i) => ({
+          id: `x${i}`,
+          nev: `Marka ${i}`,
+          szam: 1,
+        })),
       ],
       markak: ["m1"],
     }
-    const { unmount } = render(<ListaLap {...props({ a2: A2, ...sorok })} />)
+    const { unmount } = render(
+      <ListaLap {...props({ a2: A2, szuroAktiv: true, ...sorok })} />,
+    )
     const jelolok = screen.getAllByTestId("szuro-jelolo")
     const be = jelolok.find((j) => j.querySelector("svg"))!
     const ki = jelolok.find((j) => !j.querySelector("svg"))!
@@ -163,6 +171,15 @@ describe("a lista-lap az A v2 nézetben", () => {
     expect(screen.getByRole("heading", { name: "Márka" }).className).toContain(
       "text-h3",
     )
+    // a "Torles" es a "Tovabbi N marka" a kozos LINK (tinta, vekony alahuzas), nem a regi kek (Picasso 72404: ket link-stilus egy oldalon)
+    const tovabbi = document.querySelector("summary")!
+    const torles = screen.getByText("Törlés")
+    expect(torles.className).toContain("underline")
+    expect(torles.className).toContain("text-tk-ink")
+    expect(torles.className).not.toContain("text-acr-ocean")
+    expect(tovabbi.className).toContain("underline")
+    expect(tovabbi.className).toContain("text-tk-ink")
+    expect(tovabbi.className).not.toContain("text-acr-ocean")
     unmount()
     render(<ListaLap {...props({ ...sorok })} />)
     expect(screen.queryByTestId("szuro-jelolo")).toBeNull()

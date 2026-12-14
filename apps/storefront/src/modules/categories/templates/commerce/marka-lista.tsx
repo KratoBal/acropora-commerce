@@ -2,6 +2,8 @@ import { translator, type Translate } from "@lib/i18n/dictionary"
 import type { MarkaSor } from "@lib/util/marka-szuro"
 import { szuroLinkRel } from "@lib/seo/szuro-link"
 
+import { LINK } from "@modules/common/megjelenes"
+
 import { JeloloNegyzet, szuroSorOsztaly } from "./jelolo-negyzet"
 
 /**
@@ -53,7 +55,13 @@ export default function MarkaLista({
       <ul className="flex flex-col gap-2">{elso.map(sor)}</ul>
       {tobbi.length > 0 ? (
         <details>
-          <summary className="cursor-pointer text-[14px] leading-[22px] text-acr-ocean">
+          <summary
+            className={
+              a2
+                ? `${LINK} cursor-pointer font-text text-small`
+                : "cursor-pointer text-[14px] leading-[22px] text-acr-ocean"
+            }
+          >
             {t("category.moreBrands", { count: tobbi.length })}
           </summary>
           <ul className="mt-2 flex flex-col gap-2">{tobbi.map(sor)}</ul>

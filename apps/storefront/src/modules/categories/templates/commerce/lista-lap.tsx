@@ -12,6 +12,8 @@ import A2Kartya from "@modules/products/components/related-products/a2-kartya"
 import NemregNezted from "@modules/products/components/nemreg-nezted"
 
 import EloAllatKartya from "./elo-allat-kartya"
+import { LINK } from "@modules/common/megjelenes"
+
 import { JeloloNegyzet, szuroSorOsztaly } from "./jelolo-negyzet"
 import MarkaLista from "./marka-lista"
 import CommerceRendezes from "./rendezes"
@@ -455,7 +457,11 @@ export default function ListaLap({
               {szuroAktiv ? (
                 <LocalizedClientLink
                   href={torlesHref}
-                  className="text-[14px] text-acr-ocean"
+                  className={
+                    a2
+                      ? `${LINK} font-text text-small`
+                      : "text-[14px] text-acr-ocean"
+                  }
                 >
                   {t("category.clearFilter")}
                 </LocalizedClientLink>
