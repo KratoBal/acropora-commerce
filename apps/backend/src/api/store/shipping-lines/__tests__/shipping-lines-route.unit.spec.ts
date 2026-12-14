@@ -7,8 +7,10 @@ import { StoreGetShippingLinesParams } from "../validators"
  */
 const beallitasok = jest.fn()
 const feloldo = jest.fn()
+const utanvet = jest.fn()
 jest.mock("../../../../modules/commerce-settings/accessor", () => ({
   getShippingPricingSettings: (...a: unknown[]) => beallitasok(...a),
+  getCommerceSettingValue: (...a: unknown[]) => utanvet(...a),
 }))
 jest.mock("../../../../workflows/utils/resolve-cart-shipping-class", () => ({
   resolveCartShippingClass: (...a: unknown[]) => feloldo(...a),
@@ -49,6 +51,8 @@ const kosarKeres = (cart: { items: Sor[] } | null) => {
 
 describe("GET /store/shipping-lines", () => {
   beforeEach(() => {
+    utanvet.mockReset()
+    utanvet.mockResolvedValue(450)
     beallitasok.mockReset()
     feloldo.mockReset()
     feloldo.mockResolvedValue({ shipping_class: "NORMAL", shipping_class_source: null, split_line_ids: [] })
@@ -97,6 +101,8 @@ describe("GET /store/shipping-lines", () => {
  */
 describe("GET /store/shipping-lines with a cart", () => {
   beforeEach(() => {
+    utanvet.mockReset()
+    utanvet.mockResolvedValue(450)
     beallitasok.mockReset()
     beallitasok.mockResolvedValue({
       shipping_gls_normal_huf: 111,
@@ -146,6 +152,49 @@ describe("GET /store/shipping-lines with a cart", () => {
   it("an unknown cart is not found, not an empty answer", async () => {
     const { req, res } = kosarKeres(null)
     await expect(GET(req as never, res as never)).rejects.toThrow(/was not found/)
+  })
+})
+
+/**
+ * AZ UTANVET DIJA A VALASZBAN (a Fizetes oldal olvassa). MI PIROSIT: ha a dij nem a beallitas erteke lenne (kitalalt szam); ha a beallitas olvasasi hibaja a teljes valaszt elvinne a dij helyett (a dij `null`, a sorok maradnak); ha a kosarral
+ * hivott alak nem hordozna a dijat.
+ */
+describe("GET /store/shipping-lines: the cash-on-delivery fee", () => {
+  beforeEach(() => {
+    beallitasok.mockReset()
+    beallitasok.mockResolvedValue({
+      shipping_gls_normal_huf: 111,
+      shipping_gls_heavy_huf: 222,
+      shipping_foxpost_huf: 333,
+      free_shipping_threshold_gls_huf: 4444,
+      free_shipping_threshold_foxpost_huf: 5555,
+      shipping_mpl_home_huf: null,
+      shipping_mpl_postapont_huf: null,
+      shipping_mpl_locker_huf: null,
+      free_shipping_threshold_mpl_huf: null,
+    })
+    utanvet.mockReset()
+    feloldo.mockReset()
+    feloldo.mockResolvedValue({ shipping_class: "NORMAL", shipping_class_source: null, split_line_ids: [] })
+  })
+
+  it("carries the configured fee, with and without a cart", async () => {
+    utanvet.mockResolvedValue(620)
+    const nelkul = keres("NORMAL")
+    await GET(nelkul.req as never, nelkul.res as never)
+    expect(nelkul.res.json.mock.calls[0][0].cash_on_delivery_fee_huf).toBe(620)
+    const kosarral = kosarKeres({ items: [sor("a", 3000)] })
+    await GET(kosarral.req as never, kosarral.res as never)
+    expect(kosarral.res.json.mock.calls[0][0].cash_on_delivery_fee_huf).toBe(620)
+  })
+
+  it("an unreadable setting is null and the lines stay", async () => {
+    utanvet.mockRejectedValue(new Error("stored value invalid"))
+    const { req, res } = keres("NORMAL")
+    await GET(req as never, res as never)
+    const body = res.json.mock.calls[0][0]
+    expect(body.cash_on_delivery_fee_huf).toBeNull()
+    expect(body.lines.length).toBeGreaterThan(0)
   })
 })
 

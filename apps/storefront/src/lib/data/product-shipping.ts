@@ -96,6 +96,30 @@ export async function shippingLinesOfClass(
   }
 }
 
+/**
+ * THE ANSWER OF `/store/shipping-lines` FOR ONE CLASS, WITH THE CASH-ON-DELIVERY FEE (the Fizetes page): the delivery lines (as `shippingLinesOfClass`) and `cash_on_delivery_fee_huf`, the shop's own setting.
+ * A fee that is not a whole number of forints is `null` (the page then names no amount); failure or a malformed answer is `null` altogether. Nothing here invents a number.
+ */
+export async function szallitasiOsztalyValasz(shippingClass: string): Promise<{
+  sorok: ProductShippingLine[]
+  utanvetDijHuf: number | null
+} | null> {
+  if (!shippingClass) return null
+  try {
+    const answer = await sdk.client.fetch<unknown>(
+      `/store/shipping-lines?shipping_class=${encodeURIComponent(shippingClass)}`,
+      { method: "GET", next: { revalidate: 300 } },
+    )
+    const sorok = shippingLinesOf(answer)
+    if (!sorok) return null
+    const dij = (answer as { cash_on_delivery_fee_huf?: unknown })
+      .cash_on_delivery_fee_huf
+    return { sorok, utanvetDijHuf: wholeHuf(dij) ? dij : null }
+  } catch {
+    return null
+  }
+}
+
 /** The lines of an answer, each with the agreed shape or dropped; an answer that is not an object with a `lines` list is `null`. */
 function shippingLinesOf(answer: unknown): ProductShippingLine[] | null {
   const lines = (answer as { lines?: unknown } | null)?.lines
