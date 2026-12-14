@@ -1,5 +1,6 @@
 import { Metadata } from "next"
 
+import { szallitasiOsztalyValasz } from "@lib/data/product-shipping"
 import { indexelhetoRobots, lapCim, openGraph } from "@lib/seo/oldal-metaadat"
 import { fizetesCanonical } from "@lib/util/lap-canonical"
 import { FizetesLap } from "@modules/lablec-oldalak/fizetes-lap"
@@ -10,7 +11,7 @@ const CIM = "Fizetés"
 const LEIRAS = "Az Acropora webshop fizetési módjai."
 
 /**
- * A FIZETES OLDALA (`/hu/fizetes`, commerce-audit-p1, lablec): a lablec "Fizetés" linkje ide visz, nem a regi UNAS boltra. A szoveg a regi bolt oldalaé (`regi-bolt-szovegek.ts`).
+ * A FIZETES OLDALA (`/hu/fizetes`, commerce-audit-p1, lablec): a lablec "Fizetés" linkje ide visz, nem a regi UNAS boltra. A szoveg-javaslat a mostani beallitasokbol (`fizetesi-tajekoztato.ts`), a dijak a bolt beallitasaibol.
  */
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { countryCode } = await props.params
@@ -31,6 +32,25 @@ export async function generateStaticParams() {
   return []
 }
 
-export default function FizetesOldal() {
-  return <FizetesLap cim={CIM} />
+export default async function FizetesOldal() {
+  // the shop's own numbers (delivery fees of the two classes, the cash-on-delivery fee); an unanswered request leaves the amounts out, it never invents them
+  const [normal, nehez] = await Promise.all([
+    szallitasiOsztalyValasz("NORMAL"),
+    szallitasiOsztalyValasz("HEAVY"),
+  ])
+  return (
+    <FizetesLap
+      cim={CIM}
+      adatok={
+        normal || nehez
+          ? {
+              normal: normal?.sorok ?? null,
+              nehez: nehez?.sorok ?? null,
+              utanvetDijHuf:
+                normal?.utanvetDijHuf ?? nehez?.utanvetDijHuf ?? null,
+            }
+          : null
+      }
+    />
+  )
 }

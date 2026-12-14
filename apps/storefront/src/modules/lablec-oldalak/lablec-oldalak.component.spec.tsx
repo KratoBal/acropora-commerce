@@ -7,7 +7,7 @@ import KepesTajekoztatoBeagyazas, {
 } from "./kepes-tajekoztato-beagyazas"
 import { KepesTajekoztatoLap } from "./kepes-tajekoztato-lap"
 import { LABLEC_MINTA_SZOVEGEK, lablecMinta } from "./minta-allapot"
-import { FIZETESI_MODOK, SZALLITASI_MODOK } from "./regi-bolt-szovegek"
+import { SZALLITASI_MODOK } from "./regi-bolt-szovegek"
 import { SzallitasLap } from "./szallitas-lap"
 
 afterEach(cleanup)
@@ -90,41 +90,103 @@ describe("a Szállítás oldal", () => {
   })
 })
 
+const ADATOK = {
+  normal: [
+    { role: "GLS_NORMAL", amount_huf: 3500, free_from_huf: 50000 },
+    { role: "FOXPOST", amount_huf: 1150, free_from_huf: 30000 },
+  ],
+  nehez: [{ role: "GLS_HEAVY", amount_huf: 4500, free_from_huf: null }],
+  utanvetDijHuf: 450,
+} as never
+
+const tiszta = (e: Element | null | undefined) =>
+  (e?.textContent ?? "").replace(/\s/g, "")
+
+/**
+ * A FIZETES OLDAL A MOSTANI BEALLITASOKBOL (szoveg-javaslat, 2026-12-14; acrobot 71864). MI PIROSIT: ha egy atveteli mod fizetesi modjai elternenek a `shipping_payment_rule` kiindulo soraitol (bolti atvetel: kartya, uzlet, utalas, utanvet NINCS;
+ * a futaros modok: kartya, utanvet, utalas); ha a dijak nem a beallitasbol jonnek (kitalalt felar): a szallitasi dij, az ingyenes hatar es az utanvet felara; ha adat nelkul (a valasz hianyzik) mégis szam allna az oldalon; ha a SimplePay visszakerul;
+ * ha a regi bolt hosztjara mutatna; ha a vegyes kosar mondata elveszne; ha a jovahagyasig nem allna rajta a mintajelzo.
+ */
 describe("a Fizetés oldal", () => {
-  it("mind a négy fizetési módot mutatja a regi oldal nevevel", () => {
-    render(<FizetesLap cim="Fizetés" />)
+  it("minden átvételi módnál a kiinduló szabályok szerinti fizetési módokat mutatja: a boltiban nincs utánvét, a futárosokban van", () => {
+    render(<FizetesLap cim="Fizetés" adatok={ADATOK} />)
+    const sor = (szerep: string) =>
+      tiszta(
+        document.querySelector(
+          `[data-szerep="${szerep}"] [data-testid="fizetesi-modok-sor"]`,
+        ),
+      )
+    expect(sor("PICKUP")).toBe(
+      "Fizetés:Bankkártyaonline,Fizetésazüzletben,Előreutalás",
+    )
+    for (const futaros of ["GLS_NORMAL", "FOXPOST", "GLS_HEAVY"])
+      expect(sor(futaros)).toBe("Fizetés:Bankkártyaonline,Utánvét,Előreutalás")
+  })
+
+  it("a szállítási díjak, az ingyenes határ és az utánvét felára a bolt beállításaiból jönnek, számot nem ír magától", () => {
+    render(<FizetesLap cim="Fizetés" adatok={ADATOK} />)
+    const dij = (szerep: string) =>
+      tiszta(
+        document.querySelector(
+          `[data-szerep="${szerep}"] [data-testid="szallitasi-dij"]`,
+        ),
+      )
+    expect(dij("PICKUP")).toBe("Szállításidíj:ingyenes")
+    expect(dij("GLS_NORMAL")).toBe("Szállításidíj:3500Ft,ingyenes50000Ftfelett")
+    expect(dij("FOXPOST")).toBe("Szállításidíj:1150Ft,ingyenes30000Ftfelett")
+    expect(dij("GLS_HEAVY")).toBe("Szállításidíj:4500Ft")
+    expect(tiszta(screen.getByTestId("utanvet-felar"))).toBe(
+      "Azutánvétfelárarendelésenként450Ft.",
+    )
+  })
+
+  it("adat nélkül (a bolt nem válaszolt) egyetlen összeg sem áll az oldalon, a módok viszont igen", () => {
+    const { container } = render(<FizetesLap cim="Fizetés" adatok={null} />)
+    expect(container.textContent).not.toMatch(/\d\s?Ft/)
+    expect(screen.queryByTestId("utanvet-felar")).toBeNull()
+    expect(screen.getAllByTestId("atveteli-mod")).toHaveLength(4)
+    // the pickup is free by its nature, the carriers' fee lines are missing, not invented
+    expect(
+      document.querySelector(
+        '[data-szerep="GLS_NORMAL"] [data-testid="szallitasi-dij"]',
+      ),
+    ).toBeNull()
+  })
+
+  it("a nulla utánvét-felár nem szerepel mondatként", () => {
+    render(
+      <FizetesLap
+        cim="Fizetés"
+        adatok={{ ...(ADATOK as object), utanvetDijHuf: 0 } as never}
+      />,
+    )
+    expect(screen.queryByTestId("utanvet-felar")).toBeNull()
+  })
+
+  it("a négy fizetési mód leírása, a vegyes kosár mondata, és sem SimplePay, sem a régi bolt hosztja", () => {
+    const { container } = render(<FizetesLap cim="Fizetés" adatok={ADATOK} />)
     expect(
       screen
         .getAllByTestId("fizetesi-mod")
         .map((li) => li.querySelector("p")?.textContent),
     ).toEqual([
-      "Készpénzzel vagy bankkártyával üzletünkben",
-      "Fizetés a GLS futárnál bankkártyával vagy készpénzzel (+450 Ft.)",
-      "Fizetés utánvéttel a GLS Csomagponton (+450 Ft.)",
-      "Fizetés a Foxpost csomagautomatánál bankkártyával (+450 Ft.)",
+      "Bankkártya online",
+      "Fizetés az üzletben",
+      "Előre utalás",
+      "Utánvét",
     ])
-  })
-
-  it("a SimplePay kikerült: Balázs döntése szerint csak Stripe (msg 1556600276499308556)", () => {
-    const { container } = render(<FizetesLap cim="Fizetés" />)
-    expect(container.textContent?.toLowerCase()).not.toContain("simplepay")
-    expect(container.textContent).not.toContain("Vásárló tájékoztató")
-    expect(container.querySelector("a")).toBeNull()
-    expect(JSON.stringify(FIZETESI_MODOK).toLowerCase()).not.toContain(
-      "simplepay",
+    expect(screen.getByTestId("vegyes-kosar").textContent).toContain(
+      "két rendelés lesz belőle",
     )
-  })
-
-  it("nem mutat a régi bolt hosztjára", () => {
-    const { container } = render(<FizetesLap cim="Fizetés" />)
+    expect(container.textContent?.toLowerCase()).not.toContain("simplepay")
     expect(container.innerHTML).not.toContain("shop.acropora.hu")
-    expect(JSON.stringify(FIZETESI_MODOK)).not.toContain("shop.acropora.hu")
+    expect(container.querySelector("a")).toBeNull()
   })
 })
 
 describe("a nem egyeztetett szövegek jelzője", () => {
   it("a Fizetés oldal mintajelzőt visel, amíg a kapu listáján áll", () => {
-    render(<FizetesLap cim="Fizetés" />)
+    render(<FizetesLap cim="Fizetés" adatok={null} />)
     const jelzo = screen.getByTestId("minta-jelzo")
     expect(jelzo.textContent).toContain("Minta adat")
     expect(jelzo.textContent).toContain(lablecMinta("fizetes")!.mit)

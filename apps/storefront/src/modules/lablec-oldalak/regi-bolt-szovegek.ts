@@ -1,5 +1,5 @@
 /**
- * A REGI BOLT FIZETES ES SZALLITAS OLDALANAK SZOVEGE, SZO SZERINT
+ * A REGI BOLT SZALLITAS OLDALANAK SZOVEGE, SZO SZERINT (a Fizetes oldal szovege 2026-12-14 ota a mostani beallitasokbol jon: `fizetesi-tajekoztato.ts`; a regi fizetesi modok soraibol a kartya- es utanvet-leirasok szovegei atkerultek oda)
  * (commerce-audit-p1, lablec, acrobot 2026-10-27 19:26 UTC: "a regi bolt MAI
  * szovege atveve szo szerint ... uj szoveget nem irunk").
  *
@@ -43,12 +43,7 @@ export type SzallitasiMod = {
   savok?: readonly Savos[]
 }
 
-export type FizetesiMod = {
-  nev: string
-}
-
 export const SZALLITASI_MODOK_CIM = "Szállítási módok"
-export const FIZETESI_MODOK_CIM = "Fizetési módok"
 export const SZALLITASI_KOLTSEG_FELIRAT = "Szállítási költség"
 export const MEGRENDELES_VEGOSSZEG_FELIRAT = "Megrendelés végösszeg"
 
@@ -93,11 +88,4 @@ export const SZALLITASI_MODOK: readonly SzallitasiMod[] = [
       { tol: "30 000 Ft", ig: "", koltseg: "ingyenes" },
     ],
   },
-]
-
-export const FIZETESI_MODOK: readonly FizetesiMod[] = [
-  { nev: "Készpénzzel vagy bankkártyával üzletünkben" },
-  { nev: "Fizetés a GLS futárnál bankkártyával vagy készpénzzel (+450 Ft.)" },
-  { nev: "Fizetés utánvéttel a GLS Csomagponton (+450 Ft.)" },
-  { nev: "Fizetés a Foxpost csomagautomatánál bankkártyával (+450 Ft.)" },
 ]

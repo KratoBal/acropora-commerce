@@ -7,6 +7,7 @@ import {
   kosarSzallitasiSorok,
   productShipping,
   shippingLinesOfClass,
+  szallitasiOsztalyValasz,
 } from "./product-shipping"
 
 beforeEach(() => {
@@ -143,6 +144,41 @@ describe("shippingLinesOfClass", () => {
     expect(await shippingLinesOfClass("NORMAL")).toBeNull()
     sdkMock.fetch.mockClear()
     expect(await shippingLinesOfClass("")).toBeNull()
+    expect(sdkMock.fetch).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * A FIZETES OLDAL ADATA: az osztaly sorai es az utanvet dija (`szallitasiOsztalyValasz`). MI PIROSIT: ha a dij nem a valaszbol jonne; ha tort/negativ/szoveges dij szamnak szamitana; ha a dij hianya a sorokat is elvinne; ha a hiba kivetel lenne.
+ */
+describe("szallitasiOsztalyValasz", () => {
+  it("lines and the cash-on-delivery fee from the answer; a bad fee is null and the lines stay", async () => {
+    sdkMock.fetch.mockResolvedValue({
+      lines: [{ role: "FOXPOST", amount_huf: 1150, free_from_huf: 30000 }],
+      cash_on_delivery_fee_huf: 450,
+    })
+    expect(await szallitasiOsztalyValasz("NORMAL")).toEqual({
+      sorok: [{ role: "FOXPOST", amount_huf: 1150, free_from_huf: 30000 }],
+      utanvetDijHuf: 450,
+    })
+    for (const rossz of [null, undefined, "450", 4.5, -450]) {
+      sdkMock.fetch.mockResolvedValue({
+        lines: [],
+        cash_on_delivery_fee_huf: rossz,
+      })
+      expect(
+        (await szallitasiOsztalyValasz("NORMAL"))?.utanvetDijHuf,
+      ).toBeNull()
+    }
+  })
+
+  it("null on failure, on a malformed answer, and on an empty class (no call)", async () => {
+    sdkMock.fetch.mockRejectedValue(new Error("503"))
+    expect(await szallitasiOsztalyValasz("NORMAL")).toBeNull()
+    sdkMock.fetch.mockResolvedValue("x")
+    expect(await szallitasiOsztalyValasz("NORMAL")).toBeNull()
+    sdkMock.fetch.mockClear()
+    expect(await szallitasiOsztalyValasz("")).toBeNull()
     expect(sdkMock.fetch).not.toHaveBeenCalled()
   })
 })

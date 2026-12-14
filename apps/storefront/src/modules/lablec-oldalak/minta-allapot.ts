@@ -31,7 +31,7 @@ export type LablecMinta = {
 export const LABLEC_MINTA_SZOVEGEK: readonly LablecMinta[] = [
   {
     kulcs: "fizetes",
-    mit: "a régi bolt szövege: a fizetési módok és a felárak egyeztetésre várnak",
+    mit: "szöveg-javaslat a mostani beállításokból: Luca vagy Balázs jóváhagyására vár",
   },
 ]
 

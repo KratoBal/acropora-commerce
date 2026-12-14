@@ -4,6 +4,7 @@ import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/util
 import { COMMERCE_SETTINGS_MODULE } from "../../../modules/commerce-settings"
 import { getShippingPricingSettings } from "../../../modules/commerce-settings/accessor"
 import type { ShippingClass } from "../../../workflows/utils/compute-shipping-class"
+import { getCashOnDeliveryFee } from "../../../workflows/utils/cod-fee"
 import { calculateGoodsTotal, type GoodsTotalLineItem } from "../../../workflows/utils/goods-total"
 import { productShippingLines } from "../../../workflows/utils/product-shipping-summary"
 import { resolveCartShippingClass } from "../../../workflows/utils/resolve-cart-shipping-class"
@@ -38,9 +39,20 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
     resolveShippingOptionRoleBindings().map((binding) => binding.role)
   )
   const lines = productShippingLines(shipping_class, settings, bound)
+  /*
+    THE CASH-ON-DELIVERY FEE (the shop's own setting, `cash_on_delivery_fee_huf`) rides along: the Fizetes page names it next to the delivery fees, so the customer reads the number the checkout
+    charges. A fee that cannot be read is `null` (the page then says no amount), never a guess.
+  */
+  const cashOnDeliveryFeeHuf = await getCashOnDeliveryFee(
+    req.scope.resolve(COMMERCE_SETTINGS_MODULE)
+  ).catch(() => null)
 
   if (!cart_id) {
-    res.json({ shipping_class, lines })
+    res.json({
+      shipping_class,
+      lines,
+      cash_on_delivery_fee_huf: cashOnDeliveryFeeHuf,
+    })
     return
   }
 
@@ -98,5 +110,10 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
     goodsTotalHuf = null
   }
 
-  res.json({ shipping_class, lines, goods_total_huf: goodsTotalHuf })
+  res.json({
+    shipping_class,
+    lines,
+    cash_on_delivery_fee_huf: cashOnDeliveryFeeHuf,
+    goods_total_huf: goodsTotalHuf,
+  })
 }
