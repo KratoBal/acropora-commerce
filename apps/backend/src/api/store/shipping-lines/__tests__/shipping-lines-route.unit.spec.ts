@@ -8,6 +8,10 @@ import { StoreGetShippingLinesParams } from "../validators"
 const beallitasok = jest.fn()
 const feloldo = jest.fn()
 const utanvet = jest.fn()
+const szabalyok = jest.fn()
+jest.mock("../../../../workflows/utils/shipping-payment-rules", () => ({
+  loadShippingRolePayments: async (...a: unknown[]) => szabalyok(...a),
+}))
 jest.mock("../../../../modules/commerce-settings/accessor", () => ({
   getShippingPricingSettings: (...a: unknown[]) => beallitasok(...a),
   getCommerceSettingValue: (...a: unknown[]) => utanvet(...a),
@@ -195,6 +199,53 @@ describe("GET /store/shipping-lines: the cash-on-delivery fee", () => {
     const body = res.json.mock.calls[0][0]
     expect(body.cash_on_delivery_fee_huf).toBeNull()
     expect(body.lines.length).toBeGreaterThan(0)
+  })
+})
+
+/**
+ * A FIZETESI MODOK A SZABALYTABLABOL (barracuda 71866). MI PIROSIT: ha a valasz nem a tabla MOSTANI soraibol jonne (egy begepelt lista); ha a tabla olvasasi hibaja a sorokat vagy a dijat is elvinne (`payment_roles` null, a tobbi marad); ha a kosarral
+ * hivott alak nem hordozna.
+ */
+describe("GET /store/shipping-lines: the payment rules", () => {
+  beforeEach(() => {
+    beallitasok.mockReset()
+    beallitasok.mockResolvedValue({
+      shipping_gls_normal_huf: 111,
+      shipping_gls_heavy_huf: 222,
+      shipping_foxpost_huf: 333,
+      free_shipping_threshold_gls_huf: 4444,
+      free_shipping_threshold_foxpost_huf: 5555,
+      shipping_mpl_home_huf: null,
+      shipping_mpl_postapont_huf: null,
+      shipping_mpl_locker_huf: null,
+      free_shipping_threshold_mpl_huf: null,
+    })
+    utanvet.mockReset()
+    utanvet.mockResolvedValue(450)
+    szabalyok.mockReset()
+    feloldo.mockReset()
+    feloldo.mockResolvedValue({ shipping_class: "NORMAL", shipping_class_source: null, split_line_ids: [] })
+  })
+
+  it("carries the table's current rows, with and without a cart", async () => {
+    const tabla = { PICKUP: ["ONLINE_CARD", "PAY_AT_STORE"], GLS_NORMAL: ["ONLINE_CARD"] }
+    szabalyok.mockResolvedValue(tabla)
+    const nelkul = keres("NORMAL")
+    await GET(nelkul.req as never, nelkul.res as never)
+    expect(nelkul.res.json.mock.calls[0][0].payment_roles).toEqual(tabla)
+    const kosarral = kosarKeres({ items: [sor("a", 3000)] })
+    await GET(kosarral.req as never, kosarral.res as never)
+    expect(kosarral.res.json.mock.calls[0][0].payment_roles).toEqual(tabla)
+  })
+
+  it("an unreadable table is null and the lines and the fee stay", async () => {
+    szabalyok.mockRejectedValue(new Error("db"))
+    const { req, res } = keres("NORMAL")
+    await GET(req as never, res as never)
+    const body = res.json.mock.calls[0][0]
+    expect(body.payment_roles).toBeNull()
+    expect(body.lines.length).toBeGreaterThan(0)
+    expect(body.cash_on_delivery_fee_huf).toBe(450)
   })
 })
 

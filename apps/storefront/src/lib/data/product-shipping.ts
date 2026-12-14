@@ -103,6 +103,8 @@ export async function shippingLinesOfClass(
 export async function szallitasiOsztalyValasz(shippingClass: string): Promise<{
   sorok: ProductShippingLine[]
   utanvetDijHuf: number | null
+  /** The payment roles per shipping role, as the shop's rule table holds them now (`payment_roles`); `null` when absent or malformed. */
+  fizetesiSzabalyok: Record<string, string[]> | null
 } | null> {
   if (!shippingClass) return null
   try {
@@ -114,10 +116,40 @@ export async function szallitasiOsztalyValasz(shippingClass: string): Promise<{
     if (!sorok) return null
     const dij = (answer as { cash_on_delivery_fee_huf?: unknown })
       .cash_on_delivery_fee_huf
-    return { sorok, utanvetDijHuf: wholeHuf(dij) ? dij : null }
+    return {
+      sorok,
+      utanvetDijHuf: wholeHuf(dij) ? dij : null,
+      fizetesiSzabalyok: fizetesiSzabalyokOf(
+        (answer as { payment_roles?: unknown }).payment_roles,
+      ),
+    }
   } catch {
     return null
   }
+}
+
+const FIZETESI_SZEREPEK: readonly string[] = [
+  "ONLINE_CARD",
+  "COD",
+  "PAY_AT_STORE",
+  "BANK_TRANSFER",
+]
+
+/** The rule table's map (shipping role to its payment roles, in the shop's order): only known payment roles, a non-object is `null`; a shipping role with a malformed list is dropped. */
+function fizetesiSzabalyokOf(nyers: unknown): Record<string, string[]> | null {
+  if (typeof nyers !== "object" || nyers === null || Array.isArray(nyers))
+    return null
+  return Object.fromEntries(
+    Object.entries(nyers as Record<string, unknown>).flatMap(
+      ([szerep, lista]) =>
+        Array.isArray(lista) &&
+        lista.every(
+          (r) => typeof r === "string" && FIZETESI_SZEREPEK.includes(r),
+        )
+          ? [[szerep, lista as string[]]]
+          : [],
+    ),
+  )
 }
 
 /** The lines of an answer, each with the agreed shape or dropped; an answer that is not an object with a `lines` list is `null`. */

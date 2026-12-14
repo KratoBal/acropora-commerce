@@ -4,8 +4,9 @@
  * dontve, az NINCS az oldalon (a PR leirasa felsorolja).
  *
  * A FORRASOK, MODONKENT:
- *  - atvetel / fizetesi mod parositas: a `shipping_payment_rule` tabla kiindulo sorai (`SHIPPING_PAYMENT_RULE_SEED`, backend `workflows/utils/shipping-payment-rules.ts`): bolti atvetel = kartya, fizetes az uzletben, elore utalas (nincs utanvet);
- *    GLS, Foxpost, nehez aru = kartya, utanvet, elore utalas. Az Admin ezt valtoztathatja: a lap a kiindulo allapotot irja le (az MPL-modok meg nincsenek kinalva, azokat az oldal nem emliti).
+ *  - atvetel / fizetesi mod parositas: a `shipping_payment_rule` tabla MOSTANI sorai, a backendtol (`/store/shipping-lines` `payment_roles`, `loadShippingRolePayments`; barracuda 71866): az Admin valtoztatasa az oldalon is megjelenik, a lap
+ *    nem tart szamon sajat listat. Kiindulo allapot (SHIPPING_PAYMENT_RULE_SEED): bolti atvetel = kartya, fizetes az uzletben, elore utalas (nincs utanvet); GLS, Foxpost, nehez aru = kartya, utanvet, elore utalas. Ami nincs a valaszban, azt az oldal nem allitja
+ *    (nincs fizetesi-mod sor, nincs mod-leiras). Az MPL-modok meg nincsenek kinalva, azokat az oldal nem emliti.
  *  - bankkartya online: a Stripe (Balazs: "CSAK Stripe, a SimplePay kikerul", 2026-10-27, msg 1556600276499308556); az elfogadott kartyak a lablec fizetesi logoi (Google Pay, Apple Pay, Mastercard, Maestro, Visa).
  *  - fizetes az uzletben: a regi oldal szovege ("Keszpenzzel vagy bankkartyaval uzletunkben").
  *  - elore utalas: Balazs, 2026-10-06 16:31 UTC ("Elore utalas kell. Leadja a rendelest es mi kuldjuk neki gombbal a dijbekerot"), kartya bb3a6bd5.
@@ -19,7 +20,14 @@ export type AtvetelFizetes = {
   szerep: AtvetelSzerep
   nev: string
   megjegyzes?: string
-  fizetes: readonly FizetesKulcs[]
+}
+
+/** The shop's payment role (the rule table) to the page's key; a role the page does not know is not listed. */
+export const FIZETESI_SZEREP_KULCS: Record<string, FizetesKulcs> = {
+  ONLINE_CARD: "kartya",
+  PAY_AT_STORE: "uzlet",
+  BANK_TRANSFER: "utalas",
+  COD: "utanvet",
 }
 
 export const FIZETES_CIM_ATVETELI_MODOK = "Fizetés az átvételi mód szerint"
@@ -31,22 +39,18 @@ export const ATVETELI_MODOK: readonly AtvetelFizetes[] = [
     szerep: "PICKUP",
     nev: "Személyes átvétel az üzletünkben",
     megjegyzes: "Élő állatot csak így adunk át.",
-    fizetes: ["kartya", "uzlet", "utalas"],
   },
   {
     szerep: "GLS_NORMAL",
     nev: "GLS házhozszállítás és csomagpont",
-    fizetes: ["kartya", "utanvet", "utalas"],
   },
   {
     szerep: "FOXPOST",
     nev: "Foxpost csomagautomata",
-    fizetes: ["kartya", "utanvet", "utalas"],
   },
   {
     szerep: "GLS_HEAVY",
     nev: "Nehéz áru GLS-szel (20 kg felett)",
-    fizetes: ["kartya", "utanvet", "utalas"],
   },
 ]
 

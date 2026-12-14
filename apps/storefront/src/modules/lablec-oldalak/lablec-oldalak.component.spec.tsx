@@ -97,6 +97,12 @@ const ADATOK = {
   ],
   nehez: [{ role: "GLS_HEAVY", amount_huf: 4500, free_from_huf: null }],
   utanvetDijHuf: 450,
+  fizetes: {
+    PICKUP: ["ONLINE_CARD", "PAY_AT_STORE", "BANK_TRANSFER"],
+    GLS_NORMAL: ["ONLINE_CARD", "COD", "BANK_TRANSFER"],
+    FOXPOST: ["ONLINE_CARD", "COD", "BANK_TRANSFER"],
+    GLS_HEAVY: ["ONLINE_CARD", "COD", "BANK_TRANSFER"],
+  },
 } as never
 
 const tiszta = (e: Element | null | undefined) =>
@@ -123,6 +129,54 @@ describe("a Fizetés oldal", () => {
       expect(sor(futaros)).toBe("Fizetés:Bankkártyaonline,Utánvét,Előreutalás")
   })
 
+  it("a fizetési módok a SZABÁLYTÁBLA mostani soraiból jönnek: ha az Admin kivesz egy módot, az oldal is kihagyja (nincs begépelt lista)", () => {
+    const tabla = {
+      PICKUP: ["ONLINE_CARD", "PAY_AT_STORE", "BANK_TRANSFER"],
+      GLS_NORMAL: ["ONLINE_CARD", "COD", "BANK_TRANSFER"],
+      FOXPOST: ["ONLINE_CARD", "BANK_TRANSFER"],
+      // the Admin took cash on delivery out of the heavy goods, and put the bank transfer first
+      GLS_HEAVY: ["BANK_TRANSFER", "ONLINE_CARD"],
+    }
+    render(
+      <FizetesLap
+        cim="Fizetés"
+        adatok={{ ...(ADATOK as object), fizetes: tabla } as never}
+      />,
+    )
+    const sor = (szerep: string) =>
+      tiszta(
+        document.querySelector(
+          `[data-szerep="${szerep}"] [data-testid="fizetesi-modok-sor"]`,
+        ),
+      )
+    expect(sor("FOXPOST")).toBe("Fizetés:Bankkártyaonline,Előreutalás")
+    expect(sor("GLS_HEAVY")).toBe("Fizetés:Előreutalás,Bankkártyaonline")
+    expect(sor("GLS_NORMAL")).toBe(
+      "Fizetés:Bankkártyaonline,Utánvét,Előreutalás",
+    )
+  })
+
+  it("ha egyetlen átvételi módon sincs utánvét a táblában, az utánvét leírása és felára sem áll az oldalon", () => {
+    const tabla = {
+      PICKUP: ["ONLINE_CARD"],
+      GLS_NORMAL: ["ONLINE_CARD", "BANK_TRANSFER"],
+      FOXPOST: ["ONLINE_CARD"],
+      GLS_HEAVY: ["ONLINE_CARD"],
+    }
+    render(
+      <FizetesLap
+        cim="Fizetés"
+        adatok={{ ...(ADATOK as object), fizetes: tabla } as never}
+      />,
+    )
+    expect(
+      screen
+        .getAllByTestId("fizetesi-mod")
+        .map((li) => li.querySelector("p")?.textContent),
+    ).toEqual(["Bankkártya online", "Előre utalás"])
+    expect(screen.queryByTestId("utanvet-felar")).toBeNull()
+  })
+
   it("a szállítási díjak, az ingyenes határ és az utánvét felára a bolt beállításaiból jönnek, számot nem ír magától", () => {
     render(<FizetesLap cim="Fizetés" adatok={ADATOK} />)
     const dij = (szerep: string) =>
@@ -138,6 +192,18 @@ describe("a Fizetés oldal", () => {
     expect(tiszta(screen.getByTestId("utanvet-felar"))).toBe(
       "Azutánvétfelárarendelésenként450Ft.",
     )
+  })
+
+  it("a szabálytábla válasza nélkül (de díjakkal) egyetlen fizetési mód sem áll az oldalon: nem ismétel emlékezetből", () => {
+    render(
+      <FizetesLap
+        cim="Fizetés"
+        adatok={{ ...(ADATOK as object), fizetes: null } as never}
+      />,
+    )
+    expect(screen.queryAllByTestId("fizetesi-modok-sor")).toHaveLength(0)
+    expect(screen.queryAllByTestId("fizetesi-mod")).toHaveLength(0)
+    expect(screen.getAllByTestId("atveteli-mod")).toHaveLength(4)
   })
 
   it("adat nélkül (a bolt nem válaszolt) egyetlen összeg sem áll az oldalon, a módok viszont igen", () => {

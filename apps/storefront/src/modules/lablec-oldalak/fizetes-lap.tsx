@@ -4,12 +4,14 @@ import MintaJelzo from "@modules/kezdolap/components/minta-jelzo"
 
 import {
   ATVETELI_MODOK,
+  FIZETESI_SZEREP_KULCS,
   FIZETES_BEVEZETO,
   FIZETES_CIM_ATVETELI_MODOK,
   FIZETESI_MODOK_LEIRAS,
   VEGYES_KOSAR_CIM,
   VEGYES_KOSAR_SZOVEG,
   type AtvetelFizetes,
+  type FizetesKulcs,
 } from "./fizetesi-tajekoztato"
 import { lablecMinta } from "./minta-allapot"
 
@@ -18,7 +20,26 @@ export type FizetesAdatok = {
   normal: readonly ProductShippingLine[] | null
   nehez: readonly ProductShippingLine[] | null
   utanvetDijHuf: number | null
+  /** The payment roles per shipping role from the shop's rule table (the backend answer); missing: the page names no payment method (it never repeats a remembered list). */
+  fizetes?: Readonly<Record<string, readonly string[]>> | null
 }
+
+const KULCS_SORREND: readonly FizetesKulcs[] = [
+  "kartya",
+  "uzlet",
+  "utalas",
+  "utanvet",
+]
+
+/** The page's payment keys of one delivery mode, in the table's own order; none when the table's answer is missing. */
+const modFizetesei = (
+  mod: AtvetelFizetes,
+  adatok: FizetesAdatok | null,
+): FizetesKulcs[] =>
+  (adatok?.fizetes?.[mod.szerep] ?? []).flatMap((szerep) => {
+    const kulcs = FIZETESI_SZEREP_KULCS[szerep]
+    return kulcs ? [kulcs] : []
+  })
 
 const penz = (osszeg: number) =>
   convertToLocale({
@@ -56,6 +77,10 @@ export function FizetesLap({
     adatok?.utanvetDijHuf != null && adatok.utanvetDijHuf > 0
       ? penz(adatok.utanvetDijHuf)
       : null
+  // the methods the table offers on ANY of the page's delivery modes, in the page's order (the descriptions below)
+  const szereplok = KULCS_SORREND.filter((k) =>
+    ATVETELI_MODOK.some((mod) => modFizetesei(mod, adatok).includes(k)),
+  )
   return (
     <div className="min-h-[calc(100vh-64px)] bg-acr-mist py-10 small:py-14">
       <div
@@ -78,6 +103,7 @@ export function FizetesLap({
         <ul className="flex flex-col gap-4">
           {ATVETELI_MODOK.map((mod) => {
             const dij = szallitasiDij(mod, adatok)
+            const fizetesei = modFizetesei(mod, adatok)
             return (
               <li
                 key={mod.szerep}
@@ -94,37 +120,45 @@ export function FizetesLap({
                     Szállítási díj: {dij}
                   </p>
                 ) : null}
-                <p className="mt-2" data-testid="fizetesi-modok-sor">
-                  Fizetés:{" "}
-                  {mod.fizetes
-                    .map((k) => FIZETESI_MODOK_LEIRAS[k].nev)
-                    .join(", ")}
-                </p>
+                {fizetesei.length > 0 ? (
+                  <p className="mt-2" data-testid="fizetesi-modok-sor">
+                    Fizetés:{" "}
+                    {fizetesei
+                      .map((k) => FIZETESI_MODOK_LEIRAS[k].nev)
+                      .join(", ")}
+                  </p>
+                ) : null}
               </li>
             )
           })}
         </ul>
 
-        <h2 className="text-[22px] font-normal text-acr-ink">
-          A fizetési módokról
-        </h2>
-        <ul className="flex flex-col gap-4">
-          {(["kartya", "uzlet", "utalas", "utanvet"] as const).map((k) => (
-            <li
-              key={k}
-              className="border border-acr-line bg-acr-white px-5 py-5 text-[15px] text-acr-ink small:px-8 small:py-6"
-              data-testid="fizetesi-mod"
-            >
-              <p className="font-semibold">{FIZETESI_MODOK_LEIRAS[k].nev}</p>
-              <p className="mt-1">{FIZETESI_MODOK_LEIRAS[k].leiras}</p>
-              {k === "utanvet" && utanvetFelar ? (
-                <p className="mt-1" data-testid="utanvet-felar">
-                  Az utánvét felára rendelésenként {utanvetFelar}.
-                </p>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+        {szereplok.length > 0 ? (
+          <>
+            <h2 className="text-[22px] font-normal text-acr-ink">
+              A fizetési módokról
+            </h2>
+            <ul className="flex flex-col gap-4">
+              {szereplok.map((k) => (
+                <li
+                  key={k}
+                  className="border border-acr-line bg-acr-white px-5 py-5 text-[15px] text-acr-ink small:px-8 small:py-6"
+                  data-testid="fizetesi-mod"
+                >
+                  <p className="font-semibold">
+                    {FIZETESI_MODOK_LEIRAS[k].nev}
+                  </p>
+                  <p className="mt-1">{FIZETESI_MODOK_LEIRAS[k].leiras}</p>
+                  {k === "utanvet" && utanvetFelar ? (
+                    <p className="mt-1" data-testid="utanvet-felar">
+                      Az utánvét felára rendelésenként {utanvetFelar}.
+                    </p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
 
         <h2 className="text-[22px] font-normal text-acr-ink">
           {VEGYES_KOSAR_CIM}

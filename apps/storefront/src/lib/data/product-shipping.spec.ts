@@ -160,6 +160,7 @@ describe("szallitasiOsztalyValasz", () => {
     expect(await szallitasiOsztalyValasz("NORMAL")).toEqual({
       sorok: [{ role: "FOXPOST", amount_huf: 1150, free_from_huf: 30000 }],
       utanvetDijHuf: 450,
+      fizetesiSzabalyok: null,
     })
     for (const rossz of [null, undefined, "450", 4.5, -450]) {
       sdkMock.fetch.mockResolvedValue({
@@ -180,5 +181,29 @@ describe("szallitasiOsztalyValasz", () => {
     sdkMock.fetch.mockClear()
     expect(await szallitasiOsztalyValasz("")).toBeNull()
     expect(sdkMock.fetch).not.toHaveBeenCalled()
+  })
+})
+
+describe("szallitasiOsztalyValasz: a szabalytabla", () => {
+  it("passes the payment roles map through; unknown roles drop that shipping role, a non-object is null", async () => {
+    sdkMock.fetch.mockResolvedValue({
+      lines: [],
+      payment_roles: {
+        PICKUP: ["ONLINE_CARD", "PAY_AT_STORE"],
+        GLS_NORMAL: ["ONLINE_CARD", "NOPE"],
+        FOXPOST: "x",
+      },
+    })
+    expect(
+      (await szallitasiOsztalyValasz("NORMAL"))?.fizetesiSzabalyok,
+    ).toEqual({
+      PICKUP: ["ONLINE_CARD", "PAY_AT_STORE"],
+    })
+    for (const rossz of [null, undefined, "x", ["ONLINE_CARD"]]) {
+      sdkMock.fetch.mockResolvedValue({ lines: [], payment_roles: rossz })
+      expect(
+        (await szallitasiOsztalyValasz("NORMAL"))?.fizetesiSzabalyok,
+      ).toBeNull()
+    }
   })
 })
