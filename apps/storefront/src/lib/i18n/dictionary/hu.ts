@@ -19,6 +19,7 @@ export const hu = {
     clearFilter: "Törlés",
     searchLabel: "Keresés termék vagy márka alapján",
     searchPlaceholder: "Keresés termék vagy márka alapján…",
+    searchPlaceholderShort: "Termék vagy márka",
     categoryHeading: "Kategória",
     brandHeading: "Márka",
     moreBrands: "További {count} márka",

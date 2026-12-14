@@ -53,7 +53,7 @@ export default function CommerceRendezes({
     <label
       className={
         a2
-          ? "relative flex h-[var(--touch)] items-center rounded-[var(--r-btn)] border border-tk-line bg-tk-surface"
+          ? "relative flex h-[var(--touch)] items-center rounded-[var(--r-btn)] border border-tk-field bg-tk-surface hover:border-tk-field-hover focus-within:border-tk-focus focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:[outline-color:var(--focus)]"
           : "relative flex h-[50px] items-center border border-acr-slate bg-acr-white"
       }
     >
@@ -63,7 +63,7 @@ export default function CommerceRendezes({
         onChange={(event) => valtas(event.target.value)}
         className={
           a2
-            ? "h-full cursor-pointer appearance-none rounded-[var(--r-btn)] bg-transparent pl-[14px] pr-[40px] font-text text-body text-tk-ink outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus)]"
+            ? "h-full cursor-pointer appearance-none rounded-[var(--r-btn)] bg-transparent pl-[14px] pr-[40px] font-text text-body text-tk-ink outline-none"
             : "h-full appearance-none bg-transparent pl-[14px] pr-[40px] text-[16px] leading-[26px] text-acr-ink outline-none focus-visible:outline focus-visible:outline-2 focus-visible:[outline-color:var(--acr-color-heritage)]"
         }
         data-testid="commerce-rendezes"

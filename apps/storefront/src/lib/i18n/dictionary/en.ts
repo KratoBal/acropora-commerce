@@ -14,6 +14,7 @@ export const en: Dictionary = {
     clearFilter: "Clear",
     searchLabel: "Search by product or brand",
     searchPlaceholder: "Search by product or brand…",
+    searchPlaceholderShort: "Product or brand",
     categoryHeading: "Category",
     brandHeading: "Brand",
     moreBrands: "{count} more brands",

@@ -96,17 +96,40 @@ describe("a lista-lap az A v2 nézetben", () => {
     const { unmount } = render(<ListaLap {...props({ a2: A2 })} />)
     const doboz = screen.getByTestId("commerce-rendezes").closest("label")!
     expect(doboz.className).toContain("rounded-[var(--r-btn)]")
-    expect(doboz.className).toContain("border-tk-line")
+    expect(doboz.className).toContain("border-tk-field")
+    expect(doboz.className).not.toContain("border-tk-line")
     expect(doboz.className).toContain("h-[var(--touch)]")
     expect(doboz.className).not.toMatch(/border-acr-slate|h-\[50px\]/)
     const kereso = document.getElementById("kategoria-kereso")!.closest("form")!
     expect(kereso.className).toContain("rounded-[var(--r-btn)]")
     expect(kereso.className).toContain("min-h-[var(--touch)]")
     expect(kereso.className).not.toContain("bg-acr-mist")
+    // A KERET 3:1 (WCAG 1.4.11, barracuda 72340): a mezo-keret token, NEM a --line; a FOKUSZ lathato (3 px --focus gyuru + a keret --focus-ra valt), a mezon nincs ures fokusz
+    expect(kereso.className).toContain("border-tk-field")
+    expect(kereso.className).not.toContain("border-tk-line")
+    for (const mezo of [doboz, kereso]) {
+      expect(mezo.className).toContain("focus-within:border-tk-focus")
+      expect(mezo.className).toContain("focus-within:outline-[3px]")
+      expect(mezo.className).toContain(
+        "focus-within:[outline-color:var(--focus)]",
+      )
+    }
+    // rovidebb helyorzo az A v2-ben (nem vagodik le), a Szures cim a h3 szerep (600)
+    expect(
+      (document.getElementById("kategoria-kereso") as HTMLInputElement)
+        .placeholder,
+    ).toBe("Termék vagy márka")
+    expect(screen.getByRole("heading", { name: "Szűrés" }).className).toContain(
+      "text-h3",
+    )
     unmount()
     render(<ListaLap {...props()} />)
     const regi = screen.getByTestId("commerce-rendezes").closest("label")!
     expect(regi.className).toContain("border-acr-slate")
+    expect(
+      (document.getElementById("kategoria-kereso") as HTMLInputElement)
+        .placeholder,
+    ).toBe("Keresés termék vagy márka alapján…")
     expect(regi.className).toContain("h-[50px]")
     expect(
       document.getElementById("kategoria-kereso")!.closest("form")!.className,

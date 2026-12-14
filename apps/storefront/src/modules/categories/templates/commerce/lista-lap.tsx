@@ -442,7 +442,13 @@ export default function ListaLap({
               data-testid="szurok-kapcsolo"
             />
             <div className="flex items-center justify-between">
-              <h2 className="text-[20px] leading-[34px] tracking-[-0.2px] text-acr-ink">
+              <h2
+                className={
+                  a2
+                    ? "font-text text-h3 text-tk-ink"
+                    : "text-[20px] leading-[34px] tracking-[-0.2px] text-acr-ink"
+                }
+              >
                 {t("category.filter")}
               </h2>
               {szuroAktiv ? (
@@ -484,7 +490,7 @@ export default function ListaLap({
                 method="get"
                 className={
                   a2
-                    ? "flex min-h-[var(--touch)] items-center rounded-[var(--r-btn)] border border-tk-line bg-tk-surface px-3"
+                    ? "flex min-h-[var(--touch)] items-center rounded-[var(--r-btn)] border border-tk-field bg-tk-surface px-3 hover:border-tk-field-hover focus-within:border-tk-focus focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:[outline-color:var(--focus)]"
                     : "border border-acr-line bg-acr-mist p-3"
                 }
               >
@@ -495,7 +501,11 @@ export default function ListaLap({
                   id="kategoria-kereso"
                   type="search"
                   name="q"
-                  placeholder={t("category.searchPlaceholder")}
+                  placeholder={t(
+                    a2
+                      ? "category.searchPlaceholderShort"
+                      : "category.searchPlaceholder",
+                  )}
                   className={
                     a2
                       ? "h-[var(--touch)] w-full bg-transparent font-text text-body text-tk-ink outline-none placeholder:text-tk-muted"
