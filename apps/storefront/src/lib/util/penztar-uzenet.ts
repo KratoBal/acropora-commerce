@@ -151,7 +151,7 @@ export const RENDELES_JOGI_HIANY =
  * A kod a bolt `cart-hold/policy.ts` fajljaban all (`HELD_CODE`), a kirakat oldalon a `kosar-foglalas.ts`-ben.
  */
 export const RENDELES_DARAB_FOGLALT =
-  "Egy egyedi darabot most más vevő kosara tart. Ha a foglalása lejár, újra a tiéd lehet: próbáld újra később."
+  "Ezt a darabot közben egy másik kosár tartja, ezért most nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot."
 
 /**
  * A leadas hibajanak mondata: a bontas kedvezmeny-kodjara a sajat mondata

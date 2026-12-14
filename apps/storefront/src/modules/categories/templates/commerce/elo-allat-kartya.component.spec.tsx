@@ -109,7 +109,7 @@ describe("az élőállat-kártya", () => {
         t={t}
       />,
     )
-    expect(jelveny()).toBe("1 pc · Unique piece")
+    expect(jelveny()).toBe("1 pc · One of a kind")
     expect(screen.getByTestId("kartya-reszletek").textContent).toBe("Details")
     unmount()
 

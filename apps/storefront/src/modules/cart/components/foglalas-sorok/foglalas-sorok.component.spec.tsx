@@ -59,7 +59,7 @@ describe("a kosár foglalás-sorai", () => {
       screen.getAllByTestId("cart-hold-line").map((li) => li.textContent),
     ).toEqual([
       "Acropora A: ezt a darabot 17:30-ig neked tartjuk.",
-      "Acropora B: a foglalás lejárt; ha még szabad, a rendeléskor a tiéd.",
+      "Acropora B: a foglalás lejárt. Ha a darab még szabad, a rendeléskor a tiéd.",
     ])
   })
 

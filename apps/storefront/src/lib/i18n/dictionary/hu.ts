@@ -1003,9 +1003,9 @@ export const hu = {
     cartFailed: "A kosár frissítése most nem sikerült. Próbáld meg újra.",
     // V2.3 kosárfoglalás (a terv javaslatai, korall szövegéig)
     holdHeldByOther:
-      "Most valaki kosarában van. {perc} perc múlva újra elérhető lehet.",
+      "Ezt a darabot most egy másik vevő kosara tartja. Körülbelül {perc} perc múlva újra elérhető lehet.",
     holdHeldByOtherNoTime:
-      "Most valaki kosarában van. Ha a foglalása lejár, újra elérhető lehet.",
+      "Ezt a darabot most egy másik vevő kosara tartja. Ha a foglalása lejár, újra elérhető lehet.",
     holdLimit:
       "Egy kosárban legfeljebb {max} egyedi darabot tarthatunk egyszerre.",
     holdBusy:
@@ -1069,7 +1069,7 @@ export const hu = {
     // V2.3 kosárfoglalás (a terv javaslatai, korall szövegéig)
     holdMine: "{title}: ezt a darabot {ido}-ig neked tartjuk.",
     holdEnded:
-      "{title}: a foglalás lejárt; ha még szabad, a rendeléskor a tiéd.",
+      "{title}: a foglalás lejárt. Ha a darab még szabad, a rendeléskor a tiéd.",
     soldTitle: "Ez a darab közben elkelt",
     soldText:
       "Sajnáljuk, {name} közben elkelt, mielőtt befejezted volna a rendelést. Egyedi darabról van szó, ezért nem tudjuk újra kínálni.",
@@ -1481,7 +1481,7 @@ export const hu = {
     errOrderFailed:
       "A rendelés leadása most nem sikerült. Mielőtt újra próbálod, nézd meg a rendeléseid között, hogy megérkezett-e.",
     errPieceHeld:
-      "Egy egyedi darabot most más vevő kosara tart. Ha a foglalása lejár, újra a tiéd lehet: próbáld újra később.",
+      "Ezt a darabot közben egy másik kosár tartja, ezért most nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot.",
     errPersonalDiscountCoupon:
       "Ezt a kupont nem tudod felhasználni, mert saját kedvezményed van. Vedd le a kupont a kosárból, és próbáld újra.",
     errSplitDiscount:
