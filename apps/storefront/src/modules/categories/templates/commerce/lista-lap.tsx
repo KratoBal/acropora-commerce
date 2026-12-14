@@ -258,7 +258,9 @@ export default function ListaLap({
                 {termekszamSzoveg}
               </span>
             </div>
-            {rendezes ? <CommerceRendezes sortBy={rendezes} /> : null}
+            {rendezes ? (
+              <CommerceRendezes sortBy={rendezes} a2={Boolean(a2)} />
+            ) : null}
           </div>
           {leiras ? (
             <p
@@ -400,7 +402,9 @@ export default function ListaLap({
                     { count },
                   )}
                 </span>
-                {rendezes ? <CommerceRendezes sortBy={rendezes} /> : null}
+                {rendezes ? (
+                  <CommerceRendezes sortBy={rendezes} a2={Boolean(a2)} />
+                ) : null}
               </div>
             ) : null}
           </div>
@@ -439,7 +443,13 @@ export default function ListaLap({
               data-testid="szurok-kapcsolo"
             />
             <div className="flex items-center justify-between">
-              <h2 className="text-[20px] leading-[34px] tracking-[-0.2px] text-acr-ink">
+              <h2
+                className={
+                  a2
+                    ? "font-text text-h3 text-tk-ink"
+                    : "text-[20px] leading-[34px] tracking-[-0.2px] text-acr-ink"
+                }
+              >
                 {t("category.filter")}
               </h2>
               {szuroAktiv ? (
@@ -479,7 +489,11 @@ export default function ListaLap({
               <form
                 action={keresoAction}
                 method="get"
-                className="border border-acr-line bg-acr-mist p-3"
+                className={
+                  a2
+                    ? "flex min-h-[var(--touch)] items-center rounded-[var(--r-btn)] border border-tk-field bg-tk-surface px-3 hover:border-tk-field-hover focus-within:border-tk-focus focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:[outline-color:var(--focus)]"
+                    : "border border-acr-line bg-acr-mist p-3"
+                }
               >
                 <label className="sr-only" htmlFor="kategoria-kereso">
                   {t("category.searchLabel")}
@@ -488,8 +502,16 @@ export default function ListaLap({
                   id="kategoria-kereso"
                   type="search"
                   name="q"
-                  placeholder={t("category.searchPlaceholder")}
-                  className="w-full bg-transparent text-[14px] leading-[22px] text-acr-ink outline-none placeholder:text-acr-slate"
+                  placeholder={t(
+                    a2
+                      ? "category.searchPlaceholderShort"
+                      : "category.searchPlaceholder",
+                  )}
+                  className={
+                    a2
+                      ? "h-[var(--touch)] w-full bg-transparent font-text text-body text-tk-ink outline-none placeholder:text-tk-muted"
+                      : "w-full bg-transparent text-[14px] leading-[22px] text-acr-ink outline-none placeholder:text-acr-slate"
+                  }
                 />
               </form>
               {kategoriak.length > 0 ? (
