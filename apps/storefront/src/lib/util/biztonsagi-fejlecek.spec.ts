@@ -264,4 +264,27 @@ describe("a next.config", () => {
       modul.biztonsagiFejlecek(process.env),
     )
   })
+
+  /**
+   * A REPORT-ONLY CSP-NEK VAN JELENTESI CELJA (barracuda eles elotti lista 4.2). MI PIROSIT: ha a `report-uri` vagy a `report-to` kikerul (a sertesek megint csak a vevo konzoljaban latszanak);
+   * ha a `report-to` neve nem egyezik a `Reporting-Endpoints` fejleccel; ha a cel nem a kirakat sajat utja; ha a jelentes cel az ervenyesitett (frame-ancestors) szabalyba is bekerul.
+   */
+  it("a Report-Only CSP a kirakat sajat vegpontjara jelent: report-uri, report-to es a Reporting-Endpoints fejlec egyezik", () => {
+    const csoport = szabalyok.find((g) =>
+      g.headers.some((h) => h.key === "Content-Security-Policy-Report-Only"),
+    )!
+    const jelento = csoport.headers.find(
+      (h) => h.key === "Content-Security-Policy-Report-Only",
+    )!.value
+    const veg = csoport.headers.find(
+      (h) => h.key === "Reporting-Endpoints",
+    )!.value
+    expect(jelento).toContain("report-uri /api/csp-jelentes")
+    const nev = /report-to ([a-z-]+)/.exec(jelento)![1]
+    expect(veg).toBe(`${nev}="/api/csp-jelentes"`)
+    const kikenyszeritett = csoport.headers.find(
+      (h) => h.key === "Content-Security-Policy",
+    )!.value
+    expect(kikenyszeritett).toBe("frame-ancestors 'self'")
+  })
 })

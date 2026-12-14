@@ -15,7 +15,7 @@
  *   (`Content-Security-Policy-Report-Only`): a Next beagyazott szkriptjei miatt
  *   `'unsafe-inline'` kell, a harmadik felek (Fogyasztobarat, Stripe, Foxpost,
  *   GLS, YouTube: a youtube-nocookie.com, kattintasra, lasd `lib/util/youtube-helyorzo.ts`) tenyleges forrasait pedig csak egy valodi bongeszo mutatja
- *   meg. A jelentes ma a bongeszo konzoljaban latszik, gyujto vegpont nincs;
+ *   meg. A jelentes a kirakat sajat vegpontjara megy (`/api/csp-jelentes`: `report-uri` es `report-to`, 2026-12-14), amely egy JSON sort ir a naplojaba;
  *   az ervenyesito CSP a gyujtes UTAN kovetkezik. Az audit is ezt kerte
  *   („CSP eloszor Report-Only modban”).
  * - Az ERVENYESITETT CSP egyetlen iranyelvet hordoz: `frame-ancestors 'self'`
@@ -43,6 +43,10 @@
  * A `payment` iranyelvhez nem nyulunk: az alapertelmezes a Stripe keretek
  * `allow` attributumaval mukodik.
  */
+
+/** A CSP-jelentesek vegpontja es a Reporting API neve; a kirakat sajat utvonala (`app/api/csp-jelentes`). */
+const CSP_JELENTES_UT = "/api/csp-jelentes"
+const CSP_JELENTES_NEV = "csp-vegpont"
 
 /** A Foxpost atveteli pont kereso eredete (`foxpost-kereso/index.tsx`). */
 const FOXPOST = "https://cdn.foxpost.hu"
@@ -169,6 +173,10 @@ function jelentoCsp(env) {
     irany("base-uri", "'self'"),
     irany("form-action", "'self'"),
     irany("frame-ancestors", "'self'"),
+    // A JELENTES CELJA (barracuda eles elotti lista 4.2): enelkul a Report-Only csak a vevo bongeszojenek konzoljaban jelzett, senki nem latta. `report-uri` a Firefoxnak es a
+    // Safarinak, `report-to` (a `Reporting-Endpoints` fejleccel) a Chrome-nak; a vegpont a kirakat sajat naploja (`app/api/csp-jelentes`).
+    irany("report-uri", CSP_JELENTES_UT),
+    irany("report-to", CSP_JELENTES_NEV),
   ].join("; ")
 }
 
@@ -197,6 +205,10 @@ function biztonsagiFejlecek(env = process.env) {
         {
           key: "Content-Security-Policy-Report-Only",
           value: jelentoCsp(env),
+        },
+        {
+          key: "Reporting-Endpoints",
+          value: `${CSP_JELENTES_NEV}="${CSP_JELENTES_UT}"`,
         },
       ],
     },

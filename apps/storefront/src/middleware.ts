@@ -4,7 +4,7 @@ import { DEFAULT_LOCALE, countryOf, localeOf } from "@lib/i18n/locale"
 import { statikusGyokerUt } from "@lib/util/statikus-utak"
 import { belsoUtKivulrol } from "../belso-utvonalak"
 import {
-  CACHE_AZONOSITO_ELETTARTAM_MP,
+  cacheAzonositoSutiBeallitas,
   CACHE_AZONOSITO_SUTI,
   cacheAzonositoKell,
 } from "@lib/util/cache-azonosito"
@@ -242,9 +242,11 @@ async function regioKozep(request: NextRequest): Promise<NextResponse> {
     // lap valasza igy `Set-Cookie` nelkul megy (`cache-azonosito.ts`).
     if (cacheAzonositoKell(request.cookies)) {
       const response = a2Tovabb(request)
-      response.cookies.set(CACHE_AZONOSITO_SUTI, cacheId, {
-        maxAge: CACHE_AZONOSITO_ELETTARTAM_MP,
-      })
+      response.cookies.set(
+        CACHE_AZONOSITO_SUTI,
+        cacheId,
+        cacheAzonositoSutiBeallitas(),
+      )
       // a `Set-Cookie`-s valaszt kozbulso tar ne tarolja: kulonben ugyanazt a
       // cache-azonositot adna ki mindenkinek (barracuda elozetes review, 4.)
       response.headers.set("Cache-Control", "private, no-store")
