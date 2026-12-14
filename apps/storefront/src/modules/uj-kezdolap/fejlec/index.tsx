@@ -7,10 +7,12 @@ import { listNonEmptyRootCategories } from "@lib/data/categories"
 import { getRegion } from "@lib/data/regions"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { InfoSav } from "@modules/kezdolap/fejlec/info-sav"
-import { menuPontok } from "@modules/kezdolap/fejlec/menu-adat"
+import { menuPontok, pontCel } from "@modules/kezdolap/fejlec/menu-adat"
 import type { Szovegek } from "@modules/kezdolap/szovegek"
 import CartButton from "@modules/layout/components/cart-button"
 import { KosarLink } from "@modules/layout/components/cart-dropdown/kosar-link"
+
+import { TelefonMenu, type TelefonMenuPont } from "./telefon-menu"
 
 /** Egy kategoria-sor pont: 44 px magas, mondatkezdo, a ralepett/aktualis pont alatt narancs csik csuszik be (csak transform), a fokusz befele. */
 const MENUPONT =
@@ -39,6 +41,19 @@ export default async function UjFejlec({
   const locale = localeOf(countryCode)
   const t = translator(locale)
   const kereso = s.szoveg("fejlec.kereso")
+  // a telefonos panel ugyanazokat a pontokat es celokat kapja, mint a kategoria-sor (sima adat a kliens-komponensnek)
+  const telefonPontok: TelefonMenuPont[] = pontok.map((pont) => ({
+    felirat: pont.felirat,
+    href: pontCel(pont),
+    oszlopok: pont.oszlopok.map((o) => ({
+      cim: o.cim,
+      href: o.href,
+      linkek: o.linkek.map((l) => ({ nev: l.nev, href: l.href })),
+    })),
+    osszes: pont.osszes
+      ? { nev: pont.osszes.nev, href: pont.osszes.href }
+      : null,
+  }))
 
   return (
     <div className="sticky inset-x-0 top-0 z-50" data-testid="uj-fejlec">
@@ -46,6 +61,8 @@ export default async function UjFejlec({
       <header className="bg-tk-navy font-text text-white">
         {/* TELEFONON KET SOR (Picasso 72163): elol a logo, a fiok-jel es a kosar, alatta a kereso TELJES szelessegben (46 px, a gomb mellette); a kereso a forrasban a logo utan all, a `order-last` teszi a masodik sorba. Asztalin egy sor, 72 px. */}
         <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center gap-x-2 gap-y-2 px-4 py-2 small:h-[72px] small:flex-nowrap small:gap-x-8 small:px-16 small:py-0">
+          {/* A HAMBURGER csak telefonon (a bal szelen); a kategoriak teljes kepernyos panelben (Picasso, acrobot 72200) */}
+          <TelefonMenu pontok={telefonPontok} />
           <LocalizedClientLink
             href="/"
             className="mr-auto flex shrink-0 items-center small:mr-0"
@@ -151,12 +168,7 @@ export default async function UjFejlec({
             {pontok.map((pont) => (
               <LocalizedClientLink
                 key={pont.felirat}
-                href={
-                  pont.href ??
-                  pont.oszlopok[0]?.href ??
-                  pont.osszes?.href ??
-                  "/store"
-                }
+                href={pontCel(pont)}
                 className={MENUPONT}
               >
                 {pont.felirat}

@@ -1,3 +1,4 @@
+import { pontCel, type MenuPont } from "@modules/kezdolap/fejlec/menu-adat"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
@@ -48,9 +49,22 @@ describe("az A v2 fejlec", () => {
   })
 
   it("every menu link has a target, and the old header is not pulled in", () => {
-    expect(forras).toMatch(
-      /pont\.href \?\?\s*pont\.oszlopok\[0\]\?\.href \?\?\s*pont\.osszes\?\.href \?\?\s*"\/store"/,
+    // a cel egy helyen all (`pontCel`), a sor es a telefonos panel ugyanazt hasznalja: sajat cim, elso oszlop, "osszes", vegul a katalogus
+    const pont = (over: Partial<MenuPont>): MenuPont => ({
+      felirat: "x",
+      osszes: null,
+      href: null,
+      oszlopok: [],
+      kartya: null,
+      ...over,
+    })
+    const oszlop = { cim: "o", href: "/o", linkek: [] }
+    expect(pontCel(pont({ href: "/sajat", oszlopok: [oszlop] }))).toBe("/sajat")
+    expect(pontCel(pont({ oszlopok: [oszlop] }))).toBe("/o")
+    expect(pontCel(pont({ osszes: { nev: "a", href: "/osszes" } }))).toBe(
+      "/osszes",
     )
+    expect(pontCel(pont({}))).toBe("/store")
     expect(forras).not.toContain("KezdolapFejlec")
     expect(forras).not.toContain('@modules/kezdolap/fejlec"')
   })
@@ -90,6 +104,19 @@ describe("az A v2 fejlec", () => {
     expect(kereso).toContain("h-[46px]")
     expect(kereso).toContain("small:order-none")
     expect(kereso).toContain("small:flex-1")
+  })
+
+  /**
+   * A HAMBURGER A FEJLEC ELSO ELEME (a bal szelen), a kategoria-sor es a telefonos panel UGYANABBOL A pontlistabol, UGYANAZON a cel-fuggvenybol (`pontCel`) epul. MI PIROSIT: ha a panel kimaradna a fejlecbol; ha a logo ele
+   * nem kerulne (a tab-sorrend es a vizualis sorrend a bal szelen kezdodik); ha a sor es a panel celja elterne (a masolt `??` lanc ujra megjelenne).
+   */
+  it("a hamburger-menü a logó előtt áll, a sor és a panel ugyanazt a cél-függvényt használja", () => {
+    expect(forras).toMatch(/<TelefonMenu pontok=\{telefonPontok\} \/>/)
+    expect(forras.indexOf("<TelefonMenu")).toBeLessThan(
+      forras.indexOf('data-testid="uj-logo"'),
+    )
+    expect(forras).toContain("href: pontCel(pont)")
+    expect(forras).toContain("href={pontCel(pont)}")
   })
 
   it("a felső sáv az egy soros alakot kapja", () => {

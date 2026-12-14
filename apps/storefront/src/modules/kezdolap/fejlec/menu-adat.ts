@@ -235,3 +235,10 @@ export function menuPontok(
     return [{ felirat, href: cim ? cim.href : null, osszes, oszlopok, kartya }]
   })
 }
+
+/**
+ * A MENUPONT CELJA: a sajat cime, ha nincs, az elso oszlope, az "osszes" linkje, vegul a teljes katalogus. A kategoria-sor es a telefonos panel ugyanezt hasznalja, hogy a ketto ne terjen el.
+ */
+export function pontCel(pont: MenuPont): string {
+  return pont.href ?? pont.oszlopok[0]?.href ?? pont.osszes?.href ?? "/store"
+}
