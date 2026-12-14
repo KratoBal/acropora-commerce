@@ -105,6 +105,7 @@ import { StorePostGuestWithdrawal } from "./store/guest-orders/withdrawal/valida
 import { StorePostCustomerWithdrawal } from "./store/customers/me/orders/[order_id]/withdrawal/validators";
 import { requireLongPassword } from "./password-rules";
 import { StorePostAszfElfogadas } from "./store/carts/[id]/aszf-elfogadas/validators";
+import { StorePostGoogleLoginComplete, StorePostGoogleLoginConfirm } from "./store/google-login/validators";
 import { StorePostCartGiftCard } from "./store/carts/[id]/gift-card/validators"
 import { StorePostCartLoyaltyPoints } from "./store/carts/[id]/loyalty-points/validators";
 import { StorePostSutiHozzajarulas } from "./store/customers/me/suti-hozzajarulas/validators";
@@ -275,6 +276,21 @@ export default defineMiddlewares({
         authenticate("customer", ["session", "bearer"]),
         validateAndTransformBody(StorePostCartLoyaltyPoints),
       ],
+    },
+    {
+      // finishing a Google sign-in (card 28d69de0): the caller holds the callback's token, an auth identity with no customer yet
+      matcher: "/store/google-login/complete",
+      method: "POST",
+      middlewares: [
+        authenticate("customer", ["bearer"], { allowUnregistered: true }),
+        validateAndTransformBody(StorePostGoogleLoginComplete),
+      ],
+    },
+    {
+      // the link of the Google confirmation mail was opened: the token in the body is the credential
+      matcher: "/store/google-login/confirm",
+      method: "POST",
+      middlewares: [validateAndTransformBody(StorePostGoogleLoginConfirm)],
     },
     {
       // The registration's ÁSZF record is the server's (customer-aszf-record.ts; audit A4, customer twin).
