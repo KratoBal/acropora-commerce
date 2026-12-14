@@ -16,10 +16,13 @@ const CIMKE: Record<ProductShippingRole, Parameters<Translate>[0]> = {
 }
 
 /**
- * THE FREE-SHIPPING BAR OF THE CART PAGE (A v2, the A mockup's "Még X Ft az ingyenes szállításig"; acrobot 71761): a sentence and a progress bar,
- * for the carrier with the lowest threshold, and a small line for each other carrier with its limit. Every number is the shop's own: the thresholds come
- * from `/store/shipping-lines` (the settings the checkout prices with), the goods total from the cart. Nothing is drawn when there is no threshold to
- * show (a pickup-only or heavy cart, an unanswered request). The page decides to draw it only behind the A v2 switch.
+ * THE FREE-SHIPPING BAR OF THE CART PAGE (A v2, the A mockup's "Még X Ft az ingyenes szállításig"; acrobot 71761). Every number is the shop's own: the
+ * thresholds come from `/store/shipping-lines` (the settings the checkout prices with), the goods total from the cart.
+ *
+ * PER CARRIER, NOT ONE FOR ALL (Balázs's cart, 2026-12-14 07:46 UTC: at 126 000 Ft the GLS line still read "free above 50 000", and he asked that the Foxpost
+ * being free be shown): a carrier whose limit the cart has reached is said to be FREE; the bar runs to the NEXT limit still above the total; a carrier above that is
+ * named with its limit. When every limit is reached the bar is full and one sentence names them all. A cart with only a heavy line (no threshold, never free)
+ * gets the sentence that its shipping is charged, instead of nothing. Nothing is drawn with no line, no answer or no total. The page draws it only behind the A v2 switch.
  */
 export default function IngyenesSzallitasSav({
   sorok,
@@ -34,47 +37,76 @@ export default function IngyenesSzallitasSav({
   t: Translate
 }) {
   const haladas = szallitasHaladas(sorok, arukOsszege)
-  if (!haladas) return null
+  if (!haladas) {
+    const nehezDijas =
+      (sorok?.length ?? 0) > 0 &&
+      arukOsszege > 0 &&
+      sorok!.every((s) => s.free_from_huf === null) &&
+      sorok!.some((s) => s.role === "GLS_HEAVY")
+    return nehezDijas ? (
+      <div
+        className="rounded-[4px] border border-a2-line bg-white p-4 text-[14px] text-a2-ink"
+        data-testid="ingyenes-szallitas-dijas"
+      >
+        {t("cartPage.freeShipHeavy")}
+      </div>
+    ) : null
+  }
   const penz = (amount: number) =>
     convertToLocale({
       amount,
       currency_code: penznem,
       maximumFractionDigits: 0,
     })
-  const futar = t(CIMKE[haladas.sor.role])
+  const { elertek, kovetkezo, tovabbiak } = haladas
+  const marIngyenes = elertek.length > 0
+  const futarok = elertek.map((s) => t(CIMKE[s.role])).join(", ")
+  const kovetkezoSzoveg = kovetkezo
+    ? t("cartPage.freeShipRemaining", {
+        amount: penz(kovetkezo.hianyzik),
+        carrier: t(CIMKE[kovetkezo.sor.role]),
+      })
+    : null
+  const szazalek = kovetkezo ? kovetkezo.szazalek : 100
   return (
     <div
       className="rounded-[4px] border border-a2-line bg-white p-4 text-a2-ink"
       data-testid="ingyenes-szallitas-sav"
-      data-eleri={haladas.eleri ? "igen" : "nem"}
+      data-eleri={marIngyenes ? "igen" : "nem"}
+      data-mind={kovetkezo ? "nem" : "igen"}
     >
       <p
         className="text-[15px] font-semibold"
         data-testid="ingyenes-szallitas-szoveg"
       >
-        {haladas.eleri
-          ? t("cartPage.freeShipReached", { carrier: futar })
-          : t("cartPage.freeShipRemaining", {
-              amount: penz(haladas.hianyzik),
-              carrier: futar,
-            })}
+        {marIngyenes
+          ? t("cartPage.freeShipFreeNow", { carriers: futarok })
+          : kovetkezoSzoveg}
       </p>
       <div
         className="mt-2 h-2 overflow-hidden rounded-full bg-a2-line"
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={haladas.szazalek}
+        aria-valuenow={szazalek}
         data-testid="ingyenes-szallitas-folyamat"
       >
         <div
-          className={`h-full rounded-full ${haladas.eleri ? "bg-a2-green" : "bg-a2-orange"}`}
-          style={{ width: `${haladas.szazalek}%` }}
+          className={`h-full rounded-full ${kovetkezo ? "bg-a2-orange" : "bg-a2-green"}`}
+          style={{ width: `${szazalek}%` }}
         />
       </div>
-      {haladas.masok.length > 0 ? (
-        <ul className="mt-2 grid gap-[2px] text-[13px] text-a2-slate">
-          {haladas.masok.map((sor) => (
+      {marIngyenes && kovetkezoSzoveg ? (
+        <p
+          className="mt-2 text-[13px] text-a2-slate"
+          data-testid="ingyenes-szallitas-kovetkezo"
+        >
+          {kovetkezoSzoveg}
+        </p>
+      ) : null}
+      {tovabbiak.length > 0 ? (
+        <ul className="mt-1 grid gap-[2px] text-[13px] text-a2-slate">
+          {tovabbiak.map((sor) => (
             <li key={sor.role} data-testid={`ingyenes-szallitas-${sor.role}`}>
               {t("cartPage.freeShipOther", {
                 carrier: t(CIMKE[sor.role]),

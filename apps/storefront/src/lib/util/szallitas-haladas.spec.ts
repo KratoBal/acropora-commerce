@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest"
 
-import { legalacsonyabbHatar, szallitasHaladas } from "./szallitas-haladas"
+import {
+  ingyenesSzerepek,
+  legalacsonyabbHatar,
+  szallitasHaladas,
+} from "./szallitas-haladas"
 
 const fox = { role: "FOXPOST", amount_huf: 1150, free_from_huf: 30000 } as const
 const gls = {
@@ -15,28 +19,41 @@ const nehez = {
 } as const
 
 /**
- * A KOSAR INGYENES SZALLITASI SAVJA (A v2). MI PIROSIT: ha nem a legalacsonyabb hatar adna a savot (a vevo egy dragabb futar hataran latna a hianyt); ha a hianyzo osszeg nem a hatar es az aruk osszegenek kulonbsege
- * lenne (felfele kerekitve); ha a hatar elerese utan tovabb mutatna hianyt; ha a hatar nelkuli (nehez) sor vagy az ures lista savot adna; ha a tobbi futar elveszne a sav alol; ha nulla vagy ervenytelen osszegre sav jelenne meg.
+ * A KOSAR INGYENES SZALLITASI SAVJA (A v2), FUTARONKENT. MI PIROSIT: ha a mar elert hatar tovabb feltetelkent latszana (Balazs kosara, 2026-12-14: 126 000 Ft-nal a GLS
+ * "50 000 felett" volt); ha a sav nem a KOVETKEZO meg el nem ert hatarra mutatna; ha a hianyzo osszeg nem felfele kerekitett kulonbseg lenne; ha minden hatar elerese utan
+ * hianyt mutatna; ha a hatar nelkuli (nehez) sor vagy az ures lista savot adna; ha a hataron levo osszeg nem szamitana elertnek, vagy egy forinttal alatta igen.
  */
 describe("szallitasHaladas", () => {
-  it("the bar is the carrier with the lowest threshold, the missing amount is the difference", () => {
+  it("under every limit: nothing reached, the bar runs to the lowest, the other limit is named", () => {
     const h = szallitasHaladas([gls, fox, nehez], 12500)!
-    expect(h.sor.role).toBe("FOXPOST")
-    expect(h.eleri).toBe(false)
-    expect(h.hianyzik).toBe(17500)
-    expect(h.szazalek).toBe(41)
-    expect(h.masok.map((s) => s.role)).toEqual(["GLS_NORMAL"])
+    expect(h.elertek).toEqual([])
+    expect(h.kovetkezo!.sor.role).toBe("FOXPOST")
+    expect(h.kovetkezo!.hianyzik).toBe(17500)
+    expect(h.kovetkezo!.szazalek).toBe(41)
+    expect(h.tovabbiak.map((s) => s.role)).toEqual(["GLS_NORMAL"])
   })
 
-  it("at and over the threshold it is reached, nothing is missing, the bar is full", () => {
-    for (const osszeg of [30000, 31000]) {
-      const h = szallitasHaladas([fox, gls], osszeg)!
-      expect(h.eleri).toBe(true)
-      expect(h.hianyzik).toBe(0)
-      expect(h.szazalek).toBe(100)
-    }
-    // one forint under it is not reached
-    expect(szallitasHaladas([fox], 29999)!.hianyzik).toBe(1)
+  it("between the limits: the lower carrier is reached (free), the bar runs to the next", () => {
+    const h = szallitasHaladas([gls, fox], 36000)!
+    expect(h.elertek.map((s) => s.role)).toEqual(["FOXPOST"])
+    expect(h.kovetkezo!.sor.role).toBe("GLS_NORMAL")
+    expect(h.kovetkezo!.hianyzik).toBe(14000)
+    expect(h.kovetkezo!.szazalek).toBe(72)
+    expect(h.tovabbiak).toEqual([])
+  })
+
+  it("over every limit (the 126 000 Ft cart): all reached, no next, nothing missing", () => {
+    const h = szallitasHaladas([gls, fox, nehez], 126000)!
+    expect(h.elertek.map((s) => s.role)).toEqual(["FOXPOST", "GLS_NORMAL"])
+    expect(h.kovetkezo).toBeNull()
+    expect(h.tovabbiak).toEqual([])
+  })
+
+  it("at the limit it is reached; one forint under it is not", () => {
+    expect(szallitasHaladas([fox], 30000)!.elertek).toHaveLength(1)
+    const h = szallitasHaladas([fox], 29999)!
+    expect(h.elertek).toEqual([])
+    expect(h.kovetkezo!.hianyzik).toBe(1)
   })
 
   it("no bar without a threshold, without lines or without a positive total", () => {
@@ -45,6 +62,27 @@ describe("szallitasHaladas", () => {
     expect(szallitasHaladas(null, 5000)).toBeNull()
     expect(szallitasHaladas([fox], 0)).toBeNull()
     expect(szallitasHaladas([fox], Number.NaN)).toBeNull()
+  })
+})
+
+/**
+ * A DOBOZ SORAI: MELYIK SZEREP INGYENES. MI PIROSIT: ha egy el nem ert hatar ingyenesnek latszana; ha a hatar nelkuli (nehez) szerep ingyenes lenne; ha hianyzo valasz vagy
+ * osszeg valamit ingyenesnek allitana.
+ */
+describe("ingyenesSzerepek", () => {
+  it("the roles whose limit the total has reached, and only those", () => {
+    expect(Array.from(ingyenesSzerepek([fox, gls, nehez], 36000))).toEqual([
+      "FOXPOST",
+    ])
+    expect(
+      Array.from(ingyenesSzerepek([fox, gls, nehez], 126000)).sort(),
+    ).toEqual(["FOXPOST", "GLS_NORMAL"])
+    expect(Array.from(ingyenesSzerepek([fox, gls], 29999))).toEqual([])
+  })
+  it("nothing is free without an answer or a total", () => {
+    expect(ingyenesSzerepek(null, 126000).size).toBe(0)
+    expect(ingyenesSzerepek([fox], null).size).toBe(0)
+    expect(ingyenesSzerepek([fox], Number.NaN).size).toBe(0)
   })
 })
 

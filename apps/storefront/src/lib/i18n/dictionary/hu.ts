@@ -1056,6 +1056,11 @@ export const hu = {
     freeShipRemaining: "Még {amount} az ingyenes szállításig ({carrier})",
     freeShipReached: "Ingyenes a szállítás ({carrier})",
     freeShipOther: "{carrier}: ingyenes {from} felett",
+    freeShipFreeNow: "Ingyenes a szállítás: {carriers}",
+    freeShipHeavy: "A nehézáru termékek szállítása díjas.",
+    shippingAtCheckout: "A pénztárban választod",
+    atvetelIngyenes: "Ingyenes",
+    atvetelFoxpost: "Foxpost csomagpont",
     // V2.3 kosárfoglalás (a terv javaslatai, korall szövegéig)
     holdMine: "{title}: ezt a darabot {ido}-ig neked tartjuk.",
     holdEnded:

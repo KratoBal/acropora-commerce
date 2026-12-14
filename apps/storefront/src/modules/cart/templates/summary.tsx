@@ -56,7 +56,10 @@ const Summary = ({ cart }: SummaryProps) => {
         <div className="flex items-center justify-between">
           <span>{t("cartPage.shipping")}</span>
           <span data-testid="cart-shipping" data-value={o.shippingGross}>
-            {penz(o.shippingGross)}
+            {/* no shipping method chosen yet: no price to name (the "0 Ft" read as "free"); the checkout is where it is chosen */}
+            {cart.shipping_methods?.length
+              ? penz(o.shippingGross)
+              : t("cartPage.shippingAtCheckout")}
           </span>
         </div>
         {!!o.shippingDiscount && (

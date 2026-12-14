@@ -2072,6 +2072,36 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "{carrier}: free from {from}"
   },
   {
+    "key": "cartPage.freeShipFreeNow",
+    "group": "penztar",
+    "hu": "Ingyenes a szállítás: {carriers}",
+    "en": "Shipping is free: {carriers}"
+  },
+  {
+    "key": "cartPage.freeShipHeavy",
+    "group": "penztar",
+    "hu": "A nehézáru termékek szállítása díjas.",
+    "en": "Shipping of heavy goods is charged."
+  },
+  {
+    "key": "cartPage.shippingAtCheckout",
+    "group": "penztar",
+    "hu": "A pénztárban választod",
+    "en": "You choose it at checkout"
+  },
+  {
+    "key": "cartPage.atvetelIngyenes",
+    "group": "penztar",
+    "hu": "Ingyenes",
+    "en": "Free"
+  },
+  {
+    "key": "cartPage.atvetelFoxpost",
+    "group": "penztar",
+    "hu": "Foxpost csomagpont",
+    "en": "Foxpost parcel point"
+  },
+  {
     "key": "cartPage.holdMine",
     "group": "penztar",
     "hu": "{title}: ezt a darabot {ido}-ig neked tartjuk.",

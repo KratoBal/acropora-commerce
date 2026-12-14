@@ -12,7 +12,35 @@
  *
  * Egy élő állatos (csak bolti) kosárra a bolt egyetlen opciót ad vissza: ezt a doboz ugyanúgy kirajzolja, nem találja ki a többit.
  */
+import type { ProductShippingRole } from "@lib/data/product-shipping"
 import type { SzallitasiSorFajta } from "@lib/util/gls"
+
+/**
+ * A SZALLITASI MOD SZEREPE A BOLT INGYENES-HATAR TABLAJABAN (`/store/shipping-lines`): a pénztár osztályozásának fajtájából. A GLS ház és pont ugyanaz a szerep
+ * (a bolt ugyanazt a határt adja rájuk), a nehézáru külön; `null`, ha a fajta ismeretlen (akkor semmit nem állítunk ingyenesnek).
+ */
+export function szallitasiSzerep(
+  fajta: SzallitasiSorFajta | null,
+): ProductShippingRole | null {
+  switch (fajta) {
+    case "foxpost":
+      return "FOXPOST"
+    case "glsPont":
+    case "glsHaz":
+      return "GLS_NORMAL"
+    case "glsPontNehez":
+    case "glsHazNehez":
+      return "GLS_HEAVY"
+    case "mplHaz":
+      return "MPL_HOME"
+    case "mplPostapont":
+      return "MPL_POSTAPONT"
+    case "mplAutomata":
+      return "MPL_LOCKER"
+    default:
+      return null
+  }
+}
 
 export interface SzallitasiOpcioBemenet {
   id?: string

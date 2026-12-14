@@ -3,9 +3,12 @@ import { localeOf } from "@lib/i18n/locale"
 import { convertToLocale } from "@lib/util/money"
 
 import { szallitasiSor } from "@lib/util/gls"
+import { ingyenesSzerepek } from "@lib/util/szallitas-haladas"
+import type { ProductShippingLine } from "@lib/data/product-shipping"
 
 import {
   atvetelSorok,
+  szallitasiSzerep,
   type SzallitasiOpcioBemenet,
   type SzallitasiOsztaly,
 } from "./atvetel-sorok"
@@ -26,6 +29,10 @@ import {
  * bolti átvétel + GLS + Foxpost, `shipping_class: NORMAL` és a `split_line_ids` az élő állat sorát nevezi), a `SplitNotice` pedig
  * két rendelést mond. A doboz ilyenkor kimondja, hogy a futár-módok csak a kiszállítandó rendelésre vonatkoznak (barracuda, #787).
  *
+ * INGYENES SOR (A v2, Balázs 2026-12-14 07:46 UTC: "a szállítási lehetőségeknél jelezni, hogy a Foxpost már ingyenes"): ha a hívó megadja a bolt
+ * ingyenes-határait és a kosár áruösszegét (`ingyenes`), egy sor "Ingyenes" (zöld), ahol a kosár ELÉRTE a szolgáltató határát, és a bolti átvétel is, ahol a bolt fix ára
+ * nulla. Csak ahol az ár tényleg a címtől függ, marad "Az ár a cím megadása után látszik". A határ és az összeg a bolté, a doboz nem számol sajátot.
+ *
  * FIZETÉS: EGY MONDAT, mód- és számlista nélkül. Mérve a teszt Medusán (2026-11-16): a `GET /store/payment-options` cím és
  * szállítási választás nélküli kosárra üres listát ad (a backend a választott szállítási opcióból dönti el, mi engedett), tehát a
  * kosár lap módokat NEM tud adatból felsorolni, és kitalálni sem szabad.
@@ -36,7 +43,13 @@ export default async function AtvetelFizetes({
   countryCode,
   szetvalasztott = false,
   osztaly = null,
+  ingyenes,
 }: {
+  /** the shop's free-shipping lines and the cart's goods total (A v2 only); missing: the rows as before */
+  ingyenes?: {
+    sorok: readonly ProductShippingLine[] | null
+    arukOsszege: number | null
+  }
   /** a penztar osztalyozasa (Foxpost, GLS pont es haz): ebbol a szotar adja a mod nevet; `null`: a bolt neve */
   osztaly?: SzallitasiOsztaly | null
   /** a vegyes kosar (elo allat + kiszallithato) ket rendelesre bomlik: a futar-modok csak a kiszallitando reszre vonatkoznak */
@@ -48,6 +61,9 @@ export default async function AtvetelFizetes({
   const sorok = atvetelSorok(opciok, osztaly)
   if (sorok.length === 0) return null
   const t = await vevoiForditas(localeOf(countryCode))
+  const ingyenesSet = ingyenes
+    ? ingyenesSzerepek(ingyenes.sorok, ingyenes.arukOsszege)
+    : null
 
   return (
     <section
@@ -68,18 +84,36 @@ export default async function AtvetelFizetes({
               <span>
                 {sor.bolti
                   ? t("checkoutShipping.storePickup")
-                  : sor.fajta
-                    ? szallitasiSor(sor.fajta, t).nev
-                    : sor.nev}
+                  : sor.fajta === "foxpost"
+                    ? t("cartPage.atvetelFoxpost")
+                    : sor.fajta
+                      ? szallitasiSor(sor.fajta, t).nev
+                      : sor.nev}
               </span>
-              <span className="text-acr-slate">
-                {sor.ar.tipus === "fix"
-                  ? convertToLocale({
-                      amount: sor.ar.osszeg,
-                      currency_code: currencyCode,
-                    })
-                  : t("cartPage.atvetelArCimUtan")}
-              </span>
+              {(() => {
+                const szerep = szallitasiSzerep(sor.fajta)
+                const ingyenesSor =
+                  ingyenesSet !== null &&
+                  ((sor.ar.tipus === "fix" && sor.ar.osszeg === 0) ||
+                    (szerep !== null && ingyenesSet.has(szerep)))
+                return ingyenesSor ? (
+                  <span
+                    className="font-semibold text-a2-green"
+                    data-testid="atvetel-ingyenes"
+                  >
+                    {t("cartPage.atvetelIngyenes")}
+                  </span>
+                ) : (
+                  <span className="text-acr-slate">
+                    {sor.ar.tipus === "fix"
+                      ? convertToLocale({
+                          amount: sor.ar.osszeg,
+                          currency_code: currencyCode,
+                        })
+                      : t("cartPage.atvetelArCimUtan")}
+                  </span>
+                )
+              })()}
             </li>
           ))}
         </ul>

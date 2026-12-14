@@ -51,22 +51,52 @@ describe("az ingyenes szállítás sávja", () => {
     ).toBe("nem")
   })
 
-  it("at the threshold: free, full bar, no missing amount", () => {
-    sav(30000)
+  it("between the limits: the reached carrier is free, the bar runs to the next one", () => {
+    sav(36000)
     expect(tiszta(screen.getByTestId("ingyenes-szallitas-szoveg"))).toBe(
-      "Ingyenesaszállítás(Foxpostcsomagpont)",
+      "Ingyenesaszállítás:Foxpostcsomagpont",
+    )
+    expect(tiszta(screen.getByTestId("ingyenes-szallitas-kovetkezo"))).toBe(
+      "Még14000Ftazingyenesszállításig(GLSházhozszállításéscsomagpont)",
+    )
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(
+      "72",
+    )
+    const doboz = screen.getByTestId("ingyenes-szallitas-sav")
+    expect(doboz.getAttribute("data-eleri")).toBe("igen")
+    expect(doboz.getAttribute("data-mind")).toBe("nem")
+  })
+
+  it("over every limit (the 126 000 Ft cart): every carrier is named free, the bar is full, no limit is shown as a condition", () => {
+    sav(126000)
+    expect(tiszta(screen.getByTestId("ingyenes-szallitas-szoveg"))).toBe(
+      "Ingyenesaszállítás:Foxpostcsomagpont,GLSházhozszállításéscsomagpont",
     )
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(
       "100",
     )
     expect(
-      screen.getByTestId("ingyenes-szallitas-sav").getAttribute("data-eleri"),
+      screen.getByTestId("ingyenes-szallitas-sav").getAttribute("data-mind"),
     ).toBe("igen")
+    expect(screen.queryByTestId("ingyenes-szallitas-GLS_NORMAL")).toBeNull()
+    expect(screen.queryByTestId("ingyenes-szallitas-kovetkezo")).toBeNull()
+    expect(
+      screen.getByTestId("ingyenes-szallitas-sav").textContent,
+    ).not.toContain("felett")
   })
 
-  it("nothing is drawn without a threshold line, without an answer or without a total", () => {
-    const { container, rerender } = sav(9000, [
+  it("a heavy-only cart (no limit, never free) says its shipping is charged", () => {
+    sav(9000, [
       { role: "GLS_HEAVY", amount_huf: 4500, free_from_huf: null },
+    ] as never)
+    expect(tiszta(screen.getByTestId("ingyenes-szallitas-dijas"))).toBe(
+      "Anehézárutermékekszállításadíjas.",
+    )
+  })
+
+  it("nothing is drawn without a threshold line (other than heavy), without an answer or without a total", () => {
+    const { container, rerender } = sav(9000, [
+      { role: "MPL_HOME", amount_huf: 1500, free_from_huf: null },
     ] as never)
     expect(container.firstChild).toBeNull()
     rerender(
