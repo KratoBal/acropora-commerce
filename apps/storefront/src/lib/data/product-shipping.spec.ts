@@ -3,7 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const sdkMock = vi.hoisted(() => ({ fetch: vi.fn() }))
 vi.mock("@lib/config", () => ({ sdk: { client: sdkMock } }))
 
-import { kosarSzallitasiSorok, productShipping } from "./product-shipping"
+import {
+  kosarSzallitasiSorok,
+  productShipping,
+  shippingLinesOfClass,
+} from "./product-shipping"
 
 beforeEach(() => {
   sdkMock.fetch.mockReset()
@@ -108,6 +112,37 @@ describe("kosarSzallitasiSorok", () => {
     sdkMock.fetch.mockClear()
     expect(await kosarSzallitasiSorok("", "c")).toBeNull()
     expect(await kosarSzallitasiSorok("NORMAL", "")).toBeNull()
+    expect(sdkMock.fetch).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * AZ OSZTALY SORAI KOSAR NELKUL (a fejlec csikja). MI PIROSIT: ha a kerdes nem az osztaly kodolt nevevel es gyorsitotarral (otperc) menne; ha egy hibas sor atjutna; ha a hiba kivetel lenne; ha ures osztalyra hivas menne ki.
+ */
+describe("shippingLinesOfClass", () => {
+  it("asks by the encoded class, cached five minutes, keeps well-formed lines only", async () => {
+    sdkMock.fetch.mockResolvedValue({
+      lines: [
+        { role: "FOXPOST", amount_huf: 1150, free_from_huf: 30000 },
+        { role: "NOPE", amount_huf: 1, free_from_huf: null },
+      ],
+    })
+    expect(await shippingLinesOfClass("NORMAL")).toEqual([
+      { role: "FOXPOST", amount_huf: 1150, free_from_huf: 30000 },
+    ])
+    expect(sdkMock.fetch).toHaveBeenCalledWith(
+      "/store/shipping-lines?shipping_class=NORMAL",
+      { method: "GET", next: { revalidate: 300 } },
+    )
+  })
+
+  it("null on failure, on a malformed answer and on an empty class (no call)", async () => {
+    sdkMock.fetch.mockRejectedValue(new Error("503"))
+    expect(await shippingLinesOfClass("NORMAL")).toBeNull()
+    sdkMock.fetch.mockResolvedValue(null)
+    expect(await shippingLinesOfClass("NORMAL")).toBeNull()
+    sdkMock.fetch.mockClear()
+    expect(await shippingLinesOfClass("")).toBeNull()
     expect(sdkMock.fetch).not.toHaveBeenCalled()
   })
 })

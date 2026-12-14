@@ -38,10 +38,16 @@ export const kosarFelirat = (darab: number, t: Translate = translator("hu")) =>
 export const KosarLink = ({
   darab,
   locale = "hu",
+  osszeg,
 }: {
   darab: number
   /** A lap nyelve (az elso utvonal-szegmensbol); alapertek magyar. */
   locale?: Locale
+  /**
+   * A KOSAR OSSZEGE a gomb mellett (az A v2 fejlec, a mockup "0 Ft"): kesz, formazott szoveg, asztalon latszik, mobilon nem. Hianyzik: a gomb valtozatlan (a regi fejlec).
+   * A hivo a dropdown sajat reszosszegebol kepzi (the cart menu subtotal), tehat a ket szam nem valhat szet.
+   */
+  osszeg?: string
 }) => {
   const t = translator(locale)
   return (
@@ -63,13 +69,26 @@ export const KosarLink = ({
           : "text-acr-mode-heading")
       }
       href="/cart"
-      aria-label={kosarFelirat(darab, t)}
+      aria-label={
+        osszeg
+          ? `${kosarFelirat(darab, t)} · ${osszeg}`
+          : kosarFelirat(darab, t)
+      }
       data-testid="nav-cart-link"
     >
       <span aria-hidden="true" className="hidden small:inline">
         {t("header.cart.label")}&nbsp;
       </span>
       <span aria-hidden="true">{darab}</span>
+      {osszeg ? (
+        <span
+          aria-hidden="true"
+          className="ml-2 hidden small:inline"
+          data-testid="nav-cart-osszeg"
+        >
+          {osszeg}
+        </span>
+      ) : null}
     </LocalizedClientLink>
   )
 }

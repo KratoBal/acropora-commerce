@@ -179,6 +179,7 @@ export const hu = {
       label: "Kosár",
       aria: "Kosár · {count}",
     },
+    freeShipStrip: "Ingyenes szállítás {from} felett ({carrier})",
   },
   nav: {
     knowledge: "Tudástár",

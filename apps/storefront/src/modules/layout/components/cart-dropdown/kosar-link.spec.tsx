@@ -152,3 +152,33 @@ describe("a kosár-hivatkozás a fejlécben", () => {
     expect(kodSzoveg).not.toContain("Kosár")
   })
 })
+
+/**
+ * A KOSAR OSSZEGE AZ A V2 FEJLECBEN (mockup: a kosar-gomb mellett "0 Ft"). MI PIROSIT: ha az osszeg a regi fejlecben (osszeg nelkul) megjelenne; ha az A v2-ben hianyozna vagy mobilon is latszana (a mobil csak a szamot mutatja);
+ * ha a felolvaso nem hallana az osszeget (az aria-label "Kosár · N · osszeg", a lathato osszeg aria-hidden); ha osszeg nelkul valtozna az aria-label.
+ */
+describe("a kosár-hivatkozás összege", () => {
+  it("without a total the old button, unchanged", () => {
+    render(<KosarLink darab={2} />)
+    expect(screen.queryByTestId("nav-cart-osszeg")).toBeNull()
+  })
+
+  it("with a total it stands beside the count, hidden on a phone, hidden from the screen reader", () => {
+    render(<KosarLink darab={2} osszeg="12 500 Ft" />)
+    const osszeg = screen.getByTestId("nav-cart-osszeg")
+    expect(osszeg.textContent).toBe("12 500 Ft")
+    expect(osszeg.className).toContain("hidden small:inline")
+    expect(osszeg.getAttribute("aria-hidden")).toBe("true")
+    // the reader hears the total too: the aria-label is the whole sentence (barracuda 71808), the visible total itself is aria-hidden
+    expect(screen.getByTestId("nav-cart-link").getAttribute("aria-label")).toBe(
+      `${kosarFelirat(2)} · 12 500 Ft`,
+    )
+  })
+
+  it("without a total the reader hears the count only, as before", () => {
+    render(<KosarLink darab={2} />)
+    expect(screen.getByTestId("nav-cart-link").getAttribute("aria-label")).toBe(
+      kosarFelirat(2),
+    )
+  })
+})

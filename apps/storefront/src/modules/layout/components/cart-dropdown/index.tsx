@@ -23,7 +23,10 @@ import { Fragment, useEffect, useRef, useState } from "react"
 const CartDropdown = ({
   cart: cartState,
   betoltve = true,
+  osszegMutat = false,
 }: {
+  /** The A v2 header: the cart's total beside the count (the dropdown's own subtotal). Default: the old button. */
+  osszegMutat?: boolean
   cart?: HttpTypes.StoreCart | null
   /**
    * Megjott-e mar a kosar (FE-7: kliensoldalon jon, a lap utan). Amig nem,
@@ -113,7 +116,19 @@ const CartDropdown = ({
           szine a hatter es a HATTER szine a szoveg -- forditott gomb).
         */}
         <PopoverButton className="h-full">
-          <KosarLink darab={totalItems} locale={locale} />
+          <KosarLink
+            darab={totalItems}
+            locale={locale}
+            osszeg={
+              osszegMutat
+                ? convertToLocale({
+                    amount: subtotal,
+                    currency_code: cartState?.currency_code ?? "huf",
+                    maximumFractionDigits: 0,
+                  })
+                : undefined
+            }
+          />
         </PopoverButton>
         <Transition
           show={cartDropdownOpen}

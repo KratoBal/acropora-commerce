@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { szallitasHaladas } from "./szallitas-haladas"
+import { legalacsonyabbHatar, szallitasHaladas } from "./szallitas-haladas"
 
 const fox = { role: "FOXPOST", amount_huf: 1150, free_from_huf: 30000 } as const
 const gls = {
@@ -45,5 +45,21 @@ describe("szallitasHaladas", () => {
     expect(szallitasHaladas(null, 5000)).toBeNull()
     expect(szallitasHaladas([fox], 0)).toBeNull()
     expect(szallitasHaladas([fox], Number.NaN)).toBeNull()
+  })
+})
+
+/**
+ * A FEJLEC CSIKJANAK HATARA: a legalacsonyabb ingyenes-szallitasi hatar es a futarja. MI PIROSIT: ha nem a legalacsonyabbat valasztana (a csik egy dragabb futar hatarat allitana "az" ingyenes hatarnak); ha a hatar nelkuli (nehez) sor
+ * vagy az ures/hianyzo lista hatart adna.
+ */
+describe("legalacsonyabbHatar", () => {
+  it("the lowest threshold with its carrier, whatever the order", () => {
+    expect(legalacsonyabbHatar([gls, fox, nehez])?.role).toBe("FOXPOST")
+    expect(legalacsonyabbHatar([fox, gls])?.free_from_huf).toBe(30000)
+  })
+  it("null without a threshold, without lines, without an answer", () => {
+    expect(legalacsonyabbHatar([nehez])).toBeNull()
+    expect(legalacsonyabbHatar([])).toBeNull()
+    expect(legalacsonyabbHatar(null)).toBeNull()
   })
 })
