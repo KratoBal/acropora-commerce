@@ -98,4 +98,45 @@ describe("a fejléc összege", () => {
     render(<CartDropdown cart={brutto} betoltve />)
     expect(screen.queryByText(/126\s?000/)).toBeNull()
   })
+
+  it("a lenyíló panel részösszege ugyanaz a szám, mint a fejléc összege: A v2-ben bruttó, megjegyzés nélkül; a régi fejlécben nettó, a megjegyzésével", () => {
+    const nyitott = (osszegMutat: boolean) => {
+      const { rerender } = render(
+        <CartDropdown cart={null} betoltve={false} osszegMutat={osszegMutat} />,
+      )
+      rerender(
+        <CartDropdown cart={brutto} betoltve osszegMutat={osszegMutat} />,
+      )
+      act(() => {
+        rerender(
+          <CartDropdown
+            cart={
+              {
+                ...(brutto as object),
+                items: [
+                  {
+                    id: "i",
+                    quantity: 2,
+                    title: "T",
+                    product_handle: "t",
+                    created_at: "2026-10-07T00:00:00Z",
+                  },
+                ],
+              } as never
+            }
+            betoltve
+            osszegMutat={osszegMutat}
+          />,
+        )
+      })
+      return screen.getByTestId("cart-subtotal")
+    }
+    const a2 = nyitott(true)
+    expect(a2.getAttribute("data-value")).toBe("126000")
+    expect(document.body.textContent).not.toContain("adók nélkül")
+    cleanup()
+    const regi = nyitott(false)
+    expect(regi.getAttribute("data-value")).toBe("99213")
+    expect(document.body.textContent).toContain("adók nélkül")
+  })
 })

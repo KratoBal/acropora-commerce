@@ -55,6 +55,8 @@ const CartDropdown = ({
   // (99 213 Ft next to a 126 000 Ft cart, 2026-12-14)
   const bruttoOsszeg =
     (cartState?.item_subtotal ?? 0) + (cartState?.item_tax_total ?? 0)
+  // the panel's own subtotal is the same number as the header's: gross in the A v2 header (no "(adók nélkül)" note then), the net one with its note in the old header
+  const panelOsszeg = osszegMutat ? bruttoOsszeg : subtotal
   const itemRef = useRef<number>(totalItems || 0)
   const elsoBetoltesreVar = useRef(!betoltve)
 
@@ -126,7 +128,7 @@ const CartDropdown = ({
             osszeg={
               osszegMutat
                 ? convertToLocale({
-                    amount: bruttoOsszeg,
+                    amount: panelOsszeg,
                     currency_code: cartState?.currency_code ?? "huf",
                     maximumFractionDigits: 0,
                   })
@@ -228,17 +230,19 @@ const CartDropdown = ({
                   <div className="flex items-center justify-between">
                     <span className="text-ui-fg-base font-semibold">
                       {t("cartMenu.subtotal")}{" "}
-                      <span className="font-normal">
-                        {t("cartMenu.subtotalNote")}
-                      </span>
+                      {osszegMutat ? null : (
+                        <span className="font-normal">
+                          {t("cartMenu.subtotalNote")}
+                        </span>
+                      )}
                     </span>
                     <span
                       className="text-large-semi"
                       data-testid="cart-subtotal"
-                      data-value={subtotal}
+                      data-value={panelOsszeg}
                     >
                       {convertToLocale({
-                        amount: subtotal,
+                        amount: panelOsszeg,
                         currency_code: cartState.currency_code,
                       })}
                     </span>
