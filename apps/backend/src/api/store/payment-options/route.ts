@@ -1,7 +1,9 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 
+import { COMMERCE_SETTINGS_MODULE } from "../../../modules/commerce-settings"
 import { reconcileCartCashOnDeliveryFeeWorkflow } from "../../../workflows/reconcile-cart-cod-fee"
+import { getCashOnDeliveryFee } from "../../../workflows/utils/cod-fee"
 import { loadCartCashOnDeliveryFeeState } from "../../../workflows/utils/load-cart-cod-fee-state"
 import { loadCartShippingDecision } from "../../../workflows/utils/load-cart-shipping-decision"
 import { providersForMixedCart } from "../../../workflows/utils/payment-providers"
@@ -29,6 +31,24 @@ import { PICKUP_CART_METADATA_KEY } from "../../../workflows/utils/split-complet
  * while the roles are not - that is what ONLINE_CARD looks like without
  * STRIPE_API_KEY.
  */
+/**
+ * WHAT CASH ON DELIVERY WOULD ADD, BEFORE IT IS CHOSEN (Balázs, 2026-12-14, card 0a1b0ee6): the fee is not an item for the customer, so
+ * the payment step names it on the option ("Utánvét +450 Ft"). `cash_on_delivery_fee` is what the cart OWES now, 0 until cash on delivery
+ * is chosen; this is the shop's setting when the cart is offered cash on delivery, 0 when it is not. `null` when the setting cannot be
+ * read: the option then shows no amount, rather than a wrong one. The storefront shows it; it never charges it.
+ */
+async function cashOnDeliveryFeeOffer(
+  allowedRoles: readonly string[],
+  scope: MedusaRequest["scope"]
+): Promise<number | null> {
+  if (!allowedRoles.includes("COD")) return 0
+  try {
+    return await getCashOnDeliveryFee(scope.resolve(COMMERCE_SETTINGS_MODULE))
+  } catch {
+    return null
+  }
+}
+
 export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
   const { cart_id } = req.validatedQuery as { cart_id: string }
 
@@ -75,6 +95,10 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
       ),
       selected_payment_role: context.selected_payment_role,
       cash_on_delivery_fee: context.cash_on_delivery_fee,
+      cash_on_delivery_fee_offer: await cashOnDeliveryFeeOffer(
+        context.allowed_payment_roles,
+        req.scope
+      ),
     },
   })
 }

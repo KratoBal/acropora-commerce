@@ -48,6 +48,7 @@ describe("a kosár összegei", () => {
       shippingGross: 0,
       shippingDiscount: 0,
       discount: 0,
+      codFee: 0,
       giftCard: 0,
       tax: 0,
       total: 0,
@@ -137,5 +138,48 @@ describe("az ingyenes szállítású kupon összegei", () => {
     })
     expect(o.shippingGross).toBeCloseTo(3500, 6)
     expect(o.shippingDiscount).toBe(0)
+  })
+})
+
+/*
+  AZ UTÁNVÉT KEZELÉSI DÍJA NEM TÉTEL A VEVŐ SZEMÉBEN (Balázs, 2026-12-14, 0a1b0ee6): a teszt boltban a 126 000 Ft-os termék mellett a
+  Részösszeg 126 450 Ft volt, mert a 450 Ft-os díj tétel-sorként benne ült. Mi pirosít: a díj a részösszegben marad; a díj nem kap saját
+  értéket; egy termék-tétel díjnak számít; a fizetendő nem a total.
+*/
+describe("az utánvét kezelési díja", () => {
+  const dij = {
+    metadata: { acropora_line_item_kind: "fee", fee_type: "cash_on_delivery" },
+    total: 450,
+  }
+  const termek = { metadata: null, total: 126000 }
+
+  it("kijön a részösszegből, saját sora van, a fizetendő a total marad", () => {
+    const o = kosarOsszegek({
+      currency_code: "huf",
+      item_subtotal: 99566.93,
+      item_tax_total: 26883.07,
+      total: 126450,
+      items: [dij, termek],
+    })
+    expect([o.itemGross, o.codFee, o.total]).toEqual([126000, 450, 126450])
+  })
+
+  it("díj nélkül nulla, és a részösszeg változatlan", () => {
+    const o = kosarOsszegek({
+      currency_code: "huf",
+      item_subtotal: 1000,
+      item_tax_total: 270,
+      items: [termek],
+    })
+    expect([o.itemGross, o.codFee]).toEqual([1270, 0])
+  })
+
+  it("tételek nélkül (régi hívó) a díj a részösszegben marad, nem tűnik el", () => {
+    const o = kosarOsszegek({
+      currency_code: "huf",
+      item_subtotal: 1000,
+      item_tax_total: 270,
+    })
+    expect([o.itemGross, o.codFee]).toEqual([1270, 0])
   })
 })

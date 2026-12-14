@@ -94,3 +94,53 @@ describe("GET /store/payment-options", () => {
     expect(open.allowed_payment_providers.map((p: { id: string }) => p.id)).toContain("pp_stripe_stripe")
   })
 })
+
+/*
+  WHAT CASH ON DELIVERY WOULD ADD, BEFORE IT IS CHOSEN (Balázs, 2026-12-14, card 0a1b0ee6): the payment step names the fee on the option.
+  What turns this red: the offer missing or 0 while cash on delivery is offered; an amount offered when it is not; a settings failure
+  turning into an amount or into a failed answer.
+*/
+describe("GET /store/payment-options: the cash-on-delivery fee on offer", () => {
+  const offer = async (roles: string[], settings: () => Promise<unknown[]>) => {
+    resolveCartPaymentContext.mockResolvedValue({
+      allowed_payment_roles: roles,
+      allowed_payment_providers: KINALAT,
+      selected_payment_role: null,
+      cash_on_delivery_fee: 0,
+    })
+    loadCartShippingDecision.mockResolvedValue({ split_line_ids: [] })
+    const graph = jest.fn(async () => ({ data: [{ id: "cart_1", metadata: null }] }))
+    const res = { json: jest.fn() }
+    await GET(
+      {
+        validatedQuery: { cart_id: "cart_1" },
+        scope: {
+          resolve: (key: string) =>
+            key === "commerce_settings" ? { listCommerceSettings: settings } : { graph },
+        },
+      } as never,
+      res as never
+    )
+    return res.json.mock.calls[0][0].payment_options
+  }
+
+  it("the shop's fee when cash on delivery is offered, while the cart owes none yet", async () => {
+    const o = await offer(["ONLINE_CARD", "COD"], async () => [{ key: "cash_on_delivery_fee_huf", value: 450 }])
+    expect([o.cash_on_delivery_fee_offer, o.cash_on_delivery_fee]).toEqual([450, 0])
+  })
+
+  it("0 when cash on delivery is not offered, and the setting is not read", async () => {
+    const settings = jest.fn(async () => [{ value: 450 }])
+    const o = await offer(["ONLINE_CARD", "PAY_AT_STORE"], settings)
+    expect(o.cash_on_delivery_fee_offer).toBe(0)
+    expect(settings).not.toHaveBeenCalled()
+  })
+
+  it("null when the setting cannot be read: no amount, and the answer still goes out", async () => {
+    const o = await offer(["COD"], async () => {
+      throw new Error("db down")
+    })
+    expect(o.cash_on_delivery_fee_offer).toBeNull()
+    expect(o.allowed_payment_roles).toEqual(["COD"])
+  })
+})

@@ -1,6 +1,7 @@
 "use client"
 
 import repeat from "@lib/util/repeat"
+import { dijSor } from "@lib/util/rendeles-reszletek"
 import { HttpTypes } from "@medusajs/types"
 import { Table, clx } from "@modules/common/components/ui"
 
@@ -12,7 +13,8 @@ type ItemsTemplateProps = {
 }
 
 const ItemsPreviewTemplate = ({ cart }: ItemsTemplateProps) => {
-  const items = cart.items
+  // the cash-on-delivery fee is not an item (0a1b0ee6): the totals show it on its own row
+  const items = cart.items?.filter((item) => !dijSor(item))
   const hasOverflow = items && items.length > 4
 
   return (

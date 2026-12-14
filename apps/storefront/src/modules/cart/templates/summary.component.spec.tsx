@@ -108,3 +108,37 @@ describe("a kosár összegzése", () => {
     expect(savOsszeg.className).toContain("small:hidden")
   })
 })
+
+/*
+  BALÁZS KÉPE (2026-12-14, 0a1b0ee6): a kosár összegzésében a Részösszeg 126 450 Ft volt egy 126 000 Ft-os termékre, mert a 450 Ft-os
+  utánvét-díj tételként benne ült. MI PIROSIT: a díj a részösszegben marad; a díj nem kap saját sort.
+*/
+describe("az utánvét díja a kosár összegzésében", () => {
+  it("a részösszeg a termék, a díj külön sor, a fizetendő a total", () => {
+    render(
+      <Summary
+        cart={kosar({
+          item_subtotal: 99566.93,
+          item_tax_total: 26883.07,
+          total: 126450,
+          items: [
+            {
+              metadata: {
+                acropora_line_item_kind: "fee",
+                fee_type: "cash_on_delivery",
+              },
+              total: 450,
+            },
+            { metadata: null, total: 126000 },
+          ],
+        })}
+      />,
+    )
+    expect(screen.getByTestId("cart-subtotal").getAttribute("data-value")).toBe(
+      "126000",
+    )
+    expect(screen.getByTestId("cart-cod-fee").getAttribute("data-value")).toBe(
+      "450",
+    )
+  })
+})

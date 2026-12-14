@@ -8,6 +8,7 @@ import {
   Transition,
 } from "@headlessui/react"
 import { convertToLocale } from "@lib/util/money"
+import { dijSor } from "@lib/util/rendeles-reszletek"
 import { HttpTypes } from "@medusajs/types"
 import { Button } from "@modules/common/components/ui"
 import DeleteButton from "@modules/common/components/delete-button"
@@ -45,16 +46,25 @@ const CartDropdown = ({
   const open = () => setCartDropdownOpen(true)
   const close = () => setCartDropdownOpen(false)
 
+  // the cash-on-delivery fee is a line in the data, not an item for the customer (Balázs, 2026-12-14, 0a1b0ee6): it is not listed,
+  // not counted in the badge (one product showed "2"), and not part of the subtotals; the checkout names it on its own row
+  const termekek = cartState?.items?.filter((item) => !dijSor(item)) ?? []
+  const dijak = cartState?.items?.filter((item) => dijSor(item)) ?? []
+  const dijBrutto = dijak.reduce((acc, item) => acc + (item.total ?? 0), 0)
+  const dijNetto = dijak.reduce((acc, item) => acc + (item.subtotal ?? 0), 0)
+
   const totalItems =
-    cartState?.items?.reduce((acc, item) => {
+    termekek.reduce((acc, item) => {
       return acc + item.quantity
     }, 0) || 0
 
-  const subtotal = cartState?.subtotal ?? 0
+  const subtotal = (cartState?.subtotal ?? 0) - dijNetto
   // the A v2 header's total is the GROSS item total, the number the cart page's "Részösszeg" shows (the shop's prices are gross): `subtotal` is the net one
   // (99 213 Ft next to a 126 000 Ft cart, 2026-12-14)
   const bruttoOsszeg =
-    (cartState?.item_subtotal ?? 0) + (cartState?.item_tax_total ?? 0)
+    (cartState?.item_subtotal ?? 0) +
+    (cartState?.item_tax_total ?? 0) -
+    dijBrutto
   // the panel's own subtotal is the same number as the header's: gross in the A v2 header (no "(adók nélkül)" note then), the net one with its note in the old header
   const panelOsszeg = osszegMutat ? bruttoOsszeg : subtotal
   const itemRef = useRef<number>(totalItems || 0)
@@ -154,10 +164,10 @@ const CartDropdown = ({
             <div className="p-4 flex items-center justify-center">
               <h3 className="text-large-semi">{t("cartMenu.title")}</h3>
             </div>
-            {cartState && cartState.items?.length ? (
+            {cartState && termekek.length ? (
               <>
                 <div className="overflow-y-scroll max-h-[402px] px-4 grid grid-cols-1 gap-y-8 no-scrollbar p-px">
-                  {cartState.items
+                  {[...termekek]
                     .sort((a, b) => {
                       return (a.created_at ?? "") > (b.created_at ?? "")
                         ? -1
