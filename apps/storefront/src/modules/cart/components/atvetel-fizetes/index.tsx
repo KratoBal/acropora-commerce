@@ -5,6 +5,7 @@ import { convertToLocale } from "@lib/util/money"
 import { szallitasiSor } from "@lib/util/gls"
 import { ingyenesSzerepek } from "@lib/util/szallitas-haladas"
 import type { ProductShippingLine } from "@lib/data/product-shipping"
+import { KARTYA } from "@modules/common/megjelenes"
 
 import {
   atvetelSorok,
@@ -67,14 +68,14 @@ export default async function AtvetelFizetes({
 
   return (
     <section
-      className="flex flex-col gap-4 border border-acr-line bg-acr-mist p-[18px]"
+      className={`${KARTYA} flex flex-col gap-5 p-5`}
       data-testid="atvetel-fizetes"
     >
       <div className="flex flex-col gap-2" data-testid="atvetel-resz">
-        <span className="text-[12px] font-medium uppercase leading-[16px] tracking-[1.8px] text-acr-ocean">
+        <h2 className="text-h3 text-tk-ink">
           {t("cartPage.atvetelTitle")}
-        </span>
-        <ul className="flex flex-col gap-1 text-[14px] leading-[22px] text-acr-ink">
+        </h2>
+        <ul className="flex flex-col gap-2 text-body text-tk-ink">
           {sorok.map((sor) => (
             <li
               key={sor.azonosito}
@@ -98,13 +99,13 @@ export default async function AtvetelFizetes({
                     (szerep !== null && ingyenesSet.has(szerep)))
                 return ingyenesSor ? (
                   <span
-                    className="font-semibold text-a2-green"
+                    className="font-semibold text-tk-ok"
                     data-testid="atvetel-ingyenes"
                   >
                     {t("cartPage.atvetelIngyenes")}
                   </span>
                 ) : (
-                  <span className="text-acr-slate">
+                  <span className="text-tk-muted">
                     {sor.ar.tipus === "fix"
                       ? convertToLocale({
                           amount: sor.ar.osszeg,
@@ -119,21 +120,21 @@ export default async function AtvetelFizetes({
         </ul>
         {szetvalasztott && (
           <p
-            className="text-[13px] leading-[20px] text-acr-slate"
+            className="text-small text-tk-muted"
             data-testid="atvetel-futar-resz"
           >
             {t("cartPage.atvetelFutarResz")}
           </p>
         )}
-        <p className="text-[13px] leading-[20px] text-acr-slate">
+        <p className="text-small text-tk-muted">
           {t("cartPage.atvetelLabjegyzet")}
         </p>
       </div>
       <div className="flex flex-col gap-2" data-testid="fizetes-resz">
-        <span className="text-[12px] font-medium uppercase leading-[16px] tracking-[1.8px] text-acr-ocean">
+        <h2 className="text-h3 text-tk-ink">
           {t("cartPage.fizetesTitle")}
-        </span>
-        <p className="text-[14px] leading-[22px] text-acr-slate">
+        </h2>
+        <p className="text-body text-tk-muted">
           {t("cartPage.fizetesSzoveg")}
         </p>
       </div>

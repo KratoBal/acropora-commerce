@@ -19,7 +19,7 @@ const CartItemSelect = forwardRef<
       ref={ref}
       {...props}
       className={
-        "h-[44px] w-full cursor-pointer appearance-none border border-acr-line bg-acr-white pl-3 pr-8 text-[14px] text-acr-ink outline-none hover:border-acr-slate focus-visible:border-acr-ink " +
+        "h-[var(--touch)] w-full cursor-pointer appearance-none rounded-[var(--r-btn)] border-[1.5px] border-tk-line bg-white pl-3 pr-8 font-num text-body font-semibold text-tk-ink outline-none transition-colors duration-[var(--dur-fast)] hover:border-tk-muted focus-visible:border-tk-ink " +
         (className ?? "")
       }
     >

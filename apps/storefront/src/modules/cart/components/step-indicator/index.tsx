@@ -24,33 +24,35 @@ export default async function StepIndicator({
 
   return (
     <div className="flex flex-col gap-1" data-testid="cart-step-indicator">
-      <span className="text-[12px] font-medium uppercase leading-[16px] tracking-[1.8px] text-acr-slate small:hidden">
+      <span className="text-small text-tk-muted small:hidden">
         {t("cartPage.stepOf", {
           current: active + 1,
           total: CART_STEPS.length,
           name: t(CART_STEPS[active]),
         })}
       </span>
+      {/* mondatkezdo, szamozott, nem nagybetus (Picasso: "1 Kosár, 2 Átvétel és adatok, 3 Fizetés"); az aktualis lepes sotet es felkover, aria-current */}
       <ol
         aria-label={t("cartPage.stepsLabel")}
-        className="hidden items-center gap-2 small:flex"
+        className="hidden items-center gap-3 small:flex"
       >
         {CART_STEPS.map((lepes, i) => (
-          <li key={lepes} className="flex items-center gap-2">
+          <li key={lepes} className="flex items-center gap-3">
             {i > 0 && (
-              <span aria-hidden="true" className="text-acr-line">
-                /
-              </span>
+              <span
+                aria-hidden="true"
+                className="h-px w-8 bg-tk-line"
+              />
             )}
             <span
               className={
                 i === active
-                  ? "text-[12px] font-medium uppercase leading-[16px] tracking-[1.8px] text-acr-ink"
-                  : "text-[12px] font-medium uppercase leading-[16px] tracking-[1.8px] text-acr-slate"
+                  ? "text-small font-semibold text-tk-ink"
+                  : "text-small text-tk-muted"
               }
               aria-current={i === active ? "step" : undefined}
             >
-              {t(lepes)}
+              {i + 1} {t(lepes)}
             </span>
           </li>
         ))}

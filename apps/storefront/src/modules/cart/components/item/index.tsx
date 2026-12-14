@@ -11,6 +11,7 @@ import CartItemSelect from "@modules/cart/components/cart-item-select"
 import ErrorMessage from "@modules/checkout/components/error-message"
 import DeleteButton from "@modules/common/components/delete-button"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { LINK } from "@modules/common/megjelenes"
 import Spinner from "@modules/common/icons/spinner"
 import Thumbnail from "@modules/products/components/thumbnail"
 import { similarItemsHref } from "@modules/products/components/stock-state/availability"
@@ -176,25 +177,29 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
 
   return (
     <tr
-      className="grid w-full grid-cols-[72px_minmax(0,1fr)_auto] gap-x-3 gap-y-2 border-t border-acr-line py-4 align-top small:table-row small:py-0"
+      className="grid w-full grid-cols-[72px_minmax(0,1fr)_auto] gap-x-4 gap-y-2 border-t border-tk-line py-5 align-top first:border-t-0 small:table-row small:py-0"
       data-testid="product-row"
     >
       <td
         className={
           type === "preview"
-            ? "row-span-2 w-16 small:py-4 small:pr-4"
-            : "row-span-2 small:w-24 small:py-4 small:pr-4"
+            ? "row-span-2 w-16 small:py-5 small:pr-4"
+            : "row-span-2 small:w-28 small:py-5 small:pr-5"
         }
       >
         {/*
           A KEP LINKJE NEVET KAP A TERMEK NEVEBOL (task t-20261116-penztar-link-nev). A kep `alt`-ja a termek neve, DE egy kep nelkuli
           terméknél a Thumbnail diszito (`alt=""`) helykitoltot rajzol, es akkor a link neve ures lenne: a CI akadalymentessegi
           merese a penztar cim- es szallitas-lapjan ezt latta ("bill:nev", `a#flex.w-full`, 2026-11-16 CI-naplo).
+          A fokusz befele rajzolt (`outline-offset: -3px`): a kep dobozanak `overflow: hidden` levagna a kulso kontúrt (barracuda 71991, 4. pont).
         */}
         <LocalizedClientLink
           href={`/termek/${item.product_handle}`}
-          className="flex w-full border border-acr-line"
+          className="flex w-full overflow-hidden rounded-[var(--r-btn)] border border-tk-line focus-visible:outline-offset-[-3px]"
           aria-label={item.product_title || item.title || undefined}
+          // a cim-link a nev: a kep linkje ugyanoda vezet, ezert nem kulon fokuszpont es nem kulon felolvasott link (Picasso/barracuda 17. pont)
+          tabIndex={type === "full" ? -1 : undefined}
+          aria-hidden={type === "full" ? true : undefined}
         >
           <Thumbnail
             alt={item.product_title ?? item.title ?? ""}
@@ -204,16 +209,23 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
           />
         </LocalizedClientLink>
       </td>
-      <td className="col-start-2 text-left small:py-4 small:pr-4">
-        <p
-          className="text-[16px] font-medium leading-[26px] text-acr-ink"
-          data-testid="product-title"
-        >
-          {item.product_title}
+      <td className="col-start-2 text-left small:py-5 small:pr-4">
+        <p className="text-h3 text-tk-ink" data-testid="product-title">
+          {type === "full" ? (
+            <LocalizedClientLink
+              href={`/termek/${item.product_handle}`}
+              className={LINK}
+              data-testid="product-title-link"
+            >
+              {item.product_title}
+            </LocalizedClientLink>
+          ) : (
+            item.product_title
+          )}
         </p>
         {valtozatNev(item.variant?.title, item.product_title) ? (
           <p
-            className="text-[14px] leading-[22px] text-acr-slate"
+            className="mt-0.5 text-small text-tk-muted"
             data-testid="product-variant"
           >
             {valtozatNev(item.variant?.title, item.product_title)}
@@ -226,7 +238,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
         />
       </td>
       {type === "full" && (
-        <td className="col-span-2 col-start-2 small:py-4 small:pr-4">
+        <td className="col-span-2 col-start-2 small:py-5 small:pr-4">
           <div className="flex items-center gap-3">
             {lineState !== "NORMAL" ? (
               <NotIncrementable countryCode={countryCode} />
@@ -261,15 +273,18 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
               id={item.id}
               ariaLabel={t("cartPage.deleteLine")}
               data-testid="product-delete-button"
-            />
+              szoveges
+            >
+              {t("cartPage.deleteLineShort")}
+            </DeleteButton>
             {updating && <Spinner />}
           </div>
           <ErrorMessage error={error} data-testid="product-error-message" />
         </td>
       )}
       {type === "full" && (
-        <td className="hidden small:table-cell small:py-4 small:pr-4">
-          <div className="text-[14px] leading-[22px] text-acr-slate">
+        <td className="hidden small:table-cell small:py-5 small:pr-4">
+          <div className="font-num text-small text-tk-muted">
             {kedvezmenyes && (
               <p>
                 <span data-testid="product-unit-reference-label">
@@ -287,15 +302,15 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
           </div>
         </td>
       )}
-      <td className="col-start-3 row-start-1 text-right small:py-4">
-        <div className="flex flex-col items-end text-[16px] leading-[26px] text-acr-ink">
+      <td className="col-start-3 row-start-1 text-right small:py-5">
+        <div className="flex flex-col items-end">
           {type === "preview" && (
-            <span className="text-[14px] text-acr-slate">
+            <span className="font-num text-small text-tk-muted">
               {item.quantity}x {penz(egysegAr)}
             </span>
           )}
           {kedvezmenyes && (
-            <span className="text-[14px] text-acr-slate">
+            <span className="font-num text-small text-tk-muted">
               {/*
                 A FELIRAT A SORON: az athuzott osszeg a 30 napos LEGALACSONYABB ar, nem a regi listaar (a termeklapon is ez a felirat all az athuzott ar
                 elott). Asztali nezetben az egysegar oszlopa viseli (a sorosszeg mellett ugyanaz a felirat felesleges), telefonon es az osszegzo
@@ -315,9 +330,18 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
               </span>
             </span>
           )}
-          <span className="font-medium" data-testid="product-price">
+          <span className="font-num text-price-card" data-testid="product-price">
             {penz(sorOsszeg)}
           </span>
+          {/* telefonon nincs egysegar oszlop: a darabar a sorosszeg alatt latszik (Picasso 72000, 2. megjegyzes), asztalon az oszlope */}
+          {type === "full" ? (
+            <span
+              className="font-num text-small text-tk-muted small:hidden"
+              data-testid="product-unit-price-mobile"
+            >
+              {t("cartPage.unitPriceEach", { price: penz(egysegAr) })}
+            </span>
+          ) : null}
         </div>
       </td>
     </tr>
