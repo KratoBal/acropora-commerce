@@ -108,11 +108,57 @@ describe("a nem kaphato lap", () => {
     expect(screen.getByTestId("nem-kaphato-hasonlo")).toBeInTheDocument()
   })
 
-  it("jelolt nelkul csak a mondat, es nem ker termeket", async () => {
+  it("jelolt nelkul a mondat all, es a termek SAJAT kategoriajabol legfeljebb negyet mutat (a sajat termeket kiszuri)", async () => {
+    adat.listProducts.mockResolvedValue({
+      response: {
+        products: [
+          termek("prod_regi"),
+          termek("k1"),
+          termek("k2"),
+          termek("k3"),
+          termek("k4"),
+          termek("k5"),
+        ],
+      },
+    })
     await rajzol({ ...alap, helyette: [], hasonlo: [] })
     expect(screen.getByTestId("nem-kaphato-nincs")).toBeInTheDocument()
     expect(screen.queryByTestId("nem-kaphato-hasonlo")).toBeNull()
+    const lista = screen.getByTestId("nem-kaphato-kategoriabol")
+    expect(
+      within(lista)
+        .getAllByTestId("kartya")
+        .map((k) => k.textContent),
+    ).toEqual(["T k1", "T k2", "T k3", "T k4"])
+    expect(adat.listProducts).toHaveBeenCalledTimes(1)
+    expect(adat.listProducts.mock.calls[0][0].queryParams).toMatchObject({
+      category_id: ["pcat_1"],
+      limit: 4,
+    })
+  })
+
+  it("kategoria nelkul nincs honnan: csak a mondat, es nem ker termeket", async () => {
+    await rajzol({
+      ...alap,
+      helyette: [],
+      hasonlo: [],
+      termek: { ...alap.termek, kategoria: null },
+    })
+    expect(screen.getByTestId("nem-kaphato-nincs")).toBeInTheDocument()
+    expect(screen.queryByTestId("nem-kaphato-kategoriabol")).toBeNull()
     expect(adat.listProducts).not.toHaveBeenCalled()
+  })
+
+  it("van kezi vagy gepi jelolt: a kategoria-tartalek nem fut (egy lekerdezes sem a kategoriara)", async () => {
+    adat.listProducts.mockResolvedValue({
+      response: { products: [termek("prod_c")] },
+    })
+    await rajzol({ ...alap, helyette: [] })
+    expect(screen.queryByTestId("nem-kaphato-kategoriabol")).toBeNull()
+    expect(adat.listProducts).toHaveBeenCalledTimes(1)
+    expect(adat.listProducts.mock.calls[0][0].queryParams).not.toHaveProperty(
+      "category_id",
+    )
   })
 
   it("a kategoriahoz es a keresohoz vezet, kategoria nelkul csak a keresohoz", async () => {
