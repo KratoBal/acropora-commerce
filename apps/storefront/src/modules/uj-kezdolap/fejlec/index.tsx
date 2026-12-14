@@ -44,10 +44,11 @@ export default async function UjFejlec({
     <div className="sticky inset-x-0 top-0 z-50" data-testid="uj-fejlec">
       <InfoSav s={s} egySor />
       <header className="bg-tk-navy font-text text-white">
-        <div className="mx-auto flex h-[72px] w-full max-w-[1440px] items-center gap-4 px-4 small:gap-8 small:px-16">
+        {/* TELEFONON KET SOR (Picasso 72163): elol a logo, a fiok-jel es a kosar, alatta a kereso TELJES szelessegben (46 px, a gomb mellette); a kereso a forrasban a logo utan all, a `order-last` teszi a masodik sorba. Asztalin egy sor, 72 px. */}
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center gap-x-2 gap-y-2 px-4 py-2 small:h-[72px] small:flex-nowrap small:gap-x-8 small:px-16 small:py-0">
           <LocalizedClientLink
             href="/"
-            className="flex shrink-0 items-center"
+            className="mr-auto flex shrink-0 items-center small:mr-0"
             data-testid="uj-logo"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -61,7 +62,7 @@ export default async function UjFejlec({
             action={`/${countryCode}/store`}
             method="get"
             role="search"
-            className="flex h-11 min-w-0 flex-1 items-center overflow-hidden rounded-[var(--r-btn)] bg-tk-surface text-body text-tk-ink"
+            className="order-last flex h-[46px] w-full basis-full items-center overflow-hidden small:order-none small:h-11 small:w-auto small:min-w-0 small:flex-1 small:basis-auto rounded-[var(--r-btn)] bg-tk-surface text-body text-tk-ink"
             data-testid="uj-kereso"
           >
             <label className="sr-only" htmlFor="uj-kereso-mezo">
