@@ -33,7 +33,7 @@ describe("az A v2 fejlec", () => {
     expect(forras).toMatch(
       /data-testid="uj-fiok"\s+aria-label=\{t\("header.account"\)\}/,
     )
-    expect(forras).toMatch(/h-11 min-w-0 flex-1/)
+    expect(forras).toMatch(/small:h-11 small:w-auto small:min-w-0 small:flex-1/)
     expect(forras).toMatch(/flex h-full w-12 shrink-0/)
   })
 
@@ -67,6 +67,31 @@ describe("az A v2 fejlec", () => {
    * ujra nagybetusek, ritkitottak; ha a kereso gombja ujra narancs; ha a menupont 44 px alatt vagy kulso fokusszal maradna.
    */
   /** A FELSO SAV EGY SOR, KET ELEM (Picasso 72141, acrobot 72142): az A v2 fejlec az egy soros alakot kri; a regi negy elemes sav a regi fejlecben marad. */
+  /**
+   * TELEFONON A KERESO SAJAT SORBAN, TELJES SZELESSEGBEN (Picasso 72163, 390 px-en a mezo 50 px volt, a placeholder csonka): elol a logo, a fiok-jel, a kosar; alatta a kereso 46 px magasan; asztalin
+   * egy sor, 72 px. MI PIROSIT: ha a fo sor nem torheto (`flex-wrap`); ha a kereso nem kerul a masodik sorba (`order-last` + `w-full basis-full`); ha a telefonos magassag 46 px alatt; ha asztalin nem all vissza egy sorra.
+   */
+  it("telefonon a kereső saját sorban, teljes szélességben áll (46 px); asztalin egy sor", () => {
+    const sor =
+      forras.match(
+        /<div className="(mx-auto flex w-full max-w-\[1440px\] flex-wrap[^"]*)"/,
+      )?.[1] ?? ""
+    expect(sor).toContain("flex-wrap")
+    expect(sor).toContain("small:flex-nowrap")
+    expect(sor).toContain("small:h-[72px]")
+    const kereso =
+      forras.match(/role="search"\s+className="([^"]+)"/)?.[1] ?? ""
+    // a logo tolja jobbra a fiok-jelet es a kosarat az elso sorban (telefonon)
+    expect(forras).toMatch(
+      /className="mr-auto flex shrink-0 items-center small:mr-0"/,
+    )
+    expect(kereso).toContain("order-last")
+    expect(kereso).toContain("w-full basis-full")
+    expect(kereso).toContain("h-[46px]")
+    expect(kereso).toContain("small:order-none")
+    expect(kereso).toContain("small:flex-1")
+  })
+
   it("a felső sáv az egy soros alakot kapja", () => {
     expect(forras).toMatch(/<InfoSav s=\{s\} egySor \/>/)
   })
