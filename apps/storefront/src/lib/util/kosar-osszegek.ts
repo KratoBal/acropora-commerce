@@ -37,7 +37,9 @@ export type KosarOsszegekBemenet = {
   discount_subtotal?: number | null
   credit_line_total?: number | null
   /** a tételek: a díj-sor (`dijSor`) bruttó összege kijön a részösszegből; nélkülük a díj a részösszegben marad */
-  items?: { metadata?: Record<string, unknown> | null; total?: number | null }[] | null
+  items?:
+    | { metadata?: Record<string, unknown> | null; total?: number | null }[]
+    | null
 }
 
 export type KosarOsszegek = {

@@ -88,6 +88,9 @@ export async function FizetesiOldalNezet({
                 halasztott
                 vegyes={lehetosegek?.split ?? false}
                 availablePaymentMethods={paymentMethods ?? []}
+                utanvetDijAjanlat={
+                  lehetosegek?.cash_on_delivery_fee_offer ?? null
+                }
                 engedelyezettModok={
                   lehetosegek?.allowed_payment_providers ?? []
                 }

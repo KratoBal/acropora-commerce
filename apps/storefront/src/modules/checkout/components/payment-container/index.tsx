@@ -21,6 +21,8 @@ type PaymentContainerProps = {
   paymentInfoMap: Record<string, { title: string; icon: JSX.Element }>
   /** A cim alatti sor (a keret szerint: "Kártya · Apple Pay · Google Pay"). */
   alcim?: string
+  /** Amit ez a mod a vegosszeghez ad, a cim mellett ("+450 Ft"): az utanvet dija nem kosar-tetel (Balazs, 2026-12-14, 0a1b0ee6). */
+  felar?: string
   /** A jobb oldali jel: a bankkartyanal a Stripe szovegjele, kulonben az ikon. */
   jel?: React.ReactNode
   children?: React.ReactNode
@@ -37,6 +39,7 @@ const PaymentContainer: React.FC<PaymentContainerProps> = ({
   paymentInfoMap,
   disabled = false,
   alcim,
+  felar,
   jel,
   children,
 }) => {
@@ -64,6 +67,14 @@ const PaymentContainer: React.FC<PaymentContainerProps> = ({
           <div className="min-w-0">
             <p className="text-[15px] leading-[20px] text-acr-ink small:text-[16px]">
               {paymentInfoMap[paymentProviderId]?.title || paymentProviderId}
+              {felar && (
+                <span
+                  className="ml-2 font-num text-acr-slate"
+                  data-testid="fizetesi-mod-felar"
+                >
+                  {felar}
+                </span>
+              )}
             </p>
             {alcim && (
               <p className="text-[13px] leading-[18px] text-acr-slate">

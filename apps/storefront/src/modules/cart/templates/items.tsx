@@ -1,6 +1,7 @@
 import { KARTYA, LINK } from "@modules/common/megjelenes"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import repeat from "@lib/util/repeat"
+import { dijSor } from "@lib/util/rendeles-reszletek"
 import { localeOf } from "@lib/i18n/locale"
 import { HttpTypes } from "@medusajs/types"
 import type { ReactNode } from "react"
@@ -27,7 +28,8 @@ const ItemsTemplate = async ({
   sav,
 }: ItemsTemplateProps) => {
   const t = await vevoiForditas(localeOf(countryCode))
-  const items = cart?.items
+  // the cash-on-delivery fee is a line in the data, not an item for the customer (Balázs, 2026-12-14, 0a1b0ee6): its own row in the totals
+  const items = cart?.items?.filter((item) => !dijSor(item))
 
   return (
     <div>

@@ -2090,6 +2090,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "You choose it at checkout"
   },
   {
+    "key": "cartPage.codFee",
+    "group": "penztar",
+    "hu": "Utánvét kezelési díj",
+    "en": "Cash on delivery fee"
+  },
+  {
     "key": "cartPage.deleteLineShort",
     "group": "penztar",
     "hu": "Törlés",
@@ -3618,6 +3624,24 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "penztar",
     "hu": "Kártya · Apple Pay · Google Pay",
     "en": "Card · Apple Pay · Google Pay"
+  },
+  {
+    "key": "checkoutPayment.codSurcharge",
+    "group": "penztar",
+    "hu": "+{amount}",
+    "en": "+{amount} fee"
+  },
+  {
+    "key": "checkoutPayment.codGiftCardPartial",
+    "group": "penztar",
+    "hu": "Az ajándékkártyád a díjat is fedezi, ameddig az egyenlege tart. Amit nem fed, azt átvételkor fizeted a futárnak.",
+    "en": "Your gift card covers the fee too, as long as your balance lasts. You pay the rest to the courier on delivery."
+  },
+  {
+    "key": "checkoutPayment.giftCardCoversAll",
+    "group": "penztar",
+    "hu": "Az ajándékkártyád fedezi a teljes összeget, ezért átvételkor nincs mit fizetned.",
+    "en": "Your gift card covers the full amount, so there is nothing to pay on delivery."
   },
   {
     "key": "checkoutPayment.selected",

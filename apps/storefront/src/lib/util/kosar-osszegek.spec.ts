@@ -147,7 +147,10 @@ describe("az ingyenes szállítású kupon összegei", () => {
   értéket; egy termék-tétel díjnak számít; a fizetendő nem a total.
 */
 describe("az utánvét kezelési díja", () => {
-  const dij = { metadata: { acropora_line_item_kind: "fee", fee_type: "cash_on_delivery" }, total: 450 }
+  const dij = {
+    metadata: { acropora_line_item_kind: "fee", fee_type: "cash_on_delivery" },
+    total: 450,
+  }
   const termek = { metadata: null, total: 126000 }
 
   it("kijön a részösszegből, saját sora van, a fizetendő a total marad", () => {
@@ -162,12 +165,21 @@ describe("az utánvét kezelési díja", () => {
   })
 
   it("díj nélkül nulla, és a részösszeg változatlan", () => {
-    const o = kosarOsszegek({ currency_code: "huf", item_subtotal: 1000, item_tax_total: 270, items: [termek] })
+    const o = kosarOsszegek({
+      currency_code: "huf",
+      item_subtotal: 1000,
+      item_tax_total: 270,
+      items: [termek],
+    })
     expect([o.itemGross, o.codFee]).toEqual([1270, 0])
   })
 
   it("tételek nélkül (régi hívó) a díj a részösszegben marad, nem tűnik el", () => {
-    const o = kosarOsszegek({ currency_code: "huf", item_subtotal: 1000, item_tax_total: 270 })
+    const o = kosarOsszegek({
+      currency_code: "huf",
+      item_subtotal: 1000,
+      item_tax_total: 270,
+    })
     expect([o.itemGross, o.codFee]).toEqual([1270, 0])
   })
 })

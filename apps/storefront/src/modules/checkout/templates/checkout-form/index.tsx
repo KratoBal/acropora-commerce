@@ -98,6 +98,9 @@ export default async function CheckoutForm({
         cart={cart}
         vegyes={fizetesiLehetosegek?.split ?? false}
         availablePaymentMethods={paymentMethods}
+        utanvetDijAjanlat={
+          fizetesiLehetosegek?.cash_on_delivery_fee_offer ?? null
+        }
         engedelyezettModok={
           fizetesiLehetosegek?.allowed_payment_providers ?? []
         }
