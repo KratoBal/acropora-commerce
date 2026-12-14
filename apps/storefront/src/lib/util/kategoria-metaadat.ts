@@ -39,11 +39,12 @@ export function metaSzoveg(
 
 /**
  * A kategoria kepe: csak `https://` vagy a bolt sajat, `/`-rel kezdodo utja (a backend `/static/` feltoltese). Mas alak (`javascript:`,
- * `data:`, `//masik-hoszt`) nem kerul az `src`-be: az OS mezoje szabad szoveg, a kirakat nem bizza ra a bongeszot.
+ * `data:`, `//masik-hoszt`, `/\masik-hoszt`) nem kerul az `src`-be: az OS mezoje szabad szoveg, a kirakat nem bizza ra a bongeszot.
  */
 export function kategoriaKepe(k: MetaadatosKategoria): string | null {
   const url = metaSzoveg(k, "image_url")
   if (!url) return null
-  if (url.startsWith("/") && !url.startsWith("//")) return url
+  // a masodik jel se `/`, se `\`: a bongeszo a `/\masik-hoszt` alakot `//masik-hoszt`-ra normalizalja (barracuda, #1027; a #985 szabalya)
+  if (url.startsWith("/") && !/^\/[/\\]/.test(url)) return url
   return /^https:\/\/[^\s/]+/i.test(url) ? url : null
 }
