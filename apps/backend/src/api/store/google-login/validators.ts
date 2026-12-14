@@ -9,6 +9,16 @@ export const StorePostGoogleLoginComplete = z
   })
   .strict()
 
+export const StorePostGoogleLoginConfirm = z
+  .object({
+    token: z.string().min(10).max(2000),
+  })
+  .strict()
+
+export type StorePostGoogleLoginConfirmType = z.infer<
+  typeof StorePostGoogleLoginConfirm
+>
+
 export type StorePostGoogleLoginCompleteType = z.infer<
   typeof StorePostGoogleLoginComplete
 >

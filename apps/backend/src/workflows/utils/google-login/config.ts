@@ -20,12 +20,24 @@ export type GoogleAuthKeys = {
 
 export type GoogleAuthState = "off" | "on"
 
+const storefrontCallback = (env: NodeJS.ProcessEnv): string | undefined => {
+  const raw = env.ACROPORA_STOREFRONT_URL?.trim()
+  if (!raw) return undefined
+  try {
+    const url = new URL(raw)
+    return url.protocol === "https:" ? `${url.origin}/hu/auth/google/callback` : undefined
+  } catch {
+    return undefined
+  }
+}
+
 export const googleAuthKeys = (
   env: NodeJS.ProcessEnv = process.env
 ): GoogleAuthKeys | null => {
   const clientId = env.GOOGLE_AUTH_CLIENT_ID?.trim()
   const clientSecret = env.GOOGLE_AUTH_CLIENT_SECRET?.trim()
-  const callbackUrl = env.GOOGLE_AUTH_CALLBACK_URL?.trim()
+  // the callback: named by GOOGLE_AUTH_CALLBACK_URL, else the storefront's own page on the shop's address (`ACROPORA_STOREFRONT_URL`, https only)
+  const callbackUrl = env.GOOGLE_AUTH_CALLBACK_URL?.trim() || storefrontCallback(env)
   return clientId && clientSecret && callbackUrl
     ? { clientId, clientSecret, callbackUrl }
     : null

@@ -20,3 +20,22 @@ export const notifyGoogleLinked = async (
     // a log that cannot be written does not undo the sign-in
   }
 }
+
+/**
+ * THE CONFIRMATION LINK TO THE ADDRESS ITSELF (for a Google address the shop cannot take as proof of a mailbox). THIS SLICE SENDS NOTHING (the mail's text is the OS's, slice 3): it answers `false`, which the route reports as
+ * `confirmation_unavailable`, so the storefront says honestly that no mail is coming and sends the visitor to the password sign-in. NEVER throws, and the token is not logged.
+ */
+export const notifyGoogleLinkConfirmation = async (
+  container: MedusaContainer,
+  input: { customer_id: string; email: string; name: string | null; token: string }
+): Promise<boolean> => {
+  try {
+    const logger = container.resolve<Logger>(ContainerRegistrationKeys.LOGGER)
+    logger.info(
+      `google sign-in for customer ${input.customer_id}: a confirmation mail is due, none can go yet`
+    )
+  } catch {
+    // a log that cannot be written changes nothing
+  }
+  return false
+}

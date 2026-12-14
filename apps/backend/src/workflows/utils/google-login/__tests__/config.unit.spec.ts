@@ -47,6 +47,16 @@ describe("the Google auth config", () => {
     expect(googleAuthCustomerMethods(KEYS)).toEqual(["emailpass", "google"])
   })
 
+  it("the callback falls back to the storefront's own page on the shop's https address, and to nothing otherwise", () => {
+    const base = { GOOGLE_AUTH_CLIENT_ID: "a", GOOGLE_AUTH_CLIENT_SECRET: "b" }
+    expect(googleAuthKeys({ ...base, ACROPORA_STOREFRONT_URL: "https://shop.example.invalid/x" })?.callbackUrl).toBe(
+      "https://shop.example.invalid/hu/auth/google/callback"
+    )
+    expect(googleAuthKeys({ ...base, ACROPORA_STOREFRONT_URL: "http://shop.example.invalid" })).toBeNull()
+    expect(googleAuthKeys({ ...base, ACROPORA_STOREFRONT_URL: "nem-cim" })).toBeNull()
+    expect(googleAuthKeys({ ...base, GOOGLE_AUTH_CALLBACK_URL: "https://mas.example.invalid/cb", ACROPORA_STOREFRONT_URL: "https://shop.example.invalid" })?.callbackUrl).toBe("https://mas.example.invalid/cb")
+  })
+
   it("the shop's config takes the Google parts from these helpers only", () => {
     const config = readFileSync(join(__dirname, "../../../../../medusa-config.ts"), "utf-8")
     expect(config).toMatch(/\.\.\.googleAuthModules\(\)/)
