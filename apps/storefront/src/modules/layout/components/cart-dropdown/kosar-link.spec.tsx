@@ -167,12 +167,26 @@ describe("a kosár-hivatkozás összege", () => {
     render(<KosarLink darab={2} osszeg="12 500 Ft" />)
     const osszeg = screen.getByTestId("nav-cart-osszeg")
     expect(osszeg.textContent).toBe("12 500 Ft")
-    expect(osszeg.className).toContain("hidden small:inline")
+    expect(osszeg.className).toContain("hidden")
+    expect(osszeg.className).toContain("small:inline")
+    // az osszeg a szamok betujeben all (Picasso: ar, szamlalo, osszeg = Space Grotesk)
+    expect(osszeg.className).toContain("font-num")
     expect(osszeg.getAttribute("aria-hidden")).toBe("true")
     // the reader hears the total too: the aria-label is the whole sentence (barracuda 71808), the visible total itself is aria-hidden
     expect(screen.getByTestId("nav-cart-link").getAttribute("aria-label")).toBe(
       `${kosarFelirat(2)} · 12 500 Ft`,
     )
+  })
+
+  /** A SZAMLALO JELVENYE (Picasso 2026-12-14; barracuda 2. pont): a darabszam kerek jelvenyben, a #c94f14 hatteren (a feher 13 px szoveg 4,55:1; a fo narancson 3,28:1 kicsi szovegre kevés). */
+  it("the count sits in a round badge on the count background (not the main orange), hidden from the reader", () => {
+    render(<KosarLink darab={4} osszeg="12 500 Ft" />)
+    const jelveny = screen.getByTestId("nav-cart-darab")
+    expect(jelveny.textContent).toBe("4")
+    expect(jelveny.className).toContain("bg-tk-count")
+    expect(jelveny.className).not.toContain("bg-tk-accent")
+    expect(jelveny.className).toContain("rounded-full")
+    expect(jelveny.getAttribute("aria-hidden")).toBe("true")
   })
 
   it("without a total the reader hears the count only, as before", () => {

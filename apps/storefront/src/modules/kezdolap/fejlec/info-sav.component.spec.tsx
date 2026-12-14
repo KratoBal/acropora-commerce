@@ -39,6 +39,25 @@ const sav = (
 const REKORD = { "fejlec.sav.1": "Egy", "fejlec.sav.2": "Kettő" }
 
 describe("a fejléc info-sávja", () => {
+  /** AZ A v2 FELSO SAV EGY SOR, KET ELEM (Picasso 72141, acrobot 72142): nyitvatartas + telefon; a marketing-szovegek kimaradnak (a rekordban akar kitoltve is). Hianyzik a jelzo: a regi negy elemes sav (fenti esetek). */
+  it("one row mode: only the opening hours and the phone, the two marketing lines never show", () => {
+    render(<InfoSav s={sav(REKORD)} egySor />)
+    const savElem = screen.getByTestId("kl-info-sav")
+    expect(savElem.textContent).toBe(
+      "Nyitva: Kedd-Péntek 10-18Tanácsadás: +36-20/267-6801",
+    )
+    expect(savElem.querySelectorAll("span")).toHaveLength(2)
+    expect(savElem.textContent).not.toContain("Egy")
+    expect(savElem.className).not.toContain("flex-wrap")
+  })
+
+  it("one row mode draws nothing when both the hours and the phone are empty", () => {
+    const { container } = render(
+      <InfoSav s={sav(REKORD, { bar3: "", bar4: "" })} egySor />,
+    )
+    expect(container.firstChild).toBeNull()
+  })
+
   it("két marketing-sor a rekordból, a nyitvatartás és a telefon a szótárból (CEG), a negyedik kiemelve", () => {
     render(<InfoSav s={sav(REKORD)} />)
     const savElem = screen.getByTestId("kl-info-sav")

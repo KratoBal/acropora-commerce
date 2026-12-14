@@ -196,15 +196,9 @@ describe("a cég adatai a lábléc negyedik oszlopában", () => {
  * dontii el hamisan a sajat allitasat.
  */
 /**
- * AZ OSZLOPCIMEK NAGYBETUSEK -- ES EZ AZ EGYETLEN ALLITAS, AMIT A HTML-BOL NEM
- * LEHETETT VOLNA MEGIRNI.
- *
- * A lablec mintaja az elo bolt, es a szerkezetet meg a tartalmat a bolt
- * HTML-jebol fejtettem ki. Ott a cimek VEGYES kisbetusek. A kepernyokepen
- * viszont nagybetuvel allnak: a bolt stiluslapja alakitja at oket.
- *
- * Ket kiolvasas ugyanarrol a forrasrol, ket kulonbozo valasz -- es a kerdes
- * dontotte el, melyik a helyes: a vevo azt latja, amit a kep mutat.
+ * AZ OSZLOPCIMEK MONDATKEZDOK, A LINKEK IS (2026-12-14 OTA; Balazs: "ugyanazokat a betutipusokat hasznaljuk mindenhol", nincs ritkitott nagybetus cimke; Picasso terve). Korabban a cimek es a
+ * linkek `uppercase tracking-wide`-dal nagybetuvel allnak, mert a bolt stiluslapja ugy mutatta ("a vevo azt latja, amit a kep mutat"): ez a dontes valtozott, nem veletlenul tunt el.
+ * MI PIROSIT: ha a cimek vagy a linkek ujra nagybetusek, ritkitottak; ha a cim nem a h3, a link nem a torzs szerepe.
  */
 describe("a lábléc oszlopcímei", () => {
   const lablec = kodSzoveg(
@@ -217,15 +211,38 @@ describe("a lábléc oszlopcímei", () => {
   })
 
   /**
-   * NEGY CIM, NEGY `uppercase`: a harom hivatkozas-oszlop egy ismetlodo
-   * elembol jon, a ceg-oszlop kulon all -- tehat a forrasban KETTO szerepel.
-   * A szamot azert allitjuk, mert egy hianyzo `uppercase` a negyedik oszlopon
-   * nem hibazna, csak masként nezne ki.
+   * KAPCSOLO MOGOTT (barracuda 72136, acrobot 72138): az `a2` jelzo nelkul a REGI (nagybetus) lablec all a regi oldalakon es a penztaron; az A v2-ben a cimek h3, mondatkezdok.
+   * KET CIM-ELEM (a harom hivatkozas-oszlop egy ismetlodo elembol jon, a ceg-oszlop kulon all). MI PIROSIT: ha az A v2 ag nem a h3-at adna; ha a REGI ag megvaltozna (a kapcsolo nelkuli oldal).
    */
-  it("a címek nagybetűvel állnak, mind a négy oszlopban", () => {
+  /* a formazo tobb sorba tori a harmashalmazt: a szokozoket egybehuzzuk, hogy a minta ne a tordelesen mulljon */
+  const egy = lablec.replace(/\s+/g, " ")
+
+  it("az A v2 ágban a címek h3 szerepűek; a kapcsoló nélküli ágban a régi nagybetűs alak marad, mind a négy oszlopban", () => {
     expect(
-      lablec.match(/txt-small-plus uppercase tracking-wide/g),
+      egy.match(
+        /a2 \? "font-text text-h3" : "txt-small-plus uppercase tracking-wide"/g,
+      ),
     ).toHaveLength(2)
+  })
+
+  it("a linkek listája: A v2-ben a törzs szerepe, kapcsoló nélkül a régi nagybetűs", () => {
+    expect(egy).toContain(
+      'a2 ? "grid grid-cols-1 gap-2 font-text text-body" : "grid grid-cols-1 gap-2 txt-small uppercase tracking-wide"',
+    )
+  })
+
+  it("a Footer az A v2 jelzőt a kapcsolóból adja (futásidőben olvasva), a hírlevél-sor ugyanazt kapja", () => {
+    const index = kodSzoveg(
+      readFileSync(join(__dirname, "index.tsx"), "utf-8"),
+    ).replace(/\s+/g, " ")
+    expect(index).toContain("a2={a2Aktiv(process.env)}")
+    expect(lablec.replace(/\s+/g, " ")).toContain(
+      "<HirlevelSor hirlevel={lablec.hirlevel} locale={locale} a2={a2} />",
+    )
+  })
+
+  it("a jelző alapértéke hamis (a régi oldalak és a pénztár a kapcsoló nélküli alakot kapják)", () => {
+    expect(lablec).toMatch(/a2 = false,/)
   })
 })
 
