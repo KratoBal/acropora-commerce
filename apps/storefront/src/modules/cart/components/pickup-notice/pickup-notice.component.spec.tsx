@@ -137,14 +137,15 @@ describe("a cím, a nyitvatartás és a tartás egy sorban", () => {
     expect(szoveg).toContain("munkanapig")
   })
 
-  it("a méret 14 pixel, a kategórialap szövegméretével", async () => {
+  it("a méret a törzs szerepe (text-body), nem saját pixelméret", async () => {
     render(
       await szerverFa(
         <PickupNotice countryCode="hu" lines={["Acropora tenuis"]} />,
       ),
     )
 
-    expect(sor().className).toContain("text-[14px]")
+    expect(sor().className).toContain("text-body")
+    expect(sor().className).not.toMatch(/text-\[\d+px\]/)
   })
 
   /**
@@ -159,7 +160,7 @@ describe("a cím, a nyitvatartás és a tartás egy sorban", () => {
       ),
     )
 
-    expect(sor().className).toContain("text-acr-ink")
+    expect(sor().className).toContain("text-tk-ink")
     for (const span of Array.from(sor().querySelectorAll("span"))) {
       expect(span.getAttribute("class")).toBeNull()
       expect(span.getAttribute("style")).toBeNull()
@@ -195,7 +196,7 @@ describe("a sáv címkéje és indoka tokenből színez", () => {
     expect(screen.getByTestId("pickup-notice-indok")).toBeTruthy()
   })
 
-  it("a címke az óceán tokent viseli, osztályból, nem beégetett színből", async () => {
+  it("a címke a tinta tokent viseli, osztályból, nem beégetett színből; mondatkezdő, nem nagybetűs", async () => {
     render(
       await szerverFa(
         <PickupNotice countryCode="hu" lines={["Acropora tenuis"]} />,
@@ -203,7 +204,9 @@ describe("a sáv címkéje és indoka tokenből színez", () => {
     )
 
     const cimke = screen.getByTestId("pickup-notice-cimke")
-    expect(cimke.className).toContain("text-acr-ocean")
+    expect(cimke.className).toContain("text-tk-ink")
+    expect(cimke.className).toContain("text-label")
+    expect(cimke.className).not.toContain("uppercase")
     expect(cimke.getAttribute("style")).toBeNull()
   })
 
@@ -215,7 +218,7 @@ describe("a sáv címkéje és indoka tokenből színez", () => {
     )
 
     const indok = screen.getByTestId("pickup-notice-indok")
-    expect(indok.className).toContain("text-acr-slate")
+    expect(indok.className).toContain("text-tk-muted")
     expect(indok.getAttribute("style")).toBeNull()
   })
 })

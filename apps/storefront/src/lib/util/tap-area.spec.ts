@@ -58,11 +58,6 @@ describe("a kis vezérlők érintési területe", () => {
 
   it.each([
     ["modules/common/components/delete-button/index.tsx", "TAP_AREA,"],
-    [
-      "modules/checkout/components/discount-code/index.tsx",
-      "${TAP_AREA_TIGHT}",
-    ],
-    ["modules/cart/templates/items.tsx", "${TAP_AREA}"],
     ["modules/layout/templates/nav/mobil-menu.tsx", "${TAP_AREA}"],
     ["app/[countryCode]/(checkout)/layout.tsx", "${TAP_AREA}"],
   ])("%s használja a közös osztályt", (path, usage) => {

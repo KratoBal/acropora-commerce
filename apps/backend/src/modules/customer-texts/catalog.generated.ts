@@ -2090,6 +2090,24 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "You choose it at checkout"
   },
   {
+    "key": "cartPage.deleteLineShort",
+    "group": "penztar",
+    "hu": "Törlés",
+    "en": "Remove"
+  },
+  {
+    "key": "cartPage.freeShipProgressLabel",
+    "group": "penztar",
+    "hu": "Haladás az ingyenes szállításig",
+    "en": "Progress to free shipping"
+  },
+  {
+    "key": "cartPage.unitPriceEach",
+    "group": "penztar",
+    "hu": "{price} / db",
+    "en": "{price} each"
+  },
+  {
     "key": "cartPage.payableWithoutShipping",
     "group": "penztar",
     "hu": "Szállítási díj nélkül",

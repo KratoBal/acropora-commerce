@@ -9,6 +9,7 @@ import {
   SHOP_ADDRESS,
   SHOP_HOURS,
 } from "./pickup-notice"
+import { KARTYA } from "@modules/common/megjelenes"
 
 /**
  * A BOLTI ÁTVÉTEL SÁVJA A KOSÁRBAN. A tartalmi döntések a `pickup-notice.ts`
@@ -29,27 +30,22 @@ export default async function PickupNotice({
 
   return (
     <section
-      className="flex flex-col gap-2 border border-acr-line bg-acr-mist p-[18px]"
+      className={`flex flex-col gap-2 ${KARTYA} p-5`}
       data-testid="pickup-notice"
     >
       <span
-        className="text-[12px] font-medium uppercase leading-[16px] tracking-[1.8px] text-acr-ocean"
+        className="text-label text-tk-ink"
         data-testid="pickup-notice-cimke"
       >
         {t(PICKUP_TITLE)}
       </span>
-      <p className="text-[16px] font-medium leading-[26px] text-acr-ink">
-        {t(PICKUP_LEAD)}
-      </p>
-      <p
-        className="text-[14px] leading-[22px] text-acr-slate"
-        data-testid="pickup-notice-indok"
-      >
+      <p className="text-h3 text-tk-ink">{t(PICKUP_LEAD)}</p>
+      <p className="text-body text-tk-muted" data-testid="pickup-notice-indok">
         {t(PICKUP_REASON)}
       </p>
       {lines.length > 0 && (
         <ul
-          className="list-disc pl-5 text-[14px] leading-[22px] text-acr-slate"
+          className="list-disc pl-5 text-body text-tk-muted"
           data-testid="pickup-notice-lines"
         >
           {lines.map((cim) => (
@@ -58,7 +54,7 @@ export default async function PickupNotice({
         </ul>
       )}
       <div
-        className="flex flex-wrap gap-x-7 gap-y-1 text-[14px] leading-[22px] text-acr-ink"
+        className="flex flex-wrap gap-x-7 gap-y-1 text-body text-tk-ink"
         data-testid="pickup-notice-sor"
       >
         <span>{SHOP_ADDRESS}</span>

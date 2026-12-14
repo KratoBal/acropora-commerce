@@ -1186,3 +1186,14 @@ body:has([data-fejlec-gyoker~="vizkezeles"]) [data-fejlec-pont="vizkezeles"] {
   min-width: 126px;
   justify-content: center;
 }
+
+/*
+  A KOSAR TELEFONOS ALSO SAVJA NE TAKARJA A FOKUSZALT ELEMET (barracuda 72016, WCAG 2.4.11): a rogzitett sav (vegosszeg + gomb) a kepernyo aljan all, a lap
+  aljanak `padding-bottom`-ja csak a legalso tartalmat vedi, a gorgetest nem. A `scroll-padding-bottom` a sav magassagaval (~76 px, itt 96) a billentyuvel
+  fokuszalt elemet a sav FELE gorgeti. Csak a kosar lapon (a `data-testid="cart-page"` jeloli), csak ahol a sav rogzitett (a `small` torespont, 1024 px, alatt).
+*/
+@media (max-width: 1023.98px) {
+  html:has([data-testid="cart-page"]) {
+    scroll-padding-bottom: 96px;
+  }
+}

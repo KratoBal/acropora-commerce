@@ -5,6 +5,7 @@ import type {
 import type { Translate } from "@lib/i18n/dictionary"
 import { szallitasHaladas } from "@lib/util/szallitas-haladas"
 import { convertToLocale } from "@lib/util/money"
+import { KARTYA } from "@modules/common/megjelenes"
 
 const CIMKE: Record<ProductShippingRole, Parameters<Translate>[0]> = {
   FOXPOST: "ujKezdolap.shipFoxpost",
@@ -45,7 +46,7 @@ export default function IngyenesSzallitasSav({
       sorok!.some((s) => s.role === "GLS_HEAVY")
     return nehezDijas ? (
       <div
-        className="rounded-[4px] border border-a2-line bg-white p-4 text-[14px] text-a2-ink"
+        className={`${KARTYA} p-4 text-body text-tk-ink`}
         data-testid="ingyenes-szallitas-dijas"
       >
         {t("cartPage.freeShipHeavy")}
@@ -70,42 +71,55 @@ export default function IngyenesSzallitasSav({
   const szazalek = kovetkezo ? kovetkezo.szazalek : 100
   return (
     <div
-      className="rounded-[4px] border border-a2-line bg-white p-4 text-a2-ink"
+      className={`${KARTYA} grid gap-2 p-4 text-tk-ink`}
       data-testid="ingyenes-szallitas-sav"
       data-eleri={marIngyenes ? "igen" : "nem"}
       data-mind={kovetkezo ? "nem" : "igen"}
+      // a sav es az osszeg valtozasat a felolvaso bejelenti (barracuda 16. pont): udvarias, egyben
+      aria-live="polite"
+      aria-atomic="true"
     >
-      <p
-        className="text-[15px] font-semibold"
-        data-testid="ingyenes-szallitas-szoveg"
-      >
-        {marIngyenes
-          ? t("cartPage.freeShipFreeNow", { carriers: futarok })
-          : kovetkezoSzoveg}
-      </p>
-      <div
-        className="mt-2 h-2 overflow-hidden rounded-full bg-a2-line"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={szazalek}
-        data-testid="ingyenes-szallitas-folyamat"
-      >
-        <div
-          className={`h-full rounded-full ${kovetkezo ? "bg-a2-orange" : "bg-a2-green"}`}
-          style={{ width: `${szazalek}%` }}
-        />
-      </div>
+      {/*
+        A SAV A KOVETKEZO HATARHOZ TARTOZIK, ES A FELIRATA IS (Picasso 72000, 1. megjegyzes): az mar ingyenes futar(ok) sora fent all, zold jelzessel, a folyamat
+        alatta a KOVETKEZO hataret mutatja a sajat mondataval, kozvetlenul a sav felett. Igy nem all ket kulonbozo hatar egy savon, felirat nelkul.
+      */}
+      {marIngyenes ? (
+        <p
+          className="flex items-start gap-2 text-small font-semibold text-tk-ok"
+          data-testid="ingyenes-szallitas-szoveg"
+        >
+          <span aria-hidden="true">✓</span>
+          <span>{t("cartPage.freeShipFreeNow", { carriers: futarok })}</span>
+        </p>
+      ) : (
+        <p className="text-small" data-testid="ingyenes-szallitas-szoveg">
+          {kovetkezoSzoveg}
+        </p>
+      )}
       {marIngyenes && kovetkezoSzoveg ? (
         <p
-          className="mt-2 text-[13px] text-a2-slate"
+          className="text-small text-tk-muted"
           data-testid="ingyenes-szallitas-kovetkezo"
         >
           {kovetkezoSzoveg}
         </p>
       ) : null}
+      <div
+        className="h-1.5 overflow-hidden rounded-[3px] bg-[#dde5ec]"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={szazalek}
+        aria-label={t("cartPage.freeShipProgressLabel")}
+        data-testid="ingyenes-szallitas-folyamat"
+      >
+        <div
+          className={`h-full rounded-[3px] transition-[width] duration-[var(--dur-reveal)] ease-[var(--ease-out)] ${kovetkezo ? "bg-tk-accent" : "bg-tk-ok"}`}
+          style={{ width: `${szazalek}%` }}
+        />
+      </div>
       {tovabbiak.length > 0 ? (
-        <ul className="mt-1 grid gap-[2px] text-[13px] text-a2-slate">
+        <ul className="grid gap-[2px] text-small text-tk-muted">
           {tovabbiak.map((sor) => (
             <li key={sor.role} data-testid={`ingyenes-szallitas-${sor.role}`}>
               {t("cartPage.freeShipOther", {

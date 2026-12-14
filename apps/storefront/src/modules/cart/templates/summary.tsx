@@ -8,6 +8,7 @@ import { HttpTypes } from "@medusajs/types"
 import DiscountCode from "@modules/checkout/components/discount-code"
 import GiftCardCode from "@modules/checkout/components/gift-card-code"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { BTN_PRIMARY, KARTYA } from "@modules/common/megjelenes"
 import { useParams } from "next/navigation"
 
 type SummaryProps = {
@@ -40,22 +41,31 @@ const Summary = ({ cart }: SummaryProps) => {
     convertToLocale({ amount, currency_code: o.currencyCode })
 
   return (
-    <div className="flex flex-col gap-y-4 border border-acr-line bg-acr-white p-[22px]">
-      <h2 className="font-kiemelt text-[28px] font-normal leading-[34px] tracking-[-0.01em] text-acr-ink">
-        {t("cartPage.summaryHeading")}
-      </h2>
-      <DiscountCode cart={cart} />
-      <GiftCardCode cart={cart} />
-      <div className="flex flex-col gap-y-2 border-t border-acr-line pt-4 text-[14px] leading-[22px] text-acr-slate">
+    <div className={`${KARTYA} flex flex-col gap-y-4 p-6`}>
+      <h2 className="text-h2 text-tk-ink">{t("cartPage.summaryHeading")}</h2>
+      {/* a kod-mezok visszafogott szoveges linkek, kis kozzel (Balazs: az alahuzott kek link nagy hezaggal nem szep) */}
+      <div className="flex flex-col">
+        <DiscountCode cart={cart} />
+        <GiftCardCode cart={cart} />
+      </div>
+      <div className="flex flex-col gap-y-2 border-t border-tk-line pt-4 text-body text-tk-ink">
         <div className="flex items-center justify-between">
           <span>{t("cartPage.subtotal")}</span>
-          <span data-testid="cart-subtotal" data-value={o.itemGross}>
+          <span
+            className="font-num font-semibold"
+            data-testid="cart-subtotal"
+            data-value={o.itemGross}
+          >
             {penz(o.itemGross)}
           </span>
         </div>
         <div className="flex items-center justify-between">
           <span>{t("cartPage.shipping")}</span>
-          <span data-testid="cart-shipping" data-value={o.shippingGross}>
+          <span
+            className="font-num font-semibold"
+            data-testid="cart-shipping"
+            data-value={o.shippingGross}
+          >
             {/* no shipping method chosen yet: no price to name (the "0 Ft" read as "free"); the checkout is where it is chosen */}
             {cart.shipping_methods?.length
               ? penz(o.shippingGross)
@@ -66,7 +76,7 @@ const Summary = ({ cart }: SummaryProps) => {
           <div className="flex items-center justify-between">
             <span>{t("cartPage.shippingDiscount")}</span>
             <span
-              className="text-acr-ocean"
+              className="font-num font-semibold text-tk-ok"
               data-testid="cart-shipping-discount"
               data-value={o.shippingDiscount}
             >
@@ -78,7 +88,7 @@ const Summary = ({ cart }: SummaryProps) => {
           <div className="flex items-center justify-between">
             <span>{t("cartPage.discount")}</span>
             <span
-              className="text-acr-ocean"
+              className="font-num font-semibold text-tk-ok"
               data-testid="cart-discount"
               data-value={o.discount}
             >
@@ -89,26 +99,31 @@ const Summary = ({ cart }: SummaryProps) => {
         {!!o.giftCard && (
           <div className="flex items-center justify-between">
             <span>{t("cartPage.giftCard")}</span>
-            <span data-testid="cart-gift-card" data-value={o.giftCard}>
+            <span
+              className="font-num font-semibold"
+              data-testid="cart-gift-card"
+              data-value={o.giftCard}
+            >
               - {penz(o.giftCard)}
             </span>
           </div>
         )}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between text-small text-tk-muted">
           <span>{t("cartPage.vat")}</span>
           <span data-testid="cart-taxes" data-value={o.tax}>
             {penz(o.tax)}
           </span>
         </div>
       </div>
-      <div className="flex items-center justify-between border-t border-acr-line pt-4 text-acr-ink">
-        <span className="text-[16px] font-medium leading-[26px]">
-          {t("cartPage.payable")}
-        </span>
+      <div className="flex items-baseline justify-between border-t border-tk-line pt-4 text-tk-ink">
+        <span className="text-h3">{t("cartPage.payable")}</span>
         <span
-          className="text-[24px] leading-[30px]"
+          className="font-num text-price-total"
           data-testid="cart-total"
           data-value={o.total}
+          // a vegosszeg valtozasat a felolvaso bejelenti (barracuda 16. pont)
+          aria-live="polite"
+          aria-atomic="true"
         >
           {penz(o.total)}
         </span>
@@ -116,19 +131,33 @@ const Summary = ({ cart }: SummaryProps) => {
       {/* no shipping method chosen: the total has no shipping fee in it, and the buyer should not read it as the final amount (Picasso 71975) */}
       {cart.shipping_methods?.length ? null : (
         <p
-          className="-mt-2 text-right text-[13px] leading-[20px] text-acr-slate"
+          className="-mt-2 text-right text-small text-tk-muted"
           data-testid="cart-total-note"
         >
           {t("cartPage.payableWithoutShipping")}
         </p>
       )}
-      <LocalizedClientLink
-        href={"/checkout?step=" + step}
-        className="flex h-[48px] w-full items-center justify-center bg-acr-navy text-[14px] font-medium text-acr-white"
-        data-testid="checkout-button"
-      >
-        {t("cartPage.toCheckout")}
-      </LocalizedClientLink>
+      {/*
+        A FO MUVELET, TELEFONON RAGASZTOTT ALSO SAV (acrobot 72004, Picasso 72000): a "Tovabb a fizeteshez" gomb telefonon a lap aljan allt (~1600 px egy
+        tetelnel), tobb tetelnel meg lejjebb. Egyetlen elem marad (a `data-testid` egyedi): telefonon a kepernyo aljara rogzitett sav a vegosszeggel es a
+        gombbal, asztalon a kartya aljan a teljes szelessegu gomb.
+      */}
+      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-tk-line bg-tk-surface px-4 py-3 shadow-[0_-8px_24px_-12px_rgba(13,34,53,.25)] small:static small:block small:border-0 small:bg-transparent small:p-0 small:shadow-none">
+        <span
+          className="font-num text-price-card text-tk-ink small:hidden"
+          aria-hidden="true"
+          data-testid="cart-total-bar"
+        >
+          {penz(o.total)}
+        </span>
+        <LocalizedClientLink
+          href={"/checkout?step=" + step}
+          className={`${BTN_PRIMARY} flex-1 small:w-full`}
+          data-testid="checkout-button"
+        >
+          {t("cartPage.toCheckout")}
+        </LocalizedClientLink>
+      </div>
     </div>
   )
 }

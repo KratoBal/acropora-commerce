@@ -54,7 +54,7 @@ describe("az ingyenes szállítás sávja", () => {
   it("between the limits: the reached carrier is free, the bar runs to the next one", () => {
     sav(36000)
     expect(tiszta(screen.getByTestId("ingyenes-szallitas-szoveg"))).toBe(
-      "Ingyenesaszállítás:Foxpostcsomagpont",
+      "✓Ingyenesaszállítás:Foxpostcsomagpont",
     )
     expect(tiszta(screen.getByTestId("ingyenes-szallitas-kovetkezo"))).toBe(
       "Még14000Ftazingyenesszállításig(GLSházhozszállításéscsomagpont)",
@@ -70,7 +70,7 @@ describe("az ingyenes szállítás sávja", () => {
   it("over every limit (the 126 000 Ft cart): every carrier is named free, the bar is full, no limit is shown as a condition", () => {
     sav(126000)
     expect(tiszta(screen.getByTestId("ingyenes-szallitas-szoveg"))).toBe(
-      "Ingyenesaszállítás:Foxpostcsomagpont,GLSházhozszállításéscsomagpont",
+      "✓Ingyenesaszállítás:Foxpostcsomagpont,GLSházhozszállításéscsomagpont",
     )
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(
       "100",
@@ -125,5 +125,23 @@ describe("az ingyenes szállítás sávja", () => {
     expect(szoveg).toContain("more for free shipping")
     expect(szoveg).toContain("Foxpost parcel point")
     expect(szoveg).not.toContain("Még")
+  })
+
+  it("a sáv a következő határhoz tartozik: a hiányzó összeg mondata KÖZVETLENÜL a sáv felett áll, a már ingyenes futár sora fölötte; az egész bejelentett (aria-live)", () => {
+    sav(36000)
+    const doboz = screen.getByTestId("ingyenes-szallitas-sav")
+    expect(doboz.getAttribute("aria-live")).toBe("polite")
+    const sorrend = Array.from(doboz.children).map(
+      (e) => e.getAttribute("data-testid") ?? e.getAttribute("role"),
+    )
+    expect(sorrend.indexOf("ingyenes-szallitas-szoveg")).toBeLessThan(
+      sorrend.indexOf("ingyenes-szallitas-kovetkezo"),
+    )
+    expect(sorrend.indexOf("ingyenes-szallitas-kovetkezo")).toBeLessThan(
+      sorrend.indexOf("ingyenes-szallitas-folyamat"),
+    )
+    expect(screen.getByRole("progressbar")).toHaveAccessibleName(
+      "Haladás az ingyenes szállításig",
+    )
   })
 })

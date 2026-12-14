@@ -40,7 +40,7 @@ describe("a kosár lépés-jelzője", () => {
       .getByTestId("cart-step-indicator")
       .querySelectorAll('[aria-current="step"]')
     expect(aktiv.length).toBe(1)
-    expect(aktiv[0]?.textContent).toBe(t(CART_STEPS[1]))
+    expect(aktiv[0]?.textContent).toBe(`2 ${t(CART_STEPS[1])}`)
   })
 
   it("a rövid alak ugyanazt a lépést mondja, mint a teljes", async () => {
@@ -49,5 +49,14 @@ describe("a kosár lépés-jelzője", () => {
     expect(screen.getByTestId("cart-step-indicator")).toHaveTextContent(
       `3 / 3 · ${t(CART_STEPS[2])}`,
     )
+  })
+
+  it("a lépések számozottak és mondatkezdők, nem nagybetűsek (Picasso: 1 Kosár, 2 ..., 3 Fizetés)", async () => {
+    render(await szerverFa(<StepIndicator countryCode="hu" active={0} />))
+    const jelzo = screen.getByTestId("cart-step-indicator")
+    const lista = jelzo.querySelector("ol")!
+    expect(lista.textContent).toContain(`1 ${t(CART_STEPS[0])}`)
+    expect(lista.textContent).toContain(`3 ${t(CART_STEPS[2])}`)
+    expect(jelzo.innerHTML).not.toContain("uppercase")
   })
 })

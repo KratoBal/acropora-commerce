@@ -32,7 +32,7 @@ export default function PlaceholderSection({
   return (
     <section className="flex flex-col gap-2" data-testid={testId}>
       <span
-        className="text-[10.5px] font-semibold uppercase tracking-wide"
+        className="text-small font-semibold"
         style={{ color: "var(--terv-szoveg-halvany)" }}
       >
         {title}

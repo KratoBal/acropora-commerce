@@ -61,7 +61,7 @@ describe("a kosár keret-tokenjei", () => {
     expect(fajlok.length).toBeGreaterThanOrEqual(10)
 
     const melegek = fajlok.filter((f) =>
-      readFileSync(f, "utf-8").includes("border-acr-line"),
+      readFileSync(f, "utf-8").includes("border-tk-line"),
     )
     expect(melegek.length).toBeGreaterThan(0)
   })
@@ -138,9 +138,10 @@ describe("a kosár rácsa", () => {
 
 /**
  * A KOSAR A KEZDOLAP STILUSAT KAPJA (Balazs 2026-11-02 "mindegyik mehet"; mint a kategorialap, #748): a sav oldalszele a
- * 64 pixeles kezdolapi szel (a fejlec es a lablec is ennyi), a cimek a kezdolap szerif betujevel, normal vastagsaggal.
- * MI PIROSIT: ha a kosar sav oldalszele a regi 56 marad; ha a fo cim, az ures kosar cime vagy az osszegzes cime a vilagos
- * talpatlan (`font-light`) marad. A mobil oldalszel (16) valtozatlan.
+ * 64 pixeles kezdolapi szel (a fejlec es a lablec is ennyi). A CIMEK BETUJE 2026-12-14 OTA PICASSO TIPOGRAFIAI SZEREPE (Balazs 07:49 UTC: a talpas cimbetu kimegy, egy
+ * szerephez egy betu): a fo cim es az ures kosar cime a `text-h1`, az osszegzes cime a `text-h2` szerep, talpas (`font-kiemelt`) es vilagos (`font-light`) nelkul.
+ * MI PIROSIT: ha a kosar sav oldalszele a regi 56 marad; ha a fo cim, az ures kosar cime vagy az osszegzes cime sajat pixelmeretet irna a szerep helyett, vagy
+ * visszaterne a talpashoz. A mobil oldalszel (16) valtozatlan.
  *
  * MIERT A FORRASBOL: a sablon szerver-komponens, jsdom-ban nem renderelheto (mert); az ures kosar cimet egy renderelt teszt is
  * nezi (`empty-cart-message.component.spec.tsx`).
@@ -164,18 +165,27 @@ describe("a kosár a kezdőlap stílusában", () => {
   })
 
   it.each([
-    ["a fő cím", "templates/items.tsx", "cartPage.title"],
+    ["a fő cím", "templates/items.tsx", "cartPage.title", "text-h1"],
     [
       "az üres kosár címe",
       "components/empty-cart-message/index.tsx",
       "cartPage.emptyHeading",
+      "text-h1",
     ],
-    ["az összegzés címe", "templates/summary.tsx", "cartPage.summaryHeading"],
-  ])("%s a kezdőlap betűjével, normál vastagsággal", (_nev, ut, kulcs) => {
-    const cim = sorEleje(olvas(ut), kulcs)
-    expect(cim).toContain("font-kiemelt")
-    expect(cim).toContain("font-normal")
-    expect(cim).toContain("tracking-[-0.01em]")
-    expect(cim).not.toContain("font-light")
-  })
+    [
+      "az összegzés címe",
+      "templates/summary.tsx",
+      "cartPage.summaryHeading",
+      "text-h2",
+    ],
+  ])(
+    "%s a tipográfiai szerepét viseli, talpas betű nélkül",
+    (_nev, ut, kulcs, szerep) => {
+      const cim = sorEleje(olvas(ut), kulcs)
+      expect(cim).toContain(szerep)
+      expect(cim).not.toContain("font-kiemelt")
+      expect(cim).not.toContain("font-light")
+      expect(cim).not.toMatch(/text-\[\d+px\]/)
+    },
+  )
 })
