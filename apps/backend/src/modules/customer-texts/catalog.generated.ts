@@ -3538,8 +3538,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "checkoutPayment.totalFixed",
     "group": "penztar",
-    "hu": "A rendelés végösszege a fizetési mód kiválasztásakor nem változik.",
-    "en": "The total of the order does not change when you choose a payment method."
+    "hu": "A rendelés végösszege a fizetési mód kiválasztásakor csak utánvétnél változik: ilyenkor hozzáadódik az utánvét kezelési díja.",
+    "en": "The order total only changes with your payment method if you choose cash on delivery: the cash on delivery fee is then added."
   },
   {
     "key": "checkoutPayment.modeCard",

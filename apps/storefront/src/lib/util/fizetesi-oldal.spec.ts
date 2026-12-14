@@ -101,6 +101,28 @@ describe("a szállítási csoportok", () => {
     })
   })
 
+  // az utánvét kezelési díja nem kiszállítandó tétel (0a1b0ee6; a teszt kirakaton „… + Utánvét kezelési díj” állt a csoportban)
+  it("az utánvét díj-sora nem kerül a csoport tételei közé", () => {
+    const [cs] = szallitasiCsoportok(
+      {
+        items: [
+          items[0],
+          {
+            id: "dij",
+            title: "Utánvét kezelési díj",
+            quantity: 1,
+            total: 450,
+            metadata: { acropora_line_item_kind: "fee" },
+          },
+        ],
+        shipping_address: cim,
+        shipping_methods: [{ name: "Foxpost csomagpont", total: 1150 }],
+      },
+      new Set(),
+    )
+    expect(cs.tetelek).toEqual(["Reef LED 160 Pro"])
+  })
+
   it("az MPL-pontos mód is a pontot mutatja (0588e52b)", () => {
     const [cs] = szallitasiCsoportok(
       {

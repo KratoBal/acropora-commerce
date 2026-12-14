@@ -180,3 +180,62 @@ describe("a Rendelésed vissza-linkje", () => {
     )
   })
 })
+
+/*
+  AZ UTÁNVÉT KEZELÉSI DÍJA NEM TÉTEL (Balázs, 2026-12-14, 0a1b0ee6). Mérve a teszt kirakaton 2026-12-14 20:4x: a fizetés lépés összesítője a
+  díjat a tételek között sorolta, és a „Termékek” sorban 1 650 Ft állt egy 1 200 Ft-os termékre. MI PIROSÍT: a díj-sor a tétel-listában
+  áll, a „Termékek” a díjat is tartalmazza, vagy a díj külön sora hiányzik; és a MÁSIK irányban: díj nélküli kosárnál megjelenik a díj sora.
+*/
+describe("a Rendelésed az utánvét díjával", () => {
+  const dijKosar = (dij: number) =>
+    ({
+      id: "cart-cod",
+      currency_code: "huf",
+      items: [
+        sor("DUPLA MARIN BASIC OCEAN SEA SALT", 1200, 1, null),
+        ...(dij
+          ? [
+              {
+                ...sor("Utánvét kezelési díj", dij, 1, null),
+                metadata: {
+                  acropora_line_item_kind: "fee",
+                  fee_type: "cash_on_delivery",
+                },
+              },
+            ]
+          : []),
+      ],
+      item_subtotal: (1200 + dij) / 1.27,
+      item_tax_total: 1200 + dij - (1200 + dij) / 1.27,
+      shipping_subtotal: 1150 / 1.27,
+      shipping_tax_total: 1150 - 1150 / 1.27,
+      total: 1200 + dij + 1150,
+    }) as never
+  const termekekSor = () =>
+    screen.getByText("Termékek").parentElement?.querySelector("dd")?.textContent
+
+  it("a díj nincs a tételek között, a Termékek a termék ára, a díj külön sor, a fizetendő a teljes összeg", () => {
+    render(<Rendelesed cart={dijKosar(450)} t={t} />)
+    const tetelek = screen.getAllByTestId("rendelesed-tetel")
+    expect(tetelek).toHaveLength(1)
+    expect(tetelek[0].textContent).not.toContain("Utánvét")
+    expect(termekekSor()?.replace(/\s/g, "")).toBe("1200Ft")
+    expect(
+      screen.getByTestId("rendelesed-termekek").getAttribute("data-value"),
+    ).toBe("1200")
+    const dij = screen.getByTestId("rendelesed-utanvet-dij")
+    expect(dij.getAttribute("data-value")).toBe("450")
+    expect(dij.parentElement?.textContent).toContain("Utánvét kezelési díj")
+    expect(
+      screen
+        .getByTestId("rendelesed-fizetendo")
+        .textContent?.replace(/\s/g, ""),
+    ).toBe("2800Ft")
+  })
+
+  it("díj nélkül nincs díj-sor, és a Termékek ugyanaz", () => {
+    render(<Rendelesed cart={dijKosar(0)} t={t} />)
+    expect(screen.queryByTestId("rendelesed-utanvet-dij")).toBeNull()
+    expect(termekekSor()?.replace(/\s/g, "")).toBe("1200Ft")
+  })
+})

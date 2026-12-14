@@ -1,6 +1,7 @@
 import { translator, type Translate } from "@lib/i18n/dictionary"
 import type { Locale } from "@lib/i18n/locale"
 import { teljesNev } from "@lib/util/penztar-cim"
+import { dijSor } from "@lib/util/rendeles-reszletek"
 import { SHOP_ADDRESS } from "@modules/cart/components/pickup-notice/pickup-notice"
 
 /**
@@ -30,6 +31,7 @@ type Tetel = {
   product_title?: string | null
   quantity?: number | null
   total?: number | null
+  metadata?: Record<string, unknown> | null
 }
 
 type Kosar = {
@@ -103,7 +105,8 @@ export function szallitasiCsoportok(
   szemelyesAtvetel = false,
 ): SzallitasiCsoport[] {
   const mod = kosar.shipping_methods?.at(-1)
-  const tetelek = kosar.items ?? []
+  // the cash-on-delivery fee line is no item to deliver (0a1b0ee6): it is not listed in a group
+  const tetelek = (kosar.items ?? []).filter((tetel) => !dijSor(tetel))
   const pont = (kulcs: string) => {
     const p = mod?.data?.[kulcs] as
       { name?: string; address?: string } | undefined
