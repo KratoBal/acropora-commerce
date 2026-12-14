@@ -6,6 +6,7 @@ import { retrieveCustomer } from "@lib/data/customer"
 import { getCartPaymentOptions } from "@lib/data/payment"
 import { isStripeLike } from "@lib/constants"
 import { localeOf } from "@lib/i18n/locale"
+import { a2Aktiv } from "@lib/util/a2-kapcsolo"
 import { lepesjelzoAllas } from "@lib/util/penztar-lepes"
 import StepIndicator from "@modules/cart/components/step-indicator"
 import PaymentWrapper from "@modules/checkout/components/payment-wrapper"
@@ -116,7 +117,13 @@ export default async function Checkout(props: {
           countryCode={countryCode}
         />
       </div>
-      <h1 className="pb-8 font-kiemelt text-[40px] font-normal leading-[44px] tracking-[-0.01em] text-acr-ink small:text-[58px] small:leading-[62px]">
+      <h1
+        className={
+          a2Aktiv(process.env)
+            ? "pb-8 font-text text-h1 text-tk-ink"
+            : "pb-8 font-kiemelt text-[40px] font-normal leading-[44px] tracking-[-0.01em] text-acr-ink small:text-[58px] small:leading-[62px]"
+        }
+      >
         {t("checkoutPage.title")}
       </h1>
       <div className="grid grid-cols-1 gap-y-8 small:grid-cols-[minmax(0,1fr)_452px] small:items-start small:gap-x-[44px]">

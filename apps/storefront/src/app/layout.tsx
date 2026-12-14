@@ -1,4 +1,6 @@
 import { getBaseURL } from "@lib/util/env"
+import { a2Aktiv } from "@lib/util/a2-kapcsolo"
+import { A2Provider } from "@modules/common/a2-context"
 import { szervezetLd, webhelyLd } from "@lib/seo/strukturalt-adat"
 import JsonLd from "@modules/common/components/json-ld"
 import RumJelento from "@modules/common/components/rum-jelento"
@@ -17,6 +19,8 @@ import "styles/acropora-tokens.css"
 import "styles/megjelenes-tokenek.css"
 // A termekoldal (A v2) megjelenese: a `data-lap="termek"` jelolore kotott szabalyok; a `globals.css` UTAN toltodik (azonos specificitas, a keso nyer)
 import "styles/termek-megjelenes.css"
+// A pénztár és a fiók mezoi (A v2): a `<html data-a2="true">` jelolore kotott szabalyok, szinten a `globals.css` UTAN
+import "styles/mezok-megjelenes.css"
 
 /**
  * A KET BETUTIPUS A TERVBOL JON, ES MERT ARANYBAN.
@@ -150,6 +154,8 @@ export default function RootLayout(props: { children: React.ReactNode }) {
     <html
       lang="hu"
       data-mode="light"
+      // az A v2 megjelenes kapcsoloja (futasidoben olvasva, mint a lapoke): ez kapcsolja a `mezok-megjelenes.css` szabalyait; hianyzik: semmi nem valtozik
+      data-a2={a2Aktiv(process.env) ? "true" : undefined}
       className={`${spaceGrotesk.variable} ${jetBrainsMono.variable} ${newsreader.variable} ${newsreaderItalic.variable} ${hankenGrotesk.variable} ${hankenGroteskDolt.variable}`}
     >
       <head>
@@ -164,20 +170,22 @@ export default function RootLayout(props: { children: React.ReactNode }) {
         />
       </head>
       <body>
-        {/* FE-2a: a bolt es a webhely minden lapon, az elso HTML-ben */}
-        <JsonLd adat={szervezetLd(getBaseURL())} />
-        <JsonLd adat={webhelyLd(getBaseURL())} />
-        <main className="relative">{props.children}</main>
-        {/* a Fogyasztobarat widgetje minden oldalon (Balazs kerese, 2026-10-05) */}
-        <FogyasztobaratWidget />
-        {/* FE-7 RUM: a Core Web Vitals a /api/rum utra, oldaltipusonkent */}
-        <RumJelento />
-        {/* a suti-hozzajarulas ablaka minden lapon (d5515c7d) */}
-        <SutiAblak />
-        {/* a merokodok (GA4, Ads, Meta pixel) CSAK hozzajarulassal es csak beallitott azonositoval (dc8cabd2) */}
-        <Merokodok {...merokodAzonositok(process.env)} />
-        {/* a leirasokba agyazott YouTube-videok kattintasra toltodnek (dc8cabd2) */}
-        <YoutubeBetolto />
+        <A2Provider ertek={a2Aktiv(process.env)}>
+          {/* FE-2a: a bolt es a webhely minden lapon, az elso HTML-ben */}
+          <JsonLd adat={szervezetLd(getBaseURL())} />
+          <JsonLd adat={webhelyLd(getBaseURL())} />
+          <main className="relative">{props.children}</main>
+          {/* a Fogyasztobarat widgetje minden oldalon (Balazs kerese, 2026-10-05) */}
+          <FogyasztobaratWidget />
+          {/* FE-7 RUM: a Core Web Vitals a /api/rum utra, oldaltipusonkent */}
+          <RumJelento />
+          {/* a suti-hozzajarulas ablaka minden lapon (d5515c7d) */}
+          <SutiAblak />
+          {/* a merokodok (GA4, Ads, Meta pixel) CSAK hozzajarulassal es csak beallitott azonositoval (dc8cabd2) */}
+          <Merokodok {...merokodAzonositok(process.env)} />
+          {/* a leirasokba agyazott YouTube-videok kattintasra toltodnek (dc8cabd2) */}
+          <YoutubeBetolto />
+        </A2Provider>
       </body>
     </html>
   )

@@ -1,5 +1,6 @@
 "use client"
 
+import { useA2 } from "@modules/common/a2-context"
 import { useTranslate } from "@lib/i18n/use-translate"
 import { authHibaFelirat } from "@lib/util/auth-hiba"
 import { useActionState } from "react"
@@ -27,6 +28,7 @@ type Props = {
  */
 const Register = ({ setCurrentView }: Props) => {
   const t = useTranslate()
+  const a2 = useA2()
   const [message, formAction] = useActionState(signup, null)
   // After a failed submit the fields refill from the submitted values: React 19
   // resets the form after the action. The passwords are typed again.
@@ -98,13 +100,23 @@ const Register = ({ setCurrentView }: Props) => {
           autoComplete="new-password"
           data-testid="password-again-input"
         />
-        <label className="flex items-start gap-2 text-[12.3px] leading-[16px] text-acr-slate small:text-[12.5px]">
+        <label
+          className={
+            a2
+              ? "flex items-start gap-3 font-text text-body text-tk-ink"
+              : "flex items-start gap-2 text-[12.3px] leading-[16px] text-acr-slate small:text-[12.5px]"
+          }
+        >
           <input
             type="checkbox"
             name="aszf"
             required
             defaultChecked={beirt?.aszf === "on"}
-            className="mt-px h-[15px] w-[15px] shrink-0 accent-[var(--acr-color-navy)]"
+            className={
+              a2
+                ? "h-6 w-6 shrink-0 accent-[var(--ink)]"
+                : "mt-px h-[15px] w-[15px] shrink-0 accent-[var(--acr-color-navy)]"
+            }
             data-testid="aszf-checkbox"
           />
           <span>

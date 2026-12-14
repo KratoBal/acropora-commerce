@@ -1,0 +1,89 @@
+/*
+  A BEVITELI MEZOK MEGJELENESE (Picasso, 2026-12-14; `exchange/commerce/megjelenes-2026-12-14-picasso/SPEC.md`, "Mezok: keret es fokusz"; barracuda 72340): a pénztár és a fiók űrlapjainak mezoi
+  (a kozos `Input`, a `NativeSelect`, a `Radio` jelzo) az A v2 megjelenesben. A kozos komponensek a REGI oldalakon is hasznalatosak, ezert a szabalyok a `<html data-a2="true">` jelolore kotottek
+  (a gyoker-elrendezes a futasidoben olvasott kapcsolobol allitja): kapcsolo nelkul semmi nem valtozik. A `globals.css` UTAN toltodik (azonos specificitasnal a keso nyer, a jelolo pedig noveli).
+
+  A SZABALY (Picasso): a mezo kerete `--field-border` (3:1, WCAG 1.4.11), RAALLASRA `--field-border-hover`; a sarok `--r-btn` (8 px); a magassag 44 px (`--touch`); a FOKUSZ a globalis 3 px `--focus` gyuru 2 px
+  eltolassal ES a mezo kerete is `--focus`-ra valt; a mezon `outline: none` TILOS (a gyuru marad). A jelolo/radio 24 px-es, 1,5 px `--field-border`, kijelolve tinta kitoltes fehér jellel.
+  Minden ertek a `megjelenes-tokenek.css` valtozoibol jon; sajat szam nincs.
+*/
+
+/* ---- a kozos szoveges mezo (lebego cimkes) ---- */
+[data-a2="true"] .floating-field input {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--field-border);
+  border-radius: var(--r-btn);
+  min-height: var(--touch);
+  box-shadow: none;
+}
+[data-a2="true"] .floating-field input:hover {
+  border-color: var(--field-border-hover);
+  background: var(--surface);
+}
+[data-a2="true"] .floating-field input:focus,
+[data-a2="true"] .floating-field input:focus-visible {
+  border-color: var(--focus);
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+/* a lebego cimke szine a halvany tinta (5,48:1), nem a regi szurke */
+[data-a2="true"] .floating-field label {
+  color: var(--muted);
+}
+
+/* ---- a kozos legordulo (NativeSelect): a doboz viseli a keretet, a fokuszt a doboz mutatja ---- */
+[data-a2="true"] .native-select-doboz {
+  background: var(--surface);
+  border: 1px solid var(--field-border);
+  border-radius: var(--r-btn);
+  min-height: var(--touch);
+}
+[data-a2="true"] .native-select-doboz:hover {
+  border-color: var(--field-border-hover);
+  background: var(--surface);
+}
+[data-a2="true"] .native-select-doboz:focus-within {
+  border-color: var(--focus);
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---- a radio jelzo (a vezerlo a kulso `Radio` elem; ez csak a jel): 24 px, mezo-keret, kijelolve tinta kitoltes feher ponttal ---- */
+[data-a2="true"] [data-testid="radio-button"] {
+  width: 24px;
+  height: 24px;
+}
+[data-a2="true"] [data-testid="radio-button"] > div {
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--field-border);
+  border-radius: 9999px;
+  background: var(--surface);
+  box-shadow: none !important;
+}
+[data-a2="true"] [data-testid="radio-button"][data-state="checked"] > div {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+[data-a2="true"]
+  [data-testid="radio-button"][data-state="checked"]
+  > span
+  > div {
+  width: 8px;
+  height: 8px;
+  background: #fff;
+  box-shadow: none;
+}
+
+/* ---- a pénztár országválasztója: nincs natív (fekete, tömör) nyíl, a többi mezőhöz illő vékony saját nyíl (Picasso 72867, 3. pont) ---- */
+[data-a2="true"] select.penztar-select-a2 {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%231b2733' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px 16px;
+}

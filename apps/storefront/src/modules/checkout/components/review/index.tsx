@@ -1,5 +1,7 @@
 "use client"
 
+import { useA2 } from "@modules/common/a2-context"
+import { KARTYA } from "@modules/common/megjelenes"
 import { useTranslate } from "@lib/i18n/use-translate"
 import { ajandekkartyavalFizetve } from "@lib/util/ajandekkartya"
 import { szallitasKesz } from "@lib/util/ajandekkartya-vasarlas"
@@ -25,6 +27,7 @@ const Review = ({
   ertesites?: React.ReactNode
 }) => {
   const t = useTranslate()
+  const a2 = useA2()
   const searchParams = useSearchParams()
 
   const isOpen = searchParams.get("step") === "review"
@@ -38,11 +41,19 @@ const Review = ({
     (cart.payment_collection || paidByGiftcard)
 
   return (
-    <section className="border border-acr-line bg-acr-white px-4 py-5 small:px-6 small:py-6">
+    <section
+      className={
+        a2
+          ? `${KARTYA} p-4 small:p-6`
+          : "border border-acr-line bg-acr-white px-4 py-5 small:px-6 small:py-6"
+      }
+    >
       <div className="mb-4 flex flex-row items-center justify-between">
         <h2
           className={clx(
-            "flex flex-row items-center gap-x-2 text-[22px] font-normal leading-[28px] text-acr-ink small:text-[26px] small:leading-[32px]",
+            a2
+              ? "flex flex-row items-center gap-x-2 font-text text-h2 text-tk-ink"
+              : "flex flex-row items-center gap-x-2 text-[22px] font-normal leading-[28px] text-acr-ink small:text-[26px] small:leading-[32px]",
             {
               "pointer-events-none select-none opacity-50": !isOpen,
             },

@@ -1065,6 +1065,8 @@ export const hu = {
     freeShipProgressLabel: "Haladás az ingyenes szállításig",
     unitPriceEach: "{price} / db",
     payableWithoutShipping: "Szállítási díj nélkül",
+    // a pénztár cím-lépésén a szállítás még nincs kiválasztva: a "0 Ft" ezt hamisan állítaná
+    shippingNextStep: "a következő lépésben",
     atvetelIngyenes: "Ingyenes",
     atvetelFoxpost: "Foxpost csomagpont",
     // V2.3 kosárfoglalás (a terv javaslatai, korall szövegéig)
@@ -1214,6 +1216,9 @@ export const hu = {
     emailInvalid: "Adj meg érvényes e-mail-címet.",
     phone: "Telefonszám",
     sameAsBilling: "A számlázási cím megegyezik a szállítási címmel",
+    // A v2: nem csillag, hanem a ritka (nem kotelezo) mezo kapja a jelolest; egy sor a tetejen mondja, hogy a tobbi kotelezo
+    optional: "(nem kötelező)",
+    requiredNote: "Ami nincs külön jelölve, kötelező.",
     companyPurchase: "Céges vásárlás: a számlát cégre kérem",
     companyPurchaseLead:
       "A cég nevét a cégnév mezőben add meg, és add meg az adószámot is.",

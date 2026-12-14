@@ -1,4 +1,5 @@
 import { retrieveCartShippingClass } from "@lib/data/cart"
+import { a2Aktiv } from "@lib/util/a2-kapcsolo"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { listCartShippingMethods } from "@lib/data/fulfillment"
 import {
@@ -60,6 +61,7 @@ export async function FizetesiOldalNezet({
   szemelyesAtvetel?: boolean
 }) {
   const t = await vevoiForditas(localeOf(countryCode))
+  const a2 = a2Aktiv(process.env)
 
   return (
     <AszfProvider>
@@ -67,13 +69,27 @@ export async function FizetesiOldalNezet({
         <div className="pb-4">
           <StepIndicator active={2} countryCode={countryCode} />
         </div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-acr-heritage">
-          {t("checkoutPage.title")}
-        </p>
-        <h1 className="mt-1 font-kiemelt text-[34px] font-normal leading-[40px] tracking-[-0.01em] text-acr-ink small:text-[44px] small:leading-[52px]">
+        {a2 ? null : (
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-acr-heritage">
+            {t("checkoutPage.title")}
+          </p>
+        )}
+        <h1
+          className={
+            a2
+              ? "font-text text-h1 text-tk-ink"
+              : "mt-1 font-kiemelt text-[34px] font-normal leading-[40px] tracking-[-0.01em] text-acr-ink small:text-[44px] small:leading-[52px]"
+          }
+        >
           {t("cartPage.stepPayment")}
         </h1>
-        <p className="mt-2 text-[14px] text-acr-slate">
+        <p
+          className={
+            a2
+              ? "mt-2 font-text text-body text-tk-muted"
+              : "mt-2 text-[14px] text-acr-slate"
+          }
+        >
           {t("checkoutPayment.lead")}
         </p>
         <div className="mt-6 grid grid-cols-1 gap-6 small:mt-8 small:grid-cols-[1fr_400px] small:gap-8">
@@ -114,6 +130,7 @@ export async function FizetesiOldalNezet({
             <Rendelesed
               cart={cart}
               t={t}
+              a2={a2}
               ertesites={
                 <SplitNotice
                   {...splitNoticeProps(

@@ -2120,6 +2120,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Excluding shipping"
   },
   {
+    "key": "cartPage.shippingNextStep",
+    "group": "penztar",
+    "hu": "a következő lépésben",
+    "en": "in the next step"
+  },
+  {
     "key": "cartPage.atvetelIngyenes",
     "group": "penztar",
     "hu": "Ingyenes",
@@ -2868,6 +2874,18 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "penztar",
     "hu": "A számlázási cím megegyezik a szállítási címmel",
     "en": "The billing address is the same as the delivery address"
+  },
+  {
+    "key": "checkoutPage.optional",
+    "group": "penztar",
+    "hu": "(nem kötelező)",
+    "en": "(optional)"
+  },
+  {
+    "key": "checkoutPage.requiredNote",
+    "group": "penztar",
+    "hu": "Ami nincs külön jelölve, kötelező.",
+    "en": "Anything not marked otherwise is required."
   },
   {
     "key": "checkoutPage.companyPurchase",

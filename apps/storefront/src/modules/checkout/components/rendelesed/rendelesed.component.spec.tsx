@@ -239,3 +239,22 @@ describe("a Rendelésed az utánvét díjával", () => {
     expect(termekekSor()?.replace(/\s/g, "")).toBe("1200Ft")
   })
 })
+
+/** AZ A v2 KARTYA (Picasso penztar.html): a kozos kartya, a cim a h2 szerep; kapcsolo (a2) nelkul a regi. MI PIROSIT: ha a regi oldal valtozna; ha az A v2 kartya nem a kozos lenne. */
+describe("a Rendelésed kártya az A v2 jelző mögött", () => {
+  const elemek = [sor("x", 3680, 1, null)]
+  it("with a2: the shared card and the h2 role; without: the old square card", () => {
+    const { unmount } = render(
+      <Rendelesed cart={kosar(elemek, 7180)} t={t} a2 />,
+    )
+    const kartya = screen.getByTestId("rendelesed")
+    expect(kartya.className).toContain("bg-tk-surface")
+    expect(kartya.className).not.toContain("border-acr-line")
+    expect(kartya.querySelector("h2")!.className).toContain("text-h2")
+    unmount()
+    render(<Rendelesed cart={kosar(elemek, 7180)} t={t} />)
+    expect(screen.getByTestId("rendelesed").className).toContain(
+      "border-acr-line",
+    )
+  })
+})

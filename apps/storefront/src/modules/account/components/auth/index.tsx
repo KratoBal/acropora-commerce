@@ -1,6 +1,8 @@
 "use client"
 
 import { useTranslate } from "@lib/i18n/use-translate"
+import { useA2 } from "@modules/common/a2-context"
+import { BTN_PRIMARY, KARTYA, LINK } from "@modules/common/megjelenes"
 import React from "react"
 import { useFormStatus } from "react-dom"
 
@@ -28,6 +30,24 @@ export function AuthKartya({
   "data-testid"?: string
 }) {
   const t = useTranslate()
+  const a2 = useA2()
+  // AZ A v2 KARTYA (Picasso belepes.html, 2026-12-14): a kartya a kozos fehér kartya, nincs ritkitott nagybetus "FIOK" jelolo, a cim a h1 szerep, a leiras a torzs szerep halvanyan
+  if (a2)
+    return (
+      <div className="flex w-full justify-center bg-tk-bg px-4 pb-10 pt-6 font-text text-body text-tk-ink small:py-16">
+        <div
+          className={`${KARTYA} flex w-full flex-col gap-4 p-6 small:max-w-[520px] small:p-10`}
+          data-testid={testId}
+        >
+          <h1 className="font-text text-h1 text-tk-ink">{cim}</h1>
+          <p className="text-body text-tk-muted">
+            <span className="small:hidden">{mobilLeiras}</span>
+            <span className="hidden small:inline">{leiras}</span>
+          </p>
+          {children}
+        </div>
+      </div>
+    )
   return (
     <div className="flex w-full justify-center bg-acr-shell px-4 pb-10 pt-[26px] font-acr-sans small:min-h-[720px] small:items-center small:py-[96px]">
       <div
@@ -59,6 +79,20 @@ export function AuthMezo({
     "data-testid"?: string
   }) {
   const id = `auth-${input.name}`
+  const a2 = useA2()
+  if (a2)
+    return (
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={id} className="font-text text-label text-tk-ink">
+          {cimke}
+        </label>
+        <input
+          id={id}
+          {...input}
+          className="h-[var(--touch)] w-full rounded-[var(--r-btn)] border border-tk-field bg-tk-surface px-3 font-text text-body text-tk-ink outline-none hover:border-tk-field-hover focus-visible:border-tk-focus focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus)]"
+        />
+      </div>
+    )
   return (
     <div className="flex flex-col gap-[5px]">
       <label
@@ -85,6 +119,20 @@ export function AuthGomb({
   "data-testid"?: string
 }) {
   const { pending } = useFormStatus()
+  const a2 = useA2()
+  // a fo gomb az oldal EGYETLEN narancsa (19 px / 700, 52 px): nem a regi sargarez-barna (Picasso 72768)
+  if (a2)
+    return (
+      <button
+        type="submit"
+        disabled={pending}
+        aria-busy={pending}
+        className={`${BTN_PRIMARY} w-full disabled:opacity-70`}
+        data-testid={testId}
+      >
+        {children}
+      </button>
+    )
   return (
     <button
       type="submit"
@@ -110,11 +158,16 @@ export function AuthHiba({
   hiba?: string | null
   "data-testid"?: string
 }) {
+  const a2 = useA2()
   if (!hiba) return null
   return (
     <p
       role="alert"
-      className="text-[12.5px] font-medium leading-[16px] text-acr-ink"
+      className={
+        a2
+          ? "font-text text-body font-semibold text-tk-ink"
+          : "text-[12.5px] font-medium leading-[16px] text-acr-ink"
+      }
       data-testid={testId}
     >
       {hiba}
@@ -134,13 +187,24 @@ export function AuthValto({
   onClick: () => void
   "data-testid"?: string
 }) {
+  const a2 = useA2()
   return (
-    <p className="text-[12.3px] leading-[16px] text-acr-slate small:text-[12.5px]">
+    <p
+      className={
+        a2
+          ? "font-text text-body text-tk-muted"
+          : "text-[12.3px] leading-[16px] text-acr-slate small:text-[12.5px]"
+      }
+    >
       {mondat}{" "}
       <button
         type="button"
         onClick={onClick}
-        className="underline underline-offset-2 hover:text-acr-ink"
+        className={
+          a2
+            ? `${LINK} inline-flex min-h-[var(--touch)] items-center`
+            : "underline underline-offset-2 hover:text-acr-ink"
+        }
         data-testid={testId}
       >
         {gomb}

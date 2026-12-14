@@ -1023,6 +1023,7 @@ export const en: Dictionary = {
     freeShipProgressLabel: "Progress to free shipping",
     unitPriceEach: "{price} each",
     payableWithoutShipping: "Excluding shipping",
+    shippingNextStep: "in the next step",
     atvetelIngyenes: "Free",
     atvetelFoxpost: "Foxpost parcel point",
     holdMine: "{title}: we are holding this piece for you until {ido}.",
@@ -1175,6 +1176,8 @@ export const en: Dictionary = {
     emailInvalid: "Enter a valid email address.",
     phone: "Phone number",
     sameAsBilling: "The billing address is the same as the delivery address",
+    optional: "(optional)",
+    requiredNote: "Anything not marked otherwise is required.",
     companyPurchase: "Company purchase: please invoice the company",
     companyPurchaseLead:
       "Enter the company name in the company field, and the tax number.",
