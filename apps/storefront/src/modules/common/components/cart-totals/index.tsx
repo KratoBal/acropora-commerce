@@ -10,6 +10,11 @@ import React from "react"
 
 type CartTotalsProps = {
   totals: KosarOsszegekBemenet
+  /**
+   * A SZALLITAS MEG NINCS KIVALASZTVA (az A v2 penztar cim-lepese, Picasso 72867: a "0 Ft" hamisan azt allitana, hogy ingyenes): a sor "a kovetkezo lepesben" szoveget kap, a Fizetendo alatt pedig
+   * "Szallitasi dij nelkul". Hianyzik: a regi sor (az osszeg).
+   */
+  szallitasKesobb?: boolean
 }
 
 /**
@@ -25,7 +30,10 @@ type CartTotalsProps = {
  * Az áfa kulcsa szándékosan nem áll ki: vegyes kosárban két kulcs keveredhet,
  * és egy kiírt százalék átlagot állítana. Az összeg mindig igaz, a kulcs nem.
  */
-const CartTotals: React.FC<CartTotalsProps> = ({ totals }) => {
+const CartTotals: React.FC<CartTotalsProps> = ({
+  totals,
+  szallitasKesobb = false,
+}) => {
   const t = useTranslate()
   const o = kosarOsszegek(totals)
   const penz = (amount: number) =>
@@ -51,9 +59,15 @@ const CartTotals: React.FC<CartTotalsProps> = ({ totals }) => {
         )}
         <div className="flex items-center justify-between">
           <span>{t("cartPage.shipping")}</span>
-          <span data-testid="cart-shipping" data-value={o.shippingGross}>
-            {penz(o.shippingGross)}
-          </span>
+          {szallitasKesobb ? (
+            <span data-testid="cart-shipping-kesobb">
+              {t("cartPage.shippingNextStep")}
+            </span>
+          ) : (
+            <span data-testid="cart-shipping" data-value={o.shippingGross}>
+              {penz(o.shippingGross)}
+            </span>
+          )}
         </div>
         {!!o.shippingDiscount && (
           <div className="flex items-center justify-between">
@@ -106,6 +120,14 @@ const CartTotals: React.FC<CartTotalsProps> = ({ totals }) => {
           {penz(o.total)}
         </span>
       </div>
+      {szallitasKesobb && (
+        <p
+          className="mt-1 text-right text-[14px] leading-[22px] text-acr-slate"
+          data-testid="cart-total-szallitas-nelkul"
+        >
+          {t("cartPage.payableWithoutShipping")}
+        </p>
+      )}
     </div>
   )
 }

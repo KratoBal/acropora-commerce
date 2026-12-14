@@ -219,3 +219,22 @@ describe("az utánvét díja az összegzőben", () => {
     expect(screen.queryByTestId("cart-cod-fee")).toBeNull()
   })
 })
+
+/** A SZALLITAS MEG NINCS KIVALASZTVA (A v2 penztar cim-lepese, Picasso 72867): a "0 Ft" hamisan azt allitana, hogy ingyenes. MI PIROSIT: ha a jelzovel is "0 Ft" allna; ha a Fizetendo alatt nem lenne a "Szallitasi dij nelkul"; ha a jelzo nelkuli (regi) sor valtozna. */
+describe("a kosár összegzése, amíg a szállítás nincs kiválasztva", () => {
+  it("with the flag: 'in the next step' instead of the amount, and the note under the payable; without it the amount as before", () => {
+    const { unmount } = render(<CartTotals totals={MERT} szallitasKesobb />)
+    expect(screen.queryByTestId("cart-shipping")).toBeNull()
+    expect(screen.getByTestId("cart-shipping-kesobb").textContent).toBe(
+      "a következő lépésben",
+    )
+    expect(screen.getByTestId("cart-total-szallitas-nelkul").textContent).toBe(
+      "Szállítási díj nélkül",
+    )
+    unmount()
+    render(<CartTotals totals={MERT} />)
+    expect(screen.getByTestId("cart-shipping")).toBeTruthy()
+    expect(screen.queryByTestId("cart-shipping-kesobb")).toBeNull()
+    expect(screen.queryByTestId("cart-total-szallitas-nelkul")).toBeNull()
+  })
+})

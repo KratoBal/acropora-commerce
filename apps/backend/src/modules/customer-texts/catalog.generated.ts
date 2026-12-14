@@ -2120,6 +2120,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Excluding shipping"
   },
   {
+    "key": "cartPage.shippingNextStep",
+    "group": "penztar",
+    "hu": "a következő lépésben",
+    "en": "in the next step"
+  },
+  {
     "key": "cartPage.atvetelIngyenes",
     "group": "penztar",
     "hu": "Ingyenes",

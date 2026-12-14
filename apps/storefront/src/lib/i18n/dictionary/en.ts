@@ -1023,6 +1023,7 @@ export const en: Dictionary = {
     freeShipProgressLabel: "Progress to free shipping",
     unitPriceEach: "{price} each",
     payableWithoutShipping: "Excluding shipping",
+    shippingNextStep: "in the next step",
     atvetelIngyenes: "Free",
     atvetelFoxpost: "Foxpost parcel point",
     holdMine: "{title}: we are holding this piece for you until {ido}.",

@@ -100,4 +100,34 @@ describe("a pénztár az A v2 kapcsoló mögött", () => {
     expect((jelolok[0] as HTMLElement).className).toContain("bg-tk-ink")
     expect((jelolok[1] as HTMLElement).className).toContain("border-tk-field")
   })
+
+  /** A SOROK MAGASSAGA EGYEZIK (Picasso 72867, 2.): a "(nem kotelezo)" jelolo nem noveli meg a cimke sormagassagat (fix `leading-5`, a jelolo `leading-none`), kulonben a Cegnev 2 px-szel lejjebb allna. MI PIROSIT: ha a cimke sormagassaga ujra nem fix; ha a jelolo sormagassaga megnovelne. */
+  it("the label line height is fixed and the optional marker does not enlarge it", () => {
+    a2(
+      true,
+      <>
+        <PenztarMezo label="Cím" name="a" required />
+        <PenztarMezo label="Cégnév" name="b" />
+      </>,
+    )
+    for (const felirat of ["Cím", "Cégnév"]) {
+      const cimke = screen
+        .getByText(felirat, { exact: false })
+        .closest("label")!
+      expect(cimke.className.split(" ")).toContain("leading-5")
+    }
+    const jelolo = screen.getByText("(nem kötelező)")
+    expect(jelolo.className.split(" ")).toContain("leading-none")
+  })
+
+  it("the country select carries the marker class of the own thin arrow (the native one is removed by the style file)", async () => {
+    const { PenztarOrszag } = await import("./index")
+    a2(
+      true,
+      <PenztarOrszag name="orszag" value="hu" onChange={() => undefined} />,
+    )
+    expect(document.querySelector("select")!.className).toContain(
+      "penztar-select-a2",
+    )
+  })
 })

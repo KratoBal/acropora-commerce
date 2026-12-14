@@ -1065,6 +1065,8 @@ export const hu = {
     freeShipProgressLabel: "Haladás az ingyenes szállításig",
     unitPriceEach: "{price} / db",
     payableWithoutShipping: "Szállítási díj nélkül",
+    // a pénztár cím-lépésén a szállítás még nincs kiválasztva: a "0 Ft" ezt hamisan állítaná
+    shippingNextStep: "a következő lépésben",
     atvetelIngyenes: "Ingyenes",
     atvetelFoxpost: "Foxpost csomagpont",
     // V2.3 kosárfoglalás (a terv javaslatai, korall szövegéig)

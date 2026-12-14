@@ -82,6 +82,13 @@ describe("mezok-megjelenes.css", () => {
     )
   })
 
+  it("the checkout country select loses the native arrow and gets its own (appearance none + a svg background)", () => {
+    const t = torzs(/select\.penztar-select-a2$/)[0]!.torzs
+    expect(t).toContain("appearance: none")
+    expect(t).toMatch(/background-image: url\("data:image\/svg\+xml/)
+    expect(t).toContain("padding-right: 40px")
+  })
+
   it("the root layout sets the marker from the run-time switch and loads the file after the global css; the shared select carries the marker class", () => {
     expect(layout).toContain('import "styles/mezok-megjelenes.css"')
     expect(layout.indexOf('"styles/globals.css"')).toBeLessThan(

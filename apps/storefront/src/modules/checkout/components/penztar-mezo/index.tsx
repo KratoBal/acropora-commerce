@@ -48,10 +48,13 @@ function CimkeSor({
   // AZ A v2 CIMKE: mondatkezdo, 13 px / 600 tinta; NEM csillag (a felolvaso zajt kap tole), hanem a ritka, nem kotelezo mezo kapja a "(nem kotelezo)" jelolest
   if (a2)
     return (
-      <label htmlFor={id} className="font-text text-label text-tk-ink">
+      <label
+        htmlFor={id}
+        className="font-text text-label leading-5 text-tk-ink"
+      >
         {label}
         {!required && (
-          <span className="ml-2 font-text text-small font-normal text-tk-muted">
+          <span className="ml-2 font-text text-small font-normal leading-none text-tk-muted">
             {t("checkoutPage.optional")}
           </span>
         )}
@@ -124,7 +127,10 @@ export function PenztarOrszag({
         id={mezoId}
         required={required}
         value={value ?? ""}
-        className={clx(a2 ? MEZO_OSZTALY_A2 : MEZO_OSZTALY, className)}
+        className={clx(
+          a2 ? `${MEZO_OSZTALY_A2} penztar-select-a2` : MEZO_OSZTALY,
+          className,
+        )}
         {...props}
       >
         <option disabled value="">

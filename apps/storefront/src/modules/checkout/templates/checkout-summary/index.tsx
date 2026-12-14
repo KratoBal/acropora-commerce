@@ -59,7 +59,10 @@ export async function CheckoutSummaryView({
         <ItemsPreviewTemplate cart={cart} />
         <DiscountCode cart={cart} />
         <GiftCardCode cart={cart} />
-        <CartTotals totals={cart} />
+        <CartTotals
+          totals={cart}
+          szallitasKesobb={a2 && (cart.shipping_methods?.length ?? 0) === 0}
+        />
       </div>
       {savMutat ? (
         <SplitNotice
