@@ -1488,6 +1488,9 @@ export const hu = {
       "A rendelés leadása most nem sikerült. Mielőtt újra próbálod, nézd meg a rendeléseid között, hogy megérkezett-e.",
     errPieceHeld:
       "Ezt a darabot közben egy másik kosár tartja, ezért most nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot.",
+    // ugyanez a darab nevével (több egyedi darabnál látszik, melyikről van szó); a név a bolt hibaüzenetéből jön
+    errPieceHeldNamed:
+      "{title}: ezt a darabot közben egy másik kosár tartja, ezért most nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot.",
     errPersonalDiscountCoupon:
       "Ezt a kupont nem tudod felhasználni, mert saját kedvezményed van. Vedd le a kupont a kosárból, és próbáld újra.",
     errSplitDiscount:

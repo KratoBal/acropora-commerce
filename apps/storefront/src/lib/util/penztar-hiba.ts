@@ -8,5 +8,11 @@ import type { Key, Translate } from "@lib/i18n/dictionary"
  */
 export const hibaSzoveg = (
   t: Translate,
-  eredmeny: { uzenet: string; kod?: Key },
-): string => (eredmeny.kod ? t(eredmeny.kod) : eredmeny.uzenet)
+  eredmeny: {
+    uzenet: string
+    kod?: Key
+    /** A mondat helyorzoi (a foglalt darab neve), ha a hiba kulcsa kér ilyet. */
+    parameterek?: Record<string, string>
+  },
+): string =>
+  eredmeny.kod ? t(eredmeny.kod, eredmeny.parameterek) : eredmeny.uzenet

@@ -3902,6 +3902,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Another cart is holding this piece right now, so you cannot order it yet. Try again later or choose a similar piece."
   },
   {
+    "key": "checkoutPayment.errPieceHeldNamed",
+    "group": "penztar",
+    "hu": "{title}: ezt a darabot közben egy másik kosár tartja, ezért most nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot.",
+    "en": "{title}: another cart is holding this piece right now, so you cannot order it yet. Try again later or choose a similar piece."
+  },
+  {
     "key": "checkoutPayment.errPersonalDiscountCoupon",
     "group": "penztar",
     "hu": "Ezt a kupont nem tudod felhasználni, mert saját kedvezményed van. Vedd le a kupont a kosárból, és próbáld újra.",

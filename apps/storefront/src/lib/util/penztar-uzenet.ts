@@ -1,6 +1,6 @@
 import type { Key } from "@lib/i18n/dictionary"
 import { hibaAllapota, SAJAT_KEDVEZMENY_KUPON_KOD } from "./kedvezmeny-uzenet"
-import { FOGLALT_KOD } from "./kosar-foglalas"
+import { FOGLALT_KOD, foglaltNevek } from "./kosar-foglalas"
 
 /**
  * MIT MONDUNK A VEVONEK, HA A PENZTAR EGYIK LEPESE NEM MENT AT.
@@ -184,10 +184,24 @@ export function rendelesHibaKod(hiba: unknown): Key {
     return "checkoutPayment.errLegalMissing"
   if (szoveg.includes(SAJAT_KEDVEZMENY_KUPON_KOD))
     return "checkoutPayment.errPersonalDiscountCoupon"
-  if (szoveg.includes(`${FOGLALT_KOD}:`)) return "checkoutPayment.errPieceHeld"
+  if (szoveg.includes(`${FOGLALT_KOD}:`))
+    return foglaltNevek(szoveg)
+      ? "checkoutPayment.errPieceHeldNamed"
+      : "checkoutPayment.errPieceHeld"
   return szoveg.includes(BONTAS_KEDVEZMENY_KOD)
     ? "checkoutPayment.errSplitDiscount"
     : rendelesUzenetKod(hibaAllapota(hiba))
+}
+
+/**
+ * A MONDAT HELYORZOI A LEADAS HIBAJAHOZ: ma csak a foglalt darab (darabok) neve (`{title}`), a `errPieceHeldNamed` kulcshoz. Mas hibanal `undefined`.
+ */
+export function rendelesHibaParameterek(
+  hiba: unknown,
+): { title: string } | undefined {
+  const szoveg = hiba instanceof Error ? hiba.message : String(hiba ?? "")
+  const nevek = szoveg.includes(`${FOGLALT_KOD}:`) ? foglaltNevek(szoveg) : null
+  return nevek ? { title: nevek.join(", ") } : undefined
 }
 
 export function fizetesHibaKod(hiba: unknown): Key {

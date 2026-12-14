@@ -1442,6 +1442,8 @@ export const en: Dictionary = {
       "Placing the order failed just now. Before you try again, check your orders to see whether it arrived.",
     errPieceHeld:
       "Another cart is holding this piece right now, so you cannot order it yet. Try again later or choose a similar piece.",
+    errPieceHeldNamed:
+      "{title}: another cart is holding this piece right now, so you cannot order it yet. Try again later or choose a similar piece.",
     errPersonalDiscountCoupon:
       "You cannot use this coupon, because you have your own discount. Remove the coupon from the cart and try again.",
     errSplitDiscount:
