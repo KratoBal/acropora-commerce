@@ -69,7 +69,11 @@ export const KosarLink = ({
           : "text-acr-mode-heading")
       }
       href="/cart"
-      aria-label={kosarFelirat(darab, t)}
+      aria-label={
+        osszeg
+          ? `${kosarFelirat(darab, t)} · ${osszeg}`
+          : kosarFelirat(darab, t)
+      }
       data-testid="nav-cart-link"
     >
       <span aria-hidden="true" className="hidden small:inline">
