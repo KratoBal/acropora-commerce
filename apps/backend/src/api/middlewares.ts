@@ -105,6 +105,7 @@ import { StorePostGuestWithdrawal } from "./store/guest-orders/withdrawal/valida
 import { StorePostCustomerWithdrawal } from "./store/customers/me/orders/[order_id]/withdrawal/validators";
 import { requireLongPassword } from "./password-rules";
 import { StorePostAszfElfogadas } from "./store/carts/[id]/aszf-elfogadas/validators";
+import { StorePostGoogleLoginComplete } from "./store/google-login/validators";
 import { StorePostCartGiftCard } from "./store/carts/[id]/gift-card/validators"
 import { StorePostCartLoyaltyPoints } from "./store/carts/[id]/loyalty-points/validators";
 import { StorePostSutiHozzajarulas } from "./store/customers/me/suti-hozzajarulas/validators";
@@ -274,6 +275,15 @@ export default defineMiddlewares({
       middlewares: [
         authenticate("customer", ["session", "bearer"]),
         validateAndTransformBody(StorePostCartLoyaltyPoints),
+      ],
+    },
+    {
+      // finishing a Google sign-in (card 28d69de0): the caller holds the callback's token, an auth identity with no customer yet
+      matcher: "/store/google-login/complete",
+      method: "POST",
+      middlewares: [
+        authenticate("customer", ["bearer"], { allowUnregistered: true }),
+        validateAndTransformBody(StorePostGoogleLoginComplete),
       ],
     },
     {

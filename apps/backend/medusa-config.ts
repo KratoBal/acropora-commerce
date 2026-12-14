@@ -2,6 +2,10 @@ import { loadEnv, defineConfig } from "@medusajs/framework/utils"
 
 import { COMMERCE_SETTINGS_MODULE } from "./src/modules/commerce-settings"
 import { stripeProviders } from "./src/workflows/utils/stripe-config"
+import {
+  googleAuthCustomerMethods,
+  googleAuthModules,
+} from "./src/workflows/utils/google-login/config"
 import { webshopMailModules } from "./src/workflows/utils/webshop-mail-config"
 import { STORE_RELATIONS_LIMIT } from "./src/api/store-relations-limit"
 import { logLegalGateMode } from "./src/workflows/utils/legal-documents"
@@ -35,6 +39,10 @@ module.exports = defineConfig({
       // The storefront's category breadcrumb expands five levels of parents;
       // the 2.20 default of 3 would reject it. See the constant's file.
       storeRelationsLimit: STORE_RELATIONS_LIMIT,
+      // Google sign-in for customers (card 28d69de0): only with its three keys; without them the key is absent and the config is what it was.
+      ...(googleAuthCustomerMethods()
+        ? { authMethodsPerActor: { customer: googleAuthCustomerMethods()! } }
+        : {}),
     },
   },
 
@@ -53,6 +61,8 @@ module.exports = defineConfig({
   ],
 
   modules: [
+    // the auth module with the Google provider next to emailpass; absent (the stock defaults) without the Google keys
+    ...googleAuthModules(),
     {
       resolve: "@medusajs/medusa/fulfillment",
       // Fulfillment providers are instantiated inside the fulfillment module's
