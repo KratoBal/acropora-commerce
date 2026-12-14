@@ -2068,7 +2068,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "cartPage.freeShipOther",
     "group": "penztar",
-    "hu": "{carrier}: ingyenes {from} felett",
+    "hu": "{carrier}: ingyenes {from}-tól",
     "en": "{carrier}: free from {from}"
   },
   {
@@ -2088,6 +2088,30 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "penztar",
     "hu": "A pénztárban választod",
     "en": "You choose it at checkout"
+  },
+  {
+    "key": "cartPage.deleteLineShort",
+    "group": "penztar",
+    "hu": "Törlés",
+    "en": "Remove"
+  },
+  {
+    "key": "cartPage.freeShipProgressLabel",
+    "group": "penztar",
+    "hu": "Haladás az ingyenes szállításig",
+    "en": "Progress to free shipping"
+  },
+  {
+    "key": "cartPage.unitPriceEach",
+    "group": "penztar",
+    "hu": "{price} / db",
+    "en": "{price} each"
+  },
+  {
+    "key": "cartPage.payableWithoutShipping",
+    "group": "penztar",
+    "hu": "Szállítási díj nélkül",
+    "en": "Excluding shipping"
   },
   {
     "key": "cartPage.atvetelIngyenes",

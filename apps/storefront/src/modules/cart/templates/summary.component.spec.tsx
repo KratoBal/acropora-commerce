@@ -54,6 +54,16 @@ describe("a kosár összegzése", () => {
     expect(sor.textContent).not.toMatch(/0\s?Ft/)
   })
 
+  it("mód nélkül a fizetendő mellett ott áll, hogy szállítási díj nélküli összeg; választott móddal nem", () => {
+    render(<Summary cart={kosar()} />)
+    expect(screen.getByTestId("cart-total-note").textContent).toBe(
+      "Szállítási díj nélkül",
+    )
+    cleanup()
+    render(<Summary cart={kosar({ shipping_methods: [{ id: "sm_1" }] })} />)
+    expect(screen.queryByTestId("cart-total-note")).toBeNull()
+  })
+
   it("választott móddal a szállítás ára áll, a jelölők megmaradnak", () => {
     render(
       <Summary

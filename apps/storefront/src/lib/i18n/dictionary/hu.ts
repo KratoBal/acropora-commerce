@@ -187,7 +187,7 @@ export const hu = {
       label: "Kosár",
       aria: "Kosár · {count}",
     },
-    freeShipStrip: "Ingyenes szállítás {from} felett ({carrier})",
+    freeShipStrip: "Ingyenes szállítás {from}-tól ({carrier})",
   },
   nav: {
     knowledge: "Tudástár",
@@ -1055,13 +1055,14 @@ export const hu = {
   cartPage: {
     freeShipRemaining: "Még {amount} az ingyenes szállításig ({carrier})",
     freeShipReached: "Ingyenes a szállítás ({carrier})",
-    freeShipOther: "{carrier}: ingyenes {from} felett",
+    freeShipOther: "{carrier}: ingyenes {from}-tól",
     freeShipFreeNow: "Ingyenes a szállítás: {carriers}",
     freeShipHeavy: "A nehézáru termékek szállítása díjas.",
     shippingAtCheckout: "A pénztárban választod",
     deleteLineShort: "Törlés",
     freeShipProgressLabel: "Haladás az ingyenes szállításig",
     unitPriceEach: "{price} / db",
+    payableWithoutShipping: "Szállítási díj nélkül",
     atvetelIngyenes: "Ingyenes",
     atvetelFoxpost: "Foxpost csomagpont",
     // V2.3 kosárfoglalás (a terv javaslatai, korall szövegéig)
@@ -1262,7 +1263,7 @@ export const hu = {
       "Élő állatot nem szállítunk. Átvétel: {hours} · {address} · akklimatizációs útmutatóval.",
     thisPiece: "Ezt a példányt kapod",
     shipPickupHours: CEG_NYITVA.join(", "),
-    shipFreeFrom: "ingyenes {from} felett",
+    shipFreeFrom: "ingyenes {from}-tól",
     shipFoxpost: "Foxpost csomagpont",
     shipGlsNormal: "GLS házhozszállítás és csomagpont",
     shipGlsHeavy: "GLS nehézáru szállítás",

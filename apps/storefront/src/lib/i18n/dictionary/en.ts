@@ -1020,6 +1020,7 @@ export const en: Dictionary = {
     deleteLineShort: "Remove",
     freeShipProgressLabel: "Progress to free shipping",
     unitPriceEach: "{price} each",
+    payableWithoutShipping: "Excluding shipping",
     atvetelIngyenes: "Free",
     atvetelFoxpost: "Foxpost parcel point",
     holdMine: "{title}: we keep this piece for you until {ido}.",
