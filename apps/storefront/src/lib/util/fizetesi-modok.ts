@@ -43,7 +43,7 @@ const FIZETESI_SZEREP_KULCS: Record<FizetesiSzerep, Key> = {
   COD: "checkoutPayment.modeCod",
   // PD-002 (Balázs, 2026-09-28): a bolti fizetés CSAK személyes átvételnél
   // áll, ezért a felirat az átvételt nevezi meg, nem a helyet.
-  PAY_AT_STORE: "checkoutPayment.modePayAtStore",
+  PAY_AT_STORE: "checkoutPayment.modePayAtStoreLong",
   // bb3a6bd5 (Balázs, 2026-10-06): a díjbekérőt az OS-ből gombbal küldjük
   BANK_TRANSFER: "checkoutPayment.modeTransfer",
 }

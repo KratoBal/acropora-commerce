@@ -1408,6 +1408,18 @@ export const hu = {
     modeCard: "Bankkártyás fizetés",
     modeCod: "Utánvét",
     modePayAtStore: "Fizetés átvételkor",
+    modePayAtStoreLong:
+      "Fizetés készpénzzel vagy bankkártyával átvételkor az üzletben",
+    codFoxpostAutomata:
+      "Fizetés bankkártyával átvételkor a Foxpost automatánál.",
+    codGlsAutomata: "Fizetés bankkártyával átvételkor a GLS automatánál.",
+    codGlsPont:
+      "Fizetés készpénzzel vagy bankkártyával átvételkor a GLS csomagpontban.",
+    codFutar: "Fizetés készpénzzel vagy bankkártyával átvételkor a futárnál.",
+    codCsomagpont:
+      "Fizetés készpénzzel vagy bankkártyával átvételkor a csomagpontban.",
+    codAutomata: "Fizetés bankkártyával átvételkor az automatánál.",
+    codNeutral: "Fizetés átvételkor.",
     modeTransfer: "Előre utalás",
     modeTransferText: "Díjbekérő emailben, 8 napos fizetési határidővel",
     cardWallets: "Kártya · Apple Pay · Google Pay",

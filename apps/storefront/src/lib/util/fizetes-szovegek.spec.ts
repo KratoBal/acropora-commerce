@@ -44,7 +44,8 @@ describe("a magyar szótár betű szerint a konstansok szövege", () => {
     expect(FIZETESI_SZEREP_CIMKE).toEqual({
       ONLINE_CARD: "Bankkártyás fizetés",
       COD: "Utánvét",
-      PAY_AT_STORE: "Fizetés átvételkor",
+      PAY_AT_STORE:
+        "Fizetés készpénzzel vagy bankkártyával átvételkor az üzletben",
       BANK_TRANSFER: "Előre utalás",
     })
   })

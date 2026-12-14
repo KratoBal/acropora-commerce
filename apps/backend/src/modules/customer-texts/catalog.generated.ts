@@ -3554,6 +3554,54 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Pay on pickup"
   },
   {
+    "key": "checkoutPayment.modePayAtStoreLong",
+    "group": "penztar",
+    "hu": "Fizetés készpénzzel vagy bankkártyával átvételkor az üzletben",
+    "en": "Pay by cash or card on pickup in the store"
+  },
+  {
+    "key": "checkoutPayment.codFoxpostAutomata",
+    "group": "penztar",
+    "hu": "Fizetés bankkártyával átvételkor a Foxpost automatánál.",
+    "en": "Pay by card on pickup at the Foxpost locker."
+  },
+  {
+    "key": "checkoutPayment.codGlsAutomata",
+    "group": "penztar",
+    "hu": "Fizetés bankkártyával átvételkor a GLS automatánál.",
+    "en": "Pay by card on pickup at the GLS locker."
+  },
+  {
+    "key": "checkoutPayment.codGlsPont",
+    "group": "penztar",
+    "hu": "Fizetés készpénzzel vagy bankkártyával átvételkor a GLS csomagpontban.",
+    "en": "Pay by cash or card on pickup at the GLS pickup point."
+  },
+  {
+    "key": "checkoutPayment.codFutar",
+    "group": "penztar",
+    "hu": "Fizetés készpénzzel vagy bankkártyával átvételkor a futárnál.",
+    "en": "Pay by cash or card on delivery to the courier."
+  },
+  {
+    "key": "checkoutPayment.codCsomagpont",
+    "group": "penztar",
+    "hu": "Fizetés készpénzzel vagy bankkártyával átvételkor a csomagpontban.",
+    "en": "Pay by cash or card on pickup at the pickup point."
+  },
+  {
+    "key": "checkoutPayment.codAutomata",
+    "group": "penztar",
+    "hu": "Fizetés bankkártyával átvételkor az automatánál.",
+    "en": "Pay by card on pickup at the locker."
+  },
+  {
+    "key": "checkoutPayment.codNeutral",
+    "group": "penztar",
+    "hu": "Fizetés átvételkor.",
+    "en": "Pay on delivery."
+  },
+  {
     "key": "checkoutPayment.modeTransfer",
     "group": "penztar",
     "hu": "Előre utalás",
