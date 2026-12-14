@@ -1,3 +1,5 @@
+import { dijSor } from "./rendeles-reszletek"
+
 /**
  * A KOSÁR ÖSSZEGEI, EGY HELYEN (cartTotalsView). A kosár oldal összegzése és a
  * pénztár oldalsávja ugyanazt a bruttó számolást használja, nem két példányt:
@@ -12,7 +14,10 @@
  *   volt "1 150 és -1 150" helyett),
  * - az áfa INFORMÁCIÓS sor ("ebből"), nem összeadandó tétel,
  * - az ajándékkártya (kosár-jóváírás, `credit_line_total`) fizetőeszköz: külön sor, a `total` már nélküle áll,
- * - a fizetendő mindig a `total`.
+ * - a fizetendő mindig a `total`,
+ * - az utánvét kezelési díja NEM tétel a vevő szemében (Balázs, 2026-12-14, 0a1b0ee6): az adatban tétel-sor (a számla
+ *   saját díjsora miatt), de a részösszegből kijön, és külön sorban áll (`codFee`), ugyanúgy, mint a rendelés-részleteken
+ *   (`dijSor`).
  *
  * A hiányzó adó-érték nem nulla, de a kiírás nem tud mást tenni, mint a nettót
  * mutatni; a `?? 0` ezt mondja ki, a spec rögzíti.
@@ -31,6 +36,8 @@ export type KosarOsszegekBemenet = {
   original_shipping_subtotal?: number | null
   discount_subtotal?: number | null
   credit_line_total?: number | null
+  /** a tételek: a díj-sor (`dijSor`) bruttó összege kijön a részösszegből; nélkülük a díj a részösszegben marad */
+  items?: { metadata?: Record<string, unknown> | null; total?: number | null }[] | null
 }
 
 export type KosarOsszegek = {
@@ -43,6 +50,8 @@ export type KosarOsszegek = {
   shippingDiscount: number
   /** a tételek kedvezménye, 0 ha nincs (a szállítási kedvezmény nélkül) */
   discount: number
+  /** az utánvét kezelési díja (bruttó), 0 ha nincs: külön sor, nem a részösszeg része */
+  codFee: number
   /** az ajándékkártyával fizetett rész, 0 ha nincs */
   giftCard: number
   /** az áfa összege, 0 ha nincs */
@@ -74,9 +83,17 @@ export function kosarOsszegek(totals: KosarOsszegekBemenet): KosarOsszegek {
     shippingGross > 0
       ? (shippingDiscount * totals.original_shipping_subtotal) / shippingGross
       : 0
+  const codFee = tiszta(
+    (totals.items ?? [])
+      .filter((item) => dijSor(item))
+      .reduce((sum, item) => sum + (item.total ?? 0), 0),
+  )
   return {
     currencyCode: totals.currency_code,
-    itemGross: (totals.item_subtotal ?? 0) + (totals.item_tax_total ?? 0),
+    itemGross: tiszta(
+      (totals.item_subtotal ?? 0) + (totals.item_tax_total ?? 0) - codFee,
+    ),
+    codFee,
     shippingGross,
     shippingDiscount,
     discount: Math.max(

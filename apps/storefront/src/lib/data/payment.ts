@@ -50,6 +50,8 @@ export type KosarFizetesiLehetosegek = {
   allowed_payment_providers: EngedelyezettFizetesiMod[]
   selected_payment_role: FizetesiSzerepValasz
   cash_on_delivery_fee: number
+  /** Az utánvét díja, ha a vevő azt választaná (0, ha nincs felkínálva; null, ha a beállítás nem olvasható): a fizetési mód mellé írjuk (0a1b0ee6). */
+  cash_on_delivery_fee_offer?: number | null
 }
 
 /**
