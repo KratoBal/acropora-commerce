@@ -285,10 +285,11 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
                 ) : undefined
               }
               szalagResz={
-                /* the photo of a unique LIVE piece is the piece itself (WYSIWYG): the ribbon says so */
+                /* the photo of a unique LIVE piece is the piece itself (WYSIWYG): the ribbon says so, but only while the piece can be bought (a sold one is not "yours") */
                 arculat === "a2" &&
                 vilagaTermeknek(product, categories) === "sotet" &&
-                uniquePieceOf(product.metadata)
+                uniquePieceOf(product.metadata) &&
+                anyVariantPurchasable(product)
                   ? t("ujKezdolap.thisPiece")
                   : undefined
               }
