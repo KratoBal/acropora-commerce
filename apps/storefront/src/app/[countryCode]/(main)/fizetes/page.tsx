@@ -48,6 +48,8 @@ export default async function FizetesOldal() {
               nehez: nehez?.sorok ?? null,
               utanvetDijHuf:
                 normal?.utanvetDijHuf ?? nehez?.utanvetDijHuf ?? null,
+              fizetes:
+                normal?.fizetesiSzabalyok ?? nehez?.fizetesiSzabalyok ?? null,
             }
           : null
       }
