@@ -175,10 +175,73 @@ describe("az utánvét választása", () => {
         engedelyezettModok={[{ id: "pp_system_default", role: "PAY_AT_STORE" }]}
       />,
     )
-    fireEvent.click(screen.getByText("Fizetés átvételkor"))
+    fireEvent.click(
+      screen.getByText(
+        "Fizetés készpénzzel vagy bankkártyával átvételkor az üzletben",
+      ),
+    )
 
     await waitFor(() =>
       expect(egyeztesdAzUtanvetDijat).toHaveBeenCalledWith("cart-1"),
     )
+  })
+
+  /**
+   * AZ UTANVET ALCIME A KIVALASZTOTT SZALLITASI MODHOZ IGAZODIK (Balazs 2026-12-14, cd3f0912; a szovegek es a szabaly: `utanvet-alcim.spec.ts`). MI PIROSIT: ha a kartya alatt nem a valasztott mod szovege allna
+   * (a GLS automata keszpenzt igerne); ha mod nelkul konkret szoveg jelenne meg; ha a masik fizetesi mod (bolti fizetes) is utanvet-alcimet kapna.
+   */
+  it("a COD kartya alatt a valasztott mod szovege all: GLS automata, GLS pont, futar, es mod nelkul a semleges", () => {
+    const modok = [
+      {
+        nev: "GLS automata",
+        mod: {
+          id: "sm-1",
+          name: "GLS csomagpont",
+          data: { gls_pickup_point: { id: "x", type: "parcel-locker" } },
+        },
+        szoveg: "Fizetés bankkártyával átvételkor a GLS automatánál.",
+      },
+      {
+        nev: "GLS pont",
+        mod: {
+          id: "sm-1",
+          name: "GLS csomagpont",
+          data: { gls_pickup_point: { id: "x", type: "parcel-shop" } },
+        },
+        szoveg:
+          "Fizetés készpénzzel vagy bankkártyával átvételkor a GLS csomagpontban.",
+      },
+      {
+        nev: "futár",
+        mod: { id: "sm-1", name: "GLS házhozszállítás", data: {} },
+        szoveg: "Fizetés készpénzzel vagy bankkártyával átvételkor a futárnál.",
+      },
+      { nev: "nincs mód", mod: null, szoveg: "Fizetés átvételkor." },
+    ]
+    for (const { nev, mod, szoveg } of modok) {
+      const c = kosar() as unknown as { shipping_methods: unknown[] }
+      c.shipping_methods = mod ? [mod] : []
+      const { unmount } = render(
+        <Payment
+          cart={c as never}
+          availablePaymentMethods={[{ id: "pp_acropora_cod" }]}
+          engedelyezettModok={[{ id: "pp_acropora_cod", role: "COD" }]}
+        />,
+      )
+      expect(screen.getByText(szoveg), nev).toBeTruthy()
+      unmount()
+    }
+  })
+
+  it("a bolti fizetés kártyáján nincs utánvét-alcím", () => {
+    render(
+      <Payment
+        cart={kosar()}
+        availablePaymentMethods={[{ id: "pp_system_default" }]}
+        engedelyezettModok={[{ id: "pp_system_default", role: "PAY_AT_STORE" }]}
+      />,
+    )
+    expect(screen.queryByText("Fizetés átvételkor.")).toBeNull()
+    expect(screen.queryByText(/futárnál|GLS|Foxpost/)).toBeNull()
   })
 })

@@ -58,8 +58,10 @@ describe("engedelyezettFizetesiModok", () => {
 
   it("minden szerephez tartozik magyar cimke", () => {
     expect(FIZETESI_SZEREP_CIMKE.COD).toBe("Utánvét")
-    // PD-002: "Fizetés átvételkor", nem "Fizetés a boltban".
-    expect(FIZETESI_SZEREP_CIMKE.PAY_AT_STORE).toBe("Fizetés átvételkor")
+    // PD-002: az átvételt nevezi meg, nem a helyet ("Fizetés a boltban" nem); 2026-12-14 (Balázs, cd3f0912) a bolti módé a pontos felirat
+    expect(FIZETESI_SZEREP_CIMKE.PAY_AT_STORE).toBe(
+      "Fizetés készpénzzel vagy bankkártyával átvételkor az üzletben",
+    )
     expect(Object.values(FIZETESI_SZEREP_CIMKE).every(Boolean)).toBe(true)
   })
 })

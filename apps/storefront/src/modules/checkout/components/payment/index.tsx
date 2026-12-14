@@ -10,6 +10,7 @@ import {
   fizetesiModCimke,
 } from "@lib/util/fizetesi-modok"
 import { STRIPE_PUBLIKUS_KULCS } from "@lib/util/stripe-kulcs"
+import { utanvetAlcim } from "@lib/util/utanvet-alcim"
 import {
   initiatePaymentSession,
   placeOrder,
@@ -522,7 +523,13 @@ const Payment = ({
                           paymentInfoMap={cimkek}
                           paymentProviderId={paymentMethod.id}
                           selectedPaymentOptionId={selectedPaymentMethod}
-                          alcim={fizetesiModAlcim(paymentMethod, t)}
+                          alcim={
+                            fizetesiModAlcim(paymentMethod, t) ??
+                            // az utanvet felirata a KIVALASZTOTT szallitasi modhoz igazodik (Balazs 2026-12-14, cd3f0912)
+                            (paymentMethod.role === "COD"
+                              ? utanvetAlcim(cart.shipping_methods?.[0], t)
+                              : undefined)
+                          }
                         />
                       )}
                     </div>
