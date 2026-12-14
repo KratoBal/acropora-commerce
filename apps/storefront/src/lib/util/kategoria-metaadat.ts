@@ -2,7 +2,7 @@
  * A BOLTI KATEGORIA OS-BOL VETITETT METAADATA (card adf9ee85, a kategoria-kezelo). Az OS a mentes utan a kategoria `metadata`-jaba irja
  * (acropora-os `medusa-store-category-tree.ts`, `STORE_CATEGORY_METADATA_KEYS` es `_FLAGS`):
  *
- *   seo_title, seo_description, image_url, description_bottom   szoveg ("" ha nincs kitoltve)
+ *   seo_title, seo_description, image_url, description_bottom, description_en   szoveg ("" ha nincs kitoltve)
  *   show_in_menu, homepage_side                                 logikai ertek (nem "true" szoveg)
  *
  * A lista feletti szoveg a kategoria sajat `description` mezoje, nem metaadat.
@@ -29,7 +29,12 @@ export function nyitolapOldalt(k: MetaadatosKategoria): boolean {
 /** Egy szoveges metaadat-kulcs, vagy null, ha hianyzik, nem szoveg vagy ures (a vetites a kitoltetlent ""-kent irja). */
 export function metaSzoveg(
   k: MetaadatosKategoria,
-  kulcs: "seo_title" | "seo_description" | "description_bottom" | "image_url",
+  kulcs:
+    | "seo_title"
+    | "seo_description"
+    | "description_bottom"
+    | "description_en"
+    | "image_url",
 ): string | null {
   const ertek = k.metadata?.[kulcs]
   if (typeof ertek !== "string") return null

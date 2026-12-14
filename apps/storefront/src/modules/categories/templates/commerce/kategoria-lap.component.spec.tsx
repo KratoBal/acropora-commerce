@@ -969,4 +969,62 @@ describe("a kategórialap A v2 nézete a kapcsoló mögött", () => {
       screen.getAllByTestId("category-product-card-livestock").length,
     ).toBeGreaterThan(0)
   })
+
+  /**
+   * AZ ALKATEGORIA-CSEMPEK (Balazs UNAS-mintaja, acrobot 72432). MI PIROSIT: ha a gyerekes kategorian az A v2 nezetben nem a csempe-racs jonne eloszor (a chip-sav helyett); ha az ures alkategoria csempe lenne;
+   * ha a csempek utan nem allna elvalaszto a lista elott; ha a kapcsolo nelkuli oldalon csempek jelennenek meg (a regi oldal valtozatlan: chip-sav, nincs racs); ha a level-kategoria (nincs gyereke) csempet kapna.
+   */
+  it("a kapcsolóval a gyerekes kategórián a csempe-rács áll a chip-sáv helyett, a lista előtt elválasztóval; az üres alkategória kimarad", async () => {
+    vi.stubEnv("ACROPORA_A2_AKTIV", "true")
+    await lap()
+    const csempek = screen.getAllByTestId("kategoria-csempe")
+    // 28 termekes Vilagitas es a sikertelen szamlalasu Szures marad; a 0 termekes biOrb nem
+    expect(csempek.map((c) => c.textContent)).toEqual(["Világítás", "Szűrés"])
+    expect(screen.queryByTestId("gyors-kategoriak")).toBeNull()
+    expect(screen.getByTestId("csempek-elvalaszto")).toBeTruthy()
+    expect(screen.getByTestId("category-products-list")).toBeTruthy()
+    // a csempek a listaE ELOTT allnak a dokumentumban
+    const racs = screen.getByTestId("a2-kategoria-csempek")
+    const lista = screen.getByTestId("category-products-list")
+    expect(
+      racs.compareDocumentPosition(lista) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  })
+
+  it("kapcsoló nélkül nincs csempe-rács: a régi chip-sáv áll; a levél-kategória a kapcsolóval sem kap csempét", async () => {
+    await lap()
+    expect(screen.queryByTestId("kategoria-csempek")).toBeNull()
+    expect(screen.getByTestId("gyors-kategoriak")).toBeTruthy()
+    cleanup()
+    vi.stubEnv("ACROPORA_A2_AKTIV", "true")
+    await lap({ category: kat("level", "Levél", { category_children: [] }) })
+    expect(screen.queryByTestId("kategoria-csempek")).toBeNull()
+  })
+
+  /**
+   * A BEVEZETO NYELVE (acrobot 72573): a kategoria leirasa (az OS `intro`-ja) magyar; az angol oldalon nem all magyar bekezdes. MI PIROSIT: ha az angol oldal a magyar leirast mutatna; ha a
+   * `description_en` metaadat nem jelenne meg az angolon; ha a magyar oldal elvesztene a leirast.
+   */
+  it("a magyar oldalon a leírás áll; az angolon nem a magyar, hanem a description_en (ha van)", async () => {
+    const kategoria = (extra: Record<string, unknown> = {}) =>
+      kat("termekek", "Termékek", {
+        description: "Magyar bevezető.",
+        category_children: [],
+        ...extra,
+      })
+    await lap({ category: kategoria() })
+    expect(document.body.textContent).toContain("Magyar bevezető.")
+    cleanup()
+    nav.countryCode = "en-hu"
+    await lap({ category: kategoria(), countryCode: "en-hu" })
+    expect(document.body.textContent).not.toContain("Magyar bevezető.")
+    cleanup()
+    await lap({
+      category: kategoria({ metadata: { description_en: "English intro." } }),
+      countryCode: "en-hu",
+    })
+    expect(document.body.textContent).toContain("English intro.")
+    expect(document.body.textContent).not.toContain("Magyar bevezető.")
+    nav.countryCode = "hu"
+  })
 })
