@@ -172,9 +172,11 @@ describe("az ajándékkártya űrlapja", () => {
     expect(screen.getByTestId("elonezet-kep").getAttribute("src")).toBe(
       "https://cdn.example.test/fenyo.webp",
     )
+    expect(screen.getByTestId("elonezet-sotetites")).toBeTruthy()
     fireEvent.click(screen.getByTestId("dizajn-hal"))
     expect(screen.queryByTestId("dizajn-hal-kep")).toBeNull()
     expect(screen.queryByTestId("elonezet-kep")).toBeNull()
+    expect(screen.queryByTestId("elonezet-sotetites")).toBeNull()
     ir("cimzett", "cimzett@example.test")
     bekuld()
     await waitFor(() => expect(ajandekkartyaKosarba).toHaveBeenCalledTimes(1))

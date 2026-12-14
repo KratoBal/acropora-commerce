@@ -296,13 +296,25 @@ export default function AjandekkartyaUrlap({
           data-testid="elonezet"
         >
           {valasztottDizajn?.kep ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={valasztottDizajn.kep}
-              alt=""
-              className="absolute inset-0 h-full w-full object-cover"
-              data-testid="elonezet-kep"
-            />
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={valasztottDizajn.kep}
+                alt=""
+                className="absolute inset-0 h-full w-full object-cover"
+                data-testid="elonezet-kep"
+              />
+              {/* the white title and amount stay legible on a light picture too (measured on the test storefront, 12-14) */}
+              <span
+                aria-hidden="true"
+                className="absolute inset-0"
+                style={{
+                  background:
+                    "linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.1) 45%, rgba(0,0,0,0.55) 100%)",
+                }}
+                data-testid="elonezet-sotetites"
+              />
+            </>
           ) : null}
           <span className="relative text-[14px] font-medium uppercase tracking-[1.8px]">
             {t("giftCardPage.title")}
