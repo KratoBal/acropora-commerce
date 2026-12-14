@@ -110,7 +110,8 @@ refreshCartItemsWorkflow.hooks.beforeRefreshingPaymentCollection(
       }
     })()
 
-    // then the gift card credit (card 495c0007): never more than what is left to pay, never throwing
+    // then the gift card credit (card 495c0007): never more than what is left to pay, raised up to the card's balance when
+    // the cart got dearer (card 0a1b0ee6), never throwing
     await capGiftCardCredit(cartId, container, logger)
     // and the points credit (card dfb79916): the same, and whole points
     await capLoyaltyCredit(cartId, container, logger)
