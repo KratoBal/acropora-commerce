@@ -26,6 +26,7 @@ export const dynamic = "force-dynamic"
 // `brands`: a markalista es a markaoldalak; a backend a marka- es a termek-marka irasakor hivja
 // `customer-texts`: az OS-ben atirt vevoi szovegek (kartya 7bfca4eb); a backend a Vevoi szovegek mentesekor hivja
 // `categories`: a kategoriafa es a kategoria-oldalak (kartya adf9ee85); az OS a kategoria-mentes es -vetites utan hivja
+// `gift-card-designs`: az ajandekkartya dizajnjai (fc2b3d19 S3); a backend az OS dizajn-mentesekor hivja
 export const URITHETO_CIMKEK = [
   "products",
   "redirects",
@@ -33,6 +34,7 @@ export const URITHETO_CIMKEK = [
   "brands",
   "customer-texts",
   "categories",
+  "gift-card-designs",
 ] as const
 
 const egyezik = (kapott: string | null, vart: string) => {

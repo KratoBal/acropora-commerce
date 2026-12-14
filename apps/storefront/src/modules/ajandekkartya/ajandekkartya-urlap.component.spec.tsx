@@ -17,7 +17,17 @@ vi.mock("next/navigation", () => ({
   useParams: () => ({ countryCode: orszagKod }),
 }))
 
+import type { KirakatDizajn } from "@lib/util/ajandekkartya-dizajn"
+import { AJANDEKKARTYA_DIZAJNOK } from "@lib/util/ajandekkartya-vasarlas"
 import AjandekkartyaUrlap from "./ajandekkartya-urlap"
+
+/* a próbakártyák, ahogy a lap adja, ha az OS még nem írt dizájnt */
+const PROBA: KirakatDizajn[] = AJANDEKKARTYA_DIZAJNOK.map((d) => ({
+  id: d.id,
+  nev: d.id,
+  kep: null,
+  hatter: d.hatter,
+}))
 
 /*
   AZ AJÁNDÉKKÁRTYA ŰRLAPJA (fc2b3d19, S4). MI PIROSÍT: a választás nem úgy megy a webshopba, ahogy a vevő kérte (dizájn, címlet vagy
@@ -37,7 +47,7 @@ const bekuld = () => fireEvent.submit(screen.getByTestId("ajandekkartya-urlap"))
 describe("az ajándékkártya űrlapja", () => {
   it("az alapválasztás: az első dizájn, 10 000 Ft, a címzettnek, amint kifizették", async () => {
     ajandekkartyaKosarba.mockResolvedValue(undefined)
-    render(<AjandekkartyaUrlap />)
+    render(<AjandekkartyaUrlap dizajnok={PROBA} />)
     ir("uzenet", "Boldog karácsonyt!")
     ir("kitol", "Anna")
     ir("cimzett", " cimzett@example.test ")
@@ -56,7 +66,7 @@ describe("az ajándékkártya űrlapja", () => {
 
   it("más dizájn, más összeg, magamnak, megadott budapesti időpontban", async () => {
     ajandekkartyaKosarba.mockResolvedValue(undefined)
-    render(<AjandekkartyaUrlap />)
+    render(<AjandekkartyaUrlap dizajnok={PROBA} />)
     fireEvent.click(screen.getByTestId("dizajn-unnepi"))
     fireEvent.click(screen.getByTestId("cimlet-mas"))
     ir("mas-osszeg", " 12345 ")
@@ -78,7 +88,7 @@ describe("az ajándékkártya űrlapja", () => {
 
   it("egy címlet a választott összeg, a más összeg mezője eltűnik", async () => {
     ajandekkartyaKosarba.mockResolvedValue(undefined)
-    render(<AjandekkartyaUrlap />)
+    render(<AjandekkartyaUrlap dizajnok={PROBA} />)
     fireEvent.click(screen.getByTestId("cimlet-mas"))
     ir("mas-osszeg", "7000")
     fireEvent.click(screen.getByTestId("cimlet-50000"))
@@ -92,7 +102,7 @@ describe("az ajándékkártya űrlapja", () => {
   })
 
   it("nem szám a más összeg: nem megy a webshopba, és megmondja", () => {
-    render(<AjandekkartyaUrlap />)
+    render(<AjandekkartyaUrlap dizajnok={PROBA} />)
     fireEvent.click(screen.getByTestId("cimlet-mas"))
     ir("mas-osszeg", "tízezer")
     ir("cimzett", "a@b.test")
@@ -104,7 +114,7 @@ describe("az ajándékkártya űrlapja", () => {
   })
 
   it("később, de nap nélkül: nem megy, és a küldés idejéről szól", () => {
-    render(<AjandekkartyaUrlap />)
+    render(<AjandekkartyaUrlap dizajnok={PROBA} />)
     ir("cimzett", "a@b.test")
     fireEvent.click(screen.getByTestId("mikor-kesobb"))
     bekuld()
@@ -120,7 +130,7 @@ describe("az ajándékkártya űrlapja", () => {
       kod: "giftCardPage.errorMixedCart",
     })
     orszagKod = "en-hu"
-    render(<AjandekkartyaUrlap />)
+    render(<AjandekkartyaUrlap dizajnok={PROBA} />)
     ir("cimzett", "a@b.test")
     bekuld()
     await waitFor(() =>
@@ -131,7 +141,7 @@ describe("az ajándékkártya űrlapja", () => {
   })
 
   it("az előnézet a választott összeget, az üzenetet és a Kitőlt mutatja", () => {
-    render(<AjandekkartyaUrlap />)
+    render(<AjandekkartyaUrlap dizajnok={PROBA} />)
     fireEvent.click(screen.getByTestId("cimlet-20000"))
     ir("uzenet", "Sok szép korallt!")
     ir("kitol", "Béla")
@@ -141,5 +151,33 @@ describe("az ajándékkártya űrlapja", () => {
     )
     expect(screen.getByTestId("elonezet-kitol").textContent).toBe("Tőle: Béla")
     expect(screen.getByTestId("uzenet-szamlalo").textContent).toBe("17/200")
+  })
+  it("az OS dizájnjai: a kép a választóban és az előnézetben, a slug megy a webshopba", async () => {
+    ajandekkartyaKosarba.mockResolvedValue(undefined)
+    const os: KirakatDizajn[] = [
+      {
+        id: "fenyo",
+        nev: "Fenyő",
+        kep: "https://cdn.example.test/fenyo.webp",
+        hatter: "red",
+      },
+      { id: "hal", nev: "Hal", kep: null, hatter: "blue" },
+    ]
+    render(<AjandekkartyaUrlap dizajnok={os} />)
+    expect(screen.queryByTestId("dizajn-korall")).toBeNull()
+    expect(screen.getByTestId("dizajn-fenyo").textContent).toBe("Fenyő")
+    expect(screen.getByTestId("dizajn-fenyo-kep").getAttribute("src")).toBe(
+      "https://cdn.example.test/fenyo.webp",
+    )
+    expect(screen.getByTestId("elonezet-kep").getAttribute("src")).toBe(
+      "https://cdn.example.test/fenyo.webp",
+    )
+    fireEvent.click(screen.getByTestId("dizajn-hal"))
+    expect(screen.queryByTestId("dizajn-hal-kep")).toBeNull()
+    expect(screen.queryByTestId("elonezet-kep")).toBeNull()
+    ir("cimzett", "cimzett@example.test")
+    bekuld()
+    await waitFor(() => expect(ajandekkartyaKosarba).toHaveBeenCalledTimes(1))
+    expect(ajandekkartyaKosarba.mock.calls[0][1].design_id).toBe("hal")
   })
 })
