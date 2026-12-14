@@ -90,4 +90,18 @@ describe("GyorsKosarGomb", () => {
     kesz({ ok: true })
     await waitFor(() => expect(adat.kosarValtozott).toHaveBeenCalledTimes(1))
   })
+
+  /** A KOSARBA TETEL ALLAPOTA (Picasso: `is-done`): zold felulet, feher felirat, es felolvashato (aria-live). MI PIROSIT: ha a kesz allapot is korvonalas maradna; ha a gomb nem jelentene be; ha az alap allapot nem a masodlagos (korvonalas) gomb. */
+  it("the added state is green and announced; the idle state is the outline button", async () => {
+    adat.addToCart.mockResolvedValue({ ok: true })
+    gomb()
+    const g = screen.getByTestId("a2-kosarba")
+    expect(g.getAttribute("aria-live")).toBe("polite")
+    expect(g.className).toContain("border-tk-ink")
+    expect(g.className).not.toContain("!bg-tk-ok")
+    fireEvent.click(g)
+    await waitFor(() => expect(g.textContent).toBe("Kosárban"))
+    expect(g.className).toContain("!bg-tk-ok")
+    expect(g.className).toContain("!text-white")
+  })
 })
