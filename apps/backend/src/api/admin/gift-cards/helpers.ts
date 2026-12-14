@@ -19,6 +19,10 @@ export const GIFT_CARD_FIELDS = [
   "note",
   "issued_by",
   "created_at",
+  // where a card came from (OS card fc2b3d19, S5): a sold card's order is what the OS's redemption invoice deducts the sale's advance
+  // invoice from. Not a secret: the order id, and `sale` or null.
+  "source",
+  "order_id",
 ] as const
 
 export const GIFT_CARD_LIST_LIMIT = 500

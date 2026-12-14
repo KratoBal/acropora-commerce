@@ -50,6 +50,47 @@ export const KosarLink = ({
   osszeg?: string
 }) => {
   const t = translator(locale)
+  // AZ A v2 FEJLEC GOMBJA (Picasso 2026-12-14): taska-jel, a darabszam kerek jelvenyben (`--count-bg`: a feher 13 px szoveg ezen 4,55:1, a fo narancson csak 3,28), az osszeg a szamok betujeben.
+  // A felolvaso ugyanazt a teljes mondatot kapja (`aria-label`, a #1012-es megoldas), a lathato resz aria-hidden.
+  if (osszeg) {
+    return (
+      <LocalizedClientLink
+        className="flex items-center gap-2.5 text-nav"
+        href="/cart"
+        aria-label={`${kosarFelirat(darab, t)} · ${osszeg}`}
+        data-testid="nav-cart-link"
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M6 7h12l-1 13H7L6 7z" />
+          <path d="M9 7a3 3 0 0 1 6 0" />
+        </svg>
+        <span
+          aria-hidden="true"
+          className="inline-grid h-[22px] min-w-[22px] place-items-center rounded-full bg-tk-count px-1.5 font-num text-small font-bold text-white"
+          data-testid="nav-cart-darab"
+        >
+          {darab}
+        </span>
+        <span
+          aria-hidden="true"
+          className="hidden font-num small:inline"
+          data-testid="nav-cart-osszeg"
+        >
+          {osszeg}
+        </span>
+      </LocalizedClientLink>
+    )
+  }
   return (
     /*
     P1b (2026-09-29): A FIGMA FEJLEC-FRAME-JEI SZERINT egy felirat, nem doboz:

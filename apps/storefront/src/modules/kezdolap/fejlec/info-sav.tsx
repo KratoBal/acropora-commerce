@@ -23,18 +23,43 @@ export const SAV_KULCSOK = [
  * a kirakat ezt NEM erre bizza: egy rekordban valaha mar allo vagy kesobb mas uton bekerulo `fejlec.sav.3/4` ertek sem irhatja felul,
  * mert a sor a rekordot meg sem nezi.
  */
-export function InfoSav({ s }: { s: Szovegek }) {
+export function InfoSav({
+  s,
+  egySor = false,
+}: {
+  s: Szovegek
+  /**
+   * AZ A v2 FEJLEC FELSO SAVJA EGY SOR, KET ELEM (Picasso 72141, acrobot 72142, 2026-12-14): a nyitvatartas es a telefon; a marketing-szovegek (elolenyek kizarolag szemelyes atvetellel,
+   * Foxpost/GLS) a szallitasi oldalra es a termeklapra tartoznak, a savbol kimaradnak. Negy oszlop ketsoros volt (58 px sotet). Hianyzik: a regi negy elemes sav.
+   */
+  egySor?: boolean
+}) {
   const rekordbol = (kulcs: "fejlec.sav.1" | "fejlec.sav.2") =>
     s.szoveg(kulcs).trim()
   const egy = rekordbol("fejlec.sav.1")
   const ketto = rekordbol("fejlec.sav.2")
   const harom = s.t("headerText.bar3").trim()
   const negy = s.t("headerText.bar4").trim()
-  if (!egy && !ketto && !harom && !negy) return null
+  if (egySor && !harom && !negy) return null
+  if (!egySor && !egy && !ketto && !harom && !negy) return null
   // a minta-jelzo csak a megjeleno, rekordbol olvasott minta-sor mellett all (a 3. es 4. sor a CEG valodi adata, sosem minta)
   const mintaSav = (["fejlec.sav.1", "fejlec.sav.2"] as const).some(
     (k) => rekordbol(k) !== "" && s.minta(k),
   )
+
+  if (egySor) {
+    return (
+      <div
+        className="hidden bg-[#081826] font-text text-small text-[#b9c8d6] small:block"
+        data-testid="kl-info-sav"
+      >
+        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-6 px-16 py-2">
+          <span>{harom}</span>
+          <span className="font-semibold text-white">{negy}</span>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div
