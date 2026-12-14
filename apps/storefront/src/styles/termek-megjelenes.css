@@ -1,0 +1,214 @@
+/*
+  A TERMEKOLDAL MEGJELENESE (Picasso, 2026-12-14; `exchange/commerce/megjelenes-2026-12-14-picasso/termek.html`, `base.css`): a tipografiai szerepek, a fo gomb, a leptetoe, a kartya-sarkok.
+  A TERMEKLAP RESZEI (cim, ar, valaszto, mennyiseg, elerhetoseg, fulek) a regi, vilagos/sotet tervlap kozos komponensei, a sajat tokenjeikkel es specjeikkel; az A v2 oldal (`A2Lap`) ugyanazokat hasznalja.
+  Ezeket EBBEN A FAJLBAN, az A v2 oldal jelolojere (`data-lap="termek"`) kotve irjuk at: a regi oldal valtozatlan marad, amig a kapcsolo at nem all, es a komponensek specjei nem mozdulnak.
+  Amikor a regi oldal megszunik, ezek a szabalyok a komponensekbe olvadnak.
+
+  A SORREND SZAMIT: ez a fajl a `globals.css` UTAN toltodik (`layout.tsx`), mert a regi szabalyok (`.termeklap-ar`, a `[data-vilag]` ala rendezettek) azonos specificitasuak, es a keso nyer.
+  Minden ertek a `megjelenes-tokenek.css` valtozoibol jon; sajat szam nincs.
+*/
+[data-lap="termek"] {
+  font-family: var(--font-text);
+  color: var(--ink);
+}
+
+/* ---- morzsamenu: mondatkezdo, kicsi, halvany (nem nagybetus, nem mono) ---- */
+[data-lap="termek"] [data-testid="morzsamenu-lista"],
+[data-lap="termek"] [data-testid="morzsamenu-lista"] * {
+  font-family: var(--font-text);
+  font-size: var(--fs-small);
+  font-weight: var(--fw-small);
+  line-height: var(--lh-small);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+[data-lap="termek"] [data-testid="morzsamenu-jelenlegi"],
+[data-lap="termek"] [data-testid="morzsamenu-jelenlegi"] * {
+  color: var(--ink);
+}
+
+/* ---- besorolas (marka · kategoria): cimke-szerep, mondatkezdo ---- */
+[data-lap="termek"] [data-testid="vaz-eyebrow"],
+[data-lap="termek"] [data-testid="vaz-eyebrow"] span,
+[data-lap="termek"] [data-testid="vaz-besorolas"] {
+  font-family: var(--font-text);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-label);
+  line-height: var(--lh-label);
+  letter-spacing: var(--ls-label);
+  text-transform: none;
+  /* a regi szabaly beagyazott `style`-ban adja a narancsos tintat (`--terv-kiemel-tinta`): azt csak `!important` irja felul */
+  color: var(--muted) !important;
+}
+
+/* ---- oldalcim ---- */
+[data-lap="termek"] h1[data-testid="vaz-termek-nev"] {
+  font-size: var(--fs-h1);
+  line-height: var(--lh-h1);
+  font-weight: var(--fw-h1);
+  letter-spacing: var(--ls-h1);
+}
+
+/* ---- ar: a szamok betuje (Space Grotesk), a termekoldal-ar meretevel ---- */
+[data-lap="termek"] [data-testid="a2-info"] [data-testid="product-price-doboz"],
+[data-lap="termek"]
+  [data-testid="a2-info"]
+  [data-testid="product-price-doboz"]
+  span {
+  font-family: var(--font-num);
+  font-size: var(--fs-price-pdp);
+  line-height: 1.1;
+  font-weight: var(--fw-price);
+  letter-spacing: var(--ls-price);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+[data-lap="termek"] [data-testid="vaz-ar-alatti-sor"],
+[data-lap="termek"] [data-testid="vaz-egyseg"],
+[data-lap="termek"] [data-testid="vaz-egyseg"] span {
+  font-family: var(--font-text);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  font-weight: var(--fw-small);
+  color: var(--muted);
+}
+/* a ragados sav es a zarosor ara a kartya-ar merete */
+[data-lap="termek"] [data-testid="ragados-sav-ar"] *,
+[data-lap="termek"] [data-testid="zarosor-ar"] * {
+  font-family: var(--font-num);
+  font-size: var(--fs-price-card);
+  font-weight: var(--fw-price);
+  letter-spacing: var(--ls-price);
+}
+
+/* ---- mennyiseg-lepteto es a fo gomb (Kosarba): 52 px magas, a gomb 19 px / 700 (nagy szoveg: a feher a narancson csak igy megfelelo) ---- */
+[data-lap="termek"]
+  [data-testid="a2-info"]
+  :has(> button[data-testid="add-product-button"]) {
+  gap: var(--s-3);
+  align-items: stretch;
+}
+[data-lap="termek"]
+  [data-testid="a2-info"]
+  :has(> button[data-testid="add-product-button"])
+  > div:not([role]) {
+  display: inline-flex;
+  align-items: center;
+  height: 52px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-btn);
+  background: var(--surface);
+}
+[data-lap="termek"]
+  [data-testid="a2-info"]
+  :has(> button[data-testid="add-product-button"])
+  > div:not([role])
+  button {
+  width: var(--touch);
+  height: 100%;
+  font-size: 20px;
+  color: var(--ink);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+[data-lap="termek"]
+  [data-testid="a2-info"]
+  :has(> button[data-testid="add-product-button"])
+  > div:not([role])
+  button:hover:not(:disabled) {
+  background: #eef2f6;
+}
+[data-lap="termek"]
+  [data-testid="a2-info"]
+  :has(> button[data-testid="add-product-button"])
+  > div:not([role])
+  input {
+  height: 100%;
+  min-width: 34px;
+  width: 40px;
+  font-family: var(--font-num) !important;
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+[data-lap="termek"] button[data-testid="add-product-button"] {
+  flex: 1;
+  height: 52px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: var(--r-btn);
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--font-text);
+  font-size: var(--fs-button);
+  line-height: var(--lh-button);
+  font-weight: var(--fw-button);
+  letter-spacing: var(--ls-button);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+[data-lap="termek"]
+  button[data-testid="add-product-button"]:hover:not(:disabled) {
+  background: var(--accent-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -6px rgba(212, 86, 26, 0.55);
+}
+[data-lap="termek"]
+  button[data-testid="add-product-button"]:active:not(:disabled) {
+  background: var(--accent-press);
+  transform: translateY(0) scale(0.98);
+  box-shadow: none;
+  transition-duration: 80ms;
+}
+[data-lap="termek"] button[data-testid="add-product-button"]:disabled {
+  background: var(--line);
+  color: var(--muted);
+}
+
+/* ---- Kerdezd minket: sotet kartya, feher szoveg, tinta nelkul kek link ---- */
+[data-lap="termek"] [data-testid="a2-kerdezd"] {
+  padding: var(--s-5);
+  border-radius: var(--r-card);
+  background: var(--navy);
+  color: #fff;
+}
+[data-lap="termek"] [data-testid="a2-kerdezd"] h2 {
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  font-weight: var(--fw-h3);
+}
+[data-lap="termek"] [data-testid="a2-kerdezd"] a {
+  color: #fff !important;
+  font-size: var(--fs-body);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+[data-lap="termek"] [data-testid="a2-kerdezd"] a:hover {
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+}
+
+/* ---- leiras: a ful cime szekciocim-szerep, a torzs 15/1,6 ---- */
+[data-lap="termek"] [data-testid="product-description-tabs"] button {
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+  font-weight: var(--fw-h2);
+  letter-spacing: var(--ls-h2);
+}
+[data-lap="termek"] [data-testid="a2-leiras"] p,
+[data-lap="termek"] [data-testid="a2-leiras"] li {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+[data-lap="termek"] [data-testid="termek-tudas"] h2 {
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  font-weight: var(--fw-h3);
+}
+[data-lap="termek"] [data-testid="termek-tudas"] p {
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  font-weight: 400;
+}

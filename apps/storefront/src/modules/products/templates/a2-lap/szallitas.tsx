@@ -38,10 +38,8 @@ export default async function A2Szallitas({
     convertToLocale({ amount, currency_code: "huf", maximumFractionDigits: 0 })
   return (
     <div data-testid="a2-szallitas">
-      <h2 className="mb-1 text-[15px] font-semibold">
-        {t("ujKezdolap.shipTitle")}
-      </h2>
-      <ul className="divide-y divide-[#e6ebef] text-[14px]">
+      <h2 className="mb-1 text-h3 text-tk-ink">{t("ujKezdolap.shipTitle")}</h2>
+      <ul className="divide-y divide-tk-line text-body">
         {boltiAtvetel ? (
           <Sor
             testId="a2-szallitas-ATVETEL"
@@ -81,12 +79,12 @@ function Sor({
 }) {
   return (
     <li className="py-2" data-testid={testId}>
-      <div className="flex items-baseline justify-between gap-4 font-medium text-a2-ink-strong">
-        <span>{nev}</span>
-        <span className="whitespace-nowrap">{ar}</span>
+      <div className="flex items-baseline justify-between gap-4 text-tk-ink">
+        <span className="font-semibold">{nev}</span>
+        <span className="whitespace-nowrap font-num font-semibold">{ar}</span>
       </div>
       {alsor ? (
-        <p className="mt-0.5 text-[13px] text-[#5b6b7a]">{alsor}</p>
+        <p className="mt-0.5 text-small text-tk-muted">{alsor}</p>
       ) : null}
     </li>
   )

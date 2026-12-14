@@ -30,7 +30,7 @@ describe("A2Lap", () => {
   it("one white card holds the photo and the buying column, in the frame's own order", () => {
     render(<A2Lap {...mind} />)
     const kartya = screen.getByTestId("a2-felso")
-    expect(kartya.className).toContain("bg-white")
+    expect(kartya.className).toContain("bg-tk-surface")
     expect(kartya.className).toContain("lg:grid-cols-2")
     expect(kartya.contains(screen.getByTestId("x-foto"))).toBe(true)
     const oszlop = screen.getByTestId("a2-info")
