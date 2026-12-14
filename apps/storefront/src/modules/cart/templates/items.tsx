@@ -98,7 +98,9 @@ const ItemsTemplate = async ({
         >
           {t("cartPage.continueShopping")}
         </LocalizedClientLink>
-        <span className="text-small text-tk-muted">{t("cartPage.vatNote")}</span>
+        <span className="text-small text-tk-muted">
+          {t("cartPage.vatNote")}
+        </span>
       </div>
     </div>
   )

@@ -330,7 +330,10 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
               </span>
             </span>
           )}
-          <span className="font-num text-price-card" data-testid="product-price">
+          <span
+            className="font-num text-price-card"
+            data-testid="product-price"
+          >
             {penz(sorOsszeg)}
           </span>
           {/* telefonon nincs egysegar oszlop: a darabar a sorosszeg alatt latszik (Picasso 72000, 2. megjegyzes), asztalon az oszlope */}

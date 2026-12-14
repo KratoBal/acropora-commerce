@@ -32,14 +32,14 @@ export default function CartLineState({
     return (
       <div className="mt-1 flex flex-col gap-1" data-testid="cart-line-elkelt">
         <span
-          className="w-fit bg-acr-ink px-2 py-0.5 text-[10px] font-medium uppercase leading-[12px] tracking-[1.8px] text-acr-white"
+          className="w-fit bg-tk-ink px-2 py-0.5 text-small text-white"
           data-testid="cart-line-elkelt-csip"
         >
           {felirat ? t(felirat) : null}
         </span>
         <LocalizedClientLink
           href={similarHref}
-          className="w-fit text-[14px] text-acr-ocean underline"
+          className="w-fit text-body text-tk-ink underline"
           data-testid="cart-line-hasonlo-link"
         >
           {t(SIMILAR_PIECES_LABEL)}
@@ -53,12 +53,12 @@ export default function CartLineState({
     <div className="mt-1 flex flex-col gap-1" data-testid="cart-line-egyedi">
       <span
         data-testid="cart-line-egyedi-csip"
-        className="w-fit bg-acr-heritage px-2 py-0.5 text-[10px] font-medium uppercase leading-[12px] tracking-[1.8px] text-acr-white"
+        className="w-fit bg-tk-accent-press px-2 py-0.5 text-small text-white"
       >
         {felirat ? t(felirat) : null}
       </span>
       <span
-        className="text-[12px] leading-[18px] text-acr-slate"
+        className="text-small text-tk-muted"
         data-testid="egyedi-kosar-igeret"
       >
         {t(UNIQUE_IN_CART_PROMISE)}
@@ -73,7 +73,7 @@ export function NotIncrementable({ countryCode }: { countryCode: string }) {
 
   return (
     <span
-      className="text-[12px] text-acr-slate"
+      className="text-small text-tk-muted"
       data-testid="cart-line-nem-novelheto"
     >
       {t(NOT_INCREMENTABLE)}

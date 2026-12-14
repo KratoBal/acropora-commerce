@@ -34,7 +34,7 @@ export default async function FoglalasSorok({
   if (!sorok.length) return null
   return (
     <ul
-      className="flex flex-col gap-y-1 text-[14px] text-acr-ink"
+      className="flex flex-col gap-y-1 text-body text-tk-ink"
       data-testid="cart-hold-lines"
     >
       {sorok.map((sor) => (

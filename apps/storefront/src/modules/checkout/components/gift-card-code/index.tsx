@@ -1,6 +1,6 @@
 "use client"
 
-import { TAP_AREA_TIGHT } from "@modules/common/components/tap-area"
+import { LINK } from "@modules/common/megjelenes"
 import { useTranslateFor } from "@lib/i18n/use-translate"
 import { Input, Label, Text } from "@modules/common/components/ui"
 import { localeOf } from "@lib/i18n/locale"
@@ -86,12 +86,12 @@ const GiftCardCode: React.FC<{
         </Text>
       ) : null}
       {jovairas ? null : (
-        <form action={(a) => bevalt(a)} className="w-full mb-5">
-          <Label className="flex gap-x-1 my-2 items-center">
+        <form action={(a) => bevalt(a)} className="w-full mb-0">
+          <Label className="flex gap-x-1 my-0 items-center">
             <button
               onClick={() => setIsOpen(!isOpen)}
               type="button"
-              className={`text-[14px] leading-[22px] text-acr-ocean underline hover:text-acr-ink ${TAP_AREA_TIGHT}`}
+              className={`inline-flex min-h-[var(--touch)] items-center text-body ${LINK}`}
               data-testid="add-gift-card-button"
             >
               {t("cartPage.giftCardAdd")}

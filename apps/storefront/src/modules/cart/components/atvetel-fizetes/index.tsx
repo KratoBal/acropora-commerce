@@ -72,9 +72,7 @@ export default async function AtvetelFizetes({
       data-testid="atvetel-fizetes"
     >
       <div className="flex flex-col gap-2" data-testid="atvetel-resz">
-        <h2 className="text-h3 text-tk-ink">
-          {t("cartPage.atvetelTitle")}
-        </h2>
+        <h2 className="text-h3 text-tk-ink">{t("cartPage.atvetelTitle")}</h2>
         <ul className="flex flex-col gap-2 text-body text-tk-ink">
           {sorok.map((sor) => (
             <li
@@ -131,12 +129,8 @@ export default async function AtvetelFizetes({
         </p>
       </div>
       <div className="flex flex-col gap-2" data-testid="fizetes-resz">
-        <h2 className="text-h3 text-tk-ink">
-          {t("cartPage.fizetesTitle")}
-        </h2>
-        <p className="text-body text-tk-muted">
-          {t("cartPage.fizetesSzoveg")}
-        </p>
+        <h2 className="text-h3 text-tk-ink">{t("cartPage.fizetesTitle")}</h2>
+        <p className="text-body text-tk-muted">{t("cartPage.fizetesSzoveg")}</p>
       </div>
     </section>
   )

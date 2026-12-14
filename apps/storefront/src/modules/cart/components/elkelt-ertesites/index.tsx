@@ -27,17 +27,17 @@ export default async function ElkeltErtesites({
   return (
     <section
       role="alert"
-      className="flex flex-col gap-y-3 border border-acr-heritage px-4 py-4 text-acr-ink"
+      className="flex flex-col gap-y-3 rounded-[var(--r-card)] border border-tk-accent-press bg-tk-surface px-5 py-4 text-tk-ink"
       data-testid="cart-sold-notice"
     >
-      <h2 className="text-[18px] font-semibold">{t("cartPage.soldTitle")}</h2>
-      <p className="text-[14px]" data-testid="cart-sold-text">
+      <h2 className="text-h3">{t("cartPage.soldTitle")}</h2>
+      <p className="text-body" data-testid="cart-sold-text">
         {t("cartPage.soldText", { name: nevek })}
       </p>
-      <p className="text-[14px] font-semibold">{t("cartPage.soldSimilar")}</p>
+      <p className="text-h3">{t("cartPage.soldSimilar")}</p>
       {hasonlok.length > 0 ? (
         <ul
-          className="flex flex-col gap-y-1 text-[14px]"
+          className="flex flex-col gap-y-1 text-body"
           data-testid="cart-sold-similar"
         >
           {hasonlok.map((termek) => (
@@ -52,7 +52,7 @@ export default async function ElkeltErtesites({
           ))}
         </ul>
       ) : (
-        <p className="text-[14px]" data-testid="cart-sold-none">
+        <p className="text-body" data-testid="cart-sold-none">
           {t("cartPage.soldNone")}
         </p>
       )}
@@ -68,7 +68,7 @@ export default async function ElkeltErtesites({
         ))}
       </ul>
       {maradtMas ? (
-        <p className="text-[14px]">{t("cartPage.soldOthersKept")}</p>
+        <p className="text-body">{t("cartPage.soldOthersKept")}</p>
       ) : null}
     </section>
   )

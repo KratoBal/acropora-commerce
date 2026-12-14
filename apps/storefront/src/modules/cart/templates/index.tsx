@@ -76,9 +76,13 @@ const CartTemplate = ({
   } | null
 }) => {
   return (
-    <div className="bg-acr-shell font-acr-sans" data-testid="cart-page">
+    <div
+      className="bg-tk-bg font-text text-body text-tk-ink"
+      data-testid="cart-page"
+    >
+      {/* telefonon alul hely a rogzitett vegosszeg-savnak (az ujjnyi tartalom ne csusszon alá) */}
       <div
-        className="mx-auto max-w-[1440px] px-4 py-8 small:px-16 small:py-[52px]"
+        className="mx-auto max-w-[1440px] px-4 py-8 pb-28 small:px-16 small:py-[52px] small:pb-[52px]"
         data-testid="cart-container"
       >
         {/*
@@ -93,7 +97,7 @@ const CartTemplate = ({
         */}
         {cart?.items?.length ? (
           <div className="grid grid-cols-1 small:grid-cols-[minmax(0,1fr)_452px] small:gap-x-[44px]">
-            <div className="flex flex-col gap-y-6">
+            <div className="flex flex-col gap-y-4">
               {(() => {
                 const elkeltek = elkeltATetelek(elkeltKezelok, cart.items)
                 return elkeltek.length > 0 ? (
@@ -154,7 +158,7 @@ const CartTemplate = ({
               {!customer && <SignInPrompt countryCode={countryCode} />}
             </div>
             <div className="relative mt-8 small:mt-0">
-              <div className="sticky top-12 flex flex-col gap-y-8">
+              <div className="sticky top-12 flex flex-col gap-y-4">
                 {cart && (
                   <AtvetelFizetes
                     ingyenes={

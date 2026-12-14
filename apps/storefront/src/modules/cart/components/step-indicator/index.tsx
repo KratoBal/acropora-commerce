@@ -39,10 +39,7 @@ export default async function StepIndicator({
         {CART_STEPS.map((lepes, i) => (
           <li key={lepes} className="flex items-center gap-3">
             {i > 0 && (
-              <span
-                aria-hidden="true"
-                className="h-px w-8 bg-tk-line"
-              />
+              <span aria-hidden="true" className="h-px w-8 bg-tk-line" />
             )}
             <span
               className={

@@ -1,24 +1,24 @@
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { localeOf } from "@lib/i18n/locale"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { BTN_SECONDARY } from "@modules/common/megjelenes"
+import { KARTYA } from "@modules/common/megjelenes"
 
 /** A bejelentkezés felajánlása a vendég kosár fölött. */
 const SignInPrompt = async ({ countryCode }: { countryCode: string }) => {
   const t = await vevoiForditas(localeOf(countryCode))
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 border border-acr-line bg-acr-white p-[18px]">
+    <div
+      className={`flex flex-wrap items-center justify-between gap-4 ${KARTYA} p-5`}
+    >
       <div>
-        <h2 className="text-[20px] leading-[34px] tracking-[-0.2px] text-acr-ink">
-          {t("cartPage.signInHeading")}
-        </h2>
-        <p className="text-[14px] leading-[22px] text-acr-slate">
-          {t("cartPage.signInText")}
-        </p>
+        <h2 className="text-h3 text-tk-ink">{t("cartPage.signInHeading")}</h2>
+        <p className="text-body text-tk-muted">{t("cartPage.signInText")}</p>
       </div>
       <LocalizedClientLink
         href="/account"
-        className="flex h-[44px] items-center border border-acr-line bg-acr-white px-6 text-[14px] font-medium text-acr-ink hover:border-acr-slate"
+        className={BTN_SECONDARY}
         data-testid="sign-in-button"
       >
         {t("cartPage.signInButton")}

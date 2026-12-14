@@ -1,6 +1,6 @@
 "use client"
 
-import { TAP_AREA_TIGHT } from "@modules/common/components/tap-area"
+import { LINK } from "@modules/common/megjelenes"
 import { useTranslateFor } from "@lib/i18n/use-translate"
 import {
   Badge,
@@ -110,12 +110,12 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
   return (
     <div className="w-full bg-white flex flex-col">
       <div className="txt-medium">
-        <form action={(a) => addPromotionCode(a)} className="w-full mb-5">
-          <Label className="flex gap-x-1 my-2 items-center">
+        <form action={(a) => addPromotionCode(a)} className="w-full mb-0">
+          <Label className="flex gap-x-1 my-0 items-center">
             <button
               onClick={() => setIsOpen(!isOpen)}
               type="button"
-              className={`text-[14px] leading-[22px] text-acr-ocean underline hover:text-acr-ink ${TAP_AREA_TIGHT}`}
+              className={`inline-flex min-h-[var(--touch)] items-center text-body ${LINK}`}
               data-testid="add-discount-button"
             >
               {t("cartPage.discountAdd")}
@@ -151,7 +151,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
               />
               {pendingMessage && (
                 <p
-                  className="pt-2 text-[13px] leading-5 text-acr-slate"
+                  className="pt-2 text-small text-tk-muted"
                   data-testid="discount-pending-message"
                 >
                   {pendingMessage}
