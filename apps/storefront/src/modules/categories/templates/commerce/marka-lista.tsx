@@ -58,7 +58,7 @@ export default function MarkaLista({
           <summary
             className={
               a2
-                ? `${LINK} cursor-pointer font-text text-small`
+                ? `${LINK} flex min-h-[var(--touch)] cursor-pointer items-center font-text text-small`
                 : "cursor-pointer text-[14px] leading-[22px] text-acr-ocean"
             }
           >

@@ -34,6 +34,7 @@ import type { CategoryPageKind } from "../category-page-data"
 import { a2Aktiv } from "@lib/util/a2-kapcsolo"
 
 import { a2Lista } from "./a2-lista"
+import { kategoriaCsempek } from "./kategoria-csempek.data"
 import ListaLap, { LAP_MERET } from "./lista-lap"
 import TartasiSzuroSzakasz from "./tartasi-szuro-szakasz"
 
@@ -376,6 +377,30 @@ export default async function CommerceKategoriaLap({
       ? sav.elemek.map(({ kategoria, szam }) => ({ gyerek: kategoria, szam }))
       : []
 
+  /*
+    AZ ALKATEGORIA-CSEMPEK (Balazs UNAS-mintaja, acrobot 72432), CSAK AZ A v2 NEZETBEN: a fo- es koztes kategorian eloszor az alkategoriak racsa (nagy kep, nev), a termeklista utana, elvalasztoval.
+    A level-kategoria (nincs gyereke) csempe nelkul marad, a lista a regi.
+  */
+  const a2 = await a2Lista(countryCode)
+  const csempek =
+    a2 && lathatoGyerekek.length > 0
+      ? await kategoriaCsempek(
+          lathatoGyerekek.map(({ gyerek }) => ({
+            kategoria: gyerek,
+            nev: cimke(gyerek),
+          })),
+          countryCode,
+        )
+      : []
+  /*
+    A BEVEZETO NYELVE: a kategoria leirasa (az OS `intro`-ja) magyar. Az ANGOL oldalon NEM jelenik meg a magyar szoveg (nyelvi hiba); ott a `description_en` metaadat all, ha az OS-ben
+    valaki kitolti, egyebkent nincs bevezeto (acrobot 72573).
+  */
+  const leiras =
+    localeOf(countryCode) === "hu"
+      ? category.description
+      : metaSzoveg(category, "description_en")
+
   // the last page the list shows: on the accumulated list every page up to N is on it
   const lathato = lapig ?? page
   const tovabbi = count > lathato * LAP_MERET
@@ -392,12 +417,13 @@ export default async function CommerceKategoriaLap({
         { id: category.id, nev: nev(category) },
       ]}
       cim={nev(category)}
-      leiras={category.description}
+      leiras={leiras}
       kep={kategoriaKepe(category)}
       alsoLeiras={metaSzoveg(category, "description_bottom")}
       eloAllat={kind === "livestock"}
       kezdolapStilus
-      a2={await a2Lista(countryCode)}
+      a2={a2}
+      csempek={csempek}
       sav={{
         osszes: sav.mod === "gyerekek",
         elemek: sav.elemek.map(({ kategoria, aktiv }) => ({
