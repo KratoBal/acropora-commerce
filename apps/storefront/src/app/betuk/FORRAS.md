@@ -40,3 +40,9 @@ Mind a hat fájlban megvan: á é í ó ö ő ú ü ű (kis- és nagybetűvel), 
 | jetbrains-mono.woff2 | 404 | wght 100-800 |
 | newsreader.woff2, newsreader-italic.woff2 | 442 | wght 200-800, opsz 6-72 |
 | belleza.woff2 | 368 | (statikus) |
+| hanken-grotesk-italic.woff2 | 222 | wght 100-900, dőlt, csak `latin` (2026-12-14) |
+
+A `hanken-grotesk-italic.woff2` NEM a `google/fonts` vágásából jön, hanem a `@fontsource-variable/hanken-grotesk` 5.3.1 csomag
+`files/hanken-grotesk-latin-wght-italic.woff2` fájlja (SIL OFL 1.1, a licenc a `hankengrotesk-OFL.txt`; `npm pack`, a fájl változatlanul). Csak a `latin`
+tartomány, mert a latin fajnevek ASCII betűk; a `latin-ext` dőlt (ő, ű) nincs benne: ott a hiányzó jel az álló Hankenből jön. A két változó-tengelyes
+dőlt fájl nem olvasztható össze egyetlenné (`fonttools merge` a VarStore-on elhasal), ezért nincs.
