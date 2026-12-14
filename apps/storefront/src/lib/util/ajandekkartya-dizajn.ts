@@ -47,3 +47,19 @@ export const kirakatDizajnok = (
     hatter: AJANDEKKARTYA_DIZAJNOK[i % AJANDEKKARTYA_DIZAJNOK.length]!.hatter,
   }))
 }
+
+/**
+ * AZ ELŐNÉZET SÖTÉTÍTÉSE A KÉPES DIZÁJNON: a fehér felirat (fent, 14px) és az összeg (lent, 32px félkövér) a legvilágosabb képen,
+ * a tiszta fehéren is olvasható maradjon. Tiszta fehéren a felirat sávjában 4,5:1-hez legalább 0,53, az összegéhez 3:1-hez legalább
+ * 0,42 fedés kell (WCAG, mérve 12-14; az első változat 2,45:1 és 2,99:1 volt). Középen a kép tiszta marad. [helyzet 0-1, fedés].
+ */
+export const ELONEZET_SOTETITES: readonly (readonly [number, number])[] = [
+  [0, 0.6],
+  [0.2, 0.6],
+  [0.5, 0.15],
+  [0.75, 0.6],
+  [1, 0.6],
+]
+
+export const elonezetSotetitesCss = (): string =>
+  `linear-gradient(180deg, ${ELONEZET_SOTETITES.map(([hely, fedes]) => `rgba(0,0,0,${fedes}) ${hely * 100}%`).join(", ")})`
