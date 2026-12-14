@@ -1,10 +1,13 @@
 import type { Logger } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
+import { GIFT_CARD_MODULE } from "../../modules/gift-card"
+import type GiftCardModuleService from "../../modules/gift-card/service"
 import {
   amountOf,
   giftCardCreditPlan,
   giftCardCredits,
+  usableGiftCardBalance,
   type CreditLineRow,
 } from "./gift-card-credit"
 
@@ -29,13 +32,17 @@ type CartCreditLines = {
 }
 
 /**
- * KEEPS A CART'S GIFT CARD CREDIT WITHIN WHAT IS LEFT TO PAY (card 495c0007). Runs in every cart refresh, just before
- * the payment collection is refreshed (the cash-on-delivery fee's hook), so a cart that got cheaper never has a
- * negative total and the payment collection reads the capped one.
+ * FITS A CART'S GIFT CARD CREDIT TO WHAT IS LEFT TO PAY (card 495c0007). Runs in every cart refresh, just before the
+ * payment collection is refreshed (the cash-on-delivery fee's hook), so a cart that got cheaper never has a negative
+ * total and the payment collection reads the fitted one.
  *
- * IT ONLY LOWERS, AND IT NEVER THROWS, for the cash-on-delivery fee's reason: every cart operation passes here, and an
- * error would fail adding an item. A cart that got dearer keeps its credit: the customer applies the card again to
- * use more of it. What it cannot repair it logs; the completion hook checks the card again before taking anything.
+ * IT ALSO RAISES, since card 0a1b0ee6: a cart that got dearer (the shipping, the cash-on-delivery fee) takes more from
+ * the card, up to its usable balance, read here. Until then a card put on in the cart stayed at the items' price, and
+ * the customer paid the shipping and the fee on top although the card held enough (measured on the test shop,
+ * 2026-12-14). Nothing is taken from the card here: the balance moves only when the cart is completed, checked again.
+ *
+ * IT NEVER THROWS, for the cash-on-delivery fee's reason: every cart operation passes here, and an error would fail
+ * adding an item. A card it cannot read is not raised (the credit stays); what it cannot repair it logs.
  */
 export async function capGiftCardCredit(
   cartId: string,
@@ -48,24 +55,31 @@ export async function capGiftCardCredit(
     }>(ContainerRegistrationKeys.QUERY)
     const { data } = await query.graph({
       entity: "cart",
-      fields: ["id", "total", "credit_line_total", "credit_lines.*"],
+      fields: ["id", "currency_code", "total", "credit_line_total", "credit_lines.*"],
       filters: { id: cartId },
     })
     const cart = data[0] as
-      | { total?: unknown; credit_line_total?: unknown; credit_lines?: CreditLineRow[] | null }
+      | {
+          currency_code?: string | null
+          total?: unknown
+          credit_line_total?: unknown
+          credit_lines?: CreditLineRow[] | null
+        }
       | undefined
     if (!cart) return
     const credits = giftCardCredits(cart.credit_lines)
+    if (!credits.length) return
     const plan = giftCardCreditPlan({
       totalWithCredits: amountOf(cart.total),
       creditLineTotal: amountOf(cart.credit_line_total),
       credits,
+      cardBalance: await cardBalanceOf(credits, cart.currency_code, container),
     })
     if (plan.action === "keep") return
 
     const carts = container.resolve<CartCreditLines>(Modules.CART)
     await carts.deleteCreditLines(plan.removeIds)
-    if (plan.action === "cap") {
+    if (plan.action === "cap" || plan.action === "raise") {
       await carts.createCreditLines([
         {
           cart_id: cartId,
@@ -75,7 +89,11 @@ export async function capGiftCardCredit(
           metadata: plan.line.metadata ?? null,
         },
       ])
-      logger.info(`Cart ${cartId}: gift card credit capped to ${plan.amount}, what is left to pay.`)
+      logger.info(
+        plan.action === "cap"
+          ? `Cart ${cartId}: gift card credit capped to ${plan.amount}, what is left to pay.`
+          : `Cart ${cartId}: gift card credit raised to ${plan.amount}: the cart got dearer and the card has the balance.`
+      )
     } else {
       logger.info(`Cart ${cartId}: gift card credit removed, nothing is left to pay.`)
     }
@@ -86,4 +104,19 @@ export async function capGiftCardCredit(
       } The completion checks the card again.`
     )
   }
+}
+
+/** The usable balance of the one card behind the credit, or `null`: two lines, no card id, or a card that cannot be read. */
+async function cardBalanceOf(
+  credits: CreditLineRow[],
+  currencyCode: string | null | undefined,
+  container: Container
+): Promise<number | null> {
+  const cardId = credits.length === 1 ? credits[0]!.reference_id : null
+  if (!cardId) return null
+  const card = await container
+    .resolve<GiftCardModuleService>(GIFT_CARD_MODULE)
+    .retrieveGiftCard(cardId)
+    .catch(() => null)
+  return usableGiftCardBalance(card as never, currencyCode)
 }
