@@ -2135,13 +2135,13 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "key": "cartPage.holdMine",
     "group": "penztar",
     "hu": "{title}: ezt a darabot {ido}-ig neked tartjuk.",
-    "en": "{title}: we keep this piece for you until {ido}."
+    "en": "{title}: we are holding this piece for you until {ido}."
   },
   {
     "key": "cartPage.holdEnded",
     "group": "penztar",
-    "hu": "{title}: a foglalás lejárt; ha még szabad, a rendeléskor a tiéd.",
-    "en": "{title}: the hold has ended; if the piece is still free, it is yours when you order."
+    "hu": "{title}: a foglalás lejárt. Ha a darab még szabad, a rendeléskor a tiéd.",
+    "en": "{title}: your hold has expired. If this piece is still available, it is yours when you place the order."
   },
   {
     "key": "cartPage.soldTitle",
@@ -3898,8 +3898,14 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "checkoutPayment.errPieceHeld",
     "group": "penztar",
-    "hu": "Egy egyedi darabot most más vevő kosara tart. Ha a foglalása lejár, újra a tiéd lehet: próbáld újra később.",
-    "en": "A unique piece in your cart is held in another buyer's cart right now. When their hold ends it may be yours: please try again later."
+    "hu": "Ezt a darabot közben egy másik kosár tartja, ezért most nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot.",
+    "en": "Another cart is holding this piece right now, so you cannot order it yet. Try again later or choose a similar piece."
+  },
+  {
+    "key": "checkoutPayment.errPieceHeldNamed",
+    "group": "penztar",
+    "hu": "{title}: ezt a darabot közben egy másik kosár tartja, ezért most nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot.",
+    "en": "{title}: another cart is holding this piece right now, so you cannot order it yet. Try again later or choose a similar piece."
   },
   {
     "key": "checkoutPayment.errPersonalDiscountCoupon",

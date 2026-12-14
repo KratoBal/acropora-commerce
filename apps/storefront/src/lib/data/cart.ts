@@ -38,6 +38,7 @@ import {
   MEGJEGYZES_MENTES_HIBA,
   MEGJEGYZES_MENTES_HIBA_KOD,
   rendelesHibaKod,
+  rendelesHibaParameterek,
   rendelesHibaUzenet,
   rendelesUzenet,
   rendelesUzenetKod,
@@ -384,6 +385,8 @@ export type PenztarEredmeny =
       uzenet: string
       /** a mondat szótár-kulcsa: a böngésző ezt írja ki a lap nyelvén, ha van */
       kod?: Key
+      /** a mondat helyőrzői (a foglalt darab neve), ha a kulcs kér ilyet */
+      parameterek?: Record<string, string>
     }
 
 export async function setShippingMethod({
@@ -1000,6 +1003,7 @@ export async function placeOrder(
       ok: false,
       uzenet: rendelesHibaUzenet(hiba),
       kod: rendelesHibaKod(hiba),
+      parameterek: rendelesHibaParameterek(hiba),
     }
   }
 

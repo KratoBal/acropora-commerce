@@ -7,6 +7,7 @@ import {
   fizetesUzenetKod,
   hibaAllapota,
   rendelesHibaKod,
+  rendelesHibaParameterek,
   rendelesHibaUzenet,
 } from "@lib/util/penztar-uzenet"
 import { updateTag } from "next/cache"
@@ -21,9 +22,15 @@ import { stripeVisszarendezesHivas } from "./stripe-visszarendezes"
  * Minden ág ÉRTÉKKEL tér vissza, nem dob: a szerver-műveletből dobott hiba
  * üzenetét produkcióban a Next lecseréli (#371).
  */
-export async function valasszKartyatVegyesKosarra(
-  cartId: string,
-): Promise<{ ok: true } | { ok: false; uzenet: string; kod?: Key }> {
+export async function valasszKartyatVegyesKosarra(cartId: string): Promise<
+  | { ok: true }
+  | {
+      ok: false
+      uzenet: string
+      kod?: Key
+      parameterek?: Record<string, string>
+    }
+> {
   try {
     await sdk.client.fetch(`/store/carts/${cartId}/card-choose`, {
       method: "POST",
@@ -55,10 +62,14 @@ export async function valasszKartyatVegyesKosarra(
  * kezelőben jön, és egy újrarajzolt pénztár a kártyamezőt is újra csatolná.
  * A leadás (`placeOrder`) vagy a visszarendezés frissít utána.
  */
-export async function inditsStripeKozosFizetest(
-  cartId: string,
-): Promise<
-  { ok: true; titok: string } | { ok: false; uzenet: string; kod?: Key }
+export async function inditsStripeKozosFizetest(cartId: string): Promise<
+  | { ok: true; titok: string }
+  | {
+      ok: false
+      uzenet: string
+      kod?: Key
+      parameterek?: Record<string, string>
+    }
 > {
   try {
     const valasz = await sdk.client.fetch<{ client_secret?: string | null }>(
@@ -85,6 +96,7 @@ export async function inditsStripeKozosFizetest(
       ok: false,
       uzenet: rendelesHibaUzenet(hiba),
       kod: rendelesHibaKod(hiba),
+      parameterek: rendelesHibaParameterek(hiba),
     }
   }
 }
