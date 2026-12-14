@@ -22,6 +22,7 @@ export default function GyorsKosarGomb({
   kesz,
   hibaSzoveg,
   esemeny = null,
+  allapotSzoveg = "",
 }: {
   variantId: string
   countryCode: string
@@ -32,6 +33,8 @@ export default function GyorsKosarGomb({
   hibaSzoveg: string
   /** The `add_to_cart` measurement event of this card's product; sent only after a successful add. */
   esemeny?: MerokodEsemeny | null
+  /** A bejelentes mondata a sikeres tetel utan ("Kosárba téve: <terméknév>"); a lathatatlan allapotsor mondja ki. */
+  allapotSzoveg?: string
 }) {
   const [allapot, setAllapot] = useState<"alap" | "folyamatban" | "kesz">(
     "alap",
@@ -71,12 +74,15 @@ export default function GyorsKosarGomb({
         onClick={() => void kattintas()}
         disabled={allapot === "folyamatban"}
         className={`${BTN_SECONDARY} w-full disabled:opacity-60 ${allapot === "kesz" ? "!border-tk-ok !bg-tk-ok !text-white" : ""}`}
-        // a kosarba tett allapot felolvashato (barracuda 18. pont): a felirat valtozasa udvarias bejelentes
-        aria-live="polite"
+
         data-testid="a2-kosarba"
       >
         {allapot === "kesz" ? kesz : felirat}
       </button>
+      {/* A "KOSARBA TETEL" BEJELENTESE KULON, LATHATATLAN SOR (barracuda 72114): a gomb szovegvaltasat a felolvasok nem mindig mondjak ki, foleg ha a fokusz mar mashol van */}
+      <span role="status" className="sr-only" data-testid="a2-kosarba-allapot">
+        {allapot === "kesz" ? allapotSzoveg : ""}
+      </span>
       {hiba ? (
         <p className="mt-1 text-small text-[#b42318]" role="alert">
           {hiba}

@@ -71,7 +71,11 @@ export default function A2Kartya({
           {product.title}
         </p>
         <div className="mt-2 flex items-baseline justify-between gap-2">
-          <span className="font-num text-price-card" data-testid="a2-kartya-ar">
+          <span
+            // a kozos arkomponens sajat, szurke 14 px-es bekezdest rajzol: az ar a kartya-ar token (18 px, tinta, 600), az athuzott regi ar kicsi es halvany marad
+            className="font-num text-price-card [&_[data-testid=original-price]]:!text-small [&_[data-testid=original-price]]:!text-tk-muted [&_[data-testid=price]]:![color:inherit] [&_[data-testid=price]]:![font:inherit]"
+            data-testid="a2-kartya-ar"
+          >
             {cheapestPrice ? <PreviewPrice price={cheapestPrice} /> : null}
           </span>
           <span
@@ -88,6 +92,9 @@ export default function A2Kartya({
             countryCode={countryCode}
             rendelesiMaximum={gyors.rendelesiMaximum}
             felirat={t("cart.add")}
+            allapotSzoveg={t("ujKezdolap.addedNamed", {
+              name: product.title ?? "",
+            })}
             kesz={t("ujKezdolap.inCart")}
             hibaSzoveg={t("ujKezdolap.addFailed")}
             esemeny={termekEsemeny(

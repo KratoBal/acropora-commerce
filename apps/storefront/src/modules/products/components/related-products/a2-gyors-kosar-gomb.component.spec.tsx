@@ -30,6 +30,7 @@ const gomb = () =>
       felirat="Kosárba"
       kesz="Kosárban"
       hibaSzoveg="Most nem sikerült."
+      allapotSzoveg="Kosárba téve: Próba termék"
     />,
   )
 
@@ -96,11 +97,18 @@ describe("GyorsKosarGomb", () => {
     adat.addToCart.mockResolvedValue({ ok: true })
     gomb()
     const g = screen.getByTestId("a2-kosarba")
-    expect(g.getAttribute("aria-live")).toBe("polite")
+    // a bejelentes NEM a gombon all (a felolvasok a gomb szovegvaltasat nem mindig mondjak ki), hanem kulon, lathatatlan allapotsoron (barracuda 72114)
+    expect(g.getAttribute("aria-live")).toBeNull()
+    const allapot = screen.getByRole("status")
+    expect(allapot.textContent).toBe("")
     expect(g.className).toContain("border-tk-ink")
     expect(g.className).not.toContain("!bg-tk-ok")
     fireEvent.click(g)
     await waitFor(() => expect(g.textContent).toBe("Kosárban"))
+    expect(screen.getByRole("status").textContent).toBe(
+      "Kosárba téve: Próba termék",
+    )
+    expect(screen.getByRole("status").className).toContain("sr-only")
     expect(g.className).toContain("!bg-tk-ok")
     expect(g.className).toContain("!text-white")
   })

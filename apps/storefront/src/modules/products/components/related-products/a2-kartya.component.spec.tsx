@@ -159,6 +159,10 @@ describe("A2Kartya elo allaton", () => {
     expect(nev.className).toContain("text-h3")
     expect(nev.className).toContain("min-h-[calc(var(--lh-h3)*2em)]")
     expect(screen.getByTestId("a2-kartya-ar").className).toContain("font-num")
+    // a kozos arkomponens bekezdese oroklo (nem a sajat szurke 14 px): a token szabalyai a belso `price` elemre is kotve vannak
+    expect(screen.getByTestId("a2-kartya-ar").className).toContain(
+      "[&_[data-testid=price]]:![font:inherit]",
+    )
     expect(screen.getByTestId("a2-kartya-ar").className).toContain(
       "text-price-card",
     )
