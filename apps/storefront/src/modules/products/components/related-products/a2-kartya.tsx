@@ -5,6 +5,7 @@ import { getProductPrice } from "@lib/util/get-product-price"
 import { termekEsemeny } from "@lib/util/merokod-tetelek"
 import type { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { BTN_SECONDARY, KARTYA } from "@modules/common/megjelenes"
 import PreviewPrice from "@modules/products/components/product-preview/price"
 import { keszletSor } from "@modules/products/components/stock-state/availability"
 
@@ -39,7 +40,7 @@ export default function A2Kartya({
 
   return (
     <div
-      className="flex h-full flex-col rounded-[4px] border border-a2-line bg-white p-3 text-a2-ink"
+      className={`flex h-full flex-col ${KARTYA} p-3 text-tk-ink`}
       data-testid="a2-kartya"
     >
       <LocalizedClientLink
@@ -63,19 +64,18 @@ export default function A2Kartya({
           ) : null}
         </div>
         {marka ? (
-          <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.05em] text-a2-slate">
-            {marka}
-          </p>
+          <p className="mt-2 text-small text-tk-muted">{marka}</p>
         ) : null}
-        <p className="mt-1 line-clamp-2 text-[14px] font-medium leading-5 group-hover:underline">
+        {/* a cim ket sornyi helyet foglal (Picasso), hogy a kartya-sor ne ugraljon */}
+        <p className="mt-1 line-clamp-2 min-h-[calc(var(--lh-h3)*2em)] text-h3 group-hover:underline">
           {product.title}
         </p>
-        <div className="mt-1 flex items-baseline justify-between gap-2 text-[14px]">
-          <span className="font-semibold" data-testid="a2-kartya-ar">
+        <div className="mt-2 flex items-baseline justify-between gap-2">
+          <span className="font-num text-price-card" data-testid="a2-kartya-ar">
             {cheapestPrice ? <PreviewPrice price={cheapestPrice} /> : null}
           </span>
           <span
-            className={`text-[12px] ${keszlet.kaphato ? "text-a2-green" : "text-a2-slate"}`}
+            className={`text-small ${keszlet.kaphato ? "text-tk-ok" : "text-tk-muted"}`}
           >
             {keszlet.szoveg}
           </span>
@@ -100,7 +100,7 @@ export default function A2Kartya({
         ) : (
           <LocalizedClientLink
             href={`/termek/${product.handle}`}
-            className="flex h-11 w-full items-center justify-center rounded-[4px] border border-a2-navy text-[13px] font-semibold uppercase tracking-[0.04em] text-a2-navy"
+            className={`${BTN_SECONDARY} w-full`}
             data-testid="a2-megnezem"
           >
             {t("ujKezdolap.view")}
