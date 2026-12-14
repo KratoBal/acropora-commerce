@@ -43,7 +43,10 @@ export default async function UjKezdolap(props: {
   const diak = tartalom?.slides ?? []
 
   return (
-    <div className="bg-[#f4f7f9]" data-testid="uj-kezdolap">
+    <div
+      className="bg-tk-bg font-text text-body text-tk-ink"
+      data-testid="uj-kezdolap"
+    >
       <section className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-4 px-4 pt-4 small:grid-cols-[240px_1fr] small:px-16">
         <KategoriaOszlop sorok={sorok} countryCode={countryCode} />
         <Carousel diak={diak} />

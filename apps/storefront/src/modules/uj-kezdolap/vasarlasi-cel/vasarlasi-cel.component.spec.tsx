@@ -12,7 +12,7 @@ vi.mock("@lib/i18n/vevoi-forditas", async () => {
   return { vevoiForditas: async (l: "hu" | "en") => translator(l) }
 })
 
-import VasarlasiCel from "./index"
+import VasarlasiCel, { racsOsztaly } from "./index"
 
 beforeEach(() => adat.vasarlasiCel.mockReset())
 afterEach(cleanup)
@@ -28,6 +28,28 @@ const csempe = (kulcs: string, felirat: string, handle: string) => ({
  * A VASARLASI CEL SOR (A v2, acrobot 71662). MI PIROSIT: ha a csempe nem a kategoria oldalara (`/categories/{handle}`) vinne; ha a felirat vagy a kep elveszne; ha csempe nelkul ures cim maradna; ha az angol
  * oldal magyarul irna; ha a kep nem az adott kategoria termekeve lenne (a kapott cim).
  */
+/**
+ * A SOR ELRENDEZESE (acrobot 72200; Picasso 72199/72215: 3 oszlop 390 px-en tul keskeny, a kepek alig latszanak): TELEFONON vizszintesen gorgetheto sor (scroll-snap), ASZTALON egy oszlop csempenkent (3 csempe = 3 oszlop). MI
+ * PIROSIT: ha a telefonos alak nem gorgetheto/snapelo lenne; ha az asztali racs nem a csempek szamat kovetne (a hat oszlopos hat helyett 3 csempere fele ures sor); ha a hat csempe hat oszlopa eltunne.
+ */
+describe("racsOsztaly", () => {
+  it("on a phone a snapping horizontal row, from the desktop breakpoint a grid", () => {
+    const o = racsOsztaly(3).split(" ")
+    expect(o).toContain("flex")
+    expect(o).toContain("snap-x")
+    expect(o).toContain("overflow-x-auto")
+    expect(o).toContain("small:grid")
+    expect(o).toContain("small:overflow-visible")
+  })
+
+  it("the desktop columns follow the tile count (3 tiles = 3 columns, six = six)", () => {
+    for (const n of [1, 2, 3, 4, 5, 6]) {
+      expect(racsOsztaly(n).split(" ")).toContain(`small:grid-cols-${n}`)
+    }
+    expect(racsOsztaly(9).split(" ")).toContain("small:grid-cols-6")
+  })
+})
+
 describe("VasarlasiCel", () => {
   it("each tile: the category link, the photo of its category, the goal on the bar", async () => {
     adat.vasarlasiCel.mockResolvedValue([
@@ -44,6 +66,16 @@ describe("VasarlasiCel", () => {
       "https://x.test/sps.jpg",
     )
     expect(lapok.map((a) => a.textContent)).toEqual(["SPS", "Halak"])
+    // a lista osztalya NEM kap kulon `grid`-et telefonon (az egy oszlopos fuggoleges listat adna a gorgetheto sor helyett): a sor `flex`
+    const lista = lapok[0]!.closest("ul")!
+    expect(lista.className.split(" ")).toContain("flex")
+    expect(lista.className.split(" ")).not.toContain("grid")
+    // a felirat a kep alján, sötét átmeneten (nem felső sáv), 150 px-es gorgethető csempe
+    const felirat = lapok[0]!.querySelector("span")!
+    expect(felirat.className).toContain("bottom-0")
+    expect(felirat.className).toContain("bg-gradient-to-t")
+    expect(felirat.className).not.toContain("top-0")
+    expect(lapok[0]!.parentElement!.className).toContain("w-[150px]")
     expect(
       screen.getByRole("heading", { name: "Vásárlási cél szerint" }),
     ).toBeTruthy()

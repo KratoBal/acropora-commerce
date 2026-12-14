@@ -71,6 +71,26 @@ describe("UjTermekKartya", () => {
     ).toContain("/termek/joes-mango-garden")
   })
 
+  /** A KARTYA A KOZOS KARTYA SZEROLEI (Picasso 72199: egy oldalon ne legyen ket stilus): doboz, a nev a h3 szerep, ket sorra vagva, az ar a kartya-ar token. MI PIROSIT: ha a kartya doboz nelkuli maradna; ha a nev a regi 14 px lenne; ha az ar a regi szurke 14 px maradna. */
+  it("is the shared card box, the name the h3 role (two lines), the price the card-price token", () => {
+    render(<UjTermekKartya product={termek()} />)
+    const kartya = screen.getByTestId("uj-termek-kartya")
+    expect(kartya.className).toContain("bg-tk-surface")
+    expect(kartya.className).toContain("overflow-hidden")
+    const cim = screen.getByTestId("product-title")
+    expect(cim.className).toContain("text-h3")
+    expect(cim.className).toContain("line-clamp-2")
+    const ar = screen.getByTestId("uj-termek-kartya-ar")
+    expect(ar.className).toContain("font-num")
+    expect(ar.className).toContain("text-price-card")
+  })
+
+  /** A KEP ALT-JA URES: A NEVET A KARTYA CIME MONDJA (barracuda 72214), kulonben a felolvaso ketszer hallja. MI PIROSIT: ha a kep ujra a termek nevet kapna alt-kent. */
+  it("the photo's alt is empty: the card's title names the link, the reader does not hear it twice", () => {
+    render(<UjTermekKartya product={termek()} />)
+    expect(screen.getByTestId("uj-termek-kep").getAttribute("alt")).toBe("")
+  })
+
   it("a product without a photo still renders its name and link, with no broken image", () => {
     render(<UjTermekKartya product={termek({ thumbnail: null, images: [] })} />)
     expect(screen.queryByTestId("uj-termek-kep")).toBeNull()

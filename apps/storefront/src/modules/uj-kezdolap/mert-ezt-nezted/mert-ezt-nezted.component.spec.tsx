@@ -62,6 +62,64 @@ describe("MertEztNezted", () => {
     )
   })
 
+  /** A KEP KERET NELKUL ALL A FEHER KARTYAN (Picasso 72199: keret a keretben; a kategoria-lista kartyaja a minta). MI PIROSIT: ha a kep ujra sajat arnyek-keretet/sarkot/hatterszint kapna (a kozos Thumbnail doboza); ha elvagva (cover) jelenne meg a doboz helyett (contain); ha a nev nem a h3 szerep. */
+  it("the photo has no frame of its own on the white card (contain, no shadow, no corner), the name is the h3 role", async () => {
+    window.localStorage.setItem(
+      MEGNEZETT_KULCS,
+      JSON.stringify([{ handle: "utolso", title: "Utolsó" }]),
+    )
+    adat.megnezettKiegeszitok.mockResolvedValue({
+      cim: "Utolsó",
+      termekek: [
+        {
+          id: "p1",
+          handle: "tesztkeszlet",
+          title: "Teszt készlet",
+          thumbnail: "https://x.test/kep.jpg",
+          ar: "4 300 Ft",
+        },
+      ],
+    })
+    render(<MertEztNezted countryCode="hu" />)
+    const kep = await screen.findByTestId("uj-valogattuk-kep")
+    expect(kep.className).toContain("object-contain")
+    const doboz = kep.parentElement!
+    expect(doboz.className).not.toMatch(/shadow|rounded|p-4|bg-ui/)
+    expect(doboz.className).toContain("aspect-[4/3]")
+    expect(screen.getByText("Teszt készlet").className).toContain("text-h3")
+    // a nev ket sornyi helyet foglal (egy soros nev ne tegye rovidebbre a kartyat, Picasso 72270) es a kartya a cella teljes magassaga
+    expect(screen.getByText("Teszt készlet").className).toContain(
+      "min-h-[calc(var(--lh-h3)*2em)]",
+    )
+    expect(screen.getByText("Teszt készlet").closest("a")!.className).toContain(
+      "h-full",
+    )
+  })
+
+  /** AZ ELO ALLAT FOTOJA KITOLTVE ALL, MINT A MOST ERKEZETT SORON (Picasso 72215): ugyanaz az allat ne legyen ket oldalon mas keppel. MI PIROSIT: ha az elo allat kartyaja contain-nel fekete teglalapot rajzolna; ha a csomagolt termek kepe elvagodna. */
+  it("a live animal's photo fills the box (cover), a packaged product's stays whole (contain)", async () => {
+    window.localStorage.removeItem(MEGNEZETT_KULCS)
+    const kartya = (id: string, eloAllat: boolean) => ({
+      id,
+      handle: id,
+      title: id,
+      thumbnail: `https://x.test/${id}.jpg`,
+      ar: "1 Ft",
+      eloAllat,
+    })
+    render(
+      <MertEztNezted
+        countryCode="hu"
+        valogatas={[kartya("hal", true), kartya("keszlet", false)]}
+      />,
+    )
+    const kepek = await screen.findAllByTestId("uj-valogattuk-kep")
+    const osztaly = (id: string) =>
+      kepek.find((k) => k.getAttribute("src")?.includes(id))!.className
+    expect(osztaly("hal")).toContain("object-cover")
+    expect(osztaly("keszlet")).toContain("object-contain")
+  })
+
   it("a product without accessories, or a failing answer, shows nothing", async () => {
     window.localStorage.setItem(
       MEGNEZETT_KULCS,

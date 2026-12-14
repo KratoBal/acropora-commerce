@@ -30,9 +30,9 @@ export default async function Blog({ countryCode }: { countryCode: string }) {
       data-testid="uj-blog"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[22px] font-semibold text-a2-ink">
+        <h2 className="font-text text-h2 text-tk-ink">
           {t("knowledge.title")}
-          <span className="ml-3 text-[13px] font-normal text-a2-slate">
+          <span className="ml-3 font-text text-small font-normal text-tk-muted">
             {t("ujKezdolap.blogHint")}
           </span>
         </h2>

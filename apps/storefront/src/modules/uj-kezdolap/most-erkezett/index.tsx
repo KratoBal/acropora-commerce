@@ -3,6 +3,7 @@ import { getRegion } from "@lib/data/regions"
 import { translator } from "@lib/i18n/dictionary"
 import { localeOf } from "@lib/i18n/locale"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { LINK } from "@modules/common/megjelenes"
 import UjTermekKartya from "@modules/uj-kezdolap/termek-kartya"
 
 import { rovidNap } from "./valogatas"
@@ -29,15 +30,15 @@ export default async function MostErkezett({
       data-testid="uj-most-erkezett"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[22px] font-semibold text-a2-ink">
+        <h2 className="font-text text-h2 text-tk-ink">
           {t("ujKezdolap.arrivalsTitle")}
-          <span className="ml-3 text-[13px] font-normal text-a2-slate">
+          <span className="ml-3 font-text text-small font-normal text-tk-muted">
             {t("ujKezdolap.arrivalsHint")}
           </span>
         </h2>
         <LocalizedClientLink
           href="/store?sortBy=created_at"
-          className="text-[13px] font-medium text-a2-orange-dark"
+          className={`${LINK} font-text text-small`}
         >
           {t("ujKezdolap.arrivalsAll")} →
         </LocalizedClientLink>
@@ -45,7 +46,7 @@ export default async function MostErkezett({
       <ul className="mt-4 grid grid-cols-2 gap-3 small:grid-cols-6">
         {termekek.map(({ termek, erkezett }, i) => (
           <li key={termek.id} className="relative">
-            <span className="absolute left-2 top-2 z-10 rounded-[3px] bg-a2-green px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-white">
+            <span className="absolute left-2 top-2 z-10 rounded-[var(--r-pill)] bg-tk-ok px-2.5 py-0.5 font-text text-label text-white">
               {erkezett
                 ? t("ujKezdolap.arrivedOn", {
                     date: rovidNap(erkezett, locale === "hu" ? "hu" : "en"),

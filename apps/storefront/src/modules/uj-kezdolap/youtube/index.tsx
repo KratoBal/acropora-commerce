@@ -32,7 +32,7 @@ export default async function YoutubeSor({
       data-testid="uj-youtube"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[22px] font-semibold text-a2-ink">
+        <h2 className="font-text text-h2 text-tk-ink">
           {t("ujKezdolap.youtubeTitle")}
         </h2>
         <a
