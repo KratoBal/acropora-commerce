@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 import { knownText } from "@lib/i18n/dictionary"
 import { DEFAULT_LOCALE, type Locale } from "@lib/i18n/locale"
 import KeszletJelzo from "./keszlet-jelzo"
+import A2RagadosSav from "./ragados-sav"
 import {
   RAGADOS_SAV_KULCS,
   uresTartalom,
@@ -79,7 +80,7 @@ export default function A2Lap({
     // A HATTER A MEGJELENES SZINE (Picasso: --bg), TELJES SZELESSEGEN; a tartalom a kozepso sav (`data-lap="termek"` a `termek-megjelenes.css` szabalyainak jelolo)
     <div className="bg-tk-bg">
       <div
-        className="mx-auto w-full max-w-[1352px] px-4 pb-8 font-text text-body text-tk-ink lg:px-6"
+        className="mx-auto w-full max-w-[1352px] px-4 pb-8 font-text text-body text-tk-ink max-lg:pb-28 lg:px-6"
         data-lap="termek"
         style={
           {
@@ -149,14 +150,7 @@ export default function A2Lap({
         <Szakasz kulcs="hasonlo" locale={locale}>
           {tartalom.hasonlo}
         </Szakasz>
-        {uresTartalom(sav) ? null : (
-          <div
-            className="-mx-4 mt-6 max-lg:sticky max-lg:bottom-0 lg:-mx-6"
-            data-testid="a2-ragados-sav"
-          >
-            {sav}
-          </div>
-        )}
+        {uresTartalom(sav) ? null : <A2RagadosSav>{sav}</A2RagadosSav>}
       </div>
     </div>
   )

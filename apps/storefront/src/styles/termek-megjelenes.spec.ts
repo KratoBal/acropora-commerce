@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs"
+import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
 
 import { describe, expect, it } from "vitest"
@@ -37,7 +37,12 @@ describe("a termékoldal megjelenése", () => {
 
   it("minden választó az A v2 termékoldal jelölőjén belül van", () => {
     const kilogo = szabalyok.flatMap((s) =>
-      s.valasztok.filter((v) => !v.startsWith('[data-lap="termek"]')),
+      s.valasztok.filter(
+        (v) =>
+          !v.startsWith('[data-lap="termek"]') &&
+          // a gorgetesi margo a dokumentumon all, de csak ha van A v2 termekoldal a lapon
+          v !== 'html:has([data-lap="termek"])',
+      ),
     )
     expect(kilogo).toEqual([])
   })
@@ -90,5 +95,38 @@ describe("a termékoldal megjelenése", () => {
       layout.indexOf('"styles/globals.css"'),
     )
     expect(a2lap).toContain('data-lap="termek"')
+  })
+
+  /**
+   * AZ ARVA SZABALY ERZEKELESE (barracuda 72073): a stiluslap szinte minden szabalya egy `data-testid`-re es a komponens szerkezetere akaszkodik; ha egy kozos komponens atnevezi a jelolot, a megjelenes
+   * CSENDBEN elmarad. Ez az orzo minden szabaly `data-testid`-jenek megkeresi a forrasat a `src` alatt (nem spec fajlban): egy atnevezes vagy torles itt pirosit. A teljes, renderelt illesztes
+   * (az A2Lap kitoltott termekkel, minden valasztora talalat) a kovetkezo szint; ez a forras-szintu, olcso vedelem.
+   */
+  it("a szabalyok minden data-testid jelolojenek van forrasa a komponensek kozott (nem arvult el)", () => {
+    const jelolok = Array.from(
+      new Set(
+        Array.from(kod.matchAll(/data-testid="([a-z0-9-]+)"/gi), (m) => m[1]),
+      ),
+    )
+    expect(jelolok.length).toBeGreaterThan(15)
+    const gyoker = join(__dirname, "..")
+    const fajlok: string[] = []
+    const jar = (mappa: string) => {
+      for (const nev of readdirSync(mappa)) {
+        const ut = join(mappa, nev)
+        if (statSync(ut).isDirectory()) jar(ut)
+        else if (/\.tsx?$/.test(nev) && !/\.spec\.tsx?$/.test(nev))
+          fajlok.push(ut)
+      }
+    }
+    jar(gyoker)
+    const forras = fajlok.map((f) => readFileSync(f, "utf-8")).join("\n")
+    // a sablonnal kepzett jelolo (pl. `${elotag}-ugras`) a vegzodesevel (`}-ugras`) talalhato meg
+    const arvak = jelolok.filter(
+      (j) =>
+        !forras.includes(j) &&
+        !forras.includes("}" + j.slice(j.lastIndexOf("-"))),
+    )
+    expect(arvak).toEqual([])
   })
 })

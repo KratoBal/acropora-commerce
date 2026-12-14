@@ -283,6 +283,19 @@ describe("a kiszerelés sora", () => {
 
     expect(container.firstChild).toBeNull()
   })
+
+  /** A SZAMJEGY NELKULI ERTEK MERTEKEGYSEG, NEM KISZERELES (acrobot 72071). MI PIROSIT: ha a sor megint kirajzolna egy szam nelkuli ertekkel ("db"); ha a szamos ertek eltunne. */
+  it("számjegy nélküli érték (csak mértékegység) nem kiszerelés: a sor nem áll ott; a számosé igen", () => {
+    for (const ertek of ["db", "darab", " g "]) {
+      const { container, unmount } = render(
+        <KiszerelesSor kiszereles={ertek} />,
+      )
+      expect(container.firstChild, ertek).toBeNull()
+      unmount()
+    }
+    render(<KiszerelesSor kiszereles="475 g" />)
+    expect(screen.getByTestId("vaz-egyseg")).toBeTruthy()
+  })
 })
 
 /*

@@ -212,3 +212,27 @@
   line-height: var(--lh-small);
   font-weight: 400;
 }
+
+/* ---- a telefonos ragados sav gombja: ugyanaz a nagy szoveg, mint a fo gomb (19 px / 700), a feher a narancson csak igy megfelelo (Picasso 72075, 2.) ---- */
+[data-lap="termek"] [data-testid="ragados-sav-ugras"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch);
+  padding: 0 var(--s-5);
+  border-radius: var(--r-btn);
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--font-text);
+  font-size: var(--fs-button);
+  line-height: var(--lh-button);
+  font-weight: var(--fw-button);
+  letter-spacing: var(--ls-button);
+}
+
+/* ---- a sav ne takarja a billentyuvel fokuszalt elemet (WCAG 2.4.11): a gorgetesi margo a sav magassaga (a `small` toresponttol lefele, asztalon nincs sav) ---- */
+@media (max-width: 1023.98px) {
+  html:has([data-lap="termek"]) {
+    scroll-padding-bottom: 96px;
+  }
+}
