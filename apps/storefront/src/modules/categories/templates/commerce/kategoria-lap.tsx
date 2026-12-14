@@ -31,6 +31,8 @@ import type { SortOptions } from "@modules/store/components/refinement-list/sort
 import { kategoriaKepe, metaSzoveg } from "@lib/util/kategoria-metaadat"
 
 import type { CategoryPageKind } from "../category-page-data"
+import { a2Aktiv } from "@lib/util/a2-kapcsolo"
+
 import { a2Lista } from "./a2-lista"
 import ListaLap, { LAP_MERET } from "./lista-lap"
 import TartasiSzuroSzakasz from "./tartasi-szuro-szakasz"
@@ -433,6 +435,7 @@ export default async function CommerceKategoriaLap({
             sorok={tartasiSorok(tartasValasz, tartas ?? URES_TARTASI_SZURO)}
             link={(sor) => tartasLink(sor.szuro)}
             t={t}
+            a2={Boolean(a2Aktiv(process.env))}
           />
         ) : null
       }
