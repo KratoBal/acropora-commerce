@@ -41,7 +41,8 @@ import {
 import StripeAllapotPanel from "@modules/checkout/components/stripe-allapot"
 import ExpressFizetes from "@modules/checkout/components/payment-button/express"
 import { StripeContext } from "@modules/checkout/components/payment-wrapper/stripe-wrapper"
-import { Button, clx } from "@modules/common/components/ui"
+import { A2Button as Button } from "@modules/common/components/a2-button"
+import { clx } from "@modules/common/components/ui"
 import { HttpTypes } from "@medusajs/types"
 import {
   unstable_rethrow,
@@ -58,6 +59,8 @@ import { PENZTAR_CTA_HELY } from "@modules/checkout/components/rendelesed"
 const KICSI_CIM =
   "mb-1 text-[12px] font-medium uppercase leading-[16px] tracking-[1.8px] text-acr-slate"
 const SOR = "text-[14px] leading-[22px] text-acr-ink"
+// A v2: mondatkezdo cimke szerep, halvany (nem ritkitott nagybetu)
+const KICSI_CIM_A2 = "mb-1 font-text text-label text-tk-muted"
 
 const Payment = ({
   cart,
@@ -609,7 +612,9 @@ const Payment = ({
 
           {paidByGiftcard && (
             <div className="flex flex-col">
-              <p className={KICSI_CIM}>{t("checkoutPayment.summaryMode")}</p>
+              <p className={a2 ? KICSI_CIM_A2 : KICSI_CIM}>
+                {t("checkoutPayment.summaryMode")}
+              </p>
               <p className={SOR} data-testid="payment-method-summary">
                 {t("checkoutPayment.giftCard")}
               </p>
@@ -760,14 +765,16 @@ const Payment = ({
           {cart && paymentReady && activeSession ? (
             <div className="grid grid-cols-1 gap-4 small:grid-cols-2">
               <div className="flex flex-col">
-                <p className={KICSI_CIM}>{t("checkoutPayment.summaryMode")}</p>
+                <p className={a2 ? KICSI_CIM_A2 : KICSI_CIM}>
+                  {t("checkoutPayment.summaryMode")}
+                </p>
                 <p className={SOR} data-testid="payment-method-summary">
                   {cimkek[activeSession?.provider_id]?.title ||
                     activeSession?.provider_id}
                 </p>
               </div>
               <div className="flex flex-col">
-                <p className={KICSI_CIM}>
+                <p className={a2 ? KICSI_CIM_A2 : KICSI_CIM}>
                   {t("checkoutPayment.summaryDetails")}
                 </p>
                 <div
@@ -783,7 +790,9 @@ const Payment = ({
             </div>
           ) : paidByGiftcard ? (
             <div className="flex flex-col">
-              <p className={KICSI_CIM}>{t("checkoutPayment.summaryMode")}</p>
+              <p className={a2 ? KICSI_CIM_A2 : KICSI_CIM}>
+                {t("checkoutPayment.summaryMode")}
+              </p>
               <p className={SOR} data-testid="payment-method-summary">
                 {t("checkoutPayment.giftCard")}
               </p>

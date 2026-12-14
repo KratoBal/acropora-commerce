@@ -6,6 +6,7 @@ import {
   VEVO_MEGJEGYZES_MAX,
 } from "@lib/util/megjegyzes"
 import { useTranslate } from "@lib/i18n/use-translate"
+import { useA2 } from "@modules/common/a2-context"
 
 type Props = {
   ertek: Megjegyzesek
@@ -16,6 +17,9 @@ type Props = {
 
 const MEZO =
   "block w-full resize-y border border-acr-line bg-acr-white px-3 py-3 text-[14px] leading-[22px] text-acr-ink outline-none focus:border-acr-ink"
+// A v2: ugyanaz a mezo-megjelenes, mint a pénztar mezoi (keret 3:1, 3 px fokusz-gyuru)
+const MEZO_A2 =
+  "block w-full resize-y rounded-[var(--r-btn)] border border-tk-field bg-tk-surface px-3 py-3 font-text text-body text-tk-ink outline-none hover:border-tk-field-hover focus-visible:border-tk-focus focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus)]"
 
 function Mezo({
   id,
@@ -33,14 +37,25 @@ function Mezo({
   valtozik: (ertek: string) => void
 }) {
   const t = useTranslate()
+  const a2 = useA2()
   return (
     <div className="flex flex-col gap-y-2">
       <label
         htmlFor={id}
-        className="text-[12px] font-medium uppercase leading-[16px] tracking-[1.8px] text-acr-slate"
+        className={
+          a2
+            ? "font-text text-label leading-5 text-tk-ink"
+            : "text-[12px] font-medium uppercase leading-[16px] tracking-[1.8px] text-acr-slate"
+        }
       >
         {cimke}{" "}
-        <span className="normal-case tracking-normal">
+        <span
+          className={
+            a2
+              ? "ml-1 font-text text-small font-normal text-tk-muted"
+              : "normal-case tracking-normal"
+          }
+        >
           {t("checkoutShipping.optional")}
         </span>
       </label>
@@ -51,10 +66,16 @@ function Mezo({
         maxLength={max}
         value={ertek}
         onChange={(e) => valtozik(e.target.value)}
-        className={MEZO}
+        className={a2 ? MEZO_A2 : MEZO}
         data-testid={id}
       />
-      <p className="self-end text-[12px] leading-[16px] text-acr-slate">
+      <p
+        className={
+          a2
+            ? "self-end font-text text-small text-tk-muted"
+            : "self-end text-[12px] leading-[16px] text-acr-slate"
+        }
+      >
         {ertek.length}/{max}
       </p>
     </div>

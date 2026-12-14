@@ -41,7 +41,7 @@ export type LablecAdat = {
   hirlevel: HirlevelAdat | null
 }
 
-const INFORMACIOK = "informaciok"
+export const INFORMACIOK = "informaciok"
 
 const kulcs = (cim: string) =>
   cim

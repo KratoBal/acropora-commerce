@@ -1,5 +1,6 @@
 "use client"
 
+import { useA2 } from "@modules/common/a2-context"
 import { createContext, useContext, useState } from "react"
 
 import { useTranslate } from "@lib/i18n/use-translate"
@@ -52,6 +53,7 @@ const HIVATKOZAS = "underline underline-offset-2 hover:text-acr-heritage"
 
 export default function AszfNegyzet() {
   const t = useTranslate()
+  const a2 = useA2()
   const reszek = aszfPipaReszek(t)
   const { elfogadva, beallit } = useAszf()
   if (jogiKapuTesztMod())
@@ -66,14 +68,22 @@ export default function AszfNegyzet() {
     )
   return (
     <label
-      className="flex cursor-pointer items-start gap-3 text-[14px] leading-[20px] text-acr-ink"
+      className={
+        a2
+          ? "flex cursor-pointer items-start gap-3 font-text text-body text-tk-ink"
+          : "flex cursor-pointer items-start gap-3 text-[14px] leading-[20px] text-acr-ink"
+      }
       data-testid="aszf-negyzet"
     >
       <input
         type="checkbox"
         checked={elfogadva}
         onChange={(e) => beallit(e.target.checked)}
-        className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-acr-ink"
+        className={
+          a2
+            ? "h-6 w-6 shrink-0 accent-[var(--ink)]"
+            : "mt-0.5 h-[18px] w-[18px] shrink-0 accent-acr-ink"
+        }
         data-testid="aszf-pipa"
         required
       />

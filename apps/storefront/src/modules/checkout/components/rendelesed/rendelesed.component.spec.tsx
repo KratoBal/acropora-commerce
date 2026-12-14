@@ -18,8 +18,13 @@ vi.mock("@modules/common/components/localized-client-link", () => ({
     children: React.ReactNode
     href?: string
     "data-testid"?: string
+    className?: string
   }) => (
-    <a href={href} data-testid={props["data-testid"]}>
+    <a
+      href={href}
+      data-testid={props["data-testid"]}
+      className={props.className}
+    >
       {children}
     </a>
   ),
@@ -254,6 +259,20 @@ describe("a Rendelésed kártya az A v2 jelző mögött", () => {
     unmount()
     render(<Rendelesed cart={kosar(elemek, 7180)} t={t} />)
     expect(screen.getByTestId("rendelesed").className).toContain(
+      "border-acr-line",
+    )
+  })
+
+  it("the back-to-details link: the outline button with the switch, the old square link without", () => {
+    const { unmount } = render(
+      <Rendelesed cart={kosar(elemek, 7180)} t={t} a2 />,
+    )
+    const link = screen.getByTestId("vissza-az-adatokhoz")
+    expect(link.className).toContain("border-tk-ink")
+    expect(link.className).toContain("w-full")
+    unmount()
+    render(<Rendelesed cart={kosar(elemek, 7180)} t={t} />)
+    expect(screen.getByTestId("vissza-az-adatokhoz").className).toContain(
       "border-acr-line",
     )
   })

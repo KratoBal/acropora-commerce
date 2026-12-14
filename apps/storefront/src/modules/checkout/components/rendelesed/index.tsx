@@ -10,7 +10,7 @@ import { convertToLocale } from "@lib/util/money"
 import DiscountCode from "@modules/checkout/components/discount-code"
 import GiftCardCode from "@modules/checkout/components/gift-card-code"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import { KARTYA } from "@modules/common/megjelenes"
+import { BTN_SECONDARY, KARTYA } from "@modules/common/megjelenes"
 import { digitalisKosar } from "@lib/util/ajandekkartya-vasarlas"
 
 /** A cselekvo gomb helye az osszesitoben: a fizetesi resz ide rajzolja (portal). */
@@ -188,7 +188,11 @@ export default function Rendelesed({
             ? "/checkout?step=address"
             : "/checkout?step=delivery"
         }
-        className="mt-3 flex h-11 items-center justify-center border border-acr-line text-[14px] font-medium text-acr-ink hover:border-acr-slate"
+        className={
+          a2
+            ? `${BTN_SECONDARY} mt-3 w-full`
+            : "mt-3 flex h-11 items-center justify-center border border-acr-line text-[14px] font-medium text-acr-ink hover:border-acr-slate"
+        }
         data-testid="vissza-az-adatokhoz"
       >
         {t("checkoutPayment.backToDetails")}

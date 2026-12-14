@@ -136,3 +136,67 @@ describe("a lábléc elrendezése", () => {
       expect(sav).not.toContain(tilos)
   })
 })
+
+/**
+ * A PENZTAR SZUKITETT LABLECE (Picasso 73018 / acrobot 73019). MI PIROSIT: ha a hirlevel, a bemutatkozo, a kozossegi linkek vagy a nem jogi oszlopok a szukitett lablecben maradnak; ha a jogi linkek (Informaciok), a
+ * ceges elerhetoseg, a fizetesi logok vagy az also sor kiesnek; ha a szukites a kapcsolo (`a2`) nelkul is ervenyesulne (a regi penztar lablece valtozatlan); ha a teljes lablec (nem szukitett) csorbulna.
+ */
+describe("a pénztár szűkített lábléce", () => {
+  afterEach(cleanup)
+  const TELJES: LablecAdat = {
+    bemutatkozo: "<p>Bemutatkozó szöveg</p>",
+    oszlopok: [
+      {
+        azonosito: "oldalterkep",
+        cim: "Oldaltérkép",
+        linkek: [{ cimke: "Termékek", href: "/store", sajat: true }],
+      },
+      {
+        azonosito: "informaciok",
+        cim: "Információk",
+        linkek: [
+          {
+            cimke: "Általános szerződési feltételek",
+            href: "/aszf",
+            sajat: true,
+          },
+        ],
+      },
+    ],
+    kozossegi: [{ nev: "Facebook", href: "https://example.com/fb" }],
+    alsoSor: null,
+    hirlevel: {
+      cim: "Hírlevél",
+      szoveg: "Iratkozz fel",
+      hozzajarulas: "Hozzájárulok",
+      gomb: "Feliratkozás",
+    },
+  }
+
+  it("with the switch and `szukitett`: only the legal column, the contact, the logos and the bottom line; no newsletter, intro, community links or other columns", () => {
+    render(<LablecKeret lablec={TELJES} a2 szukitett />)
+    expect(screen.queryByTestId("hirlevel-sor")).toBeNull()
+    expect(screen.queryByText("Feliratkozás")).toBeNull()
+    expect(screen.queryByTestId("lablec-bemutatkozo-sor")).toBeNull()
+    expect(screen.queryByTestId("footer-kozossegi")).toBeNull()
+    expect(screen.queryByTestId("footer-oszlop-oldalterkep")).toBeNull()
+    expect(screen.getByTestId("footer-oszlop-informaciok")).toBeTruthy()
+    expect(screen.getByText("Általános szerződési feltételek")).toBeTruthy()
+    expect(screen.getByTestId("footer-ceg").textContent).toContain(CEG.email)
+    expect(
+      screen.getByTestId("lablec-logosor").children.length,
+    ).toBeGreaterThan(2)
+    expect(screen.getByTestId("footer-also-sor")).toBeTruthy()
+  })
+
+  it("without the switch the `szukitett` flag changes nothing; without the flag the full footer stays", () => {
+    const { unmount } = render(<LablecKeret lablec={TELJES} szukitett />)
+    expect(screen.getByText("Feliratkozás")).toBeTruthy()
+    expect(screen.getByTestId("footer-oszlop-oldalterkep")).toBeTruthy()
+    unmount()
+    render(<LablecKeret lablec={TELJES} a2 />)
+    expect(screen.getByText("Feliratkozás")).toBeTruthy()
+    expect(screen.getByTestId("footer-kozossegi")).toBeTruthy()
+    expect(screen.getByTestId("lablec-bemutatkozo-sor")).toBeTruthy()
+  })
+})

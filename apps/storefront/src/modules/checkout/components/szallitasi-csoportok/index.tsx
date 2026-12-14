@@ -4,6 +4,7 @@ import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { localeOf } from "@lib/i18n/locale"
 import { szallitasiCsoportok } from "@lib/util/fizetesi-oldal"
 import { arSzoveg } from "@lib/util/ar-szoveg"
+import { a2Aktiv } from "@lib/util/a2-kapcsolo"
 import PenztarKartya from "@modules/checkout/components/penztar-kartya"
 
 /**
@@ -24,6 +25,7 @@ export default async function SzallitasiCsoportok({
   countryCode: string
 }) {
   const t = await vevoiForditas(localeOf(countryCode))
+  const a2 = a2Aktiv(process.env)
   const csoportok = szallitasiCsoportok(
     cart,
     new Set(boltiTetelek),
@@ -43,10 +45,20 @@ export default async function SzallitasiCsoportok({
         {csoportok.map((cs) => (
           <li
             key={cs.cimke}
-            className="border border-acr-line px-4 py-3"
+            className={
+              a2
+                ? "rounded-[var(--r-btn)] border border-tk-line px-4 py-3"
+                : "border border-acr-line px-4 py-3"
+            }
             data-testid="szallitasi-csoport"
           >
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-acr-heritage">
+            <p
+              className={
+                a2
+                  ? "font-text text-label text-tk-muted"
+                  : "text-[11px] font-semibold uppercase tracking-[0.08em] text-acr-heritage"
+              }
+            >
               {cs.cimke}
             </p>
             <p className="text-[15px] font-medium text-acr-ink">

@@ -2,6 +2,7 @@ import { Radio as RadioGroupOption } from "@headlessui/react"
 import { clx } from "@modules/common/components/ui"
 import React, { useContext, type JSX } from "react"
 
+import { useA2 } from "@modules/common/a2-context"
 import Radio from "@modules/common/components/radio"
 
 import { isManual } from "@lib/constants"
@@ -44,6 +45,7 @@ const PaymentContainer: React.FC<PaymentContainerProps> = ({
   children,
 }) => {
   const t = useTranslate()
+  const a2 = useA2()
   const isDevelopment = process.env.NODE_ENV === "development"
   const kivalasztva = selectedPaymentOptionId === paymentProviderId
 
@@ -53,10 +55,17 @@ const PaymentContainer: React.FC<PaymentContainerProps> = ({
       value={paymentProviderId}
       disabled={disabled}
       className={clx(
-        "mb-3 flex cursor-pointer flex-col gap-y-2 bg-acr-white px-4 py-4 small:px-5",
-        kivalasztva
-          ? "border-2 border-acr-heritage"
-          : "border border-acr-line hover:border-acr-slate",
+        // A v2: lekerekitett sor, mezo-keret (3:1); kivalasztva 2 px tinta keret (a narancs csak a fo muvelet); a fokusz a 3 px gyuru
+        a2
+          ? "mb-3 flex cursor-pointer flex-col gap-y-2 rounded-[var(--r-btn)] bg-tk-surface px-4 py-4 outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus)] small:px-5"
+          : "mb-3 flex cursor-pointer flex-col gap-y-2 bg-acr-white px-4 py-4 small:px-5",
+        a2
+          ? kivalasztva
+            ? "border-2 border-tk-ink"
+            : "border border-tk-field hover:border-tk-field-hover"
+          : kivalasztva
+            ? "border-2 border-acr-heritage"
+            : "border border-acr-line hover:border-acr-slate",
         { "cursor-not-allowed opacity-60": disabled },
       )}
       data-testid={`fizetesi-mod-${paymentProviderId}`}
@@ -65,11 +74,21 @@ const PaymentContainer: React.FC<PaymentContainerProps> = ({
         <div className="flex min-w-0 items-center gap-x-3">
           <Radio checked={kivalasztva} />
           <div className="min-w-0">
-            <p className="text-[15px] leading-[20px] text-acr-ink small:text-[16px]">
+            <p
+              className={
+                a2
+                  ? "font-text text-body font-semibold text-tk-ink"
+                  : "text-[15px] leading-[20px] text-acr-ink small:text-[16px]"
+              }
+            >
               {paymentInfoMap[paymentProviderId]?.title || paymentProviderId}
               {felar && (
                 <span
-                  className="ml-2 font-num text-acr-slate"
+                  className={
+                    a2
+                      ? "ml-2 font-num text-tk-muted"
+                      : "ml-2 font-num text-acr-slate"
+                  }
                   data-testid="fizetesi-mod-felar"
                 >
                   {felar}
@@ -77,7 +96,13 @@ const PaymentContainer: React.FC<PaymentContainerProps> = ({
               )}
             </p>
             {alcim && (
-              <p className="text-[13px] leading-[18px] text-acr-slate">
+              <p
+                className={
+                  a2
+                    ? "font-text text-small text-tk-muted"
+                    : "text-[13px] leading-[18px] text-acr-slate"
+                }
+              >
                 {alcim}
               </p>
             )}
@@ -89,7 +114,11 @@ const PaymentContainer: React.FC<PaymentContainerProps> = ({
         <div className="flex shrink-0 items-center gap-x-3">
           {kivalasztva && (
             <span
-              className="hidden bg-acr-heritage px-2 py-[3px] text-[10px] font-semibold uppercase tracking-[0.08em] text-acr-white small:inline-block"
+              className={
+                a2
+                  ? "hidden rounded-[var(--r-pill)] bg-tk-ink px-2.5 py-0.5 font-text text-label text-white small:inline-block"
+                  : "hidden bg-acr-heritage px-2 py-[3px] text-[10px] font-semibold uppercase tracking-[0.08em] text-acr-white small:inline-block"
+              }
               data-testid="kivalasztva-cimke"
             >
               {t("checkoutPayment.selected")}

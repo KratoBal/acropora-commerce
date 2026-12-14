@@ -25,6 +25,8 @@ const CIM_CIM =
   "flex flex-row items-center gap-x-2 text-[22px] font-normal leading-[28px] text-acr-ink small:text-[26px] small:leading-[32px]"
 const KICSI_CIM =
   "mb-1 text-[12px] font-medium uppercase leading-[16px] tracking-[1.8px] text-acr-slate"
+// A v2: mondatkezdo cimke szerep, halvany (nem ritkitott nagybetu)
+const KICSI_CIM_A2 = "mb-1 font-text text-label text-tk-muted"
 const SOR = "text-[14px] leading-[22px] text-acr-ink"
 
 /** A cím lépés: nyitva az űrlap (`?step=address`), zárva az összefoglaló. A beküldés és a mezők nevei változatlanok. */
@@ -151,7 +153,9 @@ const Addresses = ({
       ) : cart && cart.shipping_address ? (
         <div className="grid grid-cols-1 gap-6 small:grid-cols-3">
           <div data-testid="shipping-address-summary">
-            <p className={KICSI_CIM}>{t("checkoutPage.shippingAddress")}</p>
+            <p className={a2 ? KICSI_CIM_A2 : KICSI_CIM}>
+              {t("checkoutPage.shippingAddress")}
+            </p>
             <p className={SOR}>
               {teljesNev(
                 cart.shipping_address.first_name,
@@ -175,13 +179,17 @@ const Addresses = ({
           </div>
 
           <div data-testid="shipping-contact-summary">
-            <p className={KICSI_CIM}>{t("checkoutPage.contact")}</p>
+            <p className={a2 ? KICSI_CIM_A2 : KICSI_CIM}>
+              {t("checkoutPage.contact")}
+            </p>
             <p className={SOR}>{cart.shipping_address.phone}</p>
             <p className={SOR}>{cart.email}</p>
           </div>
 
           <div data-testid="billing-address-summary">
-            <p className={KICSI_CIM}>{t("checkoutPage.billingAddress")}</p>
+            <p className={a2 ? KICSI_CIM_A2 : KICSI_CIM}>
+              {t("checkoutPage.billingAddress")}
+            </p>
             {cart.billing_address?.company ? (
               <p className={SOR} data-testid="szamlazasi-cegnev">
                 {cart.billing_address.company}
