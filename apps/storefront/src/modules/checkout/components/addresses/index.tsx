@@ -6,6 +6,8 @@ import compareAddresses from "@lib/util/compare-addresses"
 import { orszagNev, teljesNev, varosSor } from "@lib/util/penztar-cim"
 import { CheckCircleSolid } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
+import { useA2 } from "@modules/common/a2-context"
+import { KARTYA, LINK } from "@modules/common/megjelenes"
 import Spinner from "@modules/common/icons/spinner"
 import {
   useParams,
@@ -37,6 +39,7 @@ const Addresses = ({
   digitalis?: boolean
 }) => {
   const t = useTranslate()
+  const a2 = useA2()
   const locale = useLocale()
   const { countryCode } = useParams()
   const searchParams = useSearchParams()
@@ -64,9 +67,21 @@ const Addresses = ({
   const [message, formAction] = useActionState(setAddresses, null)
 
   return (
-    <section className="border border-acr-line bg-acr-white px-4 py-5 small:px-6 small:py-6">
+    <section
+      className={
+        a2
+          ? `${KARTYA} p-4 small:p-6`
+          : "border border-acr-line bg-acr-white px-4 py-5 small:px-6 small:py-6"
+      }
+    >
       <div className="mb-4 flex flex-row items-center justify-between">
-        <h2 className={CIM_CIM}>
+        <h2
+          className={
+            a2
+              ? "flex flex-row items-center gap-x-2 font-text text-h2 text-tk-ink"
+              : CIM_CIM
+          }
+        >
           {t(
             digitalis
               ? "checkoutPage.billingAddress"
@@ -77,7 +92,11 @@ const Addresses = ({
         {!isOpen && cart?.shipping_address && (
           <button
             onClick={handleEdit}
-            className="text-[14px] font-medium leading-[22px] text-acr-ocean underline"
+            className={
+              a2
+                ? `${LINK} inline-flex min-h-[var(--touch)] items-center font-text text-body`
+                : "text-[14px] font-medium leading-[22px] text-acr-ocean underline"
+            }
             data-testid="edit-address-button"
           >
             {t("checkoutPage.edit")}
@@ -107,7 +126,13 @@ const Addresses = ({
 
           {!sameAsBilling && !digitalis && (
             <div>
-              <h2 className={CIM_CIM + " pb-4 pt-6"}>
+              <h2
+                className={
+                  a2
+                    ? "pb-4 pt-6 font-text text-h2 text-tk-ink"
+                    : CIM_CIM + " pb-4 pt-6"
+                }
+              >
                 {t("checkoutPage.billingAddress")}
               </h2>
 

@@ -1214,6 +1214,9 @@ export const hu = {
     emailInvalid: "Adj meg érvényes e-mail-címet.",
     phone: "Telefonszám",
     sameAsBilling: "A számlázási cím megegyezik a szállítási címmel",
+    // A v2: nem csillag, hanem a ritka (nem kotelezo) mezo kapja a jelolest; egy sor a tetejen mondja, hogy a tobbi kotelezo
+    optional: "(nem kötelező)",
+    requiredNote: "Ami nincs külön jelölve, kötelező.",
     companyPurchase: "Céges vásárlás: a számlát cégre kérem",
     companyPurchaseLead:
       "A cég nevét a cégnév mezőben add meg, és add meg az adószámot is.",

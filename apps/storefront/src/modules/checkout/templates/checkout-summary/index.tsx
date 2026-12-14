@@ -1,6 +1,7 @@
 import { retrieveCartShippingClass } from "@lib/data/cart"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { localeOf } from "@lib/i18n/locale"
+import { a2Aktiv } from "@lib/util/a2-kapcsolo"
 import { HttpTypes } from "@medusajs/types"
 import { splitNoticeProps } from "@modules/cart/components/pickup-notice/pickup-notice"
 import SplitNotice from "@modules/cart/components/pickup-notice/split-notice"
@@ -8,6 +9,7 @@ import ItemsPreviewTemplate from "@modules/cart/templates/preview"
 import DiscountCode from "@modules/checkout/components/discount-code"
 import GiftCardCode from "@modules/checkout/components/gift-card-code"
 import CartTotals from "@modules/common/components/cart-totals"
+import { KARTYA } from "@modules/common/megjelenes"
 
 /**
  * A PÉNZTÁR OLDALSÁVJA: a tételek, a kedvezménykód, az összegek, és UTÁNUK a
@@ -33,14 +35,25 @@ export async function CheckoutSummaryView({
   savMutat?: boolean
 }) {
   const t = await vevoiForditas(localeOf(countryCode))
+  const a2 = a2Aktiv(process.env)
 
   return (
     <div className="flex flex-col gap-y-6 small:sticky small:top-4 small:self-start">
       <div
-        className="flex flex-col gap-y-4 border border-acr-line bg-acr-white p-[22px]"
+        className={
+          a2
+            ? `${KARTYA} flex flex-col gap-y-4 p-6`
+            : "flex flex-col gap-y-4 border border-acr-line bg-acr-white p-[22px]"
+        }
         data-testid="checkout-summary"
       >
-        <h2 className="font-kiemelt text-[28px] font-normal leading-[34px] tracking-[-0.01em] text-acr-ink">
+        <h2
+          className={
+            a2
+              ? "font-text text-h2 text-tk-ink"
+              : "font-kiemelt text-[28px] font-normal leading-[34px] tracking-[-0.01em] text-acr-ink"
+          }
+        >
           {t("checkoutPage.summaryHeading")}
         </h2>
         <ItemsPreviewTemplate cart={cart} />

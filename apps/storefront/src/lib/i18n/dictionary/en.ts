@@ -1175,6 +1175,8 @@ export const en: Dictionary = {
     emailInvalid: "Enter a valid email address.",
     phone: "Phone number",
     sameAsBilling: "The billing address is the same as the delivery address",
+    optional: "(optional)",
+    requiredNote: "Anything not marked otherwise is required.",
     companyPurchase: "Company purchase: please invoice the company",
     companyPurchaseLead:
       "Enter the company name in the company field, and the tax number.",

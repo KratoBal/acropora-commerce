@@ -1,4 +1,5 @@
 import { useLocale, useTranslate } from "@lib/i18n/use-translate"
+import { useA2 } from "@modules/common/a2-context"
 import { HttpTypes } from "@medusajs/types"
 import { mapKeys } from "lodash"
 import React, { useEffect, useId, useMemo, useState } from "react"
@@ -44,6 +45,7 @@ const ShippingAddress = ({
   digitalis?: boolean
 }) => {
   const t = useTranslate()
+  const a2 = useA2()
   const locale = useLocale()
   const pipaId = useId()
   const cegesPipaId = useId()
@@ -147,6 +149,14 @@ const ShippingAddress = ({
           />
         </div>
       )}
+      {a2 && (
+        <p
+          className="mb-4 font-text text-body text-tk-muted"
+          data-testid="kotelezo-megjegyzes"
+        >
+          {t("checkoutPage.requiredNote")}
+        </p>
+      )}
       <div className="grid grid-cols-1 gap-4 small:grid-cols-2">
         {/* a nevek sorrendje a nyelvé: magyarul előbb a vezetéknév (a mezők nevei és a beküldés ugyanazok) */}
         {locale === "hu" ? (
@@ -249,7 +259,11 @@ const ShippingAddress = ({
       <div className="mt-6">
         <label
           htmlFor={cegesPipaId}
-          className="flex items-center gap-3 text-[14px] leading-[22px] text-acr-ink"
+          className={
+            a2
+              ? "flex items-center gap-3 font-text text-body text-tk-ink"
+              : "flex items-center gap-3 text-[14px] leading-[22px] text-acr-ink"
+          }
         >
           <input
             id={cegesPipaId}
@@ -257,7 +271,11 @@ const ShippingAddress = ({
             name={CEGES_MEZO}
             checked={ceges}
             onChange={onCegesChange}
-            className="h-[18px] w-[18px] accent-[var(--acr-color-navy)]"
+            className={
+              a2
+                ? "h-6 w-6 accent-[var(--ink)]"
+                : "h-[18px] w-[18px] accent-[var(--acr-color-navy)]"
+            }
             data-testid="ceges-vasarlas-pipa"
           />
           {t("checkoutPage.companyPurchase")}
@@ -291,7 +309,11 @@ const ShippingAddress = ({
         <div className="my-6">
           <label
             htmlFor={pipaId}
-            className="flex items-center gap-3 text-[14px] leading-[22px] text-acr-ink"
+            className={
+              a2
+                ? "flex items-center gap-3 font-text text-body text-tk-ink"
+                : "flex items-center gap-3 text-[14px] leading-[22px] text-acr-ink"
+            }
           >
             <input
               id={pipaId}
@@ -299,7 +321,11 @@ const ShippingAddress = ({
               name="same_as_billing"
               checked={checked}
               onChange={onChange}
-              className="h-[18px] w-[18px] accent-[var(--acr-color-navy)]"
+              className={
+                a2
+                  ? "h-6 w-6 accent-[var(--ink)]"
+                  : "h-[18px] w-[18px] accent-[var(--acr-color-navy)]"
+              }
               data-testid="billing-address-checkbox"
             />
             {t("checkoutPage.sameAsBilling")}

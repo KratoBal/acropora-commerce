@@ -10,6 +10,7 @@ import { convertToLocale } from "@lib/util/money"
 import DiscountCode from "@modules/checkout/components/discount-code"
 import GiftCardCode from "@modules/checkout/components/gift-card-code"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { KARTYA } from "@modules/common/megjelenes"
 import { digitalisKosar } from "@lib/util/ajandekkartya-vasarlas"
 
 /** A cselekvo gomb helye az osszesitoben: a fizetesi resz ide rajzolja (portal). */
@@ -25,7 +26,10 @@ export default function Rendelesed({
   cart,
   t,
   ertesites,
+  a2 = false,
 }: {
+  /** Az A v2 megjelenes (a szerver-oldal olvassa a kapcsolot): kozos kartya, h2 szerep. Hianyzik: a regi. */
+  a2?: boolean
   cart: HttpTypes.StoreCart
   /**
    * the page's translator, with the customer texts edited in the OS (`vevoiForditas`, card 7bfca4eb): the payment page hands it
@@ -55,10 +59,20 @@ export default function Rendelesed({
 
   return (
     <section
-      className="border border-acr-line bg-acr-white px-4 py-5 small:px-6 small:py-6"
+      className={
+        a2
+          ? `${KARTYA} p-4 small:p-6`
+          : "border border-acr-line bg-acr-white px-4 py-5 small:px-6 small:py-6"
+      }
       data-testid="rendelesed"
     >
-      <h2 className="mb-4 text-[22px] font-normal leading-[28px] text-acr-ink small:text-[26px] small:leading-[32px]">
+      <h2
+        className={
+          a2
+            ? "mb-4 font-text text-h2 text-tk-ink"
+            : "mb-4 text-[22px] font-normal leading-[28px] text-acr-ink small:text-[26px] small:leading-[32px]"
+        }
+      >
         <span className="small:hidden">
           {t("checkoutPayment.summaryShort")}
         </span>

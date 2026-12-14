@@ -2870,6 +2870,18 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "The billing address is the same as the delivery address"
   },
   {
+    "key": "checkoutPage.optional",
+    "group": "penztar",
+    "hu": "(nem kötelező)",
+    "en": "(optional)"
+  },
+  {
+    "key": "checkoutPage.requiredNote",
+    "group": "penztar",
+    "hu": "Ami nincs külön jelölve, kötelező.",
+    "en": "Anything not marked otherwise is required."
+  },
+  {
     "key": "checkoutPage.companyPurchase",
     "group": "penztar",
     "hu": "Céges vásárlás: a számlát cégre kérem",

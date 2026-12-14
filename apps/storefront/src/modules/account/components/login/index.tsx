@@ -4,7 +4,9 @@ import { authHibaFelirat } from "@lib/util/auth-hiba"
 import { LOGIN_VIEW } from "@modules/account/templates/login-template"
 import { useActionState } from "react"
 
+import { useA2 } from "@modules/common/a2-context"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { LINK } from "@modules/common/megjelenes"
 
 import { AuthGomb, AuthHiba, AuthKartya, AuthMezo, AuthValto } from "../auth"
 
@@ -20,6 +22,7 @@ type Props = {
  */
 const Login = ({ setCurrentView }: Props) => {
   const t = useTranslate()
+  const a2 = useA2()
   const [message, formAction] = useActionState(login, null)
   // A failed sign-in keeps the email (React 19 resets the form after the
   // action); the password is typed again.
@@ -69,10 +72,20 @@ const Login = ({ setCurrentView }: Props) => {
           data-testid="password-input"
         />
         {/* AZ ELFELEJTETT JELSZO (kartya 7bfca4eb): a bolt a levelet az OS sablonjaval kuldi, a keret sora most epul */}
-        <p className="-mt-[6px] text-right text-[12.3px] leading-[16px] small:text-[12.5px]">
+        <p
+          className={
+            a2
+              ? "-mt-2 text-right font-text text-small"
+              : "-mt-[6px] text-right text-[12.3px] leading-[16px] small:text-[12.5px]"
+          }
+        >
           <LocalizedClientLink
             href="/elfelejtett-jelszo"
-            className="font-semibold text-acr-heritage underline underline-offset-2"
+            className={
+              a2
+                ? `${LINK} inline-flex min-h-[var(--touch)] items-center`
+                : "font-semibold text-acr-heritage underline underline-offset-2"
+            }
             data-testid="forgot-password-link"
           >
             {t("account.auth.login.forgot")}

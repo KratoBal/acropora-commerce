@@ -1,5 +1,6 @@
 import { getBaseURL } from "@lib/util/env"
 import { a2Aktiv } from "@lib/util/a2-kapcsolo"
+import { A2Provider } from "@modules/common/a2-context"
 import { szervezetLd, webhelyLd } from "@lib/seo/strukturalt-adat"
 import JsonLd from "@modules/common/components/json-ld"
 import RumJelento from "@modules/common/components/rum-jelento"
@@ -169,20 +170,22 @@ export default function RootLayout(props: { children: React.ReactNode }) {
         />
       </head>
       <body>
-        {/* FE-2a: a bolt es a webhely minden lapon, az elso HTML-ben */}
-        <JsonLd adat={szervezetLd(getBaseURL())} />
-        <JsonLd adat={webhelyLd(getBaseURL())} />
-        <main className="relative">{props.children}</main>
-        {/* a Fogyasztobarat widgetje minden oldalon (Balazs kerese, 2026-10-05) */}
-        <FogyasztobaratWidget />
-        {/* FE-7 RUM: a Core Web Vitals a /api/rum utra, oldaltipusonkent */}
-        <RumJelento />
-        {/* a suti-hozzajarulas ablaka minden lapon (d5515c7d) */}
-        <SutiAblak />
-        {/* a merokodok (GA4, Ads, Meta pixel) CSAK hozzajarulassal es csak beallitott azonositoval (dc8cabd2) */}
-        <Merokodok {...merokodAzonositok(process.env)} />
-        {/* a leirasokba agyazott YouTube-videok kattintasra toltodnek (dc8cabd2) */}
-        <YoutubeBetolto />
+        <A2Provider ertek={a2Aktiv(process.env)}>
+          {/* FE-2a: a bolt es a webhely minden lapon, az elso HTML-ben */}
+          <JsonLd adat={szervezetLd(getBaseURL())} />
+          <JsonLd adat={webhelyLd(getBaseURL())} />
+          <main className="relative">{props.children}</main>
+          {/* a Fogyasztobarat widgetje minden oldalon (Balazs kerese, 2026-10-05) */}
+          <FogyasztobaratWidget />
+          {/* FE-7 RUM: a Core Web Vitals a /api/rum utra, oldaltipusonkent */}
+          <RumJelento />
+          {/* a suti-hozzajarulas ablaka minden lapon (d5515c7d) */}
+          <SutiAblak />
+          {/* a merokodok (GA4, Ads, Meta pixel) CSAK hozzajarulassal es csak beallitott azonositoval (dc8cabd2) */}
+          <Merokodok {...merokodAzonositok(process.env)} />
+          {/* a leirasokba agyazott YouTube-videok kattintasra toltodnek (dc8cabd2) */}
+          <YoutubeBetolto />
+        </A2Provider>
       </body>
     </html>
   )

@@ -1,4 +1,6 @@
 "use client"
+import { useA2 } from "@modules/common/a2-context"
+import { KARTYA } from "@modules/common/megjelenes"
 import { RadioGroup } from "@headlessui/react"
 import { isStripeLike, paymentInfoMap } from "@lib/constants"
 import {
@@ -95,6 +97,7 @@ const Payment = ({
   utanvetDijAjanlat?: number | null
 }) => {
   const t = useTranslate()
+  const a2 = useA2()
   const locale = useLocale()
   const { countryCode } = useParams()
   /*
@@ -443,7 +446,9 @@ const Payment = ({
       className={
         oldal
           ? undefined
-          : "border border-acr-line bg-acr-white px-4 py-5 small:px-6 small:py-6"
+          : a2
+            ? `${KARTYA} p-4 small:p-6`
+            : "border border-acr-line bg-acr-white px-4 py-5 small:px-6 small:py-6"
       }
     >
       <div
@@ -453,7 +458,9 @@ const Payment = ({
       >
         <h2
           className={clx(
-            "flex flex-row items-center gap-x-2 text-[22px] font-normal leading-[28px] text-acr-ink small:text-[26px] small:leading-[32px]",
+            a2
+              ? "flex flex-row items-center gap-x-2 font-text text-h2 text-tk-ink"
+              : "flex flex-row items-center gap-x-2 text-[22px] font-normal leading-[28px] text-acr-ink small:text-[26px] small:leading-[32px]",
             {
               "pointer-events-none select-none opacity-50":
                 !isOpen && !paymentReady,
