@@ -3,6 +3,7 @@ import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import repeat from "@lib/util/repeat"
 import { localeOf } from "@lib/i18n/locale"
 import { HttpTypes } from "@medusajs/types"
+import type { ReactNode } from "react"
 
 import Item from "@modules/cart/components/item"
 import StepIndicator from "@modules/cart/components/step-indicator"
@@ -13,9 +14,18 @@ type ItemsTemplateProps = {
   cart?: HttpTypes.StoreCart
   /** the first path segment: `hu` (Hungarian) or `en-hu` (English) */
   countryCode: string
+  /**
+   * A BAND UNDER THE STEP INDICATOR, OVER THE TITLE (A v2: the free-shipping bar; acrobot 71799: the indicator is the navigation, the bar already speaks of the
+   * cart's contents). Missing: nothing is drawn, the page as before.
+   */
+  sav?: ReactNode
 }
 
-const ItemsTemplate = async ({ cart, countryCode }: ItemsTemplateProps) => {
+const ItemsTemplate = async ({
+  cart,
+  countryCode,
+  sav,
+}: ItemsTemplateProps) => {
   const t = await vevoiForditas(localeOf(countryCode))
   const items = cart?.items
 
@@ -24,6 +34,7 @@ const ItemsTemplate = async ({ cart, countryCode }: ItemsTemplateProps) => {
       <div className="pb-4">
         <StepIndicator active={0} countryCode={countryCode} />
       </div>
+      {sav ? <div className="pb-4">{sav}</div> : null}
       <div className="flex flex-wrap items-baseline gap-x-4 pb-4">
         {/*
           A TERV FEJLECE. A tetelszam a terv sajat alakja ("4 TETEL"), es
