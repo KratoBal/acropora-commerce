@@ -66,6 +66,10 @@ describe("VasarlasiCel", () => {
       "https://x.test/sps.jpg",
     )
     expect(lapok.map((a) => a.textContent)).toEqual(["SPS", "Halak"])
+    // a lista osztalya NEM kap kulon `grid`-et telefonon (az egy oszlopos fuggoleges listat adna a gorgetheto sor helyett): a sor `flex`
+    const lista = lapok[0]!.closest("ul")!
+    expect(lista.className.split(" ")).toContain("flex")
+    expect(lista.className.split(" ")).not.toContain("grid")
     // a felirat a kep alján, sötét átmeneten (nem felső sáv), 150 px-es gorgethető csempe
     const felirat = lapok[0]!.querySelector("span")!
     expect(felirat.className).toContain("bottom-0")

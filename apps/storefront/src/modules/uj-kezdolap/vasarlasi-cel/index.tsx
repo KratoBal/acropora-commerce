@@ -44,7 +44,7 @@ export default async function VasarlasiCel({
       <h2 className="font-text text-h2 text-tk-ink">
         {t("ujKezdolap.goalTitle")}
       </h2>
-      <ul className={`mt-4 grid gap-3 ${racsOsztaly(csempek.length)}`}>
+      <ul className={`mt-4 ${racsOsztaly(csempek.length)}`}>
         {csempek.map((csempe) => (
           <li
             key={csempe.kulcs}

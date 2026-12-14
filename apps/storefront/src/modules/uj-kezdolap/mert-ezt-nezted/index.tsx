@@ -116,7 +116,7 @@ export default function MertEztNezted({
           <li key={termek.id}>
             <LocalizedClientLink
               href={`/termek/${termek.handle}`}
-              className={`${KARTYA} block p-3 text-tk-ink transition-[box-shadow,transform] duration-[var(--dur-base)] ease-[var(--ease-out)] hover:-translate-y-0.5 hover:shadow-[var(--sh-hover)]`}
+              className={`${KARTYA} block h-full p-3 text-tk-ink transition-[box-shadow,transform] duration-[var(--dur-base)] ease-[var(--ease-out)] hover:-translate-y-0.5 hover:shadow-[var(--sh-hover)]`}
             >
               {/* A KEP KERET NELKUL ALL, mint a kategoria-lista kartyajan (a2-kartya; Picasso 72199): a `Thumbnail` sajat arnyek-keretet es sarkot ad, a fehér kartyan belul keret a keretben lenne */}
               <div className="aspect-[4/3] w-full overflow-hidden bg-white">
