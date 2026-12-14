@@ -78,6 +78,22 @@ const kodUtan = (uzenet: string, kod: string): unknown => {
   }
 }
 
+/**
+ * A FOGLALT DARABOK NEVEI A LEADAS HIBAJABOL (barracuda 72526): tobb egyedi darabnal a vevo tudja, MELYIKROL van szo. A bolt az uzenetben a
+ * darab nevet is adja (`unique_piece_held:[{title,...}]`); ures vagy hibas alaknal `null` (a mondat a nev nelkuli).
+ */
+export function foglaltNevek(uzenet: string): string[] | null {
+  const foglalt = kodUtan(uzenet, FOGLALT_KOD)
+  if (!Array.isArray(foglalt)) return null
+  const nevek = foglalt
+    .map((sor) => (sor as { title?: unknown })?.title)
+    .filter(
+      (nev): nev is string => typeof nev === "string" && nev.trim() !== "",
+    )
+    .map((nev) => nev.trim())
+  return nevek.length > 0 ? Array.from(new Set(nevek)) : null
+}
+
 /** A bolt elutasitasa a hibauzenetbol, vagy `null`, ha nem ez a harom (vagy az alak hibas). */
 export function foglalasElutasitas(uzenet: string): Elutasitas | null {
   const foglalt = kodUtan(uzenet, FOGLALT_KOD)

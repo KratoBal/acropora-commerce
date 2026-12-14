@@ -4,11 +4,13 @@ import { translator } from "@lib/i18n/dictionary"
 import {
   RENDELES_DARAB_FOGLALT,
   rendelesHibaKod,
+  rendelesHibaParameterek,
   rendelesHibaUzenet,
 } from "@lib/util/penztar-uzenet"
 
 import {
   foglalasElutasitas,
+  foglaltNevek,
   foglalasValaszbol,
   kosarbaElutasitasMondat,
   masKosaraban,
@@ -175,7 +177,32 @@ describe("a bolt harom elutasitasa", () => {
   it("a leadasnal a foglalt darab a sajat mondatat kapja, a kulccsal egyutt", () => {
     const hiba = new Error(foglalt(KESOBB(12)))
     expect(rendelesHibaUzenet(hiba)).toBe(RENDELES_DARAB_FOGLALT)
-    expect(rendelesHibaKod(hiba)).toBe("checkoutPayment.errPieceHeld")
     expect(hu("checkoutPayment.errPieceHeld")).toBe(RENDELES_DARAB_FOGLALT)
+    // a bolt a darab nevet is adja: a vevo tobb egyedi darabnal tudja, melyikrol van szo (barracuda 72526)
+    expect(rendelesHibaKod(hiba)).toBe("checkoutPayment.errPieceHeldNamed")
+    expect(rendelesHibaParameterek(hiba)).toEqual({ title: "Acropora" })
+    expect(
+      hu("checkoutPayment.errPieceHeldNamed", rendelesHibaParameterek(hiba)),
+    ).toBe(
+      "Acropora: ezt a darabot közben egy másik kosár tartja, ezért most nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot.",
+    )
+  })
+
+  it("a leadas foglalt-hibaja nev nelkul a nev nelkuli mondat, tobb darabnal a nevek egyszer, vesszovel; mas hibanal nincs helyorzo", () => {
+    const nevtelen = new Error(
+      `unique_piece_held:${JSON.stringify([{ handle: "x", until: KESOBB(5) }])}`,
+    )
+    expect(rendelesHibaKod(nevtelen)).toBe("checkoutPayment.errPieceHeld")
+    expect(rendelesHibaParameterek(nevtelen)).toBeUndefined()
+    const tobb = new Error(
+      `unique_piece_held:${JSON.stringify([
+        { title: "A", until: KESOBB(5) },
+        { title: "B", until: KESOBB(5) },
+        { title: "A", until: KESOBB(5) },
+      ])}`,
+    )
+    expect(rendelesHibaParameterek(tobb)).toEqual({ title: "A, B" })
+    expect(rendelesHibaParameterek(new Error("valami mas"))).toBeUndefined()
+    expect(foglaltNevek("unique_piece_held:nem-json")).toBeNull()
   })
 })

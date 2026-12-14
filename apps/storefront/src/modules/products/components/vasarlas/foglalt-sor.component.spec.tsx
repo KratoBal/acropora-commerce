@@ -54,7 +54,7 @@ describe("a más kosarában álló egyedi darab a terméklapon", () => {
     const sor = await screen.findByTestId("foglalt-sor")
     expect(sor.getAttribute("role")).toBe("status")
     expect(sor.textContent).toMatch(
-      /^Most valaki kosarában van\. 1[23] perc múlva/,
+      /^Ezt a darabot most egy másik vevő kosara tartja\. Körülbelül 1[23] perc múlva/,
     )
     expect(foglalas.termekFoglalas).toHaveBeenCalledWith("var_1")
     expect(

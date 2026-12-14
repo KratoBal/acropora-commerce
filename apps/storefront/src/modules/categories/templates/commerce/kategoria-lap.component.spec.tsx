@@ -641,7 +641,7 @@ describe("az élőállat-ág ugyanazon az oldalon", () => {
       screen.getByTestId("category-helper-livestock").textContent,
     ).toContain("Collection in person")
     expect(screen.getByTestId("kartya-jelveny").textContent).toBe(
-      "1 pc · Unique piece",
+      "1 pc · One of a kind",
     )
   })
 })

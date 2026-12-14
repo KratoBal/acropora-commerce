@@ -94,7 +94,12 @@ export const getCartPaymentOptions = async (
 
 export type UtanvetEgyeztetes =
   | { ok: true; dij: number; valasztottSzerep: FizetesiSzerepValasz }
-  | { ok: false; uzenet: string; kod?: Key }
+  | {
+      ok: false
+      uzenet: string
+      kod?: Key
+      parameterek?: Record<string, string>
+    }
 
 /**
  * BRINGS THE CART'S CASH-ON-DELIVERY FEE IN LINE WITH THE METHOD JUST CHOSEN.

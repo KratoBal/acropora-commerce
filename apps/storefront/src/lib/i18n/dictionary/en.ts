@@ -49,7 +49,7 @@ export const en: Dictionary = {
     pickupText: "We hand over live animals only in person, in our shop.",
     sold: "Sold",
     piecesLeft: "{count} left",
-    uniquePiece: "1 pc · Unique piece",
+    uniquePiece: "1 pc · One of a kind",
     findSimilar: "Find a similar one",
   },
   brandIndex: {
@@ -962,9 +962,9 @@ export const en: Dictionary = {
     cartRejected: "We could not set that quantity. Try a smaller one.",
     cartFailed: "Updating the cart did not work just now. Please try again.",
     holdHeldByOther:
-      "This piece is in someone's cart right now. It may be available again in {perc} minutes.",
+      "Another customer's cart is holding this piece right now. It may be available again in about {perc} minutes.",
     holdHeldByOtherNoTime:
-      "This piece is in someone's cart right now. It may be available again when their hold ends.",
+      "Another customer's cart is holding this piece right now. It may be available again when their hold ends.",
     holdLimit: "One cart can hold at most {max} unique pieces at a time.",
     holdBusy:
       "Several people are looking at this piece. Please try again in a moment.",
@@ -1025,9 +1025,9 @@ export const en: Dictionary = {
     payableWithoutShipping: "Excluding shipping",
     atvetelIngyenes: "Free",
     atvetelFoxpost: "Foxpost parcel point",
-    holdMine: "{title}: we keep this piece for you until {ido}.",
+    holdMine: "{title}: we are holding this piece for you until {ido}.",
     holdEnded:
-      "{title}: the hold has ended; if the piece is still free, it is yours when you order.",
+      "{title}: your hold has expired. If this piece is still available, it is yours when you place the order.",
     soldTitle: "This piece has just been sold",
     soldText:
       "We are sorry, {name} was sold before you finished your order. It is a unique piece, so we cannot offer it again.",
@@ -1441,7 +1441,9 @@ export const en: Dictionary = {
     errOrderFailed:
       "Placing the order failed just now. Before you try again, check your orders to see whether it arrived.",
     errPieceHeld:
-      "A unique piece in your cart is held in another buyer's cart right now. When their hold ends it may be yours: please try again later.",
+      "Another cart is holding this piece right now, so you cannot order it yet. Try again later or choose a similar piece.",
+    errPieceHeldNamed:
+      "{title}: another cart is holding this piece right now, so you cannot order it yet. Try again later or choose a similar piece.",
     errPersonalDiscountCoupon:
       "You cannot use this coupon, because you have your own discount. Remove the coupon from the cart and try again.",
     errSplitDiscount:
