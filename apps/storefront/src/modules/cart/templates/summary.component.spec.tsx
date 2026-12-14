@@ -82,4 +82,29 @@ describe("a kosár összegzése", () => {
       "126000",
     )
   })
+
+  it("a végösszeg változását bejelenti a felolvasó (aria-live), a fő gomb a közös fő gomb osztály", () => {
+    render(<Summary cart={kosar()} />)
+    const osszeg = screen.getByTestId("cart-total")
+    expect(osszeg.getAttribute("aria-live")).toBe("polite")
+    expect(osszeg.className).toContain("font-num")
+    expect(osszeg.className).toContain("text-price-total")
+    const gomb = screen.getByTestId("checkout-button")
+    expect(gomb.className).toContain("bg-tk-accent")
+    expect(gomb.className).toContain("text-button")
+    expect(gomb.className).not.toContain("bg-acr-navy")
+  })
+
+  it("telefonon a végösszeg és a gomb a képernyő aljára rögzített sávban áll (egyetlen gomb-elem), asztalon a kártyában", () => {
+    render(<Summary cart={kosar()} />)
+    const sav = screen.getByTestId("checkout-button").parentElement!
+    expect(sav.className).toContain("fixed")
+    expect(sav.className).toContain("bottom-0")
+    expect(sav.className).toContain("small:static")
+    expect(screen.getAllByTestId("checkout-button")).toHaveLength(1)
+    const savOsszeg = screen.getByTestId("cart-total-bar")
+    expect(savOsszeg.textContent).toMatch(/126\s?000\s?Ft/)
+    expect(savOsszeg.getAttribute("aria-hidden")).toBe("true")
+    expect(savOsszeg.className).toContain("small:hidden")
+  })
 })

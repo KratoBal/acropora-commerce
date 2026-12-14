@@ -3,6 +3,7 @@ import { Spinner, Trash } from "@medusajs/icons"
 import { clx } from "@modules/common/components/ui"
 import { useState } from "react"
 import { TAP_AREA } from "@modules/common/components/tap-area"
+import { BTN_TEXT } from "@modules/common/megjelenes"
 import { kosarValtozott } from "@modules/layout/components/kosar-allapot/kosar-esemeny"
 
 /**
@@ -26,6 +27,7 @@ const DeleteButton = ({
   className,
   "data-testid": dataTestid,
   ariaLabel,
+  szoveges = false,
 }: {
   id: string
   children?: React.ReactNode
@@ -33,6 +35,8 @@ const DeleteButton = ({
   "data-testid"?: string
   /** the accessible name of the icon-only button; the default is Hungarian */
   ariaLabel?: string
+  /** the cart line's "Törlés" as a quiet text button (Picasso: 44 px target, no icon); the icon button stays for the dropdown */
+  szoveges?: boolean
 }) => {
   const [isDeleting, setIsDeleting] = useState(false)
 
@@ -57,15 +61,23 @@ const DeleteButton = ({
         egy nev nelkuli gombot olvasott fel. Ha van felirat, az a nev.
       */}
       <button
-        className={clx(
-          "flex gap-x-1 text-ui-fg-subtle hover:text-ui-fg-base cursor-pointer",
-          TAP_AREA,
-        )}
+        className={
+          szoveges
+            ? BTN_TEXT
+            : clx(
+                "flex gap-x-1 text-ui-fg-subtle hover:text-ui-fg-base cursor-pointer",
+                TAP_AREA,
+              )
+        }
         onClick={() => handleDelete(id)}
         data-testid={dataTestid}
         aria-label={children ? undefined : (ariaLabel ?? "Tétel törlése")}
       >
-        {isDeleting ? <Spinner className="animate-spin" /> : <Trash />}
+        {szoveges ? null : isDeleting ? (
+          <Spinner className="animate-spin" />
+        ) : (
+          <Trash />
+        )}
         <span>{children}</span>
       </button>
     </div>

@@ -2,6 +2,7 @@ import { type Key } from "@lib/i18n/dictionary"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { localeOf } from "@lib/i18n/locale"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { KARTYA } from "@modules/common/megjelenes"
 
 /**
  * AZ ÜRES KOSÁR NEM HIBAÁLLAPOT, HANEM KIINDULÓPONT. A terv három ajánlót
@@ -35,15 +36,11 @@ const EmptyCartMessage = async ({ countryCode }: { countryCode: string }) => {
       data-testid="empty-cart-message"
     >
       <div className="flex max-w-[36rem] flex-col gap-3">
-        <span className="text-[12px] font-medium uppercase leading-[16px] tracking-[1.8px] text-acr-slate">
+        <span className="text-label text-tk-muted">
           {t("cartPage.emptyLabel")}
         </span>
-        <h1 className="font-kiemelt text-[40px] font-normal leading-[44px] tracking-[-0.01em] text-acr-ink small:text-[58px] small:leading-[62px]">
-          {t("cartPage.emptyHeading")}
-        </h1>
-        <p className="text-[18px] leading-[30px] text-acr-slate">
-          {t("cartPage.emptyLead")}
-        </p>
+        <h1 className="text-h1 text-tk-ink">{t("cartPage.emptyHeading")}</h1>
+        <p className="text-body text-tk-muted">{t("cartPage.emptyLead")}</p>
       </div>
 
       <div className="grid w-full grid-cols-1 gap-4 small:grid-cols-3">
@@ -51,17 +48,13 @@ const EmptyCartMessage = async ({ countryCode }: { countryCode: string }) => {
           <LocalizedClientLink
             key={ajanlo.cim}
             href={ajanlo.href}
-            className="flex h-full flex-col gap-2 border border-acr-line bg-acr-white p-[18px] hover:border-acr-slate"
+            className={`flex h-full flex-col gap-2 ${KARTYA} p-5 transition-shadow duration-[var(--dur-base)] hover:shadow-[var(--sh-hover)]`}
             data-testid="empty-cart-ajanlo"
           >
-            <span className="text-[20px] leading-[34px] tracking-[-0.2px] text-acr-ink">
-              {t(ajanlo.cim)}
-            </span>
-            <span className="text-[14px] leading-[22px] text-acr-slate">
-              {t(ajanlo.leiras)}
-            </span>
+            <span className="text-h3 text-tk-ink">{t(ajanlo.cim)}</span>
+            <span className="text-body text-tk-muted">{t(ajanlo.leiras)}</span>
             <span
-              className="mt-auto pt-2 text-[14px] text-acr-ocean"
+              className="mt-auto pt-2 text-body text-tk-ink"
               aria-hidden="true"
             >
               {t("cartPage.emptyOfferCta")}
@@ -71,11 +64,9 @@ const EmptyCartMessage = async ({ countryCode }: { countryCode: string }) => {
       </div>
 
       {/* Az akváriumot kezdőknek: a telefonszám a bolté, nem fordítandó. */}
-      <div className="w-full border border-acr-line bg-acr-mist p-[18px]">
-        <p className="text-[16px] font-medium leading-[26px] text-acr-ink">
-          {t("cartPage.emptyStartTitle")}
-        </p>
-        <p className="text-[14px] leading-[22px] text-acr-slate">
+      <div className={`w-full ${KARTYA} p-5`}>
+        <p className="text-h3 text-tk-ink">{t("cartPage.emptyStartTitle")}</p>
+        <p className="text-body text-tk-muted">
           {t("cartPage.emptyStartText")}{" "}
           <a href="tel:+36202676801" className="underline">
             +36 20 267 6801

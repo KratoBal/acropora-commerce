@@ -156,11 +156,13 @@ describe("az alkalmazott kedvezmények felirata", () => {
  * folytatasa`, `Szerkesztes`) `text-acr-ocean underline`. MI PIROSIT: ha a gomb a Medusa kekjere esik vissza.
  */
 describe("a kedvezménykód hozzáadása link stílusa", () => {
-  it("a kirakat sötétkék, aláhúzott linkje, nem a Medusa kékje", () => {
+  it("tintaszínű, vékony szürke aláhúzású link (nem kék), legalább 44 px magas érintési céllal", () => {
     render(<DiscountCode cart={kosar()} />)
 
     const gomb = screen.getByTestId("add-discount-button").className
-    expect(gomb).toContain("text-acr-ocean")
+    expect(gomb).toContain("text-tk-ink")
+    expect(gomb).toContain("decoration-[color:var(--link-underline)]")
+    expect(gomb).toContain("min-h-[var(--touch)]")
     expect(gomb).toContain("underline")
     expect(gomb).not.toContain("ui-fg-interactive")
   })

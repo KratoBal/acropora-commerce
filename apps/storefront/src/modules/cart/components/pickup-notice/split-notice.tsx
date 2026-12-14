@@ -11,6 +11,7 @@ import {
   SPLIT_TITLE,
   type SplitFizetes,
 } from "./pickup-notice"
+import { KARTYA } from "@modules/common/megjelenes"
 
 /**
  * A KÉT RENDELÉS SÁVJA A KOSÁRBAN (P4-2). A mondatok és a döntések a
@@ -32,30 +33,22 @@ export default async function SplitNotice({
 
   return (
     <section
-      className="flex flex-col gap-2 border border-acr-line bg-acr-mist p-[18px]"
+      className={`flex flex-col gap-2 ${KARTYA} p-5`}
       data-testid="split-notice"
     >
-      <span className="text-[12px] font-medium uppercase leading-[16px] tracking-[1.8px] text-acr-ocean">
-        {t(SPLIT_TITLE)}
-      </span>
-      <p
-        className="text-[16px] font-medium leading-[26px] text-acr-ink"
-        data-testid="split-notice-lead"
-      >
+      <span className="text-label text-tk-ink">{t(SPLIT_TITLE)}</span>
+      <p className="text-h3 text-tk-ink" data-testid="split-notice-lead">
         {t(SPLIT_LEAD)}
       </p>
-      <p className="text-[14px] leading-[22px] text-acr-slate">
+      <p className="text-body text-tk-muted">
         {t(SPLIT_REASON)} {t(SPLIT_PICKUP)}
       </p>
-      <p
-        className="text-[14px] leading-[22px] text-acr-slate"
-        data-testid="split-notice-payment"
-      >
+      <p className="text-body text-tk-muted" data-testid="split-notice-payment">
         {t(SPLIT_PAYMENT[fizetes ?? "nincs"])}
       </p>
       {lines.length > 0 && (
         <ul
-          className="list-disc pl-5 text-[14px] leading-[22px] text-acr-slate"
+          className="list-disc pl-5 text-body text-tk-muted"
           data-testid="split-notice-lines"
         >
           {lines.map((cim) => (
@@ -63,7 +56,7 @@ export default async function SplitNotice({
           ))}
         </ul>
       )}
-      <div className="flex flex-wrap gap-x-7 gap-y-1 text-[14px] leading-[22px] text-acr-ink">
+      <div className="flex flex-wrap gap-x-7 gap-y-1 text-body text-tk-ink">
         <span>{SHOP_ADDRESS}</span>
         <span>{t(SHOP_HOURS)}</span>
       </div>

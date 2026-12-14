@@ -95,9 +95,11 @@ describe("a kosársor csipjei a család tokenjeit viselik", () => {
 
     const cs = egyedi()
 
-    expect(cs.className).toContain("bg-acr-heritage")
-    expect(cs.className).toContain("text-acr-white")
-    expect(cs.className).toContain("text-[10px]")
+    // a fehér kis szöveg a narancson NEM megfelelő (3,28:1): a csip a sötétebb narancs-tokent (#c94f14, 4,55:1) viseli, nem a fő gomb narancsát
+    expect(cs.className).toContain("bg-tk-accent-press")
+    expect(cs.className).not.toContain("bg-tk-accent ")
+    expect(cs.className).toContain("text-white")
+    expect(cs.className).toContain("text-small")
     expect(cs.getAttribute("style")).toBeNull()
   })
 
@@ -105,7 +107,7 @@ describe("a kosársor csipjei a család tokenjeit viselik", () => {
     render(<CartLineState countryCode="hu" state="ELKELT" similarHref="/x" />)
 
     const link = screen.getByTestId("cart-line-hasonlo-link")
-    expect(link.className).toContain("text-acr-ocean")
+    expect(link.className).toContain("text-tk-ink")
     expect(link.getAttribute("style")).toBeNull()
   })
 
@@ -118,8 +120,8 @@ describe("a kosársor csipjei a család tokenjeit viselik", () => {
 
     const cs = screen.getByTestId("cart-line-elkelt-csip")
 
-    expect(cs.className).toContain("bg-acr-ink")
-    expect(cs.className).not.toContain("bg-acr-heritage")
+    expect(cs.className).toContain("bg-tk-ink")
+    expect(cs.className).not.toContain("bg-tk-accent-press")
   })
 })
 
