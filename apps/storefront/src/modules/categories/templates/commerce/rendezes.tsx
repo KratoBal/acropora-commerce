@@ -25,7 +25,17 @@ import {
  * kliensoldali navigacio ezt nem tolti be: a cim atirodott, a lista a regi sorrendben maradt, csak ujratoltesre valtozott. A szurok
  * linkjei ugyanezert sima `<a>`-k (teljes betoltes); a rendezes ugyanigy megy.
  */
-export default function CommerceRendezes({ sortBy }: { sortBy: SortOptions }) {
+export default function CommerceRendezes({
+  sortBy,
+  a2 = false,
+}: {
+  sortBy: SortOptions
+  /**
+   * AZ A v2 MEGJELENES (Picasso 72199: a rendezo szogletes, fekete szegelyu volt, mikozben a gombok, a chipek es a kartyak lekerekitettek): 44 px, 8 px sarok, --line szegely, tinta felirat. Hianyzik: a regi doboz
+   * (50 px, szogletes), a regi oldalakon valtozatlan.
+   */
+  a2?: boolean
+}) {
   const pathname = usePathname()
   // the language is the path's (`/hu/...`, `/en-hu/...`): the label follows it
   const t = translator(localeOf(String(useParams().countryCode ?? "hu")))
@@ -40,12 +50,22 @@ export default function CommerceRendezes({ sortBy }: { sortBy: SortOptions }) {
   }
 
   return (
-    <label className="relative flex h-[50px] items-center border border-acr-slate bg-acr-white">
+    <label
+      className={
+        a2
+          ? "relative flex h-[var(--touch)] items-center rounded-[var(--r-btn)] border border-tk-line bg-tk-surface"
+          : "relative flex h-[50px] items-center border border-acr-slate bg-acr-white"
+      }
+    >
       <span className="sr-only">{t("sort.title")}</span>
       <select
         value={sortBy}
         onChange={(event) => valtas(event.target.value)}
-        className="h-full appearance-none bg-transparent pl-[14px] pr-[40px] text-[16px] leading-[26px] text-acr-ink outline-none focus-visible:outline focus-visible:outline-2 focus-visible:[outline-color:var(--acr-color-heritage)]"
+        className={
+          a2
+            ? "h-full cursor-pointer appearance-none rounded-[var(--r-btn)] bg-transparent pl-[14px] pr-[40px] font-text text-body text-tk-ink outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus)]"
+            : "h-full appearance-none bg-transparent pl-[14px] pr-[40px] text-[16px] leading-[26px] text-acr-ink outline-none focus-visible:outline focus-visible:outline-2 focus-visible:[outline-color:var(--acr-color-heritage)]"
+        }
         data-testid="commerce-rendezes"
       >
         {sortOptionsFor(t).map((opcio) => (
@@ -55,7 +75,7 @@ export default function CommerceRendezes({ sortBy }: { sortBy: SortOptions }) {
         ))}
       </select>
       <span
-        className="pointer-events-none absolute right-[14px] text-[16px] text-acr-slate"
+        className={`pointer-events-none absolute right-[14px] text-[16px] ${a2 ? "text-tk-muted" : "text-acr-slate"}`}
         aria-hidden="true"
       >
         ⌄

@@ -88,6 +88,31 @@ describe("a lista-lap az A v2 nézetben", () => {
     expect(screen.getAllByTestId("commerce-rendezes")).toHaveLength(1)
   })
 
+  /**
+   * A RENDEZO ES A SZURO KERESOMEZOJE LEKEREKITETT, 44 PX (Picasso 72199: szogletes, fekete szegelyu volt, mikozben a gombok, chipek, kartyak lekerekitettek). MI PIROSIT: ha az A v2 nezet rendezoje ujra szogletes/fekete
+   * szegelyu / 50 px lenne; ha a szuro kereso-doboza ujra szogletes, szurkes hattereu maradna; ha a REGI nezet (kapcsolo nelkul) megvaltozna.
+   */
+  it("a rendezo és a szűrő keresőmezeje az A v2 nézetben 44 px-es, 8 px-es sarkú, --line szegélyű; a régi nézet változatlan", () => {
+    const { unmount } = render(<ListaLap {...props({ a2: A2 })} />)
+    const doboz = screen.getByTestId("commerce-rendezes").closest("label")!
+    expect(doboz.className).toContain("rounded-[var(--r-btn)]")
+    expect(doboz.className).toContain("border-tk-line")
+    expect(doboz.className).toContain("h-[var(--touch)]")
+    expect(doboz.className).not.toMatch(/border-acr-slate|h-\[50px\]/)
+    const kereso = document.getElementById("kategoria-kereso")!.closest("form")!
+    expect(kereso.className).toContain("rounded-[var(--r-btn)]")
+    expect(kereso.className).toContain("min-h-[var(--touch)]")
+    expect(kereso.className).not.toContain("bg-acr-mist")
+    unmount()
+    render(<ListaLap {...props()} />)
+    const regi = screen.getByTestId("commerce-rendezes").closest("label")!
+    expect(regi.className).toContain("border-acr-slate")
+    expect(regi.className).toContain("h-[50px]")
+    expect(
+      document.getElementById("kategoria-kereso")!.closest("form")!.className,
+    ).toContain("bg-acr-mist")
+  })
+
   it("a gyors-kategória chipek tojásdad alakúak, az Összes az aktív, a többi link", () => {
     render(<ListaLap {...props({ a2: A2 })} />)
     const sav = screen.getByTestId("gyors-kategoriak")

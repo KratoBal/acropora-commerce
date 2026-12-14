@@ -257,7 +257,9 @@ export default function ListaLap({
                 {termekszamSzoveg}
               </span>
             </div>
-            {rendezes ? <CommerceRendezes sortBy={rendezes} /> : null}
+            {rendezes ? (
+              <CommerceRendezes sortBy={rendezes} a2={Boolean(a2)} />
+            ) : null}
           </div>
           {leiras ? (
             <p
@@ -399,7 +401,9 @@ export default function ListaLap({
                     { count },
                   )}
                 </span>
-                {rendezes ? <CommerceRendezes sortBy={rendezes} /> : null}
+                {rendezes ? (
+                  <CommerceRendezes sortBy={rendezes} a2={Boolean(a2)} />
+                ) : null}
               </div>
             ) : null}
           </div>
@@ -478,7 +482,11 @@ export default function ListaLap({
               <form
                 action={keresoAction}
                 method="get"
-                className="border border-acr-line bg-acr-mist p-3"
+                className={
+                  a2
+                    ? "flex min-h-[var(--touch)] items-center rounded-[var(--r-btn)] border border-tk-line bg-tk-surface px-3"
+                    : "border border-acr-line bg-acr-mist p-3"
+                }
               >
                 <label className="sr-only" htmlFor="kategoria-kereso">
                   {t("category.searchLabel")}
@@ -488,7 +496,11 @@ export default function ListaLap({
                   type="search"
                   name="q"
                   placeholder={t("category.searchPlaceholder")}
-                  className="w-full bg-transparent text-[14px] leading-[22px] text-acr-ink outline-none placeholder:text-acr-slate"
+                  className={
+                    a2
+                      ? "h-[var(--touch)] w-full bg-transparent font-text text-body text-tk-ink outline-none placeholder:text-tk-muted"
+                      : "w-full bg-transparent text-[14px] leading-[22px] text-acr-ink outline-none placeholder:text-acr-slate"
+                  }
                 />
               </form>
               {kategoriak.length > 0 ? (
