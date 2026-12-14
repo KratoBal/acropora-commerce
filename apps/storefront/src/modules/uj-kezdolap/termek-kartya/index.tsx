@@ -38,7 +38,8 @@ export default function UjTermekKartya({
         {kep ? (
           <Image
             src={kep}
-            alt={product.title ?? ""}
+            // ures alt: a nevet a kartya cime (h3) mondja, a felolvaso nem hallja ketszer (barracuda 72214)
+            alt=""
             fill
             quality={50}
             priority={elso}

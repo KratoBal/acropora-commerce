@@ -29,30 +29,24 @@ const csempe = (kulcs: string, felirat: string, handle: string) => ({
  * oldal magyarul irna; ha a kep nem az adott kategoria termekeve lenne (a kapott cim).
  */
 /**
- * A RACS A CSEMPEK SZAMA SZERINT (acrobot 72200; Picasso 72199: 3 csempe a hat helyett asztalon fele ures, telefonon a harmadik arvan). MI PIROSIT: ha 3 csempe nem 3 oszlop minden meretben; ha paros darab telefonon nem 2 oszlop;
- * ha paratlan (1, 5) darabnal az utolso nem fog at ket telefon-oszlopot; ha hat csempenel a hat oszlopos asztali sor eltunne.
+ * A SOR ELRENDEZESE (acrobot 72200; Picasso 72199/72215: 3 oszlop 390 px-en tul keskeny, a kepek alig latszanak): TELEFONON vizszintesen gorgetheto sor (scroll-snap), ASZTALON egy oszlop csempenkent (3 csempe = 3 oszlop). MI
+ * PIROSIT: ha a telefonos alak nem gorgetheto/snapelo lenne; ha az asztali racs nem a csempek szamat kovetne (a hat oszlopos hat helyett 3 csempere fele ures sor); ha a hat csempe hat oszlopa eltunne.
  */
 describe("racsOsztaly", () => {
-  it("3 tiles are 3 columns everywhere, with no spanning tile", () => {
-    const o = racsOsztaly(3)
-    // a telefon-osztaly a sor ELEJEN all, nem az asztali `small:grid-cols-3` reszlete
-    expect(o.split(" ")).toContain("grid-cols-3")
-    expect(o.split(" ")).toContain("small:grid-cols-3")
-    expect(o).not.toContain("col-span")
+  it("on a phone a snapping horizontal row, from the desktop breakpoint a grid", () => {
+    const o = racsOsztaly(3).split(" ")
+    expect(o).toContain("flex")
+    expect(o).toContain("snap-x")
+    expect(o).toContain("overflow-x-auto")
+    expect(o).toContain("small:grid")
+    expect(o).toContain("small:overflow-visible")
   })
 
-  it("an even count is two phone columns and one desktop row", () => {
-    expect(racsOsztaly(2)).toBe("grid-cols-2 small:grid-cols-2")
-    expect(racsOsztaly(4)).toBe("grid-cols-2 small:grid-cols-4")
-    expect(racsOsztaly(6)).toBe("grid-cols-2 small:grid-cols-6")
-  })
-
-  it("an odd count (1, 5) lets the last tile span both phone columns, not on a desktop", () => {
-    for (const n of [1, 5]) {
-      const o = racsOsztaly(n)
-      expect(o).toContain("[&>li:last-child]:col-span-2")
-      expect(o).toContain("small:[&>li:last-child]:col-span-1")
+  it("the desktop columns follow the tile count (3 tiles = 3 columns, six = six)", () => {
+    for (const n of [1, 2, 3, 4, 5, 6]) {
+      expect(racsOsztaly(n).split(" ")).toContain(`small:grid-cols-${n}`)
     }
+    expect(racsOsztaly(9).split(" ")).toContain("small:grid-cols-6")
   })
 })
 
@@ -72,6 +66,12 @@ describe("VasarlasiCel", () => {
       "https://x.test/sps.jpg",
     )
     expect(lapok.map((a) => a.textContent)).toEqual(["SPS", "Halak"])
+    // a felirat a kep alján, sötét átmeneten (nem felső sáv), 150 px-es gorgethető csempe
+    const felirat = lapok[0]!.querySelector("span")!
+    expect(felirat.className).toContain("bottom-0")
+    expect(felirat.className).toContain("bg-gradient-to-t")
+    expect(felirat.className).not.toContain("top-0")
+    expect(lapok[0]!.parentElement!.className).toContain("w-[150px]")
     expect(
       screen.getByRole("heading", { name: "Vásárlási cél szerint" }),
     ).toBeTruthy()

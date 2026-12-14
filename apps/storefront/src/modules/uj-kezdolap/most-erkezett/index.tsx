@@ -45,7 +45,7 @@ export default async function MostErkezett({
       <ul className="mt-4 grid grid-cols-2 gap-3 small:grid-cols-6">
         {termekek.map(({ termek, erkezett }, i) => (
           <li key={termek.id} className="relative">
-            <span className="absolute left-2 top-2 z-10 rounded-[3px] bg-a2-green px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-white">
+            <span className="absolute left-2 top-2 z-10 rounded-[var(--r-pill)] bg-tk-ok px-2.5 py-0.5 font-text text-label text-white">
               {erkezett
                 ? t("ujKezdolap.arrivedOn", {
                     date: rovidNap(erkezett, locale === "hu" ? "hu" : "en"),

@@ -50,6 +50,17 @@ describe("MostErkezett", () => {
     expect(sor.textContent).not.toMatch(/Beérkezett/)
   })
 
+  /** A JELZO MONDATKEZDO, NEM NAGYBETUS, NEM RITKITOTT (Picasso 72215; Balazs: ugyanazok a betuk mindenhol). MI PIROSIT: ha a jelzo ujra uppercase/tracking osztalyt kapna, vagy a regi 11 px-et. */
+  it("the badge is sentence case in the label role, never capitals or spaced", async () => {
+    adat.mostErkezett.mockResolvedValue([
+      { termek: { id: "a", title: "Joe's Mango Garden" }, erkezett: null },
+    ])
+    render((await MostErkezett({ countryCode: "hu" }))!)
+    const jelzo = screen.getByText("Új a boltban")
+    expect(jelzo.className).toContain("text-label")
+    expect(jelzo.className).not.toMatch(/uppercase|tracking-|text-\[11px\]/)
+  })
+
   it("with an arrival day the badge says that day, in the page's language, and never 'new in the shop'", async () => {
     adat.mostErkezett.mockResolvedValue([
       {

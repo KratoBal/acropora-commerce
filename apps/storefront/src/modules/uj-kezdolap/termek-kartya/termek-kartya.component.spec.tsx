@@ -85,6 +85,12 @@ describe("UjTermekKartya", () => {
     expect(ar.className).toContain("text-price-card")
   })
 
+  /** A KEP ALT-JA URES: A NEVET A KARTYA CIME MONDJA (barracuda 72214), kulonben a felolvaso ketszer hallja. MI PIROSIT: ha a kep ujra a termek nevet kapna alt-kent. */
+  it("the photo's alt is empty: the card's title names the link, the reader does not hear it twice", () => {
+    render(<UjTermekKartya product={termek()} />)
+    expect(screen.getByTestId("uj-termek-kep").getAttribute("alt")).toBe("")
+  })
+
   it("a product without a photo still renders its name and link, with no broken image", () => {
     render(<UjTermekKartya product={termek({ thumbnail: null, images: [] })} />)
     expect(screen.queryByTestId("uj-termek-kep")).toBeNull()

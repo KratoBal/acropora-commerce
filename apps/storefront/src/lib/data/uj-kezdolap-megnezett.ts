@@ -11,6 +11,8 @@ export type MegnezettKartya = {
   title: string
   thumbnail: string | null
   ar: string | null
+  /** Elo allat (a kartya a fotot kitoltve mutatja); hianyzik: csomagolt termek (a foto egeszben). */
+  eloAllat?: boolean
 }
 
 /**

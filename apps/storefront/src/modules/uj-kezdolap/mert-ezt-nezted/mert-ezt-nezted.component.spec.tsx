@@ -89,6 +89,30 @@ describe("MertEztNezted", () => {
     expect(screen.getByText("Teszt készlet").className).toContain("text-h3")
   })
 
+  /** AZ ELO ALLAT FOTOJA KITOLTVE ALL, MINT A MOST ERKEZETT SORON (Picasso 72215): ugyanaz az allat ne legyen ket oldalon mas keppel. MI PIROSIT: ha az elo allat kartyaja contain-nel fekete teglalapot rajzolna; ha a csomagolt termek kepe elvagodna. */
+  it("a live animal's photo fills the box (cover), a packaged product's stays whole (contain)", async () => {
+    window.localStorage.removeItem(MEGNEZETT_KULCS)
+    const kartya = (id: string, eloAllat: boolean) => ({
+      id,
+      handle: id,
+      title: id,
+      thumbnail: `https://x.test/${id}.jpg`,
+      ar: "1 Ft",
+      eloAllat,
+    })
+    render(
+      <MertEztNezted
+        countryCode="hu"
+        valogatas={[kartya("hal", true), kartya("keszlet", false)]}
+      />,
+    )
+    const kepek = await screen.findAllByTestId("uj-valogattuk-kep")
+    const osztaly = (id: string) =>
+      kepek.find((k) => k.getAttribute("src")?.includes(id))!.className
+    expect(osztaly("hal")).toContain("object-cover")
+    expect(osztaly("keszlet")).toContain("object-contain")
+  })
+
   it("a product without accessories, or a failing answer, shows nothing", async () => {
     window.localStorage.setItem(
       MEGNEZETT_KULCS,

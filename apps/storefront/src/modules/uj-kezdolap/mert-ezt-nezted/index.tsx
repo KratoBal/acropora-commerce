@@ -126,7 +126,7 @@ export default function MertEztNezted({
                     src={termek.thumbnail}
                     alt={termek.title}
                     loading="lazy"
-                    className="h-full w-full object-contain"
+                    className={`h-full w-full ${termek.eloAllat ? "object-cover" : "object-contain"}`}
                     data-testid="uj-valogattuk-kep"
                   />
                 ) : null}

@@ -267,6 +267,7 @@ describe("veletlenValogatas", () => {
       expect(Number(k.id.slice(1))).toBeLessThan(30)
       expect(Object.keys(k).sort()).toEqual([
         "ar",
+        "eloAllat",
         "handle",
         "id",
         "thumbnail",
@@ -274,6 +275,26 @@ describe("veletlenValogatas", () => {
       ])
     }
     expect(new Set(lista.map((k) => k.id)).size).toBe(18)
+  })
+
+  /** AZ ELO ALLAT JELZO (Picasso 72215): a kartya a fotot kitoltve mutatja, a csomagolast egeszben. MI PIROSIT: ha egy elo allat kategoria LESZARMAZOTTJABAN allo termek (a klownhal a halak alatt) nem kapna jelzot; ha egy csomagolt termek kapna; ha a lekeres nem kerne a kategoriakat (a mezok nem tartalmaznak categories.id-t). */
+  it("a product in the livestock subtree is flagged, a packaged one is not, and the request asks for the categories", async () => {
+    adat.listProducts.mockResolvedValue({
+      response: {
+        products: [
+          termek(1, { categories: [{ id: "c-fiu" }] }),
+          termek(2, { categories: [{ id: "c-egyeb" }] }),
+          termek(3),
+        ],
+      },
+    })
+    const lista = await veletlenValogatas("hu")
+    const jelzo = Object.fromEntries(lista.map((k) => [k.id, k.eloAllat]))
+    expect(jelzo).toEqual({ p1: true, p2: false, p3: false })
+    const kerdes = adat.listProducts.mock.calls[0]![0] as {
+      queryParams: { fields: string }
+    }
+    expect(kerdes.queryParams.fields).toContain("+categories.id")
   })
 
   it("the order is random, not the list's own", async () => {

@@ -13,6 +13,7 @@ import { listCategories, listNonEmptyRootCategories } from "./categories"
 import { listProducts } from "./products"
 import { getRegion } from "./regions"
 import { shopDay } from "@lib/util/livestock-arrival"
+import { TERMEKLISTA_MEZOK } from "@lib/util/termeklista-mezok"
 import { leszarmazottAzonositok } from "@lib/util/kategoria-leszarmazottak"
 import {
   mostErkezettValogatas,
@@ -225,11 +226,23 @@ const VALOGATAS_KOR = 60
 export async function veletlenValogatas(
   countryCode: string,
 ): Promise<MegnezettKartya[]> {
+  // az elo allat kategoriak azonositoi: a kartya az elo allat fotojat KITOLTVE (cover) mutatja, mint a "Most erkezett" sor (Picasso 72215), a csomagolast egeszben (contain)
+  const mind = await listCategories({ fields: "id,handle,parent_category_id" })
+  const eloAzonositok = new Set(
+    mind
+      .filter((k) =>
+        (ELOALLAT_HANDLEK as readonly string[]).includes(k.handle ?? ""),
+      )
+      .flatMap((g) => leszarmazottAzonositok(mind, g.id)),
+  )
   const {
     response: { products },
   } = await listProducts({
     countryCode,
-    queryParams: { limit: VALOGATAS_KOR },
+    queryParams: {
+      limit: VALOGATAS_KOR,
+      fields: `${TERMEKLISTA_MEZOK}+categories.id`,
+    },
   })
   const jok = products.filter(
     (p) => !!p.handle && !!p.thumbnail && anyVariantPurchasable(p),
@@ -244,5 +257,6 @@ export async function veletlenValogatas(
     title: p.title ?? "",
     thumbnail: p.thumbnail ?? null,
     ar: getProductPrice({ product: p }).cheapestPrice?.calculated_price ?? null,
+    eloAllat: (p.categories ?? []).some((k) => eloAzonositok.has(k.id)),
   }))
 }
