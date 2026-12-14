@@ -7,8 +7,9 @@ import { anyVariantPurchasable } from "@modules/products/components/stock-state/
  * Hogy mi "friss", a boltoldal dontese (az OS nem allit ablakot): `ERKEZETT_ABLAK_NAP` nap.
  *
  * KETTO ES FELE ESET, ES A SOR NEM HAZUDIK:
- * CSAK MEGVEHETO TERMEK jon szamitasba (barracuda 71500, e4352fe7 terve: "keszleten levokre szurve"): egy eladott egyedi darab nem marad a "Most erkezett" sorban megvehetetlen kartyakent. A megvehetoseg ugyanaz a szabaly, mint
- * a termeklapon (`anyVariantPurchasable`: nem kezelt keszlet, rendelheto utanrendelessel, vagy van darab); valtozat nelkuli termek nem megveheto.
+ * CSAK MEGVEHETO TERMEK KERUL A SORBA (barracuda 71500, e4352fe7 terve: "keszleten levokre szurve"): egy eladott egyedi darab nem marad a "Most erkezett" sorban megvehetetlen kartyakent. A megvehetoseg ugyanaz a szabaly, mint
+ * a termeklapon (`anyVariantPurchasable`: nem kezelt keszlet, rendelheto utanrendelessel, vagy van darab); valtozat nelkuli termek nem megveheto. DE A SOR MODJAT (kulcsos vagy letrehozasi) a TELJES lista donti el, a szures utan
+ * (barracuda 71502): a kulcs a termek tulajdonsaga, nem a megvehetosegé.
  *
  *   - van friss, kulccsal ellatott termek: csak ezek, a beerkezes napja szerint csokkenoen (a feliraton a nap);
  *   - egyetlen termeken sincs kulcs (az OS meg nem vetitette): a LETREHOZASI datum szerinti sor, "Uj a boltban" felirattal, nem beerkezesi allitassal;
@@ -66,15 +67,21 @@ export function mostErkezettValogatas(
   n: number = ERKEZETT_DB,
   ablak: number = ERKEZETT_ABLAK_NAP,
 ): ValogatottElem[] {
-  const lista = mind.filter((t) => anyVariantPurchasable(t))
-  const kulcsosok = lista.flatMap((t, i) => {
+  /*
+    A SOR MODJAT A TELJES LISTA DONTI EL, ES CSAK UTANA SZURUNK MEGVEHETORE (barracuda 71502, a #991-hez): ha a modot a megvehetoeken dontenenk, egy eladott, kulcsos darab eltunese
+    a sort kulcsosbol "Uj a boltban" letrehozasi sorra billentene, vagyis olyan termekeket mutatna "ujkent", amelyeknek a beerkezeserol van adat, csak nem friss. A kulcs letezese a TERMEKROL szol,
+    nem arrol, hogy most megveheto-e.
+  */
+  const kulcsosok = mind.flatMap((t, i) => {
     const nap = erkezettNap(t.metadata)
-    return nap ? [{ id: t.id, nap, i, letrehozva: t.created_at ?? "" }] : []
+    return nap ? [{ t, nap, i, letrehozva: t.created_at ?? "" }] : []
   })
   if (kulcsosok.length > 0) {
     const hatar = napEltolas(ma, ablak)
     return kulcsosok
-      .filter((k) => k.nap >= hatar && k.nap <= ma)
+      .filter(
+        (k) => k.nap >= hatar && k.nap <= ma && anyVariantPurchasable(k.t),
+      )
       .sort(
         (a, b) =>
           (a.nap === b.nap ? 0 : a.nap < b.nap ? 1 : -1) ||
@@ -86,9 +93,10 @@ export function mostErkezettValogatas(
           a.i - b.i,
       )
       .slice(0, n)
-      .map((k) => ({ id: k.id, erkezett: k.nap }))
+      .map((k) => ({ id: k.t.id, erkezett: k.nap }))
   }
-  return lista
+  return mind
+    .filter((t) => anyVariantPurchasable(t))
     .map((t, i) => ({ t, i }))
     .sort((a, b) => {
       const ta = Date.parse(a.t.created_at ?? "")
