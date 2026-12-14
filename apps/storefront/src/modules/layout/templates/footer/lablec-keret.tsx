@@ -175,18 +175,17 @@ export function LablecKeret({
           {lablec.oszlopok.map((oszlop) => (
             <div className="flex flex-col gap-y-3" key={oszlop.azonosito}>
               {/*
-                AZ OSZLOPCIMEK NAGYBETUSEK, ES EZT CSAK A KEP MUTATTA MEG: a bolt
-                HTML-jeben vegyes kisbetusek, a stiluslapja alakitja at oket.
-                A referencia-kepen a linkek is nagybetusek.
+                AZ OSZLOPCIMEK ES A LINKEK 2026-12-14 OTA MONDATKEZDOK (Picasso, Balazs: nincs ritkitott nagybetus cimke): a bolt HTML-jeben vegyes kisbetusek, a
+                korabbi stiluslap alakitotta nagybetuve oket. A cim a h3 szerep, a linkek a torzs szerep.
               */}
               <span
-                className="txt-small-plus uppercase tracking-wide"
+                className="font-text text-h3"
                 style={{ color: "var(--terv-szoveg)" }}
               >
                 {oszlop.cim}
               </span>
               <ul
-                className="grid grid-cols-1 gap-2 txt-small uppercase tracking-wide"
+                className="grid grid-cols-1 gap-2 font-text text-body"
                 style={{ color: "var(--terv-szoveg-halvany)" }}
                 data-testid={`footer-oszlop-${oszlop.azonosito}`}
               >
@@ -225,7 +224,7 @@ export function LablecKeret({
           */}
           <div className="flex flex-col gap-y-3" data-testid="footer-ceg">
             <span
-              className="txt-small-plus uppercase tracking-wide"
+              className="font-text text-h3"
               style={{ color: "var(--terv-szoveg)" }}
             >
               {CEG.nev}

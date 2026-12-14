@@ -12,7 +12,9 @@ import type { Szovegek } from "@modules/kezdolap/szovegek"
 import CartButton from "@modules/layout/components/cart-button"
 import { KosarLink } from "@modules/layout/components/cart-dropdown/kosar-link"
 
-import SzallitasiCsik from "./szallitasi-csik"
+/** Egy kategoria-sor pont: 44 px magas, mondatkezdo, a ralepett/aktualis pont alatt narancs csik csuszik be (csak transform), a fokusz befele. */
+const MENUPONT =
+  "relative flex min-h-[var(--touch)] shrink-0 items-center px-4 text-nav text-tk-ink after:absolute after:inset-x-4 after:bottom-1.5 after:h-0.5 after:origin-left after:scale-x-0 after:bg-tk-accent after:transition-transform after:duration-[var(--dur-base)] after:ease-[var(--ease-out)] after:content-[''] hover:after:scale-x-100 focus-visible:outline-offset-[-3px]"
 
 /**
  * AZ A V2 NYITOOLDAL FEJLECE (card e9517f61; a mockup: `irany-A-v2`): a felso info-sav (a kezdolap sajat, szerkesztheto savja), a fo sor (logo, nagy kereso, Fiok, Kosar), alatta a
@@ -41,7 +43,7 @@ export default async function UjFejlec({
   return (
     <div className="sticky inset-x-0 top-0 z-50" data-testid="uj-fejlec">
       <InfoSav s={s} />
-      <header className="bg-a2-navy font-acr-sans text-white">
+      <header className="bg-tk-navy font-text text-white">
         <div className="mx-auto flex h-[72px] w-full max-w-[1440px] items-center gap-4 px-4 small:gap-8 small:px-16">
           <LocalizedClientLink
             href="/"
@@ -59,7 +61,7 @@ export default async function UjFejlec({
             action={`/${countryCode}/store`}
             method="get"
             role="search"
-            className="flex h-11 min-w-0 flex-1 items-center overflow-hidden rounded-[4px] bg-white text-[14px] text-a2-ink"
+            className="flex h-11 min-w-0 flex-1 items-center overflow-hidden rounded-[var(--r-btn)] bg-tk-surface text-body text-tk-ink"
             data-testid="uj-kereso"
           >
             <label className="sr-only" htmlFor="uj-kereso-mezo">
@@ -74,7 +76,8 @@ export default async function UjFejlec({
             />
             <button
               type="submit"
-              className="flex h-full w-12 shrink-0 items-center justify-center bg-a2-orange text-white"
+              // NEM NARANCS: a narancs az oldal fo muveletet jeloli (Picasso, Balazs 08:17: Kosarba a termekoldalon, Tovabb a kosarban); a kereso gombja a fejlec masodik kekje
+              className="flex h-full w-12 shrink-0 items-center justify-center bg-tk-navy-2 text-white transition-colors duration-[var(--dur-fast)] hover:bg-[#18486b]"
               aria-label={kereso}
             >
               <svg
@@ -93,32 +96,34 @@ export default async function UjFejlec({
           </form>
           <LocalizedClientLink
             href="/account"
-            className="hidden min-h-11 items-center gap-2 text-[14px] font-medium small:flex"
+            className="hidden min-h-11 items-center gap-2 text-nav small:flex"
             data-testid="uj-fiok"
           >
             {t("header.account")}
           </LocalizedClientLink>
           <div
             data-testid="uj-kosar"
-            className="[&_[data-testid=nav-cart-link]]:flex [&_[data-testid=nav-cart-link]]:h-11 [&_[data-testid=nav-cart-link]]:min-w-11 [&_[data-testid=nav-cart-link]]:items-center [&_[data-testid=nav-cart-link]]:justify-center [&_[data-testid=nav-cart-link]]:rounded-[4px] [&_[data-testid=nav-cart-link]]:bg-a2-ocean [&_[data-testid=nav-cart-link]]:px-4 [&_[data-testid=nav-cart-link]]:text-white"
+            className="[&_[data-testid=nav-cart-link]]:flex [&_[data-testid=nav-cart-link]]:h-11 [&_[data-testid=nav-cart-link]]:min-w-11 [&_[data-testid=nav-cart-link]]:items-center [&_[data-testid=nav-cart-link]]:justify-center [&_[data-testid=nav-cart-link]]:rounded-[var(--r-btn)] [&_[data-testid=nav-cart-link]]:bg-tk-navy-2 [&_[data-testid=nav-cart-link]]:px-4 [&_[data-testid=nav-cart-link]]:text-nav [&_[data-testid=nav-cart-link]]:text-white"
           >
             <Suspense fallback={<KosarLink darab={0} locale={locale} />}>
               <CartButton osszegMutat />
             </Suspense>
           </div>
         </div>
-        <Suspense fallback={null}>
-          <SzallitasiCsik t={t} />
-        </Suspense>
+        {/*
+          A KATEGORIA-SOR VILAGOS (Picasso 2026-12-14: ketto sotet sav, a fejlec es a felso info-sav, alatta VILAGOS kategoria-sor, nem negy sotet): a sav ra jellemzo narancs "Termekeink" blokk es a kek
+          menusor megszunt, az ingyenes-szallitas csik a kosarba es a termekoldalra koltozott (ott van: a kosar savja, a termeklap szallitas-blokkja). A pontok mondatkezdok (nem nagybetusek), 44 px magasak, a
+          fokusz BEFELE rajzolodik (`overflow-x: auto` levagna a kulso kontúrt, barracuda 4. pont); az aktualis/ralepett pont alatt narancs csik csuszik be.
+        */}
         <nav
-          className="bg-a2-ocean"
+          className="border-b border-tk-line bg-tk-surface text-tk-ink"
           aria-label={t("header.mainMenu")}
           data-testid="uj-menusor"
         >
-          <div className="mx-auto flex h-11 w-full max-w-[1440px] items-stretch gap-1 overflow-x-auto px-4 small:px-16">
+          <div className="mx-auto flex w-full max-w-[1440px] items-center gap-1 overflow-x-auto px-4 small:px-16">
             <LocalizedClientLink
               href="/store"
-              className="flex shrink-0 items-center bg-a2-orange px-5 text-[13px] font-semibold uppercase tracking-[0.04em] text-white"
+              className={MENUPONT}
               data-testid="uj-termekeink"
             >
               {t("ujKezdolap.allProducts")}
@@ -132,7 +137,7 @@ export default async function UjFejlec({
                   pont.osszes?.href ??
                   "/store"
                 }
-                className="flex shrink-0 items-center px-4 text-[13px] font-medium uppercase tracking-[0.04em] text-white/90 hover:text-white"
+                className={MENUPONT}
               >
                 {pont.felirat}
               </LocalizedClientLink>

@@ -196,15 +196,9 @@ describe("a cég adatai a lábléc negyedik oszlopában", () => {
  * dontii el hamisan a sajat allitasat.
  */
 /**
- * AZ OSZLOPCIMEK NAGYBETUSEK -- ES EZ AZ EGYETLEN ALLITAS, AMIT A HTML-BOL NEM
- * LEHETETT VOLNA MEGIRNI.
- *
- * A lablec mintaja az elo bolt, es a szerkezetet meg a tartalmat a bolt
- * HTML-jebol fejtettem ki. Ott a cimek VEGYES kisbetusek. A kepernyokepen
- * viszont nagybetuvel allnak: a bolt stiluslapja alakitja at oket.
- *
- * Ket kiolvasas ugyanarrol a forrasrol, ket kulonbozo valasz -- es a kerdes
- * dontotte el, melyik a helyes: a vevo azt latja, amit a kep mutat.
+ * AZ OSZLOPCIMEK MONDATKEZDOK, A LINKEK IS (2026-12-14 OTA; Balazs: "ugyanazokat a betutipusokat hasznaljuk mindenhol", nincs ritkitott nagybetus cimke; Picasso terve). Korabban a cimek es a
+ * linkek `uppercase tracking-wide`-dal nagybetuvel allnak, mert a bolt stiluslapja ugy mutatta ("a vevo azt latja, amit a kep mutat"): ez a dontes valtozott, nem veletlenul tunt el.
+ * MI PIROSIT: ha a cimek vagy a linkek ujra nagybetusek, ritkitottak; ha a cim nem a h3, a link nem a torzs szerepe.
  */
 describe("a lábléc oszlopcímei", () => {
   const lablec = kodSzoveg(
@@ -216,16 +210,16 @@ describe("a lábléc oszlopcímei", () => {
     expect(lablec).toContain("export function LablecKeret")
   })
 
-  /**
-   * NEGY CIM, NEGY `uppercase`: a harom hivatkozas-oszlop egy ismetlodo
-   * elembol jon, a ceg-oszlop kulon all -- tehat a forrasban KETTO szerepel.
-   * A szamot azert allitjuk, mert egy hianyzo `uppercase` a negyedik oszlopon
-   * nem hibazna, csak masként nezne ki.
-   */
-  it("a címek nagybetűvel állnak, mind a négy oszlopban", () => {
-    expect(
-      lablec.match(/txt-small-plus uppercase tracking-wide/g),
-    ).toHaveLength(2)
+  /** KET CIM-ELEM (a harom hivatkozas-oszlop egy ismetlodo elembol jon, a ceg-oszlop kulon all): mindketto h3, egyik sem nagybetus. */
+  it("a címek a h3 szerepet viselik, mondatkezdők, mind a négy oszlopban", () => {
+    expect(lablec.match(/className="font-text text-h3"/g)).toHaveLength(2)
+    expect(lablec).not.toMatch(/uppercase|tracking-wide/)
+  })
+
+  it("a linkek listája a törzs szerepe, nem nagybetűs", () => {
+    expect(lablec).toContain(
+      'className="grid grid-cols-1 gap-2 font-text text-body"',
+    )
   })
 })
 
