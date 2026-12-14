@@ -627,7 +627,9 @@ export const DOA_MONDAT =
  */
 export function KiszerelesSor({ kiszereles }: { kiszereles?: string | null }) {
   const t = translator(useLocale())
-  if (!kiszereles) return null
+  // A SZAMJEGY NELKULI ERTEK MERTEKEGYSEG, NEM KISZERELES (acrobot 72071, 2026-12-14): az `unas_unit` mind az 1492 termeknel "db", a sor "Kiszerelés ... db"-t irt ki, ami nem informacio.
+  // Ha egyszer valodi kiszereles jon ("475 g", "1 db"), a sor magatol visszajon.
+  if (!kiszereles || !/\d/.test(kiszereles)) return null
 
   return (
     <div

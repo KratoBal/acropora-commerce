@@ -55,7 +55,7 @@ describe("a készlet-jelző", () => {
     ])
     expect(allapot()!.getAttribute("data-allapot")).toBe("raktaron")
     expect(allapot()!.textContent).toBe("Raktáron")
-    expect(allapot()!.querySelector("span")!.className).toContain("bg-a2-green")
+    expect(allapot()!.querySelector("span")!.className).toContain("bg-tk-ok")
   })
 
   it("pozitív készlet, hátralék tiltva és kiválasztott változat: Raktáron – N db", () => {
@@ -73,7 +73,7 @@ describe("a készlet-jelző", () => {
     expect(allapot()!.textContent).toBe("Raktáron – 3 db")
   })
 
-  it("nulla készlet, de rendelhető (hátralék engedve): narancs, Rendelhető", () => {
+  it("nulla készlet, de rendelhető (hátralék engedve): nem zöld és NEM narancs (a narancs az oldal fő műveleté), Rendelhető", () => {
     jelzo([
       {
         id: "a",
@@ -84,9 +84,10 @@ describe("a készlet-jelző", () => {
     ])
     expect(allapot()!.getAttribute("data-allapot")).toBe("rendelheto")
     expect(allapot()!.textContent).toBe("Rendelhető")
-    expect(allapot()!.querySelector("span")!.className).toContain(
-      "bg-a2-orange",
-    )
+    const pont = allapot()!.querySelector("span")!.className
+    expect(pont).toContain("bg-tk-navy-2")
+    expect(pont).not.toContain("accent")
+    expect(pont).not.toContain("bg-tk-ok")
   })
 
   it("nem kezelt készlet: Rendelhető, soha nem Raktáron", () => {

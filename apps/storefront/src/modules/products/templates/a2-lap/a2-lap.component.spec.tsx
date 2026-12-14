@@ -30,7 +30,7 @@ describe("A2Lap", () => {
   it("one white card holds the photo and the buying column, in the frame's own order", () => {
     render(<A2Lap {...mind} />)
     const kartya = screen.getByTestId("a2-felso")
-    expect(kartya.className).toContain("bg-white")
+    expect(kartya.className).toContain("bg-tk-surface")
     expect(kartya.className).toContain("lg:grid-cols-2")
     expect(kartya.contains(screen.getByTestId("x-foto"))).toBe(true)
     const oszlop = screen.getByTestId("a2-info")
@@ -117,11 +117,14 @@ describe("A2Lap", () => {
     expect(lap.style.getPropertyValue("--terv-kiemel")).toBe(A2_NARANCS)
   })
 
-  it("the sticky bar sticks on mobile only", () => {
+  it("the bottom bar is fixed, phone only (no bar on the desktop), and hidden until the main buy button leaves the view", () => {
     render(<A2Lap {...mind} />)
-    const sav = screen.getByTestId("a2-ragados-sav").className
-    expect(sav).toContain("max-lg:sticky")
-    expect(sav).toContain("max-lg:bottom-0")
+    const sav = screen.getByTestId("a2-ragados-sav")
+    expect(sav.className).toContain("fixed")
+    expect(sav.className).toContain("bottom-0")
+    expect(sav.className).toContain("lg:hidden")
+    // no main buy button in this fixture and no observer: the bar stays visible (the old behaviour: the buyer is never left without the action)
+    expect(sav.getAttribute("data-latszik")).toBe("igen")
   })
 })
 

@@ -37,20 +37,20 @@ export default function KeszletJelzo() {
   let jel: "raktaron" | "rendelheto" | "nincs"
   if (!vehetoe) {
     szoveg = t("stock.outOfStock")
-    pont = "bg-[#9aa7b2]"
+    pont = "bg-tk-muted"
     jel = "nincs"
   } else if (raktaron) {
     szoveg = db ? t("stock.inStockCount", { count: db }) : t("stock.inStock")
-    pont = "bg-a2-green"
+    pont = "bg-tk-ok"
     jel = "raktaron"
   } else {
     szoveg = t("stock.orderable")
-    pont = "bg-a2-orange"
+    pont = "bg-tk-navy-2"
     jel = "rendelheto"
   }
   return (
     <p
-      className="flex items-center gap-2 text-[14px] font-medium text-a2-ink-strong"
+      className="flex items-center gap-2 text-small text-tk-ink"
       data-testid="a2-keszlet"
       data-allapot={jel}
     >

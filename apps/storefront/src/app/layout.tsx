@@ -15,6 +15,8 @@ import "styles/globals.css"
 import "styles/acropora-tokens.css"
 // A webshop megjelenese (Picasso, 2026-12-14): tipografiai szerepek, szin, tavolsag, mozgas tokenek; egy forras, lasd a fajl fejleceet
 import "styles/megjelenes-tokenek.css"
+// A termekoldal (A v2) megjelenese: a `data-lap="termek"` jelolore kotott szabalyok; a `globals.css` UTAN toltodik (azonos specificitas, a keso nyer)
+import "styles/termek-megjelenes.css"
 
 /**
  * A KET BETUTIPUS A TERVBOL JON, ES MERT ARANYBAN.

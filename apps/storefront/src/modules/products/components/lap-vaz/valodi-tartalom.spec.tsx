@@ -1153,6 +1153,8 @@ describe("a váz valódi tartalma", () => {
       ...(TERMEK as object),
       metadata: {
         ...(TERMEK as { metadata: Record<string, unknown> }).metadata,
+        // valodi kiszereles (szamjegyes): a szamjegy nelkuli "db" mertekegyseg, azt a sor nem irja ki (acrobot 72071)
+        unas_unit: "475 g",
         unique_piece: true,
       },
     }
@@ -1174,10 +1176,17 @@ describe("a váz valódi tartalma", () => {
     ).toBeNull()
   })
 
-  it("nem egyedi példánynál a kiszerelés a mennyiség rekeszébe kerül", () => {
+  it("nem egyedi példánynál a kiszerelés a mennyiség rekeszébe kerül, és a szám nélküli mértékegység (db) nem kiszerelés: a sor nem áll ott", () => {
+    const csomag = {
+      ...(TERMEK as object),
+      metadata: {
+        ...(TERMEK as { metadata: Record<string, unknown> }).metadata,
+        unas_unit: "475 g",
+      },
+    } as never
     render(
-      <VasarlasProvider product={TERMEK}>
-        <LapVaz tartalom={vazTartalom(TERMEK, true)} />
+      <VasarlasProvider product={csomag}>
+        <LapVaz tartalom={vazTartalom(csomag, true)} />
       </VasarlasProvider>,
     )
 
@@ -1190,6 +1199,15 @@ describe("a váz valódi tartalma", () => {
       mennyisegDoboz?.querySelector('[data-testid="vaz-egyseg"]'),
     ).toBeTruthy()
     expect(arDoboz?.querySelector('[data-testid="vaz-egyseg"]')).toBeNull()
+
+    cleanup()
+    // a katalogus mind az 1492 termeke "db"-t visel: az nem kiszereles, a sor nem rajzolodik ki
+    render(
+      <VasarlasProvider product={TERMEK}>
+        <LapVaz tartalom={vazTartalom(TERMEK, true)} />
+      </VasarlasProvider>,
+    )
+    expect(screen.queryByTestId("vaz-egyseg")).toBeNull()
   })
 
   it("vásárlási állapot nélkül a mennyiség doboz üresen marad", () => {
