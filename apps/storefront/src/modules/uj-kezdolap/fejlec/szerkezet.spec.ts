@@ -24,6 +24,15 @@ describe("az A v2 fejlec", () => {
     expect(
       forras.match(/href="\/account"[\s\S]*?data-testid="uj-fiok"/)?.[0],
     ).toContain("min-h-11")
+    // TELEFONON IS ELERHETO (Picasso 72140, 2. pont): nem `hidden`, a jel 44 px-es celpont, a felolvaso a szot kapja (aria-label)
+    const fiok = forras.match(
+      /href="\/account"[\s\S]*?data-testid="uj-fiok"/,
+    )![0]
+    expect(fiok).not.toMatch(/className="hidden/)
+    expect(fiok).toContain("min-w-11")
+    expect(forras).toMatch(
+      /data-testid="uj-fiok"\s+aria-label=\{t\("header.account"\)\}/,
+    )
     expect(forras).toMatch(/h-11 min-w-0 flex-1/)
     expect(forras).toMatch(/flex h-full w-12 shrink-0/)
   })
@@ -57,6 +66,11 @@ describe("az A v2 fejlec", () => {
    * nem az); a menupontok mondatkezdok, 44 px magasak, a fokusz befele rajzolodik (az `overflow-x: auto` levagna). MI PIROSIT: ha a menusor ujra kek vagy a "Termekeink" narancs blokk lenne; ha a pontok
    * ujra nagybetusek, ritkitottak; ha a kereso gombja ujra narancs; ha a menupont 44 px alatt vagy kulso fokusszal maradna.
    */
+  /** A FELSO SAV EGY SOR, KET ELEM (Picasso 72141, acrobot 72142): az A v2 fejlec az egy soros alakot kri; a regi negy elemes sav a regi fejlecben marad. */
+  it("a felső sáv az egy soros alakot kapja", () => {
+    expect(forras).toMatch(/<InfoSav s=\{s\} egySor \/>/)
+  })
+
   it("a kategória-sor világos, a pontok mondatkezdők, 44 px-esek, a fókusz befelé rajzolódik; a narancs nem a kereső gombján és nem a Termékeink blokkon", () => {
     const menusor =
       forras.match(/data-testid="uj-menusor"[\s\S]*?<\/nav>/)?.[0] ?? ""

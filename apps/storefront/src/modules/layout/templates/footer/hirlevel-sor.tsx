@@ -25,7 +25,10 @@ const MEZO =
 export function HirlevelSor({
   hirlevel,
   locale = "hu",
+  a2 = false,
 }: {
+  /** Az A v2 megjelenes (a kapcsolo mogott, a `Footer` adja): h2 cim, korvonalas gomb. Hianyzik: a regi. */
+  a2?: boolean
   hirlevel: HirlevelAdat
   /** A lap nyelve; a szerveroldali akcio ugyanezen a nyelven ad hibauzenetet. */
   locale?: Locale
@@ -50,7 +53,14 @@ export function HirlevelSor({
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-4 py-10 lg:px-16">
         <div className="flex flex-col gap-2 small:flex-row small:items-baseline small:gap-8">
           {hirlevel.cim ? (
-            <h2 id="hirlevel-cim" className="font-text text-h2">
+            <h2
+              id="hirlevel-cim"
+              className={
+                a2
+                  ? "font-text text-h2"
+                  : "txt-xlarge-plus uppercase tracking-wide"
+              }
+            >
               {hirlevel.cim}
             </h2>
           ) : (
@@ -105,7 +115,19 @@ export function HirlevelSor({
                 type="submit"
                 disabled={folyamatban}
                 // A NARANCS (REZ) EGY DOLGOT JELENT: A FO MUVELETET (Picasso, Balazs 08:17): a feliratkozas masodlagos, korvonalas gomb a sotet savon
-                className="h-[var(--touch)] shrink-0 rounded-[var(--r-btn)] border-[1.5px] border-white bg-transparent px-6 font-text text-button-sm text-white transition-colors duration-[var(--dur-fast)] hover:bg-white hover:text-tk-navy disabled:opacity-60"
+                className={
+                  a2
+                    ? "h-[var(--touch)] shrink-0 rounded-[var(--r-btn)] border-[1.5px] border-white bg-transparent px-6 font-text text-button-sm text-white transition-colors duration-[var(--dur-fast)] hover:bg-white hover:text-tk-navy disabled:opacity-60"
+                    : "h-11 shrink-0 px-6 txt-small-plus uppercase tracking-wide disabled:opacity-60"
+                }
+                style={
+                  a2
+                    ? undefined
+                    : {
+                        background: "var(--terv-kiemel)",
+                        color: "var(--terv-kiemel-szoveg)",
+                      }
+                }
               >
                 {hirlevel.gomb}
               </button>

@@ -25,6 +25,11 @@ export type LablecKeretProps = {
    * elonezete (kliens-komponens) nem adja, ott a szotar szovege all.
    */
   t?: Translate
+  /**
+   * AZ A v2 MEGJELENES (Picasso 2026-12-14): a cimek es a linkek mondatkezdok, a hirlevel gombja korvonalas. KAPCSOLO MOGOTT (`ACROPORA_A2_AKTIV`, a `Footer` olvassa futasidoben): kapcsolo nelkul a regi
+   * (nagybetus) lablec marad a regi oldalakon es a penztaron (barracuda 72136, acrobot 72138, mint a #1007-nel). Hianyzik: a regi.
+   */
+  a2?: boolean
 }
 
 /**
@@ -69,6 +74,7 @@ export function LablecKeret({
   lablec,
   locale = "hu",
   t = translator(locale),
+  a2 = false,
 }: LablecKeretProps) {
   const nyitvatartas = nyitvatartasNyelven(locale)
   return (
@@ -123,7 +129,7 @@ export function LablecKeret({
     >
       {/* A HIRLEVEL-SOR a lablec tetejen, ahogy a regi boltban; az OS kikapcsolhatja. */}
       {lablec.hirlevel ? (
-        <HirlevelSor hirlevel={lablec.hirlevel} locale={locale} />
+        <HirlevelSor hirlevel={lablec.hirlevel} locale={locale} a2={a2} />
       ) : null}
       <div
         className="mx-auto flex w-full max-w-[1440px] flex-col px-4 lg:px-16"
@@ -179,13 +185,21 @@ export function LablecKeret({
                 korabbi stiluslap alakitotta nagybetuve oket. A cim a h3 szerep, a linkek a torzs szerep.
               */}
               <span
-                className="font-text text-h3"
+                className={
+                  a2
+                    ? "font-text text-h3"
+                    : "txt-small-plus uppercase tracking-wide"
+                }
                 style={{ color: "var(--terv-szoveg)" }}
               >
                 {oszlop.cim}
               </span>
               <ul
-                className="grid grid-cols-1 gap-2 font-text text-body"
+                className={
+                  a2
+                    ? "grid grid-cols-1 gap-2 font-text text-body"
+                    : "grid grid-cols-1 gap-2 txt-small uppercase tracking-wide"
+                }
                 style={{ color: "var(--terv-szoveg-halvany)" }}
                 data-testid={`footer-oszlop-${oszlop.azonosito}`}
               >
@@ -224,7 +238,11 @@ export function LablecKeret({
           */}
           <div className="flex flex-col gap-y-3" data-testid="footer-ceg">
             <span
-              className="font-text text-h3"
+              className={
+                a2
+                  ? "font-text text-h3"
+                  : "txt-small-plus uppercase tracking-wide"
+              }
               style={{ color: "var(--terv-szoveg)" }}
             >
               {CEG.nev}

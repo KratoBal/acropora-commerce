@@ -42,7 +42,7 @@ export default async function UjFejlec({
 
   return (
     <div className="sticky inset-x-0 top-0 z-50" data-testid="uj-fejlec">
-      <InfoSav s={s} />
+      <InfoSav s={s} egySor />
       <header className="bg-tk-navy font-text text-white">
         <div className="mx-auto flex h-[72px] w-full max-w-[1440px] items-center gap-4 px-4 small:gap-8 small:px-16">
           <LocalizedClientLink
@@ -96,10 +96,29 @@ export default async function UjFejlec({
           </form>
           <LocalizedClientLink
             href="/account"
-            className="hidden min-h-11 items-center gap-2 text-nav small:flex"
+            className="flex min-h-11 min-w-11 items-center justify-center gap-2 text-nav"
             data-testid="uj-fiok"
+            aria-label={t("header.account")}
           >
-            {t("header.account")}
+            {/* telefonon csak a jel (a fiok eleres 44 px-es celpont), asztalin a jel mellett a szo */}
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className="small:hidden"
+            >
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21a8 8 0 0 1 16 0" />
+            </svg>
+            <span aria-hidden="true" className="hidden small:inline">
+              {t("header.account")}
+            </span>
           </LocalizedClientLink>
           <div
             data-testid="uj-kosar"

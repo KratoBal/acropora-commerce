@@ -210,16 +210,39 @@ describe("a lábléc oszlopcímei", () => {
     expect(lablec).toContain("export function LablecKeret")
   })
 
-  /** KET CIM-ELEM (a harom hivatkozas-oszlop egy ismetlodo elembol jon, a ceg-oszlop kulon all): mindketto h3, egyik sem nagybetus. */
-  it("a címek a h3 szerepet viselik, mondatkezdők, mind a négy oszlopban", () => {
-    expect(lablec.match(/className="font-text text-h3"/g)).toHaveLength(2)
-    expect(lablec).not.toMatch(/uppercase|tracking-wide/)
+  /**
+   * KAPCSOLO MOGOTT (barracuda 72136, acrobot 72138): az `a2` jelzo nelkul a REGI (nagybetus) lablec all a regi oldalakon es a penztaron; az A v2-ben a cimek h3, mondatkezdok.
+   * KET CIM-ELEM (a harom hivatkozas-oszlop egy ismetlodo elembol jon, a ceg-oszlop kulon all). MI PIROSIT: ha az A v2 ag nem a h3-at adna; ha a REGI ag megvaltozna (a kapcsolo nelkuli oldal).
+   */
+  /* a formazo tobb sorba tori a harmashalmazt: a szokozoket egybehuzzuk, hogy a minta ne a tordelesen mulljon */
+  const egy = lablec.replace(/\s+/g, " ")
+
+  it("az A v2 ágban a címek h3 szerepűek; a kapcsoló nélküli ágban a régi nagybetűs alak marad, mind a négy oszlopban", () => {
+    expect(
+      egy.match(
+        /a2 \? "font-text text-h3" : "txt-small-plus uppercase tracking-wide"/g,
+      ),
+    ).toHaveLength(2)
   })
 
-  it("a linkek listája a törzs szerepe, nem nagybetűs", () => {
-    expect(lablec).toContain(
-      'className="grid grid-cols-1 gap-2 font-text text-body"',
+  it("a linkek listája: A v2-ben a törzs szerepe, kapcsoló nélkül a régi nagybetűs", () => {
+    expect(egy).toContain(
+      'a2 ? "grid grid-cols-1 gap-2 font-text text-body" : "grid grid-cols-1 gap-2 txt-small uppercase tracking-wide"',
     )
+  })
+
+  it("a Footer az A v2 jelzőt a kapcsolóból adja (futásidőben olvasva), a hírlevél-sor ugyanazt kapja", () => {
+    const index = kodSzoveg(
+      readFileSync(join(__dirname, "index.tsx"), "utf-8"),
+    ).replace(/\s+/g, " ")
+    expect(index).toContain("a2={a2Aktiv(process.env)}")
+    expect(lablec.replace(/\s+/g, " ")).toContain(
+      "<HirlevelSor hirlevel={lablec.hirlevel} locale={locale} a2={a2} />",
+    )
+  })
+
+  it("a jelző alapértéke hamis (a régi oldalak és a pénztár a kapcsoló nélküli alakot kapják)", () => {
+    expect(lablec).toMatch(/a2 = false,/)
   })
 })
 
