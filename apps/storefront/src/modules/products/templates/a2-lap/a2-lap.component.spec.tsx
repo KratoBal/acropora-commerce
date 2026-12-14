@@ -142,4 +142,11 @@ describe("A2Lap szalag", () => {
     render(<A2Lap {...mind} />)
     expect(screen.queryByTestId("a2-wysiwyg-szalag")).toBeNull()
   })
+
+  it("the ribbon stands at the top RIGHT, so it never covers the frame's own badge at the photo's top left", () => {
+    render(<A2Lap {...mind} szalag="Ezt a példányt kapod" />)
+    const osztaly = screen.getByTestId("a2-wysiwyg-szalag").className
+    expect(osztaly).toContain("right-3")
+    expect(osztaly).not.toContain("left-3")
+  })
 })
