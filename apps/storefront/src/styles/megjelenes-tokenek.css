@@ -71,6 +71,8 @@
   --warn-bg: #fff3cf;
   --warn-ink: #6a5200;
   --focus: #1b6fd1;
+  --field-border: #76869a; /* beviteli mezo, legordulo, jelolonegyzet kerete: 3,72:1 feheren, 3,37:1 a #f1f4f7-en (WCAG 1.4.11, min 3:1); a --line a kartya es az elvalaszto vonala marad, mezoe SOHA */
+  --field-border-hover: #5b6b7a;
   --link-underline: #5b6b7a; /* szovegben allo link alahuzasa: 5,48:1, nem --line (1,33:1) */
   --count-bg: #c94f14; /* kosar-szamlalo hatter: feher 13 px szoveg 4,55:1 */
   --touch: 44px; /* minimalis erintesi cel */

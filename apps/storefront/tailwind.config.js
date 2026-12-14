@@ -39,6 +39,8 @@ module.exports = {
           "warn-bg": "var(--warn-bg)",
           "warn-ink": "var(--warn-ink)",
           focus: "var(--focus)",
+          field: "var(--field-border)",
+          "field-hover": "var(--field-border-hover)",
           count: "var(--count-bg)",
         },
         // THE A v2 PALETTE (the A mockup `A.css`): one name per colour, used by every A v2 component instead of a raw hex
