@@ -6,6 +6,8 @@ import type { TartalomListaElem } from "@lib/data/tartalom"
 import { tartalomDatum } from "@lib/util/tartalom-torzs"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
+import TudastarKartya from "./tudastar-kartya"
+
 /**
  * A TUDASTAR LISTAJA (`/hu/tudastar`, d99794b8): a publikalt cikkek legujabb elol, cimmel, datummal, bevezetoval es (ha van) boritokeppel.
  * Adat nelkul is all: ures lista a szotarbol irt "nincs cikk" sorral, nem torott oldal.
@@ -13,11 +15,54 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 export function TartalomLista({
   cikkek,
   locale = "hu",
+  a2 = false,
 }: {
   cikkek: TartalomListaElem[]
   locale?: Locale
+  /**
+   * THE A v2 LOOK (behind `ACROPORA_A2_AKTIV`; the page decides): the home page's article cards in a three-column grid on the A v2 frame's 64 px margin. Same articles, same order, same empty line; only the look.
+   * Default false: the list as before.
+   */
+  a2?: boolean
 }) {
   const t = translator(locale)
+  if (a2)
+    return (
+      <div className="bg-acr-shell font-acr-sans">
+        <div
+          className="mx-auto w-full max-w-[1440px] px-4 py-8 small:px-16"
+          data-testid="tudastar-lista"
+        >
+          <h1
+            className="text-[26px] font-bold leading-[34px] text-a2-ink small:text-[30px]"
+            data-testid="tudastar-cim"
+          >
+            {t("knowledge.title")}
+          </h1>
+          {cikkek.length === 0 ? (
+            <p
+              className="mt-4 text-[15px] text-a2-slate"
+              data-testid="tudastar-ures"
+            >
+              {t("knowledge.empty")}
+            </p>
+          ) : (
+            <ul className="mt-6 grid grid-cols-1 gap-4 small:grid-cols-3">
+              {cikkek.map((cikk) => (
+                <li key={cikk.handle}>
+                  <TudastarKartya
+                    cikk={cikk}
+                    t={t}
+                    kartyaTestId="tudastar-cikk"
+                    kepTestId="tudastar-cikk-kep"
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    )
   return (
     <div className="min-h-[calc(100vh-64px)] bg-acr-mist py-10 small:py-14">
       <div
