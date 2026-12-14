@@ -2,7 +2,7 @@ const created: unknown[] = []
 jest.mock("@medusajs/medusa/core-flows", () => ({
   createCartCreditLinesWorkflow: () => ({ run: async () => void created.push(1) }),
   deleteCartCreditLinesWorkflow: () => ({ run: async () => undefined }),
-  refreshPaymentCollectionForCartWorkflow: () => ({ run: async () => undefined }),
+  refreshCartItemsWorkflow: () => ({ run: async () => undefined }),
 }))
 jest.mock("../../../../../../workflows/utils/resolve-cart-shipping-class", () => ({
   resolveCartShippingClass: async () => ({ split_line_ids: [] }),

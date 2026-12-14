@@ -1,8 +1,13 @@
 let splitLines: string[] = []
+const refreshed: string[] = []
 jest.mock("@medusajs/medusa/core-flows", () => ({
   createCartCreditLinesWorkflow: () => ({ run: async () => undefined }),
   deleteCartCreditLinesWorkflow: () => ({ run: async () => undefined }),
-  refreshPaymentCollectionForCartWorkflow: () => ({ run: async () => undefined }),
+  refreshCartItemsWorkflow: () => ({
+    run: async ({ input }: { input: { cart_id: string } }) => {
+      refreshed.push(input.cart_id)
+    },
+  }),
 }))
 jest.mock("../../../../../../workflows/utils/resolve-cart-shipping-class", () => ({
   resolveCartShippingClass: async () => ({ split_line_ids: splitLines }),
@@ -64,6 +69,7 @@ const usableCard = (over: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   splitLines = []
+  refreshed.length = 0
 })
 
 describe("POST /store/carts/:id/gift-card: every refusal has a code", () => {
@@ -111,5 +117,25 @@ describe("DELETE /store/carts/:id/gift-card: every refusal has a code too", () =
       [404, "cart_not_found"],
       [409, "cart_already_ordered"],
     ])
+  })
+})
+
+/**
+ * PUTTING ON AND TAKING OFF A CARD REFRESHES THE WHOLE CART (card 0a1b0ee6). A card put on a cash-on-delivery cart left the fee on,
+ * paid by the card, until the next cart operation, and the completion refused the cart meanwhile (measured on the test shop,
+ * 2026-12-14). The cart refresh runs the cart hooks (the fee comes off, the credit is fitted) and then the payment collection's own
+ * refresh. What turns this red: the route back on the payment collection's refresh only (the mock has no such workflow: it throws).
+ */
+describe("the gift card route refreshes the whole cart", () => {
+  it("after putting a card on, and after taking it off, once, for this cart", async () => {
+    const put = await call(POST, openCart(), usableCard())
+    // no refusal: the answer is the cart's state, with no status code set (Medusa's own 200)
+    expect(put.status).toBeUndefined()
+    expect(put.body).toHaveProperty("total")
+    expect(refreshed).toEqual(["cart_1"])
+    const off = await call(DELETE, openCart())
+    expect(off.status).toBeUndefined()
+    expect(off.body).toHaveProperty("total")
+    expect(refreshed).toEqual(["cart_1", "cart_1"])
   })
 })

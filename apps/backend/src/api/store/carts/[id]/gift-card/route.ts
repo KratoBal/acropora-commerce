@@ -3,7 +3,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import {
   createCartCreditLinesWorkflow,
   deleteCartCreditLinesWorkflow,
-  refreshPaymentCollectionForCartWorkflow,
+  refreshCartItemsWorkflow,
 } from "@medusajs/medusa/core-flows"
 
 import { GIFT_CARD_MODULE } from "../../../../../modules/gift-card"
@@ -14,6 +14,7 @@ import {
   GIFT_CARD_MIXED_CART_MESSAGE,
   GIFT_CARD_UNUSABLE_MESSAGE,
   giftCardCredits,
+  usableGiftCardBalance,
   type CreditLineRow,
 } from "../../../../../workflows/utils/gift-card-credit"
 import { LOYALTY_WITH_GIFT_CARD_MESSAGE, loyaltyCredits } from "../../../../../workflows/utils/loyalty/loyalty-credit"
@@ -77,6 +78,17 @@ const answer = (cart: CartRow) => {
   }
 }
 
+/**
+ * THE WHOLE CART REFRESH, NOT ONLY THE PAYMENT COLLECTION'S (card 0a1b0ee6). A card put on a cart that pays cash on
+ * delivery changes its total, so Medusa drops the cash-on-delivery session; the fee stayed on until the next cart
+ * operation, paid by the card, and the completion refused the cart in the meantime (measured on the test shop,
+ * 2026-12-14). The refresh runs the cart hooks in the same request: the fee no longer owed comes off, and the credit is
+ * fitted to what is left (`capGiftCardCredit`). It ends with the payment collection's refresh, as before.
+ */
+async function refreshCart(scope: MedusaRequest["scope"], cartId: string) {
+  await refreshCartItemsWorkflow(scope).run({ input: { cart_id: cartId } })
+}
+
 async function removeGiftCardCredits(scope: MedusaRequest["scope"], cart: CartRow) {
   const ids = giftCardCredits(cart.credit_lines).map((line) => line.id)
   if (ids.length) await deleteCartCreditLinesWorkflow(scope).run({ input: { id: ids } })
@@ -119,20 +131,15 @@ export const POST = async (req: MedusaRequest<StorePostCartGiftCardType>, res: M
 
   const giftCards = req.scope.resolve<GiftCardModuleService>(GIFT_CARD_MODULE)
   const card = await giftCards.retrieveGiftCardByCode(req.validatedBody.code)
-  const usable =
-    !!card &&
-    card.status === "active" &&
-    card.balance > 0 &&
-    (!card.expires_at || new Date(card.expires_at).getTime() > Date.now()) &&
-    card.currency_code?.toLowerCase() === cart.currency_code?.toLowerCase()
-  if (!card || !usable) {
+  const balance = usableGiftCardBalance(card, cart.currency_code)
+  if (!card || balance === null) {
     res.status(400).json({ code: "gift_card_unusable", message: GIFT_CARD_UNUSABLE_MESSAGE })
     return
   }
 
   // the total before any credit: Medusa's total has the credits taken off already
   const before = amountOf(cart.total) + amountOf(cart.credit_line_total)
-  const amount = Math.min(card.balance, Math.floor(before))
+  const amount = Math.min(balance, Math.floor(before))
   if (amount < 1) {
     res.status(409).json({ code: "gift_card_nothing_to_pay", message: "A kosárban nincs fizetendő összeg." })
     return
@@ -150,7 +157,7 @@ export const POST = async (req: MedusaRequest<StorePostCartGiftCardType>, res: M
       },
     ],
   })
-  await refreshPaymentCollectionForCartWorkflow(req.scope).run({ input: { cart_id: cart.id } })
+  await refreshCart(req.scope, cart.id)
   res.json(answer((await loadCart(req.scope, cart.id))!))
 }
 
@@ -174,6 +181,6 @@ export const DELETE = async (req: MedusaRequest, res: MedusaResponse) => {
     return
   }
   await removeGiftCardCredits(req.scope, cart)
-  await refreshPaymentCollectionForCartWorkflow(req.scope).run({ input: { cart_id: cart.id } })
+  await refreshCart(req.scope, cart.id)
   res.json(answer((await loadCart(req.scope, cart.id))!))
 }
