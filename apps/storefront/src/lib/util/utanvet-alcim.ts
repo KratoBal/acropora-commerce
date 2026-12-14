@@ -8,7 +8,8 @@ import { translator, type Key, type Translate } from "@lib/i18n/dictionary"
  *   GLS automata (parcel-locker)                       bankkartyaval, a GLS automatanal
  *   GLS csomagpont (parcel-shop)                       keszpenzzel vagy bankkartyaval, a GLS csomagpontban
  *   GLS hazhozszallitas es nehezaru                    keszpenzzel vagy bankkartyaval, a futarnal
- *   minden mas (nincs kivalasztott mod, Packeta Z-Pont es Z-BOX, MPL, ismeretlen)   semleges: "Fizetes atvetelkor"
+ *   Foxpost Z-BOX / Packeta Z-Pont: a pont sajat `payment_options`-e dont: keszpenz es kartya: "keszpenzzel vagy bankkartyaval a csomagpontban"; csak kartya: "bankkartyaval az automatanal"; mas: semleges
+ *   minden mas (nincs kivalasztott mod, MPL, ismeretlen)   semleges: "Fizetes atvetelkor"
  *
  * A "minden mas" SZANDEKOSAN semleges (Balazs: "ha a mi adatunkbol nem kulonboztetheto meg, irj, ne talalgass"). A bolti atvetelnel utanvet nincs (memoria 1201); ott a bolti fizetes felirata dont
  * (`modePayAtStoreLong`). A GLS pont tipusa es a Foxpost pont valtozata a kosar szallitasi modjan all (`data.gls_pickup_point.type`, `data.foxpost_pickup_point.variant`): mérve a teszt boltban 2026-12-14-en, a háttér
@@ -27,16 +28,37 @@ const mezo = (pont: unknown, nev: string): string | null => {
   return typeof ertek === "string" ? ertek : null
 }
 
+/** A pont fizetesi lehetosegei (`payment_options`: "cash", "card", "link"); ures vagy ismeretlen: ures halmaz. */
+function fizetesiLehetosegek(pont: unknown): Set<string> {
+  const nyers =
+    pont && typeof pont === "object"
+      ? Reflect.get(pont, "payment_options")
+      : null
+  return new Set(
+    Array.isArray(nyers)
+      ? nyers
+          .filter((x): x is string => typeof x === "string")
+          .map((x) => x.toLowerCase())
+      : [],
+  )
+}
+
 export function utanvetAlcimKulcs(mod: SzallitasiMod): Key {
   const d = adat(mod)
   if (d.foxpost_pickup_point) {
     const valtozat = (mezo(d.foxpost_pickup_point, "variant") ?? "")
       .trim()
       .toUpperCase()
-    // a Foxpost sajat automatai (A-BOX); a Z-BOX es a Z-Pont Packeta, a prompt szerint nem "Foxpost automata"
-    return valtozat === "FOXPOST" || /\bA-?BOX\b/.test(valtozat)
-      ? "checkoutPayment.codFoxpostAutomata"
-      : "checkoutPayment.codNeutral"
+    // a Foxpost sajat automatai (A-BOX): Balazs szovege
+    if (valtozat === "FOXPOST" || /\bA-?BOX\b/.test(valtozat))
+      return "checkoutPayment.codFoxpostAutomata"
+    // a Z-BOX es a Z-Pont (Packeta) nem "Foxpost automata" (a prompt szerint): a szoveget a pont SAJAT fizetesi lehetosegei adjak (acrobot 72104; `payment_options`, a Foxpost listajabol)
+    const lehetosegek = fizetesiLehetosegek(d.foxpost_pickup_point)
+    if (lehetosegek.has("cash") && lehetosegek.has("card"))
+      return "checkoutPayment.codCsomagpont"
+    if (lehetosegek.has("card") && !lehetosegek.has("cash"))
+      return "checkoutPayment.codAutomata"
+    return "checkoutPayment.codNeutral"
   }
   if (d.gls_pickup_point) {
     const tipus = mezo(d.gls_pickup_point, "type")

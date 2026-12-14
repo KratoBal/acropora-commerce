@@ -3584,6 +3584,18 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Pay by cash or card on delivery to the courier."
   },
   {
+    "key": "checkoutPayment.codCsomagpont",
+    "group": "penztar",
+    "hu": "Fizetés készpénzzel vagy bankkártyával átvételkor a csomagpontban.",
+    "en": "Pay by cash or card on pickup at the pickup point."
+  },
+  {
+    "key": "checkoutPayment.codAutomata",
+    "group": "penztar",
+    "hu": "Fizetés bankkártyával átvételkor az automatánál.",
+    "en": "Pay by card on pickup at the locker."
+  },
+  {
     "key": "checkoutPayment.codNeutral",
     "group": "penztar",
     "hu": "Fizetés átvételkor.",

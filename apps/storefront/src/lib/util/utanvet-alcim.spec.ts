@@ -7,9 +7,9 @@ import { utanvetAlcim } from "./utanvet-alcim"
 const hu = translator("hu")
 const en = translator("en")
 
-const fox = (variant: string) => ({
+const fox = (variant: string, payment_options?: string[]) => ({
   name: "Foxpost csomagpont",
-  data: { foxpost_pickup_point: { id: "x", variant } },
+  data: { foxpost_pickup_point: { id: "x", variant, payment_options } },
 })
 const gls = (type: string) => ({
   name: "GLS csomagpont",
@@ -29,9 +29,33 @@ describe("az utánvét alcíme a szállítási módhoz", () => {
       )
   })
 
-  it("Packeta Z-BOX, Z-Pont és ismeretlen Foxpost-változat: semleges (az adatból nem dönthető el)", () => {
-    for (const v of ["FOXPOST Z-BOX", "Packeta Z-Pont", "", "Valami"])
-      expect(utanvetAlcim(fox(v), hu), v).toBe("Fizetés átvételkor.")
+  it("Z-BOX és Z-Pont: a pont SAJÁT fizetési lehetőségei döntenek (acrobot 72104): készpénz és kártya: csomagpontban; csak kártya: automatánál; egyéb vagy hiányzó: semleges", () => {
+    expect(utanvetAlcim(fox("Packeta Z-Pont", ["cash", "card"]), hu)).toBe(
+      "Fizetés készpénzzel vagy bankkártyával átvételkor a csomagpontban.",
+    )
+    expect(utanvetAlcim(fox("FOXPOST Z-BOX", ["card"]), hu)).toBe(
+      "Fizetés bankkártyával átvételkor az automatánál.",
+    )
+    expect(utanvetAlcim(fox("FOXPOST Z-BOX", ["CARD", "link"]), hu)).toBe(
+      "Fizetés bankkártyával átvételkor az automatánál.",
+    )
+    for (const [v, opciok] of [
+      ["FOXPOST Z-BOX", ["link"]],
+      ["Packeta Z-Pont", []],
+      ["Packeta Z-Pont", undefined],
+      ["Packeta Z-Pont", ["cash"]],
+      ["Valami", ["bitcoin"]],
+      ["", undefined],
+    ] as [string, string[] | undefined][])
+      expect(utanvetAlcim(fox(v, opciok), hu), `${v} ${opciok}`).toBe(
+        "Fizetés átvételkor.",
+      )
+  })
+
+  it("az A-BOX Balázs szövegét kapja akkor is, ha a pont nem hoz fizetési lehetőséget", () => {
+    expect(utanvetAlcim(fox("FOXPOST A-BOX", undefined), hu)).toBe(
+      "Fizetés bankkártyával átvételkor a Foxpost automatánál.",
+    )
   })
 
   it("GLS: a pont típusa dönt (automata: csak kártya; csomagpont: készpénz vagy kártya); típus nélkül semleges", () => {

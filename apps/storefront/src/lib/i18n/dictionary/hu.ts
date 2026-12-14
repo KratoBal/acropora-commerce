@@ -1416,6 +1416,9 @@ export const hu = {
     codGlsPont:
       "Fizetés készpénzzel vagy bankkártyával átvételkor a GLS csomagpontban.",
     codFutar: "Fizetés készpénzzel vagy bankkártyával átvételkor a futárnál.",
+    codCsomagpont:
+      "Fizetés készpénzzel vagy bankkártyával átvételkor a csomagpontban.",
+    codAutomata: "Fizetés bankkártyával átvételkor az automatánál.",
     codNeutral: "Fizetés átvételkor.",
     modeTransfer: "Előre utalás",
     modeTransferText: "Díjbekérő emailben, 8 napos fizetési határidővel",
