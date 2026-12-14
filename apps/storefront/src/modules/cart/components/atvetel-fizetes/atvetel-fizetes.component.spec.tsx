@@ -235,7 +235,7 @@ describe("az átvétel és fizetés doboza a kosár lapon", () => {
     expect(nevek()).toEqual([
       "Pickup in the store",
       "GLS home delivery",
-      "FOXPOST",
+      "Foxpost parcel point",
       "GLS pickup point",
       "GLS heavy-goods home delivery",
       "Valami új bolti mód",
@@ -256,7 +256,7 @@ describe("az átvétel és fizetés doboza a kosár lapon", () => {
     expect(nevek()).toEqual([
       "Átvétel üzletben",
       "GLS házhozszállítás",
-      "FOXPOST",
+      "Foxpost csomagpont",
       "GLS csomagpont",
       "GLS nehézáru házhozszállítás",
       "Valami új bolti mód",
@@ -281,5 +281,91 @@ describe("az átvétel és fizetés doboza a kosár lapon", () => {
       "GLS nehézáru házhozszállítás",
       "Valami új bolti mód",
     ])
+  })
+})
+
+/*
+  AZ INGYENES SOR (A v2; Balazs 2026-12-14: "a szallitasi lehetosegeknel jelezni, hogy a Foxpost mar ingyenes"). MI PIROSIT: ha egy el nem ert hatarra "Ingyenes" kerulne; ha az
+  elert hatar szerepe nem a sajat sorat zoldítene (a GLS ház es pont egy szerep, a nehezaru masik); ha a hatarok es az osszeg nelkul (a regi nezet) barmi ingyenesnek latszana; ha ott,
+  ahol az ar tenyleg a cimtol fugg, eltunne a "cim utan" szoveg.
+*/
+describe("az ingyenes sorok a kosár dobozban", () => {
+  const OSZTALY = {
+    foxpostOptionId: "so_3",
+    glsPont: [{ option_id: "so_4", heavy: false }],
+    glsHaz: [
+      { option_id: "so_2", heavy: false },
+      { option_id: "so_5", heavy: true },
+    ],
+  }
+  const OPCIOK_SOK = [
+    ...OPCIOK,
+    {
+      id: "so_4",
+      name: "GLS csomagpont",
+      price_type: "calculated",
+      service_zone: { fulfillment_set: { type: "shipping" } },
+    },
+    {
+      id: "so_5",
+      name: "GLS nehézáru házhozszállítás",
+      price_type: "calculated",
+      service_zone: { fulfillment_set: { type: "shipping" } },
+    },
+  ]
+  const HATAROK = [
+    { role: "GLS_NORMAL", amount_huf: 3500, free_from_huf: 50000 },
+    { role: "FOXPOST", amount_huf: 1150, free_from_huf: 30000 },
+    { role: "GLS_HEAVY", amount_huf: 4500, free_from_huf: null },
+  ] as const
+  const sor = (nev: string) =>
+    screen
+      .getAllByTestId("atvetel-sor")
+      .find((s) => s.textContent?.includes(nev))!
+  const mutat = async (arukOsszege: number | null, ingyenes = true) =>
+    render(
+      await szerverFa(
+        <AtvetelFizetes
+          opciok={OPCIOK_SOK}
+          osztaly={OSZTALY}
+          currencyCode="huf"
+          countryCode="hu"
+          ingyenes={ingyenes ? { sorok: HATAROK, arukOsszege } : undefined}
+        />,
+      ),
+    )
+
+  it("a 126 000 Ft-os kosár: Foxpost és mindkét GLS (ház, pont) ingyenes, a nehézáru nem, a bolti átvétel ingyenes", async () => {
+    await mutat(126000)
+    expect(sor("Foxpost csomagpont")).toHaveTextContent("Ingyenes")
+    expect(sor("GLS házhozszállítás")).toHaveTextContent("Ingyenes")
+    expect(sor("GLS csomagpont")).toHaveTextContent("Ingyenes")
+    expect(sor("Átvétel üzletben")).toHaveTextContent("Ingyenes")
+    expect(sor("GLS nehézáru")).toHaveTextContent(
+      "Az ár a cím megadása után látszik",
+    )
+    expect(sor("GLS nehézáru")).not.toHaveTextContent("Ingyenes")
+  })
+
+  it("a 36 000 Ft-os kosár: csak a Foxpost (30 000) ingyenes, a GLS (50 000) még a címtől függ", async () => {
+    await mutat(36000)
+    expect(sor("Foxpost csomagpont")).toHaveTextContent("Ingyenes")
+    expect(sor("GLS házhozszállítás")).toHaveTextContent(
+      "Az ár a cím megadása után látszik",
+    )
+    expect(sor("GLS házhozszállítás")).not.toHaveTextContent("Ingyenes")
+    expect(sor("GLS csomagpont")).not.toHaveTextContent("Ingyenes")
+  })
+
+  it("a határ alatt, válasz nélkül vagy a régi nézetben semmi nem ingyenes (a bolti átvétel nulla ára is 0 Ft marad)", async () => {
+    await mutat(12000)
+    expect(screen.queryAllByTestId("atvetel-ingyenes")).toHaveLength(1) // csak a bolti átvétel (fix 0)
+    cleanup()
+    await mutat(null)
+    expect(screen.queryAllByTestId("atvetel-ingyenes")).toHaveLength(1)
+    cleanup()
+    await mutat(126000, false)
+    expect(screen.queryAllByTestId("atvetel-ingyenes")).toHaveLength(0)
+    expect(sor("Átvétel üzletben")).toHaveTextContent(/0\s?Ft/)
   })
 })

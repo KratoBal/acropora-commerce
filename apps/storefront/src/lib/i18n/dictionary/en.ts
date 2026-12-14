@@ -1006,6 +1006,11 @@ export const en: Dictionary = {
     freeShipRemaining: "{amount} more for free shipping ({carrier})",
     freeShipReached: "Shipping is free ({carrier})",
     freeShipOther: "{carrier}: free from {from}",
+    freeShipFreeNow: "Shipping is free: {carriers}",
+    freeShipHeavy: "Shipping of heavy goods is charged.",
+    shippingAtCheckout: "You choose it at checkout",
+    atvetelIngyenes: "Free",
+    atvetelFoxpost: "Foxpost parcel point",
     holdMine: "{title}: we keep this piece for you until {ido}.",
     holdEnded:
       "{title}: the hold has ended; if the piece is still free, it is yours when you order.",

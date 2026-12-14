@@ -64,3 +64,38 @@ describe("a kosár-legördülő a kliensoldali betöltés után", () => {
     expect(nyitva()).toBe(true)
   })
 })
+
+/*
+  A FEJLEC OSSZEGE A BRUTTO TETELOSSZEG (A v2). MI PIROSIT: ha a fejlec a netto reszosszeget mutatna (Balazs kosara, 2026-12-14: 99 213 Ft a fejlecben, 126 000 Ft a kosarban);
+  ha a regi fejlec (osszeg nelkul) osszeget mutatna.
+*/
+describe("a fejléc összege", () => {
+  const brutto = {
+    id: "cart_brutto",
+    subtotal: 99213,
+    item_subtotal: 99213,
+    item_tax_total: 26787,
+    currency_code: "huf",
+    items: [
+      {
+        id: "i",
+        quantity: 1,
+        title: "T",
+        product_handle: "t",
+        created_at: "2026-10-07T00:00:00Z",
+      },
+    ],
+  } as never
+
+  it("az A v2 fejléc a bruttó tételösszeget írja, nem a nettót", () => {
+    render(<CartDropdown cart={brutto} betoltve osszegMutat />)
+    const szoveg = (document.body.textContent ?? "").replace(/\s/g, "")
+    expect(szoveg).toContain("126000Ft")
+    expect(szoveg).not.toContain("99213Ft")
+  })
+
+  it("a régi fejléc nem ír összeget a gombra", () => {
+    render(<CartDropdown cart={brutto} betoltve />)
+    expect(screen.queryByText(/126\s?000/)).toBeNull()
+  })
+})

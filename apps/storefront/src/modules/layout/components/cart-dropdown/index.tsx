@@ -51,6 +51,10 @@ const CartDropdown = ({
     }, 0) || 0
 
   const subtotal = cartState?.subtotal ?? 0
+  // the A v2 header's total is the GROSS item total, the number the cart page's "Részösszeg" shows (the shop's prices are gross): `subtotal` is the net one
+  // (99 213 Ft next to a 126 000 Ft cart, 2026-12-14)
+  const bruttoOsszeg =
+    (cartState?.item_subtotal ?? 0) + (cartState?.item_tax_total ?? 0)
   const itemRef = useRef<number>(totalItems || 0)
   const elsoBetoltesreVar = useRef(!betoltve)
 
@@ -122,7 +126,7 @@ const CartDropdown = ({
             osszeg={
               osszegMutat
                 ? convertToLocale({
-                    amount: subtotal,
+                    amount: bruttoOsszeg,
                     currency_code: cartState?.currency_code ?? "huf",
                     maximumFractionDigits: 0,
                   })

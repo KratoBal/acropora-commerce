@@ -157,6 +157,14 @@ const CartTemplate = ({
               <div className="sticky top-12 flex flex-col gap-y-8">
                 {cart && (
                   <AtvetelFizetes
+                    ingyenes={
+                      a2?.szallitas
+                        ? {
+                            sorok: a2.szallitas.sorok,
+                            arukOsszege: a2.szallitas.arukOsszege,
+                          }
+                        : undefined
+                    }
                     opciok={szallitasiOpciok}
                     osztaly={szallitasiOsztaly}
                     currencyCode={cart.currency_code}
