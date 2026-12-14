@@ -175,9 +175,12 @@ describe("a lista-lap az A v2 nézetben", () => {
     const tovabbi = document.querySelector("summary")!
     const torles = screen.getByText("Törlés")
     expect(torles.className).toContain("underline")
+    // onallo kezelo-elem: 44 px erintesi magassag (barracuda 72456)
+    expect(torles.className).toContain("min-h-[var(--touch)]")
     expect(torles.className).toContain("text-tk-ink")
     expect(torles.className).not.toContain("text-acr-ocean")
     expect(tovabbi.className).toContain("underline")
+    expect(tovabbi.className).toContain("min-h-[var(--touch)]")
     expect(tovabbi.className).toContain("text-tk-ink")
     expect(tovabbi.className).not.toContain("text-acr-ocean")
     unmount()
