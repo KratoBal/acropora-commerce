@@ -22,6 +22,24 @@ module.exports = {
       },
       colors: {
         ...acr.colors,
+        // A MEGJELENES SZINEI (Picasso, 2026-12-14; `styles/megjelenes-tokenek.css`): a narancs (`accent`) EGY dolgot jelent, az oldal fo muveletet
+        tk: {
+          navy: "var(--navy)",
+          "navy-2": "var(--navy-2)",
+          ink: "var(--ink)",
+          muted: "var(--muted)",
+          line: "var(--line)",
+          bg: "var(--bg)",
+          surface: "var(--surface)",
+          accent: "var(--accent)",
+          "accent-hover": "var(--accent-hover)",
+          "accent-press": "var(--accent-press)",
+          ok: "var(--ok)",
+          "ok-bg": "var(--ok-bg)",
+          "warn-bg": "var(--warn-bg)",
+          "warn-ink": "var(--warn-ink)",
+          focus: "var(--focus)",
+        },
         // THE A v2 PALETTE (the A mockup `A.css`): one name per colour, used by every A v2 component instead of a raw hex
         a2: {
           ink: "#1b2733",
@@ -74,6 +92,89 @@ module.exports = {
       fontSize: {
         ...acr.fontSize,
         "3xl": "2rem",
+        /*
+          A TIPOGRAFIAI SZEREPEK (Picasso, 2026-12-14; exchange/commerce/megjelenes-2026-12-14-picasso/SPEC.md): a Tailwind-kod az ove, valtozatlanul. Az ertekek a
+          `styles/megjelenes-tokenek.css` valtozoibol jonnek, igy a telefon-meret kulon osztaly nelkul (media query a tokenfajlban) valtozik. EGY SZEREPHEZ EGY
+          MERET, SULY, SORMAGASSAG A KIRAKATON; a talpas cimbetu nem szerep. A komponens nem ir sajat `text-[..px]` meretet.
+        */
+        display: [
+          "var(--fs-display)",
+          {
+            lineHeight: "var(--lh-display)",
+            letterSpacing: "var(--ls-display)",
+            fontWeight: "700",
+          },
+        ],
+        h1: [
+          "var(--fs-h1)",
+          {
+            lineHeight: "var(--lh-h1)",
+            letterSpacing: "var(--ls-h1)",
+            fontWeight: "700",
+          },
+        ],
+        h2: [
+          "var(--fs-h2)",
+          {
+            lineHeight: "var(--lh-h2)",
+            letterSpacing: "var(--ls-h2)",
+            fontWeight: "700",
+          },
+        ],
+        h3: ["var(--fs-h3)", { lineHeight: "var(--lh-h3)", fontWeight: "600" }],
+        body: ["var(--fs-body)", { lineHeight: "var(--lh-body)" }],
+        small: [
+          "var(--fs-small)",
+          { lineHeight: "var(--lh-small)", fontWeight: "500" },
+        ],
+        label: [
+          "var(--fs-label)",
+          {
+            lineHeight: "var(--lh-label)",
+            letterSpacing: "var(--ls-label)",
+            fontWeight: "600",
+          },
+        ],
+        nav: [
+          "var(--fs-nav)",
+          { lineHeight: "var(--lh-nav)", fontWeight: "600" },
+        ],
+        button: [
+          "var(--fs-button)",
+          {
+            lineHeight: "1",
+            letterSpacing: "var(--ls-button)",
+            fontWeight: "700",
+          },
+        ],
+        "button-sm": [
+          "var(--fs-button-sm)",
+          { lineHeight: "1", fontWeight: "650" },
+        ],
+        "price-card": [
+          "var(--fs-price-card)",
+          {
+            lineHeight: "1.2",
+            letterSpacing: "var(--ls-price)",
+            fontWeight: "600",
+          },
+        ],
+        "price-pdp": [
+          "var(--fs-price-pdp)",
+          {
+            lineHeight: "1.1",
+            letterSpacing: "var(--ls-price)",
+            fontWeight: "600",
+          },
+        ],
+        "price-total": [
+          "var(--fs-price-total)",
+          {
+            lineHeight: "1.1",
+            letterSpacing: "var(--ls-price)",
+            fontWeight: "600",
+          },
+        ],
       },
       backgroundColor: acr.backgroundColor,
       textColor: {
@@ -101,6 +202,9 @@ module.exports = {
         "terv-kiemel-tinta": "var(--terv-kiemel-tinta)",
       },
       fontFamily: {
+        // Picasso: ket csalad, fix szereppel. `text`: minden szoveg (Hanken Grotesk); `num`: CSAK ar, szamlalo, osszeg (Space Grotesk)
+        text: ["var(--font-text)"],
+        num: ["var(--font-num)"],
         /*
           A KIEMELT (SZERIF) BETU UTILITY-KENT.
 

@@ -72,7 +72,7 @@ describe("a kirakat betűi a repóból jönnek", () => {
   it("minden repóba tett betű mellett ott a családja licence", () => {
     const betuk = readdirSync(BETUK).filter((nev) => nev.endsWith(".woff2"))
     const licencek = readdirSync(join(BETUK, "licencek"))
-    expect(betuk).toHaveLength(6)
+    expect(betuk).toHaveLength(7)
     for (const betu of betuk) {
       const csalad = betu.replace(/(-italic)?\.woff2$/, "").replace(/-/g, "")
       expect(licencek, betu).toContain(`${csalad}-OFL.txt`)

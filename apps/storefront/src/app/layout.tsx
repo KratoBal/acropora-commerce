@@ -13,6 +13,8 @@ import localFont from "next/font/local"
 import "styles/globals.css"
 // A Figma Foundations tokenek (P1a): csak `--acr-*` valtozok, meglevo stilust nem irnak felul.
 import "styles/acropora-tokens.css"
+// A webshop megjelenese (Picasso, 2026-12-14): tipografiai szerepek, szin, tavolsag, mozgas tokenek; egy forras, lasd a fajl fejleceet
+import "styles/megjelenes-tokenek.css"
 
 /**
  * A KET BETUTIPUS A TERVBOL JON, ES MERT ARANYBAN.
@@ -114,6 +116,19 @@ const hankenGrotesk = localFont({
   variable: "--acr-font-hanken",
 })
 
+/**
+ * A LATIN FAJNEV DOLT HANKENJE (Picasso terve: "a latin fajnev dolt Hanken"). Csak a `latin` tartomany (a fajnevek ASCII betuk), ~35 KB, nem tolt elo; a
+ * hianyzo jel (ekezetes betu a dolt szovegben) az allo Hankenbol jon. Forras: `@fontsource-variable/hanken-grotesk` 5.3.1 (SIL OFL 1.1), lasd `betuk/FORRAS.md`.
+ */
+const hankenGroteskDolt = localFont({
+  src: "./betuk/hanken-grotesk-italic.woff2",
+  weight: "100 900",
+  style: "italic",
+  display: "swap",
+  variable: "--acr-font-hanken-dolt",
+  preload: false,
+})
+
 export const metadata: Metadata = {
   metadataBase: new URL(getBaseURL()),
 }
@@ -133,7 +148,7 @@ export default function RootLayout(props: { children: React.ReactNode }) {
     <html
       lang="hu"
       data-mode="light"
-      className={`${spaceGrotesk.variable} ${jetBrainsMono.variable} ${newsreader.variable} ${newsreaderItalic.variable} ${hankenGrotesk.variable}`}
+      className={`${spaceGrotesk.variable} ${jetBrainsMono.variable} ${newsreader.variable} ${newsreaderItalic.variable} ${hankenGrotesk.variable} ${hankenGroteskDolt.variable}`}
     >
       <head>
         {/*
