@@ -1017,12 +1017,9 @@ export const en: Dictionary = {
     freeShipFreeNow: "Shipping is free: {carriers}",
     freeShipHeavy: "Shipping of heavy goods is charged.",
     shippingAtCheckout: "You choose it at checkout",
-<<<<<<< HEAD
     deleteLineShort: "Remove",
     freeShipProgressLabel: "Progress to free shipping",
     unitPriceEach: "{price} each",
-=======
->>>>>>> origin/main
     payableWithoutShipping: "Excluding shipping",
     atvetelIngyenes: "Free",
     atvetelFoxpost: "Foxpost parcel point",

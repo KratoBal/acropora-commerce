@@ -1059,12 +1059,9 @@ export const hu = {
     freeShipFreeNow: "Ingyenes a szállítás: {carriers}",
     freeShipHeavy: "A nehézáru termékek szállítása díjas.",
     shippingAtCheckout: "A pénztárban választod",
-<<<<<<< HEAD
     deleteLineShort: "Törlés",
     freeShipProgressLabel: "Haladás az ingyenes szállításig",
     unitPriceEach: "{price} / db",
-=======
->>>>>>> origin/main
     payableWithoutShipping: "Szállítási díj nélkül",
     atvetelIngyenes: "Ingyenes",
     atvetelFoxpost: "Foxpost csomagpont",

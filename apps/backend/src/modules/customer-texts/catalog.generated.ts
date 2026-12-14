@@ -2090,7 +2090,6 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "You choose it at checkout"
   },
   {
-<<<<<<< HEAD
     "key": "cartPage.deleteLineShort",
     "group": "penztar",
     "hu": "Törlés",
@@ -2109,8 +2108,6 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "{price} each"
   },
   {
-=======
->>>>>>> origin/main
     "key": "cartPage.payableWithoutShipping",
     "group": "penztar",
     "hu": "Szállítási díj nélkül",
