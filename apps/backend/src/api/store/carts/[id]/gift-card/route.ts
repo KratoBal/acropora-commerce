@@ -4,6 +4,7 @@ import {
   createCartCreditLinesWorkflow,
   deleteCartCreditLinesWorkflow,
   refreshCartItemsWorkflow,
+  refreshPaymentCollectionForCartWorkflow,
 } from "@medusajs/medusa/core-flows"
 
 import { GIFT_CARD_MODULE } from "../../../../../modules/gift-card"
@@ -79,13 +80,15 @@ const answer = (cart: CartRow) => {
 }
 
 /**
- * THE WHOLE CART REFRESH, NOT ONLY THE PAYMENT COLLECTION'S (card 0a1b0ee6). A card put on a cart that pays cash on
- * delivery changes its total, so Medusa drops the cash-on-delivery session; the fee stayed on until the next cart
- * operation, paid by the card, and the completion refused the cart in the meantime (measured on the test shop,
- * 2026-12-14). The refresh runs the cart hooks in the same request: the fee no longer owed comes off, and the credit is
- * fitted to what is left (`capGiftCardCredit`). It ends with the payment collection's refresh, as before.
+ * THE PAYMENT COLLECTION FIRST, THEN THE WHOLE CART REFRESH (card 0a1b0ee6). A card put on a cart that pays cash on delivery changes
+ * its total, so the cash-on-delivery session no longer fits, and the fee no longer owed must come off. The cart hooks run INSIDE the
+ * cart refresh, BEFORE its own payment-collection refresh, which is the step that drops a session whose amount no longer matches. With
+ * the cart refresh alone (#1046), the hook still saw the session and kept the fee: measured on the test shop after #1046 (2026-12-14,
+ * C3 still carried the 450 Ft fee, paid by the card, until the next cart operation). So the payment collection is refreshed first (the
+ * stale session goes), then the cart (the hook takes the fee off and fits the credit, and refreshes the collection again).
  */
 async function refreshCart(scope: MedusaRequest["scope"], cartId: string) {
+  await refreshPaymentCollectionForCartWorkflow(scope).run({ input: { cart_id: cartId } })
   await refreshCartItemsWorkflow(scope).run({ input: { cart_id: cartId } })
 }
 
