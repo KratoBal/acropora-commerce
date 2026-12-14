@@ -154,6 +154,49 @@ describe("only buyable products (barracuda 71500)", () => {
   })
 })
 
+/**
+ * A SOR MODJAT A TELJES LISTA DONTI EL (barracuda 71502). MI PIROSIT: ha egy ELADOTT, kulcsos darab eltunese a sort letrehozasi ("Uj a boltban") sorra billentene, es kulcs nelkuli, megveheto termeket mutatna a friss helyett; ha a kulcsos mod
+ * a megveheto termekek kozt nem talalna frisset, de a sor nem uresen, hanem a letrehozasi sorral jelenne meg; ha a kulcsos mod (a teljes listan) a megvehetoseget is megtartana.
+ */
+describe("the row's mode is decided on the whole list (barracuda 71502)", () => {
+  it("a sold keyed piece keeps the row keyed: the unkeyed buyable products are not pulled in as 'new'", () => {
+    const lista = [
+      t("eladva", "2026-12-12", undefined, ELADVA),
+      t("kulcs-nelkul", null, "2026-12-01T00:00:00Z"),
+    ]
+    expect(mostErkezettValogatas(lista, MA)).toEqual([])
+  })
+
+  it("a sold keyed piece and a buyable keyed one: only the buyable one, with its arrival day", () => {
+    const lista = [
+      t("eladva", "2026-12-12", undefined, ELADVA),
+      t("jo", "2026-12-10"),
+      t("kulcs-nelkul", null, "2026-12-01T00:00:00Z"),
+    ]
+    expect(mostErkezettValogatas(lista, MA)).toEqual([
+      { id: "jo", erkezett: "2026-12-10" },
+    ])
+  })
+
+  it("only a sold keyed piece has a key and it is not fresh: still no row, not the creation-date row", () => {
+    const lista = [
+      t("eladva-regi", "2026-09-01", undefined, ELADVA),
+      t("kulcs-nelkul", null, "2026-12-01T00:00:00Z"),
+    ]
+    expect(mostErkezettValogatas(lista, MA)).toEqual([])
+  })
+
+  it("no key anywhere (sold or not): the creation-date row of the buyable products, as before", () => {
+    const lista = [
+      t("eladva", null, "2026-12-12T00:00:00Z", ELADVA),
+      t("jo", null, "2026-12-01T00:00:00Z"),
+    ]
+    expect(mostErkezettValogatas(lista, MA)).toEqual([
+      { id: "jo", erkezett: null },
+    ])
+  })
+})
+
 describe("rovidNap", () => {
   it("short day in the page's language", () => {
     expect(rovidNap("2026-12-12", "hu")).toBe("dec. 12.")
