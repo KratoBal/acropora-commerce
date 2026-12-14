@@ -3,6 +3,8 @@ import { szuroLinkRel } from "@lib/seo/szuro-link"
 import { FELIRATOK, KORALLOS_FELIRAT } from "@lib/util/tartasi-adat"
 import type { TartasiSor } from "@lib/util/tartasi-szuro"
 
+import { JeloloNegyzet, szuroSorOsztaly } from "./jelolo-negyzet"
+
 /**
  * A TARTASI SZURO SZAKASZAI A SZURO-OSZLOPBAN (V2.2 S5): tartasi nehezseg, korallos akvariumban tarthato, minimalis
  * medence. A sor a marka-lista sorae (jelolo negyzet, felirat, darabszam); egy csoport csak akkor all, ha a
@@ -12,6 +14,7 @@ export default function TartasiSzuroSzakasz({
   sorok,
   link,
   t,
+  a2 = false,
 }: {
   sorok: {
     nehezseg: TartasiSor[]
@@ -20,6 +23,8 @@ export default function TartasiSzuroSzakasz({
   }
   link: (sor: TartasiSor) => string
   t: Translate
+  /** Az A v2 megjelenes (kapcsolo mogott). Hianyzik: a regi. */
+  a2?: boolean
 }) {
   const csoportok = [
     {
@@ -43,7 +48,13 @@ export default function TartasiSzuroSzakasz({
           className="flex flex-col gap-2 border-t border-acr-line pt-[13px]"
           data-testid={`szuro-tartas-${cs.kulcs}`}
         >
-          <h3 className="text-[16px] font-medium leading-[26px] text-acr-ink">
+          <h3
+            className={
+              a2
+                ? "font-text text-h3 text-tk-ink"
+                : "text-[16px] font-medium leading-[26px] text-acr-ink"
+            }
+          >
             {cs.cim}
           </h3>
           <ul className="flex flex-col gap-2">
@@ -55,21 +66,10 @@ export default function TartasiSzuroSzakasz({
                     href={href}
                     rel={szuroLinkRel(href)}
                     aria-current={sor.aktiv ? "true" : undefined}
-                    className={
-                      "flex items-center justify-between gap-2 text-[14px] leading-[22px] hover:text-acr-ink " +
-                      (sor.aktiv ? "text-acr-ink" : "text-acr-slate")
-                    }
+                    className={szuroSorOsztaly(a2, sor.aktiv)}
                   >
                     <span className="flex min-w-0 items-center gap-2">
-                      <span
-                        className={
-                          "h-[15px] w-[15px] shrink-0 border " +
-                          (sor.aktiv
-                            ? "border-acr-navy bg-acr-navy"
-                            : "border-acr-slate bg-acr-mist")
-                        }
-                        aria-hidden="true"
-                      />
+                      <JeloloNegyzet be={sor.aktiv} a2={a2} />
                       {/* a korallos csoport egyetlen sora: a cim maga a felirat */}
                       <span className="min-w-0">
                         {sor.felirat || FELIRATOK.korallos.IGEN}

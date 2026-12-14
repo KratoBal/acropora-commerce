@@ -2,6 +2,10 @@ import { translator, type Translate } from "@lib/i18n/dictionary"
 import type { MarkaSor } from "@lib/util/marka-szuro"
 import { szuroLinkRel } from "@lib/seo/szuro-link"
 
+import { LINK } from "@modules/common/megjelenes"
+
+import { JeloloNegyzet, szuroSorOsztaly } from "./jelolo-negyzet"
+
 /**
  * A MARKA-LISTA (117:108): a kategorialap es a keresesi talalatok szurooszlopa
  * kozosen hasznalja. Kulon fajl, hogy a ket lap ugyanazt a sort rajzolja.
@@ -14,12 +18,15 @@ export default function MarkaLista({
   aktiv,
   link,
   t = translator("hu"),
+  a2 = false,
 }: {
   sorok: MarkaSor[]
   aktiv: string[]
   link: (id: string) => string
   /** The page's translator (Hungarian when the caller has none). */
   t?: Translate
+  /** Az A v2 megjelenes (kapcsolo mogott): 24 px-es jelolo, 44 px-es sor. Hianyzik: a regi. */
+  a2?: boolean
 }) {
   const sor = (marka: MarkaSor) => {
     const be = aktiv.includes(marka.id)
@@ -30,21 +37,10 @@ export default function MarkaLista({
           href={href}
           rel={szuroLinkRel(href)}
           aria-current={be ? "true" : undefined}
-          className={
-            "flex items-center justify-between gap-2 text-[14px] leading-[22px] hover:text-acr-ink " +
-            (be ? "text-acr-ink" : "text-acr-slate")
-          }
+          className={szuroSorOsztaly(a2, be)}
         >
           <span className="flex min-w-0 items-center gap-2">
-            <span
-              className={
-                "h-[15px] w-[15px] shrink-0 border " +
-                (be
-                  ? "border-acr-navy bg-acr-navy"
-                  : "border-acr-slate bg-acr-mist")
-              }
-              aria-hidden="true"
-            />
+            <JeloloNegyzet be={be} a2={a2} />
             <span className="min-w-0">{marka.nev}</span>
           </span>
           <span className="shrink-0">{marka.szam}</span>
@@ -59,7 +55,13 @@ export default function MarkaLista({
       <ul className="flex flex-col gap-2">{elso.map(sor)}</ul>
       {tobbi.length > 0 ? (
         <details>
-          <summary className="cursor-pointer text-[14px] leading-[22px] text-acr-ocean">
+          <summary
+            className={
+              a2
+                ? `${LINK} cursor-pointer font-text text-small`
+                : "cursor-pointer text-[14px] leading-[22px] text-acr-ocean"
+            }
+          >
             {t("category.moreBrands", { count: tobbi.length })}
           </summary>
           <ul className="mt-2 flex flex-col gap-2">{tobbi.map(sor)}</ul>

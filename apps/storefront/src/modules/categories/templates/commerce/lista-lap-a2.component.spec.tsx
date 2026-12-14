@@ -136,6 +136,60 @@ describe("a lista-lap az A v2 nézetben", () => {
     ).toContain("bg-acr-mist")
   })
 
+  /**
+   * A SZURO-SOROK JELOLONEGYZETE (Picasso 72343; barracuda 72340: a mezo-keret 3:1): 24 px, --field-border keret, bekapcsolva tinta kitoltes es feher pipa; a sor 44 px, torzs szerepu. MI PIROSIT: ha a jelolo az A v2-ben
+   * ujra a regi 15 px-es doboz lenne; ha a bekapcsolt nem kapna pipat / tintat; ha a keret a --line-ra esne vissza; ha a regi nezet (kapcsolo nelkul) megvaltozna; ha a szuro cime nem a h3 szerep.
+   */
+  it("a márka-szűrő jelölőnégyzete az A v2 nézetben 24 px, mező-keretű, a bekapcsolt tintás pipával; a régi nézet változatlan", () => {
+    const sorok = {
+      markaLista: [
+        { id: "m1", nev: "Triton", szam: 3 },
+        { id: "m2", nev: "BlueLife", szam: 2 },
+        // a "Tovabbi N marka" lenyilo csak MARKA_ELSO (8) felett all
+        ...Array.from({ length: 8 }, (_, i) => ({
+          id: `x${i}`,
+          nev: `Marka ${i}`,
+          szam: 1,
+        })),
+      ],
+      markak: ["m1"],
+    }
+    const { unmount } = render(
+      <ListaLap {...props({ a2: A2, szuroAktiv: true, ...sorok })} />,
+    )
+    const jelolok = screen.getAllByTestId("szuro-jelolo")
+    const be = jelolok.find((j) => j.querySelector("svg"))!
+    const ki = jelolok.find((j) => !j.querySelector("svg"))!
+    for (const j of [be, ki]) expect(j.className).toContain("h-6 w-6")
+    expect(be.className).toContain("bg-tk-ink")
+    expect(be.querySelector("svg")!.getAttribute("stroke")).toBe("#fff")
+    expect(ki.className).toContain("border-tk-field")
+    expect(ki.className).not.toMatch(/border-tk-line|bg-acr-mist/)
+    const sor = ki.closest("a")!
+    expect(sor.className).toContain("min-h-[var(--touch)]")
+    expect(sor.className).toContain("text-body")
+    expect(screen.getByRole("heading", { name: "Márka" }).className).toContain(
+      "text-h3",
+    )
+    // a "Torles" es a "Tovabbi N marka" a kozos LINK (tinta, vekony alahuzas), nem a regi kek (Picasso 72404: ket link-stilus egy oldalon)
+    const tovabbi = document.querySelector("summary")!
+    const torles = screen.getByText("Törlés")
+    expect(torles.className).toContain("underline")
+    expect(torles.className).toContain("text-tk-ink")
+    expect(torles.className).not.toContain("text-acr-ocean")
+    expect(tovabbi.className).toContain("underline")
+    expect(tovabbi.className).toContain("text-tk-ink")
+    expect(tovabbi.className).not.toContain("text-acr-ocean")
+    unmount()
+    render(<ListaLap {...props({ ...sorok })} />)
+    expect(screen.queryByTestId("szuro-jelolo")).toBeNull()
+    const regi = screen.getByText("Triton").closest("a")!
+    expect(regi.querySelector("span span")!.className).toContain(
+      "h-[15px] w-[15px]",
+    )
+    expect(regi.className).not.toContain("min-h-[var(--touch)]")
+  })
+
   it("a gyors-kategória chipek tojásdad alakúak, az Összes az aktív, a többi link", () => {
     render(<ListaLap {...props({ a2: A2 })} />)
     const sav = screen.getByTestId("gyors-kategoriak")

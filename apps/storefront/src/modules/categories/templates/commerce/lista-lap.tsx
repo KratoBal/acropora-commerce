@@ -12,6 +12,9 @@ import A2Kartya from "@modules/products/components/related-products/a2-kartya"
 import NemregNezted from "@modules/products/components/nemreg-nezted"
 
 import EloAllatKartya from "./elo-allat-kartya"
+import { LINK } from "@modules/common/megjelenes"
+
+import { JeloloNegyzet, szuroSorOsztaly } from "./jelolo-negyzet"
 import MarkaLista from "./marka-lista"
 import CommerceRendezes from "./rendezes"
 import CommerceTermekKartya from "./termek-kartya"
@@ -454,7 +457,11 @@ export default function ListaLap({
               {szuroAktiv ? (
                 <LocalizedClientLink
                   href={torlesHref}
-                  className="text-[14px] text-acr-ocean"
+                  className={
+                    a2
+                      ? `${LINK} font-text text-small`
+                      : "text-[14px] text-acr-ocean"
+                  }
                 >
                   {t("category.clearFilter")}
                 </LocalizedClientLink>
@@ -521,7 +528,13 @@ export default function ListaLap({
               kerete ehhez a laphoz nincs; ez a mi reszponziv szabalyunk.
             */
                 <section className="hidden flex-col gap-2 border-t border-acr-line pt-[13px] small:flex">
-                  <h3 className="text-[16px] font-medium leading-[26px] text-acr-ink">
+                  <h3
+                    className={
+                      a2
+                        ? "font-text text-h3 text-tk-ink"
+                        : "text-[16px] font-medium leading-[26px] text-acr-ink"
+                    }
+                  >
                     {t("category.categoryHeading")}
                   </h3>
                   <ul
@@ -532,13 +545,14 @@ export default function ListaLap({
                       <li key={sor.id}>
                         <LocalizedClientLink
                           href={sor.href}
-                          className="flex items-center justify-between gap-2 text-[14px] leading-[22px] text-acr-slate hover:text-acr-ink"
+                          className={
+                            a2
+                              ? szuroSorOsztaly(true, false)
+                              : "flex items-center justify-between gap-2 text-[14px] leading-[22px] text-acr-slate hover:text-acr-ink"
+                          }
                         >
                           <span className="flex min-w-0 items-center gap-2">
-                            <span
-                              className="h-[15px] w-[15px] shrink-0 border border-acr-slate bg-acr-mist"
-                              aria-hidden="true"
-                            />
+                            <JeloloNegyzet be={false} a2={Boolean(a2)} />
                             <span className="min-w-0">{sor.nev}</span>
                           </span>
                           {sor.szam !== null ? (
@@ -555,7 +569,13 @@ export default function ListaLap({
                   className="flex flex-col gap-2 border-t border-acr-line pt-[13px]"
                   data-testid="szuro-markak"
                 >
-                  <h3 className="text-[16px] font-medium leading-[26px] text-acr-ink">
+                  <h3
+                    className={
+                      a2
+                        ? "font-text text-h3 text-tk-ink"
+                        : "text-[16px] font-medium leading-[26px] text-acr-ink"
+                    }
+                  >
                     {t("category.brandHeading")}
                   </h3>
                   <MarkaLista
@@ -563,6 +583,7 @@ export default function ListaLap({
                     aktiv={markak}
                     link={markaLink}
                     t={t}
+                    a2={Boolean(a2)}
                   />
                 </section>
               ) : null}
