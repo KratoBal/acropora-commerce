@@ -180,3 +180,42 @@ describe("az ingyenes szállítású kupon sorai", () => {
     expect(screen.queryByTestId("cart-shipping-discount")).toBeNull()
   })
 })
+
+/*
+  AZ UTÁNVÉT KEZELÉSI DÍJA A LEADÁS ELŐTTI ÖSSZEGZŐBEN KÜLÖN SOR (Balázs, 2026-12-14, 0a1b0ee6). MI PIROSIT: a díj a részösszegben marad;
+  a díj nem kap saját sort; díj nélkül is megjelenik egy üres díj-sor.
+*/
+describe("az utánvét díja az összegzőben", () => {
+  const DIJAS = {
+    currency_code: "huf",
+    item_subtotal: 99566.93,
+    item_tax_total: 26883.07,
+    total: 126450,
+    items: [
+      {
+        metadata: {
+          acropora_line_item_kind: "fee",
+          fee_type: "cash_on_delivery",
+        },
+        total: 450,
+      },
+      { metadata: null, total: 126000 },
+    ],
+  }
+  it("saját sor, és a részösszegben nincs benne", () => {
+    render(<CartTotals totals={DIJAS} />)
+    expect(screen.getByTestId("cart-cod-fee")).toHaveAttribute(
+      "data-value",
+      "450",
+    )
+    expect(screen.getByText("Utánvét kezelési díj")).toBeInTheDocument()
+    expect(screen.getByTestId("cart-subtotal")).toHaveAttribute(
+      "data-value",
+      "126000",
+    )
+  })
+  it("díj nélkül nincs díj-sor", () => {
+    render(<CartTotals totals={MERT} />)
+    expect(screen.queryByTestId("cart-cod-fee")).toBeNull()
+  })
+})

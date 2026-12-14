@@ -1,7 +1,10 @@
 "use client"
 import { RadioGroup } from "@headlessui/react"
 import { isStripeLike, paymentInfoMap } from "@lib/constants"
-import { ajandekkartyavalFizetve } from "@lib/util/ajandekkartya"
+import {
+  ajandekkartyaJovairas,
+  ajandekkartyavalFizetve,
+} from "@lib/util/ajandekkartya"
 import { szallitasKesz } from "@lib/util/ajandekkartya-vasarlas"
 import {
   type EngedelyezettFizetesiMod,
@@ -58,6 +61,7 @@ const Payment = ({
   cart,
   availablePaymentMethods,
   engedelyezettModok,
+  utanvetDijAjanlat = null,
   vegyes = false,
   oldal = false,
   halasztott = false,
@@ -84,6 +88,11 @@ const Payment = ({
    * nem tud -- a ketto metszete az, amit a vevo lathat.
    */
   engedelyezettModok: EngedelyezettFizetesiMod[]
+  /**
+   * Az utanvet dija, ha a vevo azt valasztana (a fizetesi opciok `cash_on_delivery_fee_offer`-e): az utanvet mod cime melle
+   * irjuk ("+450 Ft"), mert a dij nem kosar-tetel (Balazs, 2026-12-14, 0a1b0ee6). 0 vagy null: nincs felirat.
+   */
+  utanvetDijAjanlat?: number | null
 }) => {
   const t = useTranslate()
   const locale = useLocale()
@@ -523,6 +532,16 @@ const Payment = ({
                           paymentInfoMap={cimkek}
                           paymentProviderId={paymentMethod.id}
                           selectedPaymentOptionId={selectedPaymentMethod}
+                          felar={
+                            paymentMethod.role === "COD" && utanvetDijAjanlat
+                              ? t("checkoutPayment.codSurcharge", {
+                                  amount: convertToLocale({
+                                    amount: utanvetDijAjanlat,
+                                    currency_code: cart.currency_code,
+                                  }),
+                                })
+                              : undefined
+                          }
                           alcim={
                             fizetesiModAlcim(paymentMethod, t) ??
                             // az utanvet felirata a KIVALASZTOTT szallitasi modhoz igazodik (Balazs 2026-12-14, cd3f0912)
@@ -535,6 +554,16 @@ const Payment = ({
                     </div>
                   ))}
                 </RadioGroup>
+                {/* a card covering part of the cart covers the cash-on-delivery fee too, up to its balance (#1046; korall's text, 0a1b0ee6) */}
+                {!!ajandekkartyaJovairas(cart) &&
+                  megjelenitheto.some((mod) => mod.role === "COD") && (
+                    <p
+                      className={clx(SOR, "mt-1")}
+                      data-testid="utanvet-ajandekkartya"
+                    >
+                      {t("checkoutPayment.codGiftCardPartial")}
+                    </p>
+                  )}
               </>
             )}
 
@@ -557,6 +586,10 @@ const Payment = ({
               <p className={KICSI_CIM}>{t("checkoutPayment.summaryMode")}</p>
               <p className={SOR} data-testid="payment-method-summary">
                 {t("checkoutPayment.giftCard")}
+              </p>
+              {/* korall's text (0a1b0ee6): with the card paying all, nothing is paid on delivery */}
+              <p className={SOR} data-testid="ajandekkartya-teljes-fedezet">
+                {t("checkoutPayment.giftCardCoversAll")}
               </p>
             </div>
           )}
@@ -727,6 +760,10 @@ const Payment = ({
               <p className={KICSI_CIM}>{t("checkoutPayment.summaryMode")}</p>
               <p className={SOR} data-testid="payment-method-summary">
                 {t("checkoutPayment.giftCard")}
+              </p>
+              {/* korall's text (0a1b0ee6): with the card paying all, nothing is paid on delivery */}
+              <p className={SOR} data-testid="ajandekkartya-teljes-fedezet">
+                {t("checkoutPayment.giftCardCoversAll")}
               </p>
             </div>
           ) : null}

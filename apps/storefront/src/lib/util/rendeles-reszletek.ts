@@ -36,7 +36,7 @@ type Rendeles = {
  * jelolest kap (a `cod-fee-line-item.ts` szerint). A Tételek listajaban nem
  * termek, az osszesitoben kulon sor.
  */
-export function dijSor(tetel: Tetel): boolean {
+export function dijSor(tetel: Pick<Tetel, "metadata">): boolean {
   return tetel.metadata?.acropora_line_item_kind === "fee"
 }
 

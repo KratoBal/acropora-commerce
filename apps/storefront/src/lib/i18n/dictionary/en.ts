@@ -1018,6 +1018,7 @@ export const en: Dictionary = {
     freeShipFreeNow: "Shipping is free: {carriers}",
     freeShipHeavy: "Shipping of heavy goods is charged.",
     shippingAtCheckout: "You choose it at checkout",
+    codFee: "Cash on delivery fee",
     deleteLineShort: "Remove",
     freeShipProgressLabel: "Progress to free shipping",
     unitPriceEach: "{price} each",
@@ -1379,6 +1380,11 @@ export const en: Dictionary = {
     modeTransfer: "Bank transfer in advance",
     modeTransferText: "Proforma invoice by email, payable within 8 days",
     cardWallets: "Card · Apple Pay · Google Pay",
+    codSurcharge: "+{amount} fee",
+    codGiftCardPartial:
+      "Your gift card covers the fee too, as long as your balance lasts. You pay the rest to the courier on delivery.",
+    giftCardCoversAll:
+      "Your gift card covers the full amount, so there is nothing to pay on delivery.",
     selected: "Selected",
     loadError: "Could not load the payment methods.",
     trust:

@@ -1060,6 +1060,7 @@ export const hu = {
     freeShipFreeNow: "Ingyenes a szállítás: {carriers}",
     freeShipHeavy: "A nehézáru termékek szállítása díjas.",
     shippingAtCheckout: "A pénztárban választod",
+    codFee: "Utánvét kezelési díj",
     deleteLineShort: "Törlés",
     freeShipProgressLabel: "Haladás az ingyenes szállításig",
     unitPriceEach: "{price} / db",
@@ -1425,6 +1426,11 @@ export const hu = {
     modeTransfer: "Előre utalás",
     modeTransferText: "Díjbekérő emailben, 8 napos fizetési határidővel",
     cardWallets: "Kártya · Apple Pay · Google Pay",
+    codSurcharge: "+{amount}",
+    codGiftCardPartial:
+      "Az ajándékkártyád a díjat is fedezi, ameddig az egyenlege tart. Amit nem fed, azt átvételkor fizeted a futárnak.",
+    giftCardCoversAll:
+      "Az ajándékkártyád fedezi a teljes összeget, ezért átvételkor nincs mit fizetned.",
     selected: "Kiválasztva",
     loadError: "Nem sikerült betölteni a fizetési módokat.",
     trust:

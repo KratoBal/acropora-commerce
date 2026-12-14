@@ -59,6 +59,19 @@ const Summary = ({ cart }: SummaryProps) => {
             {penz(o.itemGross)}
           </span>
         </div>
+        {/* the cash-on-delivery fee is not an item (Balázs, 2026-12-14, 0a1b0ee6): its own row, never in the subtotal */}
+        {!!o.codFee && (
+          <div className="flex items-center justify-between">
+            <span>{t("cartPage.codFee")}</span>
+            <span
+              className="font-num font-semibold"
+              data-testid="cart-cod-fee"
+              data-value={o.codFee}
+            >
+              {penz(o.codFee)}
+            </span>
+          </div>
+        )}
         <div className="flex items-center justify-between">
           <span>{t("cartPage.shipping")}</span>
           <span

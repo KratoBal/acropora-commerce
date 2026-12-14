@@ -245,3 +245,89 @@ describe("az utánvét választása", () => {
     expect(screen.queryByText(/futárnál|GLS|Foxpost/)).toBeNull()
   })
 })
+
+/*
+  A DÍJ A FIZETÉSI MÓD VÁLASZTÁSÁNÁL LÁTSZIK, NEM A KOSÁRBAN (Balázs, 2026-12-14, 0a1b0ee6): „Utánvét +450 Ft”, még a választás előtt.
+  MI PIROSIT: a felirat hiányzik; másik mód is megkapja; 0-s vagy hiányzó ajánlatnál (null: a beállítás nem olvasható) mégis kiírja.
+*/
+describe("az utánvét díja a fizetési mód mellett", () => {
+  const megjelenik = (utanvetDijAjanlat: number | null | undefined) =>
+    render(
+      <Payment
+        cart={kosar()}
+        availablePaymentMethods={[
+          { id: "pp_acropora_cod" },
+          { id: "pp_system_default" },
+        ]}
+        engedelyezettModok={[
+          { id: "pp_acropora_cod", role: "COD" },
+          { id: "pp_system_default", role: "PAY_AT_STORE" },
+        ]}
+        utanvetDijAjanlat={utanvetDijAjanlat}
+      />,
+    )
+
+  it("az utánvét mellett a választás előtt is ott áll: +450 Ft, a másik mód mellett nem", () => {
+    megjelenik(450)
+    const felarak = screen.getAllByTestId("fizetesi-mod-felar")
+    expect(felarak).toHaveLength(1)
+    expect(felarak[0]!.textContent?.replace(/\s/g, "")).toBe("+450Ft")
+    expect(screen.getByTestId("fizetesi-mod-pp_acropora_cod")).toContainElement(
+      felarak[0]!,
+    )
+  })
+
+  it("0, null vagy hiányzó ajánlatnál nincs felirat", () => {
+    for (const ajanlat of [0, null, undefined]) {
+      const { unmount } = megjelenik(ajanlat)
+      expect(screen.queryByTestId("fizetesi-mod-felar")).toBeNull()
+      unmount()
+    }
+  })
+})
+
+/*
+  KORALL SZÖVEGEI AZ AJÁNDÉKKÁRTYÁRA (0a1b0ee6, 72492): részleges fedezetnél az utánvét mellett, hogy a kártya a díjat is fedezi; teljes
+  fedezetnél a „Fizetési mód: Ajándékkártya” alatt, hogy átvételkor nincs mit fizetni. MI PIROSIT: kártya nélkül is megjelenik; a teljes
+  fedezet mondata hiányzik.
+*/
+describe("az ajándékkártya és az utánvét szövegei", () => {
+  const kartyaval = (total: number) =>
+    ({
+      ...(kosar() as object),
+      total,
+      credit_lines: [
+        {
+          reference: "gift_card",
+          amount: 500,
+          metadata: { code_last4: "4VJC" },
+        },
+      ],
+    }) as unknown as HttpTypes.StoreCart
+  const fizetes = (cart: HttpTypes.StoreCart) =>
+    render(
+      <Payment
+        cart={cart}
+        availablePaymentMethods={[{ id: "pp_acropora_cod" }]}
+        engedelyezettModok={[{ id: "pp_acropora_cod", role: "COD" }]}
+        utanvetDijAjanlat={450}
+      />,
+    )
+
+  it("részleges fedezetnél az utánvét mellett áll, hogy a kártya a díjat is fedezi; kártya nélkül nem", () => {
+    const { unmount } = fizetes(kartyaval(1600))
+    expect(screen.getByTestId("utanvet-ajandekkartya").textContent).toContain(
+      "a díjat is fedezi",
+    )
+    unmount()
+    fizetes(kosar())
+    expect(screen.queryByTestId("utanvet-ajandekkartya")).toBeNull()
+  })
+
+  it("teljes fedezetnél a fizetési mód alatt: átvételkor nincs mit fizetni", () => {
+    fizetes(kartyaval(0))
+    expect(
+      screen.getAllByTestId("ajandekkartya-teljes-fedezet")[0]!.textContent,
+    ).toContain("átvételkor nincs mit fizetned")
+  })
+})

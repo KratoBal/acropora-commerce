@@ -40,6 +40,15 @@ const CartTotals: React.FC<CartTotalsProps> = ({ totals }) => {
             {penz(o.itemGross)}
           </span>
         </div>
+        {/* the cash-on-delivery fee is not an item (Balázs, 2026-12-14, 0a1b0ee6): its own row before the order is placed */}
+        {!!o.codFee && (
+          <div className="flex items-center justify-between">
+            <span>{t("cartPage.codFee")}</span>
+            <span data-testid="cart-cod-fee" data-value={o.codFee}>
+              {penz(o.codFee)}
+            </span>
+          </div>
+        )}
         <div className="flex items-center justify-between">
           <span>{t("cartPage.shipping")}</span>
           <span data-testid="cart-shipping" data-value={o.shippingGross}>
