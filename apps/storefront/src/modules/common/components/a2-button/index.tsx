@@ -6,16 +6,13 @@ import React, { forwardRef } from "react"
 import { useA2 } from "@modules/common/a2-context"
 import { Button } from "@modules/common/components/ui"
 import {
+  BTN_KIKAPCSOLT,
   BTN_PRIMARY,
   BTN_SECONDARY,
   BTN_TEXT,
 } from "@modules/common/megjelenes"
 
 type A2ButtonProps = React.ComponentProps<typeof Button>
-
-/** a fo gomb kikapcsolt allapota: SZURKE, nem narancs (a kesz / nem kesz kulonbseg latszik; Picasso 72867), nincs emelkedes, a ralepes nem szinez */
-const KIKAPCSOLT =
-  "disabled:cursor-not-allowed disabled:bg-tk-line disabled:text-tk-muted disabled:shadow-none disabled:translate-y-0 disabled:scale-100"
 
 /**
  * A KOZOS UI `Button` AZ A v2 MEGJELENESBEN. A `Button` (fekete/szurke, "Loading..." felirattal) szerver-komponensekbol is hivhato, ezert maga nem olvashatja a kapcsolot; ez a kliens-oldali burok
@@ -52,7 +49,7 @@ export const A2Button = forwardRef<HTMLButtonElement, A2ButtonProps>(
             : variant === "transparent"
               ? BTN_TEXT
               : BTN_PRIMARY,
-          variant === "primary" && KIKAPCSOLT,
+          variant === "primary" && BTN_KIKAPCSOLT,
           className,
         )}
         {...props}

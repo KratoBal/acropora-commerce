@@ -90,6 +90,10 @@ describe("a pénztár az A v2 kapcsoló mögött", () => {
     expect(gomb.className).toContain("bg-tk-accent")
     expect(gomb.className).toContain("text-button")
     expect(gomb.className).not.toContain("bg-acr-navy")
+    // a kikapcsolt allapot SZURKE (nem a halvanyitott narancs): ugyanaz az osztaly-keszlet, mint az A2Button-e
+    for (const o of ["disabled:bg-tk-line", "disabled:text-tk-muted"])
+      expect(gomb.className.split(" ")).toContain(o)
+    expect(gomb.className).not.toContain("disabled:opacity-60")
     expect(screen.getByTestId("kartya").className).toContain("bg-tk-surface")
     expect(
       screen.getByRole("heading", { name: "Szállítási cím" }).className,

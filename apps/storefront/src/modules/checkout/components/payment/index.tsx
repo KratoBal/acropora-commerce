@@ -455,6 +455,20 @@ const Payment = ({
     mod cimkejevel ("Fizetés: Bankkártya"), es az ASZF pipa nelkul tiltva all.
   */
   const nemElfogadva = oldal && !aszfElfogadva
+  /*
+    A SZURKE "TOVABB" GOMB MEGMONDJA, MIERT SZURKE (Picasso 73067): az A v2-ben az ÁSZF-pipa hianya NEM `disabled` (az nem kattinthato, nem mond semmit), hanem `aria-disabled`: a kattintas a jelolonegyzetre gorget, arra
+    fokuszal, es kiirja, mit kell tenni. A tobbi ok (nincs mod, nincs kesz kartya) marad `disabled`. A regi oldal valtozatlan.
+  */
+  const aszfAkadaly = a2 && nemElfogadva
+  const [aszfJelzes, setAszfJelzes] = useState(false)
+  const aszfraUgrik = () => {
+    setAszfJelzes(true)
+    const doboz = document.querySelector('[data-testid="aszf-negyzet"]')
+    doboz?.scrollIntoView({ behavior: "smooth", block: "center" })
+    ;(
+      document.querySelector('[data-testid="aszf-pipa"]') as HTMLElement | null
+    )?.focus({ preventScroll: true })
+  }
   // a fizetesi oldalon a pipa a kosarra kerul, mielott barmilyen fizetes indul
   const aszfRogzites = oldal ? fizetesElott : undefined
   const ctaOsztaly = oldal
@@ -743,21 +757,33 @@ const Payment = ({
                   </>,
                 )
               : gombBlokk(
-                  <Button
-                    size="large"
-                    className={oldal ? "w-full" : "mt-6"}
-                    onClick={handleSubmit}
-                    isLoading={isLoading}
-                    disabled={
-                      nemElfogadva ||
-                      (isStripeLike(selectedPaymentMethod) &&
-                        !paymentComplete) ||
-                      (!selectedPaymentMethod && !paidByGiftcard)
-                    }
-                    data-testid="submit-payment-button"
-                  >
-                    {t("checkoutPayment.toReview")}
-                  </Button>,
+                  <>
+                    <Button
+                      size="large"
+                      className={oldal ? "w-full" : "mt-6"}
+                      onClick={aszfAkadaly ? aszfraUgrik : handleSubmit}
+                      isLoading={isLoading}
+                      aria-disabled={aszfAkadaly || undefined}
+                      disabled={
+                        (nemElfogadva && !aszfAkadaly) ||
+                        (isStripeLike(selectedPaymentMethod) &&
+                          !paymentComplete) ||
+                        (!selectedPaymentMethod && !paidByGiftcard)
+                      }
+                      data-testid="submit-payment-button"
+                    >
+                      {t("checkoutPayment.toReview")}
+                    </Button>
+                    {aszfAkadaly && aszfJelzes ? (
+                      <p
+                        role="alert"
+                        className="mt-2 font-text text-small text-tk-ink"
+                        data-testid="aszf-jelzes"
+                      >
+                        {t("checkoutPayment.aszfPrompt")}
+                      </p>
+                    ) : null}
+                  </>,
                 )}
         </div>
 

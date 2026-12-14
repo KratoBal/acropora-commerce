@@ -46,12 +46,25 @@ const NAPOK_ANGOLUL: Record<string, string> = {
   Zárva: "Closed",
 }
 
-export const nyitvatartasNyelven = (locale: "hu" | "en"): readonly string[] =>
+const nyelven = (
+  sorok: readonly string[],
+  locale: "hu" | "en",
+): readonly string[] =>
   locale === "en"
-    ? CEG.nyitvatartas.map((sor) =>
+    ? sorok.map((sor) =>
         sor.replace(
           /[A-Za-zÁÉÍÓÖŐÚÜŰáéíóöőúüű]+/g,
           (szo) => NAPOK_ANGOLUL[szo] ?? szo,
         ),
       )
-    : CEG.nyitvatartas
+    : sorok
+
+export const nyitvatartasNyelven = (locale: "hu" | "en"): readonly string[] =>
+  nyelven(CEG.nyitvatartas, locale)
+
+/**
+ * A BOLTI ATVETEL SORANAK ALCIME A SZALLITASI LEPESBEN (Picasso 73067: a tobbi sornak van alcime, a boltinak nem): a bolt cime es a NYITOTT napok, ugyanabbol a `CEG`-bol, amibol a lablec es a fejlec info-sava veszi
+ * (`CEG.cim`, `CEG_NYITVA`), a vendeg nyelven. Nem gepelunk be kulon cimet: ha a lablec valtozik, ez is.
+ */
+export const boltiAtvetelAlcim = (locale: "hu" | "en"): string =>
+  `${CEG.cim} · ${nyelven(CEG_NYITVA, locale).join(", ")}`

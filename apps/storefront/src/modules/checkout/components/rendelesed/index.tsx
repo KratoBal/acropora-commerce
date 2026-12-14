@@ -197,7 +197,14 @@ export default function Rendelesed({
       >
         {t("checkoutPayment.backToDetails")}
       </LocalizedClientLink>
-      <p className="mt-3 text-[12px] leading-[17px] text-acr-slate">
+      <p
+        className={
+          a2
+            ? "mt-3 font-text text-small text-tk-ink"
+            : "mt-3 text-[12px] leading-[17px] text-acr-slate"
+        }
+        data-testid="vegosszeg-tajekoztato"
+      >
         {t("checkoutPayment.totalFixed")}
       </p>
     </section>

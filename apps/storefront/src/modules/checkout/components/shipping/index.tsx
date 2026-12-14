@@ -55,6 +55,7 @@ import {
   PenztarGomb,
   PenztarRadioJelolo,
 } from "@modules/checkout/components/penztar-mezo"
+import { boltiAtvetelAlcim } from "@lib/ceg"
 import { clx } from "@modules/common/components/ui"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState } from "react"
@@ -551,9 +552,24 @@ const Shipping: React.FC<ShippingProps> = ({
                         <PenztarRadioJelolo
                           kijelolt={showPickupOptions === PICKUP_OPTION_ON}
                         />
-                        <span className="text-[14px] leading-[22px] text-acr-ink">
-                          {t("checkoutShipping.storePickup")}
-                        </span>
+                        {a2 ? (
+                          // A v2: a boltnak is van alcime, mint a tobbi sornak (Picasso 73067): a bolt cime es a nyitott napok, a lablec forrasabol
+                          <span className="flex flex-col">
+                            <span className="text-[14px] leading-[22px] text-acr-ink">
+                              {t("checkoutShipping.storePickup")}
+                            </span>
+                            <span
+                              className="font-text text-small text-tk-muted"
+                              data-testid="bolti-atvetel-alcim"
+                            >
+                              {boltiAtvetelAlcim(locale)}
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="text-[14px] leading-[22px] text-acr-ink">
+                            {t("checkoutShipping.storePickup")}
+                          </span>
+                        )}
                       </div>
                       <span className="justify-self-end text-[14px] leading-[22px] text-acr-ink">
                         {raktarAr === null ? "" : arSzovegIde(raktarAr)}
@@ -619,7 +635,11 @@ const Shipping: React.FC<ShippingProps> = ({
                                   {sor.nev}
                                 </span>
                                 <span
-                                  className="text-[12px] leading-[18px] text-acr-slate"
+                                  className={
+                                    a2
+                                      ? "font-text text-small text-tk-muted"
+                                      : "text-[12px] leading-[18px] text-acr-slate"
+                                  }
                                   data-testid="szallitasi-sor-leiras"
                                 >
                                   {sor.leiras}
@@ -679,7 +699,13 @@ const Shipping: React.FC<ShippingProps> = ({
                         <span className="text-[14px] leading-[22px] text-acr-ink">
                           {szallitasiSor("foxpost", t).nev}
                         </span>
-                        <span className="text-[12px] leading-[18px] text-acr-slate">
+                        <span
+                          className={
+                            a2
+                              ? "font-text text-small text-tk-muted"
+                              : "text-[12px] leading-[18px] text-acr-slate"
+                          }
+                        >
                           {szallitasiSor("foxpost", t).leiras}
                         </span>
                         <span
@@ -797,7 +823,13 @@ const Shipping: React.FC<ShippingProps> = ({
                                   ? t("orderConfirmed.shopName")
                                   : option.name}
                               </span>
-                              <span className="text-[12px] leading-[18px] text-acr-slate">
+                              <span
+                                className={
+                                  a2
+                                    ? "font-text text-small text-tk-muted"
+                                    : "text-[12px] leading-[18px] text-acr-slate"
+                                }
+                              >
                                 {formatAddress(
                                   (
                                     option as unknown as {

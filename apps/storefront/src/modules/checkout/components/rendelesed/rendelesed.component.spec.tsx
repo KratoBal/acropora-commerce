@@ -276,4 +276,19 @@ describe("a Rendelésed kártya az A v2 jelző mögött", () => {
       "border-acr-line",
     )
   })
+
+  it("the fixed-total note: at least the small role (13 px) in ink with the switch, the old 12 px muted text without", () => {
+    const { unmount } = render(
+      <Rendelesed cart={kosar(elemek, 7180)} t={t} a2 />,
+    )
+    const jegyzet = screen.getByTestId("vegosszeg-tajekoztato")
+    expect(jegyzet.className).toContain("text-small")
+    expect(jegyzet.className).toContain("text-tk-ink")
+    expect(jegyzet.className).not.toContain("text-[12px]")
+    unmount()
+    render(<Rendelesed cart={kosar(elemek, 7180)} t={t} />)
+    expect(screen.getByTestId("vegosszeg-tajekoztato").className).toContain(
+      "text-[12px]",
+    )
+  })
 })

@@ -31,11 +31,17 @@ export default async function SzallitasiCsoportok({
     new Set(boltiTetelek),
     t,
     szemelyesAtvetel,
+    !a2,
   )
   if (!csoportok.length) return null
   return (
     <PenztarKartya
-      cim={t("checkoutPayment.cardGroups")}
+      // A v2: egy csoportnal a vevonek "Szallitas" kell, nem "Szallitasi csoportok" (Picasso 73067)
+      cim={
+        a2 && csoportok.length === 1
+          ? t("checkoutPayment.shipping")
+          : t("checkoutPayment.cardGroups")
+      }
       data-testid="szallitasi-csoportok"
     >
       <p className="mb-3 text-[13px] text-acr-slate">

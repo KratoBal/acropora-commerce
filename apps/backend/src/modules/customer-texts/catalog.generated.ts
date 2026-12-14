@@ -3740,6 +3740,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "To place the order, accept the Terms and Conditions and the Privacy Notice."
   },
   {
+    "key": "checkoutPayment.aszfPrompt",
+    "group": "penztar",
+    "hu": "Az ellenőrzéshez fogadd el a feltételeket a jelölőnégyzettel.",
+    "en": "To continue, tick the box to accept the terms."
+  },
+  {
     "key": "checkoutPayment.summaryMode",
     "group": "penztar",
     "hu": "Fizetési mód",
