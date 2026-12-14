@@ -1407,7 +1407,7 @@ export const hu = {
     payable: "Fizetendő",
     backToDetails: "Vissza az adatokhoz",
     totalFixed:
-      "A rendelés végösszege a fizetési mód kiválasztásakor nem változik.",
+      "A rendelés végösszege a fizetési mód kiválasztásakor csak utánvétnél változik: ilyenkor hozzáadódik az utánvét kezelési díja.",
     modeCard: "Bankkártyás fizetés",
     modeCod: "Utánvét",
     modePayAtStore: "Fizetés átvételkor",

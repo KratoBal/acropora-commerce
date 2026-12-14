@@ -1365,7 +1365,7 @@ export const en: Dictionary = {
     payable: "Total to pay",
     backToDetails: "Back to the details",
     totalFixed:
-      "The total of the order does not change when you choose a payment method.",
+      "The order total only changes with your payment method if you choose cash on delivery: the cash on delivery fee is then added.",
     modeCard: "Card payment",
     modeCod: "Cash on delivery",
     modePayAtStore: "Pay on pickup",
