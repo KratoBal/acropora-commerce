@@ -136,4 +136,49 @@ describe("A2Kartya elo allaton", () => {
     expect(screen.queryByTestId("a2-megnezem")).toBeNull()
     expect(screen.getByText("Kosárba")).toBeTruthy()
   })
+
+  /**
+   * A KARTYA PICASSO TERVE SZERINT (2026-12-14; Balazs 08:17: a kartyak Kosarba gombja korvonalas, a narancs csak a fo muvelet). MI PIROSIT: ha a kartya gombja ujra tomor (sotetkek) vagy narancs lenne; ha a gomb felirata
+   * ujra nagybetus, ritkitott lenne; ha a kartya sarka vagy arnyeka elter a kozos kartyatol; ha a nev nem a h3 szerep ket sornyi helyet foglalo alakja (a kartya-sor ne ugraljon); ha az ar nem a szamok betujeben all.
+   */
+  it("the button is the outline (secondary) one, in sentence case, never the orange or a dark block; the card, name and price use the shared roles", () => {
+    render(
+      <A2Kartya product={termek()} countryCode="hu" t={translator("hu")} />,
+    )
+    const gomb = screen.getByTestId("a2-kosarba")
+    expect(gomb.className).toContain("border-tk-ink")
+    expect(gomb.className).toContain("bg-transparent")
+    expect(gomb.className).toContain("h-[var(--touch)]")
+    expect(gomb.className).not.toContain("bg-tk-accent")
+    expect(gomb.className).not.toContain("bg-a2-navy")
+    expect(gomb.className).not.toMatch(/uppercase|tracking-/)
+    const kartya = screen.getByTestId("a2-kartya")
+    expect(kartya.className).toContain("rounded-[var(--r-card)]")
+    expect(kartya.className).toContain("shadow-[var(--sh-1)]")
+    const nev = screen.getByText("Fauna Marin Phos 0,04")
+    expect(nev.className).toContain("text-h3")
+    expect(nev.className).toContain("min-h-[calc(var(--lh-h3)*2em)]")
+    expect(screen.getByTestId("a2-kartya-ar").className).toContain("font-num")
+    // a kozos arkomponens bekezdese oroklo (nem a sajat szurke 14 px): a token szabalyai a belso `price` elemre is kotve vannak
+    expect(screen.getByTestId("a2-kartya-ar").className).toContain(
+      "[&_[data-testid=price]]:![font:inherit]",
+    )
+    expect(screen.getByTestId("a2-kartya-ar").className).toContain(
+      "text-price-card",
+    )
+  })
+
+  it("the Megnezem link of a live animal or a many-variant product is the same outline button", () => {
+    render(
+      <A2Kartya
+        product={termek()}
+        countryCode="hu"
+        t={translator("hu")}
+        eloAllat
+      />,
+    )
+    const link = screen.getByTestId("a2-megnezem")
+    expect(link.className).toContain("border-tk-ink")
+    expect(link.className).not.toMatch(/uppercase|tracking-/)
+  })
 })

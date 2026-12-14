@@ -1241,6 +1241,7 @@ export const hu = {
     blogAll: "Összes cikk",
     blogRead: "Elolvasom",
     newBadge: "Új a boltban",
+    addedNamed: "Kosárba téve: {name}",
     inCart: "Kosárban",
     goalTitle: "Vásárlási cél szerint",
     goalBeginner: "Kezdő tengeri akvárium",

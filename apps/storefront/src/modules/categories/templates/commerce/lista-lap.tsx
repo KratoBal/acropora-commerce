@@ -185,14 +185,21 @@ export default function ListaLap({
   )
   // the chips: the sharp bars of the old look, the pills of the A v2 look
   const chipAktiv = a2
-    ? "flex h-9 items-center rounded-full bg-a2-navy px-4 text-[14px] font-medium text-white"
+    ? "flex min-h-[var(--touch)] items-center rounded-full bg-tk-navy px-4 text-nav text-white"
     : "flex h-[42px] items-center bg-acr-navy px-6 text-[14px] font-medium text-acr-white"
   const chipLink = a2
-    ? "flex h-9 items-center rounded-full border border-a2-line bg-white px-4 text-[14px] font-medium text-a2-ink hover:border-a2-ocean"
+    ? "flex min-h-[var(--touch)] items-center rounded-full border border-tk-line bg-tk-surface px-4 text-nav text-tk-ink transition-colors duration-[var(--dur-fast)] hover:border-tk-ink"
     : "flex h-[44px] items-center border border-acr-line bg-acr-white px-6 text-[14px] font-medium text-acr-ink hover:border-acr-slate"
 
   return (
-    <div className="bg-acr-shell font-acr-sans" data-testid={testId}>
+    <div
+      className={
+        a2
+          ? "bg-tk-bg font-text text-body text-tk-ink"
+          : "bg-acr-shell font-acr-sans"
+      }
+      data-testid={testId}
+    >
       {/* MORZSAMENU (117:42): nagybetus, 14 px, a szovegszinben. */}
       <nav
         aria-label={t("category.breadcrumbLabel")}
@@ -200,10 +207,10 @@ export default function ListaLap({
       >
         <ol
           className={
-            "flex flex-wrap items-center gap-x-2 text-acr-slate " +
+            "flex flex-wrap items-center gap-x-2 " +
             (a2
-              ? "text-[12px] leading-[18px]"
-              : "text-[14px] uppercase leading-[22px]")
+              ? "text-small text-tk-muted"
+              : "text-[14px] uppercase leading-[22px] text-acr-slate")
           }
         >
           {morzsa.map((elem) =>
@@ -238,13 +245,13 @@ export default function ListaLap({
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
               <h1
-                className="text-[26px] font-bold leading-[34px] text-a2-ink small:text-[30px]"
+                className="text-h1 text-tk-ink"
                 data-testid="category-page-title"
               >
                 {cim}
               </h1>
               <span
-                className="text-[14px] leading-[22px] text-acr-slate"
+                className="text-small text-tk-muted"
                 data-testid="kategoria-termekszam"
               >
                 {termekszamSzoveg}
@@ -255,7 +262,7 @@ export default function ListaLap({
           {leiras ? (
             <p
               className={
-                "mt-3 max-w-[960px] text-[15px] leading-6 text-acr-slate" +
+                "mt-3 max-w-[960px] text-body text-tk-muted" +
                 (leirasSortoressel ? " whitespace-pre-line" : "")
               }
             >
@@ -267,19 +274,19 @@ export default function ListaLap({
             <img
               src={kep}
               alt=""
-              className="mt-3 block h-auto max-h-[200px] w-auto max-w-full rounded-[4px]"
+              className="mt-3 block h-auto max-h-[200px] w-auto max-w-full rounded-[var(--r-btn)]"
               data-testid="kategoria-kep"
             />
           ) : null}
           {eloAllat ? (
             <aside
-              className="mt-4 max-w-[560px] rounded-[4px] border border-a2-line bg-white px-4 py-3"
+              className="mt-4 max-w-[560px] rounded-[var(--r-card)] bg-tk-surface px-4 py-3 shadow-[var(--sh-1)]"
               data-testid="category-helper-livestock"
             >
-              <h2 className="text-[15px] font-bold leading-5 text-a2-ink">
+              <h2 className="text-h3 text-tk-ink">
                 {t("category.pickupTitle")}
               </h2>
-              <p className="mt-1 text-[14px] leading-[22px] text-acr-slate">
+              <p className="mt-1 text-body text-tk-muted">
                 {t("category.pickupText")}
               </p>
             </aside>
@@ -342,7 +349,7 @@ export default function ListaLap({
 
       {/* GYORS-KATEGORIAK ES RENDEZES (117:55), a `mist` savon. */}
       {!a2 || sav.osszes || sav.elemek.length > 0 ? (
-        <div className={a2 ? "bg-white" : "bg-acr-mist"}>
+        <div className={a2 ? "bg-tk-surface" : "bg-acr-mist"}>
           <div
             className={`mx-auto flex max-w-[1440px] flex-col gap-4 px-4 ${a2 ? "py-3" : "py-[18px]"} small:flex-row small:items-center small:justify-between ${szel}`}
           >
@@ -587,7 +594,7 @@ export default function ListaLap({
             <ul
               className={
                 a2
-                  ? "grid grid-cols-2 gap-3 small:grid-cols-3 large:grid-cols-4"
+                  ? "grid grid-cols-2 gap-[var(--s-3)] small:grid-cols-3 small:gap-[var(--s-4)] large:grid-cols-4"
                   : eloAllat
                     ? "grid grid-cols-2 gap-x-3 gap-y-5 small:gap-x-5 small:gap-y-[26px] medium:grid-cols-3"
                     : "grid gap-x-5 gap-y-[26px] xsmall:grid-cols-2 medium:grid-cols-3"

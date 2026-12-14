@@ -8,6 +8,7 @@ import {
   type MerokodEsemeny,
 } from "@lib/util/merokod-esemenyek"
 import { kosarValtozott } from "@modules/layout/components/kosar-allapot/kosar-esemeny"
+import { BTN_SECONDARY } from "@modules/common/megjelenes"
 
 /**
  * A KARTYA "KOSARBA" GOMBJA (A v2 termekoldal): a termeklap sajat `addToCart` muvelete, EGY darab, ugyanazokkal a szabalyokkal (a rendelesi maximumot, a foglalast a szerver donti). A kosar-allapotot
@@ -21,6 +22,7 @@ export default function GyorsKosarGomb({
   kesz,
   hibaSzoveg,
   esemeny = null,
+  allapotSzoveg = "",
 }: {
   variantId: string
   countryCode: string
@@ -31,6 +33,8 @@ export default function GyorsKosarGomb({
   hibaSzoveg: string
   /** The `add_to_cart` measurement event of this card's product; sent only after a successful add. */
   esemeny?: MerokodEsemeny | null
+  /** A bejelentes mondata a sikeres tetel utan ("Kosárba téve: <terméknév>"); a lathatatlan allapotsor mondja ki. */
+  allapotSzoveg?: string
 }) {
   const [allapot, setAllapot] = useState<"alap" | "folyamatban" | "kesz">(
     "alap",
@@ -69,13 +73,18 @@ export default function GyorsKosarGomb({
         type="button"
         onClick={() => void kattintas()}
         disabled={allapot === "folyamatban"}
-        className="flex h-11 w-full items-center justify-center rounded-[4px] bg-a2-navy text-[13px] font-semibold uppercase tracking-[0.04em] text-white disabled:opacity-60"
+        className={`${BTN_SECONDARY} w-full disabled:opacity-60 ${allapot === "kesz" ? "!border-tk-ok !bg-tk-ok !text-white" : ""}`}
+
         data-testid="a2-kosarba"
       >
         {allapot === "kesz" ? kesz : felirat}
       </button>
+      {/* A "KOSARBA TETEL" BEJELENTESE KULON, LATHATATLAN SOR (barracuda 72114): a gomb szovegvaltasat a felolvasok nem mindig mondjak ki, foleg ha a fokusz mar mashol van */}
+      <span role="status" className="sr-only" data-testid="a2-kosarba-allapot">
+        {allapot === "kesz" ? allapotSzoveg : ""}
+      </span>
       {hiba ? (
-        <p className="mt-1 text-[12px] leading-4 text-[#b42318]" role="alert">
+        <p className="mt-1 text-small text-[#b42318]" role="alert">
           {hiba}
         </p>
       ) : null}

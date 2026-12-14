@@ -1202,6 +1202,7 @@ export const en: Dictionary = {
     blogAll: "All articles",
     blogRead: "Read",
     newBadge: "New in the shop",
+    addedNamed: "Added to cart: {name}",
     inCart: "In the cart",
     goalTitle: "Shop by goal",
     goalBeginner: "Beginner marine aquarium",
