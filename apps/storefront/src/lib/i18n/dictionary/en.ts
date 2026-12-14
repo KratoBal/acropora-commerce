@@ -61,6 +61,14 @@ export const en: Dictionary = {
     metaDescription:
       "The brands Acropora sells: the makers of marine aquarium products in one place.",
   },
+  categoryIndex: {
+    breadcrumbLabel: "Breadcrumb",
+    crumb: "Categories",
+    title: "All categories",
+    empty: "There are no categories to show at the moment.",
+    metaDescription:
+      "Every Acropora category in one place: livestock, equipment, chemicals and supplies for the marine aquarium.",
+  },
   sort: {
     title: "Sort",
     newest: "Newest",

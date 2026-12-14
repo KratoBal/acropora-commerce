@@ -1,4 +1,5 @@
 import { kulcs } from "@lib/util/fejlec-menu-pontok"
+import { menubenLathato } from "@lib/util/kategoria-metaadat"
 import type { Szovegek } from "@modules/kezdolap/szovegek"
 
 /**
@@ -28,6 +29,8 @@ export type MenuKategoria = {
   id: string
   name: string
   handle?: string | null
+  /** A kategoria-kezelo jelzoi (`show_in_menu`); hianyaban a kategoria a menuben latszik. */
+  metadata?: Record<string, unknown> | null
   category_children?: readonly MenuKategoria[] | null
 }
 
@@ -72,6 +75,13 @@ const nevenek = (k: MenuKategoria, nevek: ReadonlyMap<string, string>) =>
   nevek.get(k.id) ?? k.name
 
 const hasznalhato = (k: MenuKategoria) => Boolean(k.handle)
+
+/**
+ * A MENUBEN MEGJELENHET (card adf9ee85): van handle-je, es az OS kategoria-kezeloje nem vette ki a menubol (`show_in_menu: false`).
+ * A KERESES a teljes fan megy (`kategoriaKeres`), igy egy rejtett kategoriat megnevezo menupont nem "nem talalt" lesz (az a
+ * `/store`-ra mutatna es figyelmeztetest naplozna), hanem kimarad; a rejtett kategoria oszlopkent es linkkent sem all ki.
+ */
+const menuben = (k: MenuKategoria) => hasznalhato(k) && menubenLathato(k)
 
 /**
  * A KATEGORIA KERESESE A FA HARMADIK SZINTJEIG (barracuda es acrobot, 2026-10-20:
@@ -125,23 +135,22 @@ export function menuOszlopok(
     if (talalt && !forrasok.some((f) => f.id === talalt.id))
       forrasok.push(talalt)
   }
-  if (!forrasok.length) return []
+  const lathatok = forrasok.filter(menubenLathato)
+  if (!lathatok.length) return []
 
   const oszlop = (k: MenuKategoria): MenuOszlop => ({
     cim: nevenek(k, nevek),
     href: utja(k),
     linkek: (k.category_children ?? [])
-      .filter(hasznalhato)
+      .filter(menuben)
       .slice(0, MAX_OSZLOP_LINK)
       .map((g) => ({ nev: nevenek(g, nevek), href: utja(g) })),
   })
 
-  const egyetlen = forrasok.length === 1 ? forrasok[0] : undefined
-  const gyerekek = (egyetlen?.category_children ?? []).filter(hasznalhato)
-  const melyFa = gyerekek.some((g) =>
-    (g.category_children ?? []).some(hasznalhato),
-  )
-  return egyetlen && melyFa ? gyerekek.map(oszlop) : forrasok.map(oszlop)
+  const egyetlen = lathatok.length === 1 ? lathatok[0] : undefined
+  const gyerekek = (egyetlen?.category_children ?? []).filter(menuben)
+  const melyFa = gyerekek.some((g) => (g.category_children ?? []).some(menuben))
+  return egyetlen && melyFa ? gyerekek.map(oszlop) : lathatok.map(oszlop)
 }
 
 /**
@@ -196,9 +205,16 @@ export function menuPontok(
     const handlek = handleLista(s.szoveg(`fejlec.${n}.kategoriak`))
     // egy megadott, de a boltban nem talalt kategoria NEM viszi el a fopontot:
     // a teljes katalogusra mutat (es a fejlec naploz, `feloldatlanKategoriak`)
+    // minden megnevezett kategoria megvan a boltban, de az OS mind kivette a menubol: a pont kimarad (sajat linkje csak a kifejezett `link`)
+    const mindRejtett =
+      handlek.length > 0 &&
+      handlek.every((h) => {
+        const k = kategoriaKeres(gyokerek, nevek, h)
+        return k !== undefined && !menubenLathato(k)
+      })
     const cim =
       s.link(`fejlec.${n}.link`) ??
-      (!oszlopok.length && handlek.length
+      (!oszlopok.length && handlek.length && !mindRejtett
         ? { href: "/store", kulso: false }
         : null)
     if (!oszlopok.length && !cim) return []

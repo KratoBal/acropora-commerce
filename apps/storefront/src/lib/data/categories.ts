@@ -290,8 +290,9 @@ export const listNonEmptyRootCategories = async (
    */
   szamok: Map<string, number>
 }> => {
+  // a `metadata` a kategoria-kezelo jelzoje miatt (`show_in_menu`, card adf9ee85): nevesitett mezolistaban csak kerve jon meg
   const mind = await listCategories({
-    fields: "id,name,handle,parent_category_id,rank",
+    fields: "id,name,handle,parent_category_id,rank,metadata",
   })
 
   /*

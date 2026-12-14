@@ -10,7 +10,7 @@ import KategoriaOszlop from "./index"
 
 afterEach(cleanup)
 
-/** A KATEGORIA-OSZLOP (A v2). MI PIROSIT: ha ures lista is kirajzolna egy ures dobozt; ha a sor nem a kategoria-lapra mutat; ha a darabszam vagy a nev elveszne. */
+/** A KATEGORIA-OSZLOP (A v2). MI PIROSIT: ha ures lista is kirajzolna egy ures dobozt; ha a sor nem a kategoria-lapra mutat; ha a darabszam vagy a nev elveszne; ha az also "Osszes kategoria" sor nem a `/kategoriak` oldalra vinne. */
 describe("KategoriaOszlop", () => {
   it("nothing for an empty list", () => {
     const { container } = render(
@@ -31,7 +31,10 @@ describe("KategoriaOszlop", () => {
     )
     const oszlop = screen.getByTestId("uj-kategoria-oszlop")
     const linkek = oszlop.querySelectorAll("a")
-    expect(linkek).toHaveLength(2)
+    // a ket kategoria, es alul az "Osszes kategoria" oldal
+    expect(linkek).toHaveLength(3)
+    expect(linkek[2].getAttribute("href")).toBe("/hu/kategoriak")
+    expect(linkek[2].textContent).toContain("Összes kategória")
     expect(linkek[0].getAttribute("href")).toBe("/hu/categories/halak")
     expect(linkek[0].textContent).toContain("Halak")
     expect(linkek[0].textContent).toContain("126")

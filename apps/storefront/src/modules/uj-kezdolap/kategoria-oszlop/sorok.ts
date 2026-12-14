@@ -59,3 +59,62 @@ export function oszlopSorok(
   }
   return ki
 }
+
+/** A bolt egy kategoriaja a lapos listabol, a kategoria-kezelo jelzojevel (`metadata.homepage_side`). */
+export type JeloltKategoria = {
+  id: string
+  name: string
+  handle?: string | null
+  rank?: number | null
+  parent_category_id?: string | null
+  metadata?: Record<string, unknown> | null
+}
+
+/**
+ * A NYITOLAPON OLDALT JELOLT KATEGORIAK (card adf9ee85; az OS kategoria-kezeloje: "Nyitolapon oldalt (bal oszlop)", `homepage_side: true`), a fa
+ * sorrendjeben: a gyokerek `rank` szerint, mindegyik utan a sajat reszfaja melysegi bejarassal, a testverek szinten `rank` szerint. Barmely
+ * szintrol jelolheto. Ures lista, ha egyetlen kategoria sincs jelolve: akkor a hivo a regi szabalyt (`oszlopSorok`) hasznalja, tehat a
+ * vetites elott (es egy bolt, ahol senki nem jelolt) az oszlop valtozatlan. A ciklus ellen a bejaras minden kategoriat legfeljebb egyszer
+ * lat; egy szulo nelkul maradt (a listaban nem szereplo szulot nevezo) kategoria nem gyoker, tehat kimarad.
+ */
+export function jeloltOszlopKategoriak(
+  mind: readonly JeloltKategoria[],
+  jelolt: (k: JeloltKategoria) => boolean,
+): JeloltKategoria[] {
+  if (!mind.some(jelolt)) return []
+  const gyerekei = new Map<string, JeloltKategoria[]>()
+  for (const k of mind) {
+    const szulo = k.parent_category_id ?? ""
+    gyerekei.set(szulo, [...(gyerekei.get(szulo) ?? []), k])
+  }
+  const latott = new Set<string>()
+  const ki: JeloltKategoria[] = []
+  const bejar = (szulo: string) => {
+    for (const k of [...(gyerekei.get(szulo) ?? [])].sort(rangSzerint)) {
+      if (latott.has(k.id)) continue
+      latott.add(k.id)
+      if (jelolt(k)) ki.push(k)
+      bejar(k.id)
+    }
+  }
+  bejar("")
+  return ki
+}
+
+/**
+ * A JELOLT KATEGORIAK SORAI: nincs plafon (a boltos jelolte ki, mennyi alljon ott; a tobbi az "Osszes kategoria" sor mogott), de ugyanaz a
+ * szures, mint a regi szabalynal: handle es termek nelkuli kategoria nem sor (egy ures lapra vivo link rosszabb a hianyzonal).
+ */
+export function jeloltOszlopSorok(
+  jeloltek: readonly JeloltKategoria[],
+  szamok: ReadonlyMap<string, number>,
+  nevek: ReadonlyMap<string, string> = new Map(),
+): OszlopSor[] {
+  return jeloltek.flatMap((k) => {
+    const darab = szamok.get(k.id) ?? 0
+    if (!k.handle || darab <= 0) return []
+    return [
+      { id: k.id, nev: nevek.get(k.id) ?? k.name, handle: k.handle, darab },
+    ]
+  })
+}

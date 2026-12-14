@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest"
 
-import { oszlopSorok, type OszlopKategoria } from "./sorok"
+import {
+  jeloltOszlopKategoriak,
+  jeloltOszlopSorok,
+  oszlopSorok,
+  type JeloltKategoria,
+  type OszlopKategoria,
+} from "./sorok"
 
 /**
  * A KATEGORIA-OSZLOP SORAI (A v2). MI PIROSIT: ha a `Termekek` kontener maga sor lenne; ha a kontener gyerekei kimaradnanak vagy a gyokerek elol nem allnanak; ha ures vagy handle nelkuli
@@ -95,5 +101,80 @@ describe("oszlopSorok", () => {
         (s) => s.id,
       ),
     ).toEqual(["halak"])
+  })
+})
+
+/**
+ * A JELOLT KATEGORIAK (card adf9ee85, `homepage_side`). MI PIROSIT: ha jeloles nelkul nem ures lista jonne (akkor a regi szabaly all); ha a
+ * sorrend nem a fa sorrendje lenne (gyoker rank szerint, utana a reszfaja); ha egy mely szintu jelolt kimaradna; ha ciklusos adat vegtelen
+ * bejarast adna; ha a jelolt sor ures vagy handle nelkuli kategoriat is mutatna, vagy a plafon levagna.
+ */
+describe("jeloltOszlopKategoriak es jeloltOszlopSorok", () => {
+  const lap = (
+    id: string,
+    szulo: string | null,
+    rank: number,
+    jelolt = false,
+  ): JeloltKategoria => ({
+    id,
+    name: id.toUpperCase(),
+    handle: id,
+    rank,
+    parent_category_id: szulo,
+    metadata: { homepage_side: jelolt },
+  })
+  const jeloltE = (k: JeloltKategoria) => k.metadata?.homepage_side === true
+
+  it("nothing marked: empty, so the caller keeps the old rule", () => {
+    expect(
+      jeloltOszlopKategoriak([lap("a", null, 0), lap("b", "a", 0)], jeloltE),
+    ).toEqual([])
+  })
+
+  it("the tree order: a root by rank, then its own subtree depth first, from any level", () => {
+    const mind = [
+      lap("b", null, 1, true),
+      lap("a", null, 0),
+      lap("a2", "a", 1, true),
+      lap("a1", "a", 0),
+      lap("a1x", "a1", 0, true),
+      lap("b1", "b", 0, true),
+    ]
+    expect(jeloltOszlopKategoriak(mind, jeloltE).map((k) => k.id)).toEqual([
+      "a1x",
+      "a2",
+      "b",
+      "b1",
+    ])
+  })
+
+  it("a cycle in the data ends, and an orphan (its parent is not in the list) is not a row", () => {
+    const mind = [
+      lap("r", null, 0, true),
+      lap("x", "y", 0, true),
+      lap("y", "x", 0, true),
+    ]
+    expect(jeloltOszlopKategoriak(mind, jeloltE).map((k) => k.id)).toEqual([
+      "r",
+    ])
+  })
+
+  it("the rows: no handle or no products is not a row, the display name wins, and there is no limit", () => {
+    const sok = Array.from({ length: 20 }, (_, i) =>
+      lap(`k${i}`, null, i, true),
+    )
+    const jeloltek = [
+      ...sok,
+      { ...lap("nincs", null, 30, true), handle: null },
+      lap("ures", null, 31, true),
+    ]
+    const szamok = new Map<string, number>([
+      ...sok.map((k) => [k.id, 3] as [string, number]),
+      ["nincs", 5],
+      ["ures", 0],
+    ])
+    const sorok = jeloltOszlopSorok(jeloltek, szamok, new Map([["k0", "Első"]]))
+    expect(sorok).toHaveLength(20)
+    expect(sorok[0]).toEqual({ id: "k0", nev: "Első", handle: "k0", darab: 3 })
   })
 })

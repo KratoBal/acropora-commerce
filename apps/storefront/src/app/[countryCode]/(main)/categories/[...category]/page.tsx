@@ -15,6 +15,7 @@ import { listRegions } from "@lib/data/regions"
 import { HttpTypes, StoreRegion } from "@medusajs/types"
 import { decodeHandleParams } from "@lib/util/decode-handle-param"
 import { kategoriaCanonical } from "@lib/util/kategoria-canonical"
+import { metaSzoveg } from "@lib/util/kategoria-metaadat"
 
 type Props = {
   params: Promise<{ category: string[]; countryCode: string }>
@@ -94,11 +95,17 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       adja -- es a 77 utkozo megtartja a megkulonbozteto szulot. Nem kell
       visszaterni ide.
     */
-    const title = lapCim(productCategory.name)
+    /*
+      A KATEGORIA-KEZELO SEO MEZOI (card adf9ee85): ha az OS-ben kitoltottek, a `seo_title` a teljes cim (mint a marka- es a
+      valogatas-lapnal: a bolt nevet a szerkeszto irja bele, ha akarja), a `seo_description` a leiras. Hianyukban a fenti szabaly.
+    */
+    const title =
+      metaSzoveg(productCategory, "seo_title") ?? lapCim(productCategory.name)
     const locale = localeOf(params.countryCode)
     const description = kategoriaLeiras(
       productCategory.name,
-      productCategory.description,
+      metaSzoveg(productCategory, "seo_description") ??
+        productCategory.description,
       locale,
     )
     const canonical = kategoriaCanonical(params.countryCode, params.category)

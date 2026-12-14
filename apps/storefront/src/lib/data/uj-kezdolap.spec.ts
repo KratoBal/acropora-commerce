@@ -14,6 +14,7 @@ vi.mock("./products", () => ({ listProducts: adat.listProducts }))
 vi.mock("./regions", () => ({ getRegion: adat.getRegion }))
 
 import {
+  kategoriaOszlop,
   mostErkezett,
   SZUK_MEZOK,
   vasarlasiCel,
@@ -283,5 +284,95 @@ describe("veletlenValogatas", () => {
     for (let i = 0; i < 8; i++)
       rendek.add((await veletlenValogatas("hu")).map((k) => k.id).join())
     expect(rendek.size).toBeGreaterThan(1)
+  })
+})
+
+/**
+ * A KATEGORIA-OSZLOP ADATA (card adf9ee85, `homepage_side`). MI PIROSIT: ha egy jelolt kategoria (barmely szintrol) nem kerulne sorba, vagy egy
+ * nem jelolt igen; ha a jelolt sor darabszama nem a teljes reszfara kerdezne; ha jeloles nelkul (a vetites elott) nem a regi szabaly futna.
+ */
+describe("kategoriaOszlop", () => {
+  beforeEach(() => {
+    adat.getRegion.mockReset().mockResolvedValue({ id: "reg" })
+    adat.listNonEmptyRootCategories.mockReset().mockResolvedValue({
+      gyokerek: [{ id: "c-halak", name: "Halak", handle: "halak", rank: 0 }],
+      szamok: new Map([["c-halak", 12]]),
+      nevek: new Map(),
+    })
+    adat.listProducts
+      .mockReset()
+      .mockImplementation(async ({ queryParams }) => ({
+        response: { count: (queryParams.category_id as string[]).length * 10 },
+      }))
+  })
+
+  it("no category marked: the old rule (the non-empty roots), nothing else counted", async () => {
+    adat.listCategories.mockResolvedValue([
+      {
+        id: "c-halak",
+        name: "Halak",
+        handle: "halak",
+        parent_category_id: null,
+        metadata: null,
+      },
+      {
+        id: "c-fiu",
+        name: "Bohóchalak",
+        handle: "bohoc",
+        parent_category_id: "c-halak",
+        metadata: { homepage_side: false },
+      },
+    ])
+    expect(await kategoriaOszlop("hu")).toEqual([
+      { id: "c-halak", nev: "Halak", handle: "halak", darab: 12 },
+    ])
+    expect(adat.listNonEmptyRootCategories).toHaveBeenCalledWith("reg")
+    expect(adat.listProducts).not.toHaveBeenCalled()
+  })
+
+  it("marked categories from any level, in tree order, each counted over its whole subtree; the unmarked root is not a row", async () => {
+    adat.listCategories.mockResolvedValue([
+      {
+        id: "c-halak",
+        name: "Halak",
+        handle: "halak",
+        rank: 1,
+        parent_category_id: null,
+        metadata: { homepage_side: false },
+      },
+      {
+        id: "c-fiu",
+        name: "Bohóchalak",
+        handle: "bohoc",
+        rank: 0,
+        parent_category_id: "c-halak",
+        metadata: { homepage_side: true },
+      },
+      {
+        id: "c-unoka",
+        name: "Kicsik",
+        handle: "kicsik",
+        rank: 0,
+        parent_category_id: "c-fiu",
+        metadata: null,
+      },
+      {
+        id: "c-kor",
+        name: "Korallok",
+        handle: "korallok",
+        rank: 0,
+        parent_category_id: null,
+        metadata: { homepage_side: true },
+      },
+    ])
+    expect(await kategoriaOszlop("hu")).toEqual([
+      { id: "c-kor", nev: "Korallok", handle: "korallok", darab: 10 },
+      { id: "c-fiu", nev: "Bohóchalak", handle: "bohoc", darab: 20 },
+    ])
+    expect(adat.listNonEmptyRootCategories).not.toHaveBeenCalled()
+    expect(adat.listProducts).toHaveBeenCalledWith({
+      regionId: "reg",
+      queryParams: { limit: 1, category_id: ["c-fiu", "c-unoka"] },
+    })
   })
 })

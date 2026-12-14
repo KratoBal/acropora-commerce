@@ -66,6 +66,14 @@ export const hu = {
     metaDescription:
       "Az Acropora által forgalmazott márkák: tengeri akvarisztikai termékek gyártói egy helyen.",
   },
+  categoryIndex: {
+    breadcrumbLabel: "Morzsamenü",
+    crumb: "Kategóriák",
+    title: "Összes kategória",
+    empty: "Jelenleg nincs megjeleníthető kategória.",
+    metaDescription:
+      "Az Acropora összes kategóriája egy helyen: élőállat, technika, vegyszer és fogyóanyag a tengeri akváriumhoz.",
+  },
   sort: {
     title: "Rendezés",
     newest: "Legújabbak",

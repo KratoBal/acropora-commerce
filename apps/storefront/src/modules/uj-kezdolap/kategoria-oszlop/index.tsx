@@ -4,7 +4,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 
 import type { OszlopSor } from "./sorok"
 
-/** A BAL OLDALI KATEGORIA-OSZLOP (A v2): a sorok a valodi kategoriak darabszammal, a hivatkozasuk a kategoria-lap. */
+/** A BAL OLDALI KATEGORIA-OSZLOP (A v2): a sorok a valodi kategoriak darabszammal, a hivatkozasuk a kategoria-lap; alul az "Osszes kategoria" oldal. */
 export default function KategoriaOszlop({
   sorok,
   countryCode,
@@ -38,6 +38,14 @@ export default function KategoriaOszlop({
           </li>
         ))}
       </ul>
+      {/* a legalso sor mindig az "Osszes kategoria" oldal (card adf9ee85): ami az oszlopba nem fer vagy nincs jelolve, ott all */}
+      <LocalizedClientLink
+        href="/kategoriak"
+        className="mt-1 flex min-h-[44px] items-center border-t border-a2-line px-2 text-[14px] font-semibold text-a2-ocean hover:bg-[#f2f5f8]"
+        data-testid="uj-kategoria-oszlop-osszes"
+      >
+        {t("headerText.allCategories")}
+      </LocalizedClientLink>
     </nav>
   )
 }

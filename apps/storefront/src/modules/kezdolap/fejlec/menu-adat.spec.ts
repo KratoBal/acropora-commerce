@@ -510,3 +510,90 @@ describe("a menü a valódi stage-fán", () => {
     expect(kategoriaKeres(nevesitett, new Map(), "technika")).toBeUndefined()
   })
 })
+
+/**
+ * A KATEGORIA-KEZELO MENU-SZUROJE (card adf9ee85, `metadata.show_in_menu`). MI PIROSIT: ha a `false`-ra allitott kategoria oszlopkent vagy
+ * linkkent megjelenne; ha a jelzo hianya (a vetites elott, ma a stage minden kategoriaja) vagy a `true` elrejtene valamit; ha a csupa
+ * rejtett kategoriat megnevezo menupont a teljes katalogusra mutatna, vagy "nem talalt"-kent naplozodna; ha egy kifejezett link elveszne.
+ */
+describe("show_in_menu", () => {
+  const rejt = (k: MenuKategoria): MenuKategoria => ({
+    ...k,
+    metadata: { show_in_menu: false },
+  })
+  const fa = (): MenuKategoria[] => {
+    const [halak, korallok, gerinctelenek, technika, vizkezeles] = FA
+    return [
+      { ...halak!, metadata: { show_in_menu: true } },
+      rejt(korallok!),
+      {
+        ...gerinctelenek!,
+        category_children: [rejt(gerinctelenek!.category_children![0]!)],
+      },
+      {
+        ...technika!,
+        category_children: [
+          {
+            ...technika!.category_children![0]!,
+            category_children: [
+              technika!.category_children![0]!.category_children![0]!,
+              rejt(technika!.category_children![0]!.category_children![1]!),
+            ],
+          },
+          rejt(technika!.category_children![1]!),
+        ],
+      },
+      rejt(vizkezeles!),
+    ]
+  }
+
+  it("a hidden root is not a column, a hidden child is not a link; true and a missing flag show", () => {
+    const o = menuOszlopok(fa(), NEVEK, ["halak", "korallok", "gerinctelenek"])
+    expect(o.map((c) => c.cim)).toEqual(["Halak", "Gerinctelenek"])
+    expect(o[0]?.linkek.map((l) => l.nev)).toEqual([
+      "Bohóchalak",
+      "Doktorhalak",
+    ])
+    expect(o[1]?.linkek).toEqual([])
+  })
+
+  it("the deep tree: a hidden child is not a column, a hidden grandchild is not a link", () => {
+    const o = menuOszlopok(fa(), NEVEK, ["technika"])
+    expect(o.map((c) => c.cim)).toEqual(["Világítás"])
+    expect(o[0]?.linkek.map((l) => l.nev)).toEqual(["LED-lámpák"])
+  })
+
+  it("a point naming only hidden categories drops out (not the whole catalogue, not unresolved); with its own link it stays", () => {
+    const s = szovegek({
+      "fejlec.1.felirat": "Korall",
+      "fejlec.1.kategoriak": "korallok, vizkezeles",
+    })
+    expect(menuPontok(s, fa(), NEVEK).map((p) => p.felirat)).not.toContain(
+      "Korall",
+    )
+    // a tobbi (alapertelmezett) pont handle-jei nincsenek ebben a teszt-faban: csak az 1. pontrol allitunk
+    expect(
+      feloldatlanKategoriak(s, fa(), NEVEK).filter((f) => f.pont === 1),
+    ).toEqual([])
+    const sajat = szovegek({
+      "fejlec.1.felirat": "Korall",
+      "fejlec.1.kategoriak": "korallok",
+      "fejlec.1.link": "/store",
+    })
+    const pont = menuPontok(sajat, fa(), NEVEK).find(
+      (p) => p.felirat === "Korall",
+    )
+    expect(pont?.href).toBe("/store")
+    expect(pont?.oszlopok).toEqual([])
+  })
+
+  it("no metadata at all: the menu as before", () => {
+    expect(menuPontok(szovegek(null), FA, NEVEK)).toEqual(
+      menuPontok(
+        szovegek(null),
+        FA.map((k) => ({ ...k, metadata: null })),
+        NEVEK,
+      ),
+    )
+  })
+})
