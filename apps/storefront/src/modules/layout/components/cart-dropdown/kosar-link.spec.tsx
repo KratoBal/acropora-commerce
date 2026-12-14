@@ -152,3 +152,25 @@ describe("a kosár-hivatkozás a fejlécben", () => {
     expect(kodSzoveg).not.toContain("Kosár")
   })
 })
+
+/**
+ * A KOSAR OSSZEGE AZ A V2 FEJLECBEN (mockup: a kosar-gomb mellett "0 Ft"). MI PIROSIT: ha az osszeg a regi fejlecben (osszeg nelkul) megjelenne; ha az A v2-ben hianyozna vagy mobilon is latszana (a mobil csak a szamot mutatja);
+ * ha a felolvaso az osszeget is felolvasna (az aria-label a teljes "Kosár · N" mondat marad, az osszeg aria-hidden).
+ */
+describe("a kosár-hivatkozás összege", () => {
+  it("without a total the old button, unchanged", () => {
+    render(<KosarLink darab={2} />)
+    expect(screen.queryByTestId("nav-cart-osszeg")).toBeNull()
+  })
+
+  it("with a total it stands beside the count, hidden on a phone, hidden from the screen reader", () => {
+    render(<KosarLink darab={2} osszeg="12 500 Ft" />)
+    const osszeg = screen.getByTestId("nav-cart-osszeg")
+    expect(osszeg.textContent).toBe("12 500 Ft")
+    expect(osszeg.className).toContain("hidden small:inline")
+    expect(osszeg.getAttribute("aria-hidden")).toBe("true")
+    expect(screen.getByTestId("nav-cart-link").getAttribute("aria-label")).toBe(
+      kosarFelirat(2),
+    )
+  })
+})

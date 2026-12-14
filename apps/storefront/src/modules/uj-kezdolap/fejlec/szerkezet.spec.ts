@@ -45,4 +45,11 @@ describe("az A v2 fejlec", () => {
     expect(forras).not.toContain("KezdolapFejlec")
     expect(forras).not.toContain('@modules/kezdolap/fejlec"')
   })
+
+  it("a kosár-gomb az összeget is mutatja, és az ingyenes-szállítás csík a fő sor és a menüsor között áll", () => {
+    expect(forras).toMatch(/<CartButton osszegMutat \/>/)
+    const csik = forras.indexOf("<SzallitasiCsik")
+    expect(csik).toBeGreaterThan(forras.indexOf('data-testid="uj-kosar"'))
+    expect(csik).toBeLessThan(forras.indexOf('data-testid="uj-menusor"'))
+  })
 })

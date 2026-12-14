@@ -12,6 +12,8 @@ import type { Szovegek } from "@modules/kezdolap/szovegek"
 import CartButton from "@modules/layout/components/cart-button"
 import { KosarLink } from "@modules/layout/components/cart-dropdown/kosar-link"
 
+import SzallitasiCsik from "./szallitasi-csik"
+
 /**
  * AZ A V2 NYITOOLDAL FEJLECE (card e9517f61; a mockup: `irany-A-v2`): a felso info-sav (a kezdolap sajat, szerkesztheto savja), a fo sor (logo, nagy kereso, Fiok, Kosar), alatta a
  * kek menusor. A menupontok a kezdolap menujenek adatabol jonnek (`menuPontok`: a valodi kategoriak, a szerkesztheto feliratok), tehat nincs kitalalt pont: a mockup "Ujrarendeles", "Akciok" es
@@ -101,10 +103,13 @@ export default async function UjFejlec({
             className="[&_[data-testid=nav-cart-link]]:flex [&_[data-testid=nav-cart-link]]:h-11 [&_[data-testid=nav-cart-link]]:min-w-11 [&_[data-testid=nav-cart-link]]:items-center [&_[data-testid=nav-cart-link]]:justify-center [&_[data-testid=nav-cart-link]]:rounded-[4px] [&_[data-testid=nav-cart-link]]:bg-a2-ocean [&_[data-testid=nav-cart-link]]:px-4 [&_[data-testid=nav-cart-link]]:text-white"
           >
             <Suspense fallback={<KosarLink darab={0} locale={locale} />}>
-              <CartButton />
+              <CartButton osszegMutat />
             </Suspense>
           </div>
         </div>
+        <Suspense fallback={null}>
+          <SzallitasiCsik t={t} />
+        </Suspense>
         <nav
           className="bg-a2-ocean"
           aria-label={t("header.mainMenu")}

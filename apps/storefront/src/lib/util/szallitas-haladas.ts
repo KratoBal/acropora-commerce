@@ -42,3 +42,19 @@ export function szallitasHaladas(
     masok,
   }
 }
+
+/**
+ * THE LOWEST FREE-SHIPPING THRESHOLD OF A SET OF LINES (the header's strip): the carrier with the lowest limit and that limit, or `null` when no line has one
+ * (heavy goods, pickup only, no answer). The same choice the cart's bar makes (`szallitasHaladas`): the cheapest way to free shipping.
+ */
+export function legalacsonyabbHatar(
+  sorok: readonly ProductShippingLine[] | null | undefined,
+): (ProductShippingLine & { free_from_huf: number }) | null {
+  const hataros = (sorok ?? [])
+    .filter(
+      (s): s is ProductShippingLine & { free_from_huf: number } =>
+        s.free_from_huf !== null && s.free_from_huf > 0,
+    )
+    .sort((a, b) => a.free_from_huf - b.free_from_huf)
+  return hataros[0] ?? null
+}

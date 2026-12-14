@@ -77,6 +77,25 @@ export async function kosarSzallitasiSorok(
   }
 }
 
+/**
+ * THE SHIPPING LINES OF ONE CLASS WITHOUT A CART (`/store/shipping-lines?shipping_class=`), for what every page may show: the header's free-shipping strip.
+ * Same shape check, five-minute cache (the pages are ISR); failure or a malformed answer is `null` and the strip is not drawn.
+ */
+export async function shippingLinesOfClass(
+  shippingClass: string,
+): Promise<ProductShippingLine[] | null> {
+  if (!shippingClass) return null
+  try {
+    const answer = await sdk.client.fetch<unknown>(
+      `/store/shipping-lines?shipping_class=${encodeURIComponent(shippingClass)}`,
+      { method: "GET", next: { revalidate: 300 } },
+    )
+    return shippingLinesOf(answer)
+  } catch {
+    return null
+  }
+}
+
 /** The lines of an answer, each with the agreed shape or dropped; an answer that is not an object with a `lines` list is `null`. */
 function shippingLinesOf(answer: unknown): ProductShippingLine[] | null {
   const lines = (answer as { lines?: unknown } | null)?.lines

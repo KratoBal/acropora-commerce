@@ -171,6 +171,7 @@ export const en: Dictionary = {
       label: "Cart",
       aria: "Cart · {count}",
     },
+    freeShipStrip: "Free shipping from {from} ({carrier})",
   },
   nav: {
     knowledge: "Knowledge base",
