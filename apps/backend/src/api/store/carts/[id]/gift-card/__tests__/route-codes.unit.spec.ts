@@ -3,9 +3,14 @@ const refreshed: string[] = []
 jest.mock("@medusajs/medusa/core-flows", () => ({
   createCartCreditLinesWorkflow: () => ({ run: async () => undefined }),
   deleteCartCreditLinesWorkflow: () => ({ run: async () => undefined }),
+  refreshPaymentCollectionForCartWorkflow: () => ({
+    run: async ({ input }: { input: { cart_id: string } }) => {
+      refreshed.push(`payment:${input.cart_id}`)
+    },
+  }),
   refreshCartItemsWorkflow: () => ({
     run: async ({ input }: { input: { cart_id: string } }) => {
-      refreshed.push(input.cart_id)
+      refreshed.push(`cart:${input.cart_id}`)
     },
   }),
 }))
@@ -124,7 +129,9 @@ describe("DELETE /store/carts/:id/gift-card: every refusal has a code too", () =
  * PUTTING ON AND TAKING OFF A CARD REFRESHES THE WHOLE CART (card 0a1b0ee6). A card put on a cash-on-delivery cart left the fee on,
  * paid by the card, until the next cart operation, and the completion refused the cart meanwhile (measured on the test shop,
  * 2026-12-14). The cart refresh runs the cart hooks (the fee comes off, the credit is fitted) and then the payment collection's own
- * refresh. What turns this red: the route back on the payment collection's refresh only (the mock has no such workflow: it throws).
+ * refresh. THE ORDER MATTERS (measured on the test shop after #1046): the hook runs before the cart refresh's own payment-collection
+ * step, so the stale cash-on-delivery session must be dropped FIRST, by a payment-collection refresh, or the hook keeps the fee. What
+ * turns this red: one of the two refreshes missing, or the two swapped.
  */
 describe("the gift card route refreshes the whole cart", () => {
   it("after putting a card on, and after taking it off, once, for this cart", async () => {
@@ -132,10 +139,11 @@ describe("the gift card route refreshes the whole cart", () => {
     // no refusal: the answer is the cart's state, with no status code set (Medusa's own 200)
     expect(put.status).toBeUndefined()
     expect(put.body).toHaveProperty("total")
-    expect(refreshed).toEqual(["cart_1"])
+    // the payment collection FIRST (it drops the stale cash-on-delivery session), then the cart (its hook takes the fee off)
+    expect(refreshed).toEqual(["payment:cart_1", "cart:cart_1"])
     const off = await call(DELETE, openCart())
     expect(off.status).toBeUndefined()
     expect(off.body).toHaveProperty("total")
-    expect(refreshed).toEqual(["cart_1", "cart_1"])
+    expect(refreshed).toEqual(["payment:cart_1", "cart:cart_1", "payment:cart_1", "cart:cart_1"])
   })
 })
