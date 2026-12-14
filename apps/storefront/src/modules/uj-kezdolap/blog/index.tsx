@@ -1,10 +1,9 @@
-import { getImageProps } from "next/image"
-
 import { tartalomLista, type TartalomListaElem } from "@lib/data/tartalom"
 import { translator } from "@lib/i18n/dictionary"
 import { localeOf } from "@lib/i18n/locale"
-import { tartalomDatum, tartalomNyelvE } from "@lib/util/tartalom-torzs"
+import { tartalomNyelvE } from "@lib/util/tartalom-torzs"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import TudastarKartya from "@modules/tartalom/tudastar-kartya"
 
 import { legfrissebbCikkek } from "./cikkek"
 
@@ -45,52 +44,16 @@ export default async function Blog({ countryCode }: { countryCode: string }) {
         </LocalizedClientLink>
       </div>
       <ul className="mt-4 grid grid-cols-1 gap-4 small:grid-cols-3">
-        {cikkek.map((cikk) => {
-          const datum = tartalomDatum(cikk.published_at)
-          return (
-            <li key={cikk.handle}>
-              <LocalizedClientLink
-                href={`/tudastar/${cikk.handle}`}
-                className="block overflow-hidden rounded-[4px] border border-a2-line bg-white text-a2-ink hover:border-a2-ocean"
-                data-testid="uj-blog-cikk"
-              >
-                <div className="aspect-[16/9] w-full bg-[#e9eef2]">
-                  {cikk.cover_image_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- the attributes come from getImageProps (Next's documented route to a plain <img>)
-                    <img
-                      {...getImageProps({
-                        src: cikk.cover_image_url,
-                        alt: cikk.cover_image_alt ?? "",
-                        width: 480,
-                        height: 270,
-                        sizes: "(min-width: 1024px) 33vw, 100vw",
-                      }).props}
-                      loading="lazy"
-                      className="h-full w-full object-cover"
-                      data-testid="uj-blog-kep"
-                    />
-                  ) : null}
-                </div>
-                <div className="space-y-1 p-4">
-                  {datum ? (
-                    <p className="text-[12px] text-a2-slate">{datum}</p>
-                  ) : null}
-                  <p className="text-[17px] font-semibold leading-snug">
-                    {cikk.title}
-                  </p>
-                  {cikk.summary ? (
-                    <p className="line-clamp-2 text-[13px] leading-5 text-[#5a6773]">
-                      {cikk.summary}
-                    </p>
-                  ) : null}
-                  <p className="pt-1 text-[13px] font-medium text-a2-orange-dark">
-                    {t("ujKezdolap.blogRead")} ›
-                  </p>
-                </div>
-              </LocalizedClientLink>
-            </li>
-          )
-        })}
+        {cikkek.map((cikk) => (
+          <li key={cikk.handle}>
+            <TudastarKartya
+              cikk={cikk}
+              t={t}
+              kartyaTestId="uj-blog-cikk"
+              kepTestId="uj-blog-kep"
+            />
+          </li>
+        ))}
       </ul>
     </section>
   )

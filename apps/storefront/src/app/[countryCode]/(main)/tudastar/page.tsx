@@ -5,6 +5,7 @@ import { tartalomLista } from "@lib/data/tartalom"
 import { translator } from "@lib/i18n/dictionary"
 import { localeOf } from "@lib/i18n/locale"
 import { indexelhetoRobots, lapCim, openGraph } from "@lib/seo/oldal-metaadat"
+import { a2Aktiv } from "@lib/util/a2-kapcsolo"
 import { tudastarCanonical } from "@lib/util/lap-canonical"
 import { tartalomNyelvE } from "@lib/util/tartalom-torzs"
 import { TartalomLista } from "@modules/tartalom/tartalom-lista"
@@ -42,5 +43,11 @@ export default async function TudastarOldal(props: Props) {
   const { countryCode } = await props.params
   if (!tartalomNyelvE(countryCode)) notFound()
   const cikkek = await tartalomLista("ARTICLE")
-  return <TartalomLista cikkek={cikkek} locale={localeOf(countryCode)} />
+  return (
+    <TartalomLista
+      cikkek={cikkek}
+      locale={localeOf(countryCode)}
+      a2={a2Aktiv(process.env)}
+    />
+  )
 }
