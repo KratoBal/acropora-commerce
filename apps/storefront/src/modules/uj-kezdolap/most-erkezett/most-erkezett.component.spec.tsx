@@ -61,6 +61,18 @@ describe("MostErkezett", () => {
     expect(jelzo.className).not.toMatch(/uppercase|tracking-|text-\[11px\]/)
   })
 
+  /** A "OSSZES ELOALLAT" LINK TINTA-SZINU, ALAHUZOTT (Picasso 72270: a narancs csak a fo muvelet; #c94f14 a #f1f4f7-en ~4,1:1, kis szovegnek kevés). MI PIROSIT: ha a link ujra narancs/barna lenne. */
+  it("the all-link is the ink-coloured underlined link, not orange", async () => {
+    adat.mostErkezett.mockResolvedValue([
+      { termek: { id: "a", title: "Joe's Mango Garden" }, erkezett: null },
+    ])
+    render((await MostErkezett({ countryCode: "hu" }))!)
+    const link = screen.getByText(/→/)
+    expect(link.className).toContain("text-tk-ink")
+    expect(link.className).toContain("underline")
+    expect(link.className).not.toMatch(/(^| )text-(a2-orange|tk-accent)/)
+  })
+
   it("with an arrival day the badge says that day, in the page's language, and never 'new in the shop'", async () => {
     adat.mostErkezett.mockResolvedValue([
       {

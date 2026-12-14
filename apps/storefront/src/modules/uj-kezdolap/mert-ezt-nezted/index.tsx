@@ -131,7 +131,7 @@ export default function MertEztNezted({
                   />
                 ) : null}
               </div>
-              <p className="mt-2 line-clamp-2 font-text text-h3">
+              <p className="mt-2 line-clamp-2 min-h-[calc(var(--lh-h3)*2em)] font-text text-h3">
                 {termek.title}
               </p>
               {termek.ar ? (

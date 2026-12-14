@@ -87,6 +87,13 @@ describe("MertEztNezted", () => {
     expect(doboz.className).not.toMatch(/shadow|rounded|p-4|bg-ui/)
     expect(doboz.className).toContain("aspect-[4/3]")
     expect(screen.getByText("Teszt készlet").className).toContain("text-h3")
+    // a nev ket sornyi helyet foglal (egy soros nev ne tegye rovidebbre a kartyat, Picasso 72270) es a kartya a cella teljes magassaga
+    expect(screen.getByText("Teszt készlet").className).toContain(
+      "min-h-[calc(var(--lh-h3)*2em)]",
+    )
+    expect(screen.getByText("Teszt készlet").closest("a")!.className).toContain(
+      "h-full",
+    )
   })
 
   /** AZ ELO ALLAT FOTOJA KITOLTVE ALL, MINT A MOST ERKEZETT SORON (Picasso 72215): ugyanaz az allat ne legyen ket oldalon mas keppel. MI PIROSIT: ha az elo allat kartyaja contain-nel fekete teglalapot rajzolna; ha a csomagolt termek kepe elvagodna. */

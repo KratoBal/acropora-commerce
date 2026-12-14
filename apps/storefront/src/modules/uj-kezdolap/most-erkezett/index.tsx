@@ -3,6 +3,7 @@ import { getRegion } from "@lib/data/regions"
 import { translator } from "@lib/i18n/dictionary"
 import { localeOf } from "@lib/i18n/locale"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { LINK } from "@modules/common/megjelenes"
 import UjTermekKartya from "@modules/uj-kezdolap/termek-kartya"
 
 import { rovidNap } from "./valogatas"
@@ -37,7 +38,7 @@ export default async function MostErkezett({
         </h2>
         <LocalizedClientLink
           href="/store?sortBy=created_at"
-          className="text-[13px] font-medium text-a2-orange-dark"
+          className={`${LINK} font-text text-small`}
         >
           {t("ujKezdolap.arrivalsAll")} →
         </LocalizedClientLink>
