@@ -2,6 +2,8 @@ import { HttpTypes } from "@medusajs/types"
 
 import type { Translate } from "@lib/i18n/dictionary"
 import { tetelSor } from "@lib/util/fizetesi-oldal"
+import { kosarOsszegek } from "@lib/util/kosar-osszegek"
+import { dijSor } from "@lib/util/rendeles-reszletek"
 import { arSzoveg } from "@lib/util/ar-szoveg"
 import { sorCsokkentes } from "@lib/util/get-product-price"
 import { convertToLocale } from "@lib/util/money"
@@ -39,7 +41,9 @@ export default function Rendelesed({
 }) {
   const penz = (amount: number) =>
     convertToLocale({ amount, currency_code: cart.currency_code })
-  const termekek = (cart.item_subtotal ?? 0) + (cart.item_tax_total ?? 0)
+  // the cash-on-delivery fee is a line in the data, not an item for the customer (Balázs, 2026-12-14, 0a1b0ee6): it is left out of
+  // the list and of "Termékek", and has its own row, as in the cart totals (`kosarOsszegek`)
+  const { itemGross: termekek, codFee } = kosarOsszegek(cart)
   const szallitas =
     (cart.shipping_subtotal ?? 0) + (cart.shipping_tax_total ?? 0)
   // ugyanaz a mezo, amit a kosar-osszegzo olvas (a Store tipus nem nevezi meg)
@@ -63,39 +67,41 @@ export default function Rendelesed({
         </span>
       </h2>
       <ul className="flex flex-col gap-3 text-[13px] text-acr-slate">
-        {(cart.items ?? []).map((tetel) => {
-          /*
+        {(cart.items ?? [])
+          .filter((tetel) => !dijSor(tetel))
+          .map((tetel) => {
+            /*
             ÁRCSÖKKENTÉS A SORON (acrobot 64729, card 90c54873): ahol az árcsökkentés látszik (terméklap, kosár, a pénztár cím-, szállítás- és
             ellenőrzés-lépése), ott a „Korábbi legalacsonyabb ár” is áll, ezen a lépésen is. Ugyanaz a döntő függvény (`sorCsokkentes`, a sor
             változatának metaadatából), mint a kosár soráé; adat nélkül, vagy ha a fizetendő nem kisebb a referenciánál, csak a fizetendő ár látszik.
           */
-          const csokkentes = sorCsokkentes(tetel, cart.currency_code)
-          return (
-            <li
-              key={tetel.id}
-              className="flex justify-between gap-4"
-              data-testid="rendelesed-tetel"
-            >
-              <span className="min-w-0">{tetelSor(tetel)}</span>
-              <span className="shrink-0 text-right text-acr-ink">
-                {csokkentes ? (
-                  <span className="block text-acr-slate">
-                    <span data-testid="rendelesed-referencia-felirat">
-                      {t("product.originalPrice")}{" "}
+            const csokkentes = sorCsokkentes(tetel, cart.currency_code)
+            return (
+              <li
+                key={tetel.id}
+                className="flex justify-between gap-4"
+                data-testid="rendelesed-tetel"
+              >
+                <span className="min-w-0">{tetelSor(tetel)}</span>
+                <span className="shrink-0 text-right text-acr-ink">
+                  {csokkentes ? (
+                    <span className="block text-acr-slate">
+                      <span data-testid="rendelesed-referencia-felirat">
+                        {t("product.originalPrice")}{" "}
+                      </span>
+                      <span
+                        className="line-through"
+                        data-testid="rendelesed-eredeti-ar"
+                      >
+                        {penz(csokkentes.line_reference_number)}
+                      </span>
                     </span>
-                    <span
-                      className="line-through"
-                      data-testid="rendelesed-eredeti-ar"
-                    >
-                      {penz(csokkentes.line_reference_number)}
-                    </span>
-                  </span>
-                ) : null}
-                {penz(Number(tetel.total ?? 0))}
-              </span>
-            </li>
-          )
-        })}
+                  ) : null}
+                  {penz(Number(tetel.total ?? 0))}
+                </span>
+              </li>
+            )
+          })}
       </ul>
       <div className="mt-4">
         <DiscountCode cart={cart} />
@@ -105,7 +111,13 @@ export default function Rendelesed({
       <dl className="flex flex-col gap-3 text-[13px] text-acr-slate">
         <div className="flex justify-between">
           <dt>{t("checkoutPayment.products")}</dt>
-          <dd className="text-acr-ink">{penz(termekek)}</dd>
+          <dd
+            className="text-acr-ink"
+            data-testid="rendelesed-termekek"
+            data-value={termekek}
+          >
+            {penz(termekek)}
+          </dd>
         </div>
         <div className="flex justify-between">
           <dt>{t("checkoutPayment.shipping")}</dt>
@@ -113,6 +125,18 @@ export default function Rendelesed({
             {arSzoveg(szallitas, cart.currency_code, t)}
           </dd>
         </div>
+        {codFee > 0 ? (
+          <div className="flex justify-between">
+            <dt>{t("cartPage.codFee")}</dt>
+            <dd
+              className="text-acr-ink"
+              data-testid="rendelesed-utanvet-dij"
+              data-value={codFee}
+            >
+              {penz(codFee)}
+            </dd>
+          </div>
+        ) : null}
         {kedvezmeny > 0 ? (
           <div className="flex justify-between">
             <dt>{t("checkoutPayment.discount")}</dt>
