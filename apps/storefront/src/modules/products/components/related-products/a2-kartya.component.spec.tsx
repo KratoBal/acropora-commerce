@@ -112,3 +112,28 @@ describe("A2Kartya", () => {
     )
   })
 })
+
+/**
+ * AZ ELO ALLAT A V2 KARTYAJA A KAPCSOLODO SOROKBAN (acrobot 71833). MI PIROSIT: ha egy elo allat kartyajan egy kattintasos "Kosarba" allna (elo allatot a sajat lapjan vesz a vevo, az atvetel dobozzal); ha az `eloAllat` jelzo nelkul a
+ * kartya valtozna (ugyanaz a termek ott tovabbra is "Kosarba").
+ */
+describe("A2Kartya elo allaton", () => {
+  it("a live animal gets Megnézem, never the one-click add; without the flag the same product keeps its add button", () => {
+    render(
+      <A2Kartya
+        product={termek()}
+        countryCode="hu"
+        t={translator("hu")}
+        eloAllat
+      />,
+    )
+    expect(screen.getByTestId("a2-megnezem").textContent).toBe("Megnézem")
+    expect(screen.queryByText("Kosárba")).toBeNull()
+    cleanup()
+    render(
+      <A2Kartya product={termek()} countryCode="hu" t={translator("hu")} />,
+    )
+    expect(screen.queryByTestId("a2-megnezem")).toBeNull()
+    expect(screen.getByText("Kosárba")).toBeTruthy()
+  })
+})

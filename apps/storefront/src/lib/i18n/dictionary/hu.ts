@@ -1241,6 +1241,10 @@ export const hu = {
     freshAll: "Az összes poszt a Facebookon",
     shipTitle: "Átvétel és szállítás",
     shipPickupFree: "Ingyenes",
+    pickupOnlyTitle: "Csak személyes átvétel, a budapesti boltban",
+    pickupOnlyText:
+      "Élő állatot nem szállítunk. Átvétel: {hours} · {address} · akklimatizációs útmutatóval.",
+    thisPiece: "Ezt a példányt kapod",
     shipPickupHours: CEG_NYITVA.join(", "),
     shipFreeFrom: "ingyenes {from} felett",
     shipFoxpost: "Foxpost csomagpont",

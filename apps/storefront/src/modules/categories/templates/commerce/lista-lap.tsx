@@ -577,6 +577,7 @@ export default function ListaLap({
                       elso={i === 0}
                       t={t}
                       tomor={eloAllat}
+                      gombFelirat={a2?.t("ujKezdolap.view")}
                     />
                   ) : a2 ? (
                     <A2Kartya

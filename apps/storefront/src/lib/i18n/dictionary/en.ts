@@ -1202,6 +1202,10 @@ export const en: Dictionary = {
     freshAll: "All posts on Facebook",
     shipTitle: "Pickup and shipping",
     shipPickupFree: "Free",
+    pickupOnlyTitle: "In-store pickup only, at the Budapest shop",
+    pickupOnlyText:
+      "We do not ship live animals. Pickup: {hours} · {address} · with an acclimatisation guide.",
+    thisPiece: "You get this exact piece",
     shipPickupHours: "Tue–Fri 10:00–18:00, Sat 10:00–14:00",
     shipFreeFrom: "free from {from}",
     shipFoxpost: "Foxpost parcel point",

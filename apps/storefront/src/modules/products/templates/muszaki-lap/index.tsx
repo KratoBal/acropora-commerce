@@ -156,6 +156,8 @@ type Props = {
   arculat?: "a2"
   /** The A v2 layout's shipping lines (card eedb3e4e). */
   szallitasResz?: React.ReactNode
+  /** The A v2 layout's ribbon over a WYSIWYG photo ("Ezt a példányt kapod"); the page decides. */
+  szalagResz?: React.ReactNode
 }
 
 const MuszakiLap = ({
@@ -172,6 +174,7 @@ const MuszakiLap = ({
   locale = DEFAULT_LOCALE,
   arculat,
   szallitasResz,
+  szalagResz,
 }: Props) => {
   /*
     A JOVAHAGYOTT SZOVEG A TUDASBOL JON, NEM A TERMEK LEIRASABOL, ha van: a
@@ -236,6 +239,7 @@ const MuszakiLap = ({
         tartalom={tartalom}
         morzsa={morzsaResz}
         szallitas={szallitasResz}
+        szalag={szalagResz}
         locale={locale}
       />
     )

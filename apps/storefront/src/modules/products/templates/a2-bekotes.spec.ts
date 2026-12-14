@@ -50,4 +50,14 @@ describe("az a2 arculat bekotese", () => {
     expect(sablon).toMatch(/szallitasResz=\{\s*arculat === "a2" \? \(/)
     expect(sablon.match(/<A2Szallitas/g)).toHaveLength(1)
   })
+
+  it("a live animal gets the pickup-only box in place of the shipping block, and a unique live piece the WYSIWYG ribbon (both only for the a2 look)", () => {
+    const oldal = readFileSync(join(__dirname, "index.tsx"), "utf-8")
+    expect(oldal).toMatch(
+      /vilagaTermeknek\(product, categories\) === "sotet" \? \(\s*<EloAllatAtvetel/,
+    )
+    expect(oldal).toMatch(
+      /arculat === "a2" &&\s*vilagaTermeknek\(product, categories\) === "sotet" &&\s*uniquePieceOf\(product\.metadata\)/,
+    )
+  })
 })
