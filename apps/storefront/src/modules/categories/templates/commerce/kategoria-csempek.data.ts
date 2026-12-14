@@ -1,5 +1,7 @@
 import { listCategories } from "@lib/data/categories"
 import { listProducts } from "@lib/data/products"
+import { TERMEKLISTA_MEZOK } from "@lib/util/termeklista-mezok"
+import { anyVariantPurchasable } from "@modules/products/components/stock-state/availability"
 import { kategoriaKepe, menubenLathato } from "@lib/util/kategoria-metaadat"
 import { leszarmazottAzonositok } from "@lib/util/kategoria-leszarmazottak"
 import type { HttpTypes } from "@medusajs/types"
@@ -35,41 +37,57 @@ export async function kategoriaCsempek(
   const mind = await listCategories({
     fields: "id,name,handle,parent_category_id,rank,metadata",
   }).catch(() => [] as HttpTypes.StoreProductCategory[])
-  return Promise.all(
-    gyerekek.map(async ({ kategoria, nev }) => {
-      const sajatKep = kategoriaKepe(kategoria)
-      const kep =
-        sajatKep ?? (await elsoTermekKepe(mind, kategoria.id, countryCode))
-      const alkategoriak = mind
-        .filter(
-          (k) =>
-            k.parent_category_id === kategoria.id &&
-            Boolean(k.handle) &&
-            menubenLathato(k),
-        )
-        .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
-        .slice(0, CSEMPE_ALKATEGORIA_MAX)
-        .map((k) => ({
-          id: k.id,
-          nev: (k.name ?? "").trim(),
-          href: `/categories/${k.handle}`,
-        }))
-      return {
-        id: kategoria.id,
-        nev,
-        href: `/categories/${kategoria.handle}`,
-        kep,
-        alkategoriak,
-      }
-    }),
+  // a kepjeloltek csempenkent, egyszerre (csak ahol nincs a kategoriának sajat kepe)
+  const jeloltek = await Promise.all(
+    gyerekek.map(({ kategoria }) =>
+      kategoriaKepe(kategoria)
+        ? Promise.resolve([] as string[])
+        : kepJeloltek(mind, kategoria.id, countryCode),
+    ),
   )
+  // a kepek kiosztasa SORRENDBEN, testvéren belül ismétlődés nélkül: ami mar kepe egy testvernek, azt a kovetkezo nem kapja
+  const hasznalt = new Set<string>()
+  return gyerekek.map(({ kategoria, nev }, index) => {
+    const sajat = kategoriaKepe(kategoria)
+    const kep =
+      sajat ?? jeloltek[index]!.find((jelolt) => !hasznalt.has(jelolt)) ?? null
+    if (kep) hasznalt.add(kep)
+    const alkategoriak = mind
+      .filter(
+        (k) =>
+          k.parent_category_id === kategoria.id &&
+          Boolean(k.handle) &&
+          menubenLathato(k),
+      )
+      .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
+      .slice(0, CSEMPE_ALKATEGORIA_MAX)
+      .map((k) => ({
+        id: k.id,
+        nev: (k.name ?? "").trim(),
+        href: `/categories/${k.handle}`,
+      }))
+    return {
+      id: kategoria.id,
+      nev,
+      href: `/categories/${kategoria.handle}`,
+      kep,
+      alkategoriak,
+    }
+  })
 }
 
-async function elsoTermekKepe(
+/** Ennyi termeket nez meg a kategoria reszfajabol a kepert (a legdragabb keszleten levo a jelolt: az jellemzoen a keszulek, nem a tartozek). */
+const KEP_MINTA = 30
+
+/**
+ * A KATEGORIA KEPJELOLTJEI, SORRENDBEN: a reszfa termekei kozul (egy kis mintabol) a vasarolhato, fotoval rendelkezok, a legdragabbtol (acrobot 72629: az elso termek helyett a keszleten levo
+ * FO termek, ne egy alkatresz fotoja). Hiba vagy ures reszfa: nincs jelolt.
+ */
+async function kepJeloltek(
   mind: readonly HttpTypes.StoreProductCategory[],
   kategoriaId: string,
   countryCode: string,
-): Promise<string | null> {
+): Promise<string[]> {
   try {
     const {
       response: { products },
@@ -77,13 +95,23 @@ async function elsoTermekKepe(
       countryCode,
       queryParams: {
         category_id: leszarmazottAzonositok(mind, kategoriaId),
-        limit: 6,
-        fields: "id,thumbnail",
+        limit: KEP_MINTA,
+        fields: TERMEKLISTA_MEZOK,
       },
     })
-    return products.find((p) => p.thumbnail)?.thumbnail ?? null
+    const ar = (termek: HttpTypes.StoreProduct) =>
+      Math.max(
+        0,
+        ...(termek.variants ?? []).map(
+          (v) => v.calculated_price?.calculated_amount ?? 0,
+        ),
+      )
+    return products
+      .filter((termek) => termek.thumbnail && anyVariantPurchasable(termek))
+      .sort((a, b) => ar(b) - ar(a))
+      .map((termek) => termek.thumbnail as string)
   } catch {
     // a kep hianya nem akadaly: a csempe kep nelkul is link
-    return null
+    return []
   }
 }

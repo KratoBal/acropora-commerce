@@ -1,4 +1,11 @@
-import { cleanup, render, screen, within } from "@testing-library/react"
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { translator } from "@lib/i18n/dictionary"
@@ -7,7 +14,7 @@ vi.mock("next/navigation", () => ({
   useParams: () => ({ countryCode: "hu" }),
 }))
 
-import KategoriaCsempek from "./kategoria-csempek"
+import KategoriaCsempek, { RALEPES_KESLELTETES_MS } from "./kategoria-csempek"
 
 afterEach(cleanup)
 
@@ -28,7 +35,9 @@ describe("KategoriaCsempek", () => {
   const t = translator("hu")
 
   it("nothing for no tiles", () => {
-    const { container } = render(<KategoriaCsempek csempek={[]} t={t} />)
+    const { container } = render(
+      <KategoriaCsempek csempek={[]} cim={t("category.subcategories")} />,
+    )
     expect(container.firstChild).toBeNull()
   })
 
@@ -36,7 +45,7 @@ describe("KategoriaCsempek", () => {
     render(
       <KategoriaCsempek
         csempek={[csempe("a"), csempe("b", { kep: null })]}
-        t={t}
+        cim={t("category.subcategories")}
       />,
     )
     const csempek = screen.getAllByTestId("kategoria-csempe")
@@ -55,40 +64,134 @@ describe("KategoriaCsempek", () => {
   })
 
   it("two columns on a phone, four on a desktop", () => {
-    render(<KategoriaCsempek csempek={[csempe("a")]} t={t} />)
+    render(
+      <KategoriaCsempek
+        csempek={[csempe("a")]}
+        cim={t("category.subcategories")}
+      />,
+    )
     const racs = screen.getByTestId("kategoria-csempek")
     expect(racs.className).toContain("grid-cols-2")
     expect(racs.className).toContain("lg:grid-cols-4")
   })
 
-  it("the hover list only on a hovering desktop (hidden otherwise), its links lead to the subcategories", () => {
-    render(
-      <KategoriaCsempek
-        csempek={[
-          csempe("a", {
-            alkategoriak: [{ id: "a1", nev: "Aljzat", href: "/categories/a1" }],
-          }),
-          csempe("b"),
-        ]}
-        t={t}
-      />,
-    )
-    const lista = screen.getByTestId("kategoria-csempe-alkategoriak")
-    expect(lista.className.split(" ")).toContain("hidden")
-    // MINDKET nyito allapot (ralepes, fokusz) csak a hover-kepes, asztali media-n belul: egyik sem all meg a sima alakban
-    for (const allapot of ["group-hover:block", "group-focus-within:block"]) {
-      const tokenek = lista.className
-        .split(" ")
-        .filter((k) => k.endsWith(allapot))
-      expect(tokenek).toHaveLength(1)
-      expect(tokenek[0]).toContain("(hover:hover)_and_(min-width:1024px)")
-    }
-    expect(
-      within(lista).getByText("Aljzat").closest("a")!.getAttribute("href"),
-    ).toBe("/hu/categories/a1")
-    // a csempe, aminek nincs alkategoriaja, nem kap ures listat
-    expect(screen.getAllByTestId("kategoria-csempe-alkategoriak")).toHaveLength(
-      1,
-    )
+  describe("the subcategory list on a hovering desktop", () => {
+    const tizenegy = csempe("a", {
+      alkategoriak: [{ id: "a1", nev: "Aljzat", href: "/categories/a1" }],
+    })
+    const csempeElem = () => screen.getAllByTestId("kategoria-csempe")[0]!
+    const lista = () => screen.getByTestId("kategoria-csempe-alkategoriak")
+    const asztali = (matches: boolean) =>
+      vi.stubGlobal(
+        "matchMedia",
+        vi.fn().mockReturnValue({
+          matches,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }),
+      )
+    afterEach(() => {
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+    })
+
+    it("closed at first; it opens only after the hover intent (150 ms), not at once", () => {
+      vi.useFakeTimers()
+      asztali(true)
+      render(
+        <KategoriaCsempek
+          csempek={[tizenegy, csempe("b")]}
+          cim={t("category.subcategories")}
+        />,
+      )
+      expect(lista().hasAttribute("hidden")).toBe(true)
+      fireEvent.mouseEnter(csempeElem())
+      act(() => vi.advanceTimersByTime(RALEPES_KESLELTETES_MS - 10))
+      expect(lista().hasAttribute("hidden")).toBe(true)
+      act(() => vi.advanceTimersByTime(20))
+      expect(lista().hasAttribute("hidden")).toBe(false)
+      // a tile with no subcategories gets no empty list
+      expect(
+        screen.getAllByTestId("kategoria-csempe-alkategoriak"),
+      ).toHaveLength(1)
+    })
+
+    it("leaving before the intent cancels it, leaving after it closes the list", () => {
+      vi.useFakeTimers()
+      asztali(true)
+      render(
+        <KategoriaCsempek
+          csempek={[tizenegy]}
+          cim={t("category.subcategories")}
+        />,
+      )
+      fireEvent.mouseEnter(csempeElem())
+      act(() => vi.advanceTimersByTime(100))
+      fireEvent.mouseLeave(csempeElem())
+      act(() => vi.advanceTimersByTime(500))
+      expect(lista().hasAttribute("hidden")).toBe(true)
+      fireEvent.mouseEnter(csempeElem())
+      act(() => vi.advanceTimersByTime(200))
+      expect(lista().hasAttribute("hidden")).toBe(false)
+      fireEvent.mouseLeave(csempeElem())
+      expect(lista().hasAttribute("hidden")).toBe(true)
+    })
+
+    it("Escape closes it with the mouse still over the tile and the focus elsewhere (WCAG 1.4.13)", () => {
+      vi.useFakeTimers()
+      asztali(true)
+      render(
+        <KategoriaCsempek
+          csempek={[tizenegy]}
+          cim={t("category.subcategories")}
+        />,
+      )
+      fireEvent.mouseEnter(csempeElem())
+      act(() => vi.advanceTimersByTime(200))
+      expect(lista().hasAttribute("hidden")).toBe(false)
+      // az egeret nem mozditjuk, a fokusz a dokumentumon van, nem a csempen
+      fireEvent.keyDown(document.body, { key: "Escape" })
+      expect(lista().hasAttribute("hidden")).toBe(true)
+    })
+
+    it("never opens without a hovering desktop (a phone, a touch tablet)", () => {
+      vi.useFakeTimers()
+      asztali(false)
+      render(
+        <KategoriaCsempek
+          csempek={[tizenegy]}
+          cim={t("category.subcategories")}
+        />,
+      )
+      fireEvent.mouseEnter(csempeElem())
+      act(() => vi.advanceTimersByTime(1000))
+      expect(lista().hasAttribute("hidden")).toBe(true)
+      // and below the desktop width the CSS keeps it out whatever the state
+      expect(lista().className).toContain("max-lg:hidden")
+    })
+
+    it("the list is a solid sheet over the neighbours: its own background, border, shadow, above the grid; its links lead to the subcategories, 44 px", () => {
+      asztali(true)
+      render(
+        <KategoriaCsempek
+          csempek={[tizenegy]}
+          cim={t("category.subcategories")}
+        />,
+      )
+      const k = lista().className
+      for (const osztaly of [
+        "bg-tk-surface",
+        "border",
+        "border-tk-line",
+        "z-30",
+        "absolute",
+      ]) {
+        expect(k.split(" ")).toContain(osztaly)
+      }
+      expect(k).toContain("shadow-[var(--sh-hover)]")
+      const link = within(lista()).getByText("Aljzat").closest("a")!
+      expect(link.getAttribute("href")).toBe("/hu/categories/a1")
+      expect(link.className).toContain("min-h-[var(--touch)]")
+    })
   })
 })

@@ -61,7 +61,25 @@ describe("kategoriaCsempek", () => {
     expect(adat.listProducts).not.toHaveBeenCalled()
   })
 
-  it("without an image: the first product WITH a photo in the whole subtree; none at all: no image", async () => {
+  const termek = (
+    id: string,
+    ar: number,
+    extra: Record<string, unknown> = {},
+  ) => ({
+    id,
+    thumbnail: `https://x.test/${id}.jpg`,
+    variants: [
+      {
+        manage_inventory: true,
+        allow_backorder: false,
+        inventory_quantity: 5,
+        calculated_price: { calculated_amount: ar },
+      },
+    ],
+    ...extra,
+  })
+
+  it("without an image: the most expensive PURCHASABLE product with a photo of the whole subtree (the device, not the accessory); none at all: no image", async () => {
     adat.listCategories.mockResolvedValue([
       kat("a"),
       kat("a1", { parent_category_id: "a" }),
@@ -69,14 +87,25 @@ describe("kategoriaCsempek", () => {
     adat.listProducts.mockResolvedValueOnce({
       response: {
         products: [
-          { id: "p1", thumbnail: null },
-          { id: "p2", thumbnail: "https://x.test/p2.jpg" },
+          termek("olcso", 1000),
+          termek("kifogyott", 90000, {
+            variants: [
+              {
+                manage_inventory: true,
+                allow_backorder: false,
+                inventory_quantity: 0,
+                calculated_price: { calculated_amount: 90000 },
+              },
+            ],
+          }),
+          termek("fotonelkul", 80000, { thumbnail: null }),
+          termek("keszulek", 50000),
         ],
-        count: 2,
+        count: 4,
       },
     })
     const [csempe] = await kategoriaCsempek([gyerek("a")], "hu")
-    expect(csempe!.kep).toBe("https://x.test/p2.jpg")
+    expect(csempe!.kep).toBe("https://x.test/keszulek.jpg")
     expect(
       (
         adat.listProducts.mock.calls[0]![0] as {
@@ -88,10 +117,42 @@ describe("kategoriaCsempek", () => {
     expect(nincs!.kep).toBeNull()
   })
 
+  it("siblings never repeat a photo: what an earlier tile took, the next one skips to its next candidate; an own image counts as taken too", async () => {
+    adat.listProducts
+      .mockResolvedValueOnce({
+        response: {
+          products: [termek("kozos", 9000), termek("masodik", 100)],
+          count: 2,
+        },
+      })
+      .mockResolvedValueOnce({
+        response: {
+          products: [termek("kozos", 9000), termek("harmadik", 50)],
+          count: 2,
+        },
+      })
+    const csempek = await kategoriaCsempek([gyerek("a"), gyerek("b")], "hu")
+    expect(csempek.map((c) => c.kep)).toEqual([
+      "https://x.test/kozos.jpg",
+      "https://x.test/harmadik.jpg",
+    ])
+    adat.listProducts.mockReset().mockResolvedValue({
+      response: { products: [termek("kozos", 9000)], count: 1 },
+    })
+    const sajat = await kategoriaCsempek(
+      [
+        gyerek("a", { metadata: { image_url: "https://x.test/kozos.jpg" } }),
+        gyerek("b"),
+      ],
+      "hu",
+    )
+    expect(sajat.map((c) => c.kep)).toEqual(["https://x.test/kozos.jpg", null])
+  })
+
   it("an unsafe category image address is dropped (the product photo steps in), a failing product request leaves the tile without an image", async () => {
     adat.listProducts.mockResolvedValueOnce({
       response: {
-        products: [{ id: "p", thumbnail: "https://x.test/p.jpg" }],
+        products: [termek("p", 1000)],
         count: 1,
       },
     })

@@ -366,7 +366,10 @@ export default function ListaLap({
           className={`mx-auto max-w-[1440px] px-4 pb-8 pt-4 ${szel}`}
           data-testid="a2-kategoria-csempek"
         >
-          <KategoriaCsempek csempek={csempek} t={t} />
+          <KategoriaCsempek
+            csempek={csempek}
+            cim={t("category.subcategories")}
+          />
         </section>
       ) : null}
 
