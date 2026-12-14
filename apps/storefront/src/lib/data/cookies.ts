@@ -7,7 +7,7 @@ import {
   alairtMegtekintesSuti,
 } from "@lib/util/rendeles-megtekintes"
 import {
-  CACHE_AZONOSITO_ELETTARTAM_MP,
+  cacheAzonositoSutiBeallitas,
   CACHE_AZONOSITO_SUTI,
 } from "@lib/util/cache-azonosito"
 
@@ -98,9 +98,11 @@ const biztositsCacheAzonositot = (
   cookies: Awaited<ReturnType<typeof nextCookies>>,
 ) => {
   if (cookies.get(CACHE_AZONOSITO_SUTI)?.value) return
-  cookies.set(CACHE_AZONOSITO_SUTI, crypto.randomUUID(), {
-    maxAge: CACHE_AZONOSITO_ELETTARTAM_MP,
-  })
+  cookies.set(
+    CACHE_AZONOSITO_SUTI,
+    crypto.randomUUID(),
+    cacheAzonositoSutiBeallitas(),
+  )
 }
 
 export const setAuthToken = async (token: string) => {
