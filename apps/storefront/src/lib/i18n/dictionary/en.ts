@@ -1017,6 +1017,7 @@ export const en: Dictionary = {
     freeShipFreeNow: "Shipping is free: {carriers}",
     freeShipHeavy: "Shipping of heavy goods is charged.",
     shippingAtCheckout: "You choose it at checkout",
+    payableWithoutShipping: "Excluding shipping",
     atvetelIngyenes: "Free",
     atvetelFoxpost: "Foxpost parcel point",
     holdMine: "{title}: we keep this piece for you until {ido}.",

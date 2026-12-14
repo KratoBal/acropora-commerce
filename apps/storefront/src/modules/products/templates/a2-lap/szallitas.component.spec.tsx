@@ -64,10 +64,10 @@ describe("A2Szallitas", () => {
       "GLS házhozszállítás és csomagpont",
     )
     expect(ujSzoveg(gls.children[0]!.children[1]!)).toBe("3500Ft")
-    expect(ujSzoveg(gls.children[1]!)).toBe("ingyenes50000Ftfelett")
+    expect(ujSzoveg(gls.children[1]!)).toBe("ingyenes50000Ft-tól")
     const fox = screen.getByTestId("a2-szallitas-FOXPOST")
     expect(ujSzoveg(fox.children[0]!.children[1]!)).toBe("1150Ft")
-    expect(ujSzoveg(fox.children[1]!)).toBe("ingyenes30000Ftfelett")
+    expect(ujSzoveg(fox.children[1]!)).toBe("ingyenes30000Ft-tól")
   })
 
   it("a carrier that is never free has a price and no second line", async () => {

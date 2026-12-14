@@ -113,6 +113,15 @@ const Summary = ({ cart }: SummaryProps) => {
           {penz(o.total)}
         </span>
       </div>
+      {/* no shipping method chosen: the total has no shipping fee in it, and the buyer should not read it as the final amount (Picasso 71975) */}
+      {cart.shipping_methods?.length ? null : (
+        <p
+          className="-mt-2 text-right text-[13px] leading-[20px] text-acr-slate"
+          data-testid="cart-total-note"
+        >
+          {t("cartPage.payableWithoutShipping")}
+        </p>
+      )}
       <LocalizedClientLink
         href={"/checkout?step=" + step}
         className="flex h-[48px] w-full items-center justify-center bg-acr-navy text-[14px] font-medium text-acr-white"

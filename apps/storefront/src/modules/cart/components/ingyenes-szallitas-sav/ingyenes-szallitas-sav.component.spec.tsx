@@ -42,7 +42,7 @@ describe("az ingyenes szállítás sávja", () => {
     )
     expect(
       tiszta(screen.getByTestId("ingyenes-szallitas-GLS_NORMAL")),
-    ).toContain("ingyenes50000Ftfelett")
+    ).toContain("ingyenes50000Ft-tól")
     const folyamat = screen.getByRole("progressbar")
     expect(folyamat.getAttribute("aria-valuenow")).toBe("41")
     expect((folyamat.firstElementChild as HTMLElement).style.width).toBe("41%")
@@ -82,7 +82,7 @@ describe("az ingyenes szállítás sávja", () => {
     expect(screen.queryByTestId("ingyenes-szallitas-kovetkezo")).toBeNull()
     expect(
       screen.getByTestId("ingyenes-szallitas-sav").textContent,
-    ).not.toContain("felett")
+    ).not.toContain("-tól")
   })
 
   it("a heavy-only cart (no limit, never free) says its shipping is charged", () => {
