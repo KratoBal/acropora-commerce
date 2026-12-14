@@ -186,8 +186,8 @@ describe("a Fizetés oldal", () => {
         ),
       )
     expect(dij("PICKUP")).toBe("Szállításidíj:ingyenes")
-    expect(dij("GLS_NORMAL")).toBe("Szállításidíj:3500Ft,ingyenes50000Ftfelett")
-    expect(dij("FOXPOST")).toBe("Szállításidíj:1150Ft,ingyenes30000Ftfelett")
+    expect(dij("GLS_NORMAL")).toBe("Szállításidíj:3500Ft,ingyenes50000Ft-tól")
+    expect(dij("FOXPOST")).toBe("Szállításidíj:1150Ft,ingyenes30000Ft-tól")
     expect(dij("GLS_HEAVY")).toBe("Szállításidíj:4500Ft")
     expect(tiszta(screen.getByTestId("utanvet-felar"))).toBe(
       "Azutánvétfelárarendelésenként450Ft.",

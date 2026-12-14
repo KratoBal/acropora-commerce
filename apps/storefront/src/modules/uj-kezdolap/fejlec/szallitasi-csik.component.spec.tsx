@@ -27,7 +27,7 @@ describe("a fejléc szállítási csíkja", () => {
     await csik()
     expect(adat.shippingLinesOfClass).toHaveBeenCalledWith("NORMAL")
     expect(tiszta(screen.getByTestId("uj-szallitasi-csik"))).toBe(
-      "Ingyenesszállítás30000Ftfelett(Foxpostcsomagpont)",
+      "Ingyenesszállítás30000Ft-tól(Foxpostcsomagpont)",
     )
   })
 

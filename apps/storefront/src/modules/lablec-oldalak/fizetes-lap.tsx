@@ -59,7 +59,7 @@ function szallitasiDij(
   if (!sor) return null
   return sor.free_from_huf === null
     ? penz(sor.amount_huf)
-    : `${penz(sor.amount_huf)}, ingyenes ${penz(sor.free_from_huf)} felett`
+    : `${penz(sor.amount_huf)}, ingyenes ${penz(sor.free_from_huf)}-tól`
 }
 
 /**
