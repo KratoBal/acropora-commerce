@@ -1,4 +1,5 @@
 import { getBaseURL } from "@lib/util/env"
+import { a2Aktiv } from "@lib/util/a2-kapcsolo"
 import { szervezetLd, webhelyLd } from "@lib/seo/strukturalt-adat"
 import JsonLd from "@modules/common/components/json-ld"
 import RumJelento from "@modules/common/components/rum-jelento"
@@ -17,6 +18,8 @@ import "styles/acropora-tokens.css"
 import "styles/megjelenes-tokenek.css"
 // A termekoldal (A v2) megjelenese: a `data-lap="termek"` jelolore kotott szabalyok; a `globals.css` UTAN toltodik (azonos specificitas, a keso nyer)
 import "styles/termek-megjelenes.css"
+// A pénztár és a fiók mezoi (A v2): a `<html data-a2="true">` jelolore kotott szabalyok, szinten a `globals.css` UTAN
+import "styles/mezok-megjelenes.css"
 
 /**
  * A KET BETUTIPUS A TERVBOL JON, ES MERT ARANYBAN.
@@ -150,6 +153,8 @@ export default function RootLayout(props: { children: React.ReactNode }) {
     <html
       lang="hu"
       data-mode="light"
+      // az A v2 megjelenes kapcsoloja (futasidoben olvasva, mint a lapoke): ez kapcsolja a `mezok-megjelenes.css` szabalyait; hianyzik: semmi nem valtozik
+      data-a2={a2Aktiv(process.env) ? "true" : undefined}
       className={`${spaceGrotesk.variable} ${jetBrainsMono.variable} ${newsreader.variable} ${newsreaderItalic.variable} ${hankenGrotesk.variable} ${hankenGroteskDolt.variable}`}
     >
       <head>
