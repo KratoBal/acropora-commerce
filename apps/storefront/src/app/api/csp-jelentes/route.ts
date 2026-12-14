@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server"
 
-import { CSP_MAX_BAJT, ervenyesCspJelentes } from "@lib/util/csp-jelentes"
+import {
+  CSP_MAX_BAJT,
+  cspKeret,
+  ervenyesCspJelentes,
+} from "@lib/util/csp-jelentes"
 import { korlatosTorzs } from "@lib/util/korlatos-torzs"
 
 /**
@@ -27,7 +31,9 @@ export async function POST(request: NextRequest) {
   const sorok = ervenyesCspJelentes(nyers)
   if (sorok.length === 0) return new NextResponse(null, { status: 400 })
 
-  for (const s of sorok) console.log(JSON.stringify({ csp: 1, ...s }))
+  // a naplo-keret: percenkent legfeljebb CSP_PERCENKENT sor, fole csendben eldobva (204), hogy a nyilvanos vegpont ne toltse a naplot
+  for (const s of sorok)
+    if (cspKeret()) console.log(JSON.stringify({ csp: 1, ...s }))
   return new NextResponse(null, {
     status: 204,
     headers: { "Cache-Control": "no-store" },

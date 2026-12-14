@@ -128,4 +128,26 @@ describe("POST /api/csp-jelentes", () => {
     expect((await POST(keres(nagy))).status).toBe(413)
     expect(naplo).not.toHaveBeenCalled()
   })
+
+  it("a naplosorok szama percenkent korlatos: a keret folott csendben eldobja (204), a kovetkezo percben ujra ir", async () => {
+    const { cspKeret, CSP_PERCENKENT } = await import("@lib/util/csp-jelentes")
+    const allapot = { perc: 0, db: 0 }
+    const t0 = 1_800_000_000_000
+    let beengedett = 0
+    for (let i = 0; i < CSP_PERCENKENT + 25; i++)
+      if (cspKeret(t0, allapot)) beengedett++
+    expect(beengedett).toBe(CSP_PERCENKENT)
+    expect(cspKeret(t0 + 59_000, allapot)).toBe(false)
+    expect(cspKeret(t0 + 61_000, allapot)).toBe(true)
+  })
+
+  it("a vegpont a keret folott 204-et ad, de nem naploz", async () => {
+    const naplo = vi.spyOn(console, "log").mockImplementation(() => {})
+    const { CSP_PERCENKENT } = await import("@lib/util/csp-jelentes")
+    const statuszok = new Set<number>()
+    for (let i = 0; i < CSP_PERCENKENT + 10; i++)
+      statuszok.add((await POST(keres(JSON.stringify(REGI)))).status)
+    expect(Array.from(statuszok)).toEqual([204])
+    expect(naplo.mock.calls.length).toBeLessThanOrEqual(CSP_PERCENKENT)
+  })
 })

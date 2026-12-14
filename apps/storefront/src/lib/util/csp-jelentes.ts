@@ -16,6 +16,29 @@ import { rumLaptipus, type RumLaptipus } from "./rum"
  */
 export const CSP_MAX_BAJT = 4096
 
+/**
+ * A NAPLOSORKEZDET KORLATJA (barracuda 72034 a): a vegpont nyilvanos, egy hivas legfeljebb nyolc rovid sort ir, de a hivasok szamanak nem volt felso hatara, tehat valaki a naplot toltene.
+ * PELDANYONKENT, percenkent legfeljebb `CSP_PERCENKENT` sor megy a naplora; fole CSENDBEN eldobjuk (a hivo 204-et kap, mint a sikerest: a jelentes forgalomnak nem szabad hibat visszaadnia,
+ * es a CSP-hez elegendo a minta). Allapota a modul-szintu szamlalo; a tobb peldany a proxy dolga.
+ */
+export const CSP_PERCENKENT = 60
+
+export function cspKeret(
+  most: number = Date.now(),
+  allapot: { perc: number; db: number } = cspAllapot,
+  max: number = CSP_PERCENKENT,
+): boolean {
+  const perc = Math.floor(most / 60_000)
+  if (allapot.perc !== perc) {
+    allapot.perc = perc
+    allapot.db = 0
+  }
+  if (allapot.db >= max) return false
+  allapot.db += 1
+  return true
+}
+const cspAllapot = { perc: 0, db: 0 }
+
 export interface CspSor {
   /** a megsertett iranyelv (`script-src`, `img-src`, ...) */
   d: string
