@@ -4,6 +4,7 @@ import { DEFAULT_LOCALE, type Locale } from "@lib/i18n/locale"
 import { getProductPrice } from "@lib/util/get-product-price"
 import type { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { KARTYA } from "@modules/common/megjelenes"
 import PreviewPrice from "@modules/products/components/product-preview/price"
 import { uniquePieceOf } from "@modules/products/components/stock-state/availability"
 import UniquePieceBadge from "@modules/products/components/unique-piece-badge"
@@ -30,10 +31,10 @@ export default function UjTermekKartya({
   return (
     <LocalizedClientLink
       href={`/termek/${product.handle}`}
-      className="group block"
+      className={`${KARTYA} group block overflow-hidden text-tk-ink transition-[box-shadow,transform] duration-[var(--dur-base)] ease-[var(--ease-out)] hover:-translate-y-0.5 hover:shadow-[var(--sh-hover)]`}
       data-testid="uj-termek-kartya"
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[4px] bg-[#e9eef2]">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#e9eef2]">
         {kep ? (
           <Image
             src={kep}
@@ -51,14 +52,18 @@ export default function UjTermekKartya({
           <UniquePieceBadge locale={locale} />
         ) : null}
       </div>
-      <div className="mt-3 space-y-1">
+      <div className="space-y-1 p-3">
         <p
-          className="text-[14px] font-medium leading-5 text-a2-ink"
+          className="line-clamp-2 font-text text-h3"
           data-testid="product-title"
         >
           {product.title}
         </p>
-        <div className="flex items-center gap-x-2 text-[14px] text-[#5a6773]">
+        {/* a kozos arkomponens sajat, szurke 14 px-es bekezdest rajzol: az ar a kartya-ar token (18 px, tinta, 600), mint a kategoria-lista kartyajan */}
+        <div
+          className="font-num text-price-card [&_[data-testid=original-price]]:!text-small [&_[data-testid=original-price]]:!text-tk-muted [&_[data-testid=price]]:![color:inherit] [&_[data-testid=price]]:![font:inherit]"
+          data-testid="uj-termek-kartya-ar"
+        >
           {cheapestPrice ? <PreviewPrice price={cheapestPrice} /> : null}
         </div>
       </div>

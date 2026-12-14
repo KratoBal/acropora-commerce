@@ -62,6 +62,33 @@ describe("MertEztNezted", () => {
     )
   })
 
+  /** A KEP KERET NELKUL ALL A FEHER KARTYAN (Picasso 72199: keret a keretben; a kategoria-lista kartyaja a minta). MI PIROSIT: ha a kep ujra sajat arnyek-keretet/sarkot/hatterszint kapna (a kozos Thumbnail doboza); ha elvagva (cover) jelenne meg a doboz helyett (contain); ha a nev nem a h3 szerep. */
+  it("the photo has no frame of its own on the white card (contain, no shadow, no corner), the name is the h3 role", async () => {
+    window.localStorage.setItem(
+      MEGNEZETT_KULCS,
+      JSON.stringify([{ handle: "utolso", title: "Utolsó" }]),
+    )
+    adat.megnezettKiegeszitok.mockResolvedValue({
+      cim: "Utolsó",
+      termekek: [
+        {
+          id: "p1",
+          handle: "tesztkeszlet",
+          title: "Teszt készlet",
+          thumbnail: "https://x.test/kep.jpg",
+          ar: "4 300 Ft",
+        },
+      ],
+    })
+    render(<MertEztNezted countryCode="hu" />)
+    const kep = await screen.findByTestId("uj-valogattuk-kep")
+    expect(kep.className).toContain("object-contain")
+    const doboz = kep.parentElement!
+    expect(doboz.className).not.toMatch(/shadow|rounded|p-4|bg-ui/)
+    expect(doboz.className).toContain("aspect-[4/3]")
+    expect(screen.getByText("Teszt készlet").className).toContain("text-h3")
+  })
+
   it("a product without accessories, or a failing answer, shows nothing", async () => {
     window.localStorage.setItem(
       MEGNEZETT_KULCS,

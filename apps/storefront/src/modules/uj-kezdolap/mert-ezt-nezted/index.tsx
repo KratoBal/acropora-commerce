@@ -10,7 +10,6 @@ import { useTranslate } from "@lib/i18n/use-translate"
 import { utolsoMegnezett } from "@lib/util/megnezett"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { KARTYA } from "@modules/common/megjelenes"
-import Thumbnail from "@modules/products/components/thumbnail"
 
 /**
  * A "MERT A ... TERMEKET NEZTED" SOR (A v2; acrobot 71375): a vevo UTOLSO megnezett termekenek gondozott kiegeszitoi. A megnezett termek a BONGESZOBOL jon (`localStorage`, a termeklap jegyzi);
@@ -119,12 +118,20 @@ export default function MertEztNezted({
               href={`/termek/${termek.handle}`}
               className={`${KARTYA} block p-3 text-tk-ink transition-[box-shadow,transform] duration-[var(--dur-base)] ease-[var(--ease-out)] hover:-translate-y-0.5 hover:shadow-[var(--sh-hover)]`}
             >
-              <Thumbnail
-                thumbnail={termek.thumbnail}
-                alt={termek.title}
-                size="square"
-              />
-              <p className="mt-2 line-clamp-2 font-text text-body">
+              {/* A KEP KERET NELKUL ALL, mint a kategoria-lista kartyajan (a2-kartya; Picasso 72199): a `Thumbnail` sajat arnyek-keretet es sarkot ad, a fehér kartyan belul keret a keretben lenne */}
+              <div className="aspect-[4/3] w-full overflow-hidden bg-white">
+                {termek.thumbnail ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={termek.thumbnail}
+                    alt={termek.title}
+                    loading="lazy"
+                    className="h-full w-full object-contain"
+                    data-testid="uj-valogattuk-kep"
+                  />
+                ) : null}
+              </div>
+              <p className="mt-2 line-clamp-2 font-text text-h3">
                 {termek.title}
               </p>
               {termek.ar ? (
