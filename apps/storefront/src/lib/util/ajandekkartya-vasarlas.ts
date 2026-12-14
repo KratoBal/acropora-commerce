@@ -8,8 +8,9 @@ import type { Key } from "@lib/i18n/dictionary"
  * A HATÁROK A WEBSHOPÉ (S1, `gift-card-purchase.ts`): a címletek, a szöveg és a Kitől hossza itt csak az űrlap súgója és számlálója;
  * a szabad összeg határa a webshop beállítása, azt a webshop válasza mondja meg.
  *
- * A DIZÁJNOK PRÓBAKÉPEK: a végleges hat dizájnt az S3 hozza (adminból cserélhető), Luca képeivel. Addig három színes lap áll itt,
- * a webshop az azonosító alakját ellenőrzi, a listát nem.
+ * A DIZÁJNOKAT AZ OS ÍRJA (S3, `GET /store/gift-card-designs`, `ajandekkartya-dizajn.ts`). Az alábbi három színes lap a próbakártya:
+ * ez áll a lapon, amíg az OS nem írt dizájnt, és a színei adják az OS kép nélküli dizájnjainak lapját. Aktív dizájn nélkül a webshop
+ * az azonosító alakját ellenőrzi, a listát nem.
  */
 
 export const AJANDEKKARTYA_CIMLETEK = [5_000, 10_000, 20_000, 50_000] as const

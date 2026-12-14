@@ -4,9 +4,9 @@ import { ajandekkartyaKosarba } from "@lib/data/cart"
 import type { Key } from "@lib/i18n/dictionary"
 import { localeOf } from "@lib/i18n/locale"
 import { useTranslateFor } from "@lib/i18n/use-translate"
+import type { KirakatDizajn } from "@lib/util/ajandekkartya-dizajn"
 import {
   AJANDEKKARTYA_CIMLETEK,
-  AJANDEKKARTYA_DIZAJNOK,
   AJANDEKKARTYA_KITOL_MAX,
   AJANDEKKARTYA_SZOVEG_MAX,
   budapestiIdopontIso,
@@ -28,12 +28,17 @@ const KICSI =
 /**
  * AZ AJÁNDÉKKÁRTYA ŰRLAPJA (fc2b3d19, S4): dizájn, összeg (címlet vagy más), üzenet, Kitől, címzett vagy magamnak, mikor; mellette az
  * élő előnézet. A beküldés a webshopé (S1 végpontja, `ajandekkartyaKosarba`): az ellenőrzést ő végzi, a válasza kódját itt a vevő
- * nyelvén mondjuk el. A böngésző csak azt szól előre, amit biztosan tud: a hosszakat a mező maga korlátozza.
+ * nyelvén mondjuk el. A böngésző csak azt szól előre, amit biztosan tud: a hosszakat a mező maga korlátozza. A dizájnokat a lap adja
+ * (`kirakatDizajnok`: az OS listája, vagy a próbakártyák); a képes dizájn a képét, a kép nélküli a színes lapját mutatja.
  */
-export default function AjandekkartyaUrlap() {
+export default function AjandekkartyaUrlap({
+  dizajnok,
+}: {
+  dizajnok: readonly KirakatDizajn[]
+}) {
   const { countryCode } = useParams() as { countryCode: string }
   const t = useTranslateFor(localeOf(countryCode))
-  const [dizajn, setDizajn] = useState<string>(AJANDEKKARTYA_DIZAJNOK[0]!.id)
+  const [dizajn, setDizajn] = useState<string>(dizajnok[0]?.id ?? "")
   const [cimlet, setCimlet] = useState<number | null>(AJANDEKKARTYA_CIMLETEK[1])
   const [masOsszeg, setMasOsszeg] = useState("")
   const [uzenet, setUzenet] = useState("")
@@ -49,9 +54,7 @@ export default function AjandekkartyaUrlap() {
 
   const osszeg =
     cimlet ?? (/^\d+$/.test(masOsszeg.trim()) ? Number(masOsszeg.trim()) : null)
-  const valasztottDizajn =
-    AJANDEKKARTYA_DIZAJNOK.find((d) => d.id === dizajn) ??
-    AJANDEKKARTYA_DIZAJNOK[0]!
+  const valasztottDizajn = dizajnok.find((d) => d.id === dizajn) ?? dizajnok[0]
 
   const bekuld = (e: React.FormEvent) => {
     e.preventDefault()
@@ -86,7 +89,7 @@ export default function AjandekkartyaUrlap() {
             {t("giftCardPage.designHeading")}
           </legend>
           <div className="grid grid-cols-3 gap-3">
-            {AJANDEKKARTYA_DIZAJNOK.map((d) => (
+            {dizajnok.map((d) => (
               <button
                 key={d.id}
                 type="button"
@@ -98,12 +101,23 @@ export default function AjandekkartyaUrlap() {
                 )}
                 data-testid={`dizajn-${d.id}`}
               >
-                <span
-                  className="block aspect-[16/10] w-full"
-                  style={{ background: d.hatter }}
-                  aria-hidden="true"
-                />
-                <span className="text-[14px] text-acr-ink">{t(d.nev)}</span>
+                {d.kep ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={d.kep}
+                    alt=""
+                    loading="lazy"
+                    className="block aspect-[16/10] w-full object-cover"
+                    data-testid={`dizajn-${d.id}-kep`}
+                  />
+                ) : (
+                  <span
+                    className="block aspect-[16/10] w-full"
+                    style={{ background: d.hatter }}
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="text-[14px] text-acr-ink">{d.nev}</span>
               </button>
             ))}
           </div>
@@ -277,15 +291,24 @@ export default function AjandekkartyaUrlap() {
       >
         <h2 className={KICSI}>{t("giftCardPage.previewHeading")}</h2>
         <div
-          className="flex aspect-[16/10] flex-col justify-between p-5 text-acr-white"
-          style={{ background: valasztottDizajn.hatter }}
+          className="relative flex aspect-[16/10] flex-col justify-between overflow-hidden p-5 text-acr-white"
+          style={{ background: valasztottDizajn?.hatter }}
           data-testid="elonezet"
         >
-          <span className="text-[14px] font-medium uppercase tracking-[1.8px]">
+          {valasztottDizajn?.kep ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={valasztottDizajn.kep}
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover"
+              data-testid="elonezet-kep"
+            />
+          ) : null}
+          <span className="relative text-[14px] font-medium uppercase tracking-[1.8px]">
             {t("giftCardPage.title")}
           </span>
           <span
-            className="text-[32px] font-semibold"
+            className="relative text-[32px] font-semibold"
             data-testid="elonezet-osszeg"
           >
             {osszeg !== null

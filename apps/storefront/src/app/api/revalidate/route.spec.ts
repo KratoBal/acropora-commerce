@@ -41,7 +41,7 @@ describe("POST /api/revalidate", () => {
     expect(cache.revalidateTag).not.toHaveBeenCalled()
   })
 
-  it("csak a products, a redirects, a homepage-content, a brands, a customer-texts és a categories címke üríthető", async () => {
+  it("csak a products, a redirects, a homepage-content, a brands, a customer-texts, a categories és a gift-card-designs címke üríthető", async () => {
     vi.stubEnv("STOREFRONT_REVALIDATE_SECRET", "a-helyes-titok")
     for (const torzs of [
       { tags: ["carts"] },
@@ -91,6 +91,17 @@ describe("POST /api/revalidate", () => {
     expect(valasz.status).toBe(200)
     expect(cache.revalidateTag.mock.calls).toEqual([
       ["customer-texts", { expire: 0 }],
+    ])
+  })
+
+  it("az ajándékkártya dizájnjai (a backend az OS dizájn-mentésekor hívja) a gift-card-designs címkét üríti", async () => {
+    vi.stubEnv("STOREFRONT_REVALIDATE_SECRET", "a-helyes-titok")
+    const valasz = await POST(
+      keres("a-helyes-titok", { tags: ["gift-card-designs"] }),
+    )
+    expect(valasz.status).toBe(200)
+    expect(cache.revalidateTag.mock.calls).toEqual([
+      ["gift-card-designs", { expire: 0 }],
     ])
   })
 
