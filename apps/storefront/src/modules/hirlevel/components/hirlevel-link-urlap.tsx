@@ -10,7 +10,7 @@ import type {
   HirlevelLinkAllapot,
   HirlevelLinkFajta,
 } from "@lib/util/hirlevel-link"
-import { Button } from "@modules/common/components/ui"
+import { A2Button as Button } from "@modules/common/components/a2-button"
 
 /**
  * KET LISTA, EGY LAP-MINTA: a hirlevel (d707cf5f) es a "Szólj, ha jön hasonló"
