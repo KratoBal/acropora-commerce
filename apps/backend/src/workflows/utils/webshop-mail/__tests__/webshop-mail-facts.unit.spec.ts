@@ -116,6 +116,14 @@ const samples: { [T in keyof WebshopMailFactsOf]: WebshopMailFactsOf[T] } = {
     password_removed: true,
     password_url: "https://shop.example.test/hu/elfelejtett-jelszo",
   },
+  "unas-closing": {
+    customer_name: "Kiss Anna",
+    order_created_at: null,
+    locale: "hu",
+    order_view_url: null,
+    forgot_password_url: "https://shop.example.test/hu/elfelejtett-jelszo",
+    closes_at: "2027-02-15",
+  },
   "stock-alert-arrival": {
     customer_name: null,
     order_created_at: null,
@@ -176,6 +184,10 @@ const CONTRACT: Record<string, Record<string, string[]>> = {
   "google-linked": {
     "": ["customer_name", "locale", "order_created_at", "order_view_url", "password_removed", "password_url"],
   },
+  // the old shop's closing (V1 K6, slice 3): the forgot-password page and the day; the common keys too (no order: null)
+  "unas-closing": {
+    "": ["closes_at", "customer_name", "forgot_password_url", "locale", "order_created_at", "order_view_url"],
+  },
   "order-split": {
     "": ["customer_name", "locale", "order", "order_created_at", "order_view_url", "payment", "split_order"],
     split_order: ["display_id", "email", "id", "items", "payment", "shipping", "total"],
@@ -184,8 +196,8 @@ const CONTRACT: Record<string, Record<string, string[]>> = {
 const ORDER_KEYS = ["display_id", "email", "id", "items", "payment", "shipping", "total"]
 
 describe("the webshop mail facts", () => {
-  it("nineteen templates (Google sign-in's two the eighteenth and nineteenth), version 1", () => {
-    expect(WEBSHOP_MAIL_TEMPLATES).toHaveLength(19)
+  it("twenty templates (the twentieth: the old shop's closing, V1 K6), version 1", () => {
+    expect(WEBSHOP_MAIL_TEMPLATES).toHaveLength(20)
     expect(WEBSHOP_MAIL_FACTS_VERSION).toBe(1)
     expect(Object.keys(samples).sort()).toEqual([...WEBSHOP_MAIL_TEMPLATES].sort())
     expect(isWebshopMailTemplate("order-shipped")).toBe(true)
