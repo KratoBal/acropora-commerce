@@ -51,10 +51,10 @@ export function latogatoKulcs(fejlec: {
 }
 
 /** Szabad-e ennek a latogatonak ujabb kerest kuldeni. Kulcs nelkul mindig igen (lasd fent). */
-export function engedelyezett(
+export async function engedelyezett(
   korlat: SebessegKorlat,
   kulcs: string | null,
   most?: number,
-): boolean {
-  return kulcs === null ? true : korlat.allow(kulcs, most)
+): Promise<boolean> {
+  return kulcs === null ? true : await korlat.allow(kulcs, most)
 }

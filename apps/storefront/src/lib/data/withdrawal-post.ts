@@ -1,3 +1,4 @@
+import { megosztottKorlat } from "@lib/data/megosztott-korlat"
 /*
   NOT A SERVER ACTION, ON PURPOSE, AND IT MUST NEVER BECOME ONE. `postWithdrawal(path, body, authHeaders)` posts to
   whatever shop path it is given: as a "use server" function it would be a public endpoint a browser could call with any
@@ -10,7 +11,7 @@ import { sdk } from "@lib/config"
 import type { GuestWithdrawal } from "@lib/util/guest-order"
 import { hibaAllapota } from "@lib/util/kedvezmeny-uzenet"
 import {
-  bejelentesKorlat,
+  BEJELENTES_KORLAT,
   engedelyezett,
   latogatoKulcs,
 } from "@lib/util/vendeg-korlat"
@@ -20,7 +21,7 @@ import {
 } from "@lib/util/withdrawal"
 
 /** Latogatonkent (IP) az elallasi nyilatkozatok korlatja, ebben a kirakat-folyamatban (lasd `vendeg-korlat.ts`). */
-const korlat = bejelentesKorlat()
+const korlat = megosztottKorlat("elallas", BEJELENTES_KORLAT)
 
 /**
  * THE WITHDRAWAL DECLARATION'S POST (V0.3), shared by the guest action and the signed-in one, so both spend ONE limit and
@@ -73,7 +74,7 @@ export const postWithdrawal = async (
   authHeaders?: Record<string, string>,
 ): Promise<WithdrawalResult> => {
   // a latogato korlatja a bolt elott: egyetlen latogato ne tudja elhasznalni a bolt rendelesenkenti keretet
-  if (!engedelyezett(korlat, latogatoKulcs(await requestHeaders())))
+  if (!(await engedelyezett(korlat, latogatoKulcs(await requestHeaders()))))
     return { ok: false, failure: "too_many" }
   try {
     return resultOf(

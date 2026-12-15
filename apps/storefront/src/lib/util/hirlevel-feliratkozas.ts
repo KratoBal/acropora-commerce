@@ -18,7 +18,10 @@ export type HirlevelAllapot =
   | { allapot: "kesz" }
   | { allapot: "hiba"; uzenet: string; ertekek: { nev: string; email: string } }
 
-export type SebessegKorlat = { allow(kulcs: string, most?: number): boolean }
+/** A memoriaban szamolo korlat szinkron; a megosztott tarban szamolo (`lib/data/megosztott-korlat.ts`) aszinkron. */
+export type SebessegKorlat = {
+  allow(kulcs: string, most?: number): boolean | Promise<boolean>
+}
 
 /** Csuszo ablak, memoriaban (a bolt `rate-limit.ts`-evel azonos szabaly). */
 export function sebessegKorlat(opts: {
@@ -111,7 +114,7 @@ export async function hirlevelFeliratkozas(
   if (nev.length > 100 || email.length > 254 || !EMAIL.test(email))
     return hiba(uz.email)
   if (!urlap.hozzajarul) return hiba(uz.hozzajarulas)
-  if (!fuggosegek.korlat.allow(urlap.ip)) return hiba(uz.korlat)
+  if (!(await fuggosegek.korlat.allow(urlap.ip))) return hiba(uz.korlat)
   try {
     await fuggosegek.kuld({
       name: nev,

@@ -1,3 +1,4 @@
+import { megosztottKorlat } from "@lib/data/megosztott-korlat"
 import { NextResponse, type NextRequest } from "next/server"
 
 import { sdk } from "@lib/config"
@@ -6,12 +7,12 @@ import { korlatosTorzs } from "@lib/util/korlatos-torzs"
 import { PROBLEM_PHOTO_MAX_BODY_BYTES } from "@lib/util/problem-photo-upload"
 import {
   engedelyezett,
-  fotoKorlat,
+  FOTO_KORLAT,
   latogatoKulcs,
 } from "@lib/util/vendeg-korlat"
 
 /** Latogatonkent (IP) a kep-feltoltesek korlatja, ebben a kirakat-folyamatban (lasd `vendeg-korlat.ts`). */
-const korlat = fotoKorlat()
+const korlat = megosztottKorlat("hibafoto", FOTO_KORLAT)
 
 /**
  * A "PROBLÉMA A SZÁLLÍTMÁNNYAL" KÉPEINEK FELTÖLTÉSE (V1.2), KÜLÖN ÚTON. Egy kép legfeljebb 5 MB, base64 szövegként kb.
@@ -68,7 +69,7 @@ export async function POST(request: NextRequest) {
   if (!hivo || hivo !== sajatGazda(request))
     return new NextResponse(null, { status: 403 })
   // a latogato korlatja a torzs beolvasasa ELOTT: a tul sok keres olcson, a nagy torzs elolvasasa nelkul esik el
-  if (!engedelyezett(korlat, latogatoKulcs(request.headers)))
+  if (!(await engedelyezett(korlat, latogatoKulcs(request.headers))))
     return new NextResponse(null, { status: 429 })
 
   const hossz = Number(request.headers.get("content-length") ?? "0")

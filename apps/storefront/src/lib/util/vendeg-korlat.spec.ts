@@ -33,31 +33,31 @@ describe("latogatoKulcs", () => {
 })
 
 describe("engedelyezett", () => {
-  it("lets a visitor ask up to the limit and refuses the next, per visitor", () => {
+  it("lets a visitor ask up to the limit and refuses the next, per visitor", async () => {
     const korlat = keresesKorlat()
     const t = 1_000_000
     for (let i = 0; i < KERESES_KORLAT.max; i += 1)
-      expect(engedelyezett(korlat, "a", t)).toBe(true)
-    expect(engedelyezett(korlat, "a", t)).toBe(false)
+      expect(await engedelyezett(korlat, "a", t)).toBe(true)
+    expect(await engedelyezett(korlat, "a", t)).toBe(false)
     // another visitor has their own allowance
-    expect(engedelyezett(korlat, "b", t)).toBe(true)
+    expect(await engedelyezett(korlat, "b", t)).toBe(true)
   })
 
-  it("gives the allowance back after the window", () => {
+  it("gives the allowance back after the window", async () => {
     const korlat = keresesKorlat()
     const t = 1_000_000
     for (let i = 0; i < KERESES_KORLAT.max; i += 1)
-      engedelyezett(korlat, "a", t)
-    expect(engedelyezett(korlat, "a", t + KERESES_KORLAT.ablakMs + 1)).toBe(
-      true,
-    )
+      await engedelyezett(korlat, "a", t)
+    expect(
+      await engedelyezett(korlat, "a", t + KERESES_KORLAT.ablakMs + 1),
+    ).toBe(true)
   })
 
-  it("without a key it never counts and never refuses (no shared key)", () => {
+  it("without a key it never counts and never refuses (no shared key)", async () => {
     const korlat = szamlaKorlat()
     for (let i = 0; i < 500; i += 1)
-      expect(engedelyezett(korlat, null)).toBe(true)
+      expect(await engedelyezett(korlat, null)).toBe(true)
     // and a null key left no trace: the first real visitor starts from zero
-    expect(engedelyezett(korlat, "x")).toBe(true)
+    expect(await engedelyezett(korlat, "x")).toBe(true)
   })
 })
