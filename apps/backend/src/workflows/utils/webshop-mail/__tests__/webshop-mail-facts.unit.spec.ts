@@ -100,6 +100,22 @@ const samples: { [T in keyof WebshopMailFactsOf]: WebshopMailFactsOf[T] } = {
     reset_url: "https://shop.example.test/hu/uj-jelszo?token=x",
     valid_minutes: 15,
   },
+  "google-link-confirm": {
+    customer_name: "Kiss Anna",
+    order_created_at: null,
+    locale: "hu",
+    order_view_url: null,
+    confirm_url: "https://shop.example.test/hu/auth/google/megerosites?token=x",
+    valid_minutes: 30,
+  },
+  "google-linked": {
+    customer_name: "Kiss Anna",
+    order_created_at: null,
+    locale: "hu",
+    order_view_url: null,
+    password_removed: true,
+    password_url: "https://shop.example.test/hu/elfelejtett-jelszo",
+  },
   "stock-alert-arrival": {
     customer_name: null,
     order_created_at: null,
@@ -152,6 +168,14 @@ const CONTRACT: Record<string, Record<string, string[]>> = {
   "password-reset": {
     "": ["customer_name", "locale", "order_created_at", "order_view_url", "reset_url", "valid_minutes"],
   },
+  // Google sign-in's confirmation link (card 28d69de0, slice 3): the link with the token and how long it lives; the common keys too (no order: null)
+  "google-link-confirm": {
+    "": ["confirm_url", "customer_name", "locale", "order_created_at", "order_view_url", "valid_minutes"],
+  },
+  // the notice of the tie: whether a never-verified password was removed, and the page where a new one is set
+  "google-linked": {
+    "": ["customer_name", "locale", "order_created_at", "order_view_url", "password_removed", "password_url"],
+  },
   "order-split": {
     "": ["customer_name", "locale", "order", "order_created_at", "order_view_url", "payment", "split_order"],
     split_order: ["display_id", "email", "id", "items", "payment", "shipping", "total"],
@@ -160,8 +184,8 @@ const CONTRACT: Record<string, Record<string, string[]>> = {
 const ORDER_KEYS = ["display_id", "email", "id", "items", "payment", "shipping", "total"]
 
 describe("the webshop mail facts", () => {
-  it("seventeen templates (the password reset the seventeenth), version 1", () => {
-    expect(WEBSHOP_MAIL_TEMPLATES).toHaveLength(17)
+  it("nineteen templates (Google sign-in's two the eighteenth and nineteenth), version 1", () => {
+    expect(WEBSHOP_MAIL_TEMPLATES).toHaveLength(19)
     expect(WEBSHOP_MAIL_FACTS_VERSION).toBe(1)
     expect(Object.keys(samples).sort()).toEqual([...WEBSHOP_MAIL_TEMPLATES].sort())
     expect(isWebshopMailTemplate("order-shipped")).toBe(true)

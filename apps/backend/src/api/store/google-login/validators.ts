@@ -6,12 +6,16 @@ import { z } from "@medusajs/framework/zod"
 export const StorePostGoogleLoginComplete = z
   .object({
     create: z.boolean().optional(),
+    /** the storefront's language (slice 3): the confirmation mail and the notice are written in it; Hungarian when absent */
+    locale: z.enum(["hu", "en"]).optional(),
   })
   .strict()
 
 export const StorePostGoogleLoginConfirm = z
   .object({
     token: z.string().min(10).max(2000),
+    /** the language of the page the link opened (slice 3): the notice of the tie is written in it; Hungarian when absent */
+    locale: z.enum(["hu", "en"]).optional(),
   })
   .strict()
 

@@ -22,6 +22,10 @@ import { getCacheTag, getCartId, setAuthToken } from "./cookies"
  *  4. a ket allapot, ami bejelentkeztet (`already`, `linked`, `created`): a frissitett, VEVOHOZ KOTOTT token (`POST /auth/token/refresh`) megy a sutibe, a kosar atkerul; uj fiokra az ASZF-elfogadas rogzul (a regisztracios
  *     oldal gombjan allt a mondat); a tobbi allapot nem ad belepest (nincs fiok, megerosito level megy, a level most nem mehet).
  */
+/** A szegmens nyelve a levelekhez (3. szelet): az `en-hu` angol, minden mas magyar. */
+const levelNyelv = (kozeg: string): "hu" | "en" =>
+  kozeg === "en-hu" ? "en" : "hu"
+
 export async function googleBefejezes(
   kozeg: string,
   keres: URLSearchParams,
@@ -58,7 +62,8 @@ export async function googleBefejezes(
     ut: "/store/google-login/complete",
     method: "POST",
     headers: bearer,
-    body: { create: allapot.mod === "regisztracio" },
+    // a megerosito level es az ertesito a kirakat nyelven megy (3. szelet)
+    body: { create: allapot.mod === "regisztracio", locale: levelNyelv(kozeg) },
   })
   if (!vege.ok) return "hiba"
   const kimenet = googleKimenet(vege.adat?.status)
@@ -111,6 +116,7 @@ export async function googleBefejezes(
 /** A megerosito level linkje (`/{szegmens}/auth/google/megerosites?token=`): a TOKEN a hitelesito (a cim postaladajaba jutott), a backend ellenorzi es kapcsol. */
 export async function googleMegerosites(
   token: string | null,
+  kozeg: string,
 ): Promise<GoogleEredmeny> {
   if (!token || token.length > 2000) return "ervenytelen"
   const r = await boltKeres({
@@ -118,7 +124,8 @@ export async function googleMegerosites(
     kulcs: BOLT_KULCS,
     ut: "/store/google-login/confirm",
     method: "POST",
-    body: { token },
+    // az osszekotes ertesitoje a megerosito oldal nyelven megy (3. szelet)
+    body: { token, locale: levelNyelv(kozeg) },
   })
   if (r.ok) return "osszekotve"
   return r.allapot && r.allapot < 500 ? "ervenytelen" : "hiba"

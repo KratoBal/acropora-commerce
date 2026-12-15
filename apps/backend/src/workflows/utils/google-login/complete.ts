@@ -25,6 +25,9 @@ export type GoogleLoginStatus =
   | "confirmation_sent"
   | "confirmation_unavailable"
 
+/** The language the mails of a sign-in are written in: the storefront's (`hu` or `en`). */
+export type GoogleLoginLocale = "hu" | "en"
+
 export type GoogleLoginResult = {
   status: GoogleLoginStatus
   customer_id: string | null
@@ -75,13 +78,17 @@ export type GoogleLoginDeps = {
     customer_id: string
     email: string
     name: string | null
+    locale: GoogleLoginLocale
   }) => Promise<boolean>
   /** The customer notice; never throws (a mail that cannot go does not undo the sign-in). */
   notifyLinked: (input: {
+    /** the Google auth identity that was tied: one notice per tie */
+    authIdentityId: string
     customer_id: string
     email: string
     name: string | null
     password_removed: boolean
+    locale: GoogleLoginLocale
   }) => Promise<unknown>
 }
 
@@ -100,8 +107,9 @@ const text = (value: unknown): string | undefined =>
 
 export const completeGoogleLogin = async (
   deps: GoogleLoginDeps,
-  input: { authIdentityId: string; create: boolean }
+  input: { authIdentityId: string; create: boolean; locale?: GoogleLoginLocale }
 ): Promise<GoogleLoginResult> => {
+  const locale = input.locale ?? "hu"
   const identity = await deps.retrieveAuthIdentity(input.authIdentityId)
 
   // only a Google identity is finished here: a password token must not be able to tie itself to any customer by this route
@@ -139,6 +147,7 @@ export const completeGoogleLogin = async (
       customer_id: customer.id,
       email,
       name: displayName(customer),
+      locale,
     })
     return {
       status: sent ? "confirmation_sent" : "confirmation_unavailable",
@@ -147,7 +156,7 @@ export const completeGoogleLogin = async (
     }
   }
 
-  return tieToAccount(deps, identity, customer, email)
+  return tieToAccount(deps, identity, customer, email, locale)
 }
 
 /** The tie, the removal of the customer's never-verified password identities, and the notice: the one place all of it happens. */
@@ -155,7 +164,8 @@ const tieToAccount = async (
   deps: GoogleLoginDeps,
   identity: AuthIdentity,
   customer: Customer,
-  email: string
+  email: string,
+  locale: GoogleLoginLocale
 ): Promise<GoogleLoginResult> => {
   await deps.updateAuthIdentity({
     id: identity.id,
@@ -177,10 +187,12 @@ const tieToAccount = async (
   if (toRemove.length) await deps.deleteAuthIdentities(toRemove)
 
   await deps.notifyLinked({
+    authIdentityId: identity.id,
     customer_id: customer.id,
     email,
     name: displayName(customer),
     password_removed: toRemove.length > 0,
+    locale,
   })
   return { status: "linked", customer_id: customer.id, password_removed: toRemove.length > 0 }
 }
@@ -191,7 +203,8 @@ const tieToAccount = async (
  */
 export const confirmGoogleLink = async (
   deps: GoogleLoginDeps,
-  payload: { authIdentityId: string; customerId: string; email: string }
+  payload: { authIdentityId: string; customerId: string; email: string },
+  locale: GoogleLoginLocale = "hu"
 ): Promise<GoogleLoginResult> => {
   const identity = await deps.retrieveAuthIdentity(payload.authIdentityId)
   if (!identity.provider_identities?.some((p) => p.provider === "google")) {
@@ -210,7 +223,7 @@ export const confirmGoogleLink = async (
   if (!customer) {
     throw new GoogleLoginError("no_account", "The account of the token no longer exists.")
   }
-  return tieToAccount(deps, identity, customer, email)
+  return tieToAccount(deps, identity, customer, email, locale)
 }
 
 export class GoogleLoginError extends Error {
