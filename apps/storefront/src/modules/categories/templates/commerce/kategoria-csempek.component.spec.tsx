@@ -60,6 +60,13 @@ describe("KategoriaCsempek", () => {
       "text-h3",
     )
     expect(within(csempek[1]!).queryByTestId("kategoria-csempe-kep")).toBeNull()
+    // a kep nelkuli csempe a kep-ikont kapja (aria-hidden), a keppel rendelkezo nem
+    const ikon = within(csempek[1]!).getByTestId("kategoria-csempe-nincs-kep")
+    expect(ikon.getAttribute("aria-hidden")).toBe("true")
+    expect(ikon.querySelector("svg")).not.toBeNull()
+    expect(
+      within(csempek[0]!).queryByTestId("kategoria-csempe-nincs-kep"),
+    ).toBeNull()
     expect(within(csempek[1]!).getByText("Nev b")).toBeTruthy()
   })
 

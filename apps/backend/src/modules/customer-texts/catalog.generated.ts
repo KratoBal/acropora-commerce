@@ -1166,6 +1166,48 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "The address ID is missing."
   },
   {
+    "key": "account.loyaltyWallet.title",
+    "group": "fiok",
+    "hu": "Törzskártya",
+    "en": "Loyalty card"
+  },
+  {
+    "key": "account.loyaltyWallet.description",
+    "group": "fiok",
+    "hu": "Add hozzá a törzskártyádat a telefonod Walletjéhez, és a boltban a telefonodról mutasd meg a QR-kódját: kattints a telefonodnak megfelelő gombra. A pontjaidat a bolt és a webshop közösen gyűjti.",
+    "en": "Add your loyalty card to your phone's Wallet and show its QR code from your phone in the shop: click the button that matches your phone. The shop and the webshop collect your points together."
+  },
+  {
+    "key": "account.loyaltyWallet.appleButton",
+    "group": "fiok",
+    "hu": "Hozzáadás az Apple Wallethez",
+    "en": "Add to Apple Wallet"
+  },
+  {
+    "key": "account.loyaltyWallet.googleButton",
+    "group": "fiok",
+    "hu": "Mentés a Google Walletbe",
+    "en": "Save to Google Wallet"
+  },
+  {
+    "key": "account.loyaltyWallet.opensOnPhone",
+    "group": "fiok",
+    "hu": "A gombra a telefonodon kell kattintanod: nyisd meg ezt az oldalt a telefonodon, és ott add hozzá a kártyát.",
+    "en": "Use the button on your phone: open this page on your phone and add the card there."
+  },
+  {
+    "key": "account.loyaltyWallet.noCard",
+    "group": "fiok",
+    "hu": "Még nincs törzskártyád. Ez nem hiba: kérd a boltban.",
+    "en": "You don't have a loyalty card yet. That's not an error: ask for one in the shop."
+  },
+  {
+    "key": "account.loyaltyWallet.unavailable",
+    "group": "fiok",
+    "hu": "A kártya most nem érhető el. Próbáld újra később.",
+    "en": "The card is not available right now. Please try again later."
+  },
+  {
     "key": "account.profile.lastName",
     "group": "fiok",
     "hu": "Vezetéknév",

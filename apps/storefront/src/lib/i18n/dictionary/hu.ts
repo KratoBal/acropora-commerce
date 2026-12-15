@@ -469,6 +469,17 @@ export const hu = {
         "Az adószám nem érvényes: az első nyolc számjegy ellenőrző számjegye nem stimmel.",
       addressIdRequired: "A cím azonosítója hiányzik.",
     },
+    loyaltyWallet: {
+      title: "Törzskártya",
+      description:
+        "Add hozzá a törzskártyádat a telefonod Walletjéhez, és a boltban a telefonodról mutasd meg a QR-kódját: kattints a telefonodnak megfelelő gombra. A pontjaidat a bolt és a webshop közösen gyűjti.",
+      appleButton: "Hozzáadás az Apple Wallethez",
+      googleButton: "Mentés a Google Walletbe",
+      opensOnPhone:
+        "A gombra a telefonodon kell kattintanod: nyisd meg ezt az oldalt a telefonodon, és ott add hozzá a kártyát.",
+      noCard: "Még nincs törzskártyád. Ez nem hiba: kérd a boltban.",
+      unavailable: "A kártya most nem érhető el. Próbáld újra később.",
+    },
     profile: {
       lastName: "Vezetéknév",
       firstName: "Keresztnév",
