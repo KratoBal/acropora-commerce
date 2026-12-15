@@ -43,6 +43,8 @@ export type MailToSend = {
     // Google sign-in's confirmation link and the notice of the tie (OS-rendered only: they have no built-in text)
     | "google-link-confirm"
     | "google-linked"
+    // the old shop's closing to an imported UNAS customer (V1 K6, slice 3; OS-rendered only: it has no built-in text)
+    | "unas-closing"
     // a gift card bought in the shop (slice S2): the buyer's receipt, the code to its recipient, the buyer's notice (built-in only)
     | "gift-card-purchased"
     | "gift-card-code"

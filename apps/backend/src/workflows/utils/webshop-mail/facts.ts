@@ -62,6 +62,10 @@ export const WEBSHOP_MAIL_TEMPLATES = [
   // Google sign-in was tied to the account; no order behind them, their common facts come from the account. An older OS answers 422 and the mail waits.
   "google-link-confirm",
   "google-linked",
+  // the twentieth (V1 K6, slice 3): the old shop's closing, to an imported UNAS customer who has not signed in yet; no order and no
+  // token behind it (Medusa's reset token lives 15 minutes, this mail is read days later): the forgot-password page and the day.
+  // An older OS answers 422 and the mail waits.
+  "unas-closing",
 ] as const
 export type WebshopMailTemplate = (typeof WEBSHOP_MAIL_TEMPLATES)[number]
 
@@ -194,6 +198,14 @@ export type WebshopMailFactsOf = {
   "password-reset": CommonFacts & {
     reset_url: string
     valid_minutes: number
+  }
+  /**
+   * The old shop's closing (V1 K6, slice 3): the storefront's forgot-password page and the day the old (UNAS) shop closes (an ISO
+   * date). `customer_name` is the account's name; `order_created_at` and `order_view_url` are null (there is no order).
+   */
+  "unas-closing": CommonFacts & {
+    forgot_password_url: string
+    closes_at: string
   }
   /**
    * Google sign-in's confirmation link (card 28d69de0, slice 3): a Google address the shop cannot take as proof of a mailbox (anything but
