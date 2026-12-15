@@ -32,6 +32,8 @@ export default async function CollectionTemplate({
   optionValueIds,
   beagyazott = false,
   cimSzoveg,
+  kategoriaId,
+  kategoriaHandle,
 }: {
   sortBy?: SortOptions
   collection: HttpTypes.StoreCollection
@@ -41,6 +43,9 @@ export default async function CollectionTemplate({
   /** A markaoldal sablonba beagyazva (card 15b5ad54): a lista cime a megadott szoveg (h2), morzsamenu nelkul. */
   beagyazott?: boolean
   cimSzoveg?: string
+  /** A markaoldal sablon kategoria-szuroje (card 15b5ad54): a lista a gyujtemeny ES a kategoria metszete; a kovetkezo lap cime a handle-t viszi tovabb. */
+  kategoriaId?: string
+  kategoriaHandle?: string
 }) {
   const t = translator(localeOf(countryCode))
   const pageNumber = Math.max(Number.parseInt(page ?? "1", 10) || 1, 1)
@@ -50,7 +55,10 @@ export default async function CollectionTemplate({
     page: pageNumber,
     sortBy,
     optionValueIds,
-    szuro: { collection_id: [collection.id] },
+    szuro: {
+      collection_id: [collection.id],
+      ...(kategoriaId ? { category_id: [kategoriaId] } : {}),
+    },
   })
   const tovabbi = count > pageNumber * LAP_MERET
 
@@ -82,7 +90,16 @@ export default async function CollectionTemplate({
       uresSzoveg={t("category.emptyBrand")}
       szuro={false}
       kovetkezoHref={
-        tovabbi ? kovetkezoLap(pageNumber, sortBy, optionValueIds) : null
+        tovabbi
+          ? kovetkezoLap(
+              pageNumber,
+              sortBy,
+              optionValueIds,
+              undefined,
+              undefined,
+              kategoriaHandle,
+            )
+          : null
       }
     />
   )

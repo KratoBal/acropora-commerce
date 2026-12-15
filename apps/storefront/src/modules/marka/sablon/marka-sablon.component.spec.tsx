@@ -30,13 +30,24 @@ const marka = (over: Partial<Marka> = {}): Marka => ({
 const csempe = {
   id: "c1",
   nev: "Nyomelemek",
-  href: "/categories/nyomelemek?marka=p",
+  handle: "nyomelemek",
+  href: "/marka/aquaforest?kategoria=nyomelemek#termekek",
+  teljesBetoltes: true,
   kep: "https://x.y/static/c.jpg",
   alkategoriak: [],
 }
-const rajzol = (m: Marka, csempek = [csempe]) =>
+const rajzol = (
+  m: Marka,
+  csempek = [csempe],
+  aktivKategoria: string | null = null,
+) =>
   render(
-    <MarkaSablon marka={m} t={t} csempek={csempek}>
+    <MarkaSablon
+      marka={m}
+      t={t}
+      csempek={csempek}
+      aktivKategoria={aktivKategoria}
+    >
       <div data-testid="lista">a lista</div>
     </MarkaSablon>,
   )
@@ -180,5 +191,58 @@ describe("MarkaSablon", () => {
     const sor = screen.getByTestId("marka-tenyek")
     expect(sor.className).toContain("grid-cols-1")
     expect(sor.className).toContain("small:grid-cols-4")
+  })
+
+  it("the tiles and the chips filter INSIDE the brand page: the chips are plain full-load links to ?kategoria=, the active one is marked, 'Összes' is the plain page", () => {
+    rajzol(
+      marka({ accent_color: "#6b2f8f" }),
+      [
+        csempe,
+        {
+          ...csempe,
+          id: "c2",
+          nev: "Só",
+          handle: "so",
+          href: "/marka/aquaforest?kategoria=so#termekek",
+        },
+      ],
+      "so",
+    )
+    const chipek = within(screen.getByTestId("marka-chipek")).getAllByRole(
+      "link",
+    )
+    expect(chipek.map((a) => a.textContent)).toEqual([
+      "Összes",
+      "Nyomelemek",
+      "Só",
+    ])
+    expect(chipek.map((a) => a.getAttribute("href"))).toEqual([
+      "/hu/marka/aquaforest#termekek",
+      "/hu/marka/aquaforest?kategoria=nyomelemek#termekek",
+      "/hu/marka/aquaforest?kategoria=so#termekek",
+    ])
+    expect(chipek.map((a) => a.getAttribute("aria-current"))).toEqual([
+      null,
+      null,
+      "true",
+    ])
+    // the tile cards are the same filter links (not the category page)
+    const csempeLinkek = within(
+      screen.getByTestId("marka-csempek"),
+    ).getAllByRole("link")
+    expect(csempeLinkek.map((a) => a.getAttribute("href"))).toEqual([
+      "/hu/marka/aquaforest?kategoria=nyomelemek#termekek",
+      "/hu/marka/aquaforest?kategoria=so#termekek",
+    ])
+    cleanup()
+    rajzol(marka({ accent_color: "#6b2f8f" }))
+    expect(
+      within(screen.getByTestId("marka-chipek"))
+        .getAllByRole("link")[0]
+        .getAttribute("aria-current"),
+    ).toBe("true")
+    cleanup()
+    rajzol(marka({ accent_color: "#6b2f8f" }), [])
+    expect(screen.queryByTestId("marka-chipek")).toBeNull()
   })
 })
