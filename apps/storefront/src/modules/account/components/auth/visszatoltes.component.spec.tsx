@@ -130,3 +130,5 @@ describe("hibás beküldés után a mezők megmaradnak", () => {
     expect(ertek(screen.getByLabelText("Telefonszám"))).toBe("+36 30 999 8888")
   })
 })
+
+vi.mock("@lib/data/google-login", () => ({ googleKezdes: vi.fn() }))

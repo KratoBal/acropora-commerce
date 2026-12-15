@@ -291,15 +291,23 @@ export const hu = {
         registerButton: "Regisztráció Google-fiókkal",
         consentStart: "A Google-fiókkal való regisztrációval elfogadod az",
         noAccount:
-          "Ezzel a Google-címmel még nincs fiókod. Regisztrálj lent, a Google-fiókoddal.",
+          "Ezzel a Google-címmel még nincs fiókod. Regisztrálj Google-fiókkal.",
         confirmationSent:
-          "Ha a megerősítő levél megérkezik a fiókod e-mail-címére, a benne lévő linkre kattintva kapcsolódik a fiókodhoz a Google-belépés. Ha nem érkezik meg, nézd meg a levélszemetet, vagy lépj be jelszóval.",
+          "Ha megérkezik a megerősítő levél a fiókod e-mail-címére, a benne lévő linkkel összekapcsolhatod a Google-belépést a fiókoddal. Ha nem érkezik meg, nézd meg a levélszemetet, vagy lépj be jelszóval.",
         confirmationUnavailable:
           "A megerősítő levél most nem küldhető el. Lépj be jelszóval, vagy próbáld újra később.",
+        confirmTitle: "Google-fiók összekötése",
+        confirmQuestion:
+          "Összekötöd a Google-fiókodat a(z) {email} címhez tartozó fiókkal?",
+        confirmQuestionNoAddress: "Összekötöd a Google-fiókodat a fiókoddal?",
+        confirmNote:
+          "Ha nem te kérted ezt, ne kattints a gombra: a fiókod változatlan marad.",
+        confirmButton: "Igen, összekötöm",
+        confirmSkip: "Nem, kihagyom",
         linked:
-          "Kész: a fiókodhoz kapcsolódott a Google-belépés. Mostantól használhatod.",
+          "Kész: a fiókodhoz kapcsolódott a Google-belépés, mostantól Google-fiókkal is beléphetsz.",
         invalid:
-          "A megerősítő link nem érvényes vagy lejárt. Lépj be Google-fiókkal, és új megerősítő levelet kérhetsz.",
+          "A megerősítő link érvénytelen vagy lejárt. Lépj be Google-fiókkal, és új megerősítő levelet kérhetsz.",
         failed:
           "A Google-belépés most nem sikerült. Próbáld újra, vagy lépj be jelszóval.",
       },

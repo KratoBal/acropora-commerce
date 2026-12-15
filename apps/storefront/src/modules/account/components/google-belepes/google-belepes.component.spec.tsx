@@ -81,7 +81,7 @@ describe("a Google-gomb a belépő oldalon", () => {
     ["level", "megerősítő levél"],
     ["nincs-level", "nem küldhető el"],
     ["osszekotve", "kapcsolódott"],
-    ["ervenytelen", "nem érvényes"],
+    ["ervenytelen", "érvénytelen"],
     ["hiba", "nem sikerült"],
   ] as const)
     it(`the outcome "${kimenet}" is told on the sign-in view`, () => {

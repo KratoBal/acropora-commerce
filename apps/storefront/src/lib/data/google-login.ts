@@ -4,7 +4,7 @@ import { BOLT_CIME, BOLT_KULCS } from "@lib/config"
 import { boltKeres } from "@lib/util/bolt-keres"
 import { getBaseURL } from "@lib/util/env"
 import {
-  GOOGLE_ALLAPOT_PERC,
+  GOOGLE_ALLAPOT_MP,
   GOOGLE_ALLAPOT_SUTI,
   googleAllapotSzoveg,
   googleCim,
@@ -14,6 +14,8 @@ import {
   googleVisszahivasCim,
 } from "@lib/util/google-login"
 import { cookies as nextCookies } from "next/headers"
+
+import { googleMegerosites } from "./google-befejezes"
 import { redirect } from "next/navigation"
 
 /**
@@ -36,13 +38,27 @@ export async function googleKezdes(formData: FormData): Promise<void> {
   if (!cim || !state) redirect(`/${kozeg}/account?google=hiba`)
   const jar = await nextCookies()
   jar.set(GOOGLE_ALLAPOT_SUTI, googleAllapotSzoveg({ state, mod, kozeg }), {
-    maxAge: GOOGLE_ALLAPOT_PERC,
+    maxAge: GOOGLE_ALLAPOT_MP,
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
   })
   redirect(cim)
+}
+
+/**
+ * A MEGEROSITES GOMBJA (barracuda 73561): a level linkje csak a megerosito OLDALT nyitja (a GET nem ir semmit: a levelezo link-ellenorzoi a linket maguk is megnyitjak, ember nelkul), a fiok-osszekotes ennek a szerver-muveletnek a
+ * POST-jara tortenik, a tokennel az urlap rejtett mezojeben. A kimenet a belepo oldalon, `?google=`.
+ */
+export async function googleMegerosit(formData: FormData): Promise<void> {
+  const kozeg = formData.get("kozeg")
+  const token = formData.get("token")
+  if (!googleKozegE(kozeg)) redirect("/")
+  const kimenet = await googleMegerosites(
+    typeof token === "string" ? token : null,
+  )
+  redirect(`/${kozeg}/account?google=${kimenet}`)
 }
 
 /** Be van-e kapcsolva a Google-belepes a backendben (a kulcsok es a kapcsolo): a gomb csak akkor latszik. Hiba / nincs valasz: nem latszik. */

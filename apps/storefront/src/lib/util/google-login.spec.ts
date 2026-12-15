@@ -7,6 +7,7 @@ import {
   googleCimAllapota,
   googleKimenet,
   googleKozegE,
+  googleLinkCimzett,
   googleVisszahivasCim,
   googleVisszahivasParams,
 } from "./google-login"
@@ -108,5 +109,26 @@ describe("a Google-belépés segédei", () => {
     expect(googleKimenet("confirmation_unavailable")).toBe("nincs-level")
     for (const s of ["", "ok", undefined, null, "created2"])
       expect(googleKimenet(s)).toBe("hiba")
+  })
+
+  it("the address of a confirmation token is read for display only, and anything odd is none", () => {
+    const tok = (obj: unknown) =>
+      `${Buffer.from(JSON.stringify(obj)).toString("base64url")}.sig`
+    expect(googleLinkCimzett(tok({ email: "vevo@pelda.hu" }))).toBe(
+      "vevo@pelda.hu",
+    )
+    for (const rossz of [
+      tok({ email: "nem cim" }),
+      tok({ email: "<script>@x.hu" }),
+      tok({ email: 5 }),
+      tok({}),
+      "csak-torzs",
+      `${Buffer.from("nem json").toString("base64url")}.sig`,
+      "a.b.c",
+      "x".repeat(2001),
+      undefined,
+      null,
+    ])
+      expect(googleLinkCimzett(rossz)).toBeNull()
   })
 })

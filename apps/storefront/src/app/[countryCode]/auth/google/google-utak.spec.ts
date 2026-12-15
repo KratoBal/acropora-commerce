@@ -1,31 +1,32 @@
 import { NextRequest } from "next/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const befejezes = vi.hoisted(() => ({
-  googleBefejezes: vi.fn(),
-  googleMegerosites: vi.fn(),
-}))
+const befejezes = vi.hoisted(() => ({ googleBefejezes: vi.fn() }))
 vi.mock("@lib/data/google-befejezes", () => befejezes)
 
 import { GET as callback } from "./callback/route"
-import { GET as megerosites } from "./megerosites/route"
 
 beforeEach(() => {
   befejezes.googleBefejezes.mockReset().mockResolvedValue("ok")
-  befejezes.googleMegerosites.mockReset().mockResolvedValue("osszekotve")
 })
 
-const kuldj = (fn: typeof callback, kozeg: string, kerdes: string) =>
-  fn(new NextRequest(`https://shop.test/${kozeg}/auth/google/x?${kerdes}`), {
-    params: Promise.resolve({ countryCode: kozeg }),
-  })
+const kuldj = (kozeg: string, kerdes: string) =>
+  callback(
+    new NextRequest(
+      `https://shop.test/${kozeg}/auth/google/callback?${kerdes}`,
+    ),
+    {
+      params: Promise.resolve({ countryCode: kozeg }),
+    },
+  )
 
 /**
- * A GOOGLE UTVONALAK (card 28d69de0, 2. szelet). MI PIROSIT: ha idegen szegmensen (a Google kliensben nincs ra visszahivasi cim) dolgozna; ha az eredmeny nem a belepo oldalra, `?google=` jelzessel, 303-mal irányit; ha a lekerdezes nem jut el a feldolgozasig.
+ * A GOOGLE VISSZAHIVAS UTVONALA (card 28d69de0, 2. szelet). MI PIROSIT: ha idegen szegmensen (a Google kliensben nincs ra visszahivasi cim) dolgozna; ha az eredmeny nem a belepo oldalra, `?google=` jelzessel, 303-mal irányit; ha a
+ * lekerdezes nem jut el a feldolgozasig. (A megerosito link NEM route: oldal, ami nem ir; lasd `megerosites/page.component.spec.tsx`.)
  */
-describe("a Google-utak", () => {
-  it("the callback finishes the sign-in and sends the visitor to the account page with the outcome", async () => {
-    const r = await kuldj(callback, "hu", "code=C&state=S")
+describe("a Google visszahívás útvonala", () => {
+  it("finishes the sign-in and sends the visitor to the account page with the outcome", async () => {
+    const r = await kuldj("hu", "code=C&state=S")
     expect(r.status).toBe(303)
     expect(r.headers.get("location")).toBe(
       "https://shop.test/hu/account?google=ok",
@@ -36,28 +37,15 @@ describe("a Google-utak", () => {
 
   it("a refused sign-in carries its outcome to the page", async () => {
     befejezes.googleBefejezes.mockResolvedValue("nincs-fiok")
-    const r = await kuldj(callback, "en-hu", "code=C&state=S")
+    const r = await kuldj("en-hu", "code=C&state=S")
     expect(r.headers.get("location")).toBe(
       "https://shop.test/en-hu/account?google=nincs-fiok",
     )
   })
 
   it("another segment is a 404 and nothing runs", async () => {
-    for (const fn of [callback, megerosites]) {
-      const r = await kuldj(fn, "de-hu", "code=C&state=S&token=T")
-      expect(r.status).toBe(404)
-    }
+    const r = await kuldj("de-hu", "code=C&state=S")
+    expect(r.status).toBe(404)
     expect(befejezes.googleBefejezes).not.toHaveBeenCalled()
-    expect(befejezes.googleMegerosites).not.toHaveBeenCalled()
-  })
-
-  it("the confirmation link passes its token and returns the outcome", async () => {
-    const r = await kuldj(megerosites, "hu", "token=TOK")
-    expect(befejezes.googleMegerosites).toHaveBeenCalledWith("TOK")
-    expect(r.headers.get("location")).toBe(
-      "https://shop.test/hu/account?google=osszekotve",
-    )
-    await kuldj(megerosites, "hu", "")
-    expect(befejezes.googleMegerosites).toHaveBeenLastCalledWith(null)
   })
 })

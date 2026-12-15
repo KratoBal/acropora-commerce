@@ -400,14 +400,14 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "account.auth.google.noAccount",
     "group": "fiok",
-    "hu": "Ezzel a Google-címmel még nincs fiókod. Regisztrálj lent, a Google-fiókoddal.",
-    "en": "There is no account with this Google address yet. Sign up below with your Google account."
+    "hu": "Ezzel a Google-címmel még nincs fiókod. Regisztrálj Google-fiókkal.",
+    "en": "There is no account for this Google address yet. Sign up with your Google account."
   },
   {
     "key": "account.auth.google.confirmationSent",
     "group": "fiok",
-    "hu": "Ha a megerősítő levél megérkezik a fiókod e-mail-címére, a benne lévő linkre kattintva kapcsolódik a fiókodhoz a Google-belépés. Ha nem érkezik meg, nézd meg a levélszemetet, vagy lépj be jelszóval.",
-    "en": "When the confirmation email reaches your account's address, follow the link in it to connect Google sign-in to your account. If it does not arrive, check your spam folder or sign in with your password."
+    "hu": "Ha megérkezik a megerősítő levél a fiókod e-mail-címére, a benne lévő linkkel összekapcsolhatod a Google-belépést a fiókoddal. Ha nem érkezik meg, nézd meg a levélszemetet, vagy lépj be jelszóval.",
+    "en": "If a confirmation email arrives at your account's email address, use the link in it to connect Google sign-in to your account. If it does not arrive, check your spam folder or sign in with your password."
   },
   {
     "key": "account.auth.google.confirmationUnavailable",
@@ -416,16 +416,52 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "The confirmation email cannot be sent right now. Sign in with your password, or try again later."
   },
   {
+    "key": "account.auth.google.confirmTitle",
+    "group": "fiok",
+    "hu": "Google-fiók összekötése",
+    "en": "Connect your Google account"
+  },
+  {
+    "key": "account.auth.google.confirmQuestion",
+    "group": "fiok",
+    "hu": "Összekötöd a Google-fiókodat a(z) {email} címhez tartozó fiókkal?",
+    "en": "Connect your Google account to the account with the address {email}?"
+  },
+  {
+    "key": "account.auth.google.confirmQuestionNoAddress",
+    "group": "fiok",
+    "hu": "Összekötöd a Google-fiókodat a fiókoddal?",
+    "en": "Connect your Google account to your account?"
+  },
+  {
+    "key": "account.auth.google.confirmNote",
+    "group": "fiok",
+    "hu": "Ha nem te kérted ezt, ne kattints a gombra: a fiókod változatlan marad.",
+    "en": "If you did not ask for this, do not click the button: your account stays as it is."
+  },
+  {
+    "key": "account.auth.google.confirmButton",
+    "group": "fiok",
+    "hu": "Igen, összekötöm",
+    "en": "Yes, connect them"
+  },
+  {
+    "key": "account.auth.google.confirmSkip",
+    "group": "fiok",
+    "hu": "Nem, kihagyom",
+    "en": "No, skip"
+  },
+  {
     "key": "account.auth.google.linked",
     "group": "fiok",
-    "hu": "Kész: a fiókodhoz kapcsolódott a Google-belépés. Mostantól használhatod.",
-    "en": "Done: Google sign-in is now connected to your account. You can use it from now on."
+    "hu": "Kész: a fiókodhoz kapcsolódott a Google-belépés, mostantól Google-fiókkal is beléphetsz.",
+    "en": "Done: Google sign-in is now connected to your account. From now on you can also sign in with Google."
   },
   {
     "key": "account.auth.google.invalid",
     "group": "fiok",
-    "hu": "A megerősítő link nem érvényes vagy lejárt. Lépj be Google-fiókkal, és új megerősítő levelet kérhetsz.",
-    "en": "The confirmation link is not valid or has expired. Sign in with your Google account and you can ask for a new confirmation email."
+    "hu": "A megerősítő link érvénytelen vagy lejárt. Lépj be Google-fiókkal, és új megerősítő levelet kérhetsz.",
+    "en": "The confirmation link is invalid or has expired. Sign in with your Google account and you can ask for a new confirmation email."
   },
   {
     "key": "account.auth.google.failed",

@@ -19,6 +19,8 @@ vi.mock("@lib/data/customer", () => ({
   signup: vi.fn(),
 }))
 
+vi.mock("@lib/data/google-login", () => ({ googleKezdes: vi.fn() }))
+
 import { ADATKEZELES_CIM, ASZF_CIM } from "@lib/util/aszf"
 import LoginTemplate from "@modules/account/templates/login-template"
 

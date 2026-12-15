@@ -19,8 +19,8 @@ export const googleModE = (mod: unknown): mod is GoogleMod =>
   mod === "belepes" || mod === "regisztracio"
 
 export const GOOGLE_ALLAPOT_SUTI = "_google_allapot"
-/** A kezdes es a visszahivas kozotti ido: a Google bejelentkezo lapjan tolt idore bo, de rovid (a backend allapota is lejar). */
-export const GOOGLE_ALLAPOT_PERC = 600
+/** A kezdes es a visszahivas kozotti ido, MASODPERCBEN: a Google bejelentkezo lapjan tolt idore bo, de rovid (a backend allapota is lejar). */
+export const GOOGLE_ALLAPOT_MP = 600
 
 export type GoogleAllapot = {
   state: string
@@ -68,6 +68,30 @@ export function googleCim(location: unknown): string | null {
 export function googleCimAllapota(location: string): string | null {
   try {
     return new URL(location).searchParams.get("state")
+  } catch {
+    return null
+  }
+}
+
+/**
+ * A MEGEROSITO LINK TOKENJEBOL A CIM, CSAK MEGJELENITESRE (barracuda 73561: a link megnyitasa NEM kotheti ossze a fiokot, a level-ellenorzok maguk is megnyitjak a linket). A token `<torzs>.<alairas>`, a torzs base64url JSON, benne az `email`. Az
+ * alairast ITT nem ellenorizzuk (nincs titok a kirakaton): a cimet csak kiirjuk a megerosito oldalon, a kotest a backend a POST-ra a token ellenorzese UTAN vegzi. Barmi nem alakhu: `null`.
+ */
+export function googleLinkCimzett(token: unknown): string | null {
+  if (typeof token !== "string" || token.length > 2000) return null
+  const [torzs, alairas, tobb] = token.split(".")
+  if (!torzs || !alairas || tobb !== undefined) return null
+  try {
+    const email = (
+      JSON.parse(Buffer.from(torzs, "base64url").toString("utf8")) as {
+        email?: unknown
+      }
+    ).email
+    return typeof email === "string" &&
+      email.length <= 254 &&
+      /^[^\s<>@]+@[^\s<>@]+$/.test(email)
+      ? email
+      : null
   } catch {
     return null
   }
