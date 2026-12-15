@@ -2,7 +2,8 @@
 
 import { useLocale } from "@lib/i18n/use-translate"
 import { translator } from "@lib/i18n/dictionary"
-import { Button } from "@modules/common/components/ui"
+import { A2Button as Button } from "@modules/common/components/a2-button"
+import { useA2 } from "@modules/common/a2-context"
 import OptionSelect from "@modules/products/components/product-actions/option-select"
 import { vanValaszthatoOpcio } from "@modules/products/components/product-actions/valaszthato-opciok"
 
@@ -406,6 +407,7 @@ export const LEPTETO_MEZO_MERET = "h-[54px] w-[34px] text-[15px]"
 
 export function MennyisegDoboz() {
   const locale = useLocale()
+  const a2 = useA2()
   const t = translator(locale)
   const a = useVasarlas()
   if (!a) return null
@@ -416,7 +418,7 @@ export function MennyisegDoboz() {
         <Button
           disabled
           variant="primary"
-          className="w-full h-10"
+          className={a2 ? "w-full flex-1" : "w-full h-10"}
           data-testid="add-product-button"
         >
           {t("product.chooseVariant")}

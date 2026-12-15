@@ -338,6 +338,12 @@ describe("a sablon átadja-e a fotó slotot", () => {
     expect(forras).toContain('alsoCselekves("ragados-sav")')
     expect(forras).toContain('alsoCselekves("zarosor")')
     expect(forras).toContain('background: "var(--terv-kiemel)"')
+    // A v2 (Picasso 73165): a sav gombja a KOZOS elsodleges szint, nem az inline szin: a regi szin csak a kapcsolo nelkuli agon all
+    expect(forras).toContain("`${BTN_PRIMARY} w-full`")
+    expect(forras).toContain("`${BTN_SECONDARY} w-full`")
+    expect(forras).toMatch(
+      /a2\s*\?\s*undefined\s*:\s*\{\s*background: "var\(--terv-kiemel\)"/,
+    )
 
     /**
      * ES A SZOVEG SZINE IS, MERT A GOMB KET ERTEKEN AL, NEM EGYEN.

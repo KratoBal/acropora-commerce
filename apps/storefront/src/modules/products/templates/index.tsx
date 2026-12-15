@@ -1,6 +1,8 @@
 import MegnezettJegyzo from "@modules/products/components/megnezett-jegyzo"
 import React, { Suspense } from "react"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
+import { a2Aktiv } from "@lib/util/a2-kapcsolo"
+import { BTN_PRIMARY, BTN_SECONDARY } from "@modules/common/megjelenes"
 
 import ImageGallery from "@modules/products/components/image-gallery"
 import { kepAltok } from "@modules/products/components/image-gallery/kep-alt"
@@ -132,16 +134,29 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
    * JSX ugyanazt az azonositot vinne mind a ket helyre; egy fuggveny elotagot
    * kap.
    */
+  /*
+    A v2 (Picasso 73165, Gomb-szintek): a ragados sav es a zarosor gombja is a KOZOS szint (egy forras, nem a `--terv-kiemel` inline szin): a "Kosarba" az elsodleges (#e8672a, 52 px, 19/700, a hely szelessegeben), a
+    "Hasonlo" a masodlagos. A regi oldal valtozatlan (kapcsolo nelkul a regi osztalyok es szinek).
+  */
+  const a2 = a2Aktiv(process.env)
   const alsoCselekves = (elotag: string) =>
     ragadosSavAllapota === "KAPHATO" ? (
       <a
         href="#vaz-mennyiseg"
         data-testid={`${elotag}-ugras`}
-        className="flex h-[50px] items-center px-6 text-[15px] font-semibold lg:px-[26px]"
-        style={{
-          background: "var(--terv-kiemel)",
-          color: "var(--terv-kiemel-szoveg)",
-        }}
+        className={
+          a2
+            ? `${BTN_PRIMARY} w-full`
+            : "flex h-[50px] items-center px-6 text-[15px] font-semibold lg:px-[26px]"
+        }
+        style={
+          a2
+            ? undefined
+            : {
+                background: "var(--terv-kiemel)",
+                color: "var(--terv-kiemel-szoveg)",
+              }
+        }
       >
         {t("cart.add")}
       </a>
@@ -149,11 +164,19 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
       <a
         href={similarItemsHref(product)}
         data-testid={`${elotag}-hasonlo`}
-        className="flex h-[50px] items-center border px-6 text-[15px] font-semibold lg:px-[26px]"
-        style={{
-          borderColor: "var(--terv-keret)",
-          color: "var(--terv-szoveg)",
-        }}
+        className={
+          a2
+            ? `${BTN_SECONDARY} w-full`
+            : "flex h-[50px] items-center border px-6 text-[15px] font-semibold lg:px-[26px]"
+        }
+        style={
+          a2
+            ? undefined
+            : {
+                borderColor: "var(--terv-keret)",
+                color: "var(--terv-szoveg)",
+              }
+        }
       >
         {t("product.similarItems")}
       </a>
