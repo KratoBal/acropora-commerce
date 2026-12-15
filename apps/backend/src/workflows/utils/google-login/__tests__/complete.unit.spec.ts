@@ -175,8 +175,25 @@ describe("completeGoogleLogin", () => {
     expect(calls.deleted).toEqual([])
     expect(calls.notified).toEqual([])
     expect(calls.confirmations).toEqual([
-      { authIdentityId: "authid_google", customer_id: "cus_1", email: "vevo@ceg.example.invalid", name: "Kovács Géza", locale: "hu" },
+      {
+        authIdentityId: "authid_google",
+        customer_id: "cus_1",
+        email: "vevo@ceg.example.invalid",
+        to: "vevo@ceg.example.invalid",
+        name: "Kovács Géza",
+        locale: "hu",
+      },
     ])
+  })
+
+  it("the mails go to the ACCOUNT's stored address, not the Google one (barracuda 73985): the token still names the Google address", async () => {
+    const stored = { ...CORP_ACCOUNT, email: "fiok-tulajdonos@ceg.example.invalid" }
+    const corp = fixture({ identity: GOOGLE_IDENTITY({ user_metadata: { email: CORP } }), customers: [stored] })
+    await completeGoogleLogin(corp.deps, { authIdentityId: "authid_google", create: false })
+    expect(corp.calls.confirmations[0]).toMatchObject({ email: "vevo@ceg.example.invalid", to: "fiok-tulajdonos@ceg.example.invalid" })
+    const gmail = fixture({ customers: [{ ...ACCOUNT, email: "fiok@gmail.com" }], passwords: [] })
+    await completeGoogleLogin(gmail.deps, { authIdentityId: "authid_google", create: false })
+    expect((gmail.calls.notified[0] as { email: string }).email).toBe("fiok@gmail.com")
   })
 
   it("the mails go in the language the storefront asked for (slice 3): the confirmation link and the notice", async () => {
