@@ -113,4 +113,31 @@ describe("FrissABoltbol", () => {
       screen.getByTestId("uj-friss-poszt").querySelectorAll("p"),
     ).toHaveLength(1)
   })
+
+  /*
+    A SOR A TOBBI SOR KARTYA-SZEREPEBEN (Picasso Megjelenes; a #1002 a 4 px-es, keretes regi a2 kartyaval keszult): ugyanaz a KARTYA (10 px, arnyek), hoverre -4 px es a kep x1,04, csokkentett mozgasnal nem; a link a kozos LINK. MI PIROSIT: ha
+    a regi 4 px-es kerettel megjelenik; ha a hover-mozgas hianyzik; ha a "Mind" link nem a kozos LINK.
+  */
+  it("the post cards are the shared card role, not the old 4 px bordered one", async () => {
+    render(
+      await FrissABoltbol({
+        countryCode: "hu",
+        tartalom: tartalom([poszt()], "https://www.facebook.com/acropora"),
+      }),
+    )
+    const kartya = screen.getByTestId("uj-friss-poszt")
+    expect(kartya.className).toContain("rounded-[var(--r-card)]")
+    expect(kartya.className).toContain("shadow-[var(--sh-1)]")
+    expect(kartya.className).not.toContain("rounded-[4px]")
+    expect(kartya.className).not.toContain("border-a2-line")
+    expect(kartya.className).toContain("hover:-translate-y-1")
+    expect(kartya.className).toContain("motion-reduce:hover:translate-y-0")
+    expect(kartya.querySelector("img")?.className).toContain(
+      "group-hover:scale-[1.04]",
+    )
+    // a "Mind" link a kozos LINK (tinta, alahuzas), nem a regi narancs
+    const oldal = screen.getByTestId("uj-friss-oldal")
+    expect(oldal.className).toContain("underline")
+    expect(oldal.className).not.toContain("a2-orange")
+  })
 })

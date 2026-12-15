@@ -11,12 +11,15 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 // `customer-regisztracio.spec.ts` meri.
 vi.mock("next/navigation", () => ({
   useParams: () => ({ countryCode: "hu" }),
+  useSearchParams: () => new URLSearchParams(),
 }))
 
 vi.mock("@lib/data/customer", () => ({
   login: vi.fn(),
   signup: vi.fn(),
 }))
+
+vi.mock("@lib/data/google-login", () => ({ googleKezdes: vi.fn() }))
 
 import { ADATKEZELES_CIM, ASZF_CIM } from "@lib/util/aszf"
 import LoginTemplate from "@modules/account/templates/login-template"

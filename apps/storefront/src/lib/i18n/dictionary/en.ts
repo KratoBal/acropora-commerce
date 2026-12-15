@@ -278,6 +278,34 @@ export const en: Dictionary = {
         haveAccount: "Already have an account?",
         toLogin: "Sign in",
       },
+      google: {
+        vagy: "or",
+        loginButton: "Sign in with Google",
+        registerButton: "Sign up with Google",
+        noAccount:
+          "There is no account for this Google address yet. Sign up with your Google account.",
+        confirmationSent:
+          "If a confirmation email arrives at your account's email address, use the link in it to connect Google sign-in to your account. If it does not arrive, check your spam folder or sign in with your password.",
+        confirmationUnavailable:
+          "The confirmation email cannot be sent right now. Sign in with your password, or try again later.",
+        confirmTitle: "Connect your Google account",
+        confirmQuestion:
+          "Connect your Google account to the account with the address {email}?",
+        confirmQuestionNoAddress:
+          "Connect your Google account to your shop account?",
+        confirmNote:
+          "If you did not ask for this, skip it or close this page: your account stays as it is.",
+        confirmButton: "Yes, connect them",
+        confirmSkip: "No, skip",
+        linked:
+          "Done: Google sign-in is now connected to your account. From now on you can also sign in with Google.",
+        invalid:
+          "The confirmation link is invalid or has expired. Sign in with your Google account and you can ask for a new confirmation email.",
+        aszfMissing:
+          "To sign up with your Google account, accept the terms and the privacy notice.",
+        failed:
+          "Google sign-in did not work just now. Try again, or sign in with your password.",
+      },
       verify: {
         title: "Verifying your e-mail address",
         verifying: "Verifying your e-mail address...",

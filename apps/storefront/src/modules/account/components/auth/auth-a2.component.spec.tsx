@@ -10,6 +10,8 @@ vi.mock("react-dom", async (orig) => ({
   useFormStatus: () => ({ pending: false }),
 }))
 
+vi.mock("@lib/data/google-login", () => ({ googleKezdes: vi.fn() }))
+
 import { A2Provider } from "@modules/common/a2-context"
 
 import Login from "../login"

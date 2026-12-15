@@ -35,6 +35,8 @@ beforeEach(() => {
   nav.countryCode = "hu"
   nav.token = "tok"
 })
+
+vi.mock("@lib/data/google-login", () => ({ googleKezdes: vi.fn() }))
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
