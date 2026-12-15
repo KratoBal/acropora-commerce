@@ -21,7 +21,11 @@ export const GET = async (
   res: MedusaResponse,
 ) => {
   res.setHeader("Cache-Control", "no-store");
-  const customerId = req.auth_context?.actor_id;
+  // the session must be a CUSTOMER's: should the authentication layer ever let another actor through on this path, its id is no webshop customer (barracuda on #1080)
+  const customerId =
+    req.auth_context?.actor_type === "customer"
+      ? req.auth_context.actor_id
+      : undefined;
   if (!customerId) {
     res
       .status(401)

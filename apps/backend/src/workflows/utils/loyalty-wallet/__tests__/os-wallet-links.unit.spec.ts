@@ -157,6 +157,13 @@ describe("osWalletConfig", () => {
         ACROPORA_OS_WALLET_TOKEN: "t",
       }),
     ).toBeNull();
+    // the token goes in a header: only https
+    expect(
+      osWalletConfig({
+        ACROPORA_OS_WALLET_URL: "http://os.example.test/x",
+        ACROPORA_OS_WALLET_TOKEN: "t",
+      }),
+    ).toBeNull();
     expect(
       osWalletConfig({
         ACROPORA_OS_WALLET_URL: " https://os.example.test/x/ ",

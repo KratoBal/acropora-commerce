@@ -25,7 +25,8 @@ export const osWalletConfig = (
 ): OsWalletConfig | null => {
   const url = env.ACROPORA_OS_WALLET_URL?.trim().replace(/\/+$/, "") ?? "";
   const token = env.ACROPORA_OS_WALLET_TOKEN?.trim() ?? "";
-  if (!token || !/^https?:\/\/[^/\s]+/.test(url)) return null;
+  // ONLY https: the service token travels in a header, and a mistyped `http://` setting would send it in the clear (barracuda on #1080)
+  if (!token || !/^https:\/\/[^/\s]+/.test(url)) return null;
   return { url, token };
 };
 

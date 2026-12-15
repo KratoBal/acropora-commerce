@@ -43,7 +43,7 @@ describe("GET /store/customers/me/loyalty-wallet", () => {
     }));
     global.fetch = fetcher as never;
     const out = await call({
-      auth_context: { actor_id: "cus_session" },
+      auth_context: { actor_type: "customer", actor_id: "cus_session" },
       query: { customer_id: "cus_other" },
       body: { customer_id: "cus_other", id: "cus_other" },
       params: { id: "cus_other" },
@@ -62,9 +62,11 @@ describe("GET /store/customers/me/loyalty-wallet", () => {
       json: async () => ({ card: false }),
     })) as never;
     expect(
-      (await call({ auth_context: { actor_id: "cus_1" } })).headers[
-        "Cache-Control"
-      ],
+      (
+        await call({
+          auth_context: { actor_type: "customer", actor_id: "cus_1" },
+        })
+      ).headers["Cache-Control"],
     ).toBe("no-store");
     expect((await call({ auth_context: {} })).headers["Cache-Control"]).toBe(
       "no-store",
@@ -86,12 +88,31 @@ describe("GET /store/customers/me/loyalty-wallet", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
+  it("an actor that is not a customer is 401 and asks the OS nothing", async () => {
+    configured();
+    const fetcher = jest.fn();
+    global.fetch = fetcher as never;
+    for (const actor_type of ["user", "publishable_key", undefined]) {
+      const out = await call({
+        auth_context: { actor_type, actor_id: "usr_1" },
+      });
+      expect(out.status).toBe(401);
+    }
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it("the OS not set up is unavailable, not a crash and not a card", async () => {
     delete process.env.ACROPORA_OS_WALLET_URL;
     delete process.env.ACROPORA_OS_WALLET_TOKEN;
     const fetcher = jest.fn();
     global.fetch = fetcher as never;
-    expect((await call({ auth_context: { actor_id: "cus_1" } })).json).toEqual({
+    expect(
+      (
+        await call({
+          auth_context: { actor_type: "customer", actor_id: "cus_1" },
+        })
+      ).json,
+    ).toEqual({
       status: "unavailable",
     });
     expect(fetcher).not.toHaveBeenCalled();
