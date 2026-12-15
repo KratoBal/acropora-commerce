@@ -15,6 +15,7 @@ const muveletek = vi.hoisted(() => ({
 }))
 vi.mock("next/navigation", () => ({
   useParams: () => ({ countryCode: "hu" }),
+  useSearchParams: () => new URLSearchParams(),
 }))
 
 vi.mock("@lib/data/customer", () => muveletek)
@@ -129,3 +130,5 @@ describe("hibás beküldés után a mezők megmaradnak", () => {
     expect(ertek(screen.getByLabelText("Telefonszám"))).toBe("+36 30 999 8888")
   })
 })
+
+vi.mock("@lib/data/google-login", () => ({ googleKezdes: vi.fn() }))

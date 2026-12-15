@@ -1,7 +1,10 @@
 "use client"
 
 import { useState } from "react"
+import { useSearchParams } from "next/navigation"
 
+import { useTranslate } from "@lib/i18n/use-translate"
+import { googleEredmenyE, type GoogleEredmeny } from "@lib/util/google-login"
 import Register from "@modules/account/components/register"
 import Login from "@modules/account/components/login"
 
@@ -10,15 +13,47 @@ export enum LOGIN_VIEW {
   REGISTER = "register",
 }
 
-const LoginTemplate = () => {
-  const [currentView, setCurrentView] = useState("sign-in")
+/** A Google-folyamat vegi kimenete (`?google=`) -> a szotar kulcsa; a sikeres belepes (`ok`) nem hoz uzenetet (a vevo mar bent van). */
+const GOOGLE_UZENET: Partial<
+  Record<GoogleEredmeny, Parameters<ReturnType<typeof useTranslate>>[0]>
+> = {
+  "nincs-fiok": "account.auth.google.noAccount",
+  level: "account.auth.google.confirmationSent",
+  "nincs-level": "account.auth.google.confirmationUnavailable",
+  osszekotve: "account.auth.google.linked",
+  ervenytelen: "account.auth.google.invalid",
+  aszf: "account.auth.google.aszfMissing",
+  hiba: "account.auth.google.failed",
+}
+
+/**
+ * `google`: a backend be van kapcsolva a Google-belepesre (az oldal kerdezi le; a gomb csak akkor latszik). A `?google=` a Google-folyamat vegi kimenete (card 28d69de0, 2. szelet): a "nincs fiok" a regisztracios nezetre visz
+ * (a Google-fiokkal ott lehet fiokot kerni), a tobbi a belepo nezeten mondja meg, mi tortent.
+ */
+const LoginTemplate = ({ google = false }: { google?: boolean }) => {
+  const t = useTranslate()
+  const kimenetNyers = useSearchParams().get("google")
+  const kimenet = googleEredmenyE(kimenetNyers) ? kimenetNyers : null
+  const [currentView, setCurrentView] = useState(
+    kimenet === "nincs-fiok" || kimenet === "aszf" ? "register" : "sign-in",
+  )
+  const kulcs = kimenet ? GOOGLE_UZENET[kimenet] : undefined
+  const googleUzenet = kulcs ? t(kulcs) : null
 
   return (
     <>
       {currentView === "sign-in" ? (
-        <Login setCurrentView={setCurrentView} />
+        <Login
+          setCurrentView={setCurrentView}
+          google={google}
+          googleUzenet={googleUzenet}
+        />
       ) : (
-        <Register setCurrentView={setCurrentView} />
+        <Register
+          setCurrentView={setCurrentView}
+          google={google}
+          googleUzenet={googleUzenet}
+        />
       )}
     </>
   )

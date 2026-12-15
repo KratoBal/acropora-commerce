@@ -1,0 +1,125 @@
+import { BOLT_CIME, BOLT_KULCS } from "@lib/config"
+import { boltKeres } from "@lib/util/bolt-keres"
+import { aszfElfogadasTorzs } from "@lib/util/aszf"
+import {
+  GOOGLE_ALLAPOT_SUTI,
+  googleAllapotOlvas,
+  googleKimenet,
+  googleVisszahivasParams,
+  type GoogleEredmeny,
+} from "@lib/util/google-login"
+import { revalidateTag } from "next/cache"
+import { cookies as nextCookies } from "next/headers"
+
+import { getCacheTag, getCartId, setAuthToken } from "./cookies"
+
+/**
+ * A GOOGLE-BELEPES VEGE, A KIRAKATON (card 28d69de0, 2. szelet): a Google visszahivasa (`/{szegmens}/auth/google/callback?code&state`) ide jut, a vegeredmeny a belepo oldal `?google=` jelzese. A SDK allapottarto hivasait
+ * (`auth.callback`, `auth.refresh`: a tokent egy kozos peldanyban tarolnak) NEM hasznaljuk: a hivasok a `boltKeres`-sel mennek, a tokent csak a sajat valaszukbol olvassuk, es a bongeszo sutijebe irjuk.
+ *
+ *  1. a `state` EGYEZIK a bongeszo kezdeskor kapott sutijevel (a visszahivast egy masik bongeszo / egy ravett link nem hasznalhatja: bejelentkezes-hamisitas ellen), a suti egyszer hasznalatos;
+ *  2. a backend a code-ot tokenre cseri (`GET /auth/customer/google/callback`); 3. `POST /store/google-login/complete` (`create`: csak a regisztracios gombbol indult kor);
+ *  4. a ket allapot, ami bejelentkeztet (`already`, `linked`, `created`): a frissitett, VEVOHOZ KOTOTT token (`POST /auth/token/refresh`) megy a sutibe, a kosar atkerul; uj fiokra az ASZF-elfogadas rogzul (a regisztracios
+ *     oldal gombjan allt a mondat); a tobbi allapot nem ad belepest (nincs fiok, megerosito level megy, a level most nem mehet).
+ */
+export async function googleBefejezes(
+  kozeg: string,
+  keres: URLSearchParams,
+): Promise<GoogleEredmeny> {
+  const jar = await nextCookies()
+  const allapot = googleAllapotOlvas(jar.get(GOOGLE_ALLAPOT_SUTI)?.value)
+  // a suti egyszer hasznalatos: a visszahivas utan nincs ervenyes allapot
+  jar.set(GOOGLE_ALLAPOT_SUTI, "", { maxAge: -1, path: "/" })
+  const params = googleVisszahivasParams(keres)
+  if (
+    !allapot ||
+    allapot.kozeg !== kozeg ||
+    "hiba" in params ||
+    params.state !== allapot.state
+  )
+    return "hiba"
+
+  const cserelt = await boltKeres<{ token?: unknown }>({
+    boltCime: BOLT_CIME,
+    kulcs: BOLT_KULCS,
+    ut: `/auth/customer/google/callback?${new URLSearchParams({ code: params.code, state: params.state })}`,
+    method: "GET",
+  })
+  const token =
+    cserelt.ok && typeof cserelt.adat?.token === "string"
+      ? cserelt.adat.token
+      : null
+  if (!token) return "hiba"
+  const bearer = { authorization: `Bearer ${token}` }
+
+  const vege = await boltKeres<{ status?: unknown }>({
+    boltCime: BOLT_CIME,
+    kulcs: BOLT_KULCS,
+    ut: "/store/google-login/complete",
+    method: "POST",
+    headers: bearer,
+    body: { create: allapot.mod === "regisztracio" },
+  })
+  if (!vege.ok) return "hiba"
+  const kimenet = googleKimenet(vege.adat?.status)
+  if (kimenet !== "ok") return kimenet
+
+  const frissitett = await boltKeres<{ token?: unknown }>({
+    boltCime: BOLT_CIME,
+    kulcs: BOLT_KULCS,
+    ut: "/auth/token/refresh",
+    method: "POST",
+    headers: bearer,
+  })
+  const vevoToken =
+    frissitett.ok && typeof frissitett.adat?.token === "string"
+      ? frissitett.adat.token
+      : null
+  if (!vevoToken) return "hiba"
+
+  if (vege.adat?.status === "created") {
+    // az ASZF-elfogadas a regisztracios gomb mondatan allt; a bejelentkezes nem fugg tole (mint a jelszavas uton): a hiba nem dobja el a belepest
+    await boltKeres({
+      boltCime: BOLT_CIME,
+      kulcs: BOLT_KULCS,
+      ut: "/store/customers/me/aszf-elfogadas",
+      method: "POST",
+      headers: { authorization: `Bearer ${vevoToken}` },
+      body: aszfElfogadasTorzs(),
+    })
+  }
+
+  await setAuthToken(vevoToken)
+  // route handler: az `updateTag` itt hibat dobna (csak szerver-akcioban el), az azonnali lejarat a ketargumentumu `revalidateTag` (mint a `payment-return`-ben)
+  revalidateTag(await getCacheTag("customers"), { expire: 0 })
+  // a vendeg-kosar a belepett vevore kerul (mint a jelszavas belepesnel); a kosar atvitele nem a belepes feltetele
+  const kosarId = await getCartId()
+  if (kosarId) {
+    await boltKeres({
+      boltCime: BOLT_CIME,
+      kulcs: BOLT_KULCS,
+      ut: `/store/carts/${encodeURIComponent(kosarId)}/transfer`,
+      method: "POST",
+      headers: { authorization: `Bearer ${vevoToken}` },
+      body: {},
+    })
+    revalidateTag(await getCacheTag("carts"), { expire: 0 })
+  }
+  return "ok"
+}
+
+/** A megerosito level linkje (`/{szegmens}/auth/google/megerosites?token=`): a TOKEN a hitelesito (a cim postaladajaba jutott), a backend ellenorzi es kapcsol. */
+export async function googleMegerosites(
+  token: string | null,
+): Promise<GoogleEredmeny> {
+  if (!token || token.length > 2000) return "ervenytelen"
+  const r = await boltKeres({
+    boltCime: BOLT_CIME,
+    kulcs: BOLT_KULCS,
+    ut: "/store/google-login/confirm",
+    method: "POST",
+    body: { token },
+  })
+  if (r.ok) return "osszekotve"
+  return r.allapot && r.allapot < 500 ? "ervenytelen" : "hiba"
+}
