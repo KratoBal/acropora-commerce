@@ -137,7 +137,9 @@
 
 /* ---- ragados sav (telefon): ar + elsodleges gomb, a gomb a hely szelessegeben (Picasso 73165) ---- */
 [data-lap="termek"] [data-testid="ragados-sav"] > div:first-child {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 55%;
 }
 [data-lap="termek"] [data-testid="ragados-sav-cselekves"] {
   flex: 1;

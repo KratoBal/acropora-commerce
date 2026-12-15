@@ -394,6 +394,7 @@ export function VasarlasProvider({
     // egy elutasitas utan a foglalas allapota is ujra kerul (lehet, hogy most foglalta le mas)
     if (!eredmeny.ok) setFoglalasKor((kor) => kor + 1)
     setIsAdding(false)
+    return eredmeny.ok
   }
 
   const ertek: VasarlasAllapot = {
