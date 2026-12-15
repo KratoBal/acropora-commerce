@@ -87,7 +87,9 @@ describe("csempekBol", () => {
     expect(csempek.map((c) => c.id)).toEqual(["c1", "c3", "c2"])
     expect(csempek[0]).toMatchObject({
       nev: "NYOMELEMEK",
-      href: "/categories/nyomelemek?marka=pcol_1",
+      handle: "nyomelemek",
+      href: "/marka/pcol_1?kategoria=nyomelemek#termekek",
+      teljesBetoltes: true,
       alkategoriak: [],
     })
     expect(csempek.some((c) => c.id === "root")).toBe(false)

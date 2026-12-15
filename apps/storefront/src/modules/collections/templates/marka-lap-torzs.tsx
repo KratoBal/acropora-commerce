@@ -71,14 +71,30 @@ export async function markaLapTorzs(
     nincs, annak az oldala valtozatlan.
   */
   if (marka && sablonVan(marka)) {
+    /*
+      A KATEGORIA-SZURO (`?kategoria=<handle>`): CSAK a marka egyik csempe-kategoriaja lehet (egy kitalalt handle nem szur, az oldal a teljes lista, noindex a szurt utrol); a csempek ilyenkor is kellenek (a chipek), a lapozott
+      lapokon viszont nem (a hero es a tobbi csak az elso lapon van).
+    */
+    const kategoriaKeres =
+      typeof searchParams.kategoria === "string"
+        ? searchParams.kategoria.trim()
+        : ""
     const [t, csempek] = await Promise.all([
       vevoiForditas(localeOf(params.countryCode)),
-      lap === null && !page
+      (lap === null && !page) || kategoriaKeres
         ? markaCsempek(marka, collection.id, params.countryCode)
         : Promise.resolve([]),
     ])
+    const aktiv = kategoriaKeres
+      ? csempek.find((csempe) => csempe.handle === kategoriaKeres)
+      : undefined
     return (
-      <MarkaSablon marka={marka} t={t} csempek={csempek}>
+      <MarkaSablon
+        marka={marka}
+        t={t}
+        csempek={csempek}
+        aktivKategoria={aktiv?.handle ?? null}
+      >
         <CollectionTemplate
           collection={collection}
           page={page}
@@ -87,6 +103,8 @@ export async function markaLapTorzs(
           optionValueIds={optionValueIds}
           beagyazott
           cimSzoveg={t("brandPage.productsTitle")}
+          kategoriaId={aktiv?.id}
+          kategoriaHandle={aktiv?.handle}
         />
       </MarkaSablon>
     )

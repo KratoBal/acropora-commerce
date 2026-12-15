@@ -67,6 +67,8 @@ export function szuroCim(allapot: {
   page?: number
   /** A halmozott lista: az 1..N. lap egyben (a "Tovabbi termekek" JS-es utja). */
   lapig?: number
+  /** A markaoldal sablon kategoria-szuroje (a kategoria handle-je): lap- es rendezes-valtaskor megmarad. */
+  kategoria?: string
 }): string {
   const params = new URLSearchParams()
   if (allapot.sortBy) params.set("sortBy", allapot.sortBy)
@@ -74,6 +76,7 @@ export function szuroCim(allapot: {
     params.append("optionValueIds", id)
   for (const id of allapot.markak ?? []) params.append(MARKA_PARAM, id)
   tartasiParameterek(params, allapot.tartas)
+  if (allapot.kategoria) params.set("kategoria", allapot.kategoria)
   if (allapot.page && allapot.page > 1) params.set("page", String(allapot.page))
   if (allapot.lapig && allapot.lapig > 1)
     params.set("lapig", String(allapot.lapig))

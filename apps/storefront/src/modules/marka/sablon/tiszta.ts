@@ -35,13 +35,16 @@ type TermekKategoriaval = {
 
 /**
  * A MARKA KATEGORIA-CSEMPEI: a marka termekeinek MASODIK SZINTU kategoriai (a gyoker, a "Termekek", nem csempe: az mindent jelent), a csempe kepe a SZERKESZTETT kategoria-kep (`category_images`, kulcs: a kategoria handle-je),
- * vagy a kategoria elso termekenek fotoja a markan belul (Balazs szabalya: kategoria-kep vagy termekfoto, generalt soha), a link a kategoria lapja a markara szurve (`?marka=<gyujtemeny>`). A tiszta resz: `csempekBol`.
+ * vagy a kategoria elso termekenek fotoja a markan belul (Balazs szabalya: kategoria-kep vagy termekfoto, generalt soha), a link a markaoldal termeklistaja a kategoriara szurve (`?kategoria=<handle>`). A tiszta resz: `csempekBol`.
  */
+/** A marka csempeje: a kategoria handle-je is kell, mert az hatarozza meg a szurest (`?kategoria=<handle>`). */
+export type MarkaCsempe = Csempe & { handle: string }
+
 export function csempekBol(
   termekek: readonly TermekKategoriaval[],
-  gyujtemenyId: string,
+  markaHandle: string,
   kategoriaKepek: Record<string, string> = {},
-): Csempe[] {
+): MarkaCsempe[] {
   const sorok = new Map<
     string,
     { id: string; nev: string; handle: string; db: number; kep: string | null }
@@ -74,7 +77,10 @@ export function csempekBol(
     .map((sor) => ({
       id: sor.id,
       nev: sor.nev,
-      href: `/categories/${sor.handle}?marka=${encodeURIComponent(gyujtemenyId)}`,
+      handle: sor.handle,
+      // A SZURES A MARKAOLDALON BELUL MARAD (acrobot 74247: ez a bolt-a-boltban lenyege): a csempe a termeklistara ugrik, es azt a kategoriara szuri; sima `<a>` (a szurt lista dinamikus ut)
+      href: `/marka/${encodeURIComponent(markaHandle)}?kategoria=${encodeURIComponent(sor.handle)}#termekek`,
+      teljesBetoltes: true,
       // a szerkesztett kep CSAK a bolt sajat, normalizalt cime lehet (`markaKepCim`); egyebkent a termekfoto
       kep:
         markaKepCim(kategoriaKepek[sor.handle] ?? kategoriaKepek[sor.id]) ??
