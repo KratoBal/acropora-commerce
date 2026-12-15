@@ -128,7 +128,7 @@ export default function GlsValaszto({
           }
           nev={kivalasztott?.name}
           cim={cim}
-          reszletek={glsInfoSor(kivalasztott ?? {}, t) || null}
+          reszletek={glsInfoSor(kivalasztott ?? {}, t, false) || null}
           masikFelirat={t("checkoutShipping.pointOther")}
           onMasik={() => setMod("kereso")}
           fokuszra={fokuszra}

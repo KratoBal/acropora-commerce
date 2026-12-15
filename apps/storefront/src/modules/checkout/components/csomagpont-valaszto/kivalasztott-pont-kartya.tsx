@@ -45,6 +45,9 @@ export default function KivalasztottPontKartya({
     <div
       ref={ref}
       tabIndex={-1}
+      // a fokuszalt kartya egyben bemondja, mi kapott fokuszt (barracuda 73156)
+      role="group"
+      aria-label={nev ? `${kivalasztvaFelirat}: ${nev}` : kivalasztvaFelirat}
       className="flex flex-col gap-1 rounded-[var(--r-btn)] border-2 border-tk-ink bg-tk-surface px-4 py-3 outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus)]"
       data-testid={testId}
     >

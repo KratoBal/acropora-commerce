@@ -98,6 +98,12 @@ describe("a kiválasztott pont kártyája", () => {
     expect(screen.getByTestId("gls-kivalasztott-logo")).toBeInTheDocument()
     expect(kartya.textContent).toContain("GLS Automata – Allee")
     expect(screen.getByTestId("gls-masik-pont")).toBeInTheDocument()
+    // a tipus (a logo) es a nyitvatartas (a cim sora) MAR ki van irva: az info-sor nem ismetli (Picasso 73158)
+    expect(kartya.textContent?.match(/GLS Automata/g)?.length).toBe(1)
+    expect(kartya.getAttribute("role")).toBe("group")
+    expect(kartya.getAttribute("aria-label")).toBe(
+      "Kiválasztva: GLS Automata – Allee",
+    )
   })
 
   it("the card takes focus when the customer has just chosen (fokuszra), and not otherwise; 'other point' calls back", () => {
