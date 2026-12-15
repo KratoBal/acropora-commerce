@@ -30,12 +30,17 @@ export default async function CollectionTemplate({
   page,
   countryCode,
   optionValueIds,
+  beagyazott = false,
+  cimSzoveg,
 }: {
   sortBy?: SortOptions
   collection: HttpTypes.StoreCollection
   page?: string
   countryCode: string
   optionValueIds?: OptionValueIds
+  /** A markaoldal sablonba beagyazva (card 15b5ad54): a lista cime a megadott szoveg (h2), morzsamenu nelkul. */
+  beagyazott?: boolean
+  cimSzoveg?: string
 }) {
   const t = translator(localeOf(countryCode))
   const pageNumber = Math.max(Number.parseInt(page ?? "1", 10) || 1, 1)
@@ -56,7 +61,8 @@ export default async function CollectionTemplate({
         { id: "markak", nev: t("category.brands"), href: "/marka" },
         { id: collection.id, nev: collection.title },
       ]}
-      cim={collection.title}
+      cim={cimSzoveg ?? collection.title}
+      beagyazott={beagyazott}
       eloAllat={false}
       a2={await a2Lista(countryCode)}
       sav={{ osszes: false, elemek: [] }}

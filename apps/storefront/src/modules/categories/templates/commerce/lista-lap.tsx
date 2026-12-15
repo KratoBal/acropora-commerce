@@ -134,6 +134,10 @@ export type ListaLapProps = {
    * all, ahogy volt. Ha a kategoriának csak alkategoriai vannak (nincs sajat termeke), a lista maga elmarad.
    */
   csempek?: Csempe[]
+  /**
+   * BEAGYAZOTT (a markaoldal sablon "Termekek" szakasza, card 15b5ad54): nincs morzsamenu (a sablon sajatja all felette), es a cim `h2` (a sablon hero-ja az oldal `h1`-je); a rendezes, a darabszam es a racs ugyanaz.
+   */
+  beagyazott?: boolean
 }
 
 /**
@@ -179,6 +183,7 @@ export default function ListaLap({
   testId = "commerce-kategoria-lap",
   a2,
   csempek = [],
+  beagyazott = false,
 }: ListaLapProps) {
   const markaNev = new Map(markaLista.map((sor) => [sor.id, sor.nev]))
   const eddig = Math.min(page * LAP_MERET, count)
@@ -212,37 +217,39 @@ export default function ListaLap({
       data-testid={testId}
     >
       {/* MORZSAMENU (117:42): nagybetus, 14 px, a szovegszinben. */}
-      <nav
-        aria-label={t("category.breadcrumbLabel")}
-        className={`mx-auto flex max-w-[1440px] items-center px-4 ${morzsaSzel} ${a2 ? "min-h-[40px]" : "min-h-[58px]"}`}
-      >
-        <ol
-          className={
-            "flex flex-wrap items-center gap-x-2 " +
-            (a2
-              ? "text-small text-tk-muted"
-              : "text-[14px] uppercase leading-[22px] text-acr-slate")
-          }
+      {beagyazott ? null : (
+        <nav
+          aria-label={t("category.breadcrumbLabel")}
+          className={`mx-auto flex max-w-[1440px] items-center px-4 ${morzsaSzel} ${a2 ? "min-h-[40px]" : "min-h-[58px]"}`}
         >
-          {morzsa.map((elem) =>
-            elem.href ? (
-              <li key={elem.id} className="flex items-center gap-2">
-                <LocalizedClientLink
-                  href={elem.href}
-                  className="hover:text-acr-ink"
-                >
+          <ol
+            className={
+              "flex flex-wrap items-center gap-x-2 " +
+              (a2
+                ? "text-small text-tk-muted"
+                : "text-[14px] uppercase leading-[22px] text-acr-slate")
+            }
+          >
+            {morzsa.map((elem) =>
+              elem.href ? (
+                <li key={elem.id} className="flex items-center gap-2">
+                  <LocalizedClientLink
+                    href={elem.href}
+                    className="hover:text-acr-ink"
+                  >
+                    {elem.nev}
+                  </LocalizedClientLink>
+                  <span aria-hidden="true">/</span>
+                </li>
+              ) : (
+                <li key={elem.id} aria-current="page">
                   {elem.nev}
-                </LocalizedClientLink>
-                <span aria-hidden="true">/</span>
-              </li>
-            ) : (
-              <li key={elem.id} aria-current="page">
-                {elem.nev}
-              </li>
-            ),
-          )}
-        </ol>
-      </nav>
+                </li>
+              ),
+            )}
+          </ol>
+        </nav>
+      )}
 
       {/* BEVEZETO (117:44). A felulcim, a leiras es a "Rendszerem beállítása"
           seged adat es funkcio hijan nem jelenik meg; a leiras, ha egyszer
@@ -255,12 +262,21 @@ export default function ListaLap({
         >
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
-              <h1
-                className="text-h1 text-tk-ink"
-                data-testid="category-page-title"
-              >
-                {cim}
-              </h1>
+              {beagyazott ? (
+                <h2
+                  className="text-h2 text-tk-ink"
+                  data-testid="category-page-title"
+                >
+                  {cim}
+                </h2>
+              ) : (
+                <h1
+                  className="text-h1 text-tk-ink"
+                  data-testid="category-page-title"
+                >
+                  {cim}
+                </h1>
+              )}
               <span
                 className="text-small text-tk-muted"
                 data-testid="kategoria-termekszam"

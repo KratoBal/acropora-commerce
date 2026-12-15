@@ -16,6 +16,15 @@ export type Marka = {
   meta_description: string | null
   logo_url: string | null
   website_url: string | null
+  /** A SABLON MEZOI (card 15b5ad54): mind elhagyhato, az ures nincs kirajzolva; a szin mar a backend 4,5:1 zarjan atment. */
+  accent_color?: string | null
+  hero_image_url?: string | null
+  hero_image_mobile_url?: string | null
+  tagline?: string | null
+  facts?: { value: string; label: string }[]
+  gallery?: { url: string; alt: string }[]
+  category_images?: Record<string, string>
+  show_tile_section?: boolean
   updated_at: string | null
   /**
    * A marka gyujtemenyenek handle-je, ha a hatter megtalalja (az OS-azonosito

@@ -1,6 +1,11 @@
 import { notFound } from "next/navigation"
 
 import { markaHandleAlapjan } from "@lib/data/brands"
+import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
+import { localeOf } from "@lib/i18n/locale"
+import MarkaSablon from "@modules/marka/sablon/marka-sablon"
+import { markaCsempek } from "@modules/marka/sablon/adat"
+import { sablonVan } from "@modules/marka/sablon/tiszta"
 import { getCollectionByHandle } from "@lib/data/collections"
 import { decodeHandleParam } from "@lib/util/decode-handle-param"
 import { parseOptionValueIds } from "@lib/util/product-option-filters"
@@ -41,8 +46,9 @@ export async function markaLapTorzs(
     handle-t visel, mert a gyujtemeny a slug-csere elott jott letre. A
     kapcsolat hianyaban (regi hatter, nincs parositas) marad a handle.
   */
+  const marka = markaHandle ? await markaHandleAlapjan(handle) : null
   const gyujtemenyHandle = markaHandle
-    ? ((await markaHandleAlapjan(handle))?.collection_handle ?? handle)
+    ? (marka?.collection_handle ?? handle)
     : handle
   const collection = await getCollectionByHandle(gyujtemenyHandle)
 
@@ -58,6 +64,32 @@ export async function markaLapTorzs(
       queryParams: { collection_id: [collection.id], limit: 1 },
     }).then(({ response }) => response.count)
     if (!lapszamLetezik(lap, darab, LAP_MERET)) notFound()
+  }
+
+  /*
+    A MARKAOLDAL SABLON (card 15b5ad54): ha a markanak van sablon-mezoje, a hero, a tenyek, a bemutato, a kategoria-csempek es a "Kerdezz tolunk" sav koze agyazva all a KOZOS termeklista (ugyanaz a lista-lap, beagyazva). Amelyik markanak
+    nincs, annak az oldala valtozatlan.
+  */
+  if (marka && sablonVan(marka)) {
+    const [t, csempek] = await Promise.all([
+      vevoiForditas(localeOf(params.countryCode)),
+      lap === null && !page
+        ? markaCsempek(marka, collection.id, params.countryCode)
+        : Promise.resolve([]),
+    ])
+    return (
+      <MarkaSablon marka={marka} t={t} csempek={csempek}>
+        <CollectionTemplate
+          collection={collection}
+          page={page}
+          sortBy={sortBy}
+          countryCode={params.countryCode}
+          optionValueIds={optionValueIds}
+          beagyazott
+          cimSzoveg={t("brandPage.productsTitle")}
+        />
+      </MarkaSablon>
+    )
   }
 
   return (

@@ -8,6 +8,18 @@ import { STORE_DESCRIPTION } from "@lib/store"
  * Words that are not text for a person (a `data-testid`, a class, a handle) do not belong here.
  */
 export const hu = {
+  // A MARKAOLDAL SABLON SZOVEGEI (card 15b5ad54): a Picasso-mockup szovegei, Korall atneztei (acrobot 74194); az eyebrow a sablon neve (Balazs), nem allit hivatalos kepviseletet
+  brandPage: {
+    eyebrow: "Bolt a boltban",
+    cta: "Nézd meg a termékeket",
+    factsLabel: "A márkáról",
+    aboutTitle: "Ismerd meg a márkát",
+    tilesTitle: "Termékek kategóriák szerint",
+    productsTitle: "Termékek",
+    askTitle: "Nem tudod, melyik való neked?",
+    askText: "Kérdezz tőlünk: segítünk kiválasztani, mi való a medencédhez.",
+    askButton: "Kérdezz tőlünk",
+  },
   category: {
     breadcrumbLabel: "Morzsamenü",
     subcategories: "Alkategóriák",

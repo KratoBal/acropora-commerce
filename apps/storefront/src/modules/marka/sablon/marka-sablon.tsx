@@ -1,0 +1,241 @@
+import type { CSSProperties, ReactNode } from "react"
+
+import type { Marka } from "@lib/data/brands"
+import type { Translate } from "@lib/i18n/dictionary"
+import { markaSzin } from "@lib/util/marka-szin"
+import KategoriaCsempek from "@modules/categories/templates/commerce/kategoria-csempek"
+import type { Csempe } from "@modules/categories/templates/commerce/kategoria-csempek.data"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { BTN_PRIMARY, BTN_SECONDARY, KARTYA } from "@modules/common/megjelenes"
+
+/**
+ * A MARKAOLDAL SABLON (card 15b5ad54; Picasso terve `exchange/markaoldal/MARKA-TERV.md`, a mockup `marka.html`). EGY KOZOS SZERKEZET, a markatol csak ennyi valtozik: a nagy kep, a marka szine, a szovegek, a fotok, a kategoriak.
+ * MINDEN MEZO OPCIONALIS: kep nelkul egyszinu a hero (a marka szinenek sotet valtozata, szin nelkul a bolt navy-ja), tenyek nelkul nincs sav, galeria nelkul a szoveg teljes szeles, kategoria nelkul nincs csempe-szakasz.
+ * A MARKA SZINE CSAK NEGY DISZITO HELYEN: a logo-chip felirata, a tenyek sav felso csikja, az aktiv szuro-chip (a termeklistaban nincs ilyen, a chip kesobbi lepes) es a "Kerdezz tolunk" sav halvany hattere (a szin 10 szazalekos valtozata).
+ * A GOMB NARANCS MARAD: az oldal egyetlen fo muvelete minden oldalon (a marka-szinu gomb a vevot arra tanitana, hogy a gomb szine oldalankent mas).
+ * A szin `markaSzin`-en megy at (#rrggbb, 4,5:1 fehérrel), mert stilus-attributumba kerul.
+ */
+export default function MarkaSablon({
+  marka,
+  t,
+  csempek,
+  children,
+}: {
+  marka: Marka
+  t: Translate
+  csempek: Csempe[]
+  /** A termeklista (a kozos lista-lap, beagyazva): a "Termékek" szakasz tartalma. */
+  children: ReactNode
+}) {
+  const szin = markaSzin(marka.accent_color)
+  const stilus = (szin ? { "--brand": szin } : {}) as CSSProperties
+  const tenyek = (marka.facts ?? []).slice(0, 4)
+  const kepek = (marka.gallery ?? []).slice(0, 3)
+  const bemutato = (marka.intro ?? "")
+    .split(/\n\s*\n/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+  const vanHeroKep = Boolean(
+    marka.hero_image_url || marka.hero_image_mobile_url,
+  )
+
+  return (
+    <div
+      className="bg-tk-bg font-text text-body text-tk-ink"
+      style={stilus}
+      data-testid="marka-sablon"
+    >
+      <div className="mx-auto max-w-[1440px] px-4 pb-16 small:px-16">
+        <nav
+          aria-label={t("category.breadcrumbLabel")}
+          className="flex min-h-[40px] items-center text-small text-tk-muted"
+        >
+          <ol className="flex flex-wrap items-center gap-x-2">
+            <li className="flex items-center gap-2">
+              <LocalizedClientLink href="/marka" className="hover:text-tk-ink">
+                {t("category.brands")}
+              </LocalizedClientLink>
+              <span aria-hidden="true">/</span>
+            </li>
+            <li aria-current="page" className="text-tk-ink">
+              {marka.name}
+            </li>
+          </ol>
+        </nav>
+
+        {/* HERO: a kep (ha van) mogott sotet atmenet, hogy a szoveg olvashatosaga ne fuggjon a kepetol */}
+        <section
+          className="relative flex min-h-[460px] items-end overflow-hidden rounded-[var(--r-card)] bg-tk-navy text-white small:min-h-[420px]"
+          style={{
+            backgroundColor: szin
+              ? "color-mix(in srgb, var(--brand) 55%, #061622)"
+              : undefined,
+          }}
+          aria-labelledby="marka-cim"
+          data-testid="marka-hero"
+        >
+          {vanHeroKep ? (
+            <picture>
+              {marka.hero_image_mobile_url ? (
+                <source
+                  media="(max-width: 819px)"
+                  srcSet={marka.hero_image_mobile_url}
+                />
+              ) : null}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={marka.hero_image_url ?? marka.hero_image_mobile_url ?? ""}
+                alt=""
+                className="absolute inset-0 h-full w-full object-cover"
+                data-testid="marka-hero-kep"
+              />
+            </picture>
+          ) : null}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-[linear-gradient(0deg,rgba(6,22,34,.9)_0%,rgba(6,22,34,.55)_70%,rgba(6,22,34,.2)_100%)] small:bg-[linear-gradient(90deg,rgba(6,22,34,.86)_0%,rgba(6,22,34,.5)_55%,rgba(6,22,34,.1)_100%)]"
+          />
+          <div className="relative grid max-w-[640px] gap-3 px-4 py-8 small:px-16 small:py-16">
+            <span
+              className="inline-flex h-14 items-center justify-center justify-self-start rounded-[var(--r-btn)] bg-white px-5 text-[22px] font-bold tracking-tight"
+              style={{ color: szin ?? "var(--navy)" }}
+              data-testid="marka-logo"
+            >
+              {marka.logo_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={marka.logo_url}
+                  alt={marka.name}
+                  className="max-h-10 w-auto"
+                />
+              ) : (
+                marka.name
+              )}
+            </span>
+            <span className="text-label font-semibold text-[#cfe3ee]">
+              {t("brandPage.eyebrow")}
+            </span>
+            <h1 id="marka-cim" className="text-display">
+              {marka.name}
+            </h1>
+            {marka.tagline ? (
+              <p
+                className="max-w-[52ch] text-[18px] leading-[27px] text-[#dbe8f1]"
+                data-testid="marka-tagline"
+              >
+                {marka.tagline}
+              </p>
+            ) : null}
+            <a
+              href="#termekek"
+              className={`${BTN_PRIMARY} mt-2 justify-self-start`}
+            >
+              {t("brandPage.cta")}
+            </a>
+          </div>
+        </section>
+
+        {tenyek.length > 0 ? (
+          <section
+            aria-label={t("brandPage.factsLabel")}
+            className="mt-4 grid grid-cols-2 gap-3 small:grid-cols-4 small:gap-4"
+            data-testid="marka-tenyek"
+          >
+            {tenyek.map((teny) => (
+              <div
+                key={`${teny.value}-${teny.label}`}
+                className={`${KARTYA} min-w-0 border-t-[3px] px-4 py-3 small:px-5 small:py-4`}
+                style={{ borderTopColor: szin ?? "var(--line)" }}
+              >
+                <b className="block break-words font-num text-[20px] font-semibold leading-[1.1] small:text-[24px]">
+                  {teny.value}
+                </b>
+                <span className="text-small text-tk-muted">{teny.label}</span>
+              </div>
+            ))}
+          </section>
+        ) : null}
+
+        {bemutato.length > 0 || kepek.length > 0 ? (
+          <section
+            className={
+              "mt-12 grid items-center gap-8 small:mt-16 " +
+              (kepek.length > 0
+                ? "small:grid-cols-[1.1fr_1fr] small:gap-14"
+                : "")
+            }
+            data-testid="marka-bemutato"
+          >
+            <div>
+              <h2 className="mb-3 text-h2">{t("brandPage.aboutTitle")}</h2>
+              {bemutato.map((bekezdes) => (
+                <p key={bekezdes} className="mt-3 first:mt-0">
+                  {bekezdes}
+                </p>
+              ))}
+            </div>
+            {kepek.length > 0 ? (
+              <div
+                className="grid grid-cols-2 gap-3"
+                data-testid="marka-galeria"
+              >
+                {kepek.map((kep, i) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={kep.url}
+                    src={kep.url}
+                    alt={kep.alt}
+                    loading="lazy"
+                    className={
+                      "w-full rounded-[var(--r-card)] object-cover " +
+                      (i === 0 && kepek.length > 1
+                        ? "col-span-2 aspect-[16/8]"
+                        : "aspect-[4/3]")
+                    }
+                  />
+                ))}
+              </div>
+            ) : null}
+          </section>
+        ) : null}
+
+        {csempek.length > 0 ? (
+          <section className="mt-12 small:mt-16" data-testid="marka-csempek">
+            <h2 className="mb-3 text-h2">{t("brandPage.tilesTitle")}</h2>
+            <KategoriaCsempek
+              csempek={csempek}
+              cim={t("brandPage.tilesTitle")}
+            />
+          </section>
+        ) : null}
+
+        <section
+          id="termekek"
+          className="mt-12 scroll-mt-24 small:mt-16"
+          data-testid="marka-termekek"
+        >
+          {children}
+        </section>
+
+        <section
+          className="mt-12 flex flex-col gap-4 rounded-[var(--r-card)] px-4 py-5 small:mt-16 small:flex-row small:items-center small:justify-between small:px-14 small:py-6"
+          style={{
+            background: `color-mix(in srgb, ${szin ? "var(--brand)" : "var(--navy)"} 10%, #f1f4f7)`,
+          }}
+          data-testid="marka-kerdezz"
+        >
+          <div>
+            <h2 className="text-h2">{t("brandPage.askTitle")}</h2>
+            <p className="text-tk-ink">{t("brandPage.askText")}</p>
+          </div>
+          <LocalizedClientLink
+            href="/elerhetosegek"
+            className={`${BTN_SECONDARY} w-full small:w-auto`}
+          >
+            {t("brandPage.askButton")}
+          </LocalizedClientLink>
+        </section>
+      </div>
+    </div>
+  )
+}
