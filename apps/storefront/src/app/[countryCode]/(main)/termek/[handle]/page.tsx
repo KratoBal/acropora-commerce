@@ -1,11 +1,7 @@
 import { Metadata } from "next"
 import { localeOf } from "@lib/i18n/locale"
-import {
-  lapCim,
-  openGraph,
-  termekLeiras,
-  termekRobots,
-} from "@lib/seo/oldal-metaadat"
+import { openGraph, termekLeiras, termekRobots } from "@lib/seo/oldal-metaadat"
+import { termekCim } from "@lib/seo/termek-meta-szabaly"
 import { epitesiHibaMegnevezve } from "@lib/util/build-time-failure"
 import { notFound } from "next/navigation"
 import { termekLapTorzs } from "@modules/products/templates/termek-lap-torzs"
@@ -117,7 +113,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
         product.title ?? "",
         translator(locale)("meta.unavailableTitlePrefix"),
       )
-    : lapCim(product.title ?? "")
+    : termekCim(product)
   const leiras = termekLeiras(product, locale)
   const canonical = termeklapCanonical(params.countryCode, params.handle)
   return {

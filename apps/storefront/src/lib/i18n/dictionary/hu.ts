@@ -130,6 +130,7 @@ export const hu = {
     productDescription: "{title}: rendelés az {store} webáruházban.",
     selectionDescription: "{title}: válogatás az {store} webáruházban.",
     searchTitle: "Keresés: {query}",
+    pickupOnly: "Csak személyes átvétel.",
     unavailableTitlePrefix: "Nem elérhető: ",
     searchDescription: "Találatok erre: „{query}” az {store} webáruházban.",
     allProductsTitle: "Összes termék",
