@@ -22,6 +22,9 @@ import { HttpTypes } from "@medusajs/types"
  * kirakat csatornajan. A ket lista csak megveheto termeket hordoz (a hatter
  * szuri), es a kartyak a mai termeklista-uton jonnek (ar, kep).
  */
+/** A kategoria-tartalek hatara: ennyi termeket mutat a lap, ha nincs sem kezi, sem gepi jelolt. */
+export const KATEGORIA_TARTALEK_DB = 4
+
 export default async function NemKaphatoLap({
   adat,
   countryCode,
@@ -43,6 +46,28 @@ export default async function NemKaphatoLap({
   const helyette = kertSorrendben(termekek, adat.helyette)
   const hasonlo = kertSorrendben(termekek, adat.hasonlo)
   const kategoria = adat.termek.kategoria
+  /*
+    A KATEGORIA-TARTALEK (acrobot 73054): ha sem kezzel megadott helyettesito, sem gepi (kategoria + marka) jelolt nincs, a vevo ne zsakutcaban alljon: a termek sajat kategoriajabol
+    mutatunk legfeljebb negyet (a mai termeklista-uton: csak megveheto, arral es keppel). Kategoria nelkul nincs honnan, ott marad a mondat es a kereso.
+  */
+  const kategoriabol: HttpTypes.StoreProduct[] =
+    region && kategoria && !helyette.length && !hasonlo.length
+      ? await listProducts({
+          countryCode,
+          // EGGYEL TOBBET KERUNK: ha a lista a termeket magat is visszaadja, a kiszuresevel is negy marad
+          queryParams: {
+            category_id: [kategoria.id],
+            limit: KATEGORIA_TARTALEK_DB + 1,
+          },
+        })
+          .then(({ response }) =>
+            response.products
+              .filter((p) => p.id !== adat.termek.id)
+              .slice(0, KATEGORIA_TARTALEK_DB),
+          )
+          // a tartalek hibaja nem dontheti el a lapot: a mondat es a kereso marad
+          .catch(() => [])
+      : []
 
   const racs = (lista: HttpTypes.StoreProduct[]) => (
     <ul className="grid grid-cols-2 gap-x-6 gap-y-8 small:grid-cols-3 medium:grid-cols-4">
@@ -123,6 +148,21 @@ export default async function NemKaphatoLap({
               {t("discontinued.similarTitle")}
             </h2>
             {racs(hasonlo)}
+          </section>
+        ) : null}
+
+        {kategoriabol.length ? (
+          <section
+            aria-labelledby="nem-kaphato-kategoriabol"
+            data-testid="nem-kaphato-kategoriabol"
+          >
+            <h2
+              id="nem-kaphato-kategoriabol"
+              className="mb-6 text-xl-semi text-ui-fg-base"
+            >
+              {t("discontinued.similarTitle")}
+            </h2>
+            {racs(kategoriabol)}
           </section>
         ) : null}
       </div>
