@@ -2,6 +2,7 @@ import { login } from "@lib/data/customer"
 import { useTranslate } from "@lib/i18n/use-translate"
 import { authHibaFelirat } from "@lib/util/auth-hiba"
 import { LOGIN_VIEW } from "@modules/account/templates/login-template"
+import GoogleGomb from "@modules/account/components/google-belepes"
 import { useActionState } from "react"
 
 import { useA2 } from "@modules/common/a2-context"
@@ -12,6 +13,10 @@ import { AuthGomb, AuthHiba, AuthKartya, AuthMezo, AuthValto } from "../auth"
 
 type Props = {
   setCurrentView: (view: LOGIN_VIEW) => void
+  /** a backend be van kapcsolva a Google-belepesre: a gomb latszik (card 28d69de0) */
+  google?: boolean
+  /** a folyamat vegi uzenet (`?google=`): kesz mondat a vevo nyelven, vagy nincs */
+  googleUzenet?: string | null
 }
 
 /**
@@ -20,7 +25,11 @@ type Props = {
  * sablonjaval kuldi. Az "Emlékezz rám" sora nem: a munkamenet hossza nem allithato
  * (docs/P5-LEFT-OUT.md).
  */
-const Login = ({ setCurrentView }: Props) => {
+const Login = ({
+  setCurrentView,
+  google = false,
+  googleUzenet = null,
+}: Props) => {
   const t = useTranslate()
   const a2 = useA2()
   const [message, formAction] = useActionState(login, null)
@@ -42,6 +51,15 @@ const Login = ({ setCurrentView }: Props) => {
         nem ker e-mail-ellenorzest. Ha valaki bekapcsolja, amig a level nem
         megy ki, a regisztracio NEM fejezheto be: ez a szoveg ezt mondja meg.
       */}
+      {googleUzenet ? (
+        <p
+          className="border border-acr-line bg-acr-mist p-3 text-[13px] leading-[19px] text-acr-ink"
+          role="status"
+          data-testid="google-uzenet"
+        >
+          {googleUzenet}
+        </p>
+      ) : null}
       {message?.state === "verification_required" && (
         <p
           className="border border-acr-line bg-acr-mist p-3 text-[13px] leading-[19px] text-acr-ink"
@@ -103,6 +121,7 @@ const Login = ({ setCurrentView }: Props) => {
           {t("account.auth.login.submit")}
         </AuthGomb>
       </form>
+      {google ? <GoogleGomb mod="belepes" /> : null}
       <AuthValto
         mondat={t("account.auth.login.noAccount")}
         gomb={t("account.auth.login.toRegister")}

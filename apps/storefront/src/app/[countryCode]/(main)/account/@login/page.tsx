@@ -3,6 +3,7 @@ import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 
 import { localeOf } from "@lib/i18n/locale"
 import { STORE_NAME } from "@lib/store"
+import { googleBeKapcsolva } from "@lib/data/google-login"
 import LoginTemplate from "@modules/account/templates/login-template"
 
 type Props = { params: Promise<{ countryCode: string }> }
@@ -17,6 +18,6 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   }
 }
 
-export default function Login() {
-  return <LoginTemplate />
+export default async function Login() {
+  return <LoginTemplate google={await googleBeKapcsolva()} />
 }
