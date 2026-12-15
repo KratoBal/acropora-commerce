@@ -181,4 +181,16 @@ describe("A2Kartya elo allaton", () => {
     expect(link.className).toContain("border-tk-ink")
     expect(link.className).not.toMatch(/uppercase|tracking-/)
   })
+
+  it("the name keeps two lines on desktop and three on a phone (the end of the name, the size, must not be cut off)", () => {
+    render(
+      <A2Kartya product={termek()} countryCode="hu" t={translator("hu")} />,
+    )
+    const nev = screen.getByText("Fauna Marin Phos 0,04")
+    const osztalyok = nev.className.split(" ")
+    expect(osztalyok).toContain("line-clamp-2")
+    expect(osztalyok).toContain("max-lg:line-clamp-3")
+    expect(osztalyok).toContain("min-h-[calc(var(--lh-h3)*2em)]")
+    expect(osztalyok).toContain("max-lg:min-h-[calc(var(--lh-h3)*3em)]")
+  })
 })

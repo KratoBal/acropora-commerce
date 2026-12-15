@@ -66,8 +66,8 @@ export default function A2Kartya({
         {marka ? (
           <p className="mt-2 text-small text-tk-muted">{marka}</p>
         ) : null}
-        {/* a cim ket sornyi helyet foglal (Picasso), hogy a kartya-sor ne ugraljon */}
-        <p className="mt-1 line-clamp-2 min-h-[calc(var(--lh-h3)*2em)] text-h3 group-hover:underline">
+        {/* a cim ket sornyi helyet foglal (Picasso), hogy a kartya-sor ne ugraljon; TELEFONON harmat (a ket oszlopban a nev vege, a kiszereles, kulonben levagodna: Picasso 73134) */}
+        <p className="mt-1 line-clamp-2 min-h-[calc(var(--lh-h3)*2em)] text-h3 group-hover:underline max-lg:line-clamp-3 max-lg:min-h-[calc(var(--lh-h3)*3em)]">
           {product.title}
         </p>
         <div className="mt-2 flex items-baseline justify-between gap-2">
