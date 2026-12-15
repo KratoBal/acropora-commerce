@@ -1792,7 +1792,7 @@ describe("a műszaki lap fotójának készlete", () => {
  * A masodik nelkul egy olyan valtozat is atmenne, ami MINDEN lapra kiteszi --
  * es az elso allitas azt nem venne eszre, mert az csak a meglétet meri.
  */
-describe("a DOA garancia-sor", () => {
+describe("a szállítás és garancia blokk", () => {
   const ELO_ALLAT = {
     ...(TERMEK as object),
     categories: [
@@ -1805,43 +1805,143 @@ describe("a DOA garancia-sor", () => {
       },
     ],
   } as never
-
-  it("élő állat lapján megjelenik", () => {
+  const VEGYSZER = {
+    ...(TERMEK as object),
+    categories: [
+      {
+        id: "t0",
+        name: "Termékek",
+        handle: "termekek",
+        mpath: "t0",
+        parent_category_id: null,
+      },
+      {
+        id: "t1",
+        name: "Tengeri só",
+        handle: "tengeri-so",
+        mpath: "t0.t1",
+        parent_category_id: "t0",
+      },
+      {
+        id: "t2",
+        name: "Aquaforest",
+        handle: "aquaforest-tengeri-so",
+        mpath: "t0.t1.t2",
+        parent_category_id: "t1",
+      },
+    ],
+  } as never
+  const rajzol = (termek: never) =>
     render(
-      <VasarlasProvider product={ELO_ALLAT}>
-        <LapVaz tartalom={vazTartalom(ELO_ALLAT, true)} />
+      <VasarlasProvider product={termek}>
+        <LapVaz tartalom={vazTartalom(termek, true)} />
       </VasarlasProvider>,
     )
 
-    expect(screen.queryByTestId("doa-garancia")).toBeTruthy()
+  it("élő állat lapján az átvétel és garancia sor áll (nincs elhullási garancia az átvétel után), és az Élőállat-szállítás szakasz a lapon van", () => {
+    rajzol(ELO_ALLAT)
+    const blokk = screen.getByTestId("szallitas-garancia")
+    expect(blokk.getAttribute("data-valtozat")).toBe("eloAllat")
+    expect(screen.getByTestId("szallitas-garancia-cim").textContent).toBe(
+      "Átvétel és garancia",
+    )
+    expect(screen.getByTestId("szallitas-elo-allat-sor").textContent).toBe(
+      "Élő állatot csak a boltban, személyesen adunk át, és csak egészségeset. Az átvétel után elhullási garanciát nem vállalunk; részletek: Élőállat-szállítás.",
+    )
+    // the link lands on the section that is on the page
+    expect(
+      screen
+        .getByText("Élőállat-szállítás", { selector: "a" })
+        .getAttribute("href"),
+    ).toBe("#eloallat-szallitas")
+    expect(document.getElementById("eloallat-szallitas")).toBeTruthy()
+    expect(screen.getByTestId("eloallat-jogi-mondat").textContent).toBe(
+      "Felhívjuk szíves figyelmét, hogy a jelen hatályos törvények értelmében élő állatot (gerincest és gerinctelent egyaránt) nem áll módunkban házhoz szállítani. Minden esetben csak személyes átvétellel tudjuk átadni Önnek.",
+    )
+    // the old promise is gone, and no DOA mark
+    expect(document.body.textContent).not.toContain("visszatérítjük")
+    expect(screen.queryByTestId("doa-garancia")).toBeNull()
   })
 
-  it("műszaki terméknél nem jelenik meg", () => {
-    render(
-      <VasarlasProvider product={TERMEK}>
-        <LapVaz tartalom={vazTartalom(TERMEK, true)} />
-      </VasarlasProvider>,
-    )
-
+  it("műszaki terméknél a jótállás sor áll, az ÁSZF-re hivatkozva, élő állatos szakasz nélkül", () => {
+    rajzol(TERMEK)
     /* ISMERT POZITIV KONTROLL: a vasarlasi resz TENYLEG felallt. */
     expect(
       document.querySelector('[data-vaz-szakasz="mennyiseg"]'),
     ).toBeTruthy()
-
-    expect(screen.queryByTestId("doa-garancia")).toBeNull()
+    const blokk = screen.getByTestId("szallitas-garancia")
+    expect(blokk.getAttribute("data-valtozat")).toBe("technikai")
+    expect(screen.getByTestId("szallitas-jotallas").textContent).toBe(
+      "Jótállás: a jótállás feltételeit az Általános Szerződési Feltételek tartalmazzák.",
+    )
+    expect(
+      screen.getByText("Általános Szerződési Feltételek").getAttribute("href"),
+    ).toMatch(/\/jogi\/aszf$/)
+    expect(screen.queryByTestId("szallitas-felbontott")).toBeNull()
+    expect(screen.queryByTestId("eloallat-szallitas")).toBeNull()
   })
 
-  it("a szöveg szó szerint a tervből való", () => {
+  it("a termék saját listájában csak az alkategória áll (pl. algaírtók), a szülő a katalógusból jön: a lap vegyszer blokkot kap", () => {
+    const termek = {
+      ...(TERMEK as object),
+      categories: [
+        {
+          id: "a",
+          name: "Algaírtók",
+          handle: "algairtok",
+          parent_category_id: "v",
+        },
+      ],
+    } as never
+    const katalogus = [
+      {
+        id: "t",
+        name: "Termékek",
+        handle: "termekek",
+        parent_category_id: null,
+      },
+      {
+        id: "v",
+        name: "Vízkezelés",
+        handle: "vizkezeles",
+        parent_category_id: "t",
+      },
+      {
+        id: "a",
+        name: "Algaírtók",
+        handle: "algairtok",
+        parent_category_id: "v",
+      },
+    ]
     render(
-      <VasarlasProvider product={ELO_ALLAT}>
-        <LapVaz tartalom={vazTartalom(ELO_ALLAT, true)} />
+      <VasarlasProvider product={termek}>
+        <LapVaz
+          tartalom={vazTartalom(
+            termek,
+            true,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            katalogus,
+          )}
+        />
       </VasarlasProvider>,
     )
+    expect(
+      screen.getByTestId("szallitas-garancia").getAttribute("data-valtozat"),
+    ).toBe("vegyszer")
+  })
 
-    expect(screen.getByTestId("doa-jeloles").textContent).toBe("DOA")
-    expect(screen.getByTestId("doa-garancia").textContent).toContain(
-      "Élő megérkezési garancia: 2 órán belüli fotós bejelentéssel a teljes vételárat visszatérítjük.",
+  it("vegyszer, adalék, só: a felbontott csomag sor áll (a szülő kategória handle-jére is), jótállás sor nélkül", () => {
+    rajzol(VEGYSZER)
+    expect(
+      screen.getByTestId("szallitas-garancia").getAttribute("data-valtozat"),
+    ).toBe("vegyszer")
+    expect(screen.getByTestId("szallitas-felbontott").textContent).toBe(
+      "Felbontott csomagot csak hibás vagy sérült terméknél veszünk vissza. A hibát 14 napon belül jelezd, fényképpel. Az elállásról és a jótállásról az ÁSZF-ben olvashatsz.",
     )
+    expect(screen.queryByTestId("szallitas-jotallas")).toBeNull()
   })
 })
 

@@ -934,8 +934,30 @@ export const hu = {
     qtyDecrease: "Mennyiség csökkentése",
     qty: "Mennyiség",
     qtyIncrease: "Mennyiség növelése",
-    doaSentence:
-      "Élő megérkezési garancia: 2 órán belüli fotós bejelentéssel a teljes vételárat visszatérítjük.",
+    shipping: {
+      title: "Szállítás és garancia",
+      liveTitle: "Átvétel és garancia",
+      aszfShort: "ÁSZF",
+      aszfLong: "Általános Szerződési Feltételek",
+      warrantyLead: "Jótállás: a jótállás feltételeit az ",
+      warrantyTail: " tartalmazzák.",
+      openedPackLead:
+        "Felbontott csomagot csak hibás vagy sérült terméknél veszünk vissza. A hibát 14 napon belül jelezd, fényképpel. Az elállásról és a jótállásról az ",
+      openedPackTail: "-ben olvashatsz.",
+      liveLine:
+        "Élő állatot csak a boltban, személyesen adunk át, és csak egészségeset. Az átvétel után elhullási garanciát nem vállalunk; részletek: ",
+      liveLink: "Élőállat-szállítás",
+      moreLead: "A szállítási módokat és a díjakat a ",
+      moreLink: "Szállítás",
+      moreTail: " oldalon találod.",
+      liveSectionTitle: "Élőállat-szállítás",
+      liveSection1:
+        "Élő állatot (halat, korallt és gerinctelent) nem szállítunk házhoz: minden élő állatot a boltban adunk át, személyesen (Budapest, Pesti Gábor u. 35.). Az átvétel díjmentes. Csak egészséges állatot adunk át, és átvételkor együtt megnézzük az állatot. Nyitvatartás: kedd-péntek 10:00-18:00, szombat 10:00-14:00; vasárnap és hétfő zárva. Az átvételhez nem kell előre bejelentkezned. Ha élő állatot és más terméket is rendelsz, két rendelés keletkezik: az élő állatot a boltban veheted át, a többi termék házhoz vagy csomagpontra mehet; a kettőért egy lépésben fizetsz.",
+      liveSection2:
+        "Miután elhagytad a boltot, elhullási garanciát nem vállalunk: a hazaszállítás és az akklimatizálás a te felelősséged. Mutatjuk, hogyan akklimatizáld az állatot, és új állatot a fő medencébe karantén nélkül ne tegyél.",
+      liveLegal:
+        "Felhívjuk szíves figyelmét, hogy a jelen hatályos törvények értelmében élő állatot (gerincest és gerinctelent egyaránt) nem áll módunkban házhoz szállítani. Minden esetben csak személyes átvétellel tudjuk átadni Önnek.",
+    },
     packSize: "Kiszerelés",
     grossPrice: "Bruttó ár",
     sku: "Cikkszám {sku}",
@@ -1836,6 +1858,9 @@ export const hu = {
       title: "Elállás a szerződéstől",
       intro:
         "Jelöld meg azokat a termékeket, amelyektől el szeretnél állni, és írd be a neved. [KITÖLTENDŐ: jogi ellenőrzés]",
+      // Balázs 2026-12-15 14:03 UTC (4A): az Elállás oldalon, az ÁSZF-hez nem nyúlunk; élesítés előtt a jogi ellenőrzés (K9) mér
+      codFeeNote:
+        "Az utánvét kezelési díja elállás esetén nem jár vissza, mert a szállítási szolgáltatás része.",
       itemsLabel: "Melyik termékektől állsz el?",
       nameLabel: "A neved",
       nameHelp: "Ezzel a névvel adod le az elállási nyilatkozatot.",

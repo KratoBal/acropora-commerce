@@ -127,7 +127,10 @@ describe("a fejléc fő sávja", () => {
    */
   it("a felső sáv megépült, a terv három szövegével", () => {
     expect(nav).toContain('data-testid="fejlec-bizalmi-sav"')
-    expect(nav).toContain("Élő megérkezési garancia")
+    expect(nav).toContain("Élőállat kizárólag személyes átvétellel")
+    // the old promise and the weekly delivery are gone (it contradicted the live animal rule)
+    expect(nav).not.toContain("Élő megérkezési garancia")
+    expect(nav).not.toContain("minden szerdán")
     expect(nav).toContain("Fogyasztóbarát tanúsítvány")
     expect(nav).toContain("Szakértői segítség")
   })

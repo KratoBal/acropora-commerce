@@ -8,7 +8,6 @@ import React from "react"
 
 import {
   ArDoboz,
-  DoaGarancia,
   ArAlattiSor,
   ElerhetosegDoboz,
   KiszerelesSor,
@@ -16,6 +15,11 @@ import {
   ValasztoDoboz,
 } from "../vasarlas/dobozok"
 import { EgysegarSor } from "../vasarlas/egysegar-sor"
+import {
+  EloAllatSzallitasSzakasz,
+  SzallitasGarancia,
+} from "../vasarlas/szallitas-garancia"
+import { szallitasValtozat } from "../vasarlas/szallitas-valtozat"
 import {
   kapcsolatForras,
   kiegeszitoAzonositok,
@@ -95,6 +99,7 @@ type Termek = HttpTypes.StoreProduct
 type BesorolasKategoria = {
   id?: string | null
   name?: string | null
+  handle?: string | null
   parent_category_id?: string | null
 }
 
@@ -703,7 +708,10 @@ export function vazTartalom(
       <>
         {!egyediPeldany && <KiszerelesSor kiszereles={egyseg} />}
         <MennyisegDoboz />
-        {eloAllat && <DoaGarancia />}
+        <SzallitasGarancia
+          valtozat={szallitasValtozat(termek, eloAllat, kategoriak)}
+        />
+        {eloAllat && <EloAllatSzallitasSzakasz />}
       </>
     )
 
