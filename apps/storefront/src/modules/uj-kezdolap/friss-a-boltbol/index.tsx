@@ -2,6 +2,8 @@ import type { KezdolapTartalom } from "@modules/kezdolap/tartalom"
 import { localeOf } from "@lib/i18n/locale"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 
+import { KARTYA, LINK } from "@modules/common/megjelenes"
+
 import { facebookCim, frissPosztok } from "./posztok"
 
 /**
@@ -45,37 +47,38 @@ export default async function FrissABoltbol({
             href={oldal}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[13px] font-medium text-a2-orange-dark"
+            className={`${LINK} font-text text-small`}
             data-testid="uj-friss-oldal"
           >
             {t("ujKezdolap.freshAll")} →
           </a>
         ) : null}
       </div>
-      <ul className="mt-4 grid grid-cols-2 gap-3 small:grid-cols-3 large:grid-cols-6">
+      <ul className="mt-4 grid grid-cols-2 gap-3 small:grid-cols-6">
         {posztok.map((poszt) => (
           <li key={poszt.url}>
             <a
               href={poszt.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="group block h-full rounded-[4px] border border-a2-line bg-white p-3 text-a2-ink"
+              // ugyanaz a kartya-szerep, mint a szomszed sorok kartyai (Picasso Megjelenes): 10 px, finom arnyek, hoverre emelkedik; csokkentett mozgasnal nem
+              className={`${KARTYA} group block h-full p-3 text-tk-ink transition-[box-shadow,transform] duration-[var(--dur-base)] ease-[var(--ease-out)] hover:-translate-y-1 hover:shadow-[var(--sh-hover)] motion-reduce:hover:translate-y-0`}
               data-testid="uj-friss-poszt"
             >
-              <div className="aspect-[4/3] w-full overflow-hidden bg-[#eef1f4]">
+              <div className="aspect-[4/3] w-full overflow-hidden rounded-[var(--r-btn)] bg-tk-bg">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={poszt.image_url}
                   alt=""
                   loading="lazy"
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-cover transition-transform duration-500 ease-[var(--ease-out)] group-hover:scale-[1.04] motion-reduce:group-hover:scale-100"
                 />
               </div>
-              <p className="mt-2 text-[12px] text-a2-slate">
+              <p className="mt-2 font-text text-small text-tk-muted">
                 {nap(poszt.published_at)}
               </p>
               {poszt.text ? (
-                <p className="mt-1 line-clamp-3 text-[14px] leading-5 group-hover:underline">
+                <p className="mt-1 line-clamp-3 font-text text-body group-hover:underline">
                   {poszt.text}
                 </p>
               ) : null}
