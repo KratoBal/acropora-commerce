@@ -76,7 +76,10 @@ export type GoogleLoginDeps = {
   sendLinkConfirmation: (input: {
     authIdentityId: string
     customer_id: string
+    /** the Google address: what the token names, and what the confirmation re-checks against the identity */
     email: string
+    /** where the mail goes: the ACCOUNT's stored address (barracuda 73985: the account's owner confirms, not the Google account's) */
+    to: string
     name: string | null
     locale: GoogleLoginLocale
   }) => Promise<boolean>
@@ -85,6 +88,7 @@ export type GoogleLoginDeps = {
     /** the Google auth identity that was tied: one notice per tie */
     authIdentityId: string
     customer_id: string
+    /** where the notice goes: the account's stored address */
     email: string
     name: string | null
     password_removed: boolean
@@ -146,6 +150,7 @@ export const completeGoogleLogin = async (
       authIdentityId: identity.id,
       customer_id: customer.id,
       email,
+      to: customer.email,
       name: displayName(customer),
       locale,
     })
@@ -189,7 +194,7 @@ const tieToAccount = async (
   await deps.notifyLinked({
     authIdentityId: identity.id,
     customer_id: customer.id,
-    email,
+    email: customer.email,
     name: displayName(customer),
     password_removed: toRemove.length > 0,
     locale,

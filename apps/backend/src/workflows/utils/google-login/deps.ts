@@ -57,12 +57,12 @@ export const googleLoginDeps = (scope: MedusaContainer): GoogleLoginDeps => {
       return { id: (result as { id: string }).id }
     },
     sendLinkConfirmation: async (input) => {
-      // a shop without a usable secret (unset, or Medusa's default) signs nothing: no link goes, the storefront offers the password sign-in
+      // a shop without a usable secret (unset, too short, or Medusa's default) signs nothing: no link goes, the storefront offers the password sign-in
       const secret = googleLoginSecret(scope)
       if (!usableLinkSecret(secret)) return false
       return notifyGoogleLinkConfirmation(scope, {
         customer_id: input.customer_id,
-        email: input.email,
+        email: input.to,
         name: input.name,
         locale: input.locale,
         token: signLinkToken(

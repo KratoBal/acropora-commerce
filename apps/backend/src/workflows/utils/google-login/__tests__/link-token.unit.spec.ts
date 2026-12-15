@@ -1,7 +1,7 @@
 import { linkTokenKey, signLinkToken, verifyLinkToken, LINK_TOKEN_MINUTES } from "../link-token"
 
 const P = { authIdentityId: "authid_1", customerId: "cus_1", email: "vevo@ceg.example.invalid" }
-const SECRET = "titok-a-tesztben"
+const SECRET = "titok-a-tesztben-legalabb-harminckettő-jel"
 const T0 = 1_800_000_000_000
 
 /**
@@ -22,7 +22,7 @@ describe("the Google link token", () => {
     const t = signLinkToken(P, SECRET, T0)
     const [body, sig] = t.split(".")
     const forged = Buffer.from(JSON.stringify({ ...P, customerId: "cus_victim", purpose: "google-link", exp: T0 + 1e9 })).toString("base64url")
-    expect(verifyLinkToken(t, "masik-titok", T0)).toBeNull()
+    expect(verifyLinkToken(t, "masik-titok-ami-szinten-legalabb-harminckettő", T0)).toBeNull()
     expect(verifyLinkToken(`${forged}.${sig}`, SECRET, T0)).toBeNull()
     expect(verifyLinkToken(`${body}.${sig.slice(0, -2)}xx`, SECRET, T0)).toBeNull()
     expect(verifyLinkToken(`${body}.${sig}.x`, SECRET, T0)).toBeNull()
@@ -49,6 +49,17 @@ describe("the Google link token", () => {
     expect(verifyLinkToken(`${body}.${raw}`, SECRET, T0)).toBeNull()
     expect(linkTokenKey(SECRET).equals(Buffer.from(SECRET))).toBe(false)
     expect(linkTokenKey(SECRET)).toHaveLength(32)
+  })
+
+  it("a secret shorter than 32 characters signs nothing and verifies nothing (barracuda 73985); 32 does", () => {
+    const short = "a".repeat(31)
+    expect(() => signLinkToken(P, short, T0)).toThrow()
+    const { createHmac } = require("node:crypto") as typeof import("node:crypto")
+    const body = Buffer.from(JSON.stringify({ ...P, purpose: "google-link", exp: T0 + 1e6 })).toString("base64url")
+    const sig = createHmac("sha256", linkTokenKey(short)).update(body).digest().toString("base64url")
+    expect(verifyLinkToken(`${body}.${sig}`, short, T0)).toBeNull()
+    const enough = "a".repeat(32)
+    expect(verifyLinkToken(signLinkToken(P, enough, T0), enough, T0)).toEqual(P)
   })
 
   it("Medusa's default secret signs nothing and verifies nothing", () => {
