@@ -25,5 +25,10 @@ describe("erintesi celok, masodik kor", () => {
     expect(f).toContain("before:h-11 before:w-11")
     expect(f).toContain("mx-1 flex h-11 w-7")
     expect(f).toContain("mt-3 flex flex-wrap items-center justify-center gap-2")
+    // picasso 74880: 390 px-en a sor 381 px (358 a hely), ezert a Szunet gomb a masodik sorba KOZEPRE kerul, a nyilak a pottyok ket oldalan maradnak;
+    // 480 px-tol egy sorban all
+    expect(f).toContain(
+      "order-last flex w-full justify-center min-[480px]:order-none min-[480px]:w-auto",
+    )
   })
 })
