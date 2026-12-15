@@ -392,12 +392,6 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Sign up with Google"
   },
   {
-    "key": "account.auth.google.consentStart",
-    "group": "fiok",
-    "hu": "A Google-fiókkal való regisztrációval elfogadod az",
-    "en": "By signing up with your Google account you accept the"
-  },
-  {
     "key": "account.auth.google.noAccount",
     "group": "fiok",
     "hu": "Ezzel a Google-címmel még nincs fiókod. Regisztrálj Google-fiókkal.",
@@ -418,31 +412,31 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "account.auth.google.confirmTitle",
     "group": "fiok",
-    "hu": "Google-fiók összekötése",
+    "hu": "Google-fiók összekapcsolása",
     "en": "Connect your Google account"
   },
   {
     "key": "account.auth.google.confirmQuestion",
     "group": "fiok",
-    "hu": "Összekötöd a Google-fiókodat a(z) {email} címhez tartozó fiókkal?",
+    "hu": "Összekapcsolod a Google-fiókodat a(z) {email} címhez tartozó fiókkal?",
     "en": "Connect your Google account to the account with the address {email}?"
   },
   {
     "key": "account.auth.google.confirmQuestionNoAddress",
     "group": "fiok",
-    "hu": "Összekötöd a Google-fiókodat a fiókoddal?",
-    "en": "Connect your Google account to your account?"
+    "hu": "Összekapcsolod a Google-fiókodat a boltbeli fiókoddal?",
+    "en": "Connect your Google account to your shop account?"
   },
   {
     "key": "account.auth.google.confirmNote",
     "group": "fiok",
-    "hu": "Ha nem te kérted ezt, ne kattints a gombra: a fiókod változatlan marad.",
-    "en": "If you did not ask for this, do not click the button: your account stays as it is."
+    "hu": "Ha nem te kérted ezt, hagyd ki, vagy zárd be az oldalt: a fiókod változatlan marad.",
+    "en": "If you did not ask for this, skip it or close this page: your account stays as it is."
   },
   {
     "key": "account.auth.google.confirmButton",
     "group": "fiok",
-    "hu": "Igen, összekötöm",
+    "hu": "Igen, összekapcsolom",
     "en": "Yes, connect them"
   },
   {
@@ -462,6 +456,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "fiok",
     "hu": "A megerősítő link érvénytelen vagy lejárt. Lépj be Google-fiókkal, és új megerősítő levelet kérhetsz.",
     "en": "The confirmation link is invalid or has expired. Sign in with your Google account and you can ask for a new confirmation email."
+  },
+  {
+    "key": "account.auth.google.aszfMissing",
+    "group": "fiok",
+    "hu": "A Google-fiókkal való regisztrációhoz fogadd el az ÁSZF-et és az adatkezelési tájékoztatót.",
+    "en": "To sign up with your Google account, accept the terms and the privacy notice."
   },
   {
     "key": "account.auth.google.failed",

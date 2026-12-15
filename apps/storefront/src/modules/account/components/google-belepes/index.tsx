@@ -2,11 +2,12 @@
 
 import { googleKezdes } from "@lib/data/google-login"
 import { useTranslate } from "@lib/i18n/use-translate"
-import { ADATKEZELES_CIM, ASZF_CIM } from "@lib/util/aszf"
 import type { GoogleMod } from "@lib/util/google-login"
 import { useA2 } from "@modules/common/a2-context"
 import { BTN_SECONDARY } from "@modules/common/megjelenes"
 import { useParams } from "next/navigation"
+
+import AszfPipa from "../auth/aszf-pipa"
 import { useFormStatus } from "react-dom"
 
 function Gomb({ szoveg }: { szoveg: string }) {
@@ -56,6 +57,9 @@ export default function GoogleGomb({ mod }: { mod: GoogleMod }) {
       >
         {t("account.auth.google.vagy")}
       </p>
+      {mod === "regisztracio" ? (
+        <AszfPipa data-testid="google-aszf-checkbox" />
+      ) : null}
       <Gomb
         szoveg={
           mod === "belepes"
@@ -63,36 +67,6 @@ export default function GoogleGomb({ mod }: { mod: GoogleMod }) {
             : t("account.auth.google.registerButton")
         }
       />
-      {mod === "regisztracio" ? (
-        <p
-          className={
-            a2
-              ? "font-text text-small text-tk-muted"
-              : "text-[12.3px] leading-[16px] text-acr-slate"
-          }
-          data-testid="google-aszf"
-        >
-          {t("account.auth.google.consentStart")}{" "}
-          <a
-            href={ASZF_CIM}
-            target="_blank"
-            rel="noreferrer"
-            className="underline underline-offset-2"
-          >
-            {t("account.auth.register.termsLink")}
-          </a>{" "}
-          {t("account.auth.register.acceptMiddle")}{" "}
-          <a
-            href={ADATKEZELES_CIM}
-            target="_blank"
-            rel="noreferrer"
-            className="underline underline-offset-2"
-          >
-            {t("account.auth.register.privacyLink")}
-          </a>
-          .
-        </p>
-      ) : null}
     </form>
   )
 }

@@ -14,7 +14,7 @@ vi.mock("@lib/config", () => ({
   BOLT_KULCS: "pk",
 }))
 
-import { googleMegerosit } from "./google-login"
+import { googleKezdes, googleMegerosit } from "./google-login"
 
 const urlap = (kozeg: string | null, token: string | null) => {
   const f = new FormData()
@@ -66,5 +66,52 @@ describe("googleMegerosit", () => {
       "NEXT_REDIRECT",
     )
     expect(mock.megerosites).toHaveBeenCalledWith(null)
+  })
+})
+
+describe("googleKezdes: the registration button needs the ÁSZF checkbox on the server too", () => {
+  const kezd = (mod: string, aszf: string | null) => {
+    const f = new FormData()
+    f.set("kozeg", "hu")
+    f.set("mod", mod)
+    if (aszf !== null) f.set("aszf", aszf)
+    return f
+  }
+
+  it("registration without the tick goes back with 'aszf', and nothing is asked of the shop", async () => {
+    const fetchSpy = vi.fn()
+    vi.stubGlobal("fetch", fetchSpy)
+    await expect(googleKezdes(kezd("regisztracio", null))).rejects.toThrow(
+      "NEXT_REDIRECT",
+    )
+    expect(mock.navigalas).toHaveBeenCalledWith("/hu/account?google=aszf")
+    expect(fetchSpy).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
+
+  it("registration with the tick starts; sign-in needs no tick", async () => {
+    const fetchSpy = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            location: "https://accounts.google.com/o?state=" + "s".repeat(40),
+          }),
+          { status: 200 },
+        ),
+    )
+    vi.stubGlobal("fetch", fetchSpy)
+    await expect(googleKezdes(kezd("regisztracio", "on"))).rejects.toThrow(
+      "NEXT_REDIRECT",
+    )
+    expect(mock.navigalas).toHaveBeenLastCalledWith(
+      expect.stringContaining("accounts.google.com"),
+    )
+    await expect(googleKezdes(kezd("belepes", null))).rejects.toThrow(
+      "NEXT_REDIRECT",
+    )
+    expect(mock.navigalas).toHaveBeenLastCalledWith(
+      expect.stringContaining("accounts.google.com"),
+    )
+    vi.unstubAllGlobals()
   })
 })

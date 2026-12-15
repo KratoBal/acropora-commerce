@@ -22,6 +22,7 @@ const GOOGLE_UZENET: Partial<
   "nincs-level": "account.auth.google.confirmationUnavailable",
   osszekotve: "account.auth.google.linked",
   ervenytelen: "account.auth.google.invalid",
+  aszf: "account.auth.google.aszfMissing",
   hiba: "account.auth.google.failed",
 }
 
@@ -34,7 +35,7 @@ const LoginTemplate = ({ google = false }: { google?: boolean }) => {
   const kimenetNyers = useSearchParams().get("google")
   const kimenet = googleEredmenyE(kimenetNyers) ? kimenetNyers : null
   const [currentView, setCurrentView] = useState(
-    kimenet === "nincs-fiok" ? "register" : "sign-in",
+    kimenet === "nincs-fiok" || kimenet === "aszf" ? "register" : "sign-in",
   )
   const kulcs = kimenet ? GOOGLE_UZENET[kimenet] : undefined
   const googleUzenet = kulcs ? t(kulcs) : null
@@ -48,7 +49,11 @@ const LoginTemplate = ({ google = false }: { google?: boolean }) => {
           googleUzenet={googleUzenet}
         />
       ) : (
-        <Register setCurrentView={setCurrentView} google={google} />
+        <Register
+          setCurrentView={setCurrentView}
+          google={google}
+          googleUzenet={googleUzenet}
+        />
       )}
     </>
   )

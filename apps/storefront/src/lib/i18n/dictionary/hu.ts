@@ -289,25 +289,27 @@ export const hu = {
         vagy: "vagy",
         loginButton: "Belépés Google-fiókkal",
         registerButton: "Regisztráció Google-fiókkal",
-        consentStart: "A Google-fiókkal való regisztrációval elfogadod az",
         noAccount:
           "Ezzel a Google-címmel még nincs fiókod. Regisztrálj Google-fiókkal.",
         confirmationSent:
           "Ha megérkezik a megerősítő levél a fiókod e-mail-címére, a benne lévő linkkel összekapcsolhatod a Google-belépést a fiókoddal. Ha nem érkezik meg, nézd meg a levélszemetet, vagy lépj be jelszóval.",
         confirmationUnavailable:
           "A megerősítő levél most nem küldhető el. Lépj be jelszóval, vagy próbáld újra később.",
-        confirmTitle: "Google-fiók összekötése",
+        confirmTitle: "Google-fiók összekapcsolása",
         confirmQuestion:
-          "Összekötöd a Google-fiókodat a(z) {email} címhez tartozó fiókkal?",
-        confirmQuestionNoAddress: "Összekötöd a Google-fiókodat a fiókoddal?",
+          "Összekapcsolod a Google-fiókodat a(z) {email} címhez tartozó fiókkal?",
+        confirmQuestionNoAddress:
+          "Összekapcsolod a Google-fiókodat a boltbeli fiókoddal?",
         confirmNote:
-          "Ha nem te kérted ezt, ne kattints a gombra: a fiókod változatlan marad.",
-        confirmButton: "Igen, összekötöm",
+          "Ha nem te kérted ezt, hagyd ki, vagy zárd be az oldalt: a fiókod változatlan marad.",
+        confirmButton: "Igen, összekapcsolom",
         confirmSkip: "Nem, kihagyom",
         linked:
           "Kész: a fiókodhoz kapcsolódott a Google-belépés, mostantól Google-fiókkal is beléphetsz.",
         invalid:
           "A megerősítő link érvénytelen vagy lejárt. Lépj be Google-fiókkal, és új megerősítő levelet kérhetsz.",
+        aszfMissing:
+          "A Google-fiókkal való regisztrációhoz fogadd el az ÁSZF-et és az adatkezelési tájékoztatót.",
         failed:
           "A Google-belépés most nem sikerült. Próbáld újra, vagy lépj be jelszóval.",
       },

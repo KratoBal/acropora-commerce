@@ -75,7 +75,7 @@ describe("a megerősítő link oldala", () => {
   it("a token without a readable address still asks the question, without the address", async () => {
     await rajzol("hu", "rossz.token")
     expect(screen.getByTestId("google-megerosites-kerdes").textContent).toBe(
-      "Összekötöd a Google-fiókodat a fiókoddal?",
+      "Összekapcsolod a Google-fiókodat a boltbeli fiókoddal?",
     )
   })
 

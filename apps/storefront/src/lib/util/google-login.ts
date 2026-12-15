@@ -115,6 +115,7 @@ export type GoogleEredmeny =
   | "nincs-level"
   | "osszekotve"
   | "ervenytelen"
+  | "aszf"
   | "hiba"
 export const GOOGLE_EREDMENYEK: readonly GoogleEredmeny[] = [
   "ok",
@@ -123,6 +124,7 @@ export const GOOGLE_EREDMENYEK: readonly GoogleEredmeny[] = [
   "nincs-level",
   "osszekotve",
   "ervenytelen",
+  "aszf",
   "hiba",
 ]
 export const googleEredmenyE = (ertek: unknown): ertek is GoogleEredmeny =>

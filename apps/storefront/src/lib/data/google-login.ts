@@ -26,6 +26,9 @@ export async function googleKezdes(formData: FormData): Promise<void> {
   const kozeg = formData.get("kozeg")
   const mod = formData.get("mod")
   if (!googleKozegE(kozeg) || !googleModE(mod)) redirect("/")
+  // a REGISZTRACIOS gomb ugyanazt a pipat kapja, mint a jelszavas regisztracio (acrobot 73605: ugyanaz a szoveg, ugyanaz a rogzites): a bongeszo `required`-ja mellett a szerver is megkoveteli, mert a fiok letrehozasa ezen all
+  if (mod === "regisztracio" && formData.get("aszf") !== "on")
+    redirect(`/${kozeg}/account?google=aszf`)
   const nyers = await boltKeres<{ location?: unknown }>({
     boltCime: BOLT_CIME,
     kulcs: BOLT_KULCS,

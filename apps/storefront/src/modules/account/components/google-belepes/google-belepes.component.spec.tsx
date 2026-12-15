@@ -44,7 +44,7 @@ describe("a Google-gomb a belépő oldalon", () => {
     expect(screen.queryByTestId("google-aszf")).toBeNull()
   })
 
-  it("the registration page's button creates, and says the ÁSZF is accepted by it, with the two links", () => {
+  it("the registration page's button creates, and sits under the SAME required ÁSZF checkbox as the password registration", () => {
     render(<LoginTemplate google />)
     fireEvent.click(screen.getByTestId("register-button"))
     expect(screen.getByTestId("google-gomb").textContent).toBe(
@@ -54,12 +54,24 @@ describe("a Google-gomb a belépő oldalon", () => {
     expect(
       (urlap.querySelector('input[name="mod"]') as HTMLInputElement).value,
     ).toBe("regisztracio")
-    const mondat = screen.getByTestId("google-aszf")
-    expect(mondat.textContent).toContain("elfogadod")
-    const hrefek = Array.from(mondat.querySelectorAll("a")).map((a) =>
-      a.getAttribute("href"),
+    // a jelolonegyzet az URLAPON BELUL all (a gomb elkuldi), kotelezo, es UGYANAZ a szoveg es link, mint a jelszavas regisztracion
+    const pipa = screen.getByTestId("google-aszf-checkbox") as HTMLInputElement
+    expect(urlap.contains(pipa)).toBe(true)
+    expect(pipa.required).toBe(true)
+    expect(pipa.name).toBe("aszf")
+    const jelszavas = screen.getByTestId("aszf-checkbox")
+    expect(pipa.closest("label")!.textContent).toBe(
+      jelszavas.closest("label")!.textContent,
+    )
+    const hrefek = Array.from(pipa.closest("label")!.querySelectorAll("a")).map(
+      (a) => a.getAttribute("href"),
     )
     expect(hrefek).toEqual([ASZF_CIM, ADATKEZELES_CIM])
+  })
+
+  it("the sign-in page's button has no checkbox (it never creates an account)", () => {
+    render(<LoginTemplate google />)
+    expect(screen.queryByTestId("google-aszf-checkbox")).toBeNull()
   })
 
   it("the English page posts the English segment and speaks English", () => {
@@ -82,6 +94,7 @@ describe("a Google-gomb a belépő oldalon", () => {
     ["nincs-level", "nem küldhető el"],
     ["osszekotve", "kapcsolódott"],
     ["ervenytelen", "érvénytelen"],
+    ["aszf", "fogadd el"],
     ["hiba", "nem sikerült"],
   ] as const)
     it(`the outcome "${kimenet}" is told on the sign-in view`, () => {
@@ -95,6 +108,17 @@ describe("a Google-gomb a belépő oldalon", () => {
     render(<LoginTemplate google />)
     expect(screen.getByTestId("google-gomb").textContent).toBe(
       "Regisztráció Google-fiókkal",
+    )
+  })
+
+  it("the outcome 'aszf' (a registration without the tick reached the server) lands on the registration view and says what is missing", () => {
+    nav.google = "aszf"
+    render(<LoginTemplate google />)
+    expect(screen.getByTestId("google-gomb").textContent).toBe(
+      "Regisztráció Google-fiókkal",
+    )
+    expect(screen.getByTestId("google-uzenet").textContent).toContain(
+      "fogadd el",
     )
   })
 

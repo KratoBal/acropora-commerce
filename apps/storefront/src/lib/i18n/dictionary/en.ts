@@ -281,7 +281,6 @@ export const en: Dictionary = {
         vagy: "or",
         loginButton: "Sign in with Google",
         registerButton: "Sign up with Google",
-        consentStart: "By signing up with your Google account you accept the",
         noAccount:
           "There is no account for this Google address yet. Sign up with your Google account.",
         confirmationSent:
@@ -292,15 +291,17 @@ export const en: Dictionary = {
         confirmQuestion:
           "Connect your Google account to the account with the address {email}?",
         confirmQuestionNoAddress:
-          "Connect your Google account to your account?",
+          "Connect your Google account to your shop account?",
         confirmNote:
-          "If you did not ask for this, do not click the button: your account stays as it is.",
+          "If you did not ask for this, skip it or close this page: your account stays as it is.",
         confirmButton: "Yes, connect them",
         confirmSkip: "No, skip",
         linked:
           "Done: Google sign-in is now connected to your account. From now on you can also sign in with Google.",
         invalid:
           "The confirmation link is invalid or has expired. Sign in with your Google account and you can ask for a new confirmation email.",
+        aszfMissing:
+          "To sign up with your Google account, accept the terms and the privacy notice.",
         failed:
           "Google sign-in did not work just now. Try again, or sign in with your password.",
       },

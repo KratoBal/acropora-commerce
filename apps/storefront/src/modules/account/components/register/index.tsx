@@ -1,21 +1,22 @@
 "use client"
 
-import { useA2 } from "@modules/common/a2-context"
 import { useTranslate } from "@lib/i18n/use-translate"
 import { authHibaFelirat } from "@lib/util/auth-hiba"
 import { useActionState } from "react"
 
 import { signup } from "@lib/data/customer"
-import { ADATKEZELES_CIM, ASZF_CIM } from "@lib/util/aszf"
 import { LOGIN_VIEW } from "@modules/account/templates/login-template"
 import GoogleGomb from "@modules/account/components/google-belepes"
 
 import { AuthGomb, AuthHiba, AuthKartya, AuthMezo, AuthValto } from "../auth"
+import AszfPipa from "../auth/aszf-pipa"
 
 type Props = {
   setCurrentView: (view: LOGIN_VIEW) => void
   /** a backend be van kapcsolva a Google-belepesre: a gomb latszik (card 28d69de0) */
   google?: boolean
+  /** a folyamat vegi uzenet (`?google=`): kesz mondat a vevo nyelven, vagy nincs */
+  googleUzenet?: string | null
 }
 
 /**
@@ -29,9 +30,12 @@ type Props = {
  * AZ ASZF-PIPA KOTELEZO, es az elfogadas IDOBELYEGGEL ES VERZIOVAL rogzul a
  * vevon (`lib/util/aszf.ts`). A szerver is ellenorzi, nem csak a bongeszo.
  */
-const Register = ({ setCurrentView, google = false }: Props) => {
+const Register = ({
+  setCurrentView,
+  google = false,
+  googleUzenet = null,
+}: Props) => {
   const t = useTranslate()
-  const a2 = useA2()
   const [message, formAction] = useActionState(signup, null)
   // After a failed submit the fields refill from the submitted values: React 19
   // resets the form after the action. The passwords are typed again.
@@ -44,6 +48,15 @@ const Register = ({ setCurrentView, google = false }: Props) => {
       mobilLeiras={t("account.auth.register.mobileDescription")}
       data-testid="register-page"
     >
+      {googleUzenet ? (
+        <p
+          className="border border-acr-line bg-acr-mist p-3 text-[13px] leading-[19px] text-acr-ink"
+          role="status"
+          data-testid="google-uzenet"
+        >
+          {googleUzenet}
+        </p>
+      ) : null}
       {/*
         NEM ALLITJUK, HOGY LEVELET KULDTUNK (Balazs, 2026-10-05): a commerce
         hatter vevoi levelet nem kuld. Ez az ag ma el sem erheto, mert a
@@ -103,47 +116,10 @@ const Register = ({ setCurrentView, google = false }: Props) => {
           autoComplete="new-password"
           data-testid="password-again-input"
         />
-        <label
-          className={
-            a2
-              ? "flex items-start gap-3 font-text text-body text-tk-ink"
-              : "flex items-start gap-2 text-[12.3px] leading-[16px] text-acr-slate small:text-[12.5px]"
-          }
-        >
-          <input
-            type="checkbox"
-            name="aszf"
-            required
-            defaultChecked={beirt?.aszf === "on"}
-            className={
-              a2
-                ? "h-6 w-6 shrink-0 accent-[var(--ink)]"
-                : "mt-px h-[15px] w-[15px] shrink-0 accent-[var(--acr-color-navy)]"
-            }
-            data-testid="aszf-checkbox"
-          />
-          <span>
-            {t("account.auth.register.acceptStart")}{" "}
-            <a
-              href={ASZF_CIM}
-              target="_blank"
-              rel="noreferrer"
-              className="underline underline-offset-2 hover:text-acr-ink"
-            >
-              {t("account.auth.register.termsLink")}
-            </a>{" "}
-            {t("account.auth.register.acceptMiddle")}{" "}
-            <a
-              href={ADATKEZELES_CIM}
-              target="_blank"
-              rel="noreferrer"
-              className="underline underline-offset-2 hover:text-acr-ink"
-            >
-              {t("account.auth.register.privacyLink")}
-            </a>
-            .
-          </span>
-        </label>
+        <AszfPipa
+          defaultChecked={beirt?.aszf === "on"}
+          data-testid="aszf-checkbox"
+        />
         <AuthHiba
           hiba={
             message?.state === "error"
