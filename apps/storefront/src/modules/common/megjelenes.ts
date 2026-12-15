@@ -42,4 +42,4 @@ export const BTN_DANGER =
 
 /** halvany szoveges gomb (Torles): a lathato szoveg kicsi, a terulet 44 px */
 export const BTN_TEXT =
-  "inline-flex min-h-[var(--touch)] cursor-pointer items-center bg-transparent px-1.5 font-text text-small text-tk-muted underline decoration-[color:var(--link-underline)] underline-offset-[3px] transition-colors duration-[var(--dur-fast)] hover:text-tk-ink hover:decoration-tk-accent"
+  "inline-flex min-h-[var(--touch)] cursor-pointer items-center bg-transparent px-1.5 font-text text-nav text-tk-muted underline decoration-[color:var(--link-underline)] underline-offset-[3px] transition-colors duration-[var(--dur-fast)] hover:text-tk-ink hover:decoration-tk-accent"
