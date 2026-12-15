@@ -146,7 +146,7 @@ function termekFejNevAlap(nev: string | null | undefined): string {
   const markaFej =
     szakaszok.length > 2 &&
     szakaszok[0]!.split(" ").length <= 2 &&
-    szakaszok[0]!.length <= 20
+    szakaszok[0]!.length <= 18
   const kotojel = markaFej
     ? n.indexOf(" - ", szakaszok[0]!.length + 3)
     : n.indexOf(" - ")
