@@ -19,7 +19,7 @@ export const POST = async (
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "The link is not valid or has expired.")
   }
   try {
-    res.json(await confirmGoogleLink(googleLoginDeps(req.scope), payload))
+    res.json(await confirmGoogleLink(googleLoginDeps(req.scope), payload, req.validatedBody.locale ?? "hu"))
   } catch (error) {
     if (error instanceof GoogleLoginError) {
       throw new MedusaError(MedusaError.Types.INVALID_DATA, "The link is not valid or has expired.")

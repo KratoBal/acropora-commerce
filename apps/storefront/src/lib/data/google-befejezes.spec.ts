@@ -114,7 +114,7 @@ describe("googleBefejezes", () => {
       "POST /store/carts/cart_1/transfer",
     ])
     expect(keresek[0]!.ut).toContain("code=C")
-    expect(keresek[1]!.body).toEqual({ create: false })
+    expect(keresek[1]!.body).toEqual({ create: false, locale: "hu" })
     expect(keresek[1]!.auth).toBe("Bearer T1")
     expect(keresek[2]!.auth).toBe("Bearer T1")
     expect(beallitva.token).toHaveBeenCalledWith("T2")
@@ -125,6 +125,12 @@ describe("googleBefejezes", () => {
     expect(atvitel.auth).toBe("Bearer T2")
     expect(jelek.ervenytelenit).toHaveBeenCalledWith("customers", { expire: 0 })
     expect(jelek.ervenytelenit).toHaveBeenCalledWith("carts", { expire: 0 })
+  })
+
+  it("the English segment asks for the mails in English (slice 3)", async () => {
+    suti("belepes", "en-hu")
+    expect(await googleBefejezes("en-hu", params())).toBe("ok")
+    expect(keresek[1]!.body).toEqual({ create: false, locale: "en" })
   })
 
   it("without a cart nothing is transferred, and a failing transfer does not undo the sign-in", async () => {
@@ -146,7 +152,7 @@ describe("googleBefejezes", () => {
       body: { status: "created" },
     }
     expect(await googleBefejezes("hu", params())).toBe("ok")
-    expect(keresek[1]!.body).toEqual({ create: true })
+    expect(keresek[1]!.body).toEqual({ create: true, locale: "hu" })
     const aszf = keresek.find(
       (k) => k.ut === "/store/customers/me/aszf-elfogadas",
     )!
@@ -254,15 +260,18 @@ describe("googleBefejezes", () => {
 
 describe("googleMegerosites", () => {
   it("a valid link ties; a refused token is invalid; a missing or absurd token never calls the shop", async () => {
-    expect(await googleMegerosites("TOK")).toBe("osszekotve")
-    expect(keresek[0]!.body).toEqual({ token: "TOK" })
+    expect(await googleMegerosites("TOK", "hu")).toBe("osszekotve")
+    expect(keresek[0]!.body).toEqual({ token: "TOK", locale: "hu" })
+    // the English page's tie is told in English (slice 3)
+    expect(await googleMegerosites("TOK", "en-hu")).toBe("osszekotve")
+    expect(keresek[1]!.body).toEqual({ token: "TOK", locale: "en" })
     valaszok["POST /store/google-login/confirm"] = { status: 400, body: {} }
-    expect(await googleMegerosites("TOK")).toBe("ervenytelen")
+    expect(await googleMegerosites("TOK", "hu")).toBe("ervenytelen")
     valaszok["POST /store/google-login/confirm"] = { status: 503, body: {} }
-    expect(await googleMegerosites("TOK")).toBe("hiba")
+    expect(await googleMegerosites("TOK", "hu")).toBe("hiba")
     keresek.length = 0
-    expect(await googleMegerosites(null)).toBe("ervenytelen")
-    expect(await googleMegerosites("x".repeat(2001))).toBe("ervenytelen")
+    expect(await googleMegerosites(null, "hu")).toBe("ervenytelen")
+    expect(await googleMegerosites("x".repeat(2001), "hu")).toBe("ervenytelen")
     expect(keresek).toHaveLength(0)
   })
 })
