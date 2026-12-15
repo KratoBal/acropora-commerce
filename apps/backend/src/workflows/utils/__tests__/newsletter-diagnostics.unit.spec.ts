@@ -65,8 +65,18 @@ const syncCounts = (rows: SyncRow[]) =>
   })
 
 const world = (
-  opts: { signUps?: unknown[]; outbox?: unknown[]; fail?: "newsletter" | "outbox"; syncs?: SyncRow[] } = {}
+  opts: {
+    signUps?: unknown[]
+    outbox?: unknown[]
+    fail?: "newsletter" | "outbox"
+    syncs?: SyncRow[]
+    brevoLeftLastHour?: number
+    confirmed?: number
+  } = {}
 ) => {
+  const subscriberCounts = jest.fn(async (filters: Record<string, unknown>) =>
+    filters.unsubscribed_via === "brevo" ? [[], opts.brevoLeftLastHour ?? 0] : [[], opts.confirmed ?? 0]
+  )
   const listSignUps = jest.fn(async () => {
     if (opts.fail === "newsletter") throw new Error("column does not exist")
     return opts.signUps ?? []
@@ -78,7 +88,11 @@ const world = (
   const container = {
     resolve: (key: string) => {
       if (key === NEWSLETTER_MODULE)
-        return { listNewsletterSubscribers: listSignUps, listAndCountNewsletterBrevoSyncs: syncCounts(opts.syncs ?? []) }
+        return {
+          listNewsletterSubscribers: listSignUps,
+          listAndCountNewsletterBrevoSyncs: syncCounts(opts.syncs ?? []),
+          listAndCountNewsletterSubscribers: subscriberCounts,
+        }
       if (key === WEBSHOP_MAIL_OUTBOX_MODULE) return { listWebshopMailOutboxes: listOutbox }
       throw new Error(`unexpected ${key}`)
     },
@@ -125,6 +139,17 @@ describe("newsletterDiagnostics", () => {
       failure_kinds: { BREVO_UPSERT_FAILED_429: 1, BREVO_REMOVE_FAILED_401: 1 },
     })
     expect(JSON.stringify(out)).not.toContain("xkeysib-secret-key")
+  })
+
+  // S2 (barracuda on #1089): WHAT TURNS THIS RED: the webhook's stop visible only in a log, or the secret's value in the answer
+  it("the Brevo webhook: whether it is on, the hour's leavings against the stop's limit, and whether the stop holds", async () => {
+    const secret = "w".repeat(40)
+    const env = { ...ON, BREVO_WEBHOOK_SECRET: secret } as NodeJS.ProcessEnv
+    const held = await newsletterDiagnostics(world({ brevoLeftLastHour: 15, confirmed: 283 }).container, 20, env)
+    expect(held.brevo_webhook).toEqual({ secret_present: true, leavings_last_hour: 15, surge_limit: 15, stopped: true })
+    expect(JSON.stringify(held)).not.toContain(secret)
+    const calm = await newsletterDiagnostics(world({ brevoLeftLastHour: 14, confirmed: 283 }).container, 20, ON)
+    expect(calm.brevo_webhook).toEqual({ secret_present: false, leavings_last_hour: 14, surge_limit: 15, stopped: false })
   })
 
   it("shows every sign-up, and a row with NO result shows as null (the absence is the answer)", async () => {

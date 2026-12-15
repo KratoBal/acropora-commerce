@@ -92,6 +92,39 @@ describe("BrevoClient", () => {
   })
 })
 
+describe("BrevoClient.contactState (S2: the webhook's claim is checked against this)", () => {
+  it("reads the contact with the key in its header: on the list, and blocked only on an explicit true", async () => {
+    const f = fakeFetch([
+      { status: 200, body: { listIds: [3, 7], emailBlacklisted: true } },
+      { status: 200, body: { listIds: [3], emailBlacklisted: false } },
+      { status: 200, body: { listIds: [7] } },
+      { status: 404 },
+    ])
+    const client = new BrevoClient(CONFIG, f.fetchImpl)
+    expect(await client.contactState("Vevo+x@example.test")).toEqual({ exists: true, onList: true, blocked: true })
+    expect(await client.contactState("vevo@example.test")).toEqual({ exists: true, onList: false, blocked: false })
+    expect(await client.contactState("vevo@example.test")).toEqual({ exists: true, onList: true, blocked: false })
+    expect(await client.contactState("vevo@example.test")).toEqual({ exists: false, onList: false, blocked: false })
+    expect(f.calls[0]).toMatchObject({
+      method: "GET",
+      url: "https://brevo.example.test/v3/contacts/Vevo%2Bx%40example.test",
+      headers: expect.objectContaining({ "api-key": "xkeysib-test-key" }),
+    })
+  })
+
+  it("an unreadable or failed answer is an error with a code, never a state", async () => {
+    expect(await codeOf(new BrevoClient(CONFIG, fakeFetch([{ status: 200, body: { emailBlacklisted: true } }]).fetchImpl).contactState("v@example.test"))).toBe(
+      "BREVO_READ_FAILED_200"
+    )
+    expect(await codeOf(new BrevoClient(CONFIG, fakeFetch([{ status: 401 }]).fetchImpl).contactState("v@example.test"))).toBe(
+      "BREVO_READ_FAILED_401"
+    )
+    expect(await codeOf(new BrevoClient(CONFIG, fakeFetch([new Error("ECONNRESET")]).fetchImpl).contactState("v@example.test"))).toBe(
+      "BREVO_UNREACHABLE"
+    )
+  })
+})
+
 describe("brevoClientConfig", () => {
   it("runs only with the switch exactly on, a key and a positive list id", () => {
     const env = { ACROPORA_BREVO_SYNC: "on", BREVO_API_KEY: "k", BREVO_NEWSLETTER_LIST_ID: "7" } as NodeJS.ProcessEnv
