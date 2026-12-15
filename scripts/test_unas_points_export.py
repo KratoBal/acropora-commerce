@@ -28,22 +28,23 @@ def customer(unas_id, email="Anna@Example.test", balance="120", extra=""):
 
 class ExportRows(unittest.TestCase):
     def test_keeps_only_id_address_and_balance(self):
-        rows, counts = export.export_rows(answer(customer("101")))
+        rows, counts, bad = export.export_rows(answer(customer("101")))
         self.assertEqual(rows, [{"unas_id": "101", "email": "Anna@Example.test", "balance": 120}])
         self.assertNotIn("Teszt", json.dumps(rows))
-        self.assertEqual(counts, {"customers": 1, "exported": 1, "no_balance": 0, "no_email": 0})
+        self.assertEqual(counts, {"customers": 1, "exported": 1, "no_balance": 0, "no_email": 0, "bad_balance": 0})
+        self.assertEqual(bad, [])
 
     def test_a_fractional_balance_stays_fractional(self):
-        rows, _ = export.export_rows(answer(customer("101", balance="12.5")))
+        rows, _, _ = export.export_rows(answer(customer("101", balance="12.5")))
         self.assertEqual(rows[0]["balance"], 12.5)
 
     def test_zero_is_a_balance_and_a_missing_one_is_not(self):
-        rows, counts = export.export_rows(answer(customer("101", balance="0"), customer("102", balance=None)))
+        rows, counts, _ = export.export_rows(answer(customer("101", balance="0"), customer("102", balance=None)))
         self.assertEqual([r["unas_id"] for r in rows], ["101"])
         self.assertEqual(counts["no_balance"], 1)
 
     def test_a_balance_without_an_address_is_counted_not_dropped_silently(self):
-        rows, counts = export.export_rows(answer(customer("101", email="")))
+        rows, counts, _ = export.export_rows(answer(customer("101", email="")))
         self.assertEqual(rows, [])
         self.assertEqual(counts["no_email"], 1)
 
@@ -54,11 +55,21 @@ class ExportRows(unittest.TestCase):
             "not xml",
             answer(customer("101"), customer("101")),
             answer(customer("abc")),
-            answer(customer("101", balance="sok")),
             '<!DOCTYPE x [<!ENTITY e "y">]>' + answer(customer("101")),
         ):
             with self.assertRaises(export.ExportError, msg=bad[:30]):
                 export.export_rows(bad)
+
+    def test_a_balance_that_is_not_a_number_is_listed_by_id_and_the_run_goes_on(self):
+        rows, counts, bad = export.export_rows(
+            answer(customer("101", balance="120"), customer("102", balance="sok"), customer("103", balance="NaN"), customer("104", balance="7"))
+        )
+        self.assertEqual([r["unas_id"] for r in rows], ["101", "104"])
+        self.assertEqual(bad, ["102", "103"])
+        self.assertEqual(counts["bad_balance"], 2)
+        self.assertEqual(counts["exported"], 2)
+        # named by id only: the text itself never reaches the summary
+        self.assertNotIn("sok", json.dumps(bad))
 
 
 if __name__ == "__main__":

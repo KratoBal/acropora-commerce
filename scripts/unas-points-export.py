@@ -11,8 +11,10 @@ The shape is the one the OS parses (`parseUnasCustomerResponse` in acropora-os):
 digits-only `Id`, `Email`, and `PointsAccount/Balance`. That parser's own comment says the envelope was not yet confirmed against a
 live answer: if the real one differs, this stops (exit 2) instead of writing a guess.
 
-A customer without a balance is skipped and counted (`no_balance`): "not known" is not "zero". A balance that is not a number, a
-repeated id, or an answer with a DOCTYPE or an entity (nothing from the UNAS needs one) stops the run.
+A customer without a balance is skipped and counted (`no_balance`): "not known" is not "zero". A balance that is NOT A NUMBER does not stop the
+run (nautilus' measure on 2026-12-15: one of the 439 customers has a text balance, acrobot 74708: report it, do not stop): the customer is kept out of
+the file, counted (`bad_balance`) and named by the UNAS id on stderr (`BAD_BALANCE_IDS`, digits only, so a person can look at the one record), never by content.
+A repeated id, or an answer with a DOCTYPE or an entity (nothing from the UNAS needs one), still stops the run.
 """
 
 import json
@@ -37,7 +39,7 @@ def number_of(text):
 
 
 def export_rows(xml_text):
-    """-> (rows, counts). Raises ExportError, naming the problem without echoing the answer's content."""
+    """-> (rows, counts, bad_balance_ids). Raises ExportError, naming the problem without echoing the answer's content."""
     if re.search(r"<!(DOCTYPE|ENTITY)", xml_text, re.IGNORECASE):
         raise ExportError("the answer carries a DOCTYPE or an entity: refused")
     try:
@@ -49,7 +51,8 @@ def export_rows(xml_text):
     if root.tag != "Customers":
         raise ExportError("the answer's root is not Customers")
     rows, seen = [], set()
-    counts = {"customers": 0, "exported": 0, "no_balance": 0, "no_email": 0}
+    counts = {"customers": 0, "exported": 0, "no_balance": 0, "no_email": 0, "bad_balance": 0}
+    bad_ids = []
     for customer in root.findall("Customer"):
         counts["customers"] += 1
         unas_id = (customer.findtext("Id") or "").strip()
@@ -63,24 +66,32 @@ def export_rows(xml_text):
             counts["no_balance"] += 1
             continue
         email = (customer.findtext("Email") or "").strip()
-        balance = number_of(raw)
+        try:
+            balance = number_of(raw)
+        except ExportError:
+            # not a number: listed by id, not exported, and the run goes on (the other customers' balances must not wait for one text)
+            counts["bad_balance"] += 1
+            bad_ids.append(unas_id)
+            continue
         if "@" not in email:
             # a customer with a balance and no address cannot be paired: kept out of the file, counted, so it is not silently lost
             counts["no_email"] += 1
             continue
         rows.append({"unas_id": unas_id, "email": email, "balance": balance})
         counts["exported"] += 1
-    return rows, counts
+    return rows, counts, bad_ids
 
 
 def main():
     try:
-        rows, counts = export_rows(sys.stdin.read())
+        rows, counts, bad_ids = export_rows(sys.stdin.read())
     except ExportError as error:
         print("FAIL: " + str(error), file=sys.stderr)
         return 2
     json.dump(rows, sys.stdout, ensure_ascii=False)
     print("EXPORT " + json.dumps(counts), file=sys.stderr)
+    if bad_ids:
+        print("BAD_BALANCE_IDS " + json.dumps(bad_ids), file=sys.stderr)
     return 0
 
 

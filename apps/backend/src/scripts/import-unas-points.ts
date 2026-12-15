@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 
 import { ExecArgs } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
 
 import { loyaltyOperations } from "../workflows/utils/loyalty/loyalty"
 import {
@@ -61,15 +61,37 @@ export default async function importUnasPoints({ container, args }: ExecArgs) {
         for (const customer of data as { id: string; email: string; has_account: boolean; metadata?: Record<string, unknown> | null }[]) {
           const merged = customer.metadata?.merged_into
           const key = customer.email.toLowerCase()
+          const tie = customer.metadata?.unas_customer_id
+          const how = customer.metadata?.unas_identity
           found.set(key, [
             ...(found.get(key) ?? []),
-            { id: customer.id, has_account: customer.has_account === true, merged_into: typeof merged === "string" && merged.trim() ? merged : null },
+            {
+              id: customer.id,
+              has_account: customer.has_account === true,
+              merged_into: typeof merged === "string" && merged.trim() ? merged : null,
+              unas_customer_id: typeof tie === "string" || typeof tie === "number" ? String(tie).trim() : null,
+              unas_identity: typeof how === "string" ? how : null,
+            },
           ])
         }
       }
       return found
     },
     findByReference: (reference) => loyaltyOperations(container).findByReference(reference),
+    // the `verified` marker needs the server's own record of the address (the auth module's `verified_at`, the same check the Google sign-in's `isVerified` makes)
+    async emailVerified(customerId) {
+      const { data } = await query.graph({ entity: "customer", filters: { id: customerId }, fields: ["id", "email"] })
+      const email = (data[0] as { email?: string } | undefined)?.email
+      if (!email) return false
+      const auth = container.resolve(Modules.AUTH)
+      const identities = await auth.listProviderIdentities({ provider: "emailpass", entity_id: email }, { select: ["id", "auth_identity_id"] })
+      for (const identity of identities as { auth_identity_id?: string | null }[]) {
+        if (!identity.auth_identity_id) continue
+        const verifications = await auth.listAuthVerifications({ auth_identity_id: identity.auth_identity_id, entity_id: email }, { select: ["id", "verified_at"] })
+        if (verifications.some((v) => !!v.verified_at)) return true
+      }
+      return false
+    },
   })
 
   out("plan", { counts: plan.counts, credits: plan.credits, credit_points: plan.credit_points, rows: rows.length })
@@ -77,7 +99,7 @@ export default async function importUnasPoints({ container, args }: ExecArgs) {
     "unpaired",
     plan.items.filter((i) => i.status === "unpaired").map((i) => ({ unas_id: i.unas_id, email: i.email_masked, balance: i.balance })),
   )
-  for (const status of ["ambiguous_email", "ambiguous_customer", "changed_since", "negative"] as const) {
+  for (const status of ["ambiguous_email", "ambiguous_customer", "changed_since", "negative", "unverified_account"] as const) {
     out(status, plan.items.filter((i) => i.status === status).map((i) => ({ unas_id: i.unas_id, balance: i.balance })))
   }
   if (Object.values(plan.counts).reduce((a, b) => a + b, 0) !== rows.length) {
