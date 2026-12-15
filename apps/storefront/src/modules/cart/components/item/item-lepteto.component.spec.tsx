@@ -59,6 +59,41 @@ describe("a kosarsor leptetoje", () => {
     expect(screen.queryByTestId("product-lepteto")).toBeNull()
   })
 
+  /*
+    A TELEFONOS ELRENDEZES (Picasso 73268): a nev a teljes szelessegen (kep + nev, legfeljebb 3 sor), alatta egy sorban a lepteto + Torles es jobbra a sorosszeg; az egysegar csak mennyiseg > 1-nel. A regi sor valtozatlan.
+  */
+  it("on a phone the name spans the width (3 lines) and the price sits beside the stepper; the unit price only above one piece", () => {
+    const { unmount } = rajzol(sor(1))
+    expect(screen.getByTestId("product-title").className).toContain(
+      "line-clamp-3",
+    )
+    expect(
+      screen.getByTestId("product-title").closest("td")!.className,
+    ).toContain("col-span-2")
+    expect(
+      screen.getByTestId("product-price").closest("td")!.className,
+    ).toContain("row-start-2")
+    // a lepteto sor a teljes szelessegen (a kep ALATT kezdodik), kulonben a Torles a sorosszegre logna (merve 390-en)
+    expect(
+      screen.getByTestId("product-lepteto").closest("td")!.className,
+    ).toContain("col-start-1")
+    expect(screen.queryByTestId("product-unit-price-mobile")).toBeNull()
+    unmount()
+    rajzol(sor(3))
+    expect(screen.getByTestId("product-unit-price-mobile")).toBeInTheDocument()
+  })
+
+  it("without the switch the row layout is unchanged", () => {
+    rajzol(sor(1), false)
+    expect(screen.getByTestId("product-title").className).not.toContain(
+      "line-clamp",
+    )
+    expect(
+      screen.getByTestId("product-price").closest("td")!.className,
+    ).not.toContain("row-start-2")
+    expect(screen.getByTestId("product-unit-price-mobile")).toBeInTheDocument()
+  })
+
   it("with the switch a stepper replaces the select, showing the quantity", () => {
     rajzol(sor(3))
     expect(screen.queryByTestId("product-select-button")).toBeNull()
@@ -85,8 +120,14 @@ describe("a kosarsor leptetoje", () => {
 
   it("at the minimum the − is disabled (the cart never goes below it)", () => {
     rajzol(sor(1))
-    expect(screen.getByTestId("product-lepteto-csokkent")).toBeDisabled()
-    expect(screen.getByTestId("product-lepteto-novel")).not.toBeDisabled()
+    expect(screen.getByTestId("product-lepteto-csokkent")).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    )
+    expect(screen.getByTestId("product-lepteto-novel")).not.toHaveAttribute(
+      "aria-disabled",
+      "true",
+    )
   })
 
   it("the product's own step and minimum rule: minimum 10, step 5", async () => {
@@ -96,7 +137,10 @@ describe("a kosarsor leptetoje", () => {
         unas_order_quantity_step: 5,
       }),
     )
-    expect(screen.getByTestId("product-lepteto-csokkent")).toBeDisabled()
+    expect(screen.getByTestId("product-lepteto-csokkent")).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    )
     await act(async () => {
       fireEvent.click(screen.getByTestId("product-lepteto-novel"))
     })
@@ -108,7 +152,30 @@ describe("a kosarsor leptetoje", () => {
 
   it("at the end of the offered list the + is disabled", () => {
     rajzol(sor(10))
-    expect(screen.getByTestId("product-lepteto-novel")).toBeDisabled()
+    expect(screen.getByTestId("product-lepteto-novel")).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    )
+  })
+
+  /*
+    A FOKUSZ MARAD (barracuda 73267): a frissites alatti tiltas `aria-disabled`, nem `disabled`; a fokuszalt + gomb a lepes alatt es utan is a fokuszban marad, a tiltott gomb kattintasa nem lep.
+  */
+  it("keeps the focus on the + button through an update, and a click while updating does nothing", async () => {
+    let kesz!: (v: unknown) => void
+    updateLineItem.mockReturnValueOnce(new Promise((f) => (kesz = f)))
+    rajzol(sor(2))
+    const novel = screen.getByTestId("product-lepteto-novel")
+    novel.focus()
+    expect(document.activeElement).toBe(novel)
+    fireEvent.click(novel)
+    expect(novel).toHaveAttribute("aria-disabled", "true")
+    expect(document.activeElement).toBe(novel)
+    fireEvent.click(novel)
+    expect(updateLineItem).toHaveBeenCalledTimes(1)
+    await act(async () => kesz({ ok: true }))
+    expect(novel).toHaveAttribute("aria-disabled", "false")
+    expect(document.activeElement).toBe(novel)
   })
 
   it("a refused change shows its message and the buttons are disabled while the row updates", async () => {
@@ -116,12 +183,21 @@ describe("a kosarsor leptetoje", () => {
     updateLineItem.mockReturnValueOnce(new Promise((f) => (kesz = f)))
     rajzol(sor(2))
     fireEvent.click(screen.getByTestId("product-lepteto-novel"))
-    expect(screen.getByTestId("product-lepteto-novel")).toBeDisabled()
-    expect(screen.getByTestId("product-lepteto-csokkent")).toBeDisabled()
+    expect(screen.getByTestId("product-lepteto-novel")).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    )
+    expect(screen.getByTestId("product-lepteto-csokkent")).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    )
     await act(async () => kesz({ ok: false, uzenet: "Legfeljebb 5 darab." }))
     expect(screen.getByTestId("product-error-message").textContent).toContain(
       "Legfeljebb 5 darab.",
     )
-    expect(screen.getByTestId("product-lepteto-novel")).not.toBeDisabled()
+    expect(screen.getByTestId("product-lepteto-novel")).not.toHaveAttribute(
+      "aria-disabled",
+      "true",
+    )
   })
 })

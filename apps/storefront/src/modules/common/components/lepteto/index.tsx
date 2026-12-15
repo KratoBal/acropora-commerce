@@ -1,7 +1,7 @@
 /**
  * A MENNYISEG-LEPTETO (Picasso kosar.html `.qty`): 44 px magas, 1,5 px keret, ket 44 px-es gomb (− / +) es kozepen a szam (mono betu, 600). A kosar sora hasznalja az A v2-ben a mennyiseg-legordulo helyett. A gombok
  * `aria-label`-t kapnak (a felirat a jel, nem szoveg); a szam `output` (a felolvaso a valtozast felolvassa). Lepni nem tud maga: a hivo adja a kovetkezo / elozo erteket (a kosarban a termek sajat minimuma, lepeskozze es
- * rendelesi maximuma szerinti lista), ezert a "nincs tovabb" a hivo `disabled`-je.
+ * rendelesi maximuma szerinti lista), ezert a "nincs tovabb" a hivo `novelheto` / `csokkenthet` jele. A TILTAS `aria-disabled`, NEM `disabled` (barracuda 73267): a `disabled` a fokuszalt gombrol leveszi a fokuszt, es a billentyuzetes vevo minden lepes utan a lap elejerol tabolna ujra; az `aria-disabled` gomb fokuszban marad, a kattintast a kezelo nyeli el.
  */
 export default function Lepteto({
   ertek,
@@ -29,18 +29,18 @@ export default function Lepteto({
   "data-testid"?: string
 }) {
   const gomb =
-    "h-full w-[var(--touch)] cursor-pointer bg-transparent text-[20px] leading-none text-tk-ink transition-colors duration-[var(--dur-fast)] hover:bg-[#eef2f6] active:bg-[#e1e8ee] disabled:cursor-not-allowed disabled:text-tk-muted disabled:hover:bg-transparent"
+    "h-full w-[var(--touch)] cursor-pointer bg-transparent text-[20px] leading-none text-tk-ink transition-colors duration-[var(--dur-fast)] hover:bg-[#eef2f6] active:bg-[#e1e8ee] aria-disabled:cursor-not-allowed aria-disabled:text-tk-muted aria-disabled:hover:bg-transparent aria-disabled:active:bg-transparent"
   return (
     <div
-      className="inline-flex h-[var(--touch)] items-center rounded-[var(--r-btn)] border-[1.5px] border-tk-line bg-white"
+      className="inline-flex h-[var(--touch)] items-center rounded-[var(--r-btn)] border-[1.5px] border-[color:var(--field-border)] bg-white"
       data-testid={dataTestid}
     >
       <button
         type="button"
         aria-label={csokkentCimke}
         className={`${gomb} rounded-l-[calc(var(--r-btn)-2px)]`}
-        onClick={onCsokkent}
-        disabled={tiltott || !csokkenthet}
+        onClick={() => !(tiltott || !csokkenthet) && onCsokkent()}
+        aria-disabled={tiltott || !csokkenthet}
         data-testid={`${dataTestid}-csokkent`}
       >
         −
@@ -56,8 +56,8 @@ export default function Lepteto({
         type="button"
         aria-label={novelCimke}
         className={`${gomb} rounded-r-[calc(var(--r-btn)-2px)]`}
-        onClick={onNovel}
-        disabled={tiltott || !novelheto}
+        onClick={() => !(tiltott || !novelheto) && onNovel()}
+        aria-disabled={tiltott || !novelheto}
         data-testid={`${dataTestid}-novel`}
       >
         +

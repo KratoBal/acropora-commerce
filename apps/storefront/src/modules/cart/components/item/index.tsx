@@ -187,7 +187,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
         className={
           type === "preview"
             ? "row-span-2 w-16 small:py-5 small:pr-4"
-            : "row-span-2 small:w-28 small:py-5 small:pr-5"
+            : `${a2 ? "" : "row-span-2 "}small:w-28 small:py-5 small:pr-5`
         }
       >
         {/*
@@ -212,8 +212,13 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
           />
         </LocalizedClientLink>
       </td>
-      <td className="col-start-2 text-left small:py-5 small:pr-4">
-        <p className="text-h3 text-tk-ink" data-testid="product-title">
+      <td
+        className={`col-start-2 text-left small:py-5 small:pr-4${a2 && type === "full" ? " col-span-2 small:col-span-1" : ""}`}
+      >
+        <p
+          className={`text-h3 text-tk-ink${a2 && type === "full" ? " line-clamp-3" : ""}`}
+          data-testid="product-title"
+        >
           {type === "full" ? (
             <LocalizedClientLink
               href={`/termek/${item.product_handle}`}
@@ -241,7 +246,9 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
         />
       </td>
       {type === "full" && (
-        <td className="col-span-2 col-start-2 small:py-5 small:pr-4">
+        <td
+          className={`small:py-5 small:pr-4 ${a2 ? "col-span-2 col-start-1 small:col-start-2" : "col-span-2 col-start-2"}`}
+        >
           <div className="flex items-center gap-3">
             {lineState !== "NORMAL" ? (
               <NotIncrementable countryCode={countryCode} />
@@ -340,7 +347,9 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
           </div>
         </td>
       )}
-      <td className="col-start-3 row-start-1 text-right small:py-5">
+      <td
+        className={`col-start-3 text-right small:py-5 ${a2 && type === "full" ? "row-start-2 self-center small:row-start-1" : "row-start-1"}`}
+      >
         <div className="flex flex-col items-end">
           {type === "preview" && (
             <span className="font-num text-small text-tk-muted">
@@ -375,7 +384,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
             {penz(sorOsszeg)}
           </span>
           {/* telefonon nincs egysegar oszlop: a darabar a sorosszeg alatt latszik (Picasso 72000, 2. megjegyzes), asztalon az oszlope */}
-          {type === "full" ? (
+          {type === "full" && (!a2 || item.quantity > 1) ? (
             <span
               className="font-num text-small text-tk-muted small:hidden"
               data-testid="product-unit-price-mobile"
