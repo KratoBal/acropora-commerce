@@ -190,4 +190,24 @@ describe("Carousel", () => {
     render(<Carousel diak={diak(4)} />)
     expect(screen.queryByTestId("uj-carousel-szunet")).toBeNull()
   })
+
+  /*
+    A DIA CIMKEJE AZ A v2 CIMKE-SZEREPE (Picasso 73225): mondatkezdo, 13/600 (`text-label`), nem a regi 11 px-es nagybetus tracking; az elolenyes zold a kartyak --ok szine (a feher 13 px felirat AA). MI PIROSIT: ha a cimke megint
+    nagybetus / 11 px; ha az elolenyes cimke visszaesik a 4,38:1-es zoldre.
+  */
+  it("the tile label is the A v2 label role (sentence case 13/600), the animal label on the AA green", () => {
+    render(
+      <Carousel
+        diak={[dia(1, { eyebrow: "Élőlény" }), dia(2, { eyebrow: "Termék" })]}
+      />,
+    )
+    const cimkek = screen.getAllByTestId("uj-carousel-cimke")
+    for (const c of cimkek) {
+      expect(c.className).toContain("text-label")
+      expect(c.className).not.toContain("uppercase")
+      expect(c.className).not.toContain("text-[11px]")
+    }
+    expect(cimkek[0]!.className).toContain("bg-tk-ok")
+    expect(cimkek[0]!.className).not.toContain("bg-a2-green")
+  })
 })
