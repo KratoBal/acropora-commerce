@@ -1,18 +1,10 @@
-import type { LivestockKind } from "../../../modules/shipping-attributes/livestock-kind";
-import type { BuyerCompany } from "./buyer-company";
-import type { MailCommonFacts, MailRenderFacts } from "./outbox-delivery";
-import { STRIPE_PROVIDER_ID } from "../stripe-config";
-import {
-  ASZF_METADATA_KEY,
-  PARENT_CART_METADATA_KEY,
-  PICKUP_CART_METADATA_KEY,
-} from "../split-completion";
-import {
-  type MailContent,
-  type MailOrder,
-  renderOrderPlacedMail,
-} from "./order-placed-mail";
-import { cardLast4Of, renderRefundMail } from "./refund-mail";
+import type { LivestockKind } from "../../../modules/shipping-attributes/livestock-kind"
+import type { BuyerCompany } from "./buyer-company"
+import type { MailCommonFacts, MailRenderFacts } from "./outbox-delivery"
+import { STRIPE_PROVIDER_ID } from "../stripe-config"
+import { ASZF_METADATA_KEY, PARENT_CART_METADATA_KEY, PICKUP_CART_METADATA_KEY } from "../split-completion"
+import { type MailContent, type MailOrder, renderOrderPlacedMail } from "./order-placed-mail"
+import { cardLast4Of, renderRefundMail } from "./refund-mail"
 
 /**
  * WHEN A SHOP MAIL GOES, AND TO WHOM. The Medusa reads sit behind the deps, so
@@ -23,7 +15,7 @@ import { cardLast4Of, renderRefundMail } from "./refund-mail";
  * here, never send the same mail twice.
  */
 export type MailToSend = {
-  to: string;
+  to: string
   template:
     | "order-placed"
     | "payment-refunded"
@@ -54,53 +46,47 @@ export type MailToSend = {
     // a gift card bought in the shop (slice S2): the buyer's receipt, the code to its recipient, the buyer's notice (built-in only)
     | "gift-card-purchased"
     | "gift-card-code"
-    | "gift-card-delivered";
+    | "gift-card-delivered"
   /** The notification's `trigger_type`; the template when not given. */
-  trigger?: string;
-  idempotency_key: string;
-  resource_id: string;
-  content: MailContent;
+  trigger?: string
+  idempotency_key: string
+  resource_id: string
+  content: MailContent
   /**
    * What the OS renders this mail from (Levélsablonok): the builder's own
    * input. Used only with ACROPORA_WEBSHOP_MAIL_RENDERER=os (`deliverShopMail`).
    */
-  render?: MailRenderFacts;
+  render?: MailRenderFacts
   /**
    * The common facts when the mail has no order behind it (the newsletter's confirmation): given here, the outbox
    * does not read an order for them.
    */
-  common?: MailCommonFacts;
-};
+  common?: MailCommonFacts
+}
 
-export type PrepareResult =
-  { action: "send"; mail: MailToSend } | { action: "skip"; reason: string };
+export type PrepareResult = { action: "send"; mail: MailToSend } | { action: "skip"; reason: string }
 
-export type LoadedOrder = Omit<MailOrder, "pickup" | "livestock_kinds"> & {
-  id: string;
-  email: string | null;
-};
+export type LoadedOrder = Omit<MailOrder, "pickup" | "livestock_kinds"> & { id: string; email: string | null }
 
 export type OrderMailDeps = {
-  cartOf(
-    orderId: string,
-  ): Promise<{ id: string; metadata: Record<string, unknown> | null } | null>;
+  cartOf(orderId: string): Promise<{ id: string; metadata: Record<string, unknown> | null } | null>
   /** The split's own idempotent completion (`completeSplitCart`): both orders, placed and linked. */
-  completeSplit(cartId: string): Promise<{ order_ids: string[] }>;
-  loadOrder(orderId: string): Promise<LoadedOrder | null>;
+  completeSplit(cartId: string): Promise<{ order_ids: string[] }>
+  loadOrder(orderId: string): Promise<LoadedOrder | null>
   /**
    * The kinds of live animal in an order (V2.6), for the OS's acclimatisation
    * section. Only the order confirmation asks for them. Never rejects: a read
    * that fails gives none, so the confirmation is never held back by it. A
    * rejection or a throw is caught in prepare as well (`optionalRead`).
    */
-  livestockKinds?(orderId: string): Promise<LivestockKind[]>;
+  livestockKinds?(orderId: string): Promise<LivestockKind[]>
   /**
    * The company of a company purchase (card aba7120c), for the confirmation's billing sentence; null for a private purchase.
    * Never rejects, like `livestockKinds`: a failed read sends the confirmation without the sentence. A rejection or a throw is
    * caught in prepare as well (`optionalRead`), so the confirmation does not depend on that promise.
    */
-  buyerCompany?(orderId: string): Promise<BuyerCompany | null>;
-};
+  buyerCompany?(orderId: string): Promise<BuyerCompany | null>
+}
 
 /**
  * A MIXED CART'S MAIL GOES FROM ITS SHIPPED ORDER, ONCE BOTH ORDERS EXIST.
@@ -118,80 +104,61 @@ export type OrderMailDeps = {
  * starts). A mixed cart's pickup half inherits the record, so the main cart's
  * is the same one. Null when there is no usable record.
  */
-export const legalVersionOf = (
-  metadata: Record<string, unknown> | null | undefined,
-): string | null => {
-  const record = metadata?.[ASZF_METADATA_KEY] as
-    { verzio?: unknown } | null | undefined;
-  const version =
-    typeof record?.verzio === "string" ? record.verzio.trim() : "";
-  return version || null;
-};
+export const legalVersionOf = (metadata: Record<string, unknown> | null | undefined): string | null => {
+  const record = metadata?.[ASZF_METADATA_KEY] as { verzio?: unknown } | null | undefined
+  const version = typeof record?.verzio === "string" ? record.verzio.trim() : ""
+  return version || null
+}
 
 /**
  * A READ THE CONFIRMATION NEVER WAITS ON (barracuda, #821 and #865). "Never rejects" is the real dependency's promise, not
  * prepare's: a rejection, or a throw before any promise is returned, becomes null, and the confirmation goes without that
  * part. prepare has no logger, so the reason goes to the console, with the order id.
  */
-const optionalRead = <T>(
-  orderId: string,
-  what: string,
-  read: () => Promise<T>,
-): Promise<T | null> =>
+const optionalRead = <T>(orderId: string, what: string, read: () => Promise<T>): Promise<T | null> =>
   Promise.resolve()
     .then(read)
     .catch((error: unknown) => {
-      console.warn(
-        `Order ${orderId}: the ${what} read failed, the confirmation goes without it (${error instanceof Error ? error.message : String(error)})`,
-      );
-      return null;
-    });
+      console.warn(`Order ${orderId}: the ${what} read failed, the confirmation goes without it (${error instanceof Error ? error.message : String(error)})`)
+      return null
+    })
 
 export const prepareOrderPlacedMail = async (
   orderId: string,
   deps: OrderMailDeps,
   /** A resend from the OS ("Értesítő újraküldése"): a new key, so it goes again. */
-  resendAt?: number,
+  resendAt?: number
 ): Promise<PrepareResult> => {
-  const cart = await deps.cartOf(orderId);
+  const cart = await deps.cartOf(orderId)
   if (typeof cart?.metadata?.[PARENT_CART_METADATA_KEY] === "string") {
-    return { action: "skip", reason: "pickup_half" };
+    return { action: "skip", reason: "pickup_half" }
   }
 
-  let ids = [orderId];
-  const pickupCart = cart?.metadata?.[PICKUP_CART_METADATA_KEY];
+  let ids = [orderId]
+  const pickupCart = cart?.metadata?.[PICKUP_CART_METADATA_KEY]
   if (cart && typeof pickupCart === "string" && pickupCart) {
-    const { order_ids } = await deps.completeSplit(cart.id);
-    ids = [orderId, ...order_ids.filter((id) => id !== orderId)];
+    const { order_ids } = await deps.completeSplit(cart.id)
+    ids = [orderId, ...order_ids.filter((id) => id !== orderId)]
   }
 
-  const loaded = await Promise.all(ids.map((id) => deps.loadOrder(id)));
-  if (loaded.some((order) => !order))
-    return { action: "skip", reason: "order_missing" };
-  const orders = loaded as LoadedOrder[];
+  const loaded = await Promise.all(ids.map((id) => deps.loadOrder(id)))
+  if (loaded.some((order) => !order)) return { action: "skip", reason: "order_missing" }
+  const orders = loaded as LoadedOrder[]
 
-  const to = orders[0].email?.trim();
-  if (!to) return { action: "skip", reason: "no_email" };
+  const to = orders[0].email?.trim()
+  if (!to) return { action: "skip", reason: "no_email" }
 
-  const { livestockKinds, buyerCompany } = deps;
+  const { livestockKinds, buyerCompany } = deps
   const kinds = await Promise.all(
-    orders.map((order) =>
-      livestockKinds
-        ? optionalRead(order.id, "livestock kinds", () =>
-            livestockKinds(order.id),
-          )
-        : null,
-    ),
-  );
+    orders.map((order) => (livestockKinds ? optionalRead(order.id, "livestock kinds", () => livestockKinds(order.id)) : null))
+  )
   // the billing address is the cart's: both halves of a mixed cart carry the same company, the main order's is read
-  const company = buyerCompany
-    ? await optionalRead(orderId, "buyer company", () => buyerCompany(orderId))
-    : null;
+  const company = buyerCompany ? await optionalRead(orderId, "buyer company", () => buyerCompany(orderId)) : null
   const mailOrders = orders.map(({ id, email: _email, ...order }, index) => ({
     ...order,
     pickup: id !== orderId,
     ...(kinds[index] ? { livestock_kinds: kinds[index] } : {}),
-  }));
+  }))
   return {
     action: "send",
     mail: {
@@ -210,59 +177,45 @@ export const prepareOrderPlacedMail = async (
         },
       },
     },
-  };
-};
+  }
+}
 
 export const orderPlacedKey = (orderId: string, resendAt?: number) =>
-  `order-placed:${orderId}${resendAt === undefined ? "" : `:resend:${resendAt}`}`;
+  `order-placed:${orderId}${resendAt === undefined ? "" : `:resend:${resendAt}`}`
 
 export type LoadedPayment = {
-  id: string;
-  provider_id: string | null;
-  refunds: { id: string; amount: number; created_at: string | Date | null }[];
-  session_data: Record<string, unknown> | null;
-  payment_data: Record<string, unknown> | null;
-  order: {
-    id: string;
-    display_id: number | string;
-    email: string | null;
-  } | null;
-};
+  id: string
+  provider_id: string | null
+  refunds: { id: string; amount: number; created_at: string | Date | null }[]
+  session_data: Record<string, unknown> | null
+  payment_data: Record<string, unknown> | null
+  order: { id: string; display_id: number | string; email: string | null } | null
+}
 
-export type RefundMailDeps = {
-  loadPayment(paymentId: string): Promise<LoadedPayment | null>;
-};
+export type RefundMailDeps = { loadPayment(paymentId: string): Promise<LoadedPayment | null> }
 
 /** `payment.refunded` carries the payment's id: the mail is about its newest refund. */
-export const prepareRefundMail = async (
-  paymentId: string,
-  deps: RefundMailDeps,
-): Promise<PrepareResult> => {
-  const payment = await deps.loadPayment(paymentId);
-  if (!payment) return { action: "skip", reason: "payment_missing" };
+export const prepareRefundMail = async (paymentId: string, deps: RefundMailDeps): Promise<PrepareResult> => {
+  const payment = await deps.loadPayment(paymentId)
+  if (!payment) return { action: "skip", reason: "payment_missing" }
   // Card refunds only; a cash on delivery refund goes another way (bank transfer, by hand).
-  if (payment.provider_id !== STRIPE_PROVIDER_ID)
-    return { action: "skip", reason: "not_card" };
-  if (!payment.order) return { action: "skip", reason: "order_missing" };
-  const to = payment.order.email?.trim();
-  if (!to) return { action: "skip", reason: "no_email" };
-  if (!payment.refunds.length) return { action: "skip", reason: "no_refund" };
+  if (payment.provider_id !== STRIPE_PROVIDER_ID) return { action: "skip", reason: "not_card" }
+  if (!payment.order) return { action: "skip", reason: "order_missing" }
+  const to = payment.order.email?.trim()
+  if (!to) return { action: "skip", reason: "no_email" }
+  if (!payment.refunds.length) return { action: "skip", reason: "no_refund" }
 
-  const time = (value: string | Date | null) =>
-    value ? new Date(value).getTime() : 0;
+  const time = (value: string | Date | null) => (value ? new Date(value).getTime() : 0)
   const newest = payment.refunds.reduce((latest, refund) =>
-    time(refund.created_at) >= time(latest.created_at) ? refund : latest,
-  );
+    time(refund.created_at) >= time(latest.created_at) ? refund : latest
+  )
 
   const refund = {
     display_id: payment.order.display_id,
     amount: newest.amount,
-    refunded_total: payment.refunds.reduce(
-      (sum, refund) => sum + refund.amount,
-      0,
-    ),
+    refunded_total: payment.refunds.reduce((sum, refund) => sum + refund.amount, 0),
     last4: cardLast4Of([payment.session_data, payment.payment_data]),
-  };
+  }
   return {
     action: "send",
     mail: {
@@ -273,5 +226,5 @@ export const prepareRefundMail = async (
       content: renderRefundMail(refund),
       render: { template: "payment-refunded", facts: { refund } },
     },
-  };
-};
+  }
+}

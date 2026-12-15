@@ -1,19 +1,16 @@
-import { createHash } from "node:crypto";
+import { createHash } from "node:crypto"
 
-import type { Logger, MedusaContainer } from "@medusajs/framework/types";
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
+import type { Logger, MedusaContainer } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
-import { deliverShopMail } from "../webshop-mail/deliver";
-import { storefrontPageUrl } from "../webshop-mail/order-view-url";
-import {
-  webshopMailEnglish,
-  webshopMailRenderer,
-} from "../webshop-mail/os-mail-render";
-import type { MailRenderFacts } from "../webshop-mail/outbox-delivery";
-import type { MailToSend } from "../webshop-mail/prepare";
-import { operationsOrSkip } from "../webshop-mail/send";
-import type { GoogleLoginLocale } from "./complete";
-import { LINK_TOKEN_MINUTES } from "./link-token";
+import { deliverShopMail } from "../webshop-mail/deliver"
+import { storefrontPageUrl } from "../webshop-mail/order-view-url"
+import { webshopMailEnglish, webshopMailRenderer } from "../webshop-mail/os-mail-render"
+import type { MailRenderFacts } from "../webshop-mail/outbox-delivery"
+import type { MailToSend } from "../webshop-mail/prepare"
+import { operationsOrSkip } from "../webshop-mail/send"
+import type { GoogleLoginLocale } from "./complete"
+import { LINK_TOKEN_MINUTES } from "./link-token"
 
 /**
  * THE TWO MAILS OF A GOOGLE SIGN-IN (card 28d69de0, slice 3): the confirmation link to a non-gmail address, and the notice that a Google
@@ -28,44 +25,37 @@ import { LINK_TOKEN_MINUTES } from "./link-token";
  * until the mail is sent, the token with them (as the password reset's): a reader of the shop's database could tie a Google sign-in with it
  * for thirty minutes, which the same reader could also write directly.
  */
-export const GOOGLE_LINK_CONFIRM_PATH = "auth/google/megerosites";
+export const GOOGLE_LINK_CONFIRM_PATH = "auth/google/megerosites"
 /** The storefront's "Elfelejtett jelszó" page: where a new password is set after the old one was removed. */
-export const PASSWORD_FORGOT_PATH = "elfelejtett-jelszo";
+export const PASSWORD_FORGOT_PATH = "elfelejtett-jelszo"
 
-type MailReason =
-  "mail_off" | "os_renderer_off" | "no_storefront_url" | "queued" | "failed";
-export type GoogleMailResult =
-  { sent: true } | { sent: false; reason: MailReason };
+type MailReason = "mail_off" | "os_renderer_off" | "no_storefront_url" | "queued" | "failed"
+export type GoogleMailResult = { sent: true } | { sent: false; reason: MailReason }
 
-const tokenKey = (token: string) =>
-  createHash("sha256").update(token).digest("hex").slice(0, 16);
+const tokenKey = (token: string) => createHash("sha256").update(token).digest("hex").slice(0, 16)
 
 /** The mail's language: the request's, when the English mails are on; Hungarian otherwise (like every other shop mail). */
-const mailLocale = (
-  env: NodeJS.ProcessEnv,
-  locale: GoogleLoginLocale,
-): GoogleLoginLocale =>
-  webshopMailEnglish(env) && locale === "en" ? "en" : "hu";
+const mailLocale = (env: NodeJS.ProcessEnv, locale: GoogleLoginLocale): GoogleLoginLocale =>
+  webshopMailEnglish(env) && locale === "en" ? "en" : "hu"
 
 const send = async (
   container: MedusaContainer,
   input: {
-    customer_id: string;
-    to: string;
-    name: string | null;
-    locale: GoogleLoginLocale;
-    path: string;
-    key: string;
-    render: (page: string) => MailRenderFacts;
+    customer_id: string
+    to: string
+    name: string | null
+    locale: GoogleLoginLocale
+    path: string
+    key: string
+    render: (page: string) => MailRenderFacts
   },
-  env: NodeJS.ProcessEnv,
+  env: NodeJS.ProcessEnv
 ): Promise<GoogleMailResult> => {
-  if (!operationsOrSkip(env)) return { sent: false, reason: "mail_off" };
-  if (webshopMailRenderer(env) !== "os")
-    return { sent: false, reason: "os_renderer_off" };
-  const page = storefrontPageUrl(env, input.locale, input.path);
-  if (!page) return { sent: false, reason: "no_storefront_url" };
-  const render = input.render(page);
+  if (!operationsOrSkip(env)) return { sent: false, reason: "mail_off" }
+  if (webshopMailRenderer(env) !== "os") return { sent: false, reason: "os_renderer_off" }
+  const page = storefrontPageUrl(env, input.locale, input.path)
+  if (!page) return { sent: false, reason: "no_storefront_url" }
+  const render = input.render(page)
   const mail: MailToSend & { render: MailRenderFacts } = {
     to: input.to,
     template: render.template as MailToSend["template"],
@@ -74,16 +64,11 @@ const send = async (
     // never sent as it is: the OS renders the text, and the renderer is checked above
     content: { subject: "", text: "", html: "" },
     render,
-    common: {
-      customer_name: input.name,
-      order_created_at: null,
-      locale: input.locale,
-      order_view_url: null,
-    },
-  };
-  const delivery = await deliverShopMail(container, mail, env);
-  return delivery.sent ? { sent: true } : { sent: false, reason: "queued" };
-};
+    common: { customer_name: input.name, order_created_at: null, locale: input.locale, order_view_url: null },
+  }
+  const delivery = await deliverShopMail(container, mail, env)
+  return delivery.sent ? { sent: true } : { sent: false, reason: "queued" }
+}
 
 /**
  * THE NOTICE OF THE TIE ("a fiókodhoz Google-belépés kapcsolódott"; acrobot 2026-12-14 08:01 UTC: it also says how a new password comes
@@ -92,17 +77,17 @@ const send = async (
 export const notifyGoogleLinked = async (
   container: MedusaContainer,
   input: {
-    authIdentityId: string;
-    customer_id: string;
-    email: string;
-    name: string | null;
-    password_removed: boolean;
-    locale: GoogleLoginLocale;
+    authIdentityId: string
+    customer_id: string
+    email: string
+    name: string | null
+    password_removed: boolean
+    locale: GoogleLoginLocale
   },
-  env: NodeJS.ProcessEnv = process.env,
+  env: NodeJS.ProcessEnv = process.env
 ): Promise<GoogleMailResult> => {
   try {
-    const locale = mailLocale(env, input.locale);
+    const locale = mailLocale(env, input.locale)
     return await send(
       container,
       {
@@ -114,23 +99,16 @@ export const notifyGoogleLinked = async (
         key: `google-linked:${input.customer_id}:${input.authIdentityId}`,
         render: (page) => ({
           template: "google-linked",
-          facts: {
-            password_removed: input.password_removed,
-            password_url: page,
-          },
+          facts: { password_removed: input.password_removed, password_url: page },
         }),
       },
-      env,
-    );
+      env
+    )
   } catch (error) {
-    logWarn(
-      container,
-      `google sign-in tied to customer ${input.customer_id}: the notice was not sent`,
-      error,
-    );
-    return { sent: false, reason: "failed" };
+    logWarn(container, `google sign-in tied to customer ${input.customer_id}: the notice was not sent`, error)
+    return { sent: false, reason: "failed" }
   }
-};
+}
 
 /**
  * THE CONFIRMATION LINK TO THE ADDRESS ITSELF (for a Google address the shop cannot take as proof of a mailbox). `true` when the mail was
@@ -139,17 +117,11 @@ export const notifyGoogleLinked = async (
  */
 export const notifyGoogleLinkConfirmation = async (
   container: MedusaContainer,
-  input: {
-    customer_id: string;
-    email: string;
-    name: string | null;
-    token: string;
-    locale: GoogleLoginLocale;
-  },
-  env: NodeJS.ProcessEnv = process.env,
+  input: { customer_id: string; email: string; name: string | null; token: string; locale: GoogleLoginLocale },
+  env: NodeJS.ProcessEnv = process.env
 ): Promise<boolean> => {
   try {
-    const locale = mailLocale(env, input.locale);
+    const locale = mailLocale(env, input.locale)
     const result = await send(
       container,
       {
@@ -167,30 +139,22 @@ export const notifyGoogleLinkConfirmation = async (
           },
         }),
       },
-      env,
-    );
-    return result.sent || result.reason === "queued";
+      env
+    )
+    return result.sent || result.reason === "queued"
   } catch (error) {
-    logWarn(
-      container,
-      `google sign-in for customer ${input.customer_id}: the confirmation mail was not sent`,
-      error,
-    );
-    return false;
+    logWarn(container, `google sign-in for customer ${input.customer_id}: the confirmation mail was not sent`, error)
+    return false
   }
-};
+}
 
 /** The customer id and the error kind only: no address, no token. */
-const logWarn = (
-  container: MedusaContainer,
-  message: string,
-  error: unknown,
-) => {
+const logWarn = (container: MedusaContainer, message: string, error: unknown) => {
   try {
     container
       .resolve<Logger>(ContainerRegistrationKeys.LOGGER)
-      .warn(`${message} (${(error as Error)?.name ?? "error"})`);
+      .warn(`${message} (${(error as Error)?.name ?? "error"})`)
   } catch {
     // a log that cannot be written changes nothing
   }
-};
+}

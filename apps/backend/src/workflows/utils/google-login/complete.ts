@@ -23,151 +23,122 @@ export type GoogleLoginStatus =
   | "created"
   | "no_account"
   | "confirmation_sent"
-  | "confirmation_unavailable";
+  | "confirmation_unavailable"
 
 /** The language the mails of a sign-in are written in: the storefront's (`hu` or `en`). */
-export type GoogleLoginLocale = "hu" | "en";
+export type GoogleLoginLocale = "hu" | "en"
 
 export type GoogleLoginResult = {
-  status: GoogleLoginStatus;
-  customer_id: string | null;
+  status: GoogleLoginStatus
+  customer_id: string | null
   /** An unverified password identity was removed with the link (the notice tells the customer how to set a new password). */
-  password_removed: boolean;
-};
+  password_removed: boolean
+}
 
 type AuthIdentity = {
-  id: string;
-  app_metadata?: Record<string, unknown> | null;
-  user_metadata?: Record<string, unknown> | null;
-  provider_identities?:
-    { id: string; provider: string; entity_id: string }[] | null;
-};
+  id: string
+  app_metadata?: Record<string, unknown> | null
+  user_metadata?: Record<string, unknown> | null
+  provider_identities?: { id: string; provider: string; entity_id: string }[] | null
+}
 
 type Customer = {
-  id: string;
-  email: string;
-  has_account?: boolean | null;
-  first_name?: string | null;
-  last_name?: string | null;
-};
+  id: string
+  email: string
+  has_account?: boolean | null
+  first_name?: string | null
+  last_name?: string | null
+}
 
 export type GoogleLoginDeps = {
-  retrieveAuthIdentity: (id: string) => Promise<AuthIdentity>;
+  retrieveAuthIdentity: (id: string) => Promise<AuthIdentity>
   updateAuthIdentity: (data: {
-    id: string;
-    app_metadata: Record<string, unknown>;
-  }) => Promise<unknown>;
+    id: string
+    app_metadata: Record<string, unknown>
+  }) => Promise<unknown>
   /** The password provider identities for this email, each with its auth identity. */
   listPasswordIdentities: (
-    email: string,
-  ) => Promise<
-    { id: string; entity_id: string; auth_identity: AuthIdentity | null }[]
-  >;
+    email: string
+  ) => Promise<{ id: string; entity_id: string; auth_identity: AuthIdentity | null }[]>
   /** Is there a verification record with `verified_at` for this auth identity and entity (the stock auth module's own record). */
-  isVerified: (authIdentityId: string, entityId: string) => Promise<boolean>;
-  deleteAuthIdentities: (ids: string[]) => Promise<unknown>;
-  listCustomersByEmail: (email: string) => Promise<Customer[]>;
+  isVerified: (authIdentityId: string, entityId: string) => Promise<boolean>
+  deleteAuthIdentities: (ids: string[]) => Promise<unknown>
+  listCustomersByEmail: (email: string) => Promise<Customer[]>
   /** A guest record becomes an account (`has_account`). */
-  markHasAccount: (customerId: string) => Promise<unknown>;
+  markHasAccount: (customerId: string) => Promise<unknown>
   createCustomerAccount: (input: {
-    authIdentityId: string;
-    email: string;
-    first_name?: string;
-    last_name?: string;
-  }) => Promise<{ id: string }>;
+    authIdentityId: string
+    email: string
+    first_name?: string
+    last_name?: string
+  }) => Promise<{ id: string }>
   /** The mail with the confirmation link to the address; `true` when it was handed over for sending, `false` when it could not be (never throws). */
   sendLinkConfirmation: (input: {
-    authIdentityId: string;
-    customer_id: string;
-    email: string;
-    name: string | null;
-    locale: GoogleLoginLocale;
-  }) => Promise<boolean>;
+    authIdentityId: string
+    customer_id: string
+    email: string
+    name: string | null
+    locale: GoogleLoginLocale
+  }) => Promise<boolean>
   /** The customer notice; never throws (a mail that cannot go does not undo the sign-in). */
   notifyLinked: (input: {
     /** the Google auth identity that was tied: one notice per tie */
-    authIdentityId: string;
-    customer_id: string;
-    email: string;
-    name: string | null;
-    password_removed: boolean;
-    locale: GoogleLoginLocale;
-  }) => Promise<unknown>;
-};
+    authIdentityId: string
+    customer_id: string
+    email: string
+    name: string | null
+    password_removed: boolean
+    locale: GoogleLoginLocale
+  }) => Promise<unknown>
+}
 
 /** The addresses Google itself is the authority of: its `email_verified` proves a CURRENT mailbox only for these. */
-const GOOGLE_AUTHORITY_DOMAINS = ["gmail.com", "googlemail.com"];
+const GOOGLE_AUTHORITY_DOMAINS = ["gmail.com", "googlemail.com"]
 export const isGoogleAuthority = (email: string): boolean => {
-  const at = email.lastIndexOf("@");
-  return (
-    at > 0 &&
-    GOOGLE_AUTHORITY_DOMAINS.includes(email.slice(at + 1).toLowerCase())
-  );
-};
+  const at = email.lastIndexOf("@")
+  return at > 0 && GOOGLE_AUTHORITY_DOMAINS.includes(email.slice(at + 1).toLowerCase())
+}
 
 const displayName = (customer: Customer): string | null =>
-  [customer.last_name, customer.first_name].filter(Boolean).join(" ").trim() ||
-  null;
+  [customer.last_name, customer.first_name].filter(Boolean).join(" ").trim() || null
 
 const text = (value: unknown): string | undefined =>
-  typeof value === "string" && value.trim() ? value.trim() : undefined;
+  typeof value === "string" && value.trim() ? value.trim() : undefined
 
 export const completeGoogleLogin = async (
   deps: GoogleLoginDeps,
-  input: {
-    authIdentityId: string;
-    create: boolean;
-    locale?: GoogleLoginLocale;
-  },
+  input: { authIdentityId: string; create: boolean; locale?: GoogleLoginLocale }
 ): Promise<GoogleLoginResult> => {
-  const locale = input.locale ?? "hu";
-  const identity = await deps.retrieveAuthIdentity(input.authIdentityId);
+  const locale = input.locale ?? "hu"
+  const identity = await deps.retrieveAuthIdentity(input.authIdentityId)
 
   // only a Google identity is finished here: a password token must not be able to tie itself to any customer by this route
-  const google = identity.provider_identities?.find(
-    (p) => p.provider === "google",
-  );
+  const google = identity.provider_identities?.find((p) => p.provider === "google")
   if (!google) {
-    throw new GoogleLoginError(
-      "not_google",
-      "The token does not belong to a Google identity.",
-    );
+    throw new GoogleLoginError("not_google", "The token does not belong to a Google identity.")
   }
   if (text(identity.app_metadata?.customer_id)) {
-    return {
-      status: "already",
-      customer_id: String(identity.app_metadata!.customer_id),
-      password_removed: false,
-    };
+    return { status: "already", customer_id: String(identity.app_metadata!.customer_id), password_removed: false }
   }
 
-  const email = text(identity.user_metadata?.email)?.toLowerCase();
+  const email = text(identity.user_metadata?.email)?.toLowerCase()
   if (!email) {
-    throw new GoogleLoginError("no_email", "Google gave no email address.");
+    throw new GoogleLoginError("no_email", "Google gave no email address.")
   }
 
-  const customers = await deps.listCustomersByEmail(email);
+  const customers = await deps.listCustomersByEmail(email)
   // an account before a guest record, when the address has both
-  const customer = customers.find((c) => c.has_account) ?? customers[0] ?? null;
+  const customer = customers.find((c) => c.has_account) ?? customers[0] ?? null
 
   if (!customer) {
-    if (!input.create)
-      return {
-        status: "no_account",
-        customer_id: null,
-        password_removed: false,
-      };
+    if (!input.create) return { status: "no_account", customer_id: null, password_removed: false }
     const created = await deps.createCustomerAccount({
       authIdentityId: identity.id,
       email,
       first_name: text(identity.user_metadata?.given_name),
       last_name: text(identity.user_metadata?.family_name),
-    });
-    return {
-      status: "created",
-      customer_id: created.id,
-      password_removed: false,
-    };
+    })
+    return { status: "created", customer_id: created.id, password_removed: false }
   }
 
   if (!isGoogleAuthority(email)) {
@@ -177,16 +148,16 @@ export const completeGoogleLogin = async (
       email,
       name: displayName(customer),
       locale,
-    });
+    })
     return {
       status: sent ? "confirmation_sent" : "confirmation_unavailable",
       customer_id: null,
       password_removed: false,
-    };
+    }
   }
 
-  return tieToAccount(deps, identity, customer, email, locale);
-};
+  return tieToAccount(deps, identity, customer, email, locale)
+}
 
 /** The tie, the removal of the customer's never-verified password identities, and the notice: the one place all of it happens. */
 const tieToAccount = async (
@@ -194,29 +165,26 @@ const tieToAccount = async (
   identity: AuthIdentity,
   customer: Customer,
   email: string,
-  locale: GoogleLoginLocale,
+  locale: GoogleLoginLocale
 ): Promise<GoogleLoginResult> => {
   await deps.updateAuthIdentity({
     id: identity.id,
-    app_metadata: {
-      ...(identity.app_metadata ?? {}),
-      customer_id: customer.id,
-    },
-  });
-  if (!customer.has_account) await deps.markHasAccount(customer.id);
+    app_metadata: { ...(identity.app_metadata ?? {}), customer_id: customer.id },
+  })
+  if (!customer.has_account) await deps.markHasAccount(customer.id)
 
   // the customer's own password identities that were never verified: removed
-  const passwords = await deps.listPasswordIdentities(email);
-  const toRemove: string[] = [];
+  const passwords = await deps.listPasswordIdentities(email)
+  const toRemove: string[] = []
   for (const pw of passwords) {
-    const ai = pw.auth_identity;
-    if (!ai || ai.id === identity.id) continue;
-    if (ai.app_metadata?.customer_id !== customer.id) continue;
-    if (text(ai.app_metadata?.user_id)) continue;
-    if (await deps.isVerified(ai.id, pw.entity_id)) continue;
-    toRemove.push(ai.id);
+    const ai = pw.auth_identity
+    if (!ai || ai.id === identity.id) continue
+    if (ai.app_metadata?.customer_id !== customer.id) continue
+    if (text(ai.app_metadata?.user_id)) continue
+    if (await deps.isVerified(ai.id, pw.entity_id)) continue
+    toRemove.push(ai.id)
   }
-  if (toRemove.length) await deps.deleteAuthIdentities(toRemove);
+  if (toRemove.length) await deps.deleteAuthIdentities(toRemove)
 
   await deps.notifyLinked({
     authIdentityId: identity.id,
@@ -225,13 +193,9 @@ const tieToAccount = async (
     name: displayName(customer),
     password_removed: toRemove.length > 0,
     locale,
-  });
-  return {
-    status: "linked",
-    customer_id: customer.id,
-    password_removed: toRemove.length > 0,
-  };
-};
+  })
+  return { status: "linked", customer_id: customer.id, password_removed: toRemove.length > 0 }
+}
 
 /**
  * THE LINK OF THE CONFIRMATION MAIL WAS OPENED: the tie happens now, from what the token names, re-read. The identity must still be an untied Google identity whose address is the token's, and the customer still that one with that
@@ -240,47 +204,34 @@ const tieToAccount = async (
 export const confirmGoogleLink = async (
   deps: GoogleLoginDeps,
   payload: { authIdentityId: string; customerId: string; email: string },
-  locale: GoogleLoginLocale = "hu",
+  locale: GoogleLoginLocale = "hu"
 ): Promise<GoogleLoginResult> => {
-  const identity = await deps.retrieveAuthIdentity(payload.authIdentityId);
+  const identity = await deps.retrieveAuthIdentity(payload.authIdentityId)
   if (!identity.provider_identities?.some((p) => p.provider === "google")) {
-    throw new GoogleLoginError(
-      "not_google",
-      "The token does not belong to a Google identity.",
-    );
+    throw new GoogleLoginError("not_google", "The token does not belong to a Google identity.")
   }
   if (text(identity.app_metadata?.customer_id)) {
-    return {
-      status: "already",
-      customer_id: String(identity.app_metadata!.customer_id),
-      password_removed: false,
-    };
+    return { status: "already", customer_id: String(identity.app_metadata!.customer_id), password_removed: false }
   }
-  const email = text(identity.user_metadata?.email)?.toLowerCase();
+  const email = text(identity.user_metadata?.email)?.toLowerCase()
   if (!email || email !== payload.email.toLowerCase()) {
-    throw new GoogleLoginError(
-      "no_email",
-      "The address of the token and of the Google identity differ.",
-    );
+    throw new GoogleLoginError("no_email", "The address of the token and of the Google identity differ.")
   }
   const customer = (await deps.listCustomersByEmail(email)).find(
-    (c) => c.id === payload.customerId,
-  );
+    (c) => c.id === payload.customerId
+  )
   if (!customer) {
-    throw new GoogleLoginError(
-      "no_account",
-      "The account of the token no longer exists.",
-    );
+    throw new GoogleLoginError("no_account", "The account of the token no longer exists.")
   }
-  return tieToAccount(deps, identity, customer, email, locale);
-};
+  return tieToAccount(deps, identity, customer, email, locale)
+}
 
 export class GoogleLoginError extends Error {
   constructor(
     public readonly code: "not_google" | "no_email" | "no_account",
-    message: string,
+    message: string
   ) {
-    super(message);
-    this.name = "GoogleLoginError";
+    super(message)
+    this.name = "GoogleLoginError"
   }
 }
