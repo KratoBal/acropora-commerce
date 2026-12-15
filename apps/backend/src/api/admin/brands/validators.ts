@@ -19,6 +19,9 @@ const imageUrl = z
   .url()
   .max(2000)
   .refine((v) => v.startsWith("https://"), "Only an https address")
+  // NO WHITESPACE IN THE RAW TEXT (barracuda on #1084): `new URL` encodes a space, but the raw text is what is stored, and in a srcset ("a.jpg 1x, https://other/p.gif 2x") a space
+  // and a comma make a second candidate on another host
+  .refine((v) => !/\s/.test(v), "No whitespace in an image address")
   .refine((v) => {
     const prefix = process.env.MEDUSA_FILE_BACKEND_URL?.trim()
     if (!prefix) return true

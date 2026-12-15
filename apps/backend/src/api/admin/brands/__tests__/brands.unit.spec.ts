@@ -102,6 +102,15 @@ describe("AdminPutBrand: images are the shop's own, and the maps are capped", ()
     expect(ok(record({ hero_image_url: "https://commerce.example/static/%2e%2e/admin/x.jpg" }))).toBe(false)
     expect(ok(record({ hero_image_url: "https://commerce.example:8443/static/h.jpg" }))).toBe(false)
     expect(ok(record({ hero_image_url: "https://commerce.example/static/a/../h.jpg" }))).toBe(true)
+    // a srcset-shaped value is TWO addresses to a browser (a space and a comma): refused whole, in every picture place
+    const srcset = "https://commerce.example/static/a.jpg 1x, https://evil.example/p.gif 2x"
+    expect(ok(record({ hero_image_url: srcset }))).toBe(false)
+    expect(ok(record({ hero_image_mobile_url: srcset }))).toBe(false)
+    expect(ok(record({ gallery: [{ url: srcset, alt: "a" }] }))).toBe(false)
+    expect(ok(record({ category_images: { so: srcset } }))).toBe(false)
+    // a trailing newline is trimmed by the parser itself: what is STORED has no whitespace left
+    const trimmed = AdminPutBrand.safeParse(record({ hero_image_url: "https://commerce.example/static/a.jpg\n" }))
+    expect(trimmed.success && trimmed.data.hero_image_url).toBe("https://commerce.example/static/a.jpg")
   })
 
   it("category_images takes at most 50 categories", () => {
