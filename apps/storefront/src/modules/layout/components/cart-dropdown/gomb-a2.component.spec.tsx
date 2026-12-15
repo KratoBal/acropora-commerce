@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("next/navigation", () => ({
@@ -77,5 +77,32 @@ describe("a kosár-legördülő gombja", () => {
     expect(osztalyok).toContain("bg-tk-accent-press")
     expect(osztalyok).toContain("h-[var(--touch)]")
     expect(osztalyok).not.toContain("bg-black")
+  })
+
+  /*
+    A "FEDEZD FEL" GOMB AZ URES LEGORDULOBEN (barracuda 73201): az A v2-ben masodlagos, a regi oldalon VALTOZATLAN (az A2Button a regi Button-nak a variant-ot atadja, ezert a variant csak az A v2 agon all). MI PIROSIT: ha a
+    variant a kapcsolo nelkul is atmegy (a regi gomb elsodlegesbol masodlagosra valtana); ha az A v2-ben nem a masodlagos (korvonalas).
+  */
+  const urespanel = (a2: boolean) => {
+    render(
+      <A2Provider ertek={a2}>
+        <CartDropdown cart={kosar([])} betoltve osszegMutat />
+      </A2Provider>,
+    )
+    // a lenyilo hover-re nyilik (a kulso burok onMouseEnter-je)
+    fireEvent.mouseEnter(screen.getByTestId("nav-cart-link").closest("div")!)
+  }
+
+  it("empty panel without the switch: the discover button keeps the old primary look", () => {
+    urespanel(false)
+    const gomb = screen.getByText("Termékek felfedezése")
+    expect(gomb.className).toContain("bg-black")
+  })
+
+  it("empty panel with the switch: the discover button is the outlined secondary level", () => {
+    urespanel(true)
+    const gomb = screen.getByText("Termékek felfedezése")
+    expect(gomb.className.split(" ")).toContain("border-tk-ink")
+    expect(gomb.className).not.toContain("bg-black")
   })
 })

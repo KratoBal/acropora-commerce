@@ -11,6 +11,7 @@ import { convertToLocale } from "@lib/util/money"
 import { dijSor } from "@lib/util/rendeles-reszletek"
 import { HttpTypes } from "@medusajs/types"
 import { A2Button as Button } from "@modules/common/components/a2-button"
+import { useA2 } from "@modules/common/a2-context"
 import DeleteButton from "@modules/common/components/delete-button"
 import LineItemOptions from "@modules/common/components/line-item-options"
 import LineItemPrice from "@modules/common/components/line-item-price"
@@ -37,6 +38,7 @@ const CartDropdown = ({
 }) => {
   const locale = useLocale()
   const t = useTranslateFor(locale)
+  const a2 = useA2()
   // what setTimeout returns where it runs: @types/node 22's Timer is no longer a clearTimeout argument
   const [activeTimer, setActiveTimer] = useState<
     ReturnType<typeof setTimeout> | undefined
@@ -283,7 +285,10 @@ const CartDropdown = ({
                         <span className="sr-only">
                           {t("cartMenu.allProducts")}
                         </span>
-                        <Button variant="secondary" onClick={close}>
+                        <Button
+                          variant={a2 ? "secondary" : undefined}
+                          onClick={close}
+                        >
                           {t("cartMenu.discover")}
                         </Button>
                       </>
