@@ -50,7 +50,7 @@ export function szuroSorOsztaly(a2: boolean, be: boolean | null): string {
       (be === false ? "text-tk-muted" : "text-tk-ink")
     )
   return (
-    "flex items-center justify-between gap-2 text-[14px] leading-[22px] hover:text-acr-ink " +
+    "erintocel-sor flex items-center justify-between gap-2 text-[14px] leading-[22px] hover:text-acr-ink " +
     (be === true ? "text-acr-ink" : "text-acr-slate")
   )
 }

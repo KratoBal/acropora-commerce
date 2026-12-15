@@ -952,6 +952,24 @@ body:has([data-vilag="sotet"]) footer[data-testid="lablec-sik"] {
 }
 
 @layer components {
+  /*
+    ERINTOCEL (K19, 2026-12-15): egy onallo vezerlo (link, jelolo sor) erintesre legalabb `--touch` (44 px) magas, DE CSAK ERINTESES
+    keszuleken (`pointer: coarse`): az asztali kinezet es a Figma-terv nem valtozik. `erintocel` sorba rendezett (inline) linkhez, `erintocel-sor`
+    mar blokkszintu sorhoz (a megjelenitest nem bantja, csak a magassagot). Mert 390 px-en a morzsa (19 px), a lablec elerhetosegei (21 px), a szuro
+    sorai (22 px) es a hirlevel jelolonegyzete (16 px) a 44 px alatt voltak.
+  */
+  @media (pointer: coarse) {
+    .erintocel {
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--touch, 44px);
+    }
+    .erintocel-sor {
+      min-height: var(--touch, 44px);
+      align-items: center;
+    }
+  }
+
   /* A pénztár lábléce utáni hely a mobil ragadó fizetési sávnak (#754): csak ott van, ahol a sáv is. */
   .penztar-lablec-hely {
     height: 0;

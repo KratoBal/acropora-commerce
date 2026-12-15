@@ -162,7 +162,7 @@ export default function ProductBreadcrumb({
           <li key={category.id} className="flex items-center gap-[9px]">
             {index > 0 && <span aria-hidden="true">/</span>}
             <LocalizedClientLink
-              className="hover:text-terv-szoveg focus-visible:outline focus-visible:outline-2 focus-visible:outline-ui-fg-interactive"
+              className="erintocel hover:text-terv-szoveg focus-visible:outline focus-visible:outline-2 focus-visible:outline-ui-fg-interactive"
               href={`/categories/${byId.get(category.id)?.handle ?? ""}`}
             >
               {/*

@@ -97,7 +97,7 @@ export default function SzoljHasonlo({
               {t("stockAlert.button")}
             </button>
           </div>
-          <label className="flex items-start gap-2 txt-small">
+          <label className="erintocel-sor flex items-start gap-2 txt-small">
             <input
               type="checkbox"
               name="consent"
