@@ -121,6 +121,7 @@ const samples: { [T in keyof WebshopMailFactsOf]: WebshopMailFactsOf[T] } = {
     order_created_at: null,
     locale: "hu",
     order_view_url: null,
+    new_shop_url: "https://shop.example.test/hu/",
     forgot_password_url: "https://shop.example.test/hu/elfelejtett-jelszo",
     closes_at: "2027-02-15",
   },
@@ -186,7 +187,7 @@ const CONTRACT: Record<string, Record<string, string[]>> = {
   },
   // the old shop's closing (V1 K6, slice 3): the forgot-password page and the day; the common keys too (no order: null)
   "unas-closing": {
-    "": ["closes_at", "customer_name", "forgot_password_url", "locale", "order_created_at", "order_view_url"],
+    "": ["closes_at", "customer_name", "forgot_password_url", "locale", "new_shop_url", "order_created_at", "order_view_url"],
   },
   "order-split": {
     "": ["customer_name", "locale", "order", "order_created_at", "order_view_url", "payment", "split_order"],

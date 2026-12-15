@@ -62,9 +62,9 @@ export const WEBSHOP_MAIL_TEMPLATES = [
   // Google sign-in was tied to the account; no order behind them, their common facts come from the account. An older OS answers 422 and the mail waits.
   "google-link-confirm",
   "google-linked",
-  // the twentieth (V1 K6, slice 3): the old shop's closing, to an imported UNAS customer who has not signed in yet; no order and no
-  // token behind it (Medusa's reset token lives 15 minutes, this mail is read days later): the forgot-password page and the day.
-  // An older OS answers 422 and the mail waits.
+  // the twentieth (V1 K6, slice 3): the old shop's closing, to every registered UNAS customer before the switch, sent by Brevo; no order
+  // and no token behind it (Medusa's reset token lives 15 minutes, this mail is read days later): the new shop, the forgot-password page
+  // and the day.
   "unas-closing",
 ] as const
 export type WebshopMailTemplate = (typeof WEBSHOP_MAIL_TEMPLATES)[number]
@@ -204,6 +204,8 @@ export type WebshopMailFactsOf = {
    * date). `customer_name` is the account's name; `order_created_at` and `order_view_url` are null (there is no order).
    */
   "unas-closing": CommonFacts & {
+    /** the new shop's address (Balázs 2026-12-15: the mail goes BEFORE the switch, to every registered UNAS customer; OS #3525) */
+    new_shop_url: string
     forgot_password_url: string
     closes_at: string
   }

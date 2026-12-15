@@ -25,7 +25,7 @@ const escapeHtml = (text: string) =>
  * row and its error): it never falls back to the real recipient.
  */
 export const mailAsSent = (
-  mail: MailToSend,
+  mail: Pick<MailToSend, "to" | "content">,
   env: NodeJS.ProcessEnv = process.env
 ): { to: string; content: MailToSend["content"] } => {
   const redirect = webshopMailRedirect(env)
