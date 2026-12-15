@@ -40,10 +40,31 @@ const DeleteButton = ({
 }) => {
   const [isDeleting, setIsDeleting] = useState(false)
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (id: string, gomb: HTMLElement) => {
     setIsDeleting(true)
+    /*
+      A TETEL ELTUNESE (Picasso Mozgas): a sor elhalvanyul es 12 px-et balra csuszik (240 ms), mielott a kosar uj adata kiveszi. Csak `opacity` es `transform` (a tablazat-sor magassaga nem animalhato, az osszehuzodast a sor
+      tenyleges kivetele adja). Csokkentett mozgasnal nincs; hibanal a sor visszaall.
+    */
+    const sor = gomb.closest<HTMLElement>('[data-testid="product-row"]')
+    const mozog =
+      sor !== null &&
+      !(
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      )
+    if (sor && mozog) {
+      sor.style.transition =
+        "opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out)"
+      sor.style.opacity = "0"
+      sor.style.transform = "translateX(-12px)"
+    }
     await deleteLineItem(id).catch((_err) => {
       setIsDeleting(false)
+      if (sor && mozog) {
+        sor.style.opacity = ""
+        sor.style.transform = ""
+      }
     })
     kosarValtozott()
   }
@@ -69,7 +90,7 @@ const DeleteButton = ({
                 TAP_AREA,
               )
         }
-        onClick={() => handleDelete(id)}
+        onClick={(e) => handleDelete(id, e.currentTarget)}
         data-testid={dataTestid}
         aria-label={children ? undefined : (ariaLabel ?? "Tétel törlése")}
       >
