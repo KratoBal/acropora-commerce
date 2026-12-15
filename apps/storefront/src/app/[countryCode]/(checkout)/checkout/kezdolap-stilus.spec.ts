@@ -63,7 +63,7 @@ describe("a pénztár a kezdőlap stílusában", () => {
     expect(kiosztas).toContain(
       'import Footer from "@modules/layout/templates/footer"',
     )
-    expect(kiosztas).toContain("<Footer countryCode={countryCode} />")
+    expect(kiosztas).toContain("<Footer countryCode={countryCode} szukitett />")
     expect(kiosztas).not.toContain("min-h-screen")
   })
 
@@ -74,7 +74,9 @@ describe("a pénztár a kezdőlap stílusában", () => {
    * kotott; ha a sav jelzoje (`stripe-cta-sav`) megvaltozik, es a helyfoglalo nem veszi eszre.
    */
   it("a lábléc után mobil helyfoglaló áll, amely csak a fizetési sáv mellett foglal helyet", () => {
-    const lablec = kiosztas.indexOf("<Footer countryCode={countryCode} />")
+    const lablec = kiosztas.indexOf(
+      "<Footer countryCode={countryCode} szukitett />",
+    )
     const hely = kiosztas.indexOf("penztar-lablec-hely")
     expect(lablec).toBeGreaterThan(-1)
     expect(hely, "helyfoglaló hiányzik").toBeGreaterThan(-1)

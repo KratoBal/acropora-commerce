@@ -14,7 +14,7 @@ import { SutiBeallitasGomb } from "@modules/suti/suti-beallitas-gomb"
 
 import { HirlevelSor } from "./hirlevel-sor"
 import { CEG, FIZETESI_OPCIOK_KEP, fizetesiLogok } from "./hivatkozasok"
-import type { LablecAdat } from "./lablec-adat"
+import { INFORMACIOK, type LablecAdat } from "./lablec-adat"
 
 export type LablecKeretProps = {
   lablec: LablecAdat
@@ -30,6 +30,11 @@ export type LablecKeretProps = {
    * (nagybetus) lablec marad a regi oldalakon es a penztaron (barracuda 72136, acrobot 72138, mint a #1007-nel). Hianyzik: a regi.
    */
   a2?: boolean
+  /**
+   * A PENZTAR SZUKITETT LABLECE (Picasso 73018, acrobot 73019: a szukitett fejlec folytatasa): csak az A v2-ben (`a2` kell hozza), es csak jogi linkek (az Informaciok oszlop), a ceges elerhetoseg, a
+   * fizetesi logok, a suti-gomb es az also sor; NINCS hirlevel, bemutatkozo, kozossegi link es mas oszlop (fizeteskor semmi nem viszi el a vevot). Hianyzik, vagy a kapcsolo nelkul: a teljes lablec.
+   */
+  szukitett?: boolean
 }
 
 /**
@@ -75,8 +80,13 @@ export function LablecKeret({
   locale = "hu",
   t = translator(locale),
   a2 = false,
+  szukitett = false,
 }: LablecKeretProps) {
   const nyitvatartas = nyitvatartasNyelven(locale)
+  const szuk = a2 && szukitett
+  const oszlopok = szuk
+    ? lablec.oszlopok.filter((o) => o.azonosito === INFORMACIOK)
+    : lablec.oszlopok
   return (
     /*
       A LABLEC SIKJA A TERV TOKENJEN ALL, NEM A STARTER OSZTALYAN.
@@ -128,14 +138,14 @@ export function LablecKeret({
       data-testid="lablec-sik"
     >
       {/* A HIRLEVEL-SOR a lablec tetejen, ahogy a regi boltban; az OS kikapcsolhatja. */}
-      {lablec.hirlevel ? (
+      {lablec.hirlevel && !szuk ? (
         <HirlevelSor hirlevel={lablec.hirlevel} locale={locale} a2={a2} />
       ) : null}
       <div
         className="mx-auto flex w-full max-w-[1440px] flex-col px-4 lg:px-16"
         data-testid="lablec-konteiner"
       >
-        {lablec.bemutatkozo || lablec.kozossegi.length > 0 ? (
+        {!szuk && (lablec.bemutatkozo || lablec.kozossegi.length > 0) ? (
           <div
             className="flex flex-col gap-y-3 pt-16"
             style={{ color: "var(--terv-szoveg-halvany)" }}
@@ -175,10 +185,14 @@ export function LablecKeret({
           allnak. A lablec ezert sem a regiot, sem a kategoria-fat nem kerdezi.
         */}
         <div
-          className="grid w-full min-w-0 grid-cols-1 gap-10 py-16 text-small-regular xsmall:grid-cols-2 lg:grid-cols-4"
+          className={
+            szuk
+              ? "grid w-full min-w-0 grid-cols-1 gap-10 py-10 text-small-regular xsmall:grid-cols-2"
+              : "grid w-full min-w-0 grid-cols-1 gap-10 py-16 text-small-regular xsmall:grid-cols-2 lg:grid-cols-4"
+          }
           data-testid="lablec-oszlopok"
         >
-          {lablec.oszlopok.map((oszlop) => (
+          {oszlopok.map((oszlop) => (
             <div className="flex flex-col gap-y-3" key={oszlop.azonosito}>
               {/*
                 AZ OSZLOPCIMEK ES A LINKEK 2026-12-14 OTA MONDATKEZDOK (Picasso, Balazs: nincs ritkitott nagybetus cimke): a bolt HTML-jeben vegyes kisbetusek, a

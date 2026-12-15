@@ -12,7 +12,8 @@ import {
   foxpostPontReszletek,
   foxpostPontTipus,
 } from "@lib/util/csomagpont"
-import { Button } from "@modules/common/components/ui"
+import { useA2 } from "@modules/common/a2-context"
+import { A2Button as Button } from "@modules/common/components/a2-button"
 
 /** A tartalék lista állapot-szövegei (kezdő segítség, nincs találat, betöltési hiba), a lap nyelvén. */
 export const listaSzovegek = (t: Translate, szolgaltato: string) => ({
@@ -54,6 +55,7 @@ export default function CsomagpontValaszto({
   onValaszt: (pont: FoxpostCsomagpont) => void | Promise<void>
 }) {
   const t = useTranslate()
+  const a2 = useA2()
   const [kereses, setKereses] = useState("")
   const [eredmeny, setEredmeny] = useState<CsomagpontKereses | null>(null)
   const [betolt, setBetolt] = useState(false)
@@ -92,14 +94,18 @@ export default function CsomagpontValaszto({
             name="csomagpont_kereses"
             value={kereses}
             onChange={(e) => setKereses(e.target.value)}
-            className="h-10 border border-ui-border-base px-3 txt-medium text-ui-fg-base"
+            className={
+              a2
+                ? "h-[var(--touch)] rounded-[var(--r-btn)] border border-tk-field bg-tk-surface px-3 font-text text-body text-tk-ink outline-none hover:border-tk-field-hover focus-visible:border-tk-focus focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus)]"
+                : "h-10 border border-ui-border-base px-3 txt-medium text-ui-fg-base"
+            }
             data-testid="csomagpont-kereses"
           />
         </label>
         <Button
           type="submit"
           variant="secondary"
-          className="h-10 self-end"
+          className={a2 ? "self-end" : "h-10 self-end"}
           isLoading={betolt}
           data-testid="csomagpont-kereses-gomb"
         >
@@ -144,9 +150,13 @@ export default function CsomagpontValaszto({
                 disabled={pont.nem_valaszthato}
                 aria-disabled={pont.nem_valaszthato || undefined}
                 className={
-                  pont.nem_valaszthato
-                    ? "w-full cursor-not-allowed border border-ui-border-base bg-acr-mist/40 px-4 py-3 text-left opacity-60"
-                    : "w-full border border-ui-border-base px-4 py-3 text-left hover:shadow-borders-interactive-with-active"
+                  a2
+                    ? pont.nem_valaszthato
+                      ? "w-full cursor-not-allowed rounded-[var(--r-btn)] border border-tk-line bg-tk-bg px-4 py-3 text-left opacity-60"
+                      : "w-full rounded-[var(--r-btn)] border border-tk-field px-4 py-3 text-left outline-none hover:border-tk-field-hover focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus)]"
+                    : pont.nem_valaszthato
+                      ? "w-full cursor-not-allowed border border-ui-border-base bg-acr-mist/40 px-4 py-3 text-left opacity-60"
+                      : "w-full border border-ui-border-base px-4 py-3 text-left hover:shadow-borders-interactive-with-active"
                 }
                 data-testid="csomagpont"
               >
@@ -177,7 +187,11 @@ export default function CsomagpontValaszto({
                   <span className="min-w-0">
                     {pont.variant ? (
                       <span
-                        className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-acr-slate"
+                        className={
+                          a2
+                            ? "block font-text text-label text-tk-muted"
+                            : "block text-[11px] font-semibold uppercase tracking-[0.06em] text-acr-slate"
+                        }
                         data-testid="csomagpont-tipus"
                       >
                         {szolgaltato === "FOXPOST"

@@ -17,6 +17,8 @@ vi.mock("@lib/data/fulfillment", () => ({
   calculatePriceForShippingOption: vi.fn(async () => null),
 }))
 
+import { A2Provider } from "@modules/common/a2-context"
+
 import Shipping from "./index"
 
 afterEach(cleanup)
@@ -164,5 +166,34 @@ describe("az üzlet-kártya címe a pénztárban", () => {
     expect(
       screen.getAllByTestId("uzlet-kartya-nev").map((e) => e.textContent),
     ).toEqual(["Bolti átvétel", "Acropora raktár"])
+  })
+})
+
+/**
+ * A BOLTI ATVETEL SORANAK ALCIME AZ A v2 KAPCSOLO MOGOTT (Picasso 73067: a tobbi sornak van alcime, a boltinak nem). MI PIROSIT: ha az A v2-ben a sor alcim nelkul marad; ha az alcim nem a bolt cime es a nyitott napok
+ * (a lablec forrasabol); ha a kapcsolo nelkuli sor valtozna (ott nincs alcim).
+ */
+describe("a bolti atvetel sorának alcíme", () => {
+  const rajzol = (a2: boolean) =>
+    render(
+      <A2Provider ertek={a2}>
+        <Shipping
+          cart={kosar()}
+          availableShippingMethods={[haz(), atvetel("so-bolt", false)]}
+        />
+      </A2Provider>,
+    )
+
+  it("without the switch: no subtitle", () => {
+    rajzol(false)
+    expect(screen.queryByTestId("bolti-atvetel-alcim")).toBeNull()
+  })
+
+  it("with the switch: the shop address and the open days", () => {
+    rajzol(true)
+    const alcim = screen.getByTestId("bolti-atvetel-alcim").textContent ?? ""
+    expect(alcim).toContain("Pesti Gábor utca 35")
+    expect(alcim).toContain("Kedd-Péntek 10-18, Szombat 10-14")
+    expect(alcim).not.toMatch(/zárva/i)
   })
 })

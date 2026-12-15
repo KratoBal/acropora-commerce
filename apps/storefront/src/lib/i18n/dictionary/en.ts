@@ -1405,6 +1405,7 @@ export const en: Dictionary = {
     chooseMode: "Choose a payment method",
     aszfMissing:
       "To place the order, accept the Terms and Conditions and the Privacy Notice.",
+    aszfPrompt: "To continue, tick the box to accept the terms.",
     summaryMode: "Payment method",
     summaryDetails: "Payment details",
     summaryNext: "Shown in the next step",

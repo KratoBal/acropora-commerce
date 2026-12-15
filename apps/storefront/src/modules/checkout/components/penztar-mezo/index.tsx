@@ -5,7 +5,7 @@ import { orszagNev } from "@lib/util/penztar-cim"
 import { HttpTypes } from "@medusajs/types"
 import { useA2 } from "@modules/common/a2-context"
 import { clx } from "@modules/common/components/ui"
-import { BTN_PRIMARY } from "@modules/common/megjelenes"
+import { BTN_KIKAPCSOLT, BTN_PRIMARY } from "@modules/common/megjelenes"
 import React, { useId } from "react"
 import { useFormStatus } from "react-dom"
 
@@ -180,7 +180,7 @@ export function PenztarGomb({
       // az A v2-ben a lepes fo gombja az oldal EGYETLEN narancsa (19 px / 700, a kozos fo-gomb); a regi nezetben a sotetkek gomb
       className={clx(
         a2
-          ? `${BTN_PRIMARY} disabled:opacity-60`
+          ? `${BTN_PRIMARY} ${BTN_KIKAPCSOLT}`
           : "flex h-12 items-center justify-center bg-acr-navy px-8 text-[14px] font-medium text-acr-white disabled:opacity-60",
         className,
       )}

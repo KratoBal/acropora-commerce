@@ -8,9 +8,12 @@ import { LablecKeret } from "./lablec-keret"
 
 export default async function Footer({
   countryCode,
+  szukitett = false,
 }: {
   /** A lap elso utvonal-szegmense: ebbol jon a nyelv (`hu`, `en-hu`). */
   countryCode: string
+  /** A penztar szukitett lablece (csak az A v2-ben; lasd a `LablecKeret`-et). */
+  szukitett?: boolean
 }) {
   /*
     A SZERKESZTHETO LABLEC (nautilus 36013): a bemutatkozas, az oszlopok, a
@@ -31,6 +34,7 @@ export default async function Footer({
       t={await vevoiForditas(locale)}
       // az A v2 megjelenes a kapcsolo mogott, futasidoben olvasva (a regi oldalak es a penztar valtozatlan marad kapcsolo nelkul)
       a2={a2Aktiv(process.env)}
+      szukitett={szukitett}
     />
   )
 }

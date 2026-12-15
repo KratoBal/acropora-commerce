@@ -1453,6 +1453,7 @@ export const hu = {
     chooseMode: "Válassz fizetési módot",
     aszfMissing:
       "A rendelés leadásához fogadd el az ÁSZF-et és az adatkezelési tájékoztatót.",
+    aszfPrompt: "Az ellenőrzéshez fogadd el a feltételeket a jelölőnégyzettel.",
     summaryMode: "Fizetési mód",
     summaryDetails: "Fizetés részletei",
     summaryNext: "Megjelenik a következő lépés",

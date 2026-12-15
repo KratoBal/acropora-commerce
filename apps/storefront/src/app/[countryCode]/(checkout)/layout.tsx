@@ -62,7 +62,7 @@ export default async function CheckoutLayout({
           {children}
         </div>
       </div>
-      <Footer countryCode={countryCode} />
+      <Footer countryCode={countryCode} szukitett />
       {/*
       A RAGADO FIZETESI SAV HELYE A LABLEC ALATT (barracuda, #754): mobilon a fizetesi lepes `stripe-cta-sav` savja a
       kepernyo aljara ragad (`fixed bottom-0`, ~76 px), es a helyfoglaloja az osszesitoben all, amely eddig a dokumentum alja

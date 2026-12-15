@@ -103,6 +103,8 @@ export function szallitasiCsoportok(
   boltiTetelek: ReadonlySet<string>,
   t: Translate = translator("hu"),
   szemelyesAtvetel = false,
+  /** Egy csoportnal is "1." elol: a regi oldal igy ir; az A v2 egy csoportnal szam nelkul (Picasso 73067: a szam csak ket csoportnal jelent valamit). */
+  egyCsoportnalSzam = true,
 ): SzallitasiCsoport[] {
   const mod = kosar.shipping_methods?.at(-1)
   // the cash-on-delivery fee line is no item to deliver (0a1b0ee6): it is not listed in a group
@@ -147,5 +149,6 @@ export function szallitasiCsoportok(
       hova: SHOP_ADDRESS,
     })
   }
+  if (csoportok.length === 1 && !egyCsoportnalSzam) return csoportok
   return csoportok.map((cs, i) => ({ ...cs, cimke: `${i + 1}. ${cs.cimke}` }))
 }

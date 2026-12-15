@@ -3,6 +3,7 @@ import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 
 import { localeOf } from "@lib/i18n/locale"
 import { rendelesiAdatok } from "@lib/util/fizetesi-oldal"
+import { a2Aktiv } from "@lib/util/a2-kapcsolo"
 import PenztarKartya from "@modules/checkout/components/penztar-kartya"
 
 /** "Rendelési adatok" (Figma 209:3): a mar rogzitett kapcsolattartas es szamlazas. */
@@ -16,6 +17,7 @@ export default async function RendelesiAdatok({
 }) {
   const t = await vevoiForditas(localeOf(countryCode))
   const adat = rendelesiAdatok(cart, localeOf(countryCode))
+  const a2 = a2Aktiv(process.env)
   return (
     <PenztarKartya
       cim={t("checkoutPayment.cardOrderData")}
@@ -23,7 +25,13 @@ export default async function RendelesiAdatok({
     >
       <div className="grid grid-cols-1 gap-4 small:grid-cols-2">
         <div>
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-acr-heritage">
+          <p
+            className={
+              a2
+                ? "mb-1 font-text text-label text-tk-muted"
+                : "mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-acr-heritage"
+            }
+          >
             {t("checkoutPayment.cardContact")}
           </p>
           <p className="text-[15px] font-medium text-acr-ink">
@@ -34,7 +42,13 @@ export default async function RendelesiAdatok({
           </p>
         </div>
         <div>
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-acr-heritage">
+          <p
+            className={
+              a2
+                ? "mb-1 font-text text-label text-tk-muted"
+                : "mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-acr-heritage"
+            }
+          >
             {t("checkoutPayment.cardBilling")}
           </p>
           <p className="text-[15px] font-medium text-acr-ink">

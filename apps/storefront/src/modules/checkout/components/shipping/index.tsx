@@ -55,19 +55,15 @@ import {
   PenztarGomb,
   PenztarRadioJelolo,
 } from "@modules/checkout/components/penztar-mezo"
+import { boltiAtvetelAlcim } from "@lib/ceg"
 import { clx } from "@modules/common/components/ui"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState } from "react"
 
+import { modKartya } from "./szallitasi-sor"
+
 const PICKUP_OPTION_ON = "__PICKUP_ON"
 const PICKUP_OPTION_OFF = "__PICKUP_OFF"
-
-/** A választó kártyák: közös alak, kijelöléskor a narancs keret. */
-const MOD_KARTYA =
-  "mb-2 flex cursor-pointer items-center justify-between gap-3 border px-4 py-4 small:px-6"
-const KARTYA_KERET = "border-acr-line hover:border-acr-ink"
-const KIJELOLT_KARTYA =
-  "border-acr-heritage shadow-[inset_0_0_0_1px_var(--acr-color-heritage)]"
 
 type ShippingProps = {
   cart: HttpTypes.StoreCart
@@ -548,10 +544,7 @@ const Shipping: React.FC<ShippingProps> = ({
                       disabled={atvetelLetiltva}
                       data-testid="delivery-option-radio"
                       className={clx(
-                        MOD_KARTYA,
-                        showPickupOptions === PICKUP_OPTION_ON
-                          ? KIJELOLT_KARTYA
-                          : KARTYA_KERET,
+                        modKartya(a2, showPickupOptions === PICKUP_OPTION_ON),
                         { "cursor-not-allowed opacity-60": atvetelLetiltva },
                       )}
                     >
@@ -559,9 +552,24 @@ const Shipping: React.FC<ShippingProps> = ({
                         <PenztarRadioJelolo
                           kijelolt={showPickupOptions === PICKUP_OPTION_ON}
                         />
-                        <span className="text-[14px] leading-[22px] text-acr-ink">
-                          {t("checkoutShipping.storePickup")}
-                        </span>
+                        {a2 ? (
+                          // A v2: a boltnak is van alcime, mint a tobbi sornak (Picasso 73067): a bolt cime es a nyitott napok, a lablec forrasabol
+                          <span className="flex flex-col">
+                            <span className="text-[14px] leading-[22px] text-acr-ink">
+                              {t("checkoutShipping.storePickup")}
+                            </span>
+                            <span
+                              className="font-text text-small text-tk-muted"
+                              data-testid="bolti-atvetel-alcim"
+                            >
+                              {boltiAtvetelAlcim(locale)}
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="text-[14px] leading-[22px] text-acr-ink">
+                            {t("checkoutShipping.storePickup")}
+                          </span>
+                        )}
                       </div>
                       <span className="justify-self-end text-[14px] leading-[22px] text-acr-ink">
                         {raktarAr === null ? "" : arSzovegIde(raktarAr)}
@@ -603,11 +611,7 @@ const Shipping: React.FC<ShippingProps> = ({
                           data-testid="delivery-option-radio"
                           disabled={isDisabled}
                           className={clx(
-                            MOD_KARTYA,
-                            // az Acropora narancs kijeloles (a GLS-prompt 8. pontja)
-                            option.id === shippingMethodId
-                              ? KIJELOLT_KARTYA
-                              : KARTYA_KERET,
+                            modKartya(a2, option.id === shippingMethodId),
                             { "cursor-not-allowed opacity-60": isDisabled },
                           )}
                         >
@@ -631,7 +635,11 @@ const Shipping: React.FC<ShippingProps> = ({
                                   {sor.nev}
                                 </span>
                                 <span
-                                  className="text-[12px] leading-[18px] text-acr-slate"
+                                  className={
+                                    a2
+                                      ? "font-text text-small text-tk-muted"
+                                      : "text-[12px] leading-[18px] text-acr-slate"
+                                  }
                                   data-testid="szallitasi-sor-leiras"
                                 >
                                   {sor.leiras}
@@ -691,7 +699,13 @@ const Shipping: React.FC<ShippingProps> = ({
                         <span className="text-[14px] leading-[22px] text-acr-ink">
                           {szallitasiSor("foxpost", t).nev}
                         </span>
-                        <span className="text-[12px] leading-[18px] text-acr-slate">
+                        <span
+                          className={
+                            a2
+                              ? "font-text text-small text-tk-muted"
+                              : "text-[12px] leading-[18px] text-acr-slate"
+                          }
+                        >
                           {szallitasiSor("foxpost", t).leiras}
                         </span>
                         <span
@@ -783,10 +797,7 @@ const Shipping: React.FC<ShippingProps> = ({
                           disabled={option.insufficient_inventory}
                           data-testid="delivery-option-radio"
                           className={clx(
-                            MOD_KARTYA,
-                            option.id === shippingMethodId
-                              ? KIJELOLT_KARTYA
-                              : KARTYA_KERET,
+                            modKartya(a2, option.id === shippingMethodId),
                             {
                               "cursor-not-allowed opacity-60":
                                 option.insufficient_inventory,
@@ -812,7 +823,13 @@ const Shipping: React.FC<ShippingProps> = ({
                                   ? t("orderConfirmed.shopName")
                                   : option.name}
                               </span>
-                              <span className="text-[12px] leading-[18px] text-acr-slate">
+                              <span
+                                className={
+                                  a2
+                                    ? "font-text text-small text-tk-muted"
+                                    : "text-[12px] leading-[18px] text-acr-slate"
+                                }
+                              >
                                 {formatAddress(
                                   (
                                     option as unknown as {
@@ -889,7 +906,13 @@ const Shipping: React.FC<ShippingProps> = ({
         <div>
           {cart && (cart.shipping_methods?.length ?? 0) > 0 && (
             <div className="flex flex-col">
-              <p className="mb-1 text-[12px] font-medium uppercase leading-[16px] tracking-[1.8px] text-acr-slate">
+              <p
+                className={
+                  a2
+                    ? "mb-1 font-text text-label text-tk-muted"
+                    : "mb-1 text-[12px] font-medium uppercase leading-[16px] tracking-[1.8px] text-acr-slate"
+                }
+              >
                 {t("checkoutShipping.summaryMode")}
               </p>
               <p
