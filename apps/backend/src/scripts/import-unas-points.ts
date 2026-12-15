@@ -61,9 +61,17 @@ export default async function importUnasPoints({ container, args }: ExecArgs) {
         for (const customer of data as { id: string; email: string; has_account: boolean; metadata?: Record<string, unknown> | null }[]) {
           const merged = customer.metadata?.merged_into
           const key = customer.email.toLowerCase()
+          const tie = customer.metadata?.unas_customer_id
+          const how = customer.metadata?.unas_identity
           found.set(key, [
             ...(found.get(key) ?? []),
-            { id: customer.id, has_account: customer.has_account === true, merged_into: typeof merged === "string" && merged.trim() ? merged : null },
+            {
+              id: customer.id,
+              has_account: customer.has_account === true,
+              merged_into: typeof merged === "string" && merged.trim() ? merged : null,
+              unas_customer_id: typeof tie === "string" || typeof tie === "number" ? String(tie).trim() : null,
+              unas_identity: typeof how === "string" ? how : null,
+            },
           ])
         }
       }
@@ -77,7 +85,7 @@ export default async function importUnasPoints({ container, args }: ExecArgs) {
     "unpaired",
     plan.items.filter((i) => i.status === "unpaired").map((i) => ({ unas_id: i.unas_id, email: i.email_masked, balance: i.balance })),
   )
-  for (const status of ["ambiguous_email", "ambiguous_customer", "changed_since", "negative"] as const) {
+  for (const status of ["ambiguous_email", "ambiguous_customer", "changed_since", "negative", "unverified_account"] as const) {
     out(status, plan.items.filter((i) => i.status === status).map((i) => ({ unas_id: i.unas_id, balance: i.balance })))
   }
   if (Object.values(plan.counts).reduce((a, b) => a + b, 0) !== rows.length) {

@@ -16,8 +16,21 @@ import {
 } from "../unas-opening-balance"
 
 const row = (unas_id: string, email: string, balance: number): UnasBalanceRow => ({ unas_id, email, balance })
-const account = (id: string): OpeningCustomer => ({ id, has_account: true, merged_into: null })
-const guest = (id: string, merged_into: string | null = null): OpeningCustomer => ({ id, has_account: false, merged_into })
+// `unasId`: the UNAS customer the record is PROVEN to be (the migration's `imported` tie); without it the record has no proof (see `identityProven`)
+const account = (id: string, unasId: string | null = null, identity = "imported"): OpeningCustomer => ({
+  id,
+  has_account: true,
+  merged_into: null,
+  unas_customer_id: unasId,
+  unas_identity: unasId ? identity : null,
+})
+const guest = (id: string, merged_into: string | null = null, unasId: string | null = null): OpeningCustomer => ({
+  id,
+  has_account: false,
+  merged_into,
+  unas_customer_id: unasId,
+  unas_identity: unasId ? "imported" : null,
+})
 
 const stored = (points: number, reference: string): LoyaltyEntryRow =>
   ({ id: "loyent_1", customer_id: "cus_1", kind: "adjustment", points, order_id: null, reference, reason: "r", actor: "a", created_at: new Date() }) as LoyaltyEntryRow
@@ -61,6 +74,42 @@ describe("pointsOf and maskedEmail", () => {
   })
 })
 
+describe("planOpening: an address is not an identity (barracuda 74710)", () => {
+  it("credits only a record whose UNAS tie is THIS customer's and came from a verified identity", async () => {
+    const rows = [row("1", "a@x.hu", 10), row("2", "b@x.hu", 10), row("3", "c@x.hu", 10), row("4", "d@x.hu", 10), row("5", "e@x.hu", 10), row("6", "f@x.hu", 10)]
+    const plan = await planOpening(
+      rows,
+      opsOf({
+        "a@x.hu": [account("cus_imported", "1", "imported")],
+        "b@x.hu": [account("cus_verified", "2", "verified")],
+        // registered in the shop first, the migration only wrote the id on it: a stranger may hold it
+        "c@x.hu": [account("cus_attached", "3", "attached")],
+        // a pre-registered account the migration never tied at all
+        "d@x.hu": [account("cus_stranger")],
+        // tied to ANOTHER UNAS customer than the row's
+        "e@x.hu": [account("cus_other", "99", "imported")],
+        // a guest with no proof: registering later would merge it into a stranger's account
+        "f@x.hu": [guest("cus_guest")],
+      }),
+    )
+    expect(plan.items.map((i) => i.status)).toEqual(["to_credit", "to_credit", "unverified_account", "unverified_account", "unverified_account", "unverified_account"])
+    expect(plan.credits).toBe(2)
+    expect(plan.counts.unverified_account).toBe(4)
+    // the unproven ones are named with their record, but get no points: a human decides
+    expect(plan.items[3]).toMatchObject({ status: "unverified_account", points: 0, customer_id: "cus_stranger" })
+    expect(Object.values(plan.counts).reduce((a, b) => a + b, 0)).toBe(rows.length)
+  })
+
+  it("an apply never credits an unverified account", async () => {
+    const plan = await planOpening([row("1", "a@x.hu", 10)], opsOf({ "a@x.hu": [account("cus_stranger")] }))
+    const calls: string[] = []
+    const ops = { findByReference: async () => null, createEntry: async () => void calls.push("create") } as unknown as LoyaltyOperations
+    const outcome = await applyOpening(plan, ops)
+    expect(outcome).toEqual({ created: 0, replayed: 0, refused: [], failed: [] })
+    expect(calls).toEqual([])
+  })
+})
+
 describe("planOpening", () => {
   it("gives every row exactly one status, and the counts add up to the rows", async () => {
     const rows = [
@@ -72,7 +121,7 @@ describe("planOpening", () => {
       row("6", "e@x.hu", 20),
       row("7", "f@x.hu", 10.5),
     ]
-    const plan = await planOpening(rows, opsOf({ "a@x.hu": [account("cus_a")], "e@x.hu": [account("cus_e")], "f@x.hu": [guest("cus_f")] }))
+    const plan = await planOpening(rows, opsOf({ "a@x.hu": [account("cus_a", "1")], "e@x.hu": [account("cus_e")], "f@x.hu": [guest("cus_f", null, "7")] }))
     expect(plan.items.map((i) => i.status)).toEqual(["to_credit", "zero", "negative", "unpaired", "ambiguous_email", "ambiguous_email", "to_credit"])
     expect(Object.values(plan.counts).reduce((a, b) => a + b, 0)).toBe(rows.length)
     expect(plan.credits).toBe(2)
@@ -80,7 +129,7 @@ describe("planOpening", () => {
   })
 
   it("prefers the account over a guest on the same address, and skips a guest merged into an account", async () => {
-    const both = await planOpening([row("1", "a@x.hu", 5)], opsOf({ "a@x.hu": [guest("cus_g"), account("cus_acc")] }))
+    const both = await planOpening([row("1", "a@x.hu", 5)], opsOf({ "a@x.hu": [guest("cus_g"), account("cus_acc", "1")] }))
     expect(both.items[0].customer_id).toBe("cus_acc")
     const merged = await planOpening([row("2", "b@x.hu", 5)], opsOf({ "b@x.hu": [guest("cus_old", "cus_new")] }))
     expect(merged.items[0].status).toBe("unpaired")
@@ -92,16 +141,16 @@ describe("planOpening", () => {
     const twoAccounts = await planOpening([row("2", "b@x.hu", 5)], opsOf({ "b@x.hu": [account("cus_a1"), account("cus_a2")] }))
     expect(twoAccounts.items[0].status).toBe("ambiguous_customer")
     // an account decides over several guests
-    const accountWins = await planOpening([row("3", "c@x.hu", 5)], opsOf({ "c@x.hu": [guest("cus_g1"), guest("cus_g2"), account("cus_acc")] }))
+    const accountWins = await planOpening([row("3", "c@x.hu", 5)], opsOf({ "c@x.hu": [guest("cus_g1"), guest("cus_g2"), account("cus_acc", "3")] }))
     expect(accountWins.items[0]).toMatchObject({ status: "to_credit", customer_id: "cus_acc" })
     // a merged guest does not make a single live guest ambiguous
-    const mergedAside = await planOpening([row("4", "d@x.hu", 5)], opsOf({ "d@x.hu": [guest("cus_old", "cus_new"), guest("cus_live")] }))
+    const mergedAside = await planOpening([row("4", "d@x.hu", 5)], opsOf({ "d@x.hu": [guest("cus_old", "cus_new"), guest("cus_live", null, "4")] }))
     expect(mergedAside.items[0]).toMatchObject({ status: "to_credit", customer_id: "cus_live" })
     expect(twoGuests.counts.ambiguous_customer).toBe(1)
   })
 
   it("a key already stored: the same points is applied already, other points means the UNAS balance moved", async () => {
-    const ops = opsOf({ "a@x.hu": [account("cus_a")], "b@x.hu": [account("cus_b")] }, [stored(100, openingReference("1")), stored(40, openingReference("2"))])
+    const ops = opsOf({ "a@x.hu": [account("cus_a", "1")], "b@x.hu": [account("cus_b", "2")] }, [stored(100, openingReference("1")), stored(40, openingReference("2"))])
     const plan = await planOpening([row("1", "a@x.hu", 100), row("2", "b@x.hu", 60)], ops)
     expect(plan.items.map((i) => i.status)).toEqual(["already_applied", "changed_since"])
     expect(plan.credits).toBe(0)
@@ -111,13 +160,13 @@ describe("planOpening", () => {
   it("asks the shop for the address as the UNAS wrote it AND lower-cased, and pairs a capitalised one", async () => {
     asked.length = 0
     const { rows } = parseBalanceRows([{ unas_id: "9", email: "Anna@Example.hu", balance: 5 }])
-    const plan = await planOpening(rows, opsOf({ "anna@example.hu": [account("cus_anna")] }))
+    const plan = await planOpening(rows, opsOf({ "anna@example.hu": [account("cus_anna", "9")] }))
     expect(asked.sort()).toEqual(["Anna@Example.hu", "anna@example.hu"])
     expect(plan.items[0]).toMatchObject({ status: "to_credit", customer_id: "cus_anna" })
   })
 
   it("two UNAS accounts on one address where only one has a balance is not ambiguous", async () => {
-    const plan = await planOpening([row("1", "a@x.hu", 70), row("2", "a@x.hu", 0)], opsOf({ "a@x.hu": [account("cus_a")] }))
+    const plan = await planOpening([row("1", "a@x.hu", 70), row("2", "a@x.hu", 0)], opsOf({ "a@x.hu": [account("cus_a", "1")] }))
     expect(plan.items.map((i) => i.status)).toEqual(["to_credit", "zero"])
   })
 })
@@ -144,7 +193,7 @@ const fakeLedger = () => {
 
 describe("applyOpening", () => {
   const plan = () =>
-    planOpening([row("1", "a@x.hu", 100), row("2", "b@x.hu", 30.2)], opsOf({ "a@x.hu": [account("cus_a")], "b@x.hu": [account("cus_b")] }))
+    planOpening([row("1", "a@x.hu", 100), row("2", "b@x.hu", 30.2)], opsOf({ "a@x.hu": [account("cus_a", "1")], "b@x.hu": [account("cus_b", "2")] }))
 
   it("credits one row per customer under its key, by the system actor", async () => {
     const { ops, entries } = fakeLedger()

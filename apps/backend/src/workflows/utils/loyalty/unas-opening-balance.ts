@@ -70,7 +70,23 @@ export type OpeningCustomer = {
   has_account: boolean
   /** a guest the OS merged into an account (`merged_into`): not a live customer, never the one a credit goes to */
   merged_into: string | null
+  /** `metadata.unas_customer_id`: the UNAS customer this record was tied to (the customer migration writes it) */
+  unas_customer_id?: string | null
+  /** `metadata.unas_identity`: HOW that tie came about; only `imported` and `verified` prove it (see `UNAS_IDENTITY_PROVEN`) */
+  unas_identity?: string | null
 }
+
+/**
+ * WHICH TIES TO A UNAS CUSTOMER ARE PROOF (barracuda 74710, acrobot 74712; the customer migration's K6 rule). The shop's registration does not
+ * check the address, so an account found by e-mail alone may belong to a STRANGER who registered with an old customer's address first: crediting
+ * it would hand the old customer's points to him. A credit goes only to a record whose UNAS id is the row's AND whose tie came from a verified
+ * identity: `imported` (the migration created the record from the UNAS customer) or `verified` (the customer proved the UNAS password). A tie
+ * that was merely written onto an existing account (`attached`), or none, is NOT proof: the row is listed as `unverified_account` and a human decides.
+ */
+export const UNAS_IDENTITY_PROVEN: readonly string[] = ["imported", "verified"]
+
+export const identityProven = (customer: OpeningCustomer, unasId: string): boolean =>
+  customer.unas_customer_id === unasId && UNAS_IDENTITY_PROVEN.includes(customer.unas_identity ?? "")
 
 export type OpeningOperations = {
   /** The shop's customers whose address is one of these spellings; the map's keys are the stored addresses LOWER-CASED. */
@@ -87,6 +103,7 @@ export type PlanStatus =
   | "unpaired"
   | "ambiguous_email"
   | "ambiguous_customer"
+  | "unverified_account"
 
 export type PlanItem = {
   unas_id: string
@@ -115,6 +132,7 @@ const STATUSES: PlanStatus[] = [
   "unpaired",
   "ambiguous_email",
   "ambiguous_customer",
+  "unverified_account",
 ]
 
 /**
@@ -171,6 +189,11 @@ export const planOpening = async (rows: UnasBalanceRow[], ops: OpeningOperations
     }
     if (customer === "ambiguous") {
       items.push({ ...base, status: "ambiguous_customer" })
+      continue
+    }
+    // the address alone is not an identity: an account without a proven tie to THIS UNAS customer is a conflict for a human, never a credit
+    if (!identityProven(customer, row.unas_id)) {
+      items.push({ ...base, status: "unverified_account", customer_id: customer.id })
       continue
     }
     const points = pointsOf(row.balance)
