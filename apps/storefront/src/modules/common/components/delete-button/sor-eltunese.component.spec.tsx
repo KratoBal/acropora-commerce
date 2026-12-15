@@ -9,6 +9,8 @@ vi.mock("@modules/layout/components/kosar-allapot/kosar-esemeny", () => ({
   kosarValtozott: () => undefined,
 }))
 
+import { A2Provider } from "@modules/common/a2-context"
+
 import DeleteButton from "./index"
 
 const redukalt = (igen: boolean) =>
@@ -28,19 +30,21 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const rajzol = () =>
+const rajzol = (a2 = true) =>
   render(
-    <table>
-      <tbody>
-        <tr data-testid="product-row">
-          <td>
-            <DeleteButton id="li_1" data-testid="torles">
-              Törlés
-            </DeleteButton>
-          </td>
-        </tr>
-      </tbody>
-    </table>,
+    <A2Provider ertek={a2}>
+      <table>
+        <tbody>
+          <tr data-testid="product-row">
+            <td>
+              <DeleteButton id="li_1" data-testid="torles">
+                Törlés
+              </DeleteButton>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </A2Provider>,
   )
 
 /**
@@ -70,6 +74,20 @@ describe("a kosarsor eltunese torleskor", () => {
     const sor = screen.getByTestId("product-row")
     expect(sor.style.opacity).toBe("")
     expect(sor.style.transform).toBe("")
+  })
+
+  // a regi oldal sora VALTOZATLAN (barracuda 73244): a kapcsolo nelkul a sor stilusa erintetlen, a torles ugyanugy fut
+  it("without the A v2 switch the row style is untouched and the delete still runs", async () => {
+    torles.mockResolvedValue(undefined)
+    rajzol(false)
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("torles"))
+    })
+    const sor = screen.getByTestId("product-row")
+    expect(sor.style.opacity).toBe("")
+    expect(sor.style.transform).toBe("")
+    expect(sor.style.transition).toBe("")
+    expect(torles).toHaveBeenCalledWith("li_1")
   })
 
   it("reduced motion: the row does not move, the delete still runs", async () => {

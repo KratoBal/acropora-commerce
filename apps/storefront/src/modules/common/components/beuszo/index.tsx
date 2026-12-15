@@ -40,6 +40,22 @@ export default function Beuszo({
     // ami betolteskor mar latszik, nem mozog
     if (elem.getBoundingClientRect().top < window.innerHeight * 0.9) return
     setAllapot("var")
+    /*
+      HIBABIZTOS: ha a lap nem gorgetheto annyira, hogy a blokk a -12%-os savba erjen (alacsony dokumentum, magas ablak), a blokk orokre rejtve maradna. Nem idozito (az MINDEN blokkot felfedne, es a gorgetesre beuszas ertelmet venne): a
+      mereskor VALOBAN elerhetetlen blokkot mutatjuk meg. Az elerhetoseg a maximalis gorgetesbol szamolhato; a lap hosszat kesobb valtoztato tartalom miatt egyszer kesobb is ujramerjuk.
+    */
+    const elerheto = () => {
+      const doc = document.documentElement
+      const maxGorgetes = Math.max(0, doc.scrollHeight - window.innerHeight)
+      const lap = elem.getBoundingClientRect().top + window.scrollY
+      return lap <= maxGorgetes + window.innerHeight * 0.88
+    }
+    const biztos = () => {
+      if (!elerheto()) setAllapot((a) => (a === "var" ? "be" : a))
+    }
+    biztos()
+    const kesobb = window.setTimeout(biztos, 1500)
+    window.addEventListener("resize", biztos)
     const figyelo = new IntersectionObserver(
       (bejegyzesek) => {
         if (bejegyzesek.some((b) => b.isIntersecting)) {
@@ -50,13 +66,17 @@ export default function Beuszo({
       { rootMargin: "0px 0px -12% 0px" },
     )
     figyelo.observe(elem)
-    return () => figyelo.disconnect()
+    return () => {
+      figyelo.disconnect()
+      window.clearTimeout(kesobb)
+      window.removeEventListener("resize", biztos)
+    }
   }, [])
 
   return (
     <div
       ref={ref}
-      className={`${allapot === "var" ? "translate-y-4 opacity-0" : "translate-y-0 opacity-100"}${allapot === "latszik" ? "" : " transition-[opacity,transform] duration-[var(--dur-reveal)] ease-[var(--ease-out)]"}${className ? ` ${className}` : ""}`}
+      className={`${allapot === "var" ? "translate-y-4 opacity-0 print:translate-y-0 print:opacity-100" : "translate-y-0 opacity-100"}${allapot === "latszik" ? "" : " transition-[opacity,transform] duration-[var(--dur-reveal)] ease-[var(--ease-out)]"}${className ? ` ${className}` : ""}`}
       style={
         allapot === "latszik"
           ? undefined

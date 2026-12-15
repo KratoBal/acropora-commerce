@@ -13,11 +13,13 @@ const felallit = ({
   redukalt = false,
   webdriver = false,
   fent = 2000,
+  lapMagassag = 6000,
   megfigyelo = true,
 }: {
   redukalt?: boolean
   webdriver?: boolean
   fent?: number
+  lapMagassag?: number
   megfigyelo?: boolean
 } = {}) => {
   megfigyelok = []
@@ -51,6 +53,11 @@ const felallit = ({
       },
     )
   else vi.stubGlobal("IntersectionObserver", undefined)
+  // a lap magassaga (a hibabiztos elerhetoseg-meres ebbol szamol; jsdom-ban 0 lenne)
+  Object.defineProperty(document.documentElement, "scrollHeight", {
+    value: lapMagassag,
+    configurable: true,
+  })
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
     top: fent,
   } as DOMRect)
@@ -96,6 +103,8 @@ describe("Beuszo", () => {
     expect(be().getAttribute("data-allapot")).toBe("var")
     expect(be().className).toContain("opacity-0")
     expect(be().className).toContain("translate-y-4")
+    // nyomtatasban nem rejtett (a meg nem gorgetett blokk ne legyen ures a papiron)
+    expect(be().className).toContain("print:opacity-100")
     expect(megfigyelok[0]!.opts?.rootMargin).toBe("0px 0px -12% 0px")
     lathato()
     expect(be().getAttribute("data-allapot")).toBe("be")
@@ -150,5 +159,29 @@ describe("Beuszo", () => {
     expect(screen.getByTestId("b0").style.transitionDelay).toBe("0ms")
     expect(screen.getByTestId("b2").style.transitionDelay).toBe("120ms")
     expect(screen.getByTestId("b9").style.transitionDelay).toBe("240ms")
+  })
+
+  /*
+    HIBABIZTOS (barracuda 73244): ha a lap nem gorgetheto annyira, hogy a blokk a -12%-os savba erjen, a blokk nem maradhat orokre rejtve. NEM idozito: az elerheto blokk tovabbra is gorgetesre jon (a 1,5 mp alatt nem fed fel semmit).
+  */
+  it("a block the page can never scroll into the band is shown, a reachable one stays hidden even after the 1.5 s re-check", () => {
+    vi.useFakeTimers()
+    felallit({ fent: 2000, lapMagassag: 1000 })
+    render(
+      <Beuszo>
+        <p>x</p>
+      </Beuszo>,
+    )
+    expect(be().getAttribute("data-allapot")).toBe("be")
+    cleanup()
+    felallit({ fent: 2000, lapMagassag: 6000 })
+    render(
+      <Beuszo>
+        <p>x</p>
+      </Beuszo>,
+    )
+    act(() => void vi.advanceTimersByTime(3000))
+    expect(be().getAttribute("data-allapot")).toBe("var")
+    vi.useRealTimers()
   })
 })
