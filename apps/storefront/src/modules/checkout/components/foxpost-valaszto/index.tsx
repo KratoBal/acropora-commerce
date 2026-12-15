@@ -13,8 +13,10 @@ import {
 import CsomagpontValaszto, {
   listaSzovegek,
 } from "@modules/checkout/components/csomagpont-valaszto"
+import KivalasztottPontKartya from "@modules/checkout/components/csomagpont-valaszto/kivalasztott-pont-kartya"
 import FoxpostKereso from "@modules/checkout/components/foxpost-kereso"
 import FoxpostLogo from "@modules/checkout/components/foxpost-logo"
+import { useA2 } from "@modules/common/a2-context"
 
 export type FoxpostKivalasztott = {
   name?: string
@@ -51,14 +53,18 @@ export default function FoxpostValaszto({
   ) => void | Promise<void>
 }) {
   const t = useTranslate()
+  const a2 = useA2()
   const [mod, setMod] = useState<"kereso" | "lista" | null>(
     kivalasztott?.name ? null : "kereso",
   )
+  // A v2: a vevo MOST valasztott: a kivalasztott-kartya fokuszt kap (a kereso/lista eltunik); oldalbetoltesnel nem
+  const [fokuszra, setFokuszra] = useState(false)
 
   const valaszt = useCallback(
     async (pont: FoxpostCsomagpont, forras: "finder" | "fallback") => {
       await onValaszt(pont, forras)
       setMod(null)
+      setFokuszra(true)
     },
     [onValaszt],
   )
@@ -88,7 +94,35 @@ export default function FoxpostValaszto({
         </p>
       </div>
 
-      {mutatPontot ? (
+      {mutatPontot && a2 ? (
+        <KivalasztottPontKartya
+          kivalasztvaFelirat={t("checkoutPayment.selected")}
+          tipus={
+            kivalasztott?.variant
+              ? foxpostPontTipus(kivalasztott.variant, t)
+              : null
+          }
+          tipusKep={
+            kivalasztott?.icon_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={kivalasztott.icon_url}
+                alt=""
+                className="h-5 w-5 shrink-0 object-contain"
+                data-testid="foxpost-kivalasztott-ikon"
+              />
+            ) : null
+          }
+          nev={kivalasztott?.name}
+          cim={kivalasztott?.address}
+          reszletek={foxpostPontReszletek(kivalasztott ?? {}, t) || null}
+          masikFelirat={t("checkoutShipping.pointOther")}
+          onMasik={() => setMod("kereso")}
+          fokuszra={fokuszra}
+          testId="foxpost-kivalasztott"
+          masikTestId="foxpost-masik-pont"
+        />
+      ) : mutatPontot ? (
         <div
           className="flex flex-col gap-1 border border-acr-line bg-acr-white px-4 py-3"
           data-testid="foxpost-kivalasztott"

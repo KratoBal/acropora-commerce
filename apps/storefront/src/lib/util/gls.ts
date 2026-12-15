@@ -116,10 +116,13 @@ export function glsJellemzok(
 export function glsInfoSor(
   pont: Partial<GlsPont>,
   t: Translate = translator("hu"),
+  /** Az A v2 kartya a tipust (a logo) es a nyitvatartast (a cim sora) MAR kiirja: hamis eseten az info-sor csak a jellemzoket adja (Picasso 73158). Alapertelmezes: a regi, teljes sor. */
+  teljes = true,
 ): string {
   return [
-    glsTipusFelirat(pont.type),
-    glsNyitvatartas(pont.hours, t),
+    ...(teljes
+      ? [glsTipusFelirat(pont.type), glsNyitvatartas(pont.hours, t)]
+      : []),
     ...glsJellemzok(pont, t),
   ]
     .filter(Boolean)
