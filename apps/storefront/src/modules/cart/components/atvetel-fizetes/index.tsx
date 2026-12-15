@@ -45,7 +45,10 @@ export default async function AtvetelFizetes({
   szetvalasztott = false,
   osztaly = null,
   ingyenes,
+  atvetelNelkul = false,
 }: {
+  /** the A v2 shipping choice in the summary replaces the "Átvétel" part; only the payment sentence stays */
+  atvetelNelkul?: boolean
   /** the shop's free-shipping lines and the cart's goods total (A v2 only); missing: the rows as before */
   ingyenes?: {
     sorok: readonly ProductShippingLine[] | null
@@ -71,63 +74,65 @@ export default async function AtvetelFizetes({
       className={`${KARTYA} flex flex-col gap-5 p-5`}
       data-testid="atvetel-fizetes"
     >
-      <div className="flex flex-col gap-2" data-testid="atvetel-resz">
-        <h2 className="text-h3 text-tk-ink">{t("cartPage.atvetelTitle")}</h2>
-        <ul className="flex flex-col gap-2 text-body text-tk-ink">
-          {sorok.map((sor) => (
-            <li
-              key={sor.azonosito}
-              className="flex flex-wrap justify-between gap-x-4"
-              data-testid="atvetel-sor"
+      {atvetelNelkul ? null : (
+        <div className="flex flex-col gap-2" data-testid="atvetel-resz">
+          <h2 className="text-h3 text-tk-ink">{t("cartPage.atvetelTitle")}</h2>
+          <ul className="flex flex-col gap-2 text-body text-tk-ink">
+            {sorok.map((sor) => (
+              <li
+                key={sor.azonosito}
+                className="flex flex-wrap justify-between gap-x-4"
+                data-testid="atvetel-sor"
+              >
+                <span>
+                  {sor.bolti
+                    ? t("checkoutShipping.storePickup")
+                    : sor.fajta === "foxpost"
+                      ? t("cartPage.atvetelFoxpost")
+                      : sor.fajta
+                        ? szallitasiSor(sor.fajta, t).nev
+                        : sor.nev}
+                </span>
+                {(() => {
+                  const szerep = szallitasiSzerep(sor.fajta)
+                  const ingyenesSor =
+                    ingyenesSet !== null &&
+                    ((sor.ar.tipus === "fix" && sor.ar.osszeg === 0) ||
+                      (szerep !== null && ingyenesSet.has(szerep)))
+                  return ingyenesSor ? (
+                    <span
+                      className="font-semibold text-tk-ok"
+                      data-testid="atvetel-ingyenes"
+                    >
+                      {t("cartPage.atvetelIngyenes")}
+                    </span>
+                  ) : (
+                    <span className="text-tk-muted">
+                      {sor.ar.tipus === "fix"
+                        ? convertToLocale({
+                            amount: sor.ar.osszeg,
+                            currency_code: currencyCode,
+                          })
+                        : t("cartPage.atvetelArCimUtan")}
+                    </span>
+                  )
+                })()}
+              </li>
+            ))}
+          </ul>
+          {szetvalasztott && (
+            <p
+              className="text-small text-tk-muted"
+              data-testid="atvetel-futar-resz"
             >
-              <span>
-                {sor.bolti
-                  ? t("checkoutShipping.storePickup")
-                  : sor.fajta === "foxpost"
-                    ? t("cartPage.atvetelFoxpost")
-                    : sor.fajta
-                      ? szallitasiSor(sor.fajta, t).nev
-                      : sor.nev}
-              </span>
-              {(() => {
-                const szerep = szallitasiSzerep(sor.fajta)
-                const ingyenesSor =
-                  ingyenesSet !== null &&
-                  ((sor.ar.tipus === "fix" && sor.ar.osszeg === 0) ||
-                    (szerep !== null && ingyenesSet.has(szerep)))
-                return ingyenesSor ? (
-                  <span
-                    className="font-semibold text-tk-ok"
-                    data-testid="atvetel-ingyenes"
-                  >
-                    {t("cartPage.atvetelIngyenes")}
-                  </span>
-                ) : (
-                  <span className="text-tk-muted">
-                    {sor.ar.tipus === "fix"
-                      ? convertToLocale({
-                          amount: sor.ar.osszeg,
-                          currency_code: currencyCode,
-                        })
-                      : t("cartPage.atvetelArCimUtan")}
-                  </span>
-                )
-              })()}
-            </li>
-          ))}
-        </ul>
-        {szetvalasztott && (
-          <p
-            className="text-small text-tk-muted"
-            data-testid="atvetel-futar-resz"
-          >
-            {t("cartPage.atvetelFutarResz")}
+              {t("cartPage.atvetelFutarResz")}
+            </p>
+          )}
+          <p className="text-small text-tk-muted">
+            {t("cartPage.atvetelLabjegyzet")}
           </p>
-        )}
-        <p className="text-small text-tk-muted">
-          {t("cartPage.atvetelLabjegyzet")}
-        </p>
-      </div>
+        </div>
+      )}
       <div className="flex flex-col gap-2" data-testid="fizetes-resz">
         <h2 className="text-h3 text-tk-ink">{t("cartPage.fizetesTitle")}</h2>
         <p className="text-body text-tk-muted">{t("cartPage.fizetesSzoveg")}</p>

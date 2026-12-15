@@ -10,9 +10,26 @@ import GiftCardCode from "@modules/checkout/components/gift-card-code"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { BTN_PRIMARY, KARTYA } from "@modules/common/megjelenes"
 import { useParams } from "next/navigation"
+import { useEffect, useState } from "react"
+import {
+  mentElovalasztast,
+  olvasElovalasztast,
+} from "@lib/util/szallitas-eloval"
+import SzallitasValaszto from "../components/szallitas-valaszto"
+import type { ValasztoSor } from "../components/szallitas-valaszto/sorok"
 
 type SummaryProps = {
   cart: HttpTypes.StoreCart
+  /**
+   * A SZALLITASI MOD VALASZTOJA (A v2, acrobot 73256 "(A)": CSAK elovalasztas, bolti iras nelkul): a sorok kesz szovegekkel (a bolt valaszabol, `szallitasValasztoSorok`). Hianyzik: az osszegzes a regi.
+   */
+  szallitas?: {
+    sorok: ValasztoSor[]
+    /** a kosarban csak elo allat van (egyetlen mod, nincs mit valasztani) */
+    csakBolti: boolean
+    /** vegyes kosar: a futar-modok csak a kiszallitando rendelesre vonatkoznak */
+    szetvalasztott: boolean
+  }
 }
 
 function getCheckoutStep(cart: HttpTypes.StoreCart) {
@@ -31,10 +48,38 @@ function getCheckoutStep(cart: HttpTypes.StoreCart) {
  * kosár a saját kirajzolását adja, UGYANAZOKKAL a `data-testid` és `data-value`
  * jelölőkkel, hogy a mérések és a végpont-tesztek ne változzanak.
  */
-const Summary = ({ cart }: SummaryProps) => {
+const Summary = ({ cart, szallitas }: SummaryProps) => {
   const { countryCode } = useParams() as { countryCode: string }
   const t = useTranslateFor(localeOf(countryCode))
   const step = getCheckoutStep(cart)
+
+  // az elovalasztott szallitasi mod (a bongeszo munkamenetben, ehhez a kosarhoz kotve); csak olyan, ami a bolt mostani sorai kozt van
+  const [valasztott, setValasztott] = useState<string | null>(null)
+  useEffect(() => {
+    if (!szallitas) return
+    if (szallitas.csakBolti && szallitas.sorok.length === 1) {
+      setValasztott(szallitas.sorok[0]!.azonosito)
+      return
+    }
+    try {
+      const tarolt = olvasElovalasztast(window.sessionStorage, cart.id)
+      if (tarolt && szallitas.sorok.some((s) => s.azonosito === tarolt))
+        setValasztott(tarolt)
+    } catch {
+      // nincs tarolo: nincs elovalasztas
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cart.id])
+  const kivalasztottSor =
+    szallitas?.sorok.find((s) => s.azonosito === valasztott) ?? null
+  const valaszt = (azonosito: string) => {
+    setValasztott(azonosito)
+    try {
+      mentElovalasztast(window.sessionStorage, cart.id, azonosito)
+    } catch {
+      // nincs tarolo
+    }
+  }
 
   const o = kosarOsszegek(cart)
   const penz = (amount: number) =>
@@ -82,9 +127,26 @@ const Summary = ({ cart }: SummaryProps) => {
             {/* no shipping method chosen yet: no price to name (the "0 Ft" read as "free"); the checkout is where it is chosen */}
             {cart.shipping_methods?.length
               ? penz(o.shippingGross)
-              : t("cartPage.shippingAtCheckout")}
+              : szallitas
+                ? kivalasztottSor
+                  ? (kivalasztottSor.jobb?.szoveg ??
+                    t("cartPage.shippingSeenAtCheckout"))
+                  : szallitas.csakBolti
+                    ? t("cartPage.shippingPickupOnly")
+                    : szallitas.szetvalasztott
+                      ? t("cartPage.shippingAtCheckoutSplit")
+                      : t("cartPage.shippingAtCheckout")
+                : t("cartPage.shippingAtCheckout")}
           </span>
         </div>
+        {szallitas && !cart.shipping_methods?.length ? (
+          <SzallitasValaszto
+            sorok={szallitas.sorok}
+            kivalasztott={valasztott}
+            onValaszt={valaszt}
+            cimke={t("cartPage.shipMethodLegend")}
+          />
+        ) : null}
         {!!o.shippingDiscount && (
           <div className="flex items-center justify-between">
             <span>{t("cartPage.shippingDiscount")}</span>

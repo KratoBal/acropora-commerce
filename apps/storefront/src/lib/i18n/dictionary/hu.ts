@@ -1063,6 +1063,18 @@ export const hu = {
     freeShipFreeNow: "Ingyenes a szállítás: {carriers}",
     freeShipHeavy: "A nehézáru termékek szállítása díjas.",
     shippingAtCheckout: "A pénztárban választod",
+    shippingAtCheckoutSplit:
+      "A pénztárban választod (a kiszállítandó rendelésre)",
+    shippingPickupOnly: "Bolti átvétel, ingyenes",
+    shippingSeenAtCheckout: "Az ár a pénztárban látszik",
+    shipMethodLegend: "Szállítási mód",
+    shipPickupLiveSub: "Élő állatot csak a boltban adunk át · {where}",
+    shipFixFromSub: "{fee}, {limit}-tól ingyenes",
+    shipFromAddressSub:
+      "{limit}-tól ingyenes; a díjat a cím megadása után mutatjuk",
+    shipFromAddressHeavySub:
+      "{limit}-tól ingyenes (nehéz áru fizetős); a díjat a cím megadása után mutatjuk",
+    shipAddressSub: "A díjat a cím megadása után mutatjuk",
     codFee: "Utánvét kezelési díj",
     deleteLineShort: "Törlés",
     freeShipProgressLabel: "Haladás az ingyenes szállításig",

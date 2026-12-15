@@ -1021,6 +1021,18 @@ export const en: Dictionary = {
     freeShipFreeNow: "Shipping is free: {carriers}",
     freeShipHeavy: "Shipping of heavy goods is charged.",
     shippingAtCheckout: "You choose it at checkout",
+    shippingAtCheckoutSplit: "Choose at checkout (for the order to be shipped)",
+    shippingPickupOnly: "Store pick-up, free",
+    shippingSeenAtCheckout: "The price is shown at checkout",
+    shipMethodLegend: "Delivery method",
+    shipPickupLiveSub:
+      "Live animals are handed over in the store only · {where}",
+    shipFixFromSub: "{fee}, free from {limit}",
+    shipFromAddressSub:
+      "Free from {limit}; the fee is shown after you enter your address",
+    shipFromAddressHeavySub:
+      "Free from {limit} (heavy items are charged); the fee is shown after you enter your address",
+    shipAddressSub: "The fee is shown after you enter your address",
     codFee: "Cash on delivery fee",
     deleteLineShort: "Remove",
     freeShipProgressLabel: "Progress to free shipping",

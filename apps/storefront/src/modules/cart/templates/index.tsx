@@ -21,6 +21,8 @@ import { HttpTypes } from "@medusajs/types"
 import type { ProductShippingLine } from "@lib/data/product-shipping"
 import type { Translate } from "@lib/i18n/dictionary"
 import IngyenesSzallitasSav from "../components/ingyenes-szallitas-sav"
+import { szallitasValasztoSorok } from "../components/szallitas-valaszto/sorok"
+import { localeOf } from "@lib/i18n/locale"
 
 const CartTemplate = ({
   cart,
@@ -75,6 +77,28 @@ const CartTemplate = ({
     split_line_ids?: string[]
   } | null
 }) => {
+  /*
+    A SZALLITASI MOD VALASZTOJA (A v2, acrobot 73256 "(A)"): a bolt sajat opcioibol, a bolt hatarabol es a Korall-szovegekkel; ELOVALASZTAS, a kosar nem allit be szallitasi modot. Nincs opcio / nincs valasz: nincs valaszto, az
+    "Atvetel" doboz marad. Ha van, az "Atvetel" resz a valasztoba olvad (a Fizetes mondat marad a dobozban).
+  */
+  const valasztoSorok =
+    a2 && cart && szallitasiOpciok
+      ? szallitasValasztoSorok({
+          opciok: szallitasiOpciok,
+          osztaly: szallitasiOsztaly,
+          ingyenes: a2.szallitas
+            ? {
+                sorok: a2.szallitas.sorok,
+                arukOsszege: a2.szallitas.arukOsszege,
+              }
+            : null,
+          t: a2.t,
+          locale: localeOf(countryCode),
+          penznem: cart.currency_code,
+        })
+      : []
+  const csakBolti =
+    valasztoSorok.length > 0 && valasztoSorok.every((s) => s.bolti)
   return (
     <div
       className="bg-tk-bg font-text text-body text-tk-ink"
@@ -176,9 +200,24 @@ const CartTemplate = ({
                     szetvalasztott={
                       (shippingClass?.split_line_ids?.length ?? 0) > 0
                     }
+                    atvetelNelkul={valasztoSorok.length > 0}
                   />
                 )}
-                {cart && cart.region && <Summary cart={cart} />}
+                {cart && cart.region && (
+                  <Summary
+                    cart={cart}
+                    szallitas={
+                      valasztoSorok.length > 0
+                        ? {
+                            sorok: valasztoSorok,
+                            csakBolti,
+                            szetvalasztott:
+                              (shippingClass?.split_line_ids?.length ?? 0) > 0,
+                          }
+                        : undefined
+                    }
+                  />
+                )}
               </div>
             </div>
           </div>

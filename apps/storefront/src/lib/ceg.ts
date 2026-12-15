@@ -67,4 +67,8 @@ export const nyitvatartasNyelven = (locale: "hu" | "en"): readonly string[] =>
  * (`CEG.cim`, `CEG_NYITVA`), a vendeg nyelven. Nem gepelunk be kulon cimet: ha a lablec valtozik, ez is.
  */
 export const boltiAtvetelAlcim = (locale: "hu" | "en"): string =>
-  `${CEG.cim} · ${nyelven(CEG_NYITVA, locale).join(", ")}`
+  `${CEG.cim} · ${boltiNyitva(locale)}`
+
+/** A NYITOTT NAPOK a vendeg nyelven, egy szovegben (a kosar szallitasi valasztoja kulon sorba teszi a cimtol, telefonon a kozepen ne torjon). */
+export const boltiNyitva = (locale: "hu" | "en"): string =>
+  nyelven(CEG_NYITVA, locale).join(", ")

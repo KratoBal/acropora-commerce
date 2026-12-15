@@ -1,5 +1,5 @@
-import { cleanup, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("next/navigation", () => ({ useParams: () => ({ countryCode: "hu" }) }))
 // the code fields are not under test here
@@ -140,5 +140,148 @@ describe("az utánvét díja a kosár összegzésében", () => {
     expect(screen.getByTestId("cart-cod-fee").getAttribute("data-value")).toBe(
       "450",
     )
+  })
+
+  /*
+    A SZALLITASI MOD VALASZTOJA AZ OSSZEGZESBEN (A v2, acrobot 73256 "(A)": elovalasztas, bolti iras nelkul). MI PIROSIT: ha a valaszto kapcsolo nelkul megjelenik; ha a valasztas a "Szallitas" sort nem mozditja; ha a bolti atvetel nem
+    "Ingyenes"; ha egy szamolt arnak kitalalt osszeg jut; ha a valasztast nem jegyzi meg a munkamenetben (a penztar ebbol olvas); ha egy MASIK kosar valasztasat olvassa; ha csak elo allat van, es nem all be az egyetlen mod; ha mar van szallitasi mod a kosaron, es a valaszto
+    meg ott van.
+  */
+  const sorok = [
+    {
+      azonosito: "so_bolt",
+      nev: "Bolti átvétel",
+      alsor: "Ingyenes · cím",
+      alsor2: "Kedd-Péntek 10-18",
+      jobb: { tipus: "ingyenes" as const, szoveg: "Ingyenes" },
+      bolti: true,
+    },
+    {
+      azonosito: "so_fox",
+      nev: "Foxpost csomagpont",
+      alsor: "30 000 Ft-tól ingyenes; a díjat a cím megadása után mutatjuk",
+      jobb: null,
+      bolti: false,
+    },
+  ]
+  const szallitas = (over: Record<string, unknown> = {}) => ({
+    sorok,
+    csakBolti: false,
+    szetvalasztott: false,
+    ...over,
+  })
+
+  describe("a szállítási mód választója", () => {
+    beforeEach(() => window.sessionStorage.clear())
+
+    it("the pickup hours stand on their own line under the address", () => {
+      render(<Summary cart={kosar()} szallitas={szallitas()} />)
+      expect(screen.getAllByTestId("szallitas-valaszto-alsor2")).toHaveLength(1)
+      expect(screen.getByTestId("szallitas-valaszto-alsor2").textContent).toBe(
+        "Kedd-Péntek 10-18",
+      )
+    })
+
+    it("without the A v2 data there is no chooser (the summary as before)", () => {
+      render(<Summary cart={kosar()} />)
+      expect(screen.queryByTestId("szallitas-valaszto")).toBeNull()
+    })
+
+    it("shows the options; nothing chosen reads 'A pénztárban választod'", () => {
+      render(<Summary cart={kosar()} szallitas={szallitas()} />)
+      expect(screen.getAllByTestId("szallitas-valaszto-sor")).toHaveLength(2)
+      expect(screen.getByTestId("cart-shipping").textContent).toBe(
+        "A pénztárban választod",
+      )
+    })
+
+    it("choosing pickup reads Ingyenes, remembers it for this cart, and writes nothing else", () => {
+      render(<Summary cart={kosar()} szallitas={szallitas()} />)
+      fireEvent.click(screen.getAllByTestId("szallitas-valaszto-radio")[0]!)
+      expect(screen.getByTestId("cart-shipping").textContent).toBe("Ingyenes")
+      expect(
+        JSON.parse(window.sessionStorage.getItem("acropora.szallitas.eloval")!),
+      ).toEqual({ kosar: "cart_1", opcio: "so_bolt" })
+    })
+
+    it("choosing a calculated-price mode does not invent a number: 'Az ár a pénztárban látszik'", () => {
+      render(<Summary cart={kosar()} szallitas={szallitas()} />)
+      fireEvent.click(screen.getAllByTestId("szallitas-valaszto-radio")[1]!)
+      expect(screen.getByTestId("cart-shipping").textContent).toBe(
+        "Az ár a pénztárban látszik",
+      )
+    })
+
+    it("restores this cart's earlier choice, and ignores another cart's", () => {
+      window.sessionStorage.setItem(
+        "acropora.szallitas.eloval",
+        JSON.stringify({ kosar: "cart_1", opcio: "so_fox" }),
+      )
+      const { unmount } = render(
+        <Summary cart={kosar()} szallitas={szallitas()} />,
+      )
+      expect(
+        (
+          screen.getAllByTestId(
+            "szallitas-valaszto-radio",
+          )[1] as HTMLInputElement
+        ).checked,
+      ).toBe(true)
+      unmount()
+      window.sessionStorage.setItem(
+        "acropora.szallitas.eloval",
+        JSON.stringify({ kosar: "masik", opcio: "so_fox" }),
+      )
+      render(<Summary cart={kosar()} szallitas={szallitas()} />)
+      expect(
+        (
+          screen.getAllByTestId(
+            "szallitas-valaszto-radio",
+          )[1] as HTMLInputElement
+        ).checked,
+      ).toBe(false)
+    })
+
+    it("a live-animal-only cart has the single pickup mode preselected, and says so", () => {
+      render(
+        <Summary
+          cart={kosar()}
+          szallitas={szallitas({ sorok: [sorok[0]], csakBolti: true })}
+        />,
+      )
+      expect(
+        (
+          screen.getAllByTestId(
+            "szallitas-valaszto-radio",
+          )[0] as HTMLInputElement
+        ).checked,
+      ).toBe(true)
+      expect(screen.getByTestId("cart-shipping").textContent).toBe("Ingyenes")
+    })
+
+    it("a mixed cart says the courier choice is for the order to be shipped", () => {
+      render(
+        <Summary
+          cart={kosar()}
+          szallitas={szallitas({ szetvalasztott: true })}
+        />,
+      )
+      expect(screen.getByTestId("cart-shipping").textContent).toBe(
+        "A pénztárban választod (a kiszállítandó rendelésre)",
+      )
+    })
+
+    it("once the cart has a shipping method the chooser is gone and its price shows", () => {
+      render(
+        <Summary
+          cart={kosar({
+            shipping_methods: [{ id: "sm_1", shipping_option_id: "so_fox" }],
+            shipping_subtotal: 1150,
+          })}
+          szallitas={szallitas()}
+        />,
+      )
+      expect(screen.queryByTestId("szallitas-valaszto")).toBeNull()
+    })
   })
 })
