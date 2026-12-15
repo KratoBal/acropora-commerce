@@ -2,6 +2,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
 import { GET as storeList } from "../../../store/brands/route"
 import { GET as storeOne } from "../../../store/brands/[handle]/route"
+import { forStore } from "../helpers"
 import { AdminPutBrand, AdminPutProductBrand } from "../validators"
 
 /*
@@ -38,12 +39,122 @@ describe("AdminPutBrand", () => {
     expect(ok(record({ website_url: "nem url" }))).toBe(false)
   })
 
+  // THE TEMPLATE FIELDS (card 15b5ad54): optional, capped, https only, alt text, contrast
+  it("takes the template fields, and an OS that sends none still passes", () => {
+    expect(ok(record())).toBe(true)
+    expect(
+      ok(
+        record({
+          accent_color: "#6b2f8f",
+          hero_image_url: "https://img.example/h.jpg",
+          hero_image_mobile_url: null,
+          tagline: "Egy mondat.",
+          facts: [{ value: "2000", label: "alapítva" }],
+          gallery: [{ url: "https://img.example/1.jpg", alt: "Labor" }],
+          category_images: { "tengeri-so": "https://img.example/c.jpg" },
+          show_tile_section: false,
+        })
+      )
+    ).toBe(true)
+  })
+
+  it("refuses a weak or malformed colour, an http or missing-alt picture, too many facts or pictures, a long tagline", () => {
+    expect(ok(record({ accent_color: "#ff9500" }))).toBe(false)
+    expect(ok(record({ accent_color: "lila" }))).toBe(false)
+    expect(ok(record({ hero_image_url: "http://img.example/h.jpg" }))).toBe(false)
+    expect(ok(record({ gallery: [{ url: "https://img.example/1.jpg" }] }))).toBe(false)
+    expect(ok(record({ gallery: [{ url: "https://img.example/1.jpg", alt: "" }] }))).toBe(false)
+    const fact = { value: "1", label: "a" }
+    expect(ok(record({ facts: [fact, fact, fact, fact, fact] }))).toBe(false)
+    const pic = { url: "https://img.example/1.jpg", alt: "a" }
+    expect(ok(record({ gallery: [pic, pic, pic, pic] }))).toBe(false)
+    expect(ok(record({ tagline: "x".repeat(141) }))).toBe(false)
+    expect(ok(record({ category_images: { a: "http://x.y/z.jpg" } }))).toBe(false)
+  })
+
   it("the product link takes an OS id or null, nothing else", () => {
     const ok2 = (body: unknown) => AdminPutProductBrand.safeParse(body).success
     expect(ok2({ os_brand_id: "brand-1" })).toBe(true)
     expect(ok2({ os_brand_id: null })).toBe(true)
     expect(ok2({})).toBe(false)
     expect(ok2({ os_brand_id: "" })).toBe(false)
+  })
+})
+
+describe("AdminPutBrand: images are the shop's own, and the maps are capped", () => {
+  const ok = (body: unknown) => AdminPutBrand.safeParse(body).success
+  const before = process.env.MEDUSA_FILE_BACKEND_URL
+  afterEach(() => {
+    if (before === undefined) delete process.env.MEDUSA_FILE_BACKEND_URL
+    else process.env.MEDUSA_FILE_BACKEND_URL = before
+  })
+
+  it("with the file backend's address set, only an image under it passes (a foreign https host does not)", () => {
+    process.env.MEDUSA_FILE_BACKEND_URL = "https://commerce.example/static"
+    expect(ok(record({ hero_image_url: "https://commerce.example/static/h.jpg" }))).toBe(true)
+    expect(ok(record({ gallery: [{ url: "https://commerce.example/static/g.jpg", alt: "Labor" }] }))).toBe(true)
+    expect(ok(record({ hero_image_url: "https://img.evil.example/h.jpg" }))).toBe(false)
+    expect(ok(record({ hero_image_url: "https://commerce.example/staticx/h.jpg" }))).toBe(false)
+    expect(ok(record({ category_images: { so: "https://img.evil.example/c.jpg" } }))).toBe(false)
+    expect(ok(record({ hero_image_mobile_url: "https://track.example/p.gif" }))).toBe(false)
+    // a dot-dot path that leaves /static/ once the browser normalises it, and an encoded one
+    expect(ok(record({ hero_image_url: "https://commerce.example/static/../admin/x.jpg" }))).toBe(false)
+    expect(ok(record({ hero_image_url: "https://commerce.example/static/%2e%2e/admin/x.jpg" }))).toBe(false)
+    expect(ok(record({ hero_image_url: "https://commerce.example:8443/static/h.jpg" }))).toBe(false)
+    expect(ok(record({ hero_image_url: "https://commerce.example/static/a/../h.jpg" }))).toBe(true)
+  })
+
+  it("category_images takes at most 50 categories", () => {
+    delete process.env.MEDUSA_FILE_BACKEND_URL
+    const map = (n: number) =>
+      Object.fromEntries(Array.from({ length: n }, (_, i) => [`kat-${i}`, "https://img.example/c.jpg"]))
+    expect(ok(record({ category_images: map(50) }))).toBe(true)
+    expect(ok(record({ category_images: map(51) }))).toBe(false)
+  })
+})
+
+describe("forStore: the template fields", () => {
+  const base = { ...record(), os_brand_id: "x" }
+
+  it("gives the template fields, with empty ones as empty (a list, a map, the tile switch on)", () => {
+    const out = forStore(base)
+    expect(out).toMatchObject({
+      accent_color: null,
+      hero_image_url: null,
+      hero_image_mobile_url: null,
+      tagline: null,
+      facts: [],
+      gallery: [],
+      category_images: {},
+      show_tile_section: true,
+    })
+    expect(out).not.toHaveProperty("os_brand_id")
+  })
+
+  it("passes a good colour (lower-cased), drops a weak one from the CSS's reach, keeps what it was given otherwise", () => {
+    expect(forStore({ ...base, accent_color: "#6B2F8F" }).accent_color).toBe("#6b2f8f")
+    expect(forStore({ ...base, accent_color: "#ff9500" }).accent_color).toBeNull()
+    expect(forStore({ ...base, accent_color: "javascript:x" }).accent_color).toBeNull()
+    const out = forStore({
+      ...base,
+      tagline: "Egy mondat.",
+      facts: [{ value: "2000", label: "alapítva" }],
+      gallery: [{ url: "https://img.example/1.jpg", alt: "Labor" }],
+      category_images: { so: "https://img.example/c.jpg" },
+      show_tile_section: false,
+    })
+    expect(out.tagline).toBe("Egy mondat.")
+    expect(out.facts).toEqual([{ value: "2000", label: "alapítva" }])
+    expect(out.gallery).toHaveLength(1)
+    expect(out.category_images).toEqual({ so: "https://img.example/c.jpg" })
+    expect(out.show_tile_section).toBe(false)
+  })
+
+  it("a broken stored shape (a map where a list belongs) does not reach the page", () => {
+    const out = forStore({ ...base, facts: { a: 1 }, gallery: "x", category_images: ["a"] })
+    expect(out.facts).toEqual([])
+    expect(out.gallery).toEqual([])
+    expect(out.category_images).toEqual({})
   })
 })
 

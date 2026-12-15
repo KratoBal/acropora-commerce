@@ -20,6 +20,15 @@ export const Brand = model
     meta_description: model.text().nullable(),
     logo_url: model.text().nullable(),
     website_url: model.text().nullable(),
+    // The brand page's template (card 15b5ad54): every field optional, an empty one is simply not drawn.
+    accent_color: model.text().nullable(),
+    hero_image_url: model.text().nullable(),
+    hero_image_mobile_url: model.text().nullable(),
+    tagline: model.text().nullable(),
+    facts: model.json().nullable(),
+    gallery: model.json().nullable(),
+    category_images: model.json().nullable(),
+    show_tile_section: model.boolean().default(true),
   })
   .indexes([
     {

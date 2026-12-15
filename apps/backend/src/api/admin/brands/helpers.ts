@@ -2,6 +2,7 @@ import { MedusaContainer } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { BRAND_MODULE } from "../../../modules/brand"
+import { accentOrNull } from "../../../modules/brand/contrast"
 import BrandModuleService from "../../../modules/brand/service"
 import {
   revalidateCoalescer,
@@ -23,6 +24,14 @@ export const forStore = (brand: {
   meta_description: string | null
   logo_url: string | null
   website_url: string | null
+  accent_color?: string | null
+  hero_image_url?: string | null
+  hero_image_mobile_url?: string | null
+  tagline?: string | null
+  facts?: unknown
+  gallery?: unknown
+  category_images?: unknown
+  show_tile_section?: boolean | null
   updated_at?: Date | string | null
 }) => ({
   name: brand.name,
@@ -33,6 +42,18 @@ export const forStore = (brand: {
   meta_description: brand.meta_description,
   logo_url: brand.logo_url,
   website_url: brand.website_url,
+  // THE TEMPLATE FIELDS (card 15b5ad54): the shop re-checks what it hands to the CSS, a colour that does not carry white text at 4.5:1 is dropped (the second lock)
+  accent_color: accentOrNull(brand.accent_color),
+  hero_image_url: brand.hero_image_url ?? null,
+  hero_image_mobile_url: brand.hero_image_mobile_url ?? null,
+  tagline: brand.tagline ?? null,
+  facts: Array.isArray(brand.facts) ? brand.facts : [],
+  gallery: Array.isArray(brand.gallery) ? brand.gallery : [],
+  category_images:
+    brand.category_images && typeof brand.category_images === "object" && !Array.isArray(brand.category_images)
+      ? brand.category_images
+      : {},
+  show_tile_section: brand.show_tile_section !== false,
   updated_at: brand.updated_at ?? null,
 })
 
