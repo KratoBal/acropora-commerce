@@ -1,4 +1,21 @@
-import { MedusaService } from "@medusajs/framework/utils"
+import { Context } from "@medusajs/framework/types"
+import {
+  generateEntityId,
+  InjectManager,
+  InjectTransactionManager,
+  MedusaContext,
+  MedusaError,
+  MedusaService,
+} from "@medusajs/framework/utils"
+
+import {
+  type ClaimedSync,
+  type SyncKnex,
+  claimDueSyncs,
+  finishSyncFailed,
+  finishSyncSent,
+  markSubscriberForSync,
+} from "./brevo-sync"
 
 import {
   type NewsletterMailResult,
@@ -10,6 +27,7 @@ import {
   newNewsletterToken,
   newsletterTokenHash,
 } from "./double-opt-in"
+import NewsletterBrevoSync from "./models/newsletter-brevo-sync"
 import NewsletterSubscriber from "./models/newsletter-subscriber"
 
 export type NewsletterSignUp = {
@@ -57,7 +75,16 @@ type SubscriberRow = {
 /** The most unsent confirmations listed one by one (the OS list's page is small; `total` stays true above it). */
 export const UNSENT_LIST_TAKE = 200
 
-class NewsletterModuleService extends MedusaService({ NewsletterSubscriber }) {
+/** The module's transaction context as the sync's statements need it. */
+const syncKnex = (sharedContext: Context): SyncKnex => {
+  const knex = (
+    sharedContext.transactionManager as { getTransactionContext(): SyncKnex | undefined } | undefined
+  )?.getTransactionContext()
+  if (!knex) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "The Brevo sync runs only inside a transaction.")
+  return knex
+}
+
+class NewsletterModuleService extends MedusaService({ NewsletterSubscriber, NewsletterBrevoSync }) {
   /**
    * THE SIGN-UP, by address (double opt-in, card d707cf5f). A new address, or one
    * that is pending or left: the row takes the name and the consent given now,
@@ -181,6 +208,8 @@ class NewsletterModuleService extends MedusaService({ NewsletterSubscriber }) {
     )) as unknown as (SubscriberRow & { email?: string })[]
     if (!row || row.status !== "pending") return { result: "invalid" }
     if (!confirmationLinkLive(row.confirmation_sent_at, now)) return { result: "expired" }
+    // the Brevo copy follows the change (S1); marked BEFORE the write, see `markSubscriberForSync`
+    await this.markForBrevoSync(row.id)
     await this.updateNewsletterSubscribers([
       { id: row.id, status: "confirmed", confirmed_at: now, confirmation_token_hash: null },
     ])
@@ -197,11 +226,74 @@ class NewsletterModuleService extends MedusaService({ NewsletterSubscriber }) {
       { take: 1 }
     )) as unknown as SubscriberRow[]
     if (!row) return { result: "invalid" }
-    if (row.status !== "unsubscribed")
+    if (row.status !== "unsubscribed") {
+      // a leaving must reach Brevo too (S1): marked BEFORE the write, so a failure in between cannot lose it
+      await this.markForBrevoSync(row.id)
       await this.updateNewsletterSubscribers([
         { id: row.id, status: "unsubscribed", unsubscribed_at: now, confirmation_token_hash: null },
       ])
+    }
     return { result: "unsubscribed" }
+  }
+
+  /** The subscriber changed: Brevo must get its current state (`markSubscriberForSync`, one statement). */
+  @InjectManager()
+  async markForBrevoSync(subscriberId: string, @MedusaContext() sharedContext: Context = {}): Promise<void> {
+    await this.markForBrevoSync_(subscriberId, sharedContext)
+  }
+
+  @InjectTransactionManager()
+  protected async markForBrevoSync_(subscriberId: string, @MedusaContext() sharedContext: Context = {}): Promise<void> {
+    await markSubscriberForSync(syncKnex(sharedContext), subscriberId, generateEntityId(undefined, "nlbrevo"))
+  }
+
+  /** The job's claim on up to `limit` due rows (`claimDueSyncs`, one statement). */
+  @InjectManager()
+  async claimBrevoSyncs(limit: number, @MedusaContext() sharedContext: Context = {}): Promise<ClaimedSync[]> {
+    return await this.claimBrevoSyncs_(limit, sharedContext)
+  }
+
+  @InjectTransactionManager()
+  protected async claimBrevoSyncs_(limit: number, @MedusaContext() sharedContext: Context = {}): Promise<ClaimedSync[]> {
+    return claimDueSyncs(syncKnex(sharedContext), limit)
+  }
+
+  /** A send that went through (`finishSyncSent`): `false` when the subscriber changed meanwhile and the row stays dirty. */
+  @InjectManager()
+  async finishBrevoSyncSent(
+    claim: Pick<ClaimedSync, "id" | "dirty_at">,
+    action: "upsert" | "remove",
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<boolean> {
+    return await this.finishBrevoSyncSent_(claim, action, sharedContext)
+  }
+
+  @InjectTransactionManager()
+  protected async finishBrevoSyncSent_(
+    claim: Pick<ClaimedSync, "id" | "dirty_at">,
+    action: "upsert" | "remove",
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<boolean> {
+    return finishSyncSent(syncKnex(sharedContext), claim, action)
+  }
+
+  /** A send that failed (`finishSyncFailed`): retried later, or dead after too many. */
+  @InjectManager()
+  async finishBrevoSyncFailed(
+    claim: Pick<ClaimedSync, "id" | "dirty_at" | "attempts">,
+    failureKind: string,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<"retry" | "dead" | "changed"> {
+    return await this.finishBrevoSyncFailed_(claim, failureKind, sharedContext)
+  }
+
+  @InjectTransactionManager()
+  protected async finishBrevoSyncFailed_(
+    claim: Pick<ClaimedSync, "id" | "dirty_at" | "attempts">,
+    failureKind: string,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<"retry" | "dead" | "changed"> {
+    return finishSyncFailed(syncKnex(sharedContext), claim, failureKind)
   }
 }
 

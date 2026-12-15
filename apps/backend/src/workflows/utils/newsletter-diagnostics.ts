@@ -33,6 +33,18 @@ export type NewsletterDiagnostics = {
     confirmation_mail_result: string | null
     confirmation_mail_result_at: string | null
   }[]
+  /**
+   * THE BREVO COPY (card 33d257e5, S1): whether it can run (the switch and the two values, as booleans), how many subscribers wait to
+   * be sent, how many gave up (dead), and the kinds of the last failures. Counts and codes only: no address, no key.
+   */
+  brevo_sync: {
+    switch_on: boolean
+    key_present: boolean
+    list_id_present: boolean
+    waiting: number
+    dead: number
+    failure_kinds: Record<string, number>
+  }
   outbox: {
     id: string
     resource_id: string
@@ -75,6 +87,21 @@ export const newsletterDiagnostics = async (
     listWebshopMailOutboxes(filters: Record<string, unknown>, config?: Record<string, unknown>): Promise<Record<string, unknown>[]>
   }>(WEBSHOP_MAIL_OUTBOX_MODULE)
   const rows = await outbox.listWebshopMailOutboxes({ template: "newsletter-confirm" }, { take: limit, order: { created_at: "DESC" } })
+  const [, waiting] = await newsletter.listAndCountNewsletterBrevoSyncs(
+    { dirty_at: { $ne: null }, dead_at: null },
+    { take: 1 }
+  )
+  const [failing, dead] = await newsletter.listAndCountNewsletterBrevoSyncs(
+    { dead_at: { $ne: null } },
+    { take: 500, select: ["failure_kind"] }
+  )
+  const [retrying] = await newsletter.listAndCountNewsletterBrevoSyncs(
+    { dirty_at: { $ne: null }, dead_at: null, failure_kind: { $ne: null } },
+    { take: 500, select: ["failure_kind"] }
+  )
+  const failureKinds: Record<string, number> = {}
+  for (const row of [...failing, ...retrying] as unknown as { failure_kind: string | null }[])
+    if (row.failure_kind) failureKinds[row.failure_kind] = (failureKinds[row.failure_kind] ?? 0) + 1
   return {
     generated_at: now.toISOString(),
     preconditions: {
@@ -82,6 +109,14 @@ export const newsletterDiagnostics = async (
       mail_on: operationsOrSkip(env),
       renderer_os: webshopMailRenderer(env) === "os",
       storefront_https_url: !!storefrontPageUrl(env, "hu", NEWSLETTER_CONFIRM_PATH),
+    },
+    brevo_sync: {
+      switch_on: (env.ACROPORA_BREVO_SYNC ?? "").trim() === "on",
+      key_present: !!(env.BREVO_API_KEY ?? "").trim(),
+      list_id_present: !!(env.BREVO_NEWSLETTER_LIST_ID ?? "").trim(),
+      waiting,
+      dead,
+      failure_kinds: failureKinds,
     },
     sign_ups: signUps.map((row) => ({
       id: String(row.id),
