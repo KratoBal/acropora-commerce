@@ -193,4 +193,19 @@ describe("A2Kartya elo allaton", () => {
     expect(osztalyok).toContain("min-h-[calc(var(--lh-h3)*2em)]")
     expect(osztalyok).toContain("max-lg:min-h-[calc(var(--lh-h3)*3em)]")
   })
+
+  it("`gyorsKosar` false: never the one-click button, always the link to the product page (the no-longer-available page's suggestions)", () => {
+    render(
+      <A2Kartya
+        product={termek()}
+        countryCode="hu"
+        t={translator("hu")}
+        gyorsKosar={false}
+      />,
+    )
+    expect(screen.queryByTestId("a2-kosarba")).toBeNull()
+    expect(screen.getByTestId("a2-megnezem").getAttribute("href")).toContain(
+      "/termek/fauna-marin-phos",
+    )
+  })
 })

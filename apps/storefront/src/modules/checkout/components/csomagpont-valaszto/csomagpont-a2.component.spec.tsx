@@ -25,12 +25,24 @@ const PONT = {
   variant: "Csomagautomata",
 }
 
+const LETILTOTT = {
+  ...PONT,
+  id: "p2",
+  name: "Üzemen kívüli automata",
+  nem_valaszthato: true,
+  figyelmeztetes: "Átmenetileg nem elérhető.",
+}
+
 const rajzol = async (a2: boolean) => {
   render(
     <A2Provider ertek={a2}>
       <CsomagpontValaszto
         szolgaltato="GLS"
-        kereso={async () => ({ elerheto: true, pontok: [PONT], talalat: 1 })}
+        kereso={async () => ({
+          elerheto: true,
+          pontok: [PONT, LETILTOTT],
+          talalat: 2,
+        })}
         onValaszt={() => {}}
       />
     </A2Provider>,
@@ -39,7 +51,7 @@ const rajzol = async (a2: boolean) => {
     target: { value: "1051" },
   })
   fireEvent.click(screen.getByTestId("csomagpont-kereses-gomb"))
-  await waitFor(() => screen.getByTestId("csomagpont"))
+  await waitFor(() => screen.getAllByTestId("csomagpont"))
 }
 
 /**
@@ -52,7 +64,7 @@ describe("a csomagpont-választó", () => {
     expect(screen.getByTestId("csomagpont-kereses").className).toContain(
       "border-ui-border-base",
     )
-    expect(screen.getByTestId("csomagpont-tipus").className).toContain(
+    expect(screen.getAllByTestId("csomagpont-tipus")[0].className).toContain(
       "uppercase",
     )
   })
@@ -67,14 +79,77 @@ describe("a csomagpont-választó", () => {
       "focus-visible:outline-[3px]",
     ])
       expect(mezo).toContain(o)
-    const sor = screen.getByTestId("csomagpont").className.split(" ")
+    const sor = screen.getAllByTestId("csomagpont")[0].className.split(" ")
     expect(sor).toContain("rounded-[var(--r-btn)]")
     expect(sor).toContain("border-tk-field")
-    const tipus = screen.getByTestId("csomagpont-tipus").className
+    const tipus = screen.getAllByTestId("csomagpont-tipus")[0].className
     expect(tipus).toContain("text-label")
     expect(tipus).not.toMatch(/uppercase|tracking-/)
     const gomb = screen.getByTestId("csomagpont-kereses-gomb").className
     expect(gomb).toContain("border-tk-ink")
     expect(gomb).not.toContain("bg-black")
+  })
+
+  it("with the switch: the NAME comes first in the row, the type is a small label next to it, the address below", async () => {
+    await rajzol(true)
+    const sor = screen.getAllByTestId("csomagpont")[0]
+    const szoveg = sor.textContent ?? ""
+    expect(szoveg.indexOf("Teszt automata")).toBeGreaterThanOrEqual(0)
+    expect(szoveg.indexOf("Teszt automata")).toBeLessThan(
+      szoveg.indexOf("Csomagautomata"),
+    )
+    expect(szoveg.indexOf("Csomagautomata")).toBeLessThan(
+      szoveg.indexOf("Teszt utca 1."),
+    )
+    const nev = screen.getByText("Teszt automata")
+    expect(nev.className).toContain("font-semibold")
+    // a jobb szelre kerulesnek a szuloje tolti ki a sort (`flex-1`), kulonben a cimke a nev mellett marad
+    expect(nev.parentElement?.parentElement?.className).toContain("flex-1")
+  })
+
+  it("with the switch: the out-of-service point is not clickable, and its reason stays readable (no row-wide fade, ink, bold)", async () => {
+    await rajzol(true)
+    const sor = screen.getAllByTestId("csomagpont")[1] as HTMLButtonElement
+    expect(sor.disabled).toBe(true)
+    expect(sor.className).not.toContain("opacity-")
+    expect(sor.className).toContain("cursor-not-allowed")
+    const ok = screen.getByTestId("csomagpont-figyelmeztetes")
+    expect(ok.textContent).toBe("Átmenetileg nem elérhető.")
+    expect(ok.className).toContain("text-tk-ink")
+    expect(ok.className).toContain("font-semibold")
+  })
+
+  it("with the switch: the chosen point is an ink-bordered card with a 'Kiválasztva' pill; without the switch the old sentence", () => {
+    const { unmount } = render(
+      <A2Provider ertek>
+        <CsomagpontValaszto
+          szolgaltato="GLS"
+          kivalasztott={{ name: "Teszt automata", address: "Teszt utca 1." }}
+          onValaszt={() => {}}
+        />
+      </A2Provider>,
+    )
+    const kartya = screen.getByTestId("csomagpont-kivalasztott")
+    expect(kartya.className.split(" ")).toContain("border-2")
+    expect(kartya.className.split(" ")).toContain("border-tk-ink")
+    expect(screen.getByTestId("csomagpont-kivalasztva-cimke").textContent).toBe(
+      "Kiválasztva",
+    )
+    expect(kartya.textContent).toContain("Teszt automata")
+    expect(kartya.textContent).toContain("Teszt utca 1.")
+    unmount()
+    render(
+      <A2Provider ertek={false}>
+        <CsomagpontValaszto
+          szolgaltato="GLS"
+          kivalasztott={{ name: "Teszt automata", address: "Teszt utca 1." }}
+          onValaszt={() => {}}
+        />
+      </A2Provider>,
+    )
+    expect(screen.queryByTestId("csomagpont-kivalasztva-cimke")).toBeNull()
+    expect(screen.getByTestId("csomagpont-kivalasztott").textContent).toContain(
+      "Kiválasztott csomagpont: Teszt automata",
+    )
   })
 })

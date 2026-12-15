@@ -21,6 +21,7 @@ export default function A2Kartya({
   countryCode,
   t,
   eloAllat = false,
+  gyorsKosar = true,
 }: {
   product: HttpTypes.StoreProduct
   countryCode: string
@@ -31,10 +32,12 @@ export default function A2Kartya({
    * The caller decides (it knows the product's categories); default false: the card as before.
    */
   eloAllat?: boolean
+  /** Hamis: a kartya soha nem ad "Kosarba" gombot, csak "Megnezem"-et (a nem kaphato lap javaslatai: a vevo meg dont). Alapertelmezes: igaz, a kartya, ahogy volt. */
+  gyorsKosar?: boolean
 }) {
   const { cheapestPrice } = getProductPrice({ product })
   const kep = product.thumbnail ?? product.images?.[0]?.url
-  const gyors = eloAllat ? null : gyorsKosarFeltetel(product)
+  const gyors = eloAllat || !gyorsKosar ? null : gyorsKosarFeltetel(product)
   const keszlet = keszletSor(product, t)
   const marka = product.collection?.title ?? null
 
