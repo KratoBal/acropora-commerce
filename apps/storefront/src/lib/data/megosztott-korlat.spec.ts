@@ -80,6 +80,18 @@ describe("megosztottKorlatTarral", () => {
     ]).toEqual([true, true, false])
   })
 
+  it("ha a tar nem valaszol a hataridoig, a probalkozas memoriaban szamol, a latogato nem var ra (barracuda, #1101)", async () => {
+    const megakad: KorlatTar = { eval: () => new Promise(() => undefined) }
+    const k = megosztottKorlatTarral("hirlevel", opts, () => megakad, titok, 20)
+    const kezdet = Date.now()
+    expect([
+      await k.allow("a", 1000),
+      await k.allow("a", 1000),
+      await k.allow("a", 1000),
+    ]).toEqual([true, true, false])
+    expect(Date.now() - kezdet).toBeLessThan(1_000)
+  })
+
   it("Redis vagy titok nelkul a mai memoria-korlat dont, szinkron, a tarhoz nem nyul", () => {
     const { t, hivasok } = tar([1, 1, 1])
     for (const k of [

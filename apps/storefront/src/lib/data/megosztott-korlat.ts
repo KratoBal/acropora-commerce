@@ -72,20 +72,39 @@ const figyelmeztet = (nev: string, hiba: unknown) => {
   )
 }
 
+/**
+ * A TAR VALASZANAK HATARIDEJE (barracuda, #1101): ha a Redis kapcsolodva van, de egy parancs megakad, a latogato kerese nem var ra, hanem
+ * a probalkozas memoriaban szamol, mint egy hibanal. A szkript egy kis rendezett halmazon dolgozik, egy elo Redisnek ez boven eleg.
+ */
+export const TAR_HATARIDO_MS = 500
+
+class TarHatarido extends Error {
+  override name = "TarHatarido"
+}
+
+const hataridovel = <T>(igeret: Promise<T>, ms: number): Promise<T> => {
+  let idozito: ReturnType<typeof setTimeout> | undefined
+  const lejar = new Promise<never>((_, elutasit) => {
+    idozito = setTimeout(() => elutasit(new TarHatarido()), ms)
+  })
+  return Promise.race([igeret, lejar]).finally(() => clearTimeout(idozito))
+}
+
 /** A korlat egy megadott tarral (a teszt es a kornyezet kozos magja). */
 export const megosztottKorlatTarral = (
   nev: string,
   opts: { max: number; ablakMs: number },
   tar: () => KorlatTar | null,
   titok: Buffer | null,
+  hataridoMs: number = TAR_HATARIDO_MS,
 ): SebessegKorlat => {
   const memoria = sebessegKorlat(opts)
   return {
     allow(kulcs, most) {
       const t = tar()
       if (!t || !titok) return memoria.allow(kulcs, most)
-      return t
-        .eval(
+      return hataridovel(
+        t.eval(
           CSUSZO_ABLAK_SZKRIPT,
           1,
           korlatKulcs(titok, nev, kulcs),
@@ -93,7 +112,9 @@ export const megosztottKorlatTarral = (
           opts.ablakMs,
           opts.max,
           randomUUID(),
-        )
+        ),
+        hataridoMs,
+      )
         .then((valasz) => Number(valasz) === 1)
         .catch((hiba: unknown) => {
           figyelmeztet(nev, hiba)
@@ -113,6 +134,8 @@ const tarAKornyezetbol = (): KorlatTar | null => {
           maxRetriesPerRequest: 1,
           enableOfflineQueue: false,
           connectTimeout: 2_000,
+          // a megakadt parancsot az ioredis is eldobja, ne maradjon fuggoben a kliensben (a hatarido mar memoriara terelte)
+          commandTimeout: TAR_HATARIDO_MS,
         })
       : null
     kliens?.on("error", () => undefined)
