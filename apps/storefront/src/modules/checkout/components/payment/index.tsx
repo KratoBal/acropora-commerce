@@ -471,9 +471,14 @@ const Payment = ({
   }
   // a fizetesi oldalon a pipa a kosarra kerul, mielott barmilyen fizetes indul
   const aszfRogzites = oldal ? fizetesElott : undefined
-  const ctaOsztaly = oldal
-    ? `${STRIPE_CTA_OSZTALY} small:!w-full small:!min-w-0`
-    : STRIPE_CTA_OSZTALY
+  // A v2: a kartyas leado gomb is a kozos narancs fo-gomb (BTN_PRIMARY az `A2Button`-bol), nem a regi sargarez negyszog
+  const ctaOsztaly = a2
+    ? oldal
+      ? "w-full"
+      : "w-full small:w-auto small:min-w-[260px]"
+    : oldal
+      ? `${STRIPE_CTA_OSZTALY} small:!w-full small:!min-w-0`
+      : STRIPE_CTA_OSZTALY
   const gombBlokk = (tartalom: React.ReactNode) =>
     oldal && ctaHely ? createPortal(tartalom, ctaHely) : tartalom
 
@@ -691,7 +696,9 @@ const Payment = ({
                     )}
                     <div
                       className={clx(
-                        "fixed inset-x-0 bottom-0 z-40 flex items-center gap-x-4 border-t border-acr-line bg-acr-white px-4 py-3 small:static small:border-0 small:bg-transparent small:p-0",
+                        a2
+                          ? "fixed inset-x-0 bottom-0 z-40 flex items-center gap-x-4 border-t border-tk-line bg-tk-surface px-4 py-3 small:static small:border-0 small:bg-transparent small:p-0"
+                          : "fixed inset-x-0 bottom-0 z-40 flex items-center gap-x-4 border-t border-acr-line bg-acr-white px-4 py-3 small:static small:border-0 small:bg-transparent small:p-0",
                         !oldal && "small:mt-4",
                       )}
                       data-testid="stripe-cta-sav"
@@ -726,7 +733,9 @@ const Payment = ({
                           <StripeKozosGomb
                             cart={cart}
                             elotte={aszfRogzites}
-                            notReady={nemKesz || nemElfogadva}
+                            notReady={nemKesz || (nemElfogadva && !aszfAkadaly)}
+                            aszfAkadaly={aszfAkadaly}
+                            onAszfAkadaly={aszfraUgrik}
                             data-testid="submit-order-button"
                             onAllapot={setStripeAllapot}
                             kezdoAllapot={stripeAllapot}
@@ -736,7 +745,13 @@ const Payment = ({
                           <StripePaymentButton
                             cart={cart}
                             elotte={aszfRogzites}
-                            notReady={nemKesz || !activeSession || nemElfogadva}
+                            notReady={
+                              nemKesz ||
+                              !activeSession ||
+                              (nemElfogadva && !aszfAkadaly)
+                            }
+                            aszfAkadaly={aszfAkadaly}
+                            onAszfAkadaly={aszfraUgrik}
                             data-testid="submit-order-button"
                             onAllapot={setStripeAllapot}
                             kezdoAllapot={stripeAllapot}
@@ -745,7 +760,18 @@ const Payment = ({
                         )}
                       </div>
                     </div>
-                    {nemElfogadva ? (
+                    {aszfAkadaly ? (
+                      // A v2: a teendo a kattintas UTAN jelenik meg (a gomb szurke, es megmondja, miert), olvashato meretben
+                      aszfJelzes ? (
+                        <p
+                          role="alert"
+                          className="font-text text-small text-tk-ink"
+                          data-testid="aszf-jelzes"
+                        >
+                          {t("checkoutPayment.aszfPrompt")}
+                        </p>
+                      ) : null
+                    ) : nemElfogadva ? (
                       <p
                         className="text-[12px] text-acr-slate"
                         data-testid="aszf-hianyzik"
