@@ -38,10 +38,12 @@ export const existingCustomersLookup = (container: MedusaContainer): ExistingLoo
     // take one value, and the accounts among a list of addresses are few
     const verified = new Set<string>()
     for (const account of accounts) {
-      const identities = (await auth.listProviderIdentities(
-        { entity_id: account.email.toLowerCase() },
-        { relations: ["auth_identity"] }
-      )) as unknown as { entity_id: string; auth_identity?: { id: string; app_metadata?: Record<string, unknown> | null } | null }[]
+      // the identity's address is as it was signed up with (the stock emailpass keeps it as given): the stored and the lowercase spelling
+      const identities: { entity_id: string; auth_identity?: { id: string; app_metadata?: Record<string, unknown> | null } | null }[] = []
+      for (const spelling of new Set([account.email, account.email.toLowerCase()]))
+        identities.push(
+          ...((await auth.listProviderIdentities({ entity_id: spelling }, { relations: ["auth_identity"] })) as unknown as typeof identities)
+        )
       for (const p of identities) {
         if (!p.auth_identity || p.auth_identity.app_metadata?.customer_id !== account.id) continue
         const checks = (await auth.listAuthVerifications(
