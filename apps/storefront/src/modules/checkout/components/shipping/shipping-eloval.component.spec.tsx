@@ -150,6 +150,22 @@ describe("a kosar lapon elovalasztott szallitasi mod a penztarban", () => {
     await waitFor(() => expect(setShippingMethod).toHaveBeenCalledTimes(1))
   })
 
+  it("the offer arriving while the step is already open applies the preselection (no reopen needed, barracuda 73303)", async () => {
+    elovalaszt("so_haz")
+    const { rerender } = render(
+      <Shipping cart={kosar()} availableShippingMethods={undefined as never} />,
+    )
+    await act(async () => undefined)
+    expect(setShippingMethod).not.toHaveBeenCalled()
+    rerender(
+      <Shipping
+        cart={kosar()}
+        availableShippingMethods={[mod("so_haz", "Futár")]}
+      />,
+    )
+    await waitFor(() => expect(setShippingMethod).toHaveBeenCalledTimes(1))
+  })
+
   it("without a preselection nothing happens", async () => {
     rajzol()
     await act(async () => undefined)

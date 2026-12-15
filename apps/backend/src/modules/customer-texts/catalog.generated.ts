@@ -2114,16 +2114,10 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Delivery method"
   },
   {
-    "key": "cartPage.shipPickupSub",
-    "group": "penztar",
-    "hu": "Ingyenes · {where}",
-    "en": "Free · {where}"
-  },
-  {
     "key": "cartPage.shipPickupLiveSub",
     "group": "penztar",
-    "hu": "Ingyenes · élő állatot csak a boltban adunk át · {where}",
-    "en": "Free · live animals are handed over in the store only · {where}"
+    "hu": "Élő állatot csak a boltban adunk át · {where}",
+    "en": "Live animals are handed over in the store only · {where}"
   },
   {
     "key": "cartPage.shipFixFromSub",

@@ -60,15 +60,18 @@ describe("a szallitasi valaszto sorai", () => {
     expect(b!.bolti).toBe(true)
     expect(b!.jobb).toEqual({ tipus: "ingyenes", szoveg: "Ingyenes" })
     // a cim es a nyitvatartas KET sor (telefonon a nyitvatartas kozepen ne torjon, Picasso 73288)
-    expect(b!.alsor).toContain("Pesti Gábor utca 35")
-    expect(b!.alsor).not.toContain("Kedd")
+    // az alsor nem ismétli a jobb oldali "Ingyenes"-t (Korall 73301)
+    expect(b!.alsor).toBe("1106 Budapest, Pesti Gábor utca 35")
+    expect(b!.alsor).not.toContain("Ingyenes")
     expect(b!.alsor2).toBe("Kedd-Péntek 10-18, Szombat 10-14")
     expect(b!.alsor).not.toContain("élő állat")
   })
 
   it("a live-animal-only cart says the animals are handed over in the store only", () => {
     const [b] = sorok({ opciok: [bolt] })
-    expect(b!.alsor).toContain("élő állatot csak a boltban adunk át")
+    expect(b!.alsor).toContain("Élő állatot csak a boltban adunk át")
+    expect(b!.alsor).not.toContain("Ingyenes")
+    expect(b!.jobb).toEqual({ tipus: "ingyenes", szoveg: "Ingyenes" })
   })
 
   it("Foxpost and GLS take the shop's threshold; the fee is shown after the address", () => {

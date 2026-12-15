@@ -1068,9 +1068,7 @@ export const hu = {
     shippingPickupOnly: "Bolti átvétel, ingyenes",
     shippingSeenAtCheckout: "Az ár a pénztárban látszik",
     shipMethodLegend: "Szállítási mód",
-    shipPickupSub: "Ingyenes · {where}",
-    shipPickupLiveSub:
-      "Ingyenes · élő állatot csak a boltban adunk át · {where}",
+    shipPickupLiveSub: "Élő állatot csak a boltban adunk át · {where}",
     shipFixFromSub: "{fee}, {limit}-tól ingyenes",
     shipFromAddressSub:
       "{limit}-tól ingyenes; a díjat a cím megadása után mutatjuk",

@@ -1025,9 +1025,8 @@ export const en: Dictionary = {
     shippingPickupOnly: "Store pick-up, free",
     shippingSeenAtCheckout: "The price is shown at checkout",
     shipMethodLegend: "Delivery method",
-    shipPickupSub: "Free · {where}",
     shipPickupLiveSub:
-      "Free · live animals are handed over in the store only · {where}",
+      "Live animals are handed over in the store only · {where}",
     shipFixFromSub: "{fee}, free from {limit}",
     shipFromAddressSub:
       "Free from {limit}; the fee is shown after you enter your address",

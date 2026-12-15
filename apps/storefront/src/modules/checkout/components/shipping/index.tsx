@@ -402,7 +402,7 @@ const Shipping: React.FC<ShippingProps> = ({
       _pickupMethods?.some((m) => m.id === id) ? "pickup" : "shipping",
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen])
+  }, [isOpen, availableShippingMethods])
 
   const aktivPontMod = shippingMethodId
     ? pontModok.get(shippingMethodId)

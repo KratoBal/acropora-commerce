@@ -72,12 +72,10 @@ export function szallitasValasztoSorok({
       return {
         azonosito: sor.azonosito,
         nev,
-        alsor: t(
-          csakBolti ? "cartPage.shipPickupLiveSub" : "cartPage.shipPickupSub",
-          {
-            where: CEG.cim,
-          },
-        ),
+        // az alsor NEM ismeri meg a jobb oldalon allo "Ingyenes"-t (Korall 73301, Picasso 73302): csak a cim, elo allatnal elotte a "csak a boltban adjuk at" mondat
+        alsor: csakBolti
+          ? t("cartPage.shipPickupLiveSub", { where: CEG.cim })
+          : CEG.cim,
         alsor2: boltiNyitva(locale),
         jobb: { tipus: "ingyenes", szoveg: t("cartPage.atvetelIngyenes") },
         bolti: true,
