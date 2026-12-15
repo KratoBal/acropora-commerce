@@ -9,7 +9,9 @@ import { KOSAR_MOST_NEM_SIKERULT } from "@lib/util/kosar-uzenet"
 import { HttpTypes } from "@medusajs/types"
 import CartItemSelect from "@modules/cart/components/cart-item-select"
 import ErrorMessage from "@modules/checkout/components/error-message"
+import { useA2 } from "@modules/common/a2-context"
 import DeleteButton from "@modules/common/components/delete-button"
+import Lepteto from "@modules/common/components/lepteto"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { LINK } from "@modules/common/megjelenes"
 import Spinner from "@modules/common/icons/spinner"
@@ -38,6 +40,7 @@ type ItemProps = {
 const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
   const { countryCode } = useParams() as { countryCode: string }
   const t = useTranslateFor(localeOf(countryCode))
+  const a2 = useA2()
   const [updating, setUpdating] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -242,6 +245,41 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
           <div className="flex items-center gap-3">
             {lineState !== "NORMAL" ? (
               <NotIncrementable countryCode={countryCode} />
+            ) : a2 ? (
+              /*
+                A v2 (Picasso kosar.html): LEPTETO a legordulo helyett. A kovetkezo / elozo ertek UGYANABBOL a listabol jon, mint a legordulo opcioi (a termek minimuma, lepeskozze, rendelesi maximuma), tehat a kosar semmit nem enged,
+                amit a legordulo nem engedett; a vegen a gomb tiltott.
+              */
+              (() => {
+                const lista = kosarMennyisegOpciok({
+                  minimum: minimumOrderQuantity(sorTermeke),
+                  jelenlegi: item.quantity,
+                  lepes: orderQuantityStep(sorTermeke),
+                  rendelesiMaximum: maximumOrderQuantity(sorTermeke),
+                })
+                const elozo = [...lista]
+                  .reverse()
+                  .find((m) => m < item.quantity)
+                const kovetkezo = lista.find((m) => m > item.quantity)
+                return (
+                  <Lepteto
+                    ertek={item.quantity}
+                    csokkenthet={elozo !== undefined}
+                    novelheto={kovetkezo !== undefined}
+                    onCsokkent={() =>
+                      elozo !== undefined && changeQuantity(elozo)
+                    }
+                    onNovel={() =>
+                      kovetkezo !== undefined && changeQuantity(kovetkezo)
+                    }
+                    csokkentCimke={t("product.qtyDecrease")}
+                    novelCimke={t("product.qtyIncrease")}
+                    mertekCimke={t("cartPage.quantityLabel")}
+                    tiltott={updating}
+                    data-testid="product-lepteto"
+                  />
+                )
+              })()
             ) : (
               <CartItemSelect
                 aria-label={t("cartPage.quantityLabel")}
