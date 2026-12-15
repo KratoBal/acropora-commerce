@@ -161,6 +161,14 @@ describe("a márkák logósávja", () => {
     ).toEqual(["/hu/marka/fauna-marin", "/hu/marka/triton"])
   })
 
+  it("a kezdőlapnak EGY h1-e van (a K19 átvizsgálás: nem volt), a bolt neve, nem rajzolva", async () => {
+    render(await KezdolapSavok({ tartalom: null, countryCode: "hu" }))
+    const cimek = screen.getAllByRole("heading", { level: 1 })
+    expect(cimek).toHaveLength(1)
+    expect(cimek[0]!.textContent).toBe("Acropora")
+    expect(cimek[0]!.className).toContain("sr-only")
+  })
+
   it("kijelölés nélkül nem kérdez, a bolt hibájánál a nevek sora áll, a lap nem bukik el", async () => {
     const elotte = data.markaLista.mock.calls.length
     for (const t of [null, rekord(null), rekord([])]) {
