@@ -85,13 +85,26 @@ export type OpeningCustomer = {
  */
 export const UNAS_IDENTITY_PROVEN: readonly string[] = ["imported", "verified"]
 
-export const identityProven = (customer: OpeningCustomer, unasId: string): boolean =>
-  customer.unas_customer_id === unasId && UNAS_IDENTITY_PROVEN.includes(customer.unas_identity ?? "")
+/**
+ * WHAT THE RECORD CLAIMS: its UNAS tie is this row's customer's, and the marker is one of the two that count. A claim is not yet proof for `verified`: the metadata is only a marker, so a
+ * `verified` also needs the SERVER's own verification record of the account's address (`OpeningOperations.emailVerified`, the auth module's `verified_at`: the same `isVerified` the Google
+ * sign-in uses). `imported` is written by the migration script on the records it creates (and the `unas_` keys cannot be sent by a client, see `refuse-client-customer-metadata.ts`).
+ */
+export const identityClaim = (customer: OpeningCustomer, unasId: string): "imported" | "verified" | null => {
+  if (customer.unas_customer_id !== unasId) return null
+  const how = customer.unas_identity ?? ""
+  return UNAS_IDENTITY_PROVEN.includes(how) ? (how as "imported" | "verified") : null
+}
 
 export type OpeningOperations = {
   /** The shop's customers whose address is one of these spellings; the map's keys are the stored addresses LOWER-CASED. */
   customersByEmail(spellings: string[]): Promise<Map<string, OpeningCustomer[]>>
   findByReference(reference: string): Promise<LoyaltyEntryRow | null>
+  /**
+   * Does the SERVER hold a verification (`verified_at`) of this customer's address? Needed for the `verified` marker only. ABSENT = no: a caller that cannot answer never proves a
+   * `verified` tie (fail closed).
+   */
+  emailVerified?(customerId: string): Promise<boolean>
 }
 
 export type PlanStatus =
@@ -192,7 +205,9 @@ export const planOpening = async (rows: UnasBalanceRow[], ops: OpeningOperations
       continue
     }
     // the address alone is not an identity: an account without a proven tie to THIS UNAS customer is a conflict for a human, never a credit
-    if (!identityProven(customer, row.unas_id)) {
+    const claim = identityClaim(customer, row.unas_id)
+    const proven = claim === "imported" || (claim === "verified" && (await ops.emailVerified?.(customer.id)) === true)
+    if (!proven) {
       items.push({ ...base, status: "unverified_account", customer_id: customer.id })
       continue
     }

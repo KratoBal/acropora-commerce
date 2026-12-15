@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 
 import { ExecArgs } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
 
 import { loyaltyOperations } from "../workflows/utils/loyalty/loyalty"
 import {
@@ -78,6 +78,20 @@ export default async function importUnasPoints({ container, args }: ExecArgs) {
       return found
     },
     findByReference: (reference) => loyaltyOperations(container).findByReference(reference),
+    // the `verified` marker needs the server's own record of the address (the auth module's `verified_at`, the same check the Google sign-in's `isVerified` makes)
+    async emailVerified(customerId) {
+      const { data } = await query.graph({ entity: "customer", filters: { id: customerId }, fields: ["id", "email"] })
+      const email = (data[0] as { email?: string } | undefined)?.email
+      if (!email) return false
+      const auth = container.resolve(Modules.AUTH)
+      const identities = await auth.listProviderIdentities({ provider: "emailpass", entity_id: email }, { select: ["id", "auth_identity_id"] })
+      for (const identity of identities as { auth_identity_id?: string | null }[]) {
+        if (!identity.auth_identity_id) continue
+        const verifications = await auth.listAuthVerifications({ auth_identity_id: identity.auth_identity_id, entity_id: email }, { select: ["id", "verified_at"] })
+        if (verifications.some((v) => !!v.verified_at)) return true
+      }
+      return false
+    },
   })
 
   out("plan", { counts: plan.counts, credits: plan.credits, credit_points: plan.credit_points, rows: rows.length })

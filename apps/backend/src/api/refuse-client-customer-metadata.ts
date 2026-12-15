@@ -36,6 +36,14 @@ const metadataOf = (body: unknown): Record<string, unknown> | null => {
   return metadata && typeof metadata === "object" ? (metadata as Record<string, unknown>) : null
 }
 
+/**
+ * THE `unas_` KEYS ARE THE SERVER'S (barracuda 74720, K7/K6). The customer migration writes `unas_customer_id`, `unas_identity`, `unas_username`, `unas_registered_at` and more, and the
+ * points import READS the first two back as proof of whose account a record is. If a client could send them at registration, anybody could register with any address and
+ * `{ unas_customer_id: "<an old customer's id>", unas_identity: "verified" }`, and the old customer's points would go to him (the id is a number: guessable). The whole PREFIX is
+ * refused, not a list: a key the migration adds later is covered without a change here. Compared lower-cased, so no spelling gets around it.
+ */
+export const SERVER_CUSTOMER_METADATA_PREFIX = "unas_"
+
 export const refuseCustomerAszfRecord = (
   req: MedusaRequest,
   res: MedusaResponse,
@@ -54,6 +62,13 @@ export const refuseCustomerAszfRecord = (
     res.status(400).json({
       type: "invalid_data",
       message: "A sütihozzájárulás rekordját a szerver írja, nem a kliens.",
+    })
+    return
+  }
+  if (metadata && Object.keys(metadata).some((key) => key.toLowerCase().startsWith(SERVER_CUSTOMER_METADATA_PREFIX))) {
+    res.status(400).json({
+      type: "invalid_data",
+      message: "Az unas_ kezdetű metaadat-kulcsokat a szerver írja, nem a kliens.",
     })
     return
   }

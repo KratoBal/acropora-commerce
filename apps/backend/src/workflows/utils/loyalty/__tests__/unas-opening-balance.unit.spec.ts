@@ -36,7 +36,9 @@ const stored = (points: number, reference: string): LoyaltyEntryRow =>
   ({ id: "loyent_1", customer_id: "cus_1", kind: "adjustment", points, order_id: null, reference, reason: "r", actor: "a", created_at: new Date() }) as LoyaltyEntryRow
 
 const asked: string[] = []
-const opsOf = (customers: Record<string, OpeningCustomer[]>, storedRows: LoyaltyEntryRow[] = []): OpeningOperations => ({
+const opsOf = (customers: Record<string, OpeningCustomer[]>, storedRows: LoyaltyEntryRow[] = [], verifiedCustomers?: string[]): OpeningOperations => ({
+  // `verifiedCustomers` undefined = the caller cannot answer (the operation is absent), [] = it answered "none"
+  ...(verifiedCustomers ? { emailVerified: async (id: string) => verifiedCustomers.includes(id) } : {}),
   customersByEmail: async (spellings) => {
     asked.push(...spellings)
     return new Map(spellings.map((e) => e.toLowerCase()).filter((e) => customers[e]).map((e) => [e, customers[e]]))
@@ -76,12 +78,14 @@ describe("pointsOf and maskedEmail", () => {
 
 describe("planOpening: an address is not an identity (barracuda 74710)", () => {
   it("credits only a record whose UNAS tie is THIS customer's and came from a verified identity", async () => {
-    const rows = [row("1", "a@x.hu", 10), row("2", "b@x.hu", 10), row("3", "c@x.hu", 10), row("4", "d@x.hu", 10), row("5", "e@x.hu", 10), row("6", "f@x.hu", 10)]
+    const rows = [row("1", "a@x.hu", 10), row("2", "b@x.hu", 10), row("3", "c@x.hu", 10), row("4", "d@x.hu", 10), row("5", "e@x.hu", 10), row("6", "f@x.hu", 10), row("7", "g@x.hu", 10)]
     const plan = await planOpening(
       rows,
       opsOf({
         "a@x.hu": [account("cus_imported", "1", "imported")],
         "b@x.hu": [account("cus_verified", "2", "verified")],
+        // marked verified, but the SERVER has no verification of the address: a forged or stale marker
+        "g@x.hu": [account("cus_forged", "7", "verified")],
         // registered in the shop first, the migration only wrote the id on it: a stranger may hold it
         "c@x.hu": [account("cus_attached", "3", "attached")],
         // a pre-registered account the migration never tied at all
@@ -90,14 +94,25 @@ describe("planOpening: an address is not an identity (barracuda 74710)", () => {
         "e@x.hu": [account("cus_other", "99", "imported")],
         // a guest with no proof: registering later would merge it into a stranger's account
         "f@x.hu": [guest("cus_guest")],
-      }),
+      }, [], ["cus_verified"]),
     )
-    expect(plan.items.map((i) => i.status)).toEqual(["to_credit", "to_credit", "unverified_account", "unverified_account", "unverified_account", "unverified_account"])
+    expect(plan.items.map((i) => i.status)).toEqual(["to_credit", "to_credit", "unverified_account", "unverified_account", "unverified_account", "unverified_account", "unverified_account"])
     expect(plan.credits).toBe(2)
-    expect(plan.counts.unverified_account).toBe(4)
+    expect(plan.counts.unverified_account).toBe(5)
     // the unproven ones are named with their record, but get no points: a human decides
     expect(plan.items[3]).toMatchObject({ status: "unverified_account", points: 0, customer_id: "cus_stranger" })
     expect(Object.values(plan.counts).reduce((a, b) => a + b, 0)).toBe(rows.length)
+  })
+
+  it("a `verified` marker without the server's verification record is no proof, and a caller that cannot answer never proves one (fail closed); `imported` needs no such record", async () => {
+    const rows = [row("2", "b@x.hu", 10), row("1", "a@x.hu", 10)]
+    const customers = { "b@x.hu": [account("cus_v", "2", "verified")], "a@x.hu": [account("cus_i", "1", "imported")] }
+    const none = await planOpening(rows, opsOf(customers, [], []))
+    expect(none.items.map((i) => i.status)).toEqual(["unverified_account", "to_credit"])
+    const cannotAnswer = await planOpening(rows, opsOf(customers))
+    expect(cannotAnswer.items.map((i) => i.status)).toEqual(["unverified_account", "to_credit"])
+    const verified = await planOpening(rows, opsOf(customers, [], ["cus_v"]))
+    expect(verified.items.map((i) => i.status)).toEqual(["to_credit", "to_credit"])
   })
 
   it("an apply never credits an unverified account", async () => {

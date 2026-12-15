@@ -38,6 +38,11 @@ describe("the customer creation", () => {
     // the cookie decision is the server's record too (card d5515c7d)
     { email: "a@b.hu", metadata: { suti_hozzajarulas: { verzio: "x", statisztika: true, marketing: true, idopont: "2020-01-01T00:00:00.000Z" } } },
     { metadata: { suti_hozzajarulas: null } },
+    // the migration's keys are the server's (barracuda 74720): a forged tie to an old UNAS customer would take his points
+    { email: "a@b.hu", metadata: { unas_customer_id: "101", unas_identity: "verified" } },
+    { metadata: { unas_identity: "imported" } },
+    { metadata: { UNAS_Customer_Id: "101" } },
+    { metadata: { other: 1, unas_username: "x" } },
   ])("refuses %j", (body) => {
     const { res, next } = call(refuseCustomerAszfRecord, body)
     expect(res.statusCode).toBe(400)
@@ -52,6 +57,8 @@ describe("the customer creation", () => {
     { metadata: {} },
     { metadata: null },
     { metadata: { other: 1 } },
+    // a key that only CONTAINS the word is no server key
+    { metadata: { my_unas_note: "x", unasx: 1 } },
   ])("lets %j through", (body) => {
     const { res, next } = call(refuseCustomerAszfRecord, body)
     expect(next).toHaveBeenCalledTimes(1)
