@@ -1241,6 +1241,8 @@ export const hu = {
     carouselLabel: "Kiemelések",
     carouselPrev: "Előző",
     carouselNext: "Következő",
+    carouselPause: "Szünet",
+    carouselPlay: "Lejátszás",
     carouselGo: "{n}. oldal",
     allProducts: "Termékeink",
     arrivalsTitle: "Most érkezett",

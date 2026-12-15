@@ -1200,6 +1200,8 @@ export const en: Dictionary = {
     carouselLabel: "Highlights",
     carouselPrev: "Previous",
     carouselNext: "Next",
+    carouselPause: "Pause",
+    carouselPlay: "Play",
     carouselGo: "Page {n}",
     allProducts: "Our products",
     arrivalsTitle: "Just arrived",
