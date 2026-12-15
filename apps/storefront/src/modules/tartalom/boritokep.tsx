@@ -30,7 +30,7 @@ export default function Boritokep({
   }, [])
   const osztaly =
     forma === "allo"
-      ? "mx-auto h-auto max-h-[560px] w-auto max-w-full rounded-[var(--r-card)] object-contain"
+      ? "mx-auto h-auto max-h-[min(60vh,560px)] w-auto max-w-full rounded-[var(--r-card)] object-contain"
       : `w-full rounded-[var(--r-card)] object-cover object-center ${forma === "fekvo" ? "aspect-video" : "aspect-[4/3]"}`
   return (
     // eslint-disable-next-line @next/next/no-img-element -- the attributes come from getImageProps (Next's documented route to a plain <img>), so the image is optimised

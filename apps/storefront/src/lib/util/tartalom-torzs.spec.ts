@@ -174,6 +174,34 @@ describe("tartalomTorzsOlvashato", () => {
     )
   })
 
+  it("a multi-line all-bold lead (one paragraph with <br>) is a lead too: the bold is gone, the line breaks stay (Picasso 73395, the TOP 5 article)", () => {
+    const be =
+      "<p><strong>TOP 5 kezdőknek ajánlott korall<br /><br />Most fontolgatod, hogy korallos akváriumot indítasz?<br />A legjobb helyen vagy!</strong></p><p>Szöveg.</p>"
+    const ki = html(be)
+    expect(ki.vezeto).toBe(1)
+    expect(ki.html).toContain(
+      '<p class="tartalom-bevezeto">TOP 5 kezdőknek ajánlott korall<br /><br />Most fontolgatod, hogy korallos akváriumot indítasz?<br />A legjobb helyen vagy!</p>',
+    )
+    expect(ki.html).not.toContain("<strong>")
+    expect(ki.html).toContain("<p>Szöveg.</p>")
+  })
+
+  it("separate bold blocks joined by <br> are a lead too", () => {
+    const be =
+      "<p><strong>Első sor.</strong><br /><strong>Második sor.</strong></p><p>Szöveg.</p>"
+    const ki = html(be)
+    expect(ki.vezeto).toBe(1)
+    expect(ki.html).toContain(
+      '<p class="tartalom-bevezeto">Első sor.<br />Második sor.</p>',
+    )
+  })
+
+  it("a paragraph with text outside the bold, even beside <br>, is not a lead", () => {
+    const be = "<p><strong>Kiemelt</strong><br />és normál szöveg</p>"
+    expect(html(be).vezeto).toBe(0)
+    expect(html(be).html).toBe(be)
+  })
+
   it("a later short all-bold paragraph ending in a question mark (or no punctuation) is a heading, counted", () => {
     const be =
       "<p>Szöveg.</p><p><strong>Miért szükséges az állandóság?</strong></p><p>Válasz.</p>" +

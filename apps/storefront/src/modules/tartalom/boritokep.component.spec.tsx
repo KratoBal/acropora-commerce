@@ -45,7 +45,7 @@ describe("a cikk nyitokepe", () => {
     const e = rajzol(1280, 1600)
     expect(e.getAttribute("data-forma")).toBe("allo")
     expect(e.className).toContain("object-contain")
-    expect(e.className).toContain("max-h-[560px]")
+    expect(e.className).toContain("max-h-[min(60vh,560px)]")
     expect(e.className).not.toContain("aspect-video")
     expect(e.className).not.toContain("object-cover")
   })

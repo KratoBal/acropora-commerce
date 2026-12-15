@@ -130,6 +130,15 @@ export function tartalomTorzs(bodyHtml: string | null | undefined) {
  */
 const CSUPA_FELKOVER_ELEJEN =
   /^\s*<p>\s*<strong>((?:(?!<\/?strong>)[\s\S])*?)<\/strong>\s*<\/p>/
+/** egy bekezdes (attributum nelkuli `p`) a torzs elejen; a belsejet kulon vizsgaljuk */
+const BEKEZDES_ELEJEN = /^\s*<p>((?:(?!<\/p>)[\s\S])*?)<\/p>/
+/** a bekezdes belseje csupa `<strong>` blokk (es `<br>`, szoveg a blokkokon kivul nincs): a regi cikkek tobbsoros felkover bevezetoje (`<p><strong>a<br>b</strong></p>`) is */
+const CSUPA_FELKOVER_BELSO =
+  /^(?:<strong>(?:(?!<\/?strong>)[\s\S])*?<\/strong>)+$/
+const SOROKAT_ELTAVOLIT = /<br\s*\/?>|\s+/g
+function csupaFelkoverBelso(belso: string): boolean {
+  return CSUPA_FELKOVER_BELSO.test(belso.replace(SOROKAT_ELTAVOLIT, ""))
+}
 const CSUPA_FELKOVER_BARHOL =
   /<p>\s*<strong>((?:(?!<\/?strong>)[\s\S])*?)<\/strong>\s*<\/p>/g
 const SZOVEG_NELKUL = /<[^>]*>/g
@@ -154,11 +163,12 @@ export function tartalomTorzsOlvashato(
   let vezeto = 0
   // a torzs elejen allo csupa felkover bekezdesek: bevezeto
   while (vezeto < 3) {
-    const m = CSUPA_FELKOVER_ELEJEN.exec(marad)
-    if (!m) break
+    const m = BEKEZDES_ELEJEN.exec(marad)
+    if (!m || !csupaFelkoverBelso(m[1])) break
     // az ELSO mindig vezeto; a tobbi csak, ha nem kozcim-szeru (rovid, `?`-re / irasjel nelkul er veget): a "Miert szukseges...?" a bevezeto utan kozcim (Picasso 73346)
     if (vezeto > 0 && kozcimSzeru(m[1])) break
-    kimenet += `<p class="tartalom-bevezeto">${m[1]}</p>`
+    // a felkover jel nelkul, a `<br>` sortores marad (a belso szoveg valtozatlan)
+    kimenet += `<p class="tartalom-bevezeto">${m[1].replace(/<\/?strong>/g, "")}</p>`
     marad = marad.slice(m[0].length)
     vezeto += 1
   }
