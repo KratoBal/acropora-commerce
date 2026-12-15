@@ -885,8 +885,31 @@ export const en: Dictionary = {
     qtyDecrease: "Decrease the quantity",
     qty: "Quantity",
     qtyIncrease: "Increase the quantity",
-    doaSentence:
-      "Live arrival guarantee: if you report it with a photo within 2 hours, we refund the full price.",
+    shipping: {
+      title: "Shipping and warranty",
+      liveTitle: "Pickup and warranty",
+      aszfShort: "Terms and Conditions",
+      aszfLong: "Terms and Conditions",
+      warrantyLead:
+        "Warranty: the conditions of the warranty are set out in the ",
+      warrantyTail: ".",
+      openedPackLead:
+        "We only take back an opened pack if the product is faulty or damaged. Report the fault within 14 days, with a photo. You can read about withdrawal and the warranty in the ",
+      openedPackTail: ".",
+      liveLine:
+        "Live animals are handed over only in the shop, in person, and only healthy ones. We do not give a mortality guarantee after pickup; details: ",
+      liveLink: "Live animal delivery",
+      moreLead: "You can find the delivery methods and fees on the ",
+      moreLink: "Shipping",
+      moreTail: " page.",
+      liveSectionTitle: "Live animal delivery",
+      liveSection1:
+        "We do not deliver live animals (fish, corals and invertebrates) to your home: every live animal is handed over in the shop, in person (Budapest, Pesti Gábor u. 35.). Pickup is free. We only hand over healthy animals, and we look at the animal together with you at pickup. Opening hours: Tuesday to Friday 10:00-18:00, Saturday 10:00-14:00; closed on Sunday and Monday. You do not need to book the pickup in advance. If you order live animals and other products together, two orders are created: you pick up the live animals in the shop, the other products can go to your home or a pickup point; you pay for both in one step.",
+      liveSection2:
+        "Once you have left the shop, we do not give a mortality guarantee: taking the animal home and acclimating it is your responsibility. We show you how to acclimate the animal, and please do not put a new animal into the main tank without quarantine.",
+      liveLegal:
+        "Please note that under the laws currently in force we are not able to deliver live animals (vertebrates and invertebrates alike) to your home. In every case we can only hand them over to you in person.",
+    },
     packSize: "Pack size",
     grossPrice: "Gross price",
     sku: "Item no. {sku}",
@@ -1769,6 +1792,8 @@ export const en: Dictionary = {
       title: "Withdraw from the contract",
       intro:
         "Mark the products you want to withdraw from and enter your name. [TO BE FILLED IN: legal review]",
+      codFeeNote:
+        "The cash-on-delivery handling fee is not refunded when you withdraw, because it is part of the delivery service.",
       itemsLabel: "Which products do you withdraw from?",
       nameLabel: "Your name",
       nameHelp: "You make the withdrawal declaration under this name.",

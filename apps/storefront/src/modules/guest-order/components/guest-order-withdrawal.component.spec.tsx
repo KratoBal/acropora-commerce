@@ -69,6 +69,9 @@ describe("the withdrawal in the order block", () => {
     render(<GuestOrderView orders={[base]} email="vevo@example.hu" />)
     fireEvent.click(screen.getByTestId("withdrawal-open-1042"))
     expect(screen.getByTestId("withdrawal-form-1042")).toBeTruthy()
+    expect(screen.getByTestId("withdrawal-cod-fee-note").textContent).toBe(
+      "Az utánvét kezelési díja elállás esetén nem jár vissza, mert a szállítási szolgáltatás része.",
+    )
     expect(screen.queryByTestId("withdrawal-open-1042")).toBeNull()
   })
 

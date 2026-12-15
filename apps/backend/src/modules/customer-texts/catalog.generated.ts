@@ -5198,6 +5198,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Withdraw from the contract"
   },
   {
+    "key": "guestOrder.withdrawal.codFeeNote",
+    "group": "elallas",
+    "hu": "Az utánvét kezelési díja elállás esetén nem jár vissza, mert a szállítási szolgáltatás része.",
+    "en": "The cash-on-delivery handling fee is not refunded when you withdraw, because it is part of the delivery service."
+  },
+  {
     "key": "guestOrder.withdrawal.itemsLabel",
     "group": "elallas",
     "hu": "Melyik termékektől állsz el?",

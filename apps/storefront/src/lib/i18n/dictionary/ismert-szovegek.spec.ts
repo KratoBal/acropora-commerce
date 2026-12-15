@@ -20,7 +20,6 @@ import {
   ELO_ALLAT_LAP_SZAKASZAI,
   MUSZAKI_LAP_SZAKASZAI,
 } from "@modules/products/components/lap-vaz"
-import { DOA_MONDAT } from "@modules/products/components/vasarlas/dobozok"
 import {
   SIMILAR_ITEMS_LABEL,
   SOLD_OUT_EXPLANATION,
@@ -120,7 +119,6 @@ describe("a termékoldal váza és szövegei", () => {
     expect(t("product.promise")).toBe(UNIQUE_PIECE_PROMISE)
     expect(t("product.soldOutExplanation")).toBe(SOLD_OUT_EXPLANATION)
     expect(t("product.similarItems")).toBe(SIMILAR_ITEMS_LABEL)
-    expect(t("product.doaSentence")).toBe(DOA_MONDAT)
     expect(t("product.cartRejected")).toBe(MENNYISEG_ELUTASITVA)
     expect(t("product.cartFailed")).toBe(KOSAR_MOST_NEM_SIKERULT)
     expect(t("cart.add")).toBe(availabilityLabel.KAPHATO)

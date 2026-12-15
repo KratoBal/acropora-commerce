@@ -8,7 +8,6 @@ import React from "react"
 
 import {
   ArDoboz,
-  DoaGarancia,
   ArAlattiSor,
   ElerhetosegDoboz,
   KiszerelesSor,
@@ -16,6 +15,11 @@ import {
   ValasztoDoboz,
 } from "../vasarlas/dobozok"
 import { EgysegarSor } from "../vasarlas/egysegar-sor"
+import {
+  EloAllatSzallitasSzakasz,
+  SzallitasGarancia,
+} from "../vasarlas/szallitas-garancia"
+import { szallitasValtozat } from "../vasarlas/szallitas-valtozat"
 import {
   kapcsolatForras,
   kiegeszitoAzonositok,
@@ -703,7 +707,8 @@ export function vazTartalom(
       <>
         {!egyediPeldany && <KiszerelesSor kiszereles={egyseg} />}
         <MennyisegDoboz />
-        {eloAllat && <DoaGarancia />}
+        <SzallitasGarancia valtozat={szallitasValtozat(termek, eloAllat)} />
+        {eloAllat && <EloAllatSzallitasSzakasz />}
       </>
     )
 

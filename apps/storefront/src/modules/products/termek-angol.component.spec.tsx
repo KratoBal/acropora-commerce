@@ -34,10 +34,13 @@ import UniquePieceBadge, {
 import { VazDoboz, MUSZAKI_LAP_SZAKASZAI } from "./components/lap-vaz"
 import {
   ArAlattiSor,
-  DoaGarancia,
   KiszerelesSor,
   OmnibusSor,
 } from "./components/vasarlas/dobozok"
+import {
+  EloAllatSzallitasSzakasz,
+  SzallitasGarancia,
+} from "./components/vasarlas/szallitas-garancia"
 import { TermekTudasBlokk } from "./templates/muszaki-lap/termek-tudas"
 import { kosarUzenet } from "@lib/util/kosar-uzenet"
 import { galeriaAlt } from "./components/image-gallery/kep-alt"
@@ -168,16 +171,25 @@ describe("a vásárlási dobozok (kliens, az útvonal nyelvén)", () => {
       <>
         <ArAlattiSor cikkszam="A-1042" egyediPeldany />
         <KiszerelesSor kiszereles="500 ml" />
-        <DoaGarancia />
+        <SzallitasGarancia valtozat="eloAllat" />
+        <SzallitasGarancia valtozat="vegyszer" />
+        <SzallitasGarancia valtozat="technikai" />
+        <EloAllatSzallitasSzakasz />
       </>,
     )
     expect(screen.getByTestId("vaz-ar-alatti-sor").textContent).toBe(
       "Gross price · Item no. A-1042 · One-of-a-kind piece, cannot be replaced",
     )
     expect(screen.getByTestId("vaz-egyseg").textContent).toBe("Pack size500 ml")
-    expect(screen.getByTestId("doa-garancia").textContent).not.toMatch(
-      MAGYAR_BETU,
-    )
+    for (const elem of screen.getAllByTestId("szallitas-garancia"))
+      expect(elem.textContent).not.toMatch(MAGYAR_BETU)
+    // the street name is a proper noun: it keeps its Hungarian letters
+    expect(
+      (screen.getByTestId("eloallat-szallitas").textContent ?? "").replace(
+        "Pesti Gábor u. 35.",
+        "",
+      ),
+    ).not.toMatch(MAGYAR_BETU)
   })
 })
 

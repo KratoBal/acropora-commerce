@@ -228,6 +228,12 @@ export default function WithdrawalForm({
         <p className="text-[13px] text-acr-slate">
           {t("guestOrder.withdrawal.intro")}
         </p>
+        <p
+          className="text-[13px] text-acr-slate"
+          data-testid="withdrawal-cod-fee-note"
+        >
+          {t("guestOrder.withdrawal.codFeeNote")}
+        </p>
       </div>
 
       <fieldset className="flex flex-col gap-y-1">
