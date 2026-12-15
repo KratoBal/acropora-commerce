@@ -160,4 +160,35 @@ describe("Torzskartya", () => {
       screen.getByTestId("torzskartya-google").querySelector("img"),
     ).toBeNull()
   })
+
+  it("the page hands each language its own official badge, with the file's real size (a wrong width would stretch it)", async () => {
+    const { readFileSync } = await import("node:fs")
+    const { join } = await import("node:path")
+    const kod = readFileSync(join(__dirname, "index.tsx"), "utf-8")
+    for (const [nyelv, fajl, szelesseg] of [
+      ["hu", "hu_add_to_google_wallet_add-wallet-badge.svg", 251],
+      ["en", "enUS_add_to_google_wallet_add-wallet-badge.svg", 199],
+    ] as const) {
+      const svg = readFileSync(
+        join(__dirname, "../../../../../public/wallet", fajl),
+        "utf-8",
+      )
+      expect(svg).toContain(`width="${szelesseg}" height="55"`)
+      expect(kod).toContain(`/wallet/${fajl}`)
+      expect(kod).toMatch(
+        new RegExp(`${nyelv}: \\{[^}]*szelesseg: ${szelesseg}`),
+      )
+    }
+    // no script, no link, no event handler in the vendor's file
+    for (const fajl of [
+      "hu_add_to_google_wallet_add-wallet-badge.svg",
+      "enUS_add_to_google_wallet_add-wallet-badge.svg",
+    ]) {
+      const svg = readFileSync(
+        join(__dirname, "../../../../../public/wallet", fajl),
+        "utf-8",
+      )
+      expect(svg).not.toMatch(/<script|foreignObject|href=|\son[a-z]+=/i)
+    }
+  })
 })

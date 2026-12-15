@@ -7,12 +7,19 @@ import { telefonPlatform } from "@lib/util/telefon-platform"
 
 import { Torzskartya } from "./torzskartya"
 
-/** A Google hivatalos magyar jelvenye (251 x 55, `public/wallet/`; forras: developers.google.com/static/wallet/download-assets/add-to-wallet-svg.zip). Mas nyelvhez nincs behozva: ott a szoveges gomb. */
-const GOOGLE_JELVENY_HU = {
-  src: "/wallet/hu_add_to_google_wallet_add-wallet-badge.svg",
-  szelesseg: 251,
-  magassag: 55,
-}
+/** A Google hivatalos jelvenyei (magyar 251 x 55, angol 199 x 55, `public/wallet/`; forras: developers.google.com/static/wallet/download-assets/add-to-wallet-svg.zip), nyelvenkent. */
+const GOOGLE_JELVENY = {
+  hu: {
+    src: "/wallet/hu_add_to_google_wallet_add-wallet-badge.svg",
+    szelesseg: 251,
+    magassag: 55,
+  },
+  en: {
+    src: "/wallet/enUS_add_to_google_wallet_add-wallet-badge.svg",
+    szelesseg: 199,
+    magassag: 55,
+  },
+} as const
 
 /** A szerver-oldali szakasz: lekeri az allapotot (no-store) es a platformot a fejlecbol, kirajzolja. */
 export default async function TorzskartyaSzakasz({
@@ -30,7 +37,7 @@ export default async function TorzskartyaSzakasz({
       allapot={allapot}
       platform={telefonPlatform(fejlec.get("user-agent"))}
       t={t}
-      googleJelveny={localeOf(countryCode) === "hu" ? GOOGLE_JELVENY_HU : null}
+      googleJelveny={GOOGLE_JELVENY[localeOf(countryCode)]}
     />
   )
 }
