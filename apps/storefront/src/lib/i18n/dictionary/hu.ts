@@ -878,6 +878,7 @@ export const hu = {
     pickupHours: `Nyitva: ${CEG_NYITVA.join(", ")}`,
     pieces: "{count} db",
     chooseVariant: "Válassz változatot",
+    stickyOpenCart: "Kosár megnyitása",
     qtyDecrease: "Mennyiség csökkentése",
     qty: "Mennyiség",
     qtyIncrease: "Mennyiség növelése",

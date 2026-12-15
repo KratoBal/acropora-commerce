@@ -839,6 +839,7 @@ export const en: Dictionary = {
     pickupHours: "Open: Tue–Fri 10:00–18:00, Sat 10:00–14:00",
     pieces: "{count} pcs",
     chooseVariant: "Choose a variant",
+    stickyOpenCart: "Open the cart",
     qtyDecrease: "Decrease the quantity",
     qty: "Quantity",
     qtyIncrease: "Increase the quantity",
