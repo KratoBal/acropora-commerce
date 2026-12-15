@@ -160,6 +160,8 @@ export const en: Dictionary = {
     intro: "{name} is no longer in our range.",
     replacementsTitle: "We found these instead",
     similarTitle: "Similar products from the same category",
+    similarFromCategory: "Similar products from this category: {name}",
+    askUs: "Ask us: we will help you find a similar one.",
     none: "We cannot find a direct replacement right now. Look around the category, or search for the product.",
     backToCategory: "Back to the category: {name}",
     search: "Search the shop",

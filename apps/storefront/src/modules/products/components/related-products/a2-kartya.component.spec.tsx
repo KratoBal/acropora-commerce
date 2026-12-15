@@ -181,4 +181,19 @@ describe("A2Kartya elo allaton", () => {
     expect(link.className).toContain("border-tk-ink")
     expect(link.className).not.toMatch(/uppercase|tracking-/)
   })
+
+  it("`gyorsKosar` false: never the one-click button, always the link to the product page (the no-longer-available page's suggestions)", () => {
+    render(
+      <A2Kartya
+        product={termek()}
+        countryCode="hu"
+        t={translator("hu")}
+        gyorsKosar={false}
+      />,
+    )
+    expect(screen.queryByTestId("a2-kosarba")).toBeNull()
+    expect(screen.getByTestId("a2-megnezem").getAttribute("href")).toContain(
+      "/termek/fauna-marin-phos",
+    )
+  })
 })
