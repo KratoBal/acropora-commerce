@@ -1,70 +1,100 @@
-const deliverShopMail = jest.fn()
-jest.mock("../deliver", () => ({
-  deliverShopMail: (...args: unknown[]) => deliverShopMail(...args),
-}))
-
+import { BrevoSyncError } from "../../../../modules/newsletter/brevo-client"
+import type { BrevoMail } from "../brevo-transactional"
 import { notifyUnasClosing } from "../unas-closing-mail"
 
 /*
-  WHAT TURNS THIS RED (V1 K6, slice 3). A closing mail sent without its own switch (the text is Balázs's to approve), with the mail
-  switch or the renderer off, or without the storefront's https address; a text built by the shop (the OS renders it); a reset token in
-  the mail (it would be dead days later); a link to another page; the day not handed on; more than one mail per customer (the key); an
-  address in the log.
+  WHAT TURNS THIS RED (V1 K6, slice 3; Balázs 2026-12-15: Brevo sends it, before the switch). A closing mail sent without its own
+  switch (the text is Balázs's to approve), without the OS renderer, without Brevo's key or a sender, or without the storefront's https
+  address; a text built by the shop (the OS renders it); a reset token in the mail (it would be dead days later); the new shop or the
+  forgot-password page not handed on, or the day; the shop's test redirect skipped (a test run would mail real customers); a failure
+  thrown, or an address in the log.
 */
 const ON = {
   ACROPORA_UNAS_CLOSING_MAIL: "on",
-  ACROPORA_WEBSHOP_MAIL: "on",
-  GMAIL_WEBSHOP_CLIENT_ID: "id",
-  GMAIL_WEBSHOP_CLIENT_SECRET: "secret",
-  GMAIL_WEBSHOP_REFRESH_TOKEN: "refresh",
-  ACROPORA_WEBSHOP_MAIL_RENDERER: "os",
+  ACROPORA_OS_MAIL_RENDER_URL: "https://os.example.test/render",
+  ACROPORA_OS_MAIL_TOKEN: "os-token",
+  BREVO_API_KEY: "brevo-key",
+  ACROPORA_UNAS_CLOSING_SENDER: "info@example.test",
   ACROPORA_STOREFRONT_URL: "https://kirakat.example.test/",
 } as NodeJS.ProcessEnv
 
 const warnings: string[] = []
-const container = { resolve: () => ({ warn: (message: string) => warnings.push(message) }) } as never
-const input = { customer_id: "cus_1", to: "vevo@example.hu", name: "Kiss Anna", language: "hu", closes_at: "2027-02-15" }
+const render = jest.fn()
+const send = jest.fn()
+const deps = { logger: { warn: (message: string) => warnings.push(message) }, render, send }
+const input = { unas_id: "77", to: "vevo@example.hu", name: "Kiss Anna", closes_at: "2027-02-15" }
 
 beforeEach(() => {
-  deliverShopMail.mockReset()
-  deliverShopMail.mockResolvedValue({ sent: true })
+  render.mockReset()
+  render.mockResolvedValue({ ok: true, subject: "Tárgy", html: "<p>Szöveg</p>", text: "Szöveg", customized: false })
+  send.mockReset()
+  send.mockResolvedValue(undefined)
   warnings.length = 0
 })
 
 describe("notifyUnasClosing", () => {
-  it("hands the OS the forgot-password page and the day, no token, one key per customer, the account's own common facts", async () => {
-    expect(await notifyUnasClosing(container, input, ON)).toEqual({ sent: true })
-    const mail = deliverShopMail.mock.calls[0][1]
-    expect(mail).toMatchObject({
-      to: "vevo@example.hu",
+  it("the OS renders it from the new shop, the forgot-password page and the day, no token; Brevo sends the OS's text", async () => {
+    expect(await notifyUnasClosing(deps, input, ON)).toEqual({ sent: true })
+    const [request, osConfig] = render.mock.calls[0]
+    expect(request).toEqual({
       template: "unas-closing",
-      idempotency_key: "unas-closing:cus_1",
-      resource_id: "cus_1",
-      content: { subject: "", text: "", html: "" },
+      facts_version: expect.any(Number),
+      facts: {
+        customer_name: "Kiss Anna",
+        order_created_at: null,
+        locale: "hu",
+        order_view_url: null,
+        new_shop_url: "https://kirakat.example.test/hu/",
+        forgot_password_url: "https://kirakat.example.test/hu/elfelejtett-jelszo",
+        closes_at: "2027-02-15",
+      },
     })
-    expect(mail.render).toEqual({
-      template: "unas-closing",
-      facts: { forgot_password_url: "https://kirakat.example.test/hu/elfelejtett-jelszo", closes_at: "2027-02-15" },
-    })
-    expect(JSON.stringify(mail.render)).not.toContain("token")
-    expect(mail.common).toEqual({ customer_name: "Kiss Anna", order_created_at: null, locale: "hu", order_view_url: null })
+    expect(osConfig).toEqual({ url: "https://os.example.test/render", token: "os-token" })
+    expect(JSON.stringify(request)).not.toContain("token=")
+    const [brevo, mail] = send.mock.calls[0] as [unknown, BrevoMail]
+    expect(brevo).toMatchObject({ apiKey: "brevo-key", sender: { email: "info@example.test", name: "Acropora" } })
+    expect(mail).toEqual({ to: "vevo@example.hu", subject: "Tárgy", html: "<p>Szöveg</p>", text: "Szöveg", tag: "unas-closing" })
   })
 
-  it("sends nothing without its own switch, the mail switch, the OS renderer or the storefront address", async () => {
+  it("the shop's test redirect takes it: on the test shop the mail goes to the redirect address and names who it was meant for", async () => {
+    await notifyUnasClosing(deps, input, { ...ON, ACROPORA_WEBSHOP_MAIL_REDIRECT_TO: "teszt@example.test" })
+    const mail = send.mock.calls[0][1] as BrevoMail
+    expect(mail.to).toBe("teszt@example.test")
+    expect(mail.subject).toContain("vevo@example.hu")
+    // a redirect that is not one address stops the mail: never the real recipient
+    send.mockClear()
+    expect(await notifyUnasClosing(deps, input, { ...ON, ACROPORA_WEBSHOP_MAIL_REDIRECT_TO: "a@x.test, b@x.test" })).toEqual({
+      sent: false,
+      reason: "send_failed",
+    })
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it("sends nothing without its own switch, the OS renderer, Brevo's key or sender, or the storefront address", async () => {
     for (const [env, reason] of [
       [{ ...ON, ACROPORA_UNAS_CLOSING_MAIL: "" }, "switch_off"],
-      [{ ...ON, ACROPORA_WEBSHOP_MAIL: "" }, "mail_off"],
-      [{ ...ON, ACROPORA_WEBSHOP_MAIL_RENDERER: "" }, "os_renderer_off"],
+      [{ ...ON, ACROPORA_OS_MAIL_TOKEN: "" }, "os_renderer_off"],
+      [{ ...ON, BREVO_API_KEY: "" }, "brevo_off"],
+      [{ ...ON, ACROPORA_UNAS_CLOSING_SENDER: "nem cím" }, "brevo_off"],
       [{ ...ON, ACROPORA_STOREFRONT_URL: "http://nem-https.test" }, "no_storefront_url"],
     ] as const)
-      expect([reason, await notifyUnasClosing(container, input, env as NodeJS.ProcessEnv)]).toEqual([reason, { sent: false, reason }])
-    expect(deliverShopMail).not.toHaveBeenCalled()
+      expect([reason, await notifyUnasClosing(deps, input, env as NodeJS.ProcessEnv)]).toEqual([reason, { sent: false, reason }])
+    expect(render).not.toHaveBeenCalled()
+    expect(send).not.toHaveBeenCalled()
   })
 
-  it("a failure is a result, never a throw, and its log line names the customer id only", async () => {
-    deliverShopMail.mockRejectedValueOnce(new Error("vevo@example.hu bounced"))
-    expect(await notifyUnasClosing(container, input, ON)).toEqual({ sent: false, reason: "failed" })
-    expect(warnings.join("|")).toContain("cus_1")
+  it("a failed render or send is a result, never a throw, and its log line names the UNAS id only", async () => {
+    render.mockResolvedValueOnce({ ok: false, kind: "permanent", message: "vevo@example.hu" })
+    expect(await notifyUnasClosing(deps, input, ON)).toEqual({ sent: false, reason: "render_failed" })
+    expect(send).not.toHaveBeenCalled()
+    // Brevo's own 4xx is a sure refusal; no answer, a 5xx or anything unknown may have gone out (barracuda 74868)
+    send.mockRejectedValueOnce(new BrevoSyncError("BREVO_SEND_FAILED_400"))
+    expect(await notifyUnasClosing(deps, input, ON)).toEqual({ sent: false, reason: "send_failed" })
+    for (const error of [new BrevoSyncError("BREVO_UNREACHABLE"), new BrevoSyncError("BREVO_SEND_FAILED_502"), new Error("vevo@example.hu bounced")]) {
+      send.mockRejectedValueOnce(error)
+      expect([error.message, await notifyUnasClosing(deps, input, ON)]).toEqual([error.message, { sent: false, reason: "send_uncertain" }])
+    }
+    expect(warnings.join("|")).toContain("77")
     expect(warnings.join("|")).not.toContain("vevo@example.hu")
   })
 })

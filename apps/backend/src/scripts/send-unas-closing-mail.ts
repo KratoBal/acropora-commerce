@@ -1,57 +1,69 @@
-import { ExecArgs } from "@medusajs/framework/types"
-import { MedusaError, Modules } from "@medusajs/framework/utils"
+import { readFileSync } from "node:fs"
 
-import { lazyPasswordDeps } from "../workflows/utils/unas-lazy-password/deps"
-import { type ClosingCandidate, applyClosing, closingRefusal, decodeClosingInput, planClosing } from "../workflows/utils/unas-lazy-password/closing"
-import { unasLazyPasswordOn } from "../workflows/utils/unas-lazy-password/lazy-password"
+import { ExecArgs, type Logger } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
+
+import { WEBSHOP_MAIL_OUTBOX_MODULE } from "../modules/webshop-mail-outbox"
+import { parseCustomerRows } from "../workflows/utils/customer-import/unas-customers"
 import { inputArgument } from "../workflows/utils/order-payment/refund-measure"
-import { notifyUnasClosing, unasClosingMailOn } from "../workflows/utils/webshop-mail/unas-closing-mail"
+import { applyClosing, closingRefusal, decodeClosingInput, planClosing } from "../workflows/utils/unas-lazy-password/closing"
+import { sendBrevoMail } from "../workflows/utils/webshop-mail/brevo-transactional"
+import { renderWithOs } from "../workflows/utils/webshop-mail/os-mail-render"
+import { notifyUnasClosing, unasClosingReady } from "../workflows/utils/webshop-mail/unas-closing-mail"
 
 /**
- * THE OLD SHOP'S CLOSING MAIL, ONCE (V1 K6, slice 3). The rules are in `workflows/utils/unas-lazy-password/closing.ts`.
+ * THE OLD SHOP'S CLOSING MAIL, ONCE, BEFORE THE SWITCH (V1 K6, slice 3; Balázs 2026-12-15). The rules are in
+ * `workflows/utils/unas-lazy-password/closing.ts`. The rows file is the UNAS export's (`scripts/unas-customers-export.py`, made by
+ * whoever holds the UNAS key; it holds names and addresses and never goes into the repo).
  *
- *   medusa exec ./src/scripts/send-unas-closing-mail.ts                       the plan (the default): counts only
- *   medusa exec ./src/scripts/send-unas-closing-mail.ts <base64 of {"mode":"apply","closes_at":"YYYY-MM-DD","confirm_count":N}>
+ *   medusa exec ./src/scripts/send-unas-closing-mail.ts <base64 of {"mode":"plan","file":"/path/customers.json"}>      counts only
+ *   medusa exec ./src/scripts/send-unas-closing-mail.ts <base64 of {"mode":"apply","file":"...","closes_at":"YYYY-MM-DD","confirm_count":N}>
  *
- * `apply` refuses with the lazy transfer on, with the mail switch off, or when the count is not the plan's. The count and the text are
- * Balázs's or Luca's to approve before it runs (barracuda 74709). Output: `MEASURE-RESULT` lines, counts only; no address, no name.
+ * `apply` refuses when the mail cannot go (its switch, the OS renderer, Brevo's key and sender, the storefront's address) or when the
+ * count is not the plan's. The count and the text are Balázs's to approve before it runs. Each customer is RESERVED before the send
+ * (`unas_closing_send`, unique by key; barracuda 74868): two runs never both send, and an unknown outcome is never sent again. Output:
+ * `MEASURE-RESULT` lines, counts only; no address, no name.
  */
 const out = (section: string, value: unknown) => console.log(`MEASURE-RESULT ${section} ${JSON.stringify(value)}`)
-const PAGE = 500
+
+type OutboxService = {
+  reserveUnasClosing(key: string): Promise<boolean>
+  settleUnasClosing(key: string, outcome: "sent" | "uncertain" | "released"): Promise<boolean>
+  unasClosingStates(): Promise<Map<string, string>>
+}
 
 export default async function sendUnasClosingMail({ container, args }: ExecArgs) {
   const input = decodeClosingInput(inputArgument(args ?? []))
-  const customers = container.resolve(Modules.CUSTOMER)
-  const imported: ClosingCandidate[] = []
-  for (let skip = 0; ; skip += PAGE) {
-    const page = (await customers.listCustomers(
-      { has_account: true },
-      { select: ["id", "email", "first_name", "last_name", "metadata"], take: PAGE, skip, order: { id: "ASC" } }
-    )) as unknown as { id: string; email: string | null; first_name: string | null; last_name: string | null; metadata: Record<string, unknown> | null }[]
-    for (const c of page)
-      if (c.email && typeof c.metadata?.unas_customer_id === "string")
-        imported.push({
-          id: c.id,
-          email: c.email,
-          name: [c.last_name, c.first_name].filter(Boolean).join(" ").trim() || null,
-          metadata: c.metadata,
-        })
-    if (page.length < PAGE) break
+  let json: unknown
+  try {
+    json = JSON.parse(readFileSync(input.file, "utf8"))
+  } catch {
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "the rows file cannot be read or is not JSON")
   }
-  const deps = lazyPasswordDeps(container)
-  const plan = await planClosing(imported, deps.passwordIdentity)
-  out("plan", { ...plan.counts, lazy_switch_on: unasLazyPasswordOn(process.env), mail_switch_on: unasClosingMailOn(process.env) })
+  const { rows, problems } = parseCustomerRows(json)
+  const outbox = container.resolve<OutboxService>(WEBSHOP_MAIL_OUTBOX_MODULE)
+  const plan = planClosing(rows, problems.length, await outbox.unasClosingStates())
+  const ready = unasClosingReady(process.env)
+  out("plan", {
+    ...plan.counts,
+    // of the row problems: a second row with an address already on a row (that address gets one mail, from its first row)
+    duplicate_addresses: problems.filter((p) => p.reason === "the address is on two rows").length,
+    ready: ready.sent ? "yes" : ready.reason,
+  })
   if (input.mode === "plan") return
 
-  const refusal = closingRefusal(input, plan, unasLazyPasswordOn(process.env), unasClosingMailOn(process.env))
+  const refusal = closingRefusal(input, plan, ready.sent ? null : ready.reason)
   if (refusal) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, refusal)
+  const deps = {
+    logger: container.resolve<Logger>(ContainerRegistrationKeys.LOGGER),
+    render: renderWithOs,
+    send: (config: Parameters<typeof sendBrevoMail>[0], mail: Parameters<typeof sendBrevoMail>[1]) => sendBrevoMail(config, mail),
+  }
   const results = await applyClosing(
     plan,
     input.closes_at,
-    (c, closesAt) => notifyUnasClosing(container, { customer_id: c.id, to: c.email, name: c.name, language: "hu", closes_at: closesAt }),
-    async (c, at) => {
-      await customers.updateCustomers(c.id, { metadata: { ...c.metadata, unas_closing_mail_at: at.toISOString() } })
-    }
+    (row, closesAt) => notifyUnasClosing(deps, { unas_id: row.unas_id, to: row.email, name: row.name, closes_at: closesAt }),
+    { reserve: (key) => outbox.reserveUnasClosing(key), settle: (key, outcome) => outbox.settleUnasClosing(key, outcome) }
   )
   out("applied", results)
 }

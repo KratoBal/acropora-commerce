@@ -1,62 +1,57 @@
 import { MedusaError } from "@medusajs/framework/utils"
 
+import type { UnasCustomerRow } from "../customer-import/unas-customers"
+
 /**
- * THE OLD SHOP'S CLOSING, ONCE (V1 K6, slice 3; plan v3 section 4, barracuda 74709 point 3). Who gets the closing mail: an IMPORTED
- * account (`metadata.unas_customer_id`) that is not blocked, has not been mailed yet (`unas_closing_mail_at`), and has no real
- * password identity (none, or only the forgotten-password placeholder): somebody who never signed in to the new shop.
+ * THE OLD SHOP'S CLOSING MAIL, ONCE (V1 K6, slice 3). Balázs, 2026-12-15: the mail goes BEFORE the switch, to every registered UNAS
+ * customer, and Brevo sends it. So the recipients are the UNAS export's rows (`scripts/unas-customers-export.py`, the same file the
+ * customer import reads), not the shop's accounts: before the switch nobody is in the new shop yet. The import's parser already keeps one
+ * row per address (a second row with the same address is a row problem), so one address gets one mail.
  *
- * It runs ONLY with the lazy transfer switched OFF (barracuda): with it on, a customer signing in right then would race the mail.
- * `apply` repeats the plan's count and names the closing day; the mail goes only behind its own switch, and a customer is marked as
- * mailed only when the mail was sent or queued. No identity is made here: the mail leads to the forgot-password page, which makes it.
+ * RESERVED BEFORE THE SEND (barracuda 74868): the customer's key is written, unique, BEFORE Brevo is asked, so two runs at once never both
+ * send to one customer. Then:
+ *   sent (201)                     the reservation becomes `sent`
+ *   a sure refusal (4xx, render)   the reservation is released: a later run may try again
+ *   unknown (no answer, 5xx)       it stays, as `uncertain`: no run sends it again, a person decides
+ * A reservation a run left behind (`sending`, the run died) is as unknown as `uncertain`, and is counted with it.
  */
-export type ClosingCandidate = {
-  id: string
-  email: string
-  name: string | null
-  metadata: Record<string, unknown>
-}
-
 export type ClosingPlan = {
-  eligible: ClosingCandidate[]
-  counts: { imported: number; eligible: number; signed_in: number; blocked: number; already_mailed: number }
+  eligible: UnasCustomerRow[]
+  counts: { rows: number; row_problems: number; eligible: number; blocked: number; already_mailed: number; uncertain: number }
 }
 
-export const planClosing = async (
-  imported: ClosingCandidate[],
-  passwordIdentity: (entityId: string) => Promise<{ placeholder: boolean } | null>
-): Promise<ClosingPlan> => {
-  const counts = { imported: imported.length, eligible: 0, signed_in: 0, blocked: 0, already_mailed: 0 }
-  const eligible: ClosingCandidate[] = []
-  for (const c of imported) {
-    if (c.metadata.unas_blocked === true) {
+export const closingKeyOf = (row: Pick<UnasCustomerRow, "unas_id">) => `unas-closing:unas:${row.unas_id}`
+
+/** `states`: each key's recorded state (`sending`, `sent`, `uncertain`); a key without a state was never reserved. */
+export const planClosing = (rows: UnasCustomerRow[], rowProblems: number, states: Map<string, string>): ClosingPlan => {
+  const counts = { rows: rows.length, row_problems: rowProblems, eligible: 0, blocked: 0, already_mailed: 0, uncertain: 0 }
+  const eligible: UnasCustomerRow[] = []
+  for (const row of rows) {
+    if (row.blocked) {
       counts.blocked++
       continue
     }
-    if (typeof c.metadata.unas_closing_mail_at === "string") {
+    const state = states.get(closingKeyOf(row))
+    if (state === "sent") {
       counts.already_mailed++
       continue
     }
-    // the stored and the lowercase spelling (barracuda on #1098): a verified account annotated by the import keeps the letter case
-    // it signed up with, and its real password sits under that spelling
-    let signedIn = false
-    for (const spelling of new Set([c.email, c.email.toLowerCase()])) {
-      const identity = await passwordIdentity(spelling)
-      if (identity && !identity.placeholder) signedIn = true
-    }
-    if (signedIn) {
-      counts.signed_in++
+    if (state !== undefined) {
+      counts.uncertain++
       continue
     }
-    eligible.push(c)
+    eligible.push(row)
     counts.eligible++
   }
   return { eligible, counts }
 }
 
-export type ClosingInput = { mode: "plan" } | { mode: "apply"; closes_at: string; confirm_count: number }
+export type ClosingInput =
+  | { mode: "plan"; file: string }
+  | { mode: "apply"; file: string; closes_at: string; confirm_count: number }
 
 export const decodeClosingInput = (raw: string | null): ClosingInput => {
-  if (!raw) return { mode: "plan" }
+  if (!raw) throw new MedusaError(MedusaError.Types.INVALID_DATA, 'the input is base64 of {"mode":"plan","file":"/path/customers.json"}')
   let json: unknown
   try {
     json = JSON.parse(Buffer.from(raw, "base64").toString("utf8"))
@@ -64,48 +59,73 @@ export const decodeClosingInput = (raw: string | null): ClosingInput => {
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "the input is not base64 of valid JSON")
   }
   const o = (json ?? {}) as Record<string, unknown>
+  const file = typeof o.file === "string" ? o.file.trim() : ""
+  if (!file) throw new MedusaError(MedusaError.Types.INVALID_DATA, "file must be the UNAS export's rows file")
   const mode = o.mode ?? "plan"
-  if (mode === "plan") return { mode }
+  if (mode === "plan") return { mode, file }
   if (mode !== "apply") throw new MedusaError(MedusaError.Types.INVALID_DATA, "mode must be plan or apply")
   const closes = typeof o.closes_at === "string" ? o.closes_at.trim() : ""
   if (!/^\d{4}-\d{2}-\d{2}$/.test(closes) || Number.isNaN(new Date(closes).getTime()))
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "closes_at must be the closing day, YYYY-MM-DD")
   if (!Number.isInteger(o.confirm_count))
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "apply needs confirm_count: the plan's eligible count")
-  return { mode, closes_at: closes, confirm_count: o.confirm_count as number }
+  return { mode, file, closes_at: closes, confirm_count: o.confirm_count as number }
 }
 
-/** Why `apply` must not send, or null. */
+/** Why `apply` must not send, or null. `notReady`: why no mail could go now (the switch, the OS, Brevo, the address), or null. */
 export const closingRefusal = (
   input: Extract<ClosingInput, { mode: "apply" }>,
   plan: ClosingPlan,
-  lazySwitchOn: boolean,
-  mailSwitchOn: boolean
+  notReady: string | null
 ): string | null => {
-  if (lazySwitchOn) return "ACROPORA_UNAS_LAZY_PASSWORD is on: switch the lazy transfer off before the closing mail (barracuda 74709)"
-  if (!mailSwitchOn) return "ACROPORA_UNAS_CLOSING_MAIL is off: nothing would be sent"
+  if (notReady) return `the mail cannot go now (${notReady}): nothing is sent`
   if (input.confirm_count !== plan.counts.eligible)
     return `the confirmation does not repeat the plan (eligible ${plan.counts.eligible})`
   return null
 }
 
-export type ClosingSender = (c: ClosingCandidate, closesAt: string) => Promise<{ sent: boolean; reason?: string }>
-export type ClosingMarker = (c: ClosingCandidate, at: Date) => Promise<void>
+export type ClosingSender = (row: UnasCustomerRow, closesAt: string) => Promise<{ sent: boolean; reason?: string }>
+export type ClosingReservations = {
+  /** `true` when THIS call reserved the key (one statement, unique key); `false`: another run holds it. */
+  reserve(key: string): Promise<boolean>
+  settle(key: string, outcome: "sent" | "uncertain" | "released"): Promise<boolean>
+}
 
-/** Sends to each eligible customer; marks one as mailed only when the mail was sent or queued. Counts by result. */
+/**
+ * Reserves, sends, settles, per eligible row; counts by result. `held_by_another_run`: a second run met a reservation and sent nothing.
+ * A settle that fails leaves the row `sending`, which the next plan counts as uncertain: never sent again, and said, not hidden
+ * (`sent_not_recorded`, `not_released`).
+ */
 export const applyClosing = async (
   plan: ClosingPlan,
   closesAt: string,
   send: ClosingSender,
-  mark: ClosingMarker,
-  now: Date = new Date()
+  reservations: ClosingReservations
 ): Promise<Record<string, number>> => {
   const out: Record<string, number> = {}
-  for (const c of plan.eligible) {
-    const result = await send(c, closesAt)
-    const key = result.sent ? "sent" : (result.reason ?? "failed")
-    out[key] = (out[key] ?? 0) + 1
-    if (result.sent || result.reason === "queued") await mark(c, now)
+  const count = (key: string) => (out[key] = (out[key] ?? 0) + 1)
+  const settled = async (key: string, outcome: "sent" | "uncertain" | "released") => {
+    try {
+      return await reservations.settle(key, outcome)
+    } catch {
+      return false
+    }
+  }
+  for (const row of plan.eligible) {
+    const key = closingKeyOf(row)
+    if (!(await reservations.reserve(key))) {
+      count("held_by_another_run")
+      continue
+    }
+    const result = await send(row, closesAt)
+    if (result.sent) {
+      count((await settled(key, "sent")) ? "sent" : "sent_not_recorded")
+    } else if (result.reason === "send_uncertain") {
+      await settled(key, "uncertain")
+      count("send_uncertain")
+    } else {
+      count((await settled(key, "released")) ? (result.reason ?? "failed") : "not_released")
+    }
   }
   return out
 }
