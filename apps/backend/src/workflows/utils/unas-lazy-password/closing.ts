@@ -36,8 +36,14 @@ export const planClosing = async (
       counts.already_mailed++
       continue
     }
-    const identity = await passwordIdentity(c.email.toLowerCase())
-    if (identity && !identity.placeholder) {
+    // the stored and the lowercase spelling (barracuda on #1098): a verified account annotated by the import keeps the letter case
+    // it signed up with, and its real password sits under that spelling
+    let signedIn = false
+    for (const spelling of new Set([c.email, c.email.toLowerCase()])) {
+      const identity = await passwordIdentity(spelling)
+      if (identity && !identity.placeholder) signedIn = true
+    }
+    if (signedIn) {
       counts.signed_in++
       continue
     }

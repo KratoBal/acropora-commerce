@@ -28,6 +28,12 @@ describe("the closing mail's plan", () => {
     expect(plan.counts).toEqual({ imported: 5, eligible: 2, signed_in: 1, blocked: 1, already_mailed: 1 })
   })
 
+  it("a real password under the account's own letter case counts as a sign-in (barracuda on #1098)", async () => {
+    const mixed = { ...c("mixed"), email: "Mixed@Example.test" }
+    const plan = await planClosing([mixed], async (email) => (email === "Mixed@Example.test" ? { placeholder: false } : null))
+    expect(plan.counts).toMatchObject({ eligible: 0, signed_in: 1 })
+  })
+
   it("apply refuses with the lazy transfer on, with the mail switch off, or with another count", async () => {
     const plan = await planClosing([c("never")], lookup)
     const ok = decodeClosingInput(Buffer.from(JSON.stringify({ mode: "apply", closes_at: "2027-02-15", confirm_count: 1 })).toString("base64"))
