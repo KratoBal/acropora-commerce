@@ -34,4 +34,43 @@ describe("szallitasValtozat", () => {
     )
     expect(szallitasValtozat(null, false)).toBe("technikai")
   })
+  it("a lancot a katalogusbol epiti: az alkategoria (pl. algairtok a vizkezeles alatt) a szulo handle-jen is vegyszer, ha a termek sajat listajaban csak az alkategoria all", () => {
+    const katalogus = [
+      {
+        id: "t",
+        handle: "termekek",
+        name: "Termékek",
+        parent_category_id: null,
+      },
+      {
+        id: "v",
+        handle: "vizkezeles",
+        name: "Vízkezelés",
+        parent_category_id: "t",
+      },
+      {
+        id: "a",
+        handle: "algairtok",
+        name: "Algaírtók",
+        parent_category_id: "v",
+      },
+      {
+        id: "l",
+        handle: "vilagitastechnika-lampak",
+        name: "Lámpák",
+        parent_category_id: "t",
+      },
+    ]
+    const sajat = (...ids: string[]) =>
+      ({
+        categories: ids.map((id) => ({
+          id,
+          handle: katalogus.find((k) => k.id === id)!.handle,
+        })),
+      }) as never
+    expect(szallitasValtozat(sajat("a"), false, katalogus)).toBe("vegyszer")
+    // the same product without the catalogue stays technical: the chain is what makes it a chemical
+    expect(szallitasValtozat(sajat("a"), false)).toBe("technikai")
+    expect(szallitasValtozat(sajat("l"), false, katalogus)).toBe("technikai")
+  })
 })

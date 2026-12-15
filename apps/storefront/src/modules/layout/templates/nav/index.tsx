@@ -21,9 +21,9 @@ import CartButton from "@modules/layout/components/cart-button"
  * ITT KORABBAN AZ ALLT, HOGY A SAV NEM EPUL MEG, mert harom szovegehez hianyzik
  * valami. Mind a harom feloldodott, kulon-kulon:
  *
- *   "Elo megerkezesi garancia · Eloallat-szallitas minden szerdan"
- *       Balazs kikotese szerint ott, ahol a tartalom meg nincs eldontve, a TERV
- *       SZOVEGE all. Ez a mondat a tervbol jon, valtoztatas nelkul.
+ *   "Elo allat kizarolag szemelyes atvetellel, a budapesti boltban"
+ *       A TERV mondata ("Elo megerkezesi garancia · Eloallat-szallitas minden szerdan") 2026-12-15-en lecserelodott: ellentmondott a
+ *       dontesnek (elo allat csak a boltban, nincs garancia az atvetel utan); az uj szoveg a kezdolap savjaval azonos (acrobot 74417).
  *   az ARUKERESO-sor HELYETT "Fogyasztobarat tanusitvany"
  *       A regi sor kulso szolgaltatas adata volt, forras nelkul -- azt nem
  *       irtuk ki. Balazs valasza (2026-09-09): "van fogyasztobarat
@@ -169,7 +169,7 @@ import CartButton from "@modules/layout/components/cart-button"
  * melyik honnan jon.
  */
 const BIZALMI_BAL =
-  "Élő megérkezési garancia · Élőállat-szállítás minden szerdán"
+  "Élőállat kizárólag személyes átvétellel, a budapesti boltban"
 /*
   A BIZALMI SAV SZOVEGE A MIENK, NEM A KERETE (acrobot dontese, 2026-09-29
   07:45): az elrendezes a 217:41 szerint, a szoveg nem. A keret bal mondata

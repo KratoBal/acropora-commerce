@@ -1881,6 +1881,58 @@ describe("a szállítás és garancia blokk", () => {
     expect(screen.queryByTestId("eloallat-szallitas")).toBeNull()
   })
 
+  it("a termék saját listájában csak az alkategória áll (pl. algaírtók), a szülő a katalógusból jön: a lap vegyszer blokkot kap", () => {
+    const termek = {
+      ...(TERMEK as object),
+      categories: [
+        {
+          id: "a",
+          name: "Algaírtók",
+          handle: "algairtok",
+          parent_category_id: "v",
+        },
+      ],
+    } as never
+    const katalogus = [
+      {
+        id: "t",
+        name: "Termékek",
+        handle: "termekek",
+        parent_category_id: null,
+      },
+      {
+        id: "v",
+        name: "Vízkezelés",
+        handle: "vizkezeles",
+        parent_category_id: "t",
+      },
+      {
+        id: "a",
+        name: "Algaírtók",
+        handle: "algairtok",
+        parent_category_id: "v",
+      },
+    ]
+    render(
+      <VasarlasProvider product={termek}>
+        <LapVaz
+          tartalom={vazTartalom(
+            termek,
+            true,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            katalogus,
+          )}
+        />
+      </VasarlasProvider>,
+    )
+    expect(
+      screen.getByTestId("szallitas-garancia").getAttribute("data-valtozat"),
+    ).toBe("vegyszer")
+  })
+
   it("vegyszer, adalék, só: a felbontott csomag sor áll (a szülő kategória handle-jére is), jótállás sor nélkül", () => {
     rajzol(VEGYSZER)
     expect(

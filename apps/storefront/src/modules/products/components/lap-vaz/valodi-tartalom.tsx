@@ -99,6 +99,7 @@ type Termek = HttpTypes.StoreProduct
 type BesorolasKategoria = {
   id?: string | null
   name?: string | null
+  handle?: string | null
   parent_category_id?: string | null
 }
 
@@ -707,7 +708,9 @@ export function vazTartalom(
       <>
         {!egyediPeldany && <KiszerelesSor kiszereles={egyseg} />}
         <MennyisegDoboz />
-        <SzallitasGarancia valtozat={szallitasValtozat(termek, eloAllat)} />
+        <SzallitasGarancia
+          valtozat={szallitasValtozat(termek, eloAllat, kategoriak)}
+        />
         {eloAllat && <EloAllatSzallitasSzakasz />}
       </>
     )
