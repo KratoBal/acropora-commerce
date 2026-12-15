@@ -1,0 +1,57 @@
+"use server"
+
+import { BOLT_CIME, BOLT_KULCS } from "@lib/config"
+import { boltKeres } from "@lib/util/bolt-keres"
+import { getBaseURL } from "@lib/util/env"
+import {
+  GOOGLE_ALLAPOT_PERC,
+  GOOGLE_ALLAPOT_SUTI,
+  googleAllapotSzoveg,
+  googleCim,
+  googleCimAllapota,
+  googleKozegE,
+  googleModE,
+  googleVisszahivasCim,
+} from "@lib/util/google-login"
+import { cookies as nextCookies } from "next/headers"
+import { redirect } from "next/navigation"
+
+/**
+ * A GOOGLE-GOMB: a szerver-muvelet, amit a belepo / regisztracios oldal gombja hiv (card 28d69de0, 2. szelet). A backend adja a Google bejelentkezo cimet (`POST /auth/customer/google`, a visszahivas cimevel); a bongeszo
+ * egy rovid eletu, httpOnly sutiben megkapja a `state`-et es a modot (belepes / regisztracio), majd a Google-hoz iranyitjuk. A Google cime csak `https://accounts.google.com` lehet.
+ */
+export async function googleKezdes(formData: FormData): Promise<void> {
+  const kozeg = formData.get("kozeg")
+  const mod = formData.get("mod")
+  if (!googleKozegE(kozeg) || !googleModE(mod)) redirect("/")
+  const nyers = await boltKeres<{ location?: unknown }>({
+    boltCime: BOLT_CIME,
+    kulcs: BOLT_KULCS,
+    ut: "/auth/customer/google",
+    method: "POST",
+    body: { callback_url: googleVisszahivasCim(getBaseURL(), kozeg) },
+  })
+  const cim = nyers.ok ? googleCim(nyers.adat?.location) : null
+  const state = cim ? googleCimAllapota(cim) : null
+  if (!cim || !state) redirect(`/${kozeg}/account?google=hiba`)
+  const jar = await nextCookies()
+  jar.set(GOOGLE_ALLAPOT_SUTI, googleAllapotSzoveg({ state, mod, kozeg }), {
+    maxAge: GOOGLE_ALLAPOT_PERC,
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+  })
+  redirect(cim)
+}
+
+/** Be van-e kapcsolva a Google-belepes a backendben (a kulcsok es a kapcsolo): a gomb csak akkor latszik. Hiba / nincs valasz: nem latszik. */
+export async function googleBeKapcsolva(): Promise<boolean> {
+  const r = await boltKeres<{ enabled?: unknown }>({
+    boltCime: BOLT_CIME,
+    kulcs: BOLT_KULCS,
+    ut: "/store/google-login",
+    method: "GET",
+  })
+  return r.ok && r.adat?.enabled === true
+}

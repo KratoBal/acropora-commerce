@@ -285,6 +285,24 @@ export const hu = {
         haveAccount: "Már van fiókod?",
         toLogin: "Bejelentkezés",
       },
+      google: {
+        vagy: "vagy",
+        loginButton: "Belépés Google-fiókkal",
+        registerButton: "Regisztráció Google-fiókkal",
+        consentStart: "A Google-fiókkal való regisztrációval elfogadod az",
+        noAccount:
+          "Ezzel a Google-címmel még nincs fiókod. Regisztrálj lent, a Google-fiókoddal.",
+        confirmationSent:
+          "Ha a megerősítő levél megérkezik a fiókod e-mail-címére, a benne lévő linkre kattintva kapcsolódik a fiókodhoz a Google-belépés. Ha nem érkezik meg, nézd meg a levélszemetet, vagy lépj be jelszóval.",
+        confirmationUnavailable:
+          "A megerősítő levél most nem küldhető el. Lépj be jelszóval, vagy próbáld újra később.",
+        linked:
+          "Kész: a fiókodhoz kapcsolódott a Google-belépés. Mostantól használhatod.",
+        invalid:
+          "A megerősítő link nem érvényes vagy lejárt. Lépj be Google-fiókkal, és új megerősítő levelet kérhetsz.",
+        failed:
+          "A Google-belépés most nem sikerült. Próbáld újra, vagy lépj be jelszóval.",
+      },
       verify: {
         title: "E-mail-cím ellenőrzése",
         verifying: "Az e-mail-cím ellenőrzése folyamatban...",

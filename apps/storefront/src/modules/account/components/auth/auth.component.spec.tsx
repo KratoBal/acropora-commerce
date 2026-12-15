@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 // `customer-regisztracio.spec.ts` meri.
 vi.mock("next/navigation", () => ({
   useParams: () => ({ countryCode: "hu" }),
+  useSearchParams: () => new URLSearchParams(),
 }))
 
 vi.mock("@lib/data/customer", () => ({

@@ -15,6 +15,7 @@ const muveletek = vi.hoisted(() => ({
 }))
 vi.mock("next/navigation", () => ({
   useParams: () => ({ countryCode: "hu" }),
+  useSearchParams: () => new URLSearchParams(),
 }))
 
 vi.mock("@lib/data/customer", () => muveletek)

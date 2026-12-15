@@ -8,11 +8,14 @@ import { useActionState } from "react"
 import { signup } from "@lib/data/customer"
 import { ADATKEZELES_CIM, ASZF_CIM } from "@lib/util/aszf"
 import { LOGIN_VIEW } from "@modules/account/templates/login-template"
+import GoogleGomb from "@modules/account/components/google-belepes"
 
 import { AuthGomb, AuthHiba, AuthKartya, AuthMezo, AuthValto } from "../auth"
 
 type Props = {
   setCurrentView: (view: LOGIN_VIEW) => void
+  /** a backend be van kapcsolva a Google-belepesre: a gomb latszik (card 28d69de0) */
+  google?: boolean
 }
 
 /**
@@ -26,7 +29,7 @@ type Props = {
  * AZ ASZF-PIPA KOTELEZO, es az elfogadas IDOBELYEGGEL ES VERZIOVAL rogzul a
  * vevon (`lib/util/aszf.ts`). A szerver is ellenorzi, nem csak a bongeszo.
  */
-const Register = ({ setCurrentView }: Props) => {
+const Register = ({ setCurrentView, google = false }: Props) => {
   const t = useTranslate()
   const a2 = useA2()
   const [message, formAction] = useActionState(signup, null)
@@ -153,6 +156,7 @@ const Register = ({ setCurrentView }: Props) => {
           {t("account.auth.register.submit")}
         </AuthGomb>
       </form>
+      {google ? <GoogleGomb mod="regisztracio" /> : null}
       <AuthValto
         mondat={t("account.auth.register.haveAccount")}
         gomb={t("account.auth.register.toLogin")}
