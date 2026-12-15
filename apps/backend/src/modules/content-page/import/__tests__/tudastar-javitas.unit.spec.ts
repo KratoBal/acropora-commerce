@@ -91,4 +91,28 @@ describe("the corrected Tudastar bodies", () => {
       expect(body).not.toMatch(/[\p{L}\p{N}]<strong>[\p{L}\p{N}]/u);
     },
   );
+
+  /*
+    A META CIMEK ES LEIRASOK (korall tudastar-meta-javaslat-2026-12-15.tsv, mind a 24 sor): a seo_title meg volt adva es legfeljebb 55 karakter, a meta_description legfeljebb 135 es NEM mechanikusan levagott (nem "..."-ra vegzodik). MI PIROSIT: ha egy sorban
+    megint null a seo_title; ha tul hosszu; ha a leiras ujra levagottnak latszik; ha ket sor ugyanazt a cimet kapja.
+  */
+  it("every row has a seo_title (at most 55) and a meta_description (at most 135) that is not a mechanical cut", () => {
+    expect(IMPORT_ROWS).toHaveLength(24);
+    const hibak: string[] = [];
+    for (const r of IMPORT_ROWS) {
+      if (!r.seo_title) hibak.push(`${r.handle}: no seo_title`);
+      else if (r.seo_title.length > 55)
+        hibak.push(`${r.handle}: seo_title ${r.seo_title.length} chars`);
+      if (!r.meta_description) hibak.push(`${r.handle}: no meta_description`);
+      else if (r.meta_description.length > 135)
+        hibak.push(
+          `${r.handle}: meta_description ${r.meta_description.length} chars`,
+        );
+      else if (/(\.\.\.|…)$/.test(r.meta_description))
+        hibak.push(`${r.handle}: meta_description is a mechanical cut`);
+    }
+    expect(hibak).toEqual([]);
+    const cimek = IMPORT_ROWS.map((r) => r.seo_title);
+    expect(new Set(cimek).size).toBe(cimek.length);
+  });
 });
