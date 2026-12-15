@@ -26,6 +26,8 @@ export type GoogleAllapot = {
   state: string
   mod: GoogleMod
   kozeg: "hu" | "en-hu"
+  /** a REGISZTRACIOS kor allapotaban kotelezo: az ASZF-jelolonegyzet kiderult a kezdesnel (barracuda 73650); belepesnel nincs */
+  aszf?: true
 }
 
 export const googleAllapotSzoveg = (allapot: GoogleAllapot): string =>
@@ -43,8 +45,14 @@ export function googleAllapotOlvas(
       /^[A-Za-z0-9._~-]{16,200}$/.test(j.state) &&
       googleModE(j.mod) &&
       googleKozegE(j.kozeg)
-    )
+    ) {
+      // a fiokot letrehozo kor allapota jelolesnelkul ervenytelen: ha egy kesobbi kezdo ut a modot jeloles nelkul allitana, a visszahivas itt is megfog
+      if (j.mod === "regisztracio")
+        return j.aszf === true
+          ? { state: j.state, mod: j.mod, kozeg: j.kozeg, aszf: true }
+          : null
       return { state: j.state, mod: j.mod, kozeg: j.kozeg }
+    }
   } catch {
     // nem JSON
   }

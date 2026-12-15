@@ -81,6 +81,25 @@ describe("a Google-belépés segédei", () => {
     ).toBeNull()
   })
 
+  it("a registration state without the ÁSZF tick is invalid: the callback can never create an account without it", () => {
+    const reg = { state: STATE, mod: "regisztracio", kozeg: "hu" } as const
+    expect(googleAllapotOlvas(JSON.stringify(reg))).toBeNull()
+    expect(
+      googleAllapotOlvas(JSON.stringify({ ...reg, aszf: false })),
+    ).toBeNull()
+    expect(
+      googleAllapotOlvas(JSON.stringify({ ...reg, aszf: "on" })),
+    ).toBeNull()
+    expect(googleAllapotOlvas(JSON.stringify({ ...reg, aszf: true }))).toEqual({
+      ...reg,
+      aszf: true,
+    })
+    // belepesnel nincs jelolonegyzet, es nem is kell
+    expect(
+      googleAllapotOlvas(JSON.stringify({ ...reg, mod: "belepes" })),
+    ).not.toBeNull()
+  })
+
   it("the callback needs a code and a state, an error from Google is an error", () => {
     expect(
       googleVisszahivasParams(

@@ -88,7 +88,12 @@ const suti = (
 ) =>
   jar.m.set(
     GOOGLE_ALLAPOT_SUTI,
-    googleAllapotSzoveg({ state: STATE, mod, kozeg }),
+    googleAllapotSzoveg({
+      state: STATE,
+      mod,
+      kozeg,
+      ...(mod === "regisztracio" ? { aszf: true as const } : {}),
+    }),
   )
 const params = (over = "") =>
   new URLSearchParams(`code=C&state=${STATE}${over}`)
@@ -147,6 +152,18 @@ describe("googleBefejezes", () => {
     )!
     expect(aszf.auth).toBe("Bearer T2")
     expect(beallitva.token).toHaveBeenCalledWith("T2")
+  })
+
+  it("a registration state in the cookie WITHOUT the ÁSZF tick never creates an account (the callback guard, barracuda 73650)", async () => {
+    jar.m.set(
+      GOOGLE_ALLAPOT_SUTI,
+      googleAllapotSzoveg({ state: STATE, mod: "regisztracio", kozeg: "hu" }),
+    )
+    expect(await googleBefejezes("hu", params())).toBe("hiba")
+    expect(
+      keresek.find((k) => k.ut === "/store/google-login/complete"),
+    ).toBeUndefined()
+    expect(beallitva.token).not.toHaveBeenCalled()
   })
 
   it("a failed ÁSZF record does not undo the sign-in (as on the password path)", async () => {

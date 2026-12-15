@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const mock = vi.hoisted(() => ({ megerosites: vi.fn(), navigalas: vi.fn() }))
+const mock = vi.hoisted(() => ({
+  megerosites: vi.fn(),
+  navigalas: vi.fn(),
+  suti: vi.fn(),
+}))
 vi.mock("./google-befejezes", () => ({ googleMegerosites: mock.megerosites }))
-vi.mock("next/headers", () => ({ cookies: async () => ({ set: vi.fn() }) }))
+vi.mock("next/headers", () => ({ cookies: async () => ({ set: mock.suti }) }))
 vi.mock("next/navigation", () => ({
   redirect: (cim: string) => {
     mock.navigalas(cim)
@@ -86,6 +90,32 @@ describe("googleKezdes: the registration button needs the ÁSZF checkbox on the 
     )
     expect(mock.navigalas).toHaveBeenCalledWith("/hu/account?google=aszf")
     expect(fetchSpy).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
+
+  it("the state cookie of a registration carries the tick, the one of a sign-in does not", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              location: "https://accounts.google.com/o?state=" + "s".repeat(40),
+            }),
+            { status: 200 },
+          ),
+      ),
+    )
+    mock.suti.mockClear()
+    await expect(googleKezdes(kezd("regisztracio", "on"))).rejects.toThrow(
+      "NEXT_REDIRECT",
+    )
+    expect(JSON.parse(mock.suti.mock.calls[0]![1]).aszf).toBe(true)
+    mock.suti.mockClear()
+    await expect(googleKezdes(kezd("belepes", null))).rejects.toThrow(
+      "NEXT_REDIRECT",
+    )
+    expect(JSON.parse(mock.suti.mock.calls[0]![1]).aszf).toBeUndefined()
     vi.unstubAllGlobals()
   })
 

@@ -40,13 +40,22 @@ export async function googleKezdes(formData: FormData): Promise<void> {
   const state = cim ? googleCimAllapota(cim) : null
   if (!cim || !state) redirect(`/${kozeg}/account?google=hiba`)
   const jar = await nextCookies()
-  jar.set(GOOGLE_ALLAPOT_SUTI, googleAllapotSzoveg({ state, mod, kozeg }), {
-    maxAge: GOOGLE_ALLAPOT_MP,
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-  })
+  jar.set(
+    GOOGLE_ALLAPOT_SUTI,
+    googleAllapotSzoveg({
+      state,
+      mod,
+      kozeg,
+      ...(mod === "regisztracio" ? { aszf: true as const } : {}),
+    }),
+    {
+      maxAge: GOOGLE_ALLAPOT_MP,
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+    },
+  )
   redirect(cim)
 }
 
