@@ -59,8 +59,73 @@ function szoVag(s: string, max: number): string {
   return vagott
 }
 
-/** A rovidtett nev (a cim `| Acropora` nelkuli resze): `NEV_KERET` karakterig. Ures nev: ures. */
+/**
+ * A MEGKULONBOZTETO TOKENEK (acrobot 73824, Korall/barracuda 73815): a nev azon szavai, amelyek a valtozatot hordozzak, es amelyeket a rovidites nem veszithet el: szam is van bennuk ("3b", "100GR", "11.500", "ver.2", "1000gr"),
+ * vagy rovid nagybetus kod ("VL", "X", "M"), vagy a " - " utani UTOLSO szakasz, ha rovid ("fekete", "grafitszurke"). A TERMEK SAJAT NEVEBOL jonnek, nem a katalogusbol: egy masik termek jovetele nem valtoztatja meg egy termek cimet.
+ */
+const MEGKUL_UTOLSO_SZAKASZ_MAX = 14
+function megkulonbozteto(n: string): string[] {
+  const szakaszok = n.split(" - ")
+  const ki: string[] = []
+  const latott = new Set<string>()
+  const add = (w: string) => {
+    const k = kulcs(w)
+    if (!k || latott.has(k)) return
+    latott.add(k)
+    ki.push(w)
+  }
+  for (const w of sp(n.replace(/\([^)]*\)/g, " ")).split(" ")) {
+    if (
+      /^(?=.*\d)\S{1,12}$/.test(w) ||
+      /^[A-Z]{1,3}$/.test(w) ||
+      /^[A-Za-z]-s$/.test(w)
+    )
+      add(w)
+  }
+  // a " - " utani, NEM elso szakasz, ha EGY rovid szo ("fekete", "grafitszurke", "Standard"): a tobbszavas leiro ("filter bag") nem megkulonbozteto
+  for (const sz of szakaszok.slice(1)) {
+    const t = sp(sz.replace(/\([^)]*\)/g, " "))
+    if (t && t.length <= MEGKUL_UTOLSO_SZAKASZ_MAX && !t.includes(" ")) add(t)
+  }
+  // az UTOLSO szakasz zarojeles, egy szavas jelzoje ("(Small/Long)", "(fekete)")
+  if (szakaszok.length > 1) {
+    const zarojeles = /\(([^()\s]{1,14})\)/g
+    const vegso = szakaszok[szakaszok.length - 1]!
+    for (let m = zarojeles.exec(vegso); m; m = zarojeles.exec(vegso)) add(m[1]!)
+  }
+  return ki
+}
+
+const kulcs = (szo: string): string =>
+  szo.toLowerCase().replace(/^[,.;:()[\]"']+|[,.;:()[\]"']+$/g, "")
+
+/**
+ * A rovidtett nev (a cim `| Acropora` nelkuli resze): `NEV_KERET` karakterig. Ures nev: ures. Ha a rovidites a nev megkulonbozteto tokenjet (szam, kod, rovid utolso szakasz) elvinne, az a nev vegere kerul, a fej szohataron rovidul
+ * (acrobot 73824: termekenkent dont, nem a katalogusbol).
+ */
 export function termekFejNev(nev: string | null | undefined): string {
+  const n = nevTisztit(nev)
+  const r = termekFejNevAlap(n)
+  if (n.length <= NEV_KERET) return r
+  const kell = megkulonbozteto(n).filter(
+    (w) => !r.split(" ").some((x) => kulcs(x) === kulcs(w)),
+  )
+  if (kell.length === 0) return r
+  // a mennyiseg, ami mar a cim vegen all, a vegen marad (a megkulonbozteto tokenek ELE kerulnek): "Rendszer 7.7x 4x5L"
+  const mennyisegek = new RegExp(MENNYISEG.source, "gi")
+  let mennyiseg = ""
+  for (let t = mennyisegek.exec(n); t; t = mennyisegek.exec(n)) mennyiseg = t[0]
+  const vegeMennyiseg =
+    mennyiseg && r.toLowerCase().endsWith(mennyiseg.toLowerCase())
+  const mag = vegeMennyiseg ? sp(r.slice(0, r.length - mennyiseg.length)) : r
+  const farok = vegeMennyiseg ? [...kell, mennyiseg] : kell
+  const resz = farok.join(" ")
+  if (mag.length + 1 + resz.length <= NEV_KERET) return `${mag} ${resz}`
+  const fej = szoVag(mag, NEV_KERET - resz.length - 1)
+  return fej ? `${fej} ${resz}` : szoVag(resz, NEV_KERET)
+}
+
+function termekFejNevAlap(nev: string | null | undefined): string {
   let n = nevTisztit(nev)
   if (n.length <= NEV_KERET) return n
   // 1. elo allat: "Latin nev (magyar nev / mas nev)" -> "Latin nev, magyar nev"
@@ -76,8 +141,16 @@ export function termekFejNev(nev: string | null | undefined): string {
   const mennyisegek = new RegExp(MENNYISEG.source, "gi")
   let mennyiseg = ""
   for (let t = mennyisegek.exec(n); t; t = mennyisegek.exec(n)) mennyiseg = t[0]
-  const kotojel = n.indexOf(" - ")
-  let fej = kotojel > 0 ? n.slice(0, kotojel) : n
+  // csak a marka az elso szakasz (legfeljebb ket rovid szo: "Fauna Marin - Garlic Essence - ..."): a termek a MASODIK szakaszban van, az is a fejhez tartozik
+  const szakaszok = n.split(" - ")
+  const markaFej =
+    szakaszok.length > 2 &&
+    szakaszok[0]!.split(" ").length <= 2 &&
+    szakaszok[0]!.length <= 20
+  const kotojel = markaFej
+    ? n.indexOf(" - ", szakaszok[0]!.length + 3)
+    : n.indexOf(" - ")
+  let fej = kotojel > 0 ? n.slice(0, kotojel).replace(" - ", " ") : n
   fej = sp(fej.replace(/\([^)]*\)/g, " "))
   const lattam = new Set<string>()
   fej = fej

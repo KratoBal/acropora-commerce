@@ -237,4 +237,65 @@ describe("a termekoldal cime es meta leirasa (Korall spec v2)", () => {
     expect(l).toContain("a C. vroliki egy békés, könnyen tartható hal.")
     expect(l).not.toContain("Második")
   })
+
+  // ---- a megkulonbozteto resz megmarad (acrobot 73824; a teszt katalogus 47 utkozo csoportja 3-ra csokkent) ----
+  const csoportok: string[][] = [
+    [
+      "Nyos Reef Putty 200g - kétkomponensű korall ragasztó - fekete",
+      "Nyos Reef Putty 200g - kétkomponensű korall ragasztó - grafitszürke",
+    ],
+    [
+      "Ecotech Marine Vectra - VL 2 11.500 l/h-s felnyomó szivattyú",
+      "Ecotech Marine Vectra - VM 2 7500 l/h-s felnyomó szivattyú",
+      "Ecotech Marine Vectra - VS 2 5300 l/h-s felnyomó szivattyú",
+    ],
+    [
+      "OCEAN NUTRITION FORMULA TWO MARINE PELLETS - Granulált haleledel M-s 100GR",
+      "OCEAN NUTRITION FORMULA TWO MARINE PELLETS - Granulált haleledel M-s 400gr",
+      "OCEAN NUTRITION FORMULA TWO MARINE PELLETS - Granulált haleledel S-s 200GR",
+    ],
+    [
+      "Triton Core7 Other Method Reef Supplements 3b 1000ml",
+      "Triton Core7 Other Method Reef Supplements 3a 1000ml",
+    ],
+    [
+      "Modern Reef - Nitri-Bac 250ml - magas koncentrátumú baktériumtörzs",
+      "Modern Reef - Complete Reef Food 250ml - koralltáp complex",
+    ],
+    [
+      "Maxspect Gyre 350 Cloud Edition - Standard - szimpla áramoltató",
+      "Maxspect Gyre 350 Cloud Edition - Double - dupla áramoltató",
+    ],
+    [
+      "Modern Reef ALL-IN-ONE Reef-Keeping System (RKS) 7.7x töménységű 4×5L - nyomelemkoncentrátum Ballinghoz",
+      "Modern Reef ALL-IN-ONE Reef-Keeping System (RKS) 7.7x töménységű 4×2,5L - nyomelemkoncentrátum Ballinghoz",
+    ],
+    [
+      "Fauna Marin - Garlic Essence - Fokhagyma-koncentrátum 100ml",
+      "Fauna Marin - Bacto Reef Balls - baktériumkultúra 100ml",
+    ],
+    [
+      "Mag-Float Feeding Clip - etető csipesz (Small/Long)",
+      "Mag-Float Feeding Clip - etető csipesz (Large/Large+)",
+    ],
+  ]
+  for (const csoport of csoportok)
+    it(`the products ${csoport[0]!.slice(0, 24)}... keep distinct titles, within 60`, () => {
+      const cimek = csoport.map((title) => termekCim({ title }))
+      expect(new Set(cimek).size).toBe(cimek.length)
+      for (const c of cimek) expect(c.length).toBeLessThanOrEqual(CIM_MAX)
+    })
+
+  it("the product name still leads: the variant token joins the head, it does not replace it", () => {
+    expect(
+      termekCim({
+        title: "Nyos Reef Putty 200g - kétkomponensű korall ragasztó - fekete",
+      }),
+    ).toBe("Nyos Reef Putty fekete 200g | Acropora")
+    expect(
+      termekCim({
+        title: "Triton Core7 Other Method Reef Supplements 3b 1000ml",
+      }),
+    ).toContain("Triton Core7")
+  })
 })
