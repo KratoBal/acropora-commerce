@@ -78,8 +78,9 @@ export class BrevoClient {
     if (response.status === 404) return { exists: false, onList: false, blocked: false }
     if (!response.ok) throw this.failure("READ", response.status)
     const body = (await response.json().catch(() => null)) as { listIds?: unknown; emailBlacklisted?: unknown } | null
-    if (!body || !Array.isArray(body.listIds) || typeof body.emailBlacklisted !== "boolean") throw this.failure("READ", response.status)
-    return { exists: true, onList: body.listIds.includes(this.config.listId), blocked: body.emailBlacklisted }
+    if (!body || !Array.isArray(body.listIds)) throw this.failure("READ", response.status)
+    // only an explicit `true` is a block: a missing field never turns into a recorded leaving
+    return { exists: true, onList: body.listIds.includes(this.config.listId), blocked: body.emailBlacklisted === true }
   }
 
   private failure(what: string, status: number): BrevoSyncError {

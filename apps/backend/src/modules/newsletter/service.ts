@@ -241,15 +241,17 @@ class NewsletterModuleService extends MedusaService({ NewsletterSubscriber, News
   /**
    * A LEAVING BREVO REPORTED (S2), recorded only after the caller has checked it against Brevo itself. Only a CONFIRMED subscriber can
    * leave this way: a pending or already left one is not touched. Returns whether this call recorded it. Like the shop's own link, it
-   * marks the Brevo copy first.
+   * marks the Brevo copy before and after its write.
    */
   async unsubscribeViaBrevo(id: string, now: Date = new Date()): Promise<boolean> {
     const [row] = (await this.listNewsletterSubscribers({ id }, { take: 1 })) as unknown as SubscriberRow[]
     if (!row || row.status !== "confirmed") return false
+    // before AND after the write, as every change (`markSubscriberForSync`)
     await this.markForBrevoSync(row.id)
     await this.updateNewsletterSubscribers([
       { id: row.id, status: "unsubscribed", unsubscribed_at: now, confirmation_token_hash: null, unsubscribed_via: "brevo" },
     ])
+    await this.markForBrevoSync(row.id)
     return true
   }
 

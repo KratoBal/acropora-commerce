@@ -24,12 +24,19 @@ import type NewsletterModuleService from "../../modules/newsletter/service"
  *
  * NOT MEASURED (the plan's [NEM MÉRT]): the payload's exact shape and whether Brevo's webhook can send a bearer token or a custom header.
  * The parser takes `{ event, email }` and an array of them; the first live call on the test shop measures it.
+ *
+ * A HARD BOUNCE THAT BREVO DOES NOT BLOCK, and that stays on the list, is not recorded: Brevo does not mail a hard-bounced address
+ * anyway, and a leaving recorded on a guess cannot be taken back without the person's new double opt-in.
  */
 
 export type BrevoWebhookAnswer = { status: 200 | 401 | 404 | 503; body: Record<string, unknown> }
 
-/** The events that can mean a leaving. Anything else is acknowledged and ignored. */
-export const BREVO_LEAVING_EVENTS = ["unsubscribed", "hard_bounce", "spam", "contact_deleted", "list_deletion"] as const
+/**
+ * The events that can mean a leaving, in the spellings Brevo's transactional and marketing webhooks use (not measured which one comes).
+ * Anything else is acknowledged and ignored. A list removal or a deleted contact is NOT here: that can be a hand step in Brevo, not the
+ * person's own leaving. The event only decides whether to ask Brevo; what is recorded follows Brevo's answer.
+ */
+export const BREVO_LEAVING_EVENTS = ["unsubscribed", "unsubscribe", "hard_bounce", "hardBounce", "spam"] as const
 
 const SECRET_MIN_LENGTH = 32
 
