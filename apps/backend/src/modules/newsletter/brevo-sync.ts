@@ -20,8 +20,13 @@ export const brevoSyncBackoffMinutes = (attempts: number): number => Math.min(30
 /**
  * A SUBSCRIBER CHANGED: its row is dirty again, in ONE statement. A new subscriber gets its row; an existing one is marked dirty with a
  * NEW `dirty_at` (so an attempt that read the old value will not clear it), and its tries start over, a dead row included: the change is
- * new information. Called BEFORE the subscriber's own write, so a failure between the two leaves a dirty row that sends the unchanged
- * state, which is harmless; the other order could lose a leaving.
+ * new information.
+ *
+ * CALLED TWICE, BEFORE AND AFTER THE SUBSCRIBER'S OWN WRITE (barracuda on #1087). The mark and the write are two transactions, so a job
+ * run can fall between them: it sees the mark, reads the subscriber BEFORE the write is committed (the old state), sends that, and
+ * cleans the row; with one mark only, the leaving would never reach Brevo, silently. The mark AFTER the write gives a new `dirty_at`,
+ * so such a run either cannot clean the row, or the row is dirty again after it, and the next run sends the new state. The mark BEFORE
+ * stays for a failure between the write and the second mark: the row is then dirty already, and the next run reads the committed state.
  */
 export const markSubscriberForSync = async (knex: SyncKnex, subscriberId: string, id: string): Promise<void> => {
   await knex.raw(

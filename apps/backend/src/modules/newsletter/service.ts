@@ -208,11 +208,12 @@ class NewsletterModuleService extends MedusaService({ NewsletterSubscriber, News
     )) as unknown as (SubscriberRow & { email?: string })[]
     if (!row || row.status !== "pending") return { result: "invalid" }
     if (!confirmationLinkLive(row.confirmation_sent_at, now)) return { result: "expired" }
-    // the Brevo copy follows the change (S1); marked BEFORE the write, see `markSubscriberForSync`
+    // the Brevo copy follows the change (S1), marked BEFORE and AFTER the write (`markSubscriberForSync`)
     await this.markForBrevoSync(row.id)
     await this.updateNewsletterSubscribers([
       { id: row.id, status: "confirmed", confirmed_at: now, confirmation_token_hash: null },
     ])
+    await this.markForBrevoSync(row.id)
     return { result: "confirmed", email: row.email }
   }
 
@@ -227,11 +228,12 @@ class NewsletterModuleService extends MedusaService({ NewsletterSubscriber, News
     )) as unknown as SubscriberRow[]
     if (!row) return { result: "invalid" }
     if (row.status !== "unsubscribed") {
-      // a leaving must reach Brevo too (S1): marked BEFORE the write, so a failure in between cannot lose it
+      // a leaving must reach Brevo too (S1): marked BEFORE and AFTER the write (`markSubscriberForSync`)
       await this.markForBrevoSync(row.id)
       await this.updateNewsletterSubscribers([
         { id: row.id, status: "unsubscribed", unsubscribed_at: now, confirmation_token_hash: null },
       ])
+      await this.markForBrevoSync(row.id)
     }
     return { result: "unsubscribed" }
   }

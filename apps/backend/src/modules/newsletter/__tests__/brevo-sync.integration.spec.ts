@@ -5,7 +5,7 @@ import { BREVO_SYNC_MAX_ATTEMPTS, claimDueSyncs } from "../brevo-sync"
 import { Migration20261215170000 } from "../migrations/Migration20261215170000"
 import NewsletterBrevoSync from "../models/newsletter-brevo-sync"
 import NewsletterSubscriber from "../models/newsletter-subscriber"
-import type NewsletterModuleService from "../service"
+import NewsletterModuleService from "../service"
 
 jest.setTimeout(120_000)
 
@@ -92,6 +92,55 @@ moduleIntegrationTestRunner<NewsletterModuleService>({
         expect((await rows()).find((r: any) => r.subscriber_id === "nlsub_c")).toMatchObject({ dirty: true, claimed: false })
         const [next] = await service.claimBrevoSyncs(1)
         expect(next?.subscriber_id).toBe("nlsub_c")
+      })
+
+      // barracuda on #1087: the mark and the subscriber's write are two transactions; a job run that falls between them reads the OLD
+      // state, sends it and cleans the row. The leaving must still reach Brevo: the row has to be dirty after the leaving is written.
+      it("a job run between the leaving's mark and its write does not lose the leaving", async () => {
+        const [sub] = await service.createNewsletterSubscribers([
+          {
+            email: "race@example.test",
+            name: "Verseny",
+            consent_text: "x",
+            consent_version: "v",
+            consented_at: new Date(),
+            source: "footer",
+            status: "confirmed",
+            confirmed_at: new Date(),
+            unsubscribe_token: "race-token",
+          },
+        ])
+        // clean start: the subscriber is on the list in our copy
+        await service.markForBrevoSync(sub!.id)
+        const [initial] = (await service.claimBrevoSyncs(50)).filter((c) => c.subscriber_id === sub!.id)
+        await service.finishBrevoSyncSent(initial!, "upsert")
+
+        const seen: string[] = []
+        // the runner hands out a proxy, so the write is caught on the class: `this` inside `unsubscribeByToken` is the real instance
+        const proto = NewsletterModuleService.prototype as any
+        const write = proto.updateNewsletterSubscribers
+        proto.updateNewsletterSubscribers = async function (this: unknown, ...args: unknown[]) {
+          // the job, between the leaving's first mark and its write: claim, read the subscriber, send, clean
+          const claims = (await service.claimBrevoSyncs(50)).filter((c) => c.subscriber_id === sub!.id)
+          for (const claim of claims) {
+            const [now] = await service.listNewsletterSubscribers({ id: sub!.id }, { take: 1 })
+            seen.push(String((now as any).status))
+            await service.finishBrevoSyncSent(claim, "upsert")
+          }
+          return write.apply(this, args)
+        }
+        try {
+          expect(await service.unsubscribeByToken("race-token")).toEqual({ result: "unsubscribed" })
+        } finally {
+          proto.updateNewsletterSubscribers = write
+        }
+        // the race did happen: the job read the subscriber still confirmed and cleaned the row
+        expect(seen).toEqual(["confirmed"])
+        // and the leaving is still on its way to Brevo
+        const [row] = (
+          await knex().raw(`select dirty_at is not null as dirty from newsletter_brevo_sync where subscriber_id = ?`, [sub!.id])
+        ).rows
+        expect(row).toEqual({ dirty: true })
       })
 
       it("failures are counted and retried later; after the last one the row is dead, and a new change brings it back", async () => {
