@@ -1,0 +1,106 @@
+import { randomBytes } from "node:crypto"
+
+/**
+ * THE LAZY PASSWORD TRANSFER (V1 K6, slice 2; decision 3195; plan agents/nautilus/tervek/vevo-migracio-terv-2026-12-15.md v3, barracuda
+ * APPROVE 74714). The UNAS customers come over without a password (slice 1, #1094); while the UNAS lives, the FIRST sign-in with the old
+ * password moves it over: the OS asks the UNAS (`POST integrations/webshop-unas-login/check`, no UNAS key here, acrobot 74707), and a
+ * yes saves the typed password with the shop's own hashing, so the stock sign-in in the same request succeeds.
+ *
+ * Only an IMPORTED customer (an account with `metadata.unas_customer_id`) is touched, and its address is used LOWER-CASED (the import
+ * stores it so, the stock identity lookup is exact: the request's address is rewritten for such a customer only). Barracuda 74709:
+ *   - it runs UNDER the sign-in attempt limit (`signInAttempts` counts every try per address, a failed check included);
+ *   - the UNAS username is the STORED `unas_username`, never what was typed;
+ *   - a blocked customer (`unas_blocked`) never takes this path.
+ * The two other doors an imported customer needs, while it has no password identity:
+ *   - SIGN-UP is refused with a sentence (the stock sign-up would fail later on the existing account, or leave an identity that blocks
+ *     the transfer);
+ *   - FORGOTTEN PASSWORD: an identity with an unusable random password (32 bytes, CSPRNG, never logged) is made, marked as a
+ *     placeholder, so the stock reset mails its link; a later right old password still replaces it.
+ */
+
+export type ImportedCustomer = {
+  id: string
+  unas_username: string | null
+  blocked: boolean
+  metadata: Record<string, unknown>
+}
+
+export type LazyPasswordDeps = {
+  /** The imported account with this (lowercase) address, or null. */
+  importedCustomer(emailLower: string): Promise<ImportedCustomer | null>
+  /**
+   * The emailpass identity for this exact address: null, or whether it is STILL the forgotten-password placeholder (its password
+   * hash unchanged since it was made: a new password the customer set through the reset mail ends that, see deps.ts).
+   */
+  passwordIdentity(entityId: string): Promise<{ placeholder: boolean } | null>
+  /** The OS's answer; throws when the OS or the UNAS cannot answer. */
+  checkUnas(username: string, password: string): Promise<boolean>
+  /** A new emailpass identity bound to the customer (`app_metadata.customer_id`), optionally marked as the placeholder. */
+  createIdentity(entityId: string, password: string, customerId: string, placeholder: boolean): Promise<void>
+  /** The placeholder's password replaced, and its mark removed. */
+  replacePlaceholder(entityId: string, password: string, customerId: string): Promise<void>
+  markTransferred(customer: ImportedCustomer, at: Date): Promise<void>
+}
+
+export type LazyOutcome =
+  | "not_imported"
+  | "off"
+  | "blocked"
+  | "has_password"
+  | "unavailable"
+  | "invalid"
+  | "transferred"
+
+export const unasLazyPasswordOn = (env: NodeJS.ProcessEnv): boolean => (env.ACROPORA_UNAS_LAZY_PASSWORD ?? "").trim() === "on"
+
+/**
+ * Before the stock sign-in: the address to hand on (lowercase for an imported customer) and what happened. Never throws on the OS's
+ * failure: the stock sign-in then answers as it would ("invalid credentials").
+ */
+export const lazySignIn = async (
+  deps: LazyPasswordDeps,
+  body: { email: string; password: string },
+  switchOn: boolean,
+  now: Date = new Date()
+): Promise<{ email: string; outcome: LazyOutcome }> => {
+  const lower = body.email.trim().toLowerCase()
+  const customer = await deps.importedCustomer(lower)
+  if (!customer) return { email: body.email, outcome: "not_imported" }
+  if (!switchOn) return { email: lower, outcome: "off" }
+  if (customer.blocked) return { email: lower, outcome: "blocked" }
+  const identity = await deps.passwordIdentity(lower)
+  if (identity && !identity.placeholder) return { email: lower, outcome: "has_password" }
+  let valid: boolean
+  try {
+    valid = await deps.checkUnas(customer.unas_username ?? lower, body.password)
+  } catch {
+    return { email: lower, outcome: "unavailable" }
+  }
+  if (!valid) return { email: lower, outcome: "invalid" }
+  if (identity?.placeholder) await deps.replacePlaceholder(lower, body.password, customer.id)
+  else await deps.createIdentity(lower, body.password, customer.id, false)
+  await deps.markTransferred(customer, now)
+  return { email: lower, outcome: "transferred" }
+}
+
+/** The sign-up: refused for an imported customer's address (whatever its letter case), with the sentence that says what to do. */
+export const IMPORTED_SIGN_UP_REFUSAL =
+  "Ezzel a címmel már van fiókod a régi webáruházunkból. Lépj be a régi jelszavaddal, vagy kérj új jelszót az „Elfelejtett jelszó” linkkel."
+
+export const signUpRefused = async (deps: Pick<LazyPasswordDeps, "importedCustomer">, email: string): Promise<boolean> =>
+  !!(await deps.importedCustomer(email.trim().toLowerCase()))
+
+/** The forgotten password: a placeholder identity for an imported customer without one, so the stock reset has something to mail for. */
+export const preparePasswordReset = async (
+  deps: Pick<LazyPasswordDeps, "importedCustomer" | "passwordIdentity" | "createIdentity">,
+  identifier: string,
+  random: () => string = () => randomBytes(32).toString("base64url")
+): Promise<"not_imported" | "blocked" | "has_identity" | "placeholder_made"> => {
+  const lower = identifier.trim().toLowerCase()
+  const customer = await deps.importedCustomer(lower)
+  if (!customer) return "not_imported"
+  if (customer.blocked) return "blocked"
+  if (await deps.passwordIdentity(lower)) return "has_identity"
+  await deps.createIdentity(lower, random(), customer.id, true)
+  return "placeholder_made"
+}

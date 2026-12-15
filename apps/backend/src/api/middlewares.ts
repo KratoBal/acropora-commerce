@@ -97,6 +97,7 @@ import {
   signInAttempts,
   signUpAttempts,
 } from "./attempt-limits";
+import { unasImportedReset, unasImportedSignUp, unasLazySignIn } from "./unas-lazy-password";
 import { StorePostGuestOrderLookup } from "./store/guest-orders/lookup/validators";
 import { StorePostGuestInvoice } from "./store/guest-orders/invoice/validators";
 import { StorePostGuestProblem } from "./store/guest-orders/problem/validators";
@@ -329,7 +330,8 @@ export default defineMiddlewares({
       // password-rules.ts). The sign-in is the stock route; the limit counts per address.
       matcher: "/auth/customer/emailpass",
       method: "POST",
-      middlewares: [signInAttempts],
+      // the lazy UNAS password transfer (V1 K6) runs UNDER the attempt limit: a failed old-password check is a counted try
+      middlewares: [signInAttempts, unasLazySignIn],
     },
     {
       // The admin sign-in is the stock route too (card 4e13af79): DISABLE_MEDUSA_ADMIN closes the admin SCREEN only, the
@@ -348,12 +350,12 @@ export default defineMiddlewares({
       // The customer's reset REQUEST mails a link on every try (card 7bfca4eb; attempt-limits.ts, customerResetPerAddress).
       matcher: "/auth/customer/emailpass/reset-password",
       method: "POST",
-      middlewares: [customerResetAttempts],
+      middlewares: [customerResetAttempts, unasImportedReset],
     },
     {
       matcher: "/auth/customer/emailpass/register",
       method: "POST",
-      middlewares: [signUpAttempts, requireLongPassword],
+      middlewares: [signUpAttempts, requireLongPassword, unasImportedSignUp],
     },
     {
       matcher: "/auth/customer/emailpass/update",
