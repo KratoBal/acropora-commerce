@@ -49,6 +49,8 @@ export const NewsletterSubscriber = model
     confirmed_at: model.dateTime().nullable(),
     unsubscribe_token: model.text().nullable(),
     unsubscribed_at: model.dateTime().nullable(),
+    /** Where the leaving came from: `link` (the shop's link) or `brevo` (a Brevo campaign's, confirmed against Brevo; S2). */
+    unsubscribed_via: model.text().nullable(),
   })
   .indexes([
     {

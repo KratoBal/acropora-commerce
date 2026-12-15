@@ -2,6 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 
 import { NEWSLETTER_MODULE } from "../../modules/newsletter"
 import type NewsletterModuleService from "../../modules/newsletter/service"
+import { brevoWebhookSurge } from "./brevo-newsletter-webhook"
 import { WEBSHOP_MAIL_OUTBOX_MODULE } from "../../modules/webshop-mail-outbox"
 import { NEWSLETTER_CONFIRM_PATH, newsletterConfirmMailOn } from "./webshop-mail/newsletter-confirm-mail"
 import { storefrontPageUrl } from "./webshop-mail/order-view-url"
@@ -45,6 +46,11 @@ export type NewsletterDiagnostics = {
     dead: number
     failure_kinds: Record<string, number>
   }
+  /**
+   * BREVO'S LEAVING WEBHOOK (S2): whether it is on (a secret of at least 32 characters, as a boolean), the Brevo leavings of the last
+   * hour against the stop's limit, and whether the stop holds now (barracuda on #1089: the stop must be visible, not only in a log).
+   */
+  brevo_webhook: { secret_present: boolean; leavings_last_hour: number; surge_limit: number; stopped: boolean }
   outbox: {
     id: string
     resource_id: string
@@ -99,6 +105,7 @@ export const newsletterDiagnostics = async (
     { dirty_at: { $ne: null }, dead_at: null, failure_kind: { $ne: null } },
     { take: 500, select: ["failure_kind"] }
   )
+  const surge = await brevoWebhookSurge(newsletter, now)
   const failureKinds: Record<string, number> = {}
   for (const row of [...failing, ...retrying] as unknown as { failure_kind: string | null }[])
     if (row.failure_kind) failureKinds[row.failure_kind] = (failureKinds[row.failure_kind] ?? 0) + 1
@@ -117,6 +124,12 @@ export const newsletterDiagnostics = async (
       waiting,
       dead,
       failure_kinds: failureKinds,
+    },
+    brevo_webhook: {
+      secret_present: (env.BREVO_WEBHOOK_SECRET ?? "").trim().length >= 32,
+      leavings_last_hour: surge.leftLastHour,
+      surge_limit: surge.limit,
+      stopped: surge.stopped,
     },
     sign_ups: signUps.map((row) => ({
       id: String(row.id),

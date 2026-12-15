@@ -66,12 +66,21 @@ export class BrevoClient {
 
   /** Whether the address is on the newsletter list now, read from Brevo itself. A contact Brevo does not know is not on it. */
   private async onList(email: string): Promise<boolean> {
+    return (await this.contactState(email)).onList
+  }
+
+  /**
+   * THE CONTACT AS BREVO HAS IT NOW (S2: the webhook's claim is checked against this, never taken on its word). `exists: false` when Brevo
+   * does not know the address. `blocked`: Brevo's own block on the address (`emailBlacklisted`), which a campaign's leaving sets.
+   */
+  async contactState(email: string): Promise<{ exists: boolean; onList: boolean; blocked: boolean }> {
     const response = await this.call(`/contacts/${encodeURIComponent(email)}`, undefined, "GET")
-    if (response.status === 404) return false
+    if (response.status === 404) return { exists: false, onList: false, blocked: false }
     if (!response.ok) throw this.failure("READ", response.status)
-    const body = (await response.json().catch(() => null)) as { listIds?: unknown } | null
+    const body = (await response.json().catch(() => null)) as { listIds?: unknown; emailBlacklisted?: unknown } | null
     if (!body || !Array.isArray(body.listIds)) throw this.failure("READ", response.status)
-    return body.listIds.includes(this.config.listId)
+    // only an explicit `true` is a block: a missing field never turns into a recorded leaving
+    return { exists: true, onList: body.listIds.includes(this.config.listId), blocked: body.emailBlacklisted === true }
   }
 
   private failure(what: string, status: number): BrevoSyncError {

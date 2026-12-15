@@ -143,6 +143,50 @@ moduleIntegrationTestRunner<NewsletterModuleService>({
         expect(row).toEqual({ dirty: true })
       })
 
+      // S2: the webhook's leaving, and the two counts its surge stop reads, on the real table
+      it("a leaving through Brevo: only a confirmed subscriber, recorded with its source, the Brevo copy marked; the surge counts it", async () => {
+        const base = {
+          name: "Webhook",
+          consent_text: "x",
+          consent_version: "v",
+          consented_at: new Date(),
+          source: "footer",
+        }
+        const [confirmed, pending] = await service.createNewsletterSubscribers([
+          { ...base, email: "hook-c@example.test", status: "confirmed", confirmed_at: new Date(), unsubscribe_token: "hook-c" },
+          { ...base, email: "hook-p@example.test", status: "pending", unsubscribe_token: "hook-p" },
+        ])
+        const at = new Date()
+        expect(await service.unsubscribeViaBrevo(pending!.id, at)).toBe(false)
+        expect(await service.unsubscribeViaBrevo(confirmed!.id, at)).toBe(true)
+        expect(await service.unsubscribeViaBrevo(confirmed!.id, at)).toBe(false)
+        const [row] = (
+          await knex().raw(
+            `select s.status, s.unsubscribed_via, b.dirty_at is not null as dirty
+               from newsletter_subscriber s left join newsletter_brevo_sync b on b.subscriber_id = s.id where s.id = ?`,
+            [confirmed!.id]
+          )
+        ).rows
+        expect(row).toEqual({ status: "unsubscribed", unsubscribed_via: "brevo", dirty: true })
+        const [pendingRow] = await service.listNewsletterSubscribers({ id: pending!.id }, { take: 1 })
+        expect((pendingRow as any).status).toBe("pending")
+
+        const hourAgo = new Date(at.getTime() - 60 * 60 * 1000)
+        const [, lastHour] = await service.listAndCountNewsletterSubscribers(
+          { unsubscribed_via: "brevo", unsubscribed_at: { $gte: hourAgo } },
+          { take: 1 }
+        )
+        const [, earlier] = await service.listAndCountNewsletterSubscribers(
+          { unsubscribed_via: "brevo", unsubscribed_at: { $gte: new Date(at.getTime() + 1000) } },
+          { take: 1 }
+        )
+        expect([lastHour, earlier]).toEqual([1, 0])
+        // the shop's own link records its source too
+        expect(await service.unsubscribeByToken("hook-p")).toEqual({ result: "unsubscribed" })
+        const [viaLink] = await service.listNewsletterSubscribers({ id: pending!.id }, { take: 1 })
+        expect((viaLink as any).unsubscribed_via).toBe("link")
+      })
+
       it("failures are counted and retried later; after the last one the row is dead, and a new change brings it back", async () => {
         await service.markForBrevoSync("nlsub_d")
         let [claim] = await service.claimBrevoSyncs(1)
