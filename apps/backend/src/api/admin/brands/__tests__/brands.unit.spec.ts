@@ -97,6 +97,11 @@ describe("AdminPutBrand: images are the shop's own, and the maps are capped", ()
     expect(ok(record({ hero_image_url: "https://commerce.example/staticx/h.jpg" }))).toBe(false)
     expect(ok(record({ category_images: { so: "https://img.evil.example/c.jpg" } }))).toBe(false)
     expect(ok(record({ hero_image_mobile_url: "https://track.example/p.gif" }))).toBe(false)
+    // a dot-dot path that leaves /static/ once the browser normalises it, and an encoded one
+    expect(ok(record({ hero_image_url: "https://commerce.example/static/../admin/x.jpg" }))).toBe(false)
+    expect(ok(record({ hero_image_url: "https://commerce.example/static/%2e%2e/admin/x.jpg" }))).toBe(false)
+    expect(ok(record({ hero_image_url: "https://commerce.example:8443/static/h.jpg" }))).toBe(false)
+    expect(ok(record({ hero_image_url: "https://commerce.example/static/a/../h.jpg" }))).toBe(true)
   })
 
   it("category_images takes at most 50 categories", () => {

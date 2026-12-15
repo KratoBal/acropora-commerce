@@ -21,7 +21,15 @@ const imageUrl = z
   .refine((v) => v.startsWith("https://"), "Only an https address")
   .refine((v) => {
     const prefix = process.env.MEDUSA_FILE_BACKEND_URL?.trim()
-    return !prefix || v.startsWith(prefix.replace(/\/+$/, "") + "/")
+    if (!prefix) return true
+    // compared as NORMALISED addresses: `https://host/static/../x` is `https://host/x` to the browser (barracuda on #1083)
+    try {
+      const image = new URL(v)
+      const own = new URL(prefix.replace(/\/+$/, "") + "/")
+      return image.origin === own.origin && image.pathname.startsWith(own.pathname)
+    } catch {
+      return false
+    }
   }, "The image must be one uploaded to the shop (the file backend's address)")
 
 /**
