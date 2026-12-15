@@ -2,6 +2,8 @@ import { translator, type Translate } from "@lib/i18n/dictionary"
 import type { Locale } from "@lib/i18n/locale"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
+import { KosarDarab } from "./kosar-darab"
+
 /**
  * A KOSAR-HIVATKOZAS A FEJLECBEN -- EGY HELYEN, KET HIVOVAL.
  *
@@ -39,8 +41,11 @@ export const KosarLink = ({
   darab,
   locale = "hu",
   osszeg,
+  betoltve = false,
 }: {
   darab: number
+  /** Megjott-e mar a kosar (a darabszam valtozasa csak ezutan pottyen); a fejlec tartaleka nem kap ilyet. */
+  betoltve?: boolean
   /** A lap nyelve (az elso utvonal-szegmensbol); alapertek magyar. */
   locale?: Locale
   /**
@@ -74,13 +79,7 @@ export const KosarLink = ({
           <path d="M6 7h12l-1 13H7L6 7z" />
           <path d="M9 7a3 3 0 0 1 6 0" />
         </svg>
-        <span
-          aria-hidden="true"
-          className="inline-grid h-[22px] min-w-[22px] place-items-center rounded-full bg-tk-count px-1.5 font-num text-small font-bold text-white"
-          data-testid="nav-cart-darab"
-        >
-          {darab}
-        </span>
+        <KosarDarab darab={darab} betoltve={betoltve} />
         <span
           aria-hidden="true"
           className="hidden font-num small:inline"

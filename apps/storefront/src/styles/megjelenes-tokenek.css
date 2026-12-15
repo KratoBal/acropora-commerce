@@ -129,6 +129,27 @@
   }
 }
 
+/* A kosar-szamlalo "pottyenese" (Picasso Mozgas): csak transform, rugos gorbe, egyszer; csokkentett mozgasnal nincs. */
+@keyframes kosar-bump {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.kosar-bump {
+  animation: kosar-bump 360ms var(--ease-spring);
+}
+@media (prefers-reduced-motion: reduce) {
+  .kosar-bump {
+    animation: none;
+  }
+}
+
 /* A latin fajnev dolt Hankenen all (a dolt fajl a `layout.tsx`-ben tolt, `--acr-font-hanken-dolt`); a hianyzo jel az allo Hankenbol jon. */
 .fajnev {
   font-family: var(--acr-font-hanken-dolt), var(--font-text);

@@ -161,4 +161,33 @@ describe("Carousel", () => {
     const [, masodik] = screen.getAllByTestId("uj-carousel-csempe")
     expect(masodik!.getAttribute("target")).toBeNull()
   })
+
+  /*
+    A LATHATO SZUNET / LEJATSZAS GOMB (Picasso Mozgas, 14. sor): megall a gombra is (nem csak egerre es fokuszra), `aria-pressed` jelzi, es a lejatszas ujra indit. MI PIROSIT: ha a gomb nem all meg; ha a nyomott allapot
+    nem latszik (`aria-pressed`, felirat); ha a lejatszas nem folytatja; ha csokkentett mozgasnal is latszik (ott nincs automata lepes).
+  */
+  it("the visible pause button stops the carousel and the play press resumes it", () => {
+    render(<Carousel diak={diak(4)} />)
+    const gomb = screen.getByTestId("uj-carousel-szunet")
+    expect(gomb.textContent).toBe("Szünet")
+    expect(gomb.getAttribute("aria-pressed")).toBe("false")
+    fireEvent.click(gomb)
+    expect(gomb.getAttribute("aria-pressed")).toBe("true")
+    expect(gomb.textContent).toBe("Lejátszás")
+    expect(
+      screen.getByTestId("uj-carousel").getAttribute("data-automata"),
+    ).toBe("all")
+    act(() => void vi.advanceTimersByTime(VALTAS_MS * 3))
+    expect(cimek()[0]).toContain("Dia 1")
+    fireEvent.click(gomb)
+    expect(gomb.getAttribute("aria-pressed")).toBe("false")
+    act(() => void vi.advanceTimersByTime(VALTAS_MS))
+    expect(cimek()[0]).toContain("Dia 2")
+  })
+
+  it("reduced motion: no pause button (there is no automatic stepping to pause)", () => {
+    redukalt(true)
+    render(<Carousel diak={diak(4)} />)
+    expect(screen.queryByTestId("uj-carousel-szunet")).toBeNull()
+  })
 })

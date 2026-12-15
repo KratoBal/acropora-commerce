@@ -43,7 +43,8 @@ export default function A2Kartya({
 
   return (
     <div
-      className={`flex h-full flex-col ${KARTYA} p-3 text-tk-ink`}
+      // hover (Picasso Mozgas): -4 px, arnyek, a kep x1,04; csokkentett mozgasnal egyik sem (a `motion-reduce` kikapcsol, az idotartam-tokenek is 0-ra esnek)
+      className={`group/kartya flex h-full flex-col ${KARTYA} p-3 text-tk-ink transition-[box-shadow,transform] duration-[var(--dur-base)] ease-[var(--ease-out)] hover:-translate-y-1 hover:shadow-[var(--sh-hover)] motion-reduce:hover:translate-y-0`}
       data-testid="a2-kartya"
     >
       <LocalizedClientLink
@@ -61,7 +62,7 @@ export default function A2Kartya({
                 sizes: "(min-width: 1024px) 220px, 45vw",
               }).props}
               alt={product.title ?? ""}
-              className="h-full w-full object-contain"
+              className="h-full w-full object-contain transition-transform duration-500 ease-[var(--ease-out)] group-hover/kartya:scale-[1.04] motion-reduce:group-hover/kartya:scale-100"
               data-testid="a2-kartya-kep"
             />
           ) : null}
