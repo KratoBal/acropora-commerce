@@ -32,7 +32,7 @@ export default function ProfilUrlap({
   return (
     <form
       action={mentes}
-      className="flex max-w-[842px] flex-col gap-3 font-acr-sans small:gap-[14px] small:border small:border-acr-line small:bg-acr-white small:p-5"
+      className="flex max-w-[842px] flex-col gap-3 border border-acr-line bg-acr-white p-4 font-acr-sans small:gap-[14px] small:p-5"
       data-testid="profile-page-wrapper"
     >
       <div className="grid gap-3 small:grid-cols-2">

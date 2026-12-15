@@ -1,0 +1,194 @@
+import { cleanup, render, screen } from "@testing-library/react"
+import { afterEach, describe, expect, it } from "vitest"
+
+import { translator } from "@lib/i18n/dictionary"
+
+import { Torzskartya } from "./torzskartya"
+
+afterEach(cleanup)
+
+const APPLE = "https://os.example/api/public/loyalty-wallet/apple/t1"
+const GOOGLE = "https://os.example/api/public/loyalty-wallet/google/t2"
+const kartya = { status: "card", apple: APPLE, google: GOOGLE } as const
+
+/**
+ * A TORZSKARTYA SZAKASZ A FIOKBAN (card cbbf69e9; acrobot 73939: a neve Torzskartya). MI PIROSIT: ha iPhone-on a Google gomb (vagy Androidon az Apple) is latszana; ha asztalon nem mindketto latszana a "telefonon kell" mondattal;
+ * ha a gomb nem a kapott linkre mutatna; ha a "nincs kartya" vagy a "nem elerheto" allapot hibakent, gomb nelkul ne mondana egy mondatot; ha a nincs-beallitott-platform (null link) gombot rajzolna.
+ */
+describe("Torzskartya", () => {
+  it("an iPhone gets the Apple button only, with the link it was given", () => {
+    render(<Torzskartya allapot={kartya} platform="ios" t={translator("hu")} />)
+    expect(screen.getByTestId("torzskartya-apple").getAttribute("href")).toBe(
+      APPLE,
+    )
+    expect(screen.queryByTestId("torzskartya-google")).toBeNull()
+    expect(screen.queryByTestId("torzskartya-telefonon")).toBeNull()
+    expect(screen.getByTestId("torzskartya-apple").textContent).toBe(
+      "Hozzáadás az Apple Wallethez",
+    )
+  })
+
+  it("an Android phone gets the Google button only", () => {
+    render(
+      <Torzskartya allapot={kartya} platform="android" t={translator("hu")} />,
+    )
+    expect(screen.getByTestId("torzskartya-google").getAttribute("href")).toBe(
+      GOOGLE,
+    )
+    expect(screen.queryByTestId("torzskartya-apple")).toBeNull()
+    expect(screen.getByTestId("torzskartya-google").textContent).toBe(
+      "Mentés a Google Walletbe",
+    )
+  })
+
+  it("a desktop gets both, and the sentence that the button is for the phone", () => {
+    render(<Torzskartya allapot={kartya} platform="mas" t={translator("hu")} />)
+    expect(screen.getByTestId("torzskartya-apple")).toBeTruthy()
+    expect(screen.getByTestId("torzskartya-google")).toBeTruthy()
+    expect(screen.getByTestId("torzskartya-telefonon").textContent).toContain(
+      "a telefonodon",
+    )
+  })
+
+  it("a platform that is not set up has no button; none left is the unavailable sentence", () => {
+    render(
+      <Torzskartya
+        allapot={{ status: "card", apple: null, google: GOOGLE }}
+        platform="mas"
+        t={translator("hu")}
+      />,
+    )
+    expect(screen.queryByTestId("torzskartya-apple")).toBeNull()
+    expect(screen.getByTestId("torzskartya-google")).toBeTruthy()
+    cleanup()
+    render(
+      <Torzskartya
+        allapot={{ status: "card", apple: APPLE, google: null }}
+        platform="android"
+        t={translator("hu")}
+      />,
+    )
+    expect(screen.queryByTestId("torzskartya-google")).toBeNull()
+    expect(screen.getByTestId("torzskartya-uzenet").textContent).toBe(
+      "A kártya most nem érhető el. Próbáld újra később.",
+    )
+  })
+
+  it("no card is one sentence, not an error and not a button", () => {
+    render(
+      <Torzskartya
+        allapot={{ status: "none" }}
+        platform="ios"
+        t={translator("hu")}
+      />,
+    )
+    expect(
+      screen.getByTestId("torzskartya-szakasz").querySelector("h2")!
+        .textContent,
+    ).toBe("Törzskártya")
+    expect(screen.getByTestId("torzskartya-uzenet").textContent).toBe(
+      "Még nincs törzskártyád. Ez nem hiba: kérd a boltban.",
+    )
+    expect(screen.queryByTestId("torzskartya-apple")).toBeNull()
+  })
+
+  it("unavailable is its own sentence", () => {
+    render(
+      <Torzskartya
+        allapot={{ status: "unavailable" }}
+        platform="mas"
+        t={translator("hu")}
+      />,
+    )
+    expect(screen.getByTestId("torzskartya-uzenet").textContent).toBe(
+      "A kártya most nem érhető el. Próbáld újra később.",
+    )
+    expect(screen.queryByTestId("torzskartya-telefonon")).toBeNull()
+  })
+
+  it("speaks English on the English route", () => {
+    render(
+      <Torzskartya
+        allapot={{ status: "none" }}
+        platform="ios"
+        t={translator("en")}
+      />,
+    )
+    expect(
+      screen.getByTestId("torzskartya-szakasz").querySelector("h2")!
+        .textContent,
+    ).toBe("Loyalty card")
+    expect(screen.getByTestId("torzskartya-uzenet").textContent).toContain(
+      "ask for one in the shop",
+    )
+  })
+
+  it("with the official badge, Google's link is the badge image (alt = the button text), 44 px or more; Apple stays the text button", () => {
+    render(
+      <Torzskartya
+        allapot={kartya}
+        platform="mas"
+        t={translator("hu")}
+        googleJelveny={{ src: "/wallet/g.svg", szelesseg: 251, magassag: 55 }}
+      />,
+    )
+    const g = screen.getByTestId("torzskartya-google")
+    expect(g.getAttribute("href")).toBe(GOOGLE)
+    const kep = g.querySelector("img")!
+    expect(kep.getAttribute("src")).toBe("/wallet/g.svg")
+    expect(kep.getAttribute("alt")).toBe("Mentés a Google Walletbe")
+    expect(Number(kep.getAttribute("height"))).toBeGreaterThanOrEqual(44)
+    expect(g.textContent).toBe("")
+    expect(screen.getByTestId("torzskartya-apple").textContent).toBe(
+      "Hozzáadás az Apple Wallethez",
+    )
+  })
+
+  it("without a badge for the language, Google keeps the text button", () => {
+    render(
+      <Torzskartya
+        allapot={kartya}
+        platform="android"
+        t={translator("en")}
+        googleJelveny={null}
+      />,
+    )
+    expect(screen.getByTestId("torzskartya-google").textContent).toBe(
+      "Save to Google Wallet",
+    )
+    expect(
+      screen.getByTestId("torzskartya-google").querySelector("img"),
+    ).toBeNull()
+  })
+
+  it("the page hands each language its own official badge, with the file's real size (a wrong width would stretch it)", async () => {
+    const { readFileSync } = await import("node:fs")
+    const { join } = await import("node:path")
+    const kod = readFileSync(join(__dirname, "index.tsx"), "utf-8")
+    for (const [nyelv, fajl, szelesseg] of [
+      ["hu", "hu_add_to_google_wallet_add-wallet-badge.svg", 251],
+      ["en", "enUS_add_to_google_wallet_add-wallet-badge.svg", 199],
+    ] as const) {
+      const svg = readFileSync(
+        join(__dirname, "../../../../../public/wallet", fajl),
+        "utf-8",
+      )
+      expect(svg).toContain(`width="${szelesseg}" height="55"`)
+      expect(kod).toContain(`/wallet/${fajl}`)
+      expect(kod).toMatch(
+        new RegExp(`${nyelv}: \\{[^}]*szelesseg: ${szelesseg}`),
+      )
+    }
+    // no script, no link, no event handler in the vendor's file
+    for (const fajl of [
+      "hu_add_to_google_wallet_add-wallet-badge.svg",
+      "enUS_add_to_google_wallet_add-wallet-badge.svg",
+    ]) {
+      const svg = readFileSync(
+        join(__dirname, "../../../../../public/wallet", fajl),
+        "utf-8",
+      )
+      expect(svg).not.toMatch(/<script|foreignObject|href=|\son[a-z]+=/i)
+    }
+  })
+})

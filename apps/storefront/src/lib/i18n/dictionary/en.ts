@@ -450,6 +450,19 @@ export const en: Dictionary = {
         "The tax number is not valid: the check digit of its first eight digits does not match.",
       addressIdRequired: "The address ID is missing.",
     },
+    loyaltyWallet: {
+      title: "Loyalty card",
+      description:
+        "Add your loyalty card to your phone's Wallet and show its QR code from your phone in the shop: click the button that matches your phone. The shop and the webshop collect your points together.",
+      appleButton: "Add to Apple Wallet",
+      googleButton: "Save to Google Wallet",
+      opensOnPhone:
+        "Use the button on your phone: open this page on your phone and add the card there.",
+      noCard:
+        "You don't have a loyalty card yet. That's not an error: ask for one in the shop.",
+      unavailable:
+        "The card is not available right now. Please try again later.",
+    },
     profile: {
       lastName: "Last name",
       firstName: "First name",

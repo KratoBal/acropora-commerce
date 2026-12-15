@@ -6,6 +6,7 @@ import { notFound } from "next/navigation"
 import { retrieveCustomer } from "@lib/data/customer"
 import { STORE_NAME } from "@lib/store"
 import ProfilUrlap from "@modules/account/components/profil-urlap"
+import TorzskartyaSzakasz from "@modules/account/components/torzskartya"
 
 type Props = { params: Promise<{ countryCode: string }> }
 
@@ -19,12 +20,18 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   }
 }
 
-export default async function Profile() {
+export default async function Profile(props: Props) {
+  const { countryCode } = await props.params
   const customer = await retrieveCustomer()
 
   if (!customer) {
     notFound()
   }
 
-  return <ProfilUrlap customer={customer} />
+  return (
+    <div className="flex flex-col gap-6">
+      <TorzskartyaSzakasz countryCode={countryCode} />
+      <ProfilUrlap customer={customer} />
+    </div>
+  )
 }
