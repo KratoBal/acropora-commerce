@@ -6,6 +6,7 @@ import { Migration20261215170000 } from "../migrations/Migration20261215170000"
 import NewsletterBrevoSync from "../models/newsletter-brevo-sync"
 import NewsletterSubscriber from "../models/newsletter-subscriber"
 import NewsletterModuleService from "../service"
+import { IMPORT_SOURCE, applyNewsletterImport } from "../../../workflows/utils/newsletter-import/mailchimp-export"
 
 jest.setTimeout(120_000)
 
@@ -185,6 +186,48 @@ moduleIntegrationTestRunner<NewsletterModuleService>({
         expect(await service.unsubscribeByToken("hook-p")).toEqual({ result: "unsubscribed" })
         const [viaLink] = await service.listNewsletterSubscribers({ id: pending!.id }, { take: 1 })
         expect((viaLink as any).unsubscribed_via).toBe("link")
+      })
+
+      // S3: the Mailchimp import's write, on the real table: the address filter as a list, the new columns, and the Brevo mark
+      it("the Mailchimp import writes confirmed and unsubscribed rows, marks only the confirmed, and leaves an existing address", async () => {
+        const [kept] = await service.createNewsletterSubscribers([
+          {
+            email: "imp-kept@example.test",
+            name: "Marad",
+            consent_text: "x",
+            consent_version: "v",
+            consented_at: new Date(),
+            source: "footer",
+            status: "unsubscribed",
+            unsubscribed_at: new Date(),
+            unsubscribe_token: "imp-kept",
+          },
+        ])
+        const when = new Date("2024-03-04T12:34:56Z")
+        const base = { name: "Import", consent_text: "Mailchimp", consented_at: when, file: "subscribed.csv" as const }
+        const done = await applyNewsletterImport(
+          service as never,
+          [
+            { ...base, email: "imp-ok@example.test", status: "confirmed", confirmed_at: when, unsubscribed_at: null },
+            { ...base, email: "imp-kept@example.test", status: "confirmed", confirmed_at: when, unsubscribed_at: null },
+            { ...base, email: "imp-left@example.test", status: "unsubscribed", confirmed_at: when, unsubscribed_at: when, file: "cleaned.csv" },
+          ],
+          () => `tok-${Math.random()}`
+        )
+        expect(done).toEqual({ created: 2, marked: 1, appeared_meanwhile: 1 })
+        const rows = (
+          await knex().raw(
+            `select s.email, s.status, s.source, s.unsubscribed_via, b.dirty_at is not null as marked
+               from newsletter_subscriber s left join newsletter_brevo_sync b on b.subscriber_id = s.id
+              where s.email like 'imp-%' order by s.email`
+          )
+        ).rows
+        expect(rows).toEqual([
+          { email: "imp-kept@example.test", status: "unsubscribed", source: "footer", unsubscribed_via: null, marked: false },
+          { email: "imp-left@example.test", status: "unsubscribed", source: IMPORT_SOURCE, unsubscribed_via: "import", marked: false },
+          { email: "imp-ok@example.test", status: "confirmed", source: IMPORT_SOURCE, unsubscribed_via: null, marked: true },
+        ])
+        expect(kept!.id).toBeTruthy()
       })
 
       it("failures are counted and retried later; after the last one the row is dead, and a new change brings it back", async () => {
