@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import PlaceholderImage from "@modules/common/icons/placeholder-image"
 import { KARTYA } from "@modules/common/megjelenes"
 
 import type { Csempe } from "./kategoria-csempek.data"
@@ -89,7 +90,16 @@ function CsempeElem({ csempe }: { csempe: Csempe }) {
               className="h-full w-full bg-white object-contain"
               data-testid="kategoria-csempe-kep"
             />
-          ) : null}
+          ) : (
+            // kep nelkul a szurke mezo kozepen a kep-ikon (Picasso 73748): szandekos hianynak latszik, ugyanaz a nyelv, mint a kosar kep nelkuli termekenel
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 flex items-center justify-center text-tk-muted"
+              data-testid="kategoria-csempe-nincs-kep"
+            >
+              <PlaceholderImage size={32} />
+            </span>
+          )}
         </span>
         <span className="mt-3 block text-center font-text text-h3">
           {csempe.nev}

@@ -91,6 +91,9 @@ describe("OsszesKategoriaLap", () => {
       within(elso).getByTestId("kategoria-csempe-kep").getAttribute("src"),
     ).toBe("https://kep.example/v.jpg")
     expect(within(csempek[1]!).queryByTestId("kategoria-csempe-kep")).toBeNull()
+    expect(
+      within(csempek[1]!).getByTestId("kategoria-csempe-nincs-kep"),
+    ).toBeTruthy()
     // a gyoker cime a sajat kategoria-lapjara mutat
     expect(csoportok[1]!.querySelector("h2 a")!.getAttribute("href")).toBe(
       "/hu/categories/termekek",

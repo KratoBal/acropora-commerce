@@ -51,12 +51,12 @@ export function OsszesKategoriaLap({
           </p>
         </div>
       ) : (
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-y-8 px-4 pb-16 pt-4 small:px-16">
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-y-10 px-4 pb-16 pt-4 small:gap-y-14 small:px-16">
           {csoportok.map(({ gyoker, csempek }) => (
             <section
               key={gyoker.id}
               aria-labelledby={`kategoria-${gyoker.id}`}
-              className="border-t border-a2-line pt-5"
+              className="border-t border-a2-line pt-4 small:pt-5"
               data-testid="osszes-kategoria-csoport"
             >
               <h2
@@ -81,7 +81,7 @@ export function OsszesKategoriaLap({
                 ) : null}
               </h2>
               {csempek.length > 0 ? (
-                <div className="mt-4">
+                <div className="mt-3 small:mt-4">
                   <KategoriaCsempek
                     csempek={csempek}
                     cim={`${t("category.subcategories")}: ${gyoker.nev}`}
