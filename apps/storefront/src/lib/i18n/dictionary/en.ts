@@ -3,6 +3,17 @@ import type { Dictionary } from "./index"
 
 /** The English dictionary. The type makes a missing or an extra key a compile error (the shape is the Hungarian one). */
 export const en: Dictionary = {
+  brandPage: {
+    eyebrow: "Shop-in-shop",
+    cta: "See the products",
+    factsLabel: "About the brand",
+    aboutTitle: "Get to know the brand",
+    tilesTitle: "Products by category",
+    productsTitle: "Products",
+    askTitle: "Not sure which one is for you?",
+    askText: "Ask us and we will help you choose what suits your tank.",
+    askButton: "Ask us",
+  },
   category: {
     breadcrumbLabel: "Breadcrumb",
     subcategories: "Subcategories",
