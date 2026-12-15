@@ -73,7 +73,28 @@ export default function CsomagpontValaszto({
 
   return (
     <div className="flex flex-col gap-3 pb-8" data-testid="csomagpont-valaszto">
-      {kivalasztott?.name ? (
+      {kivalasztott?.name && a2 ? (
+        // A v2 (Picasso 73083): a kivalasztott pont allapota lathato: tinta keret + "Kiválasztva" tabletta, alatta a pont neve es cime
+        <div
+          className="rounded-[var(--r-btn)] border-2 border-tk-ink px-4 py-3"
+          data-testid="csomagpont-kivalasztott"
+        >
+          <span
+            className="inline-block rounded-[var(--r-pill)] bg-tk-ink px-2.5 py-0.5 font-text text-label text-white"
+            data-testid="csomagpont-kivalasztva-cimke"
+          >
+            {t("checkoutPayment.selected")}
+          </span>
+          <p className="mt-1 font-text text-body font-semibold text-tk-ink">
+            {kivalasztott.name}
+          </p>
+          {kivalasztott.address ? (
+            <p className="font-text text-body text-tk-muted">
+              {kivalasztott.address}
+            </p>
+          ) : null}
+        </div>
+      ) : kivalasztott?.name ? (
         <p
           className="txt-medium text-ui-fg-base"
           data-testid="csomagpont-kivalasztott"
@@ -141,108 +162,137 @@ export default function CsomagpontValaszto({
       ) : null}
       {eredmeny?.elerheto && eredmeny.pontok.length > 0 ? (
         <ul className="flex flex-col gap-2" data-testid="csomagpont-lista">
-          {eredmeny.pontok.map((pont) => (
-            <li key={pont.id}>
-              <button
-                type="button"
-                onClick={() => onValaszt(pont)}
-                // az uzemen kivuli GLS-pont latszik, de nem valaszthato (a prompt 6. pontja)
-                disabled={pont.nem_valaszthato}
-                aria-disabled={pont.nem_valaszthato || undefined}
+          {eredmeny.pontok.map((pont) => {
+            const tipusCimke = pont.variant ? (
+              <span
                 className={
                   a2
-                    ? pont.nem_valaszthato
-                      ? "w-full cursor-not-allowed rounded-[var(--r-btn)] border border-tk-line bg-tk-bg px-4 py-3 text-left opacity-60"
-                      : "w-full rounded-[var(--r-btn)] border border-tk-field px-4 py-3 text-left outline-none hover:border-tk-field-hover focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus)]"
-                    : pont.nem_valaszthato
-                      ? "w-full cursor-not-allowed border border-ui-border-base bg-acr-mist/40 px-4 py-3 text-left opacity-60"
-                      : "w-full border border-ui-border-base px-4 py-3 text-left hover:shadow-borders-interactive-with-active"
+                    ? "shrink-0 font-text text-label text-tk-muted"
+                    : "block text-[11px] font-semibold uppercase tracking-[0.06em] text-acr-slate"
                 }
-                data-testid="csomagpont"
+                data-testid="csomagpont-tipus"
               >
-                <span className="flex items-start gap-3">
-                  {pont.tipus_logo ? (
-                    // a GLS hivatalos logoja a pont fajtajahoz, helyi kepkent
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={pont.tipus_logo}
-                      alt={pont.variant ?? ""}
-                      className="mt-1 h-[14px] w-auto shrink-0"
-                      data-testid="csomagpont-tipus-logo"
-                    />
-                  ) : null}
-                  {pont.icon_url ? (
-                    // A Foxpost sajat tipus-ikonja (iconUrl), a hatter csak a
-                    // cdn.foxpost.hu cimet engedi at; next/image itt nem kell.
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={pont.icon_url}
-                      alt=""
-                      width={28}
-                      height={28}
-                      className="mt-0.5 h-7 w-7 shrink-0 object-contain"
-                      data-testid="csomagpont-ikon"
-                    />
-                  ) : null}
-                  <span className="min-w-0">
-                    {pont.variant ? (
+                {szolgaltato === "FOXPOST"
+                  ? foxpostPontTipus(pont.variant, t)
+                  : pont.variant}
+              </span>
+            ) : null
+            return (
+              <li key={pont.id}>
+                <button
+                  type="button"
+                  onClick={() => onValaszt(pont)}
+                  // az uzemen kivuli GLS-pont latszik, de nem valaszthato (a prompt 6. pontja)
+                  disabled={pont.nem_valaszthato}
+                  aria-disabled={pont.nem_valaszthato || undefined}
+                  className={
+                    a2
+                      ? pont.nem_valaszthato
+                        ? "w-full cursor-not-allowed rounded-[var(--r-btn)] border border-tk-line bg-tk-bg px-4 py-3 text-left"
+                        : "w-full rounded-[var(--r-btn)] border border-tk-field px-4 py-3 text-left outline-none hover:border-tk-field-hover focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus)]"
+                      : pont.nem_valaszthato
+                        ? "w-full cursor-not-allowed border border-ui-border-base bg-acr-mist/40 px-4 py-3 text-left opacity-60"
+                        : "w-full border border-ui-border-base px-4 py-3 text-left hover:shadow-borders-interactive-with-active"
+                  }
+                  data-testid="csomagpont"
+                >
+                  <span className="flex items-start gap-3">
+                    {pont.tipus_logo ? (
+                      // a GLS hivatalos logoja a pont fajtajahoz, helyi kepkent
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={pont.tipus_logo}
+                        alt={pont.variant ?? ""}
+                        className="mt-1 h-[14px] w-auto shrink-0"
+                        data-testid="csomagpont-tipus-logo"
+                      />
+                    ) : null}
+                    {pont.icon_url ? (
+                      // A Foxpost sajat tipus-ikonja (iconUrl), a hatter csak a
+                      // cdn.foxpost.hu cimet engedi at; next/image itt nem kell.
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={pont.icon_url}
+                        alt=""
+                        width={28}
+                        height={28}
+                        className="mt-0.5 h-7 w-7 shrink-0 object-contain"
+                        data-testid="csomagpont-ikon"
+                      />
+                    ) : null}
+                    <span className={a2 ? "min-w-0 flex-1" : "min-w-0"}>
+                      {/*
+                      A v2 (Picasso 73083): a NEV elol (15/600), alatta a cim; a pont tipusa kis cimke a sor jobb felso sarkaban: aki pontot keres, nevet vagy cimet keres, a tipus masodlagos.
+                    */}
+                      {a2 ? (
+                        <span className="flex items-start justify-between gap-3">
+                          <span className="block font-text text-body font-semibold text-tk-ink">
+                            {pont.name}
+                          </span>
+                          {tipusCimke}
+                        </span>
+                      ) : (
+                        <>
+                          {tipusCimke}
+                          <span className="block txt-medium-plus text-ui-fg-base">
+                            {pont.name}
+                          </span>
+                        </>
+                      )}
                       <span
                         className={
                           a2
-                            ? "block font-text text-label text-tk-muted"
-                            : "block text-[11px] font-semibold uppercase tracking-[0.06em] text-acr-slate"
+                            ? "block font-text text-body text-tk-muted"
+                            : "block txt-small text-ui-fg-subtle"
                         }
-                        data-testid="csomagpont-tipus"
                       >
-                        {szolgaltato === "FOXPOST"
-                          ? foxpostPontTipus(pont.variant, t)
-                          : pont.variant}
+                        {pont.address}
                       </span>
-                    ) : null}
-                    <span className="block txt-medium-plus text-ui-fg-base">
-                      {pont.name}
+                      {(pont.reszletek ?? foxpostPontReszletek(pont, t)) ? (
+                        <span
+                          className={
+                            a2
+                              ? "block font-text text-small text-tk-muted"
+                              : "block txt-small text-ui-fg-subtle"
+                          }
+                          data-testid="csomagpont-reszletek"
+                        >
+                          {pont.reszletek ?? foxpostPontReszletek(pont, t)}
+                        </span>
+                      ) : null}
+                      {pont.figyelmeztetes ? (
+                        <span
+                          className={
+                            a2
+                              ? "mt-1 block font-text text-small font-semibold text-tk-ink"
+                              : pont.nem_valaszthato
+                                ? "mt-1 block txt-small text-ui-fg-base"
+                                : "mt-1 block txt-small text-acr-heritage"
+                          }
+                          data-testid="csomagpont-figyelmeztetes"
+                        >
+                          {pont.figyelmeztetes}
+                        </span>
+                      ) : null}
                     </span>
-                    <span className="block txt-small text-ui-fg-subtle">
-                      {pont.address}
-                    </span>
-                    {(pont.reszletek ?? foxpostPontReszletek(pont, t)) ? (
-                      <span
-                        className="block txt-small text-ui-fg-subtle"
-                        data-testid="csomagpont-reszletek"
-                      >
-                        {pont.reszletek ?? foxpostPontReszletek(pont, t)}
-                      </span>
-                    ) : null}
-                    {pont.figyelmeztetes ? (
-                      <span
-                        className={
-                          pont.nem_valaszthato
-                            ? "mt-1 block txt-small text-ui-fg-base"
-                            : "mt-1 block txt-small text-acr-heritage"
-                        }
-                        data-testid="csomagpont-figyelmeztetes"
-                      >
-                        {pont.figyelmeztetes}
-                      </span>
-                    ) : null}
                   </span>
-                </span>
-              </button>
-              {pont.findme ? (
-                <details className="px-4 pb-2 txt-small text-ui-fg-subtle">
-                  <summary className="cursor-pointer">
-                    {t("checkoutShipping.whereToFind")}
-                  </summary>
-                  <p
-                    className="whitespace-pre-line"
-                    data-testid="csomagpont-findme"
-                  >
-                    {pont.findme}
-                  </p>
-                </details>
-              ) : null}
-            </li>
-          ))}
+                </button>
+                {pont.findme ? (
+                  <details className="px-4 pb-2 txt-small text-ui-fg-subtle">
+                    <summary className="cursor-pointer">
+                      {t("checkoutShipping.whereToFind")}
+                    </summary>
+                    <p
+                      className="whitespace-pre-line"
+                      data-testid="csomagpont-findme"
+                    >
+                      {pont.findme}
+                    </p>
+                  </details>
+                ) : null}
+              </li>
+            )
+          })}
         </ul>
       ) : null}
       {eredmeny?.elerheto && eredmeny.talalat > eredmeny.pontok.length ? (
