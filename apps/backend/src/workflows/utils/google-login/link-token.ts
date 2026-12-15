@@ -26,9 +26,15 @@ export const LINK_TOKEN_KEY_INFO = "acropora google-link token v1"
 /** Medusa's fallback when JWT_SECRET is unset outside production (framework config.js): not a secret. */
 const MEDUSA_DEFAULT_SECRET = "supersecret"
 
-/** Whether a secret can sign: set, and not Medusa's well-known default. */
+/**
+ * The shortest secret that may sign (barracuda 73985): HKDF spreads a secret's strength over the key, it adds none, so a short hand-typed
+ * JWT_SECRET ("abc123") would make a guessable link key. 32 characters is what a generated secret has at the least.
+ */
+export const MIN_LINK_SECRET_LENGTH = 32
+
+/** Whether a secret can sign: at least `MIN_LINK_SECRET_LENGTH` characters, and not Medusa's well-known default. */
 export const usableLinkSecret = (secret: string): boolean =>
-  typeof secret === "string" && secret.length > 0 && secret !== MEDUSA_DEFAULT_SECRET
+  typeof secret === "string" && secret.length >= MIN_LINK_SECRET_LENGTH && secret !== MEDUSA_DEFAULT_SECRET
 
 /** The signing key derived from the shop's secret for this purpose only. */
 export const linkTokenKey = (secret: string): Buffer =>
