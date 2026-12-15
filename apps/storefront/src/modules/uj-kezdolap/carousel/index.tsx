@@ -179,7 +179,7 @@ export default function Carousel({ diak }: { diak: readonly CarouselDia[] }) {
         ))}
       </div>
       {darab > 1 ? (
-        <div className="mt-3 flex items-center justify-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
           <button
             type="button"
             onClick={() => lep(-1)}
@@ -195,7 +195,7 @@ export default function Carousel({ diak }: { diak: readonly CarouselDia[] }) {
               onClick={() => setAllas(i)}
               aria-label={t("ujKezdolap.carouselGo", { n: String(i + 1) })}
               aria-current={i === allas ? "true" : undefined}
-              className="flex h-11 w-7 items-center justify-center"
+              className="relative mx-1 flex h-11 w-7 items-center justify-center before:absolute before:left-1/2 before:top-0 before:h-11 before:w-11 before:-translate-x-1/2 before:content-['']"
             >
               <span
                 className={`block h-1.5 w-7 rounded-full ${i === allas ? "bg-a2-orange" : "bg-[#c9d3db]"}`}

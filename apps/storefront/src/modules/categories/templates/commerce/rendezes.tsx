@@ -63,7 +63,7 @@ export default function CommerceRendezes({
         onChange={(event) => valtas(event.target.value)}
         className={
           a2
-            ? "h-full cursor-pointer appearance-none rounded-[var(--r-btn)] bg-transparent pl-[14px] pr-[40px] font-text text-body text-tk-ink outline-none"
+            ? "my-[-1px] h-[var(--touch)] cursor-pointer appearance-none rounded-[var(--r-btn)] bg-transparent pl-[14px] pr-[40px] font-text text-body text-tk-ink outline-none"
             : "h-full appearance-none bg-transparent pl-[14px] pr-[40px] text-[16px] leading-[26px] text-acr-ink outline-none focus-visible:outline focus-visible:outline-2 focus-visible:[outline-color:var(--acr-color-heritage)]"
         }
         data-testid="commerce-rendezes"
