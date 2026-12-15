@@ -155,12 +155,6 @@ function gondozasiTabla(html: string): Record<string, string> {
   return sorok
 }
 
-const elsoMondat = (s: string): string => {
-  const t = sp(s)
-  const m = /^(.+?[.!?])(?:\s|$)/.exec(t)
-  return (m ? m[1]! : t).replace(/[.!?]*$/, ".")
-}
-
 const ROVIDITES = [
   "stb.",
   "kb.",
@@ -178,6 +172,37 @@ const vedd = (s: string): string =>
   ROVIDITES.reduce((a, w) => a.split(w).join(`${w.slice(0, -1)}\u0001`), s)
 const old = (s: string): string => s.replace(/\u0001/g, ".")
 
+/** Az elso mondat. Az egybetus rovidites (a nemzetseg kezdobetuje: "A C. vroliki ...") nem mondathatar (Korall 73693). */
+const elsoMondat = (s: string): string => {
+  const t = vedd(sp(s)).replace(/(^|\s)([A-ZÁÉÍÓÖŐÚÜŰ])\.(?=\s)/g, "$1$2\u0001")
+  const m = /^(.+?[.!?])(?:\s|$)/.exec(t)
+  return old(m ? m[1]! : t).replace(/[.!?]*$/, ".")
+}
+
+/** Karakterszam kodpontokban (az ekezetes betu egy). */
+const hossz = (s: string): number => Array.from(s).length
+/** A leirasba kerulo gondozasi mondat hossza: 30 es 150 karakter kozott hasznalhato (acrobot 73718, Korall 73693 merese). */
+const hasznalhato = (s: string): boolean => hossz(s) >= 30 && hossz(s) <= 150
+
+/**
+ * A GONDOZASI MONDAT A "TARTASA" SOR ELSO MONDATABOL, TARTALEKKAL (acrobot dontese, 73718, nem Balazse): ha az elso mondat 30 alatti (pl. "Kozepesen nehez."), a "Tarsithatosag" sor elso mondata hozzafuzodik, ha egyutt 30 es 150
+ * kozott vannak; ha 150 folotti vagy a sor ures, a Tarsithatosag elso mondatara csereljuk, ha az 30 es 150 kozott van; egyebkent nincs gondozasi mondat (a leiras "Magyar nev (Tudomanyos nev): Csak szemelyes atvetel.").
+ * Merve a 176 tablazatos termeken (Korall 73693): 102 hasznalhato, a tartalek 61-et ment meg, 13 marad nelkule.
+ */
+function gondozasiMondat(tabla: Record<string, string>): string {
+  const tartasa = tabla["tartása"] ? elsoMondat(tabla["tartása"]) : ""
+  if (hasznalhato(tartasa)) return tartasa
+  const tarsithato = tabla["társíthatóság"]
+    ? elsoMondat(tabla["társíthatóság"])
+    : ""
+  if (!tarsithato) return ""
+  if (hossz(tartasa) > 0 && hossz(tartasa) < 30) {
+    const egyutt = `${tartasa} ${tarsithato}`
+    return hasznalhato(egyutt) ? egyutt : ""
+  }
+  return hasznalhato(tarsithato) ? tarsithato : ""
+}
+
 /**
  * A meta leiras a rovid leiras HTML-jebol (`unas_short_description`), `null`, ha nincs belole szoveg (a hivo kovetkezo forrasa marad). `fejNev` a cim `| Acropora` nelkul; `szemelyes` a "csak szemelyes atvetel" mondat a lap nyelven.
  */
@@ -192,7 +217,7 @@ export function termekMetaLeiras(
   if ("tudományos név" in tabla) {
     const hu = nagyKezdo(sp((tabla["magyar neve"] ?? "").split(/[/,]/)[0]))
     const la = tabla["tudományos név"] ?? ""
-    const gondozas = tabla["tartása"] ? elsoMondat(tabla["tartása"]) : ""
+    const gondozas = gondozasiMondat(tabla)
     const lead =
       hu && la
         ? `${hu} (${la}):`

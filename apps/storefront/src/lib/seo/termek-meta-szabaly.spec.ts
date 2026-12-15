@@ -100,9 +100,9 @@ describe("a termekoldal cime es meta leirasa (Korall spec v2)", () => {
 
   it("a live-animal sheet with an EMPTY scientific name still gets the sentence, not the table text", () => {
     const html =
-      "<table><tr><td>Tudományos név:</td><td></td></tr><tr><td>Magyar neve:</td><td>Smaragd tarisznyarák</td></tr><tr><td>Tartása:</td><td>Könnyű.</td></tr></table>"
+      "<table><tr><td>Tudományos név:</td><td></td></tr><tr><td>Magyar neve:</td><td>Smaragd tarisznyarák</td></tr><tr><td>Tartása:</td><td>Könnyű, igénytelen, alacsony karbantartást igényel.</td></tr></table>"
     const l = meta(html, "Mithrax sculptus sp. smaragd tarisznyarák")
-    expect(l).toBe(`Smaragd tarisznyarák: könnyű. ${SZEMELYES}`)
+    expect(l).toBe(`Smaragd tarisznyarák: könnyű, igénytelen, alacsony karbantartást igényel. ${SZEMELYES}`)
     expect(l).not.toMatch(/Tudományos név/)
   })
 
@@ -140,7 +140,7 @@ describe("a termekoldal cime es meta leirasa (Korall spec v2)", () => {
   // ---- a lanc ----
   it("the description chain: manual seo_description, then the short description by the rule, then the full one, then the template", () => {
     const tabla =
-      "<table><tr><td>Tudományos név:</td><td>Nassarius vibex</td></tr><tr><td>Magyar neve:</td><td>Talajforgató csiga</td></tr><tr><td>Tartása:</td><td>Könnyű.</td></tr></table>"
+      "<table><tr><td>Tudományos név:</td><td>Nassarius vibex</td></tr><tr><td>Magyar neve:</td><td>Talajforgató csiga</td></tr><tr><td>Tartása:</td><td>Könnyű, igénytelen, alacsony karbantartást igényel.</td></tr></table>"
     const alap = {
       title: "Nassarius vibex (Talajforgató csiga)",
       description: "<p>Teljes leírás.</p>",
@@ -156,7 +156,7 @@ describe("a termekoldal cime es meta leirasa (Korall spec v2)", () => {
     ).toBe("Kézi leírás.")
     expect(
       termekLeiras({ ...alap, metadata: { unas_short_description: tabla } }),
-    ).toBe(`Talajforgató csiga (Nassarius vibex): könnyű. ${SZEMELYES}`)
+    ).toBe(`Talajforgató csiga (Nassarius vibex): könnyű, igénytelen, alacsony karbantartást igényel. ${SZEMELYES}`)
     expect(
       termekLeiras({ ...alap, metadata: { unas_short_description: "" } }),
     ).toBe("Teljes leírás.")
