@@ -17,6 +17,8 @@ import CsomagpontValaszto, {
   listaSzovegek,
 } from "@modules/checkout/components/csomagpont-valaszto"
 import GlsKereso from "@modules/checkout/components/gls-kereso"
+import KivalasztottPontKartya from "@modules/checkout/components/csomagpont-valaszto/kivalasztott-pont-kartya"
+import { useA2 } from "@modules/common/a2-context"
 
 /** A kosarban allo, a hatter altal irt pont (`gls_pickup_point`). */
 export type GlsKivalasztott = Partial<GlsPont> & {
@@ -58,15 +60,19 @@ export default function GlsValaszto({
   ) => void | Promise<void>
 }) {
   const t = useTranslate()
+  const a2 = useA2()
   const locale = useLocale()
   const [mod, setMod] = useState<"kereso" | "lista" | null>(
     kivalasztott?.name ? null : "kereso",
   )
+  // A v2: a vevo MOST valasztott: a kivalasztott-kartya fokuszt kap (a kereso/lista eltunik); oldalbetoltesnel nem
+  const [fokuszra, setFokuszra] = useState(false)
 
   const valasztKeresobol = useCallback(
     async (pont: { id: string }) => {
       await onValaszt(pont.id, "finder")
       setMod(null)
+      setFokuszra(true)
     },
     [onValaszt],
   )
@@ -74,6 +80,7 @@ export default function GlsValaszto({
     async (pont: FoxpostCsomagpont) => {
       await onValaszt(pont.id, "fallback")
       setMod(null)
+      setFokuszra(true)
     },
     [onValaszt],
   )
@@ -107,7 +114,28 @@ export default function GlsValaszto({
               : t("checkoutShipping.glsIntro")}
         </p>
       </div>
-      {mutatPontot ? (
+      {mutatPontot && a2 ? (
+        <KivalasztottPontKartya
+          kivalasztvaFelirat={t("checkoutPayment.selected")}
+          tipusKep={
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={glsTipusLogo(kivalasztott?.type)}
+              alt=""
+              className="h-[14px] w-auto"
+              data-testid="gls-kivalasztott-logo"
+            />
+          }
+          nev={kivalasztott?.name}
+          cim={cim}
+          reszletek={glsInfoSor(kivalasztott ?? {}, t) || null}
+          masikFelirat={t("checkoutShipping.pointOther")}
+          onMasik={() => setMod("kereso")}
+          fokuszra={fokuszra}
+          testId="gls-kivalasztott"
+          masikTestId="gls-masik-pont"
+        />
+      ) : mutatPontot ? (
         <div
           className="flex flex-col gap-1 border border-acr-line bg-acr-white px-4 py-3"
           data-testid="gls-kivalasztott"
