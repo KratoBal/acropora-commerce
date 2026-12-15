@@ -46,13 +46,13 @@ export function Torzskartya({
 
   return (
     <section
-      className="flex max-w-[842px] flex-col gap-3 border-acr-line bg-acr-white pt-3 font-acr-sans small:border small:p-5"
+      className="mt-3 flex max-w-[842px] flex-col gap-3 border border-acr-line bg-acr-white p-4 font-acr-sans small:mt-0 small:p-5"
       aria-labelledby="torzskartya-cim"
       data-testid="torzskartya-szakasz"
     >
       <h2
         id="torzskartya-cim"
-        className="text-[17px] font-semibold leading-[24px] text-acr-ink"
+        className="text-[20px] font-bold leading-[28px] text-acr-ink small:text-[22px] small:leading-[30px]"
       >
         {t("account.loyaltyWallet.title")}
       </h2>
