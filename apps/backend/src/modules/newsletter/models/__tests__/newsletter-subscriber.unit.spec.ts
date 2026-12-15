@@ -26,6 +26,7 @@ describe("newsletter subscriber model", () => {
       "status",
       "unsubscribe_token",
       "unsubscribed_at",
+      "unsubscribed_via",
       "updated_at",
     ])
     const unique = parsed.indexes.find(
@@ -75,5 +76,13 @@ describe("newsletter subscriber model", () => {
       .join("\n")
     for (const column of ["confirmation_mail_result", "confirmation_mail_result_at"])
       expect([column, new RegExp(`add column if not exists "${column}" (text|timestamptz) null`).test(sql)]).toEqual([column, true])
+  })
+
+  it("NL-MODEL-VIA: where a leaving came from (S2: the shop's link or Brevo) is one nullable column in a migration", () => {
+    const dir = join(__dirname, "../../migrations")
+    const sql = readdirSync(dir)
+      .map((f) => readFileSync(join(dir, f), "utf-8"))
+      .join("\n")
+    expect(/add column if not exists "unsubscribed_via" text null/.test(sql)).toBe(true)
   })
 })
