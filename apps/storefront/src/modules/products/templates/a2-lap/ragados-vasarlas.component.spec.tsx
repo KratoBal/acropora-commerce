@@ -120,6 +120,9 @@ describe("a ragadós sáv vásárlása", () => {
     expect(link.getAttribute("href")).toContain("/cart")
     // a koppintasi terulet 44 px-re no (a lathato szoveg kicsi marad)
     expect(link.className).toContain("before:-inset-y-[14px]")
+    // a levagas (overflow hidden) NEM ugyanazon az elemen all, mint a nagyito `before` (kulonben levagna: barracuda 73212)
+    expect(link.className.split(" ")).not.toContain("truncate")
+    expect(link.firstElementChild?.className).toContain("truncate")
     act(() => {
       vi.advanceTimersByTime(1400)
     })

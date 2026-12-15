@@ -100,11 +100,14 @@ export default function SavVasarlas({
           {hozzaadva ? (
             <LocalizedClientLink
               href="/cart"
-              // a koppintasi terulet 44 px magas (a lathato szoveg kicsi marad): a `before` a sor magassagat nem valtoztatja, csak a talalati teruletet nagyitja (Picasso 73204)
-              className={`${LINK} relative block truncate before:absolute before:inset-x-0 before:-inset-y-[14px] before:content-['']`}
+              // a koppintasi terulet 44 px magas (a lathato szoveg kicsi marad): a `before` a sor magassagat nem valtoztatja, csak a talalati teruletet nagyitja. A `truncate` (overflow hidden) a BELSO feliraton all,
+              // mert ugyanazon az elemen levagna a sajat `before`-jat is (barracuda 73212)
+              className={`${LINK} relative block before:absolute before:inset-x-0 before:-inset-y-[14px] before:content-['']`}
               data-testid="ragados-sav-kosar-link"
             >
-              {t("product.stickyOpenCart")}
+              <span className="block truncate">
+                {t("product.stickyOpenCart")}
+              </span>
             </LocalizedClientLink>
           ) : (
             <span className="block truncate">{nev}</span>
