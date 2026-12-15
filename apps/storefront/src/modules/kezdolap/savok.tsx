@@ -1,3 +1,4 @@
+import { STORE_NAME } from "@lib/store"
 import type { ReactNode } from "react"
 
 import EgyediKorallok from "@modules/kezdolap/components/egyedi-korallok"
@@ -86,6 +87,8 @@ export async function KezdolapSavok({
   const adat = kezdolapAdat(tartalom, locale)
   return (
     <>
+      {/* the page's ONE h1 (K19 sweep: the home page had none): the shop's name, for the outline and the readers, not drawn */}
+      <h1 className="sr-only">{STORE_NAME}</h1>
       {savokElemei(
         tartalom,
         <EgyediKorallok

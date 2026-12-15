@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useParams } from "next/navigation"
+import { useCountrySegment } from "@lib/i18n/use-country-segment"
 import React from "react"
 
 /**
@@ -20,7 +20,7 @@ const LocalizedClientLink = ({
   passHref?: true
   [x: string]: unknown
 }) => {
-  const { countryCode } = useParams()
+  const countryCode = useCountrySegment()
 
   return (
     <Link href={`/${countryCode}${href}`} {...props}>
