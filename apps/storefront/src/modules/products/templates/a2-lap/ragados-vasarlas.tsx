@@ -65,9 +65,14 @@ export default function SavVasarlas({
   const kattintas = async () => {
     if (!a) return
     if (valasztani) {
-      document
-        .getElementById("vaz-mennyiseg")
-        ?.scrollIntoView({ behavior: "smooth", block: "center" })
+      const valaszto = document.getElementById("vaz-mennyiseg")
+      valaszto?.scrollIntoView({ behavior: "smooth", block: "center" })
+      // a fokusz is odamegy (billentyuvel / felolvasoval a vevo nem marad a savon), ugyanugy, mint az ASZF-ugrasnal (barracuda 73205)
+      valaszto
+        ?.querySelector<HTMLElement>(
+          "button:not([disabled]), select, input, [href], [tabindex]:not([tabindex='-1'])",
+        )
+        ?.focus({ preventScroll: true })
       return
     }
     const ok = await a.handleAddToCart()
@@ -95,7 +100,8 @@ export default function SavVasarlas({
           {hozzaadva ? (
             <LocalizedClientLink
               href="/cart"
-              className={`${LINK} block truncate`}
+              // a koppintasi terulet 44 px magas (a lathato szoveg kicsi marad): a `before` a sor magassagat nem valtoztatja, csak a talalati teruletet nagyitja (Picasso 73204)
+              className={`${LINK} relative block truncate before:absolute before:inset-x-0 before:-inset-y-[14px] before:content-['']`}
               data-testid="ragados-sav-kosar-link"
             >
               {t("product.stickyOpenCart")}

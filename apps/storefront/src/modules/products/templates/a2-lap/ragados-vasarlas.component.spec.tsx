@@ -87,14 +87,18 @@ describe("a ragadós sáv vásárlása", () => {
   it("without a chosen variant: 'Válassz változatot', scrolls to the chooser and adds nothing", () => {
     const allapot = ALLAPOT({ selectedVariant: undefined })
     const gorget = vi.fn()
+    const fokusz = vi.fn()
     vi.spyOn(document, "getElementById").mockReturnValue({
       scrollIntoView: gorget,
+      querySelector: () => ({ focus: fokusz }),
     } as unknown as HTMLElement)
     rajzol(allapot)
     const gomb = screen.getByTestId("ragados-sav-ugras")
     expect(gomb.textContent).toBe("Válassz változatot")
     fireEvent.click(gomb)
     expect(gorget).toHaveBeenCalled()
+    // a fokusz is a valasztohoz megy (gorgetes nelkul: azt a scrollIntoView mar elintezte)
+    expect(fokusz).toHaveBeenCalledWith({ preventScroll: true })
     expect(allapot.handleAddToCart).not.toHaveBeenCalled()
   })
 
@@ -114,6 +118,8 @@ describe("a ragadós sáv vásárlása", () => {
     const link = screen.getByTestId("ragados-sav-kosar-link")
     expect(link.textContent).toBe("Kosár megnyitása")
     expect(link.getAttribute("href")).toContain("/cart")
+    // a koppintasi terulet 44 px-re no (a lathato szoveg kicsi marad)
+    expect(link.className).toContain("before:-inset-y-[14px]")
     act(() => {
       vi.advanceTimersByTime(1400)
     })
