@@ -16,9 +16,10 @@ const lookupWith = (customers: Customer[], identities: Identity[], verifications
     resolve: (key: string) => {
       if (key === Modules.CUSTOMER)
         return {
-          listCustomers: async (f: { email: string[] }) =>
+          // the shop, page by page, every customer (the lookup compares the addresses itself)
+          listCustomers: async (_f: unknown, config: { take: number; skip: number }) =>
             customers
-              .filter((c) => f.email.includes(c.email))
+              .slice(config.skip, config.skip + config.take)
               .map((c) => ({ first_name: null, last_name: null, phone: null, metadata: null, ...c })),
         }
       if (key === Modules.AUTH)
@@ -36,6 +37,19 @@ const lookupWith = (customers: Customer[], identities: Identity[], verifications
 const id = (aid: string, email: string, customerId: string | null): Identity => ({
   entity_id: email,
   auth_identity: { id: aid, app_metadata: customerId ? { customer_id: customerId } : null },
+})
+
+describe("existingCustomersLookup: every spelling of the address (barracuda on #1094)", () => {
+  it("finds an account stored as Foo@Example.test for the row's foo@example.test, across pages, and nothing else", async () => {
+    const filler = Array.from({ length: 600 }, (_, i) => ({ id: `x${i}`, email: `x${i}@example.test`, has_account: false }))
+    const map = await lookupWith(
+      [...filler, { id: "c1", email: "Foo@Example.test", has_account: true }, { id: "g1", email: "FOO@example.TEST", has_account: false }],
+      [],
+      []
+    )(["foo@example.test"])
+    expect(map.get("foo@example.test")!.map((c) => c.id)).toEqual(["c1", "g1"])
+    expect([...map.keys()]).toEqual(["foo@example.test"])
+  })
 })
 
 describe("existingCustomersLookup: verified only by the account's own verified record", () => {
