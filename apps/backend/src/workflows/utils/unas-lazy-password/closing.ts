@@ -5,33 +5,39 @@ import type { UnasCustomerRow } from "../customer-import/unas-customers"
 /**
  * THE OLD SHOP'S CLOSING MAIL, ONCE (V1 K6, slice 3). Balázs, 2026-12-15: the mail goes BEFORE the switch, to every registered UNAS
  * customer, and Brevo sends it. So the recipients are the UNAS export's rows (`scripts/unas-customers-export.py`, the same file the
- * customer import reads), not the shop's accounts: before the switch nobody is in the new shop yet.
+ * customer import reads), not the shop's accounts: before the switch nobody is in the new shop yet. The import's parser already keeps one
+ * row per address (a second row with the same address is a row problem), so one address gets one mail.
  *
- * Who gets it: a row that is not blocked and was not mailed yet. Each mail sent is recorded under its own key (`closingKeyOf`), so a
- * second run never mails anybody twice. `apply` repeats the plan's count and names the closing day; it goes only when the mail can
- * go (`unasClosingReady`). A row is recorded only when Brevo took its mail.
+ * RESERVED BEFORE THE SEND (barracuda 74868): the customer's key is written, unique, BEFORE Brevo is asked, so two runs at once never both
+ * send to one customer. Then:
+ *   sent (201)                     the reservation becomes `sent`
+ *   a sure refusal (4xx, render)   the reservation is released: a later run may try again
+ *   unknown (no answer, 5xx)       it stays, as `uncertain`: no run sends it again, a person decides
+ * A reservation a run left behind (`sending`, the run died) is as unknown as `uncertain`, and is counted with it.
  */
 export type ClosingPlan = {
   eligible: UnasCustomerRow[]
-  counts: { rows: number; row_problems: number; eligible: number; blocked: number; already_mailed: number }
+  counts: { rows: number; row_problems: number; eligible: number; blocked: number; already_mailed: number; uncertain: number }
 }
 
 export const closingKeyOf = (row: Pick<UnasCustomerRow, "unas_id">) => `unas-closing:unas:${row.unas_id}`
 
-export const planClosing = async (
-  rows: UnasCustomerRow[],
-  rowProblems: number,
-  alreadyMailed: (key: string) => Promise<boolean>
-): Promise<ClosingPlan> => {
-  const counts = { rows: rows.length, row_problems: rowProblems, eligible: 0, blocked: 0, already_mailed: 0 }
+/** `states`: each key's recorded state (`sending`, `sent`, `uncertain`); a key without a state was never reserved. */
+export const planClosing = (rows: UnasCustomerRow[], rowProblems: number, states: Map<string, string>): ClosingPlan => {
+  const counts = { rows: rows.length, row_problems: rowProblems, eligible: 0, blocked: 0, already_mailed: 0, uncertain: 0 }
   const eligible: UnasCustomerRow[] = []
   for (const row of rows) {
     if (row.blocked) {
       counts.blocked++
       continue
     }
-    if (await alreadyMailed(closingKeyOf(row))) {
+    const state = states.get(closingKeyOf(row))
+    if (state === "sent") {
       counts.already_mailed++
+      continue
+    }
+    if (state !== undefined) {
+      counts.uncertain++
       continue
     }
     eligible.push(row)
@@ -79,32 +85,46 @@ export const closingRefusal = (
 }
 
 export type ClosingSender = (row: UnasCustomerRow, closesAt: string) => Promise<{ sent: boolean; reason?: string }>
-export type ClosingRecorder = (row: UnasCustomerRow, key: string, at: Date) => Promise<void>
+export type ClosingReservations = {
+  /** `true` when THIS call reserved the key (one statement, unique key); `false`: another run holds it. */
+  reserve(key: string): Promise<boolean>
+  settle(key: string, outcome: "sent" | "uncertain" | "released"): Promise<boolean>
+}
 
 /**
- * Sends to each eligible row; records one as mailed only when Brevo took its mail. Counts by result. A record that fails after a sent
- * mail is counted apart (`sent_not_recorded`): that customer would be mailed again by a second run, so it is said, not hidden.
+ * Reserves, sends, settles, per eligible row; counts by result. `held_by_another_run`: a second run met a reservation and sent nothing.
+ * A settle that fails leaves the row `sending`, which the next plan counts as uncertain: never sent again, and said, not hidden
+ * (`sent_not_recorded`, `not_released`).
  */
 export const applyClosing = async (
   plan: ClosingPlan,
   closesAt: string,
   send: ClosingSender,
-  record: ClosingRecorder,
-  now: () => Date = () => new Date()
+  reservations: ClosingReservations
 ): Promise<Record<string, number>> => {
   const out: Record<string, number> = {}
   const count = (key: string) => (out[key] = (out[key] ?? 0) + 1)
+  const settled = async (key: string, outcome: "sent" | "uncertain" | "released") => {
+    try {
+      return await reservations.settle(key, outcome)
+    } catch {
+      return false
+    }
+  }
   for (const row of plan.eligible) {
-    const result = await send(row, closesAt)
-    if (!result.sent) {
-      count(result.reason ?? "failed")
+    const key = closingKeyOf(row)
+    if (!(await reservations.reserve(key))) {
+      count("held_by_another_run")
       continue
     }
-    try {
-      await record(row, closingKeyOf(row), now())
-      count("sent")
-    } catch {
-      count("sent_not_recorded")
+    const result = await send(row, closesAt)
+    if (result.sent) {
+      count((await settled(key, "sent")) ? "sent" : "sent_not_recorded")
+    } else if (result.reason === "send_uncertain") {
+      await settled(key, "uncertain")
+      count("send_uncertain")
+    } else {
+      count((await settled(key, "released")) ? (result.reason ?? "failed") : "not_released")
     }
   }
   return out

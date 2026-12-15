@@ -1,5 +1,5 @@
 import { BrevoSyncError } from "../../../../modules/newsletter/brevo-client"
-import { brevoTransactionalConfig, sendBrevoMail } from "../brevo-transactional"
+import { brevoSendUncertain, brevoTransactionalConfig, sendBrevoMail } from "../brevo-transactional"
 
 /*
   WHAT TURNS THIS RED (V1 K6, the closing mail through Brevo). The key anywhere but the api-key header; the mail's fields not where Brevo
@@ -55,5 +55,15 @@ describe("sendBrevoMail", () => {
     })
     expect(brevoTransactionalConfig("ACROPORA_UNAS_CLOSING_SENDER", { ...env, BREVO_API_KEY: "" })).toBeNull()
     expect(brevoTransactionalConfig("ACROPORA_UNAS_CLOSING_SENDER", { ...env, ACROPORA_UNAS_CLOSING_SENDER: "a@x.test b@x.test" })).toBeNull()
+  })
+})
+
+describe("brevoSendUncertain", () => {
+  it("only Brevo's own 4xx is a sure refusal; no answer, a 5xx and anything unknown may have gone out", () => {
+    for (const code of ["BREVO_SEND_FAILED_400", "BREVO_SEND_FAILED_401", "BREVO_SEND_FAILED_429"])
+      expect([code, brevoSendUncertain(new BrevoSyncError(code))]).toEqual([code, false])
+    for (const code of ["BREVO_UNREACHABLE", "BREVO_SEND_FAILED_500", "BREVO_SEND_FAILED_503", "BREVO_SEND_FAILED_200"])
+      expect([code, brevoSendUncertain(new BrevoSyncError(code))]).toEqual([code, true])
+    expect(brevoSendUncertain(new Error("BREVO_SEND_FAILED_400"))).toBe(true)
   })
 })

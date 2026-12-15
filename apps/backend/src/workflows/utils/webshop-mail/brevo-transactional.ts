@@ -58,3 +58,14 @@ export const sendBrevoMail = async (
   // only a 201 is a mail Brevo took; a 401 or 403 is the key or its rights (no transactional right yet), a 400 the sender or the body
   if (response.status !== 201) throw new BrevoSyncError(`BREVO_SEND_FAILED_${response.status}`)
 }
+
+/**
+ * WHETHER BREVO MAY HAVE TAKEN THE MAIL ANYWAY (barracuda 74868): no answer (no connection, a timeout) or a 5xx says nothing about the mail,
+ * which may have gone out. A 4xx is a sure refusal (429 included: the request was not taken). Anything that is not Brevo's own coded
+ * failure is unknown too: the safe reading of a bulk outgoing mail is "maybe sent", never "send again".
+ */
+export const brevoSendUncertain = (error: unknown): boolean => {
+  const code = error instanceof BrevoSyncError ? error.code : ""
+  const status = /^BREVO_SEND_FAILED_(\d{3})$/.exec(code)?.[1]
+  return !(status && Number(status) >= 400 && Number(status) < 500)
+}

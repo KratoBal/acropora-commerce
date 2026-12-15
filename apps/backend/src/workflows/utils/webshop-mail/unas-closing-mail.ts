@@ -1,6 +1,6 @@
 import type { Logger } from "@medusajs/framework/types"
 
-import { type BrevoMail, type BrevoTransactionalConfig, brevoTransactionalConfig } from "./brevo-transactional"
+import { type BrevoMail, type BrevoTransactionalConfig, brevoSendUncertain, brevoTransactionalConfig } from "./brevo-transactional"
 import { renderRequest } from "./facts"
 import { storefrontPageUrl } from "./order-view-url"
 import { type OsMailRenderConfig, type OsRenderResult, osMailRenderConfig } from "./os-mail-render"
@@ -28,7 +28,15 @@ export type UnasClosingResult =
   | { sent: true }
   | {
       sent: false
-      reason: "switch_off" | "os_renderer_off" | "brevo_off" | "no_storefront_url" | "render_failed" | "send_failed"
+      reason:
+        | "switch_off"
+        | "os_renderer_off"
+        | "brevo_off"
+        | "no_storefront_url"
+        | "render_failed"
+        | "send_failed"
+        /** Brevo may have taken it (no answer, a timeout, a 5xx): it must not be sent again (barracuda 74868) */
+        | "send_uncertain"
     }
 
 export type UnasClosingDeps = {
@@ -51,7 +59,7 @@ export const notifyUnasClosing = async (
   input: UnasClosingInput,
   env: NodeJS.ProcessEnv = process.env
 ): Promise<UnasClosingResult> => {
-  let stage: "render_failed" | "send_failed" = "render_failed"
+  let stage: "render" | "redirect" | "brevo" = "render"
   try {
     const ready = unasClosingReady(env)
     if (!ready.sent) return ready
@@ -72,13 +80,17 @@ export const notifyUnasClosing = async (
       deps.logger.warn(`unas closing mail for UNAS customer ${input.unas_id}: not rendered (${rendered.kind})`)
       return { sent: false, reason: "render_failed" }
     }
-    stage = "send_failed"
     // the shop's test redirect: on the test shop every mail goes to the redirect address, saying who it was meant for
+    stage = "redirect"
     const out = mailAsSent({ to: input.to, content: { subject: rendered.subject, text: rendered.text, html: rendered.html } }, env)
+    stage = "brevo"
     await deps.send(brevo, { to: out.to, ...out.content, tag: "unas-closing" })
     return { sent: true }
   } catch (error) {
     deps.logger.warn(`unas closing mail for UNAS customer ${input.unas_id}: not sent (${(error as Error)?.message?.startsWith("BREVO_") ? (error as Error).message : ((error as Error)?.name ?? "error")})`)
-    return { sent: false, reason: stage }
+    // before Brevo was asked nothing went out (a sure failure); after it, only Brevo's own 4xx is sure
+    if (stage === "render") return { sent: false, reason: "render_failed" }
+    if (stage === "redirect") return { sent: false, reason: "send_failed" }
+    return { sent: false, reason: brevoSendUncertain(error) ? "send_uncertain" : "send_failed" }
   }
 }

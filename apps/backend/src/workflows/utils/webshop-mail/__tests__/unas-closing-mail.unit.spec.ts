@@ -1,3 +1,4 @@
+import { BrevoSyncError } from "../../../../modules/newsletter/brevo-client"
 import type { BrevoMail } from "../brevo-transactional"
 import { notifyUnasClosing } from "../unas-closing-mail"
 
@@ -86,8 +87,13 @@ describe("notifyUnasClosing", () => {
     render.mockResolvedValueOnce({ ok: false, kind: "permanent", message: "vevo@example.hu" })
     expect(await notifyUnasClosing(deps, input, ON)).toEqual({ sent: false, reason: "render_failed" })
     expect(send).not.toHaveBeenCalled()
-    send.mockRejectedValueOnce(new Error("vevo@example.hu bounced"))
+    // Brevo's own 4xx is a sure refusal; no answer, a 5xx or anything unknown may have gone out (barracuda 74868)
+    send.mockRejectedValueOnce(new BrevoSyncError("BREVO_SEND_FAILED_400"))
     expect(await notifyUnasClosing(deps, input, ON)).toEqual({ sent: false, reason: "send_failed" })
+    for (const error of [new BrevoSyncError("BREVO_UNREACHABLE"), new BrevoSyncError("BREVO_SEND_FAILED_502"), new Error("vevo@example.hu bounced")]) {
+      send.mockRejectedValueOnce(error)
+      expect([error.message, await notifyUnasClosing(deps, input, ON)]).toEqual([error.message, { sent: false, reason: "send_uncertain" }])
+    }
     expect(warnings.join("|")).toContain("77")
     expect(warnings.join("|")).not.toContain("vevo@example.hu")
   })
