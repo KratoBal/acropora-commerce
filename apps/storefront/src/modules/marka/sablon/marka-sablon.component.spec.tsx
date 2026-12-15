@@ -1,5 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ countryCode: "hu" }),
@@ -11,6 +11,7 @@ import { translator } from "@lib/i18n/dictionary"
 
 import MarkaSablon from "./marka-sablon"
 
+beforeEach(() => vi.stubEnv("NEXT_PUBLIC_MEDUSA_BACKEND_URL", "https://x.y"))
 afterEach(cleanup)
 
 const t = translator("hu")
@@ -133,11 +134,51 @@ describe("MarkaSablon", () => {
     expect(screen.getByTestId("marka-termekek").id).toBe("termekek")
   })
 
-  it("the logo chip shows the logo with the name as alt, or the name itself", () => {
+  it("the logo chip is the logo PICTURE with the name as alt; without a (usable) logo there is no chip, the h1 says the name once", () => {
     rajzol(marka({ logo_url: "https://x.y/static/logo.png", tagline: "x" }))
     expect(screen.getByAltText("Aquaforest")).toBeTruthy()
     cleanup()
-    rajzol(marka({ tagline: "x" }))
-    expect(screen.getByTestId("marka-logo").textContent).toBe("Aquaforest")
+    for (const logo of [
+      null,
+      "https://evil.example/static/logo.png",
+      "https://x.y/static/a.png 1x, https://evil.example/p.gif 2x",
+    ]) {
+      rajzol(marka({ logo_url: logo, tagline: "x" }))
+      expect(screen.queryByTestId("marka-logo")).toBeNull()
+      expect(screen.getAllByText("Aquaforest")).toHaveLength(2) // the breadcrumb and the h1
+      cleanup()
+    }
+  })
+
+  it("a picture that is not one of the shop's own is not drawn, and a srcset-shaped value never reaches the markup (barracuda on #1084)", () => {
+    rajzol(
+      marka({
+        hero_image_url: "https://x.y/static/h.jpg",
+        hero_image_mobile_url:
+          "https://x.y/static/m.jpg 1x, https://evil.example/p.gif 2x",
+        gallery: [
+          { url: "https://evil.example/static/g.jpg", alt: "idegen" },
+          { url: "https://x.y/static/g2.jpg", alt: "saját" },
+        ],
+      }),
+    )
+    const html = document.body.innerHTML
+    expect(html).not.toContain("evil.example")
+    expect(screen.getByTestId("marka-hero").querySelector("source")).toBeNull()
+    expect(screen.getByTestId("marka-hero-kep").getAttribute("src")).toBe(
+      "https://x.y/static/h.jpg",
+    )
+    expect(
+      Array.from(
+        screen.getByTestId("marka-galeria").querySelectorAll("img"),
+      ).map((i) => i.getAttribute("alt")),
+    ).toEqual(["saját"])
+  })
+
+  it("the facts are compact rows on the phone (one column) and four columns on the desktop", () => {
+    rajzol(marka({ facts: [{ value: "Lengyelország", label: "származás" }] }))
+    const sor = screen.getByTestId("marka-tenyek")
+    expect(sor.className).toContain("grid-cols-1")
+    expect(sor.className).toContain("small:grid-cols-4")
   })
 })

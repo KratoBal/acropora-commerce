@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react"
 
 import type { Marka } from "@lib/data/brands"
 import type { Translate } from "@lib/i18n/dictionary"
+import { markaKepCim } from "@lib/util/marka-kep"
 import { markaSzin } from "@lib/util/marka-szin"
 import KategoriaCsempek from "@modules/categories/templates/commerce/kategoria-csempek"
 import type { Csempe } from "@modules/categories/templates/commerce/kategoria-csempek.data"
@@ -30,14 +31,20 @@ export default function MarkaSablon({
   const szin = markaSzin(marka.accent_color)
   const stilus = (szin ? { "--brand": szin } : {}) as CSSProperties
   const tenyek = (marka.facts ?? []).slice(0, 4)
-  const kepek = (marka.gallery ?? []).slice(0, 3)
+  // minden kep a bolt sajat, NORMALIZALT cime (`markaKepCim`, barracuda on #1084): ami nem az, nem rajzolodik
+  const kepek = (marka.gallery ?? []).slice(0, 3).flatMap((kep) => {
+    const src = markaKepCim(kep.url)
+    return src ? [{ src, alt: kep.alt }] : []
+  })
+  const heroKep = markaKepCim(marka.hero_image_url)
+  const heroTelefon = markaKepCim(marka.hero_image_mobile_url)
+  // A LOGO-CHIP CSAK A LOGO KEPE (Picasso 74205): szoveges chip a h1-gyel egyutt ketszer mondana a nevet; logo kep nelkul a chip kimarad
+  const logo = markaKepCim(marka.logo_url)
   const bemutato = (marka.intro ?? "")
     .split(/\n\s*\n/)
     .map((s) => s.trim())
     .filter(Boolean)
-  const vanHeroKep = Boolean(
-    marka.hero_image_url || marka.hero_image_mobile_url,
-  )
+  const vanHeroKep = Boolean(heroKep || heroTelefon)
 
   return (
     <div
@@ -76,15 +83,12 @@ export default function MarkaSablon({
         >
           {vanHeroKep ? (
             <picture>
-              {marka.hero_image_mobile_url ? (
-                <source
-                  media="(max-width: 819px)"
-                  srcSet={marka.hero_image_mobile_url}
-                />
+              {heroTelefon ? (
+                <source media="(max-width: 819px)" srcSet={heroTelefon} />
               ) : null}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={marka.hero_image_url ?? marka.hero_image_mobile_url ?? ""}
+                src={heroKep ?? heroTelefon ?? ""}
                 alt=""
                 className="absolute inset-0 h-full w-full object-cover"
                 data-testid="marka-hero-kep"
@@ -96,22 +100,15 @@ export default function MarkaSablon({
             className="absolute inset-0 bg-[linear-gradient(0deg,rgba(6,22,34,.9)_0%,rgba(6,22,34,.55)_70%,rgba(6,22,34,.2)_100%)] small:bg-[linear-gradient(90deg,rgba(6,22,34,.86)_0%,rgba(6,22,34,.5)_55%,rgba(6,22,34,.1)_100%)]"
           />
           <div className="relative grid max-w-[640px] gap-3 px-4 py-8 small:px-16 small:py-16">
-            <span
-              className="inline-flex h-14 items-center justify-center justify-self-start rounded-[var(--r-btn)] bg-white px-5 text-[22px] font-bold tracking-tight"
-              style={{ color: szin ?? "var(--navy)" }}
-              data-testid="marka-logo"
-            >
-              {marka.logo_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={marka.logo_url}
-                  alt={marka.name}
-                  className="max-h-10 w-auto"
-                />
-              ) : (
-                marka.name
-              )}
-            </span>
+            {logo ? (
+              <span
+                className="inline-flex h-14 items-center justify-center justify-self-start rounded-[var(--r-btn)] bg-white px-5"
+                data-testid="marka-logo"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={logo} alt={marka.name} className="max-h-10 w-auto" />
+              </span>
+            ) : null}
             <span className="text-label font-semibold text-[#cfe3ee]">
               {t("brandPage.eyebrow")}
             </span>
@@ -138,19 +135,21 @@ export default function MarkaSablon({
         {tenyek.length > 0 ? (
           <section
             aria-label={t("brandPage.factsLabel")}
-            className="mt-4 grid grid-cols-2 gap-3 small:grid-cols-4 small:gap-4"
+            className="mt-4 grid grid-cols-1 gap-2 small:grid-cols-4 small:gap-4"
             data-testid="marka-tenyek"
           >
             {tenyek.map((teny) => (
               <div
                 key={`${teny.value}-${teny.label}`}
-                className={`${KARTYA} min-w-0 border-t-[3px] px-4 py-3 small:px-5 small:py-4`}
-                style={{ borderTopColor: szin ?? "var(--line)" }}
+                className={`${KARTYA} flex min-h-12 min-w-0 items-center justify-between gap-3 border-l-[3px] px-4 py-2 small:block small:border-l-0 small:border-t-[3px] small:px-5 small:py-4`}
+                style={{ borderColor: szin ?? "var(--line)" }}
               >
-                <b className="block break-words font-num text-[20px] font-semibold leading-[1.1] small:text-[24px]">
+                <b className="font-num text-[18px] font-semibold leading-[1.1] small:block small:text-[24px]">
                   {teny.value}
                 </b>
-                <span className="text-small text-tk-muted">{teny.label}</span>
+                <span className="text-right text-[13px] leading-[1.3] text-tk-muted small:text-left small:text-small">
+                  {teny.label}
+                </span>
               </div>
             ))}
           </section>
@@ -182,8 +181,8 @@ export default function MarkaSablon({
                 {kepek.map((kep, i) => (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    key={kep.url}
-                    src={kep.url}
+                    key={kep.src}
+                    src={kep.src}
                     alt={kep.alt}
                     loading="lazy"
                     className={

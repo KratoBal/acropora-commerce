@@ -1,4 +1,5 @@
 import type { Marka } from "@lib/data/brands"
+import { markaKepCim } from "@lib/util/marka-kep"
 import { markaSzin } from "@lib/util/marka-szin"
 import type { Csempe } from "@modules/categories/templates/commerce/kategoria-csempek.data"
 
@@ -74,7 +75,10 @@ export function csempekBol(
       id: sor.id,
       nev: sor.nev,
       href: `/categories/${sor.handle}?marka=${encodeURIComponent(gyujtemenyId)}`,
-      kep: kategoriaKepek[sor.handle] ?? kategoriaKepek[sor.id] ?? sor.kep,
+      // a szerkesztett kep CSAK a bolt sajat, normalizalt cime lehet (`markaKepCim`); egyebkent a termekfoto
+      kep:
+        markaKepCim(kategoriaKepek[sor.handle] ?? kategoriaKepek[sor.id]) ??
+        sor.kep,
       alkategoriak: [],
     }))
 }
