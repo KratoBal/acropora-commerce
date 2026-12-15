@@ -56,12 +56,14 @@ export default function SzallitasValaszto({
                   </span>
                 ) : null}
               </span>
-              <span
-                className="text-small text-tk-muted"
-                data-testid="szallitas-valaszto-alsor"
-              >
-                {sor.alsor}
-              </span>
+              {sor.alsor ? (
+                <span
+                  className="text-small text-tk-muted"
+                  data-testid="szallitas-valaszto-alsor"
+                >
+                  {sor.alsor}
+                </span>
+              ) : null}
               {sor.alsor2 ? (
                 <span
                   className="text-small text-tk-muted"

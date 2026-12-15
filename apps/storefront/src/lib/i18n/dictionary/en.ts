@@ -1031,10 +1031,11 @@ export const en: Dictionary = {
     shipFromAddressSub:
       "Free from {limit}; the fee is shown after you enter your address",
     shipFromAddressHeavySub:
-      "Free from {limit} (heavy items are charged); the fee is shown after you enter your address",
+      "Free from {limit} (shipping of heavy items is charged); the fee is shown after you enter your address",
     shipAddressSub: "The fee is shown after you enter your address",
     shipReachedSub: "Free from {limit}",
-    shipReachedHeavySub: "Free from {limit} (heavy items are charged)",
+    shipReachedHeavySub:
+      "Free from {limit} (shipping of heavy items is charged)",
     codFee: "Cash on delivery fee",
     deleteLineShort: "Remove",
     freeShipProgressLabel: "Progress to free shipping",

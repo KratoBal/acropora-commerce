@@ -1073,10 +1073,11 @@ export const hu = {
     shipFromAddressSub:
       "{limit}-tól ingyenes; a díjat a cím megadása után mutatjuk",
     shipFromAddressHeavySub:
-      "{limit}-tól ingyenes (nehéz áru fizetős); a díjat a cím megadása után mutatjuk",
+      "{limit}-tól ingyenes (a nehéz áru szállítása fizetős); a díjat a cím megadása után mutatjuk",
     shipAddressSub: "A díjat a cím megadása után mutatjuk",
     shipReachedSub: "{limit}-tól ingyenes",
-    shipReachedHeavySub: "{limit}-tól ingyenes (nehéz áru fizetős)",
+    shipReachedHeavySub:
+      "{limit}-tól ingyenes (a nehéz áru szállítása fizetős)",
     codFee: "Utánvét kezelési díj",
     deleteLineShort: "Törlés",
     freeShipProgressLabel: "Haladás az ingyenes szállításig",
