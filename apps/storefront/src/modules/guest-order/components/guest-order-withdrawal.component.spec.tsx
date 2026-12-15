@@ -10,6 +10,21 @@ import { useState } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 const submitWithdrawal = vi.fn()
+vi.mock("@modules/common/components/localized-client-link", () => ({
+  default: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string
+    children: React.ReactNode
+  }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}))
+
 vi.mock("@lib/data/withdrawal", () => ({
   submitWithdrawal: (...args: unknown[]) => submitWithdrawal(...args),
 }))

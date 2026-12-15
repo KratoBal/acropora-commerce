@@ -1,6 +1,9 @@
 "use client"
 
 import type { WithdrawalResult } from "@lib/data/withdrawal-post"
+import { CEG } from "@lib/ceg"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { LINK } from "@modules/common/megjelenes"
 import { useLocale, useTranslateFor } from "@lib/i18n/use-translate"
 import { type Key } from "@lib/i18n/dictionary"
 import type { GuestWithdrawal } from "@lib/util/guest-order"
@@ -161,6 +164,29 @@ export default function WithdrawalForm({
         </ul>
         <p className="text-[14px] text-acr-ink">
           {t("guestOrder.withdrawal.confirmName", { name: cleanedName(name) })}
+        </p>
+        {/* a felulet TENYE (nincs visszavonasi ut a boltban: se vegpont, se felulet; az egyedi index az ujranyilatkozast is tiltja), nem jogi allitas; a telefon a lablec forrasabol (`CEG`) */}
+        <p
+          className="text-[14px] text-acr-ink"
+          data-testid="withdrawal-irreversible"
+        >
+          {t("guestOrder.withdrawal.irreversibleLead")}
+          <LocalizedClientLink
+            href="/elerhetosegek"
+            className={LINK}
+            data-testid="withdrawal-irreversible-write"
+          >
+            {t("guestOrder.withdrawal.irreversibleWrite")}
+          </LocalizedClientLink>
+          {t("guestOrder.withdrawal.irreversibleOr")}
+          <a
+            href={`tel:${CEG.telefon.replace(/[^+\d]/g, "")}`}
+            className={LINK}
+            data-testid="withdrawal-irreversible-call"
+          >
+            {t("guestOrder.withdrawal.irreversibleCall")}
+          </a>
+          .
         </p>
         <div className="flex flex-wrap gap-3">
           {/* A v2: VESZELYES szint: a visszafordithatatlan, jogi muvelet (az elallasi nyilatkozat beküldese), a megerosito lepes UTAN (Picasso Gomb-szintek) */}

@@ -10,6 +10,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const submitWithdrawal = vi.fn()
 
+vi.mock("@modules/common/components/localized-client-link", () => ({
+  default: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string
+    children: React.ReactNode
+  }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}))
+
 import type { GuestOrder } from "@lib/util/guest-order"
 import { withdrawableItems } from "@lib/util/withdrawal"
 
@@ -115,6 +130,17 @@ describe("the withdrawal form", () => {
     fillValid()
     await goOn()
     expect(submitWithdrawal).not.toHaveBeenCalled()
+    // a felulet tenye, nem jogi allitas: a boltban nincs visszavonas; az elerhetoseg a lablec forrasabol, kozos link
+    const figyelmeztetes = screen.getByTestId("withdrawal-irreversible")
+    expect(figyelmeztetes.textContent).toBe(
+      "A nyilatkozat elküldése után a boltban nem vonható vissza. Kérdés esetén írj nekünk vagy hívj minket.",
+    )
+    expect(
+      screen.getByTestId("withdrawal-irreversible-write").getAttribute("href"),
+    ).toContain("/elerhetosegek")
+    expect(
+      screen.getByTestId("withdrawal-irreversible-call").getAttribute("href"),
+    ).toBe("tel:+36202676801")
     const confirm = screen.getByTestId("withdrawal-confirm-1043")
     expect(confirm.textContent).toContain("1043 számú rendelés")
     expect(confirm.textContent).toContain("Korall A × 1")
