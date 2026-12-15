@@ -21,13 +21,17 @@ describe("erintesi celok", () => {
     expect(outside).not.toMatch(/^\s*\.erintocel(-sor)?\s*\{/m)
     expect(block).toMatch(/\.erintocel\s*\{[^}]*min-height:\s*var\(--touch/)
     expect(block).toMatch(/\.erintocel-sor\s*\{[^}]*min-height:\s*var\(--touch/)
+    // a morzsa: a lathato sor marad, a 44 px-es terulet a before elem (picasso 74871)
+    expect(block).toMatch(
+      /\.erintocel-zona::before\s*\{[^}]*height:\s*var\(--touch/,
+    )
   })
 
   it.each([
     [
       "morzsa",
       "modules/products/components/product-breadcrumb/index.tsx",
-      "erintocel hover:text-terv-szoveg",
+      "erintocel-zona hover:text-terv-szoveg",
     ],
     [
       "lablec telefon",
