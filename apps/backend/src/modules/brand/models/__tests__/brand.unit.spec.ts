@@ -17,10 +17,16 @@ describe("brand models", () => {
   it("a brand carries the OS id and the page fields, unique by OS id and by handle", () => {
     const parsed = Brand.parse()
     expect(Object.keys(parsed.schema).sort()).toEqual([
+      "accent_color",
+      "category_images",
       "created_at",
       "deleted_at",
       "description",
+      "facts",
+      "gallery",
       "handle",
+      "hero_image_mobile_url",
+      "hero_image_url",
       "id",
       "intro",
       "logo_url",
@@ -28,6 +34,8 @@ describe("brand models", () => {
       "name",
       "os_brand_id",
       "seo_title",
+      "show_tile_section",
+      "tagline",
       "updated_at",
       "website_url",
     ])
@@ -132,4 +140,29 @@ describe("BrandModuleService", () => {
       "delete link pb_1",
     ])
   })
+
+  // THE TEMPLATE FIELDS' WRITE RULE (card 15b5ad54): an ABSENT key leaves the stored value, `null` clears it, an `undefined` is the same as absent
+  it("an absent template key is not written, null is, and an undefined is dropped", async () => {
+    const written: Record<string, unknown>[] = []
+    const self = {
+      listBrands: async () => [{ id: "brand_1", os_brand_id: "os-1" }],
+      updateBrands: async (input: Record<string, unknown>[]) => (written.push(input[0]), input),
+    }
+    await BrandModuleService.prototype.upsertBrandByOsId.call(self as never, "os-1", {
+      name: "Aquaforest",
+      handle: "aquaforest",
+      description: null,
+      intro: null,
+      seo_title: null,
+      meta_description: null,
+      logo_url: null,
+      website_url: null,
+      tagline: null,
+      accent_color: undefined,
+    })
+    expect(written[0]).toMatchObject({ id: "brand_1", tagline: null })
+    expect("accent_color" in written[0]).toBe(false)
+    expect("facts" in written[0]).toBe(false)
+  })
 })
+
