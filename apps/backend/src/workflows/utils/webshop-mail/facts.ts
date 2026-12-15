@@ -1,11 +1,11 @@
-import type { BuyerCompany } from "./buyer-company"
-import type { LegalUrls } from "./legal-links"
-import type { OrderLocale } from "../order-locale"
-import type { MailLine, MailOrder } from "./order-placed-mail"
-import type { LoadedOrder } from "./prepare"
-import type { RefundMailFacts } from "./refund-mail"
-import type { ShippedMailFacts } from "./shipped-mail"
-import type { StatusMailStatus } from "./status-mail"
+import type { BuyerCompany } from "./buyer-company";
+import type { LegalUrls } from "./legal-links";
+import type { OrderLocale } from "../order-locale";
+import type { MailLine, MailOrder } from "./order-placed-mail";
+import type { LoadedOrder } from "./prepare";
+import type { RefundMailFacts } from "./refund-mail";
+import type { ShippedMailFacts } from "./shipped-mail";
+import type { StatusMailStatus } from "./status-mail";
 
 /**
  * WHAT THE SHOP SENDS THE OS TO RENDER A MAIL (Levélsablonok; Balázs,
@@ -21,7 +21,7 @@ import type { StatusMailStatus } from "./status-mail"
  * key, so such a change is red until `WEBSHOP_MAIL_FACTS_VERSION` and the OS
  * follow. Money is a number in forint, a time an ISO string; the OS formats.
  */
-export const WEBSHOP_MAIL_FACTS_VERSION = 1 as const
+export const WEBSHOP_MAIL_FACTS_VERSION = 1 as const;
 
 /**
  * The templates. The ten (acrobot 26554): the prompt's eight, link and
@@ -58,15 +58,19 @@ export const WEBSHOP_MAIL_TEMPLATES = [
   // the seventeenth (card 7bfca4eb): the customer's password-reset link (Medusa's `auth.password_reset`); no order behind it, its
   // common facts come from the account (the name, the language the request was made in). An older OS answers 422 and the mail waits.
   "password-reset",
-] as const
-export type WebshopMailTemplate = (typeof WEBSHOP_MAIL_TEMPLATES)[number]
+  // the eighteenth and nineteenth (card 28d69de0, slice 3): Google sign-in's confirmation link to a non-gmail address, and the notice that a
+  // Google sign-in was tied to the account; no order behind them, their common facts come from the account. An older OS answers 422 and the mail waits.
+  "google-link-confirm",
+  "google-linked",
+] as const;
+export type WebshopMailTemplate = (typeof WEBSHOP_MAIL_TEMPLATES)[number];
 
 /** In every template's facts, on top (nautilus 26557): both may be null. */
 type CommonFacts = {
   /** "Vezetéknév Keresztnév", from the billing address, as the invoice writes it. */
-  customer_name: string | null
+  customer_name: string | null;
   /** When the order was placed, ISO. */
-  order_created_at: string | null
+  order_created_at: string | null;
   /**
    * The language the customer ordered in (`storefront_locale` on the order,
    * order-locale.ts; an order without it is Hungarian). The OS writes the mail
@@ -76,31 +80,31 @@ type CommonFacts = {
    * (card d5c6befd). The OS must not be sent `en` before its English words are
    * merged (acropora-os, second step).
    */
-  locale: OrderLocale
+  locale: OrderLocale;
   /**
    * The address of the storefront's guest order page in the mail's language (`order-view-url.ts`), or null when the
    * shop does not know its own https address. A fact, not a sentence: the OS draws the link, in its own words, where
    * its template wants one. ADDED WITHOUT RAISING THE VERSION (an unknown key is ignored by an older OS).
    */
-  order_view_url: string | null
+  order_view_url: string | null;
   /**
    * The addresses of the storefront's ASZF and privacy-notice pages in the mail's language (`legal-links.ts`), or null
    * without the shop's Fogyasztóbarát switch or its https address. OPTIONAL (the mails with their own `common` do not
    * send it), and only the order confirmation draws it. ADDED WITHOUT RAISING THE VERSION (an unknown key is ignored by an
    * older OS).
    */
-  legal_urls?: LegalUrls | null
-}
+  legal_urls?: LegalUrls | null;
+};
 
 type PaymentLinkFacts = CommonFacts & {
-  order: LoadedOrder
-  url: string
+  order: LoadedOrder;
+  url: string;
   /** ISO; the OS writes the Budapest calendar day. */
-  expires_at: string
-  amount: number
+  expires_at: string;
+  amount: number;
   /** A mixed cart's pickup order, paid with the same link. */
-  pickup: LoadedOrder | null
-}
+  pickup: LoadedOrder | null;
+};
 
 export type WebshopMailFactsOf = {
   /**
@@ -120,113 +124,152 @@ export type WebshopMailFactsOf = {
    * was. ADDED WITHOUT RAISING THE VERSION: the OS reads the facts key by key and ignores one it does not know, so the OS and this
    * shop deploy in either order (an older OS renders the confirmation without the sentence).
    */
-  "order-placed": CommonFacts & { orders: MailOrder[]; legal_version: string | null; buyer_company?: BuyerCompany }
-  "order-status-confirmed": CommonFacts & { order: LoadedOrder }
-  "order-status-out_for_delivery": CommonFacts & { order: LoadedOrder }
-  "order-status-ready_for_pickup": CommonFacts & { order: LoadedOrder }
-  "order-status-closed": CommonFacts & { order: LoadedOrder }
-  "order-shipped": CommonFacts & { shipped: ShippedMailFacts }
+  "order-placed": CommonFacts & {
+    orders: MailOrder[];
+    legal_version: string | null;
+    buyer_company?: BuyerCompany;
+  };
+  "order-status-confirmed": CommonFacts & { order: LoadedOrder };
+  "order-status-out_for_delivery": CommonFacts & { order: LoadedOrder };
+  "order-status-ready_for_pickup": CommonFacts & { order: LoadedOrder };
+  "order-status-closed": CommonFacts & { order: LoadedOrder };
+  "order-shipped": CommonFacts & { shipped: ShippedMailFacts };
   "order-payment-delayed": CommonFacts & {
-    order: LoadedOrder
-    amount: number
-    pickup_display_id: number | string | null
-  }
-  "order-payment-link": PaymentLinkFacts
-  "order-payment-reminder": PaymentLinkFacts
-  "payment-refunded": CommonFacts & { refund: RefundMailFacts }
+    order: LoadedOrder;
+    amount: number;
+    pickup_display_id: number | string | null;
+  };
+  "order-payment-link": PaymentLinkFacts;
+  "order-payment-reminder": PaymentLinkFacts;
+  "payment-refunded": CommonFacts & { refund: RefundMailFacts };
   /** The split notice: the part that comes now (`order`), the one that comes later, and how both are paid. */
-  "order-split": CommonFacts & { order: LoadedOrder; split_order: LoadedOrder; payment: "card" | "cod" | "store" | "transfer" }
+  "order-split": CommonFacts & {
+    order: LoadedOrder;
+    split_order: LoadedOrder;
+    payment: "card" | "cod" | "store" | "transfer";
+  };
   /** The order's number and the case reference the customer was given when filing; nothing else of the report. */
-  "problem-report-received": CommonFacts & { display_id: number | string; report_id: string }
+  "problem-report-received": CommonFacts & {
+    display_id: number | string;
+    report_id: string;
+  };
   /**
    * The withdrawal declaration's acknowledgement: what the customer declared and when the shop received it. `declared_name`
    * is the name typed into the declaration (it may differ from the billing name in `customer_name`); `item_ids` are the order
    * lines withdrawn from (the OS names them from the order); `received_at` is the shop server's time of receipt, ISO.
    */
   "withdrawal-received": CommonFacts & {
-    display_id: number | string
-    withdrawal_id: string
-    declared_name: string
-    item_ids: string[]
-    received_at: string
-  }
+    display_id: number | string;
+    withdrawal_id: string;
+    declared_name: string;
+    item_ids: string[];
+    received_at: string;
+  };
   /**
    * The newsletter's confirmation (double opt-in): the link that confirms (it works once, until `expires_at`, ISO), and
    * the link that leaves the list. `customer_name` is the name typed into the sign-up; `order_created_at` and
    * `order_view_url` are null (there is no order).
    */
   "newsletter-confirm": CommonFacts & {
-    confirm_url: string
-    unsubscribe_url: string
-    expires_at: string
-  }
+    confirm_url: string;
+    unsubscribe_url: string;
+    expires_at: string;
+  };
   /**
    * The stock alert's confirmation (double opt-in): the two links, the link's end (ISO), and what the address signed up
    * for (`subject_label`, a species "Acropora abrolhosensis" or a product's title). No name was asked: `customer_name`,
    * `order_created_at` and `order_view_url` are null.
    */
   "stock-alert-confirm": CommonFacts & {
-    confirm_url: string
-    unsubscribe_url: string
-    expires_at: string
-    subject_label: string
-  }
+    confirm_url: string;
+    unsubscribe_url: string;
+    expires_at: string;
+    subject_label: string;
+  };
   /**
    * The stock alert's arrival: what the address waited for (`subject_label`), the piece that came (`product_title`, and
    * `product_url`, its storefront page in the mail's language) and the leaving link. No name, no order: `customer_name`,
    * `order_created_at` and `order_view_url` are null.
    */
   "stock-alert-arrival": CommonFacts & {
-    subject_label: string
-    product_title: string
-    product_url: string
-    unsubscribe_url: string
-  }
+    subject_label: string;
+    product_title: string;
+    product_url: string;
+    unsubscribe_url: string;
+  };
   /**
    * The customer's password-reset link (`auth.password_reset`, card 7bfca4eb): the link to the storefront's new-password page with the
    * token in the query (it works ONCE and for `valid_minutes` minutes: Medusa's fixed 15), and how long it lives, so the mail can say it.
    * `customer_name` is the account's name when it has one; `order_created_at` and `order_view_url` are null (there is no order).
    */
   "password-reset": CommonFacts & {
-    reset_url: string
-    valid_minutes: number
-  }
-}
+    reset_url: string;
+    valid_minutes: number;
+  };
+  /**
+   * Google sign-in's confirmation link (card 28d69de0, slice 3): a Google address the shop cannot take as proof of a mailbox (anything but
+   * gmail) is tied to the account only after this link is opened. The link goes to the storefront's confirmation page (the token in the
+   * query; the page asks before anything is tied) and lives for `valid_minutes`. No order: `order_created_at` and `order_view_url` are null.
+   */
+  "google-link-confirm": CommonFacts & {
+    confirm_url: string;
+    valid_minutes: number;
+  };
+  /**
+   * The notice that a Google sign-in was tied to the account (slice 3). `password_removed`: the account's never-verified password was removed
+   * with the tie (someone else may have registered the address), and `password_url` is the "Elfelejtett jelszó" page where a new one is
+   * set; the mail says it only then.
+   */
+  "google-linked": CommonFacts & {
+    password_removed: boolean;
+    password_url: string;
+  };
+};
 
 /** The render request for one template. */
 export type WebshopMailRenderRequest = {
   [T in WebshopMailTemplate]: {
-    template: T
-    facts_version: typeof WEBSHOP_MAIL_FACTS_VERSION
-    facts: WebshopMailFactsOf[T]
-  }
-}[WebshopMailTemplate]
+    template: T;
+    facts_version: typeof WEBSHOP_MAIL_FACTS_VERSION;
+    facts: WebshopMailFactsOf[T];
+  };
+}[WebshopMailTemplate];
 
-export const isWebshopMailTemplate = (value: string): value is WebshopMailTemplate =>
-  (WEBSHOP_MAIL_TEMPLATES as readonly string[]).includes(value)
+export const isWebshopMailTemplate = (
+  value: string,
+): value is WebshopMailTemplate =>
+  (WEBSHOP_MAIL_TEMPLATES as readonly string[]).includes(value);
 
 /** A status mail's template, from its status (`statusMailTemplate`). */
-export const statusTemplateOf = (status: StatusMailStatus) => `order-status-${status}` as const
+export const statusTemplateOf = (status: StatusMailStatus) =>
+  `order-status-${status}` as const;
 
 export const renderRequest = <T extends WebshopMailTemplate>(
   template: T,
-  facts: WebshopMailFactsOf[T]
+  facts: WebshopMailFactsOf[T],
 ): WebshopMailRenderRequest =>
-  ({ template, facts_version: WEBSHOP_MAIL_FACTS_VERSION, facts }) as WebshopMailRenderRequest
+  ({
+    template,
+    facts_version: WEBSHOP_MAIL_FACTS_VERSION,
+    facts,
+  }) as WebshopMailRenderRequest;
 
 /**
  * The customer's name as the invoice and the success page write it: family
  * name first. Null when the address carries neither.
  */
 export const customerNameOf = (
-  address: { first_name?: string | null; last_name?: string | null } | null | undefined
+  address:
+    | { first_name?: string | null; last_name?: string | null }
+    | null
+    | undefined,
 ): string | null => {
   const name = [address?.last_name, address?.first_name]
     .map((part) => part?.trim())
     .filter(Boolean)
-    .join(" ")
-  return name || null
-}
+    .join(" ");
+  return name || null;
+};
 
 /**
  * THE KEYS THE OS RECEIVES, PER BUILT-IN TYPE, AND A COMPILE-TIME GUARD.
@@ -241,8 +284,24 @@ export const WEBSHOP_MAIL_FACTS_CONTRACT = {
   // V2.6 (f4e4832b): `livestock_kinds` is optional and the OS's fact parser keeps only the keys it
   // knows, so an OS without the acclimatisation section ignores it: the version stays 1 and the two
   // sides deploy in either order (the same way `locale` was added)
-  LoadedOrder: ["id", "display_id", "email", "total", "items", "shipping", "payment"],
-  MailOrder: ["display_id", "items", "shipping", "total", "payment", "pickup", "livestock_kinds"],
+  LoadedOrder: [
+    "id",
+    "display_id",
+    "email",
+    "total",
+    "items",
+    "shipping",
+    "payment",
+  ],
+  MailOrder: [
+    "display_id",
+    "items",
+    "shipping",
+    "total",
+    "payment",
+    "pickup",
+    "livestock_kinds",
+  ],
   MailLine: ["title", "quantity", "total"],
   ShippedMailFacts: [
     "display_id",
@@ -267,10 +326,11 @@ export const WEBSHOP_MAIL_FACTS_CONTRACT = {
     "mpl_point_type",
   ],
   RefundMailFacts: ["display_id", "amount", "refunded_total", "last4"],
-} as const
+} as const;
 
-type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false
-type Keys<T extends keyof typeof WEBSHOP_MAIL_FACTS_CONTRACT> = (typeof WEBSHOP_MAIL_FACTS_CONTRACT)[T][number]
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+type Keys<T extends keyof typeof WEBSHOP_MAIL_FACTS_CONTRACT> =
+  (typeof WEBSHOP_MAIL_FACTS_CONTRACT)[T][number];
 
 // a `false` here means a type and its list above differ: see the comment above
 export const WEBSHOP_MAIL_FACTS_CONTRACT_HOLDS: [
@@ -279,4 +339,4 @@ export const WEBSHOP_MAIL_FACTS_CONTRACT_HOLDS: [
   Same<keyof MailLine, Keys<"MailLine">>,
   Same<keyof ShippedMailFacts, Keys<"ShippedMailFacts">>,
   Same<keyof RefundMailFacts, Keys<"RefundMailFacts">>,
-] = [true, true, true, true, true]
+] = [true, true, true, true, true];
