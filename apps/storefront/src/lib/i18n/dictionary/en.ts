@@ -1033,6 +1033,8 @@ export const en: Dictionary = {
     shipFromAddressHeavySub:
       "Free from {limit} (heavy items are charged); the fee is shown after you enter your address",
     shipAddressSub: "The fee is shown after you enter your address",
+    shipReachedSub: "Free from {limit}",
+    shipReachedHeavySub: "Free from {limit} (heavy items are charged)",
     codFee: "Cash on delivery fee",
     deleteLineShort: "Remove",
     freeShipProgressLabel: "Progress to free shipping",

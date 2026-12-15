@@ -2144,6 +2144,18 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "The fee is shown after you enter your address"
   },
   {
+    "key": "cartPage.shipReachedSub",
+    "group": "penztar",
+    "hu": "{limit}-tól ingyenes",
+    "en": "Free from {limit}"
+  },
+  {
+    "key": "cartPage.shipReachedHeavySub",
+    "group": "penztar",
+    "hu": "{limit}-tól ingyenes (nehéz áru fizetős)",
+    "en": "Free from {limit} (heavy items are charged)"
+  },
+  {
     "key": "cartPage.codFee",
     "group": "penztar",
     "hu": "Utánvét kezelési díj",

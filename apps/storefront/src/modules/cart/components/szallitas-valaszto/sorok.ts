@@ -110,15 +110,24 @@ export function szallitasValasztoSorok({
     return {
       azonosito: sor.azonosito,
       nev,
+      /*
+        HA A KOSAR MAR ELERTE A HATART, a dij NEM a cimtol fugg (0 Ft): az alsor nem mondhatja, hogy "a dijat a cim megadasa utan mutatjuk" (Balazs 2026-12-14: "holott ennel a kosarnal tudjuk, hogy 0 Ft"); csak a hatart nevezi meg.
+      */
       alsor:
         hatar !== null && hatar > 0
           ? t(
-              nehez
-                ? "cartPage.shipFromAddressHeavySub"
-                : "cartPage.shipFromAddressSub",
+              ingyenesElert
+                ? nehez
+                  ? "cartPage.shipReachedHeavySub"
+                  : "cartPage.shipReachedSub"
+                : nehez
+                  ? "cartPage.shipFromAddressHeavySub"
+                  : "cartPage.shipFromAddressSub",
               { limit: penz(hatar) },
             )
-          : t("cartPage.shipAddressSub"),
+          : ingyenesElert
+            ? ""
+            : t("cartPage.shipAddressSub"),
       jobb: ingyenesElert
         ? { tipus: "ingyenes", szoveg: t("cartPage.atvetelIngyenes") }
         : null,
