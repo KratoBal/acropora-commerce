@@ -7,11 +7,14 @@ export function Torzskartya({
   allapot,
   platform,
   t,
+  googleJelveny = null,
 }: {
   allapot: TorzskartyaAllapot
   platform: TelefonPlatform
   /** a vevoi forditas (a felulirasokkal): a szerver-oldali szakasz `vevoiForditas`-t ad */
   t: Translate
+  /** A Google HIVATALOS, lokalizalt "Add to Google Wallet" jelvenye (a Google elofirasa: jelveny, nem sajat gomb); `null`: nincs ilyen az adott nyelven, marad a szoveges gomb. */
+  googleJelveny?: { src: string; szelesseg: number; magassag: number } | null
 }) {
   // iPhone: az Apple; Android: a Google; mas (asztal, tablet): mindketto, a "telefonon kell" mondattal
   const gombok =
@@ -69,17 +72,36 @@ export function Torzskartya({
             {t("account.loyaltyWallet.description")}
           </p>
           <div className="flex flex-wrap gap-3">
-            {gombok.map((g) => (
-              <a
-                key={g.id}
-                href={g.href}
-                rel="noopener"
-                className="inline-flex min-h-[44px] items-center border border-acr-ink bg-acr-ink px-4 text-[14px] font-semibold text-acr-white hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-                data-testid={`torzskartya-${g.id}`}
-              >
-                {g.szoveg}
-              </a>
-            ))}
+            {gombok.map((g) =>
+              g.id === "google" && googleJelveny ? (
+                <a
+                  key={g.id}
+                  href={g.href}
+                  rel="noopener"
+                  className="inline-flex focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                  data-testid="torzskartya-google"
+                >
+                  {/* a Google sajat jelvenye, valtoztatas nelkul (SVG, 55 px magas: a kattinthato terulet legalabb 44) */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={googleJelveny.src}
+                    width={googleJelveny.szelesseg}
+                    height={googleJelveny.magassag}
+                    alt={g.szoveg}
+                  />
+                </a>
+              ) : (
+                <a
+                  key={g.id}
+                  href={g.href}
+                  rel="noopener"
+                  className="inline-flex min-h-[44px] items-center border border-acr-ink bg-acr-ink px-4 text-[14px] font-semibold text-acr-white hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                  data-testid={`torzskartya-${g.id}`}
+                >
+                  {g.szoveg}
+                </a>
+              ),
+            )}
           </div>
           {platform === "mas" ? (
             <p

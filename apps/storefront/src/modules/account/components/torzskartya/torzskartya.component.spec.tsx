@@ -122,4 +122,42 @@ describe("Torzskartya", () => {
       "ask for one in the shop",
     )
   })
+
+  it("with the official badge, Google's link is the badge image (alt = the button text), 44 px or more; Apple stays the text button", () => {
+    render(
+      <Torzskartya
+        allapot={kartya}
+        platform="mas"
+        t={translator("hu")}
+        googleJelveny={{ src: "/wallet/g.svg", szelesseg: 251, magassag: 55 }}
+      />,
+    )
+    const g = screen.getByTestId("torzskartya-google")
+    expect(g.getAttribute("href")).toBe(GOOGLE)
+    const kep = g.querySelector("img")!
+    expect(kep.getAttribute("src")).toBe("/wallet/g.svg")
+    expect(kep.getAttribute("alt")).toBe("Mentés a Google Walletbe")
+    expect(Number(kep.getAttribute("height"))).toBeGreaterThanOrEqual(44)
+    expect(g.textContent).toBe("")
+    expect(screen.getByTestId("torzskartya-apple").textContent).toBe(
+      "Hozzáadás az Apple Wallethez",
+    )
+  })
+
+  it("without a badge for the language, Google keeps the text button", () => {
+    render(
+      <Torzskartya
+        allapot={kartya}
+        platform="android"
+        t={translator("en")}
+        googleJelveny={null}
+      />,
+    )
+    expect(screen.getByTestId("torzskartya-google").textContent).toBe(
+      "Save to Google Wallet",
+    )
+    expect(
+      screen.getByTestId("torzskartya-google").querySelector("img"),
+    ).toBeNull()
+  })
 })
