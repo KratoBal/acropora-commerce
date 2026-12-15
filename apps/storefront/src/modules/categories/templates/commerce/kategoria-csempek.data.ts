@@ -16,6 +16,8 @@ export type Csempe = {
   kep: string | null
   /** A kategoria kozvetlen alkategoriai (az asztali ralepeskor latszanak). */
   alkategoriak: CsempeAlkategoria[]
+  /** Igaz: a link szuro (a cim valtozik, a lista a dinamikus utra megy), tehat sima `<a>`, teljes betoltessel. */
+  teljesBetoltes?: boolean
 }
 
 /** Ennyi alkategoria latszik egy csempe ralepett listajaban. */

@@ -30,7 +30,7 @@ export async function listaTermekek({
   page: number
   sortBy?: SortOptions
   optionValueIds?: OptionValueIds
-  szuro?: { collection_id?: string[]; id?: string[] }
+  szuro?: { collection_id?: string[]; id?: string[]; category_id?: string[] }
 }): Promise<{
   products: HttpTypes.StoreProduct[]
   count: number
@@ -51,6 +51,9 @@ export async function listaTermekek({
           ? { collection_id: szuro.collection_id }
           : {}),
         ...(szuro.id?.length ? { id: szuro.id } : {}),
+        ...(szuro.category_id?.length
+          ? { category_id: szuro.category_id }
+          : {}),
       },
       sortBy,
       countryCode,

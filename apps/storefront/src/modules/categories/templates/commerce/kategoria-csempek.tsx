@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import TeljesBetoltesLink from "@modules/common/components/teljes-betoltes-link"
 import PlaceholderImage from "@modules/common/icons/placeholder-image"
 import { KARTYA } from "@modules/common/megjelenes"
 
@@ -48,6 +49,7 @@ function CsempeElem({ csempe }: { csempe: Csempe }) {
     return () => document.removeEventListener("keydown", billentyu)
   }, [nyitva])
   const vanLista = csempe.alkategoriak.length > 0
+  const Link = csempe.teljesBetoltes ? TeljesBetoltesLink : LocalizedClientLink
 
   return (
     <li
@@ -76,7 +78,7 @@ function CsempeElem({ csempe }: { csempe: Csempe }) {
           setNyitva(false)
       }}
     >
-      <LocalizedClientLink
+      <Link
         href={csempe.href}
         className={`${KARTYA} flex h-full flex-col p-3 text-tk-ink transition-[box-shadow,transform] duration-[var(--dur-base)] ease-[var(--ease-out)] hover:-translate-y-1 hover:shadow-[var(--sh-hover)] focus-visible:outline-offset-[-3px]`}
       >
@@ -104,7 +106,7 @@ function CsempeElem({ csempe }: { csempe: Csempe }) {
         <span className="mt-3 block text-center font-text text-h3">
           {csempe.nev}
         </span>
-      </LocalizedClientLink>
+      </Link>
       {vanLista ? (
         <ul
           hidden={!nyitva}

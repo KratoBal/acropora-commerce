@@ -5,7 +5,9 @@ import type { Translate } from "@lib/i18n/dictionary"
 import { markaKepCim } from "@lib/util/marka-kep"
 import { markaSzin } from "@lib/util/marka-szin"
 import KategoriaCsempek from "@modules/categories/templates/commerce/kategoria-csempek"
-import type { Csempe } from "@modules/categories/templates/commerce/kategoria-csempek.data"
+import TeljesBetoltesLink from "@modules/common/components/teljes-betoltes-link"
+
+import type { MarkaCsempe } from "./tiszta"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { BTN_PRIMARY, BTN_SECONDARY, KARTYA } from "@modules/common/megjelenes"
 
@@ -20,11 +22,14 @@ export default function MarkaSablon({
   marka,
   t,
   csempek,
+  aktivKategoria = null,
   children,
 }: {
   marka: Marka
   t: Translate
-  csempek: Csempe[]
+  csempek: MarkaCsempe[]
+  /** A szurt kategoria handle-je (a `?kategoria=`, csak ha a marka egyik csempeje): a chip kiemelve, a lista szurve. */
+  aktivKategoria?: string | null
   /** A termeklista (a kozos lista-lap, beagyazva): a "Termékek" szakasz tartalma. */
   children: ReactNode
 }) {
@@ -213,6 +218,49 @@ export default function MarkaSablon({
           className="mt-12 scroll-mt-24 small:mt-16"
           data-testid="marka-termekek"
         >
+          {csempek.length > 0 ? (
+            <nav aria-label={t("brandPage.tilesTitle")} className="mb-4">
+              {/* telefonon vizszintesen gorgetheto, ugyanaz, mint a kategoriaoldal gyors-savja (Picasso 74354): nincs tordeles, a lista eleje nem tolodik le */}
+              <ul
+                className="flex min-w-0 gap-2 overflow-x-auto"
+                data-testid="marka-chipek"
+              >
+                {[
+                  {
+                    kulcs: "mind",
+                    nev: t("category.all"),
+                    href: `/marka/${encodeURIComponent(marka.handle)}#termekek`,
+                    aktiv: !aktivKategoria,
+                  },
+                  ...csempek.map((csempe) => ({
+                    kulcs: csempe.id,
+                    nev: csempe.nev,
+                    href: csempe.href,
+                    aktiv: aktivKategoria === csempe.handle,
+                  })),
+                ].map((chip) => (
+                  <li key={chip.kulcs} className="shrink-0">
+                    <TeljesBetoltesLink
+                      href={chip.href}
+                      aria-current={chip.aktiv ? "true" : undefined}
+                      className={
+                        chip.aktiv
+                          ? "flex min-h-[var(--touch)] items-center rounded-full bg-tk-navy px-4 text-nav text-white"
+                          : "flex min-h-[var(--touch)] items-center rounded-full border border-tk-line bg-tk-surface px-4 text-nav text-tk-ink transition-colors duration-[var(--dur-fast)] hover:border-tk-ink"
+                      }
+                      style={
+                        chip.aktiv && szin
+                          ? { backgroundColor: "var(--brand)" }
+                          : undefined
+                      }
+                    >
+                      {chip.nev}
+                    </TeljesBetoltesLink>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ) : null}
           {children}
         </section>
 

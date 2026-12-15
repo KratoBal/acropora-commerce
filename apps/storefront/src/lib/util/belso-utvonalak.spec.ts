@@ -108,6 +108,8 @@ describe("a listák", () => {
         "medence",
         // the "load more" accumulated list (task commerce-kategoria-rendezes-lapozas)
         "lapig",
+        // the brand page template's category filter (card 15b5ad54)
+        "kategoria",
       ]),
     )
   })

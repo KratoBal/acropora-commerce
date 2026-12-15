@@ -1,15 +1,14 @@
 import type { Marka } from "@lib/data/brands"
 import { listProducts } from "@lib/data/products"
 
-import { csempekBol } from "./tiszta"
-import type { Csempe } from "@modules/categories/templates/commerce/kategoria-csempek.data"
+import { csempekBol, type MarkaCsempe } from "./tiszta"
 
 /** A marka termekei a kategoriaikkal (egy lekeres, legfeljebb 100), a csempekhez; hiba: nincs csempe (a lap enelkul is jo). */
 export async function markaCsempek(
   marka: Marka,
   gyujtemenyId: string,
   countryCode: string,
-): Promise<Csempe[]> {
+): Promise<MarkaCsempe[]> {
   if (marka.show_tile_section === false) return []
   try {
     const {
@@ -23,7 +22,7 @@ export async function markaCsempek(
         fields: "id,thumbnail,*categories",
       },
     })
-    return csempekBol(products, gyujtemenyId, marka.category_images ?? {})
+    return csempekBol(products, marka.handle, marka.category_images ?? {})
   } catch {
     return []
   }

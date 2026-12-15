@@ -179,8 +179,16 @@ export function kovetkezoLap(
   optionValueIds?: OptionValueIds,
   markak?: string[],
   tartas?: TartasiSzuro,
+  kategoria?: string,
 ): string {
-  return szuroCim({ sortBy, optionValueIds, markak, tartas, page: page + 1 })
+  return szuroCim({
+    sortBy,
+    optionValueIds,
+    markak,
+    tartas,
+    kategoria,
+    page: page + 1,
+  })
 }
 
 /**
