@@ -2,41 +2,24 @@ import { translator } from "@lib/i18n/dictionary"
 import { localeOf } from "@lib/i18n/locale"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
+import KategoriaCsempek from "../templates/commerce/kategoria-csempek"
+
 import type { FaCsomopont } from "./fa"
+import type { KategoriaCsoport } from "./csoportok"
 
 const kategoriaUt = (c: FaCsomopont) =>
   `/categories/${encodeURIComponent(c.handle)}`
 
-/** A harmadik szinttol lefele: behuzott, beagyazott lista, minden szint a kategoria-lapjara mutat. */
-function MelyLista({ csomopontok }: { csomopontok: readonly FaCsomopont[] }) {
-  if (csomopontok.length === 0) return null
-  return (
-    <ul className="mt-1 flex flex-col gap-1 border-l border-a2-line pl-3">
-      {csomopontok.map((c) => (
-        <li key={c.id}>
-          <LocalizedClientLink
-            href={kategoriaUt(c)}
-            className="text-[14px] leading-[22px] text-a2-slate hover:text-a2-ink"
-          >
-            {c.nev}
-          </LocalizedClientLink>
-          <MelyLista csomopontok={c.gyerekek} />
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 /**
- * AZ "OSSZES KATEGORIA" OLDAL (card adf9ee85; a nyitolap bal oszlopanak also sora ide visz). A bolt teljes kategoria-faja, a nem ures
- * gyokerek szerint csoportositva: a gyoker a szakasz cime (a termekszamaval), alatta a gyerekei egy-egy blokkban, a melyebb szintek
- * beagyazva. Az A v2 szinei, mint a fejlec es a nyitolap; amig nincs kategoria, egy mondat mondja meg, nem egy ures racs.
+ * AZ "OSSZES KATEGORIA" OLDAL (card adf9ee85; a nyitolap bal oszlopanak also sora ide visz). A nem ures gyokerek szerint csoportositva: a gyoker a szakasz cime (a termekszamaval), alatta a gyerekei CSEMPEKENT (Balazs 2026-12-15:
+ * "nekem igy jon be"): ugyanaz a csempe-racs, mint a kategoria-lapon (nagy kep, nev, 4 oszlop asztalon, rahuzasra lenyilo alkategoria-lista). A melyebb szintek a csempe listajaban vannak (egy szint, legfeljebb 8), a tobbi a cel-lapon.
+ * Az A v2 szinei, mint a fejlec es a nyitolap; amig nincs kategoria, egy mondat mondja meg, nem egy ures racs.
  */
 export function OsszesKategoriaLap({
-  fa,
+  csoportok,
   countryCode = "hu",
 }: {
-  fa: readonly FaCsomopont[]
+  csoportok: readonly KategoriaCsoport[]
   countryCode?: string
 }) {
   const t = translator(localeOf(countryCode))
@@ -58,7 +41,7 @@ export function OsszesKategoriaLap({
           {t("categoryIndex.title")}
         </h1>
       </header>
-      {fa.length === 0 ? (
+      {csoportok.length === 0 ? (
         <div className="mx-auto max-w-[1440px] px-4 pb-16 pt-4 small:px-16">
           <p
             className="text-[14px] text-a2-slate"
@@ -68,12 +51,12 @@ export function OsszesKategoriaLap({
           </p>
         </div>
       ) : (
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-y-8 px-4 pb-16 pt-4 small:px-16">
-          {fa.map((gyoker) => (
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-y-10 px-4 pb-16 pt-4 small:gap-y-14 small:px-16">
+          {csoportok.map(({ gyoker, csempek }) => (
             <section
               key={gyoker.id}
               aria-labelledby={`kategoria-${gyoker.id}`}
-              className="border-t border-a2-line pt-5"
+              className="border-t border-a2-line pt-4 small:pt-5"
               data-testid="osszes-kategoria-csoport"
             >
               <h2
@@ -97,20 +80,13 @@ export function OsszesKategoriaLap({
                   </span>
                 ) : null}
               </h2>
-              {gyoker.gyerekek.length > 0 ? (
-                <ul className="mt-4 grid grid-cols-1 gap-x-6 gap-y-5 xsmall:grid-cols-2 small:grid-cols-4">
-                  {gyoker.gyerekek.map((gyerek) => (
-                    <li key={gyerek.id}>
-                      <LocalizedClientLink
-                        href={kategoriaUt(gyerek)}
-                        className="text-[15px] font-semibold leading-[24px] hover:text-a2-ocean"
-                      >
-                        {gyerek.nev}
-                      </LocalizedClientLink>
-                      <MelyLista csomopontok={gyerek.gyerekek} />
-                    </li>
-                  ))}
-                </ul>
+              {csempek.length > 0 ? (
+                <div className="mt-3 small:mt-4">
+                  <KategoriaCsempek
+                    csempek={csempek}
+                    cim={`${t("category.subcategories")}: ${gyoker.nev}`}
+                  />
+                </div>
               ) : null}
             </section>
           ))}

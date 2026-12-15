@@ -10,9 +10,10 @@ import { localeOf } from "@lib/i18n/locale"
 import { indexelhetoRobots, lapCim, openGraph } from "@lib/seo/oldal-metaadat"
 import { kategoriaListaCanonical } from "@lib/util/lap-canonical"
 import { OsszesKategoriaLap } from "@modules/categories/osszes-kategoria"
+import { osszesKategoriaCsoportok } from "@modules/categories/osszes-kategoria/csoportok"
+import type { KategoriaCsoport } from "@modules/categories/osszes-kategoria/csoportok"
 import {
   osszesKategoriaFa,
-  type FaCsomopont,
   type FaKategoria,
 } from "@modules/categories/osszes-kategoria/fa"
 
@@ -46,27 +47,33 @@ export async function generateStaticParams() {
   return []
 }
 
-async function kategoriaFa(countryCode: string): Promise<FaCsomopont[]> {
+async function kategoriaCsoportok(
+  countryCode: string,
+): Promise<KategoriaCsoport[]> {
   const region = await getRegion(countryCode)
   if (!region) return []
   const [mind, { gyokerek, szamok, nevek }] = await Promise.all([
-    listCategories({ fields: "id,name,handle,parent_category_id,rank" }),
+    // a `metadata` a csempek kepehez es a menubol kivett kategoriak kiszureshez kell; ugyanaz a mezolista, mint a csempe-adaté (egy gyorsitotar-bejegyzes)
+    listCategories({
+      fields: "id,name,handle,parent_category_id,rank,metadata",
+    }),
     listNonEmptyRootCategories(region.id),
   ])
-  return osszesKategoriaFa(
+  const fa = osszesKategoriaFa(
     mind as unknown as FaKategoria[],
     gyokerek.map((g) => g.id),
     szamok,
     nevek,
   )
+  return osszesKategoriaCsoportok(fa, mind, countryCode)
 }
 
 export default async function OsszesKategoriaOldal(props: Props) {
   const { countryCode } = await props.params
   /* egy atmeneti bolti hiba ne adjon hibalapot (a markalista szabalya): ures lista es naplosor, a kovetkezo revalidalas ujra probalja */
-  const fa = await kategoriaFa(countryCode).catch((hiba) => {
+  const csoportok = await kategoriaCsoportok(countryCode).catch((hiba) => {
     console.warn("[kategoriak] a kategoria-fa nem jott meg:", hiba)
     return []
   })
-  return <OsszesKategoriaLap fa={fa} countryCode={countryCode} />
+  return <OsszesKategoriaLap csoportok={csoportok} countryCode={countryCode} />
 }
