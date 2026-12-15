@@ -62,6 +62,15 @@ describe("existingCustomersLookup: verified only by the account's own verified r
     expect(map.get("a@example.test")!.map((c) => [c.id, c.verified])).toEqual([["c1", true]])
   })
 
+  it("verified also when the identity was signed up in the account's own mixed letter case (barracuda on #1095)", async () => {
+    const map = await lookupWith(
+      [{ id: "c1", email: "Foo@Example.test", has_account: true }],
+      [id("ai1", "Foo@Example.test", "c1")],
+      [{ auth_identity_id: "ai1", entity_id: "Foo@Example.test", verified_at: "2026-12-01T00:00:00Z" }]
+    )(["foo@example.test"])
+    expect(map.get("foo@example.test")!.map((c) => c.verified)).toEqual([true])
+  })
+
   it("NOT verified: no record, a record without verified_at, another identity's record, another address, an unbound identity, a guest", async () => {
     const cases: [Customer[], Identity[], Verification[]][] = [
       [[{ id: "c1", email: "a@example.test", has_account: true }], [id("ai1", "a@example.test", "c1")], []],
