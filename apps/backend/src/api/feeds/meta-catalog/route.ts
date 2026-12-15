@@ -7,6 +7,7 @@ import {
   loadMerchantItems,
   merchantFeedDeps,
 } from "../../../services/merchant-feed-loader"
+import { respondFeedUnavailable } from "../../../services/merchant-feed-error"
 import { merchantFeedXml } from "../../../services/merchant-feed-xml"
 import { toMetaCatalogItem } from "../../../services/meta-catalog-item"
 
@@ -36,7 +37,7 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
     })
   } catch (error) {
     if (error instanceof MerchantFeedConfigError) {
-      res.status(503).json({ message: error.message })
+      respondFeedUnavailable(req, res, error)
       return
     }
     throw error
