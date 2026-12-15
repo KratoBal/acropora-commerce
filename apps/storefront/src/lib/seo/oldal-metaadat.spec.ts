@@ -91,11 +91,23 @@ describe("a terméklap leírása", () => {
         ...termek,
         metadata: { ...termek.metadata, seo_description: "  " },
       }),
-    ).toBe("Rövid leírás a listából.")
+    ).toBe("Hanna HI780-25 pH reagens. Rövid leírás a listából.")
   })
 
-  it("a rövid leírásból jön, ha van", () => {
-    expect(termekLeiras(termek)).toBe("Rövid leírás a listából.")
+  /*
+    A KORALL-SZABALY (spec v2): ha a rövid leírás szövege nem nevezi a termék első szavát (a márkát), a leírás a rövidített névvel kezdődik. MI PIROSÍT: ha az előtag elmaradna; ha a márkát nevező szövegnél is
+    odakerülne (ott a szöveg marad magában).
+  */
+  it("a rövid leírásból jön, ha van; a márkát nem nevező szöveg elé a név kerül", () => {
+    expect(termekLeiras(termek)).toBe(
+      "Hanna HI780-25 pH reagens. Rövid leírás a listából.",
+    )
+    expect(
+      termekLeiras({
+        ...termek,
+        metadata: { unas_short_description: "<p>A Hanna reagens gyors.</p>" },
+      }),
+    ).toBe("A Hanna reagens gyors.")
   })
 
   it("rövid leírás nélkül a leírás eleje", () => {

@@ -5,6 +5,8 @@ import { DEFAULT_LOCALE, type Locale } from "@lib/i18n/locale"
 import { STORE_NAME } from "@lib/store"
 import { egySzokoz } from "@lib/util/egy-szokoz"
 
+import { termekFejNev, termekMetaLeiras } from "./termek-meta-szabaly"
+
 /**
  * AZ OLDALAK METAADATA, OLDALTIPUSONKENT, EGY HELYEN (SEO frontend FE-1,
  * Balazs 2026-10-07).
@@ -191,12 +193,39 @@ export function termekLeiras(
   locale: Locale = DEFAULT_LOCALE,
 ): string {
   return (
-    termekSajatLeiras(termek) ??
+    termekMetaSajatLeiras(termek, locale) ??
     szoveg(locale)("meta.productDescription", {
       title: termek.title ?? "",
       store: STORE_NAME,
     }).trim()
   )
+}
+
+/**
+ * A META LEIRAS SAJAT SZOVEGE (Korall spec v2, acrobot 73665): a lanc a mai: a kezi `seo_description` nyer (a szabaly nem nyul hozza), utana a UNAS rovid leirasa A SZABALLYAL (teljes mondatok 155-ig, az elo allat
+ * gondozasi tablazata helyett egy mondat, `termek-meta-szabaly.ts`), utana a teljes leiras a regi vagassal. `null`: nincs sajat szoveg, a hivo a sablonmondatot adja.
+ */
+function termekMetaSajatLeiras(
+  termek: {
+    title?: string | null
+    description?: string | null
+    metadata?: Record<string, unknown> | null
+  },
+  locale: Locale,
+): string | null {
+  const seo = termek.metadata?.seo_description
+  const kezi = leirasSzovegbol(typeof seo === "string" ? seo : null)
+  if (kezi) return kezi
+  const rovid = termek.metadata?.unas_short_description
+  const szabalyos =
+    typeof rovid === "string"
+      ? termekMetaLeiras(
+          rovid,
+          termekFejNev(termek.title),
+          szoveg(locale)("meta.pickupOnly"),
+        )
+      : null
+  return szabalyos ?? leirasSzovegbol(termek.description)
 }
 
 /**
