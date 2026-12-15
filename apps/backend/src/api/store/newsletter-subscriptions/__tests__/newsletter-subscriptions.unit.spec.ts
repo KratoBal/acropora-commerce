@@ -151,6 +151,8 @@ const fakeService = () => {
         return { ...row }
       })
     ),
+    /** the Brevo sync's mark (S1): which subscribers changed, in order */
+    markForBrevoSync: jest.fn(async (_subscriberId: string) => {}),
   }
   const proto = NewsletterModuleService.prototype
   const service = Object.assign(store, {
@@ -515,12 +517,18 @@ describe("the double opt-in (card d707cf5f)", () => {
     const h = harness(undefined)
     await h.call(createNewsletterPost(loose(), h.sendConfirm))
     const { confirmation_token, unsubscribe_token } = h.lastMail()
+    const marked = (h.service as unknown as { markForBrevoSync: jest.Mock }).markForBrevoSync
     await confirm(h, confirmation_token)
+    // the Brevo copy follows (S1): the confirmation and the first leaving mark the subscriber before AND after their write (barracuda
+    // on #1087); a second leaving changes nothing
+    expect(marked.mock.calls.map((c) => c[0])).toEqual([h.rows[0]!.id, h.rows[0]!.id])
     const first = new Date("2026-11-09T10:00:00.000Z")
     expect((await leave(h, unsubscribe_token, first)).payload).toEqual({ result: "unsubscribed" })
     expect(h.rows[0]).toMatchObject({ status: "unsubscribed", unsubscribed_at: first })
+    expect(marked).toHaveBeenCalledTimes(4)
     expect((await leave(h, unsubscribe_token, new Date())).payload).toEqual({ result: "unsubscribed" })
     expect(h.rows[0]!.unsubscribed_at).toEqual(first)
+    expect(marked).toHaveBeenCalledTimes(4)
     expect((await leave(h, "x".repeat(43))).payload).toEqual({ result: "invalid" })
   })
 

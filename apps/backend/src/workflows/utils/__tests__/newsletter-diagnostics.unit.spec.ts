@@ -49,7 +49,24 @@ const outboxRow = (over: Record<string, unknown> = {}) => ({
   ...over,
 })
 
-const world = (opts: { signUps?: unknown[]; outbox?: unknown[]; fail?: "newsletter" | "outbox" } = {}) => {
+type SyncRow = { dirty_at: Date | null; dead_at: Date | null; failure_kind: string | null }
+
+/** The Brevo sync rows (S1) behind the three counts the diagnostics asks for: waiting, dead, and the retrying ones' failure kinds. */
+const syncCounts = (rows: SyncRow[]) =>
+  jest.fn(async (filters: Record<string, unknown>) => {
+    const isSet = (value: unknown) => value !== null && value !== undefined
+    const found = rows.filter((row) =>
+      Object.entries(filters).every(([key, want]) => {
+        const have = row[key as keyof SyncRow]
+        return want && typeof want === "object" && "$ne" in want ? isSet(have) : have === want
+      })
+    )
+    return [found.map((row) => ({ failure_kind: row.failure_kind })), found.length]
+  })
+
+const world = (
+  opts: { signUps?: unknown[]; outbox?: unknown[]; fail?: "newsletter" | "outbox"; syncs?: SyncRow[] } = {}
+) => {
   const listSignUps = jest.fn(async () => {
     if (opts.fail === "newsletter") throw new Error("column does not exist")
     return opts.signUps ?? []
@@ -60,7 +77,8 @@ const world = (opts: { signUps?: unknown[]; outbox?: unknown[]; fail?: "newslett
   })
   const container = {
     resolve: (key: string) => {
-      if (key === NEWSLETTER_MODULE) return { listNewsletterSubscribers: listSignUps }
+      if (key === NEWSLETTER_MODULE)
+        return { listNewsletterSubscribers: listSignUps, listAndCountNewsletterBrevoSyncs: syncCounts(opts.syncs ?? []) }
       if (key === WEBSHOP_MAIL_OUTBOX_MODULE) return { listWebshopMailOutboxes: listOutbox }
       throw new Error(`unexpected ${key}`)
     },
@@ -85,6 +103,30 @@ describe("maskAddressesIn", () => {
 })
 
 describe("newsletterDiagnostics", () => {
+  // S1 (card 33d257e5): WHAT TURNS THIS RED: a dead row counted as waiting, a failure kind lost, or a key or address in the answer
+  it("the Brevo copy: whether it can run, how many wait, how many gave up, and the failure kinds, nothing else", async () => {
+    const at = new Date("2026-12-15T12:00:00.000Z")
+    const w = world({
+      syncs: [
+        { dirty_at: at, dead_at: null, failure_kind: null },
+        { dirty_at: at, dead_at: null, failure_kind: "BREVO_UPSERT_FAILED_429" },
+        { dirty_at: at, dead_at: at, failure_kind: "BREVO_REMOVE_FAILED_401" },
+        { dirty_at: null, dead_at: null, failure_kind: null },
+      ],
+    })
+    const env = { ...ON, ACROPORA_BREVO_SYNC: "on", BREVO_API_KEY: "xkeysib-secret-key", BREVO_NEWSLETTER_LIST_ID: "7" } as NodeJS.ProcessEnv
+    const out = await newsletterDiagnostics(w.container, 20, env)
+    expect(out.brevo_sync).toEqual({
+      switch_on: true,
+      key_present: true,
+      list_id_present: true,
+      waiting: 2,
+      dead: 1,
+      failure_kinds: { BREVO_UPSERT_FAILED_429: 1, BREVO_REMOVE_FAILED_401: 1 },
+    })
+    expect(JSON.stringify(out)).not.toContain("xkeysib-secret-key")
+  })
+
   it("shows every sign-up, and a row with NO result shows as null (the absence is the answer)", async () => {
     const w = world({ signUps: [signUp(), signUp({ id: "nlsub_2", confirmation_mail_result: "sent", confirmation_mail_result_at: new Date("2026-11-24T18:02:00.000Z") })] })
     const out = await newsletterDiagnostics(w.container, 20, ON)
