@@ -10,7 +10,7 @@ import {
 import { convertToLocale } from "@lib/util/money"
 import { dijSor } from "@lib/util/rendeles-reszletek"
 import { HttpTypes } from "@medusajs/types"
-import { Button } from "@modules/common/components/ui"
+import { A2Button as Button } from "@modules/common/components/a2-button"
 import DeleteButton from "@modules/common/components/delete-button"
 import LineItemOptions from "@modules/common/components/line-item-options"
 import LineItemPrice from "@modules/common/components/line-item-price"
@@ -258,9 +258,11 @@ const CartDropdown = ({
                     </span>
                   </div>
                   <LocalizedClientLink href="/cart" passHref>
+                    {/* A v2: a legordulo egyetlen fo muvelete: kompakt elsodleges (Picasso Gomb-szintek) */}
                     <Button
                       className="w-full"
                       size="large"
+                      variant="compact"
                       data-testid="go-to-cart-button"
                     >
                       {t("cartMenu.goToCart")}
@@ -281,7 +283,7 @@ const CartDropdown = ({
                         <span className="sr-only">
                           {t("cartMenu.allProducts")}
                         </span>
-                        <Button onClick={close}>
+                        <Button variant="secondary" onClick={close}>
                           {t("cartMenu.discover")}
                         </Button>
                       </>

@@ -3,7 +3,8 @@
 import { transferCart } from "@lib/data/customer"
 import { ExclamationCircleSolid } from "@medusajs/icons"
 import { StoreCart, StoreCustomer } from "@medusajs/types"
-import { Button } from "@modules/common/components/ui"
+import { A2Button as Button } from "@modules/common/components/a2-button"
+import { useA2 } from "@modules/common/a2-context"
 import { useTranslate } from "@lib/i18n/use-translate"
 import { useState } from "react"
 
@@ -13,6 +14,7 @@ function CartMismatchBanner(props: {
 }) {
   const { customer, cart } = props
   const t = useTranslate()
+  const a2 = useA2()
   const [isPending, setIsPending] = useState(false)
 
   if (!customer || !!cart.customer_id) {
@@ -41,7 +43,12 @@ function CartMismatchBanner(props: {
 
         <Button
           variant="transparent"
-          className="hover:bg-transparent active:bg-transparent focus:bg-transparent disabled:text-orange-500 text-orange-950 p-0 bg-transparent"
+          className={
+            // A v2: a szoveges szint (link kinezet, 44 px terulet); a ssajat narancs-barna szin csak a regi oldalon
+            a2
+              ? undefined
+              : "hover:bg-transparent active:bg-transparent focus:bg-transparent disabled:text-orange-500 text-orange-950 p-0 bg-transparent"
+          }
           size="medium"
           disabled={isPending}
           onClick={handleSubmit}
