@@ -3,7 +3,15 @@ import { Modules } from "@medusajs/framework/utils"
 
 import type { ExistingCustomer, ExistingLookup } from "./unas-customers"
 
+const PAGE = 500
+
 /**
+ * EVERY SPELLING OF AN ADDRESS (barracuda on #1094): the Medusa customer module stores the address as it was given, and its unique
+ * index (`email`, `has_account`) is case-sensitive (measured in @medusajs/customer 2.23.0: no lowercasing in the module, the index on
+ * the plain column). An account stored as `Foo@x.hu` is not found by a filter on `foo@x.hu`, and the plan would create a second
+ * account for the same mailbox. So the customers are read page by page and compared LOWER-CASED here; for a shop of this size it is a
+ * few pages (an `$ilike` filter would need every `_` and `%` in an address escaped).
+ *
  * The shop's customers for a list of addresses, with whether an account's identity is VERIFIED: a password or other identity bound
  * to that customer (`app_metadata.customer_id`) with a verification record carrying `verified_at`. The same record the Google
  * sign-in reads (`isVerified`, google-login/deps.ts). No record means not verified: the import does not write on such an account.
@@ -14,10 +22,17 @@ export const existingCustomersLookup = (container: MedusaContainer): ExistingLoo
   return async (emails) => {
     const out = new Map<string, ExistingCustomer[]>()
     if (!emails.length) return out
-    const rows = (await customers.listCustomers(
-      { email: emails },
-      { select: ["id", "email", "has_account", "metadata", "first_name", "last_name", "phone"], take: emails.length * 3 }
-    )) as unknown as { id: string; email: string; has_account: boolean; metadata: Record<string, unknown> | null; first_name: string | null; last_name: string | null; phone: string | null }[]
+    type Row = { id: string; email: string | null; has_account: boolean; metadata: Record<string, unknown> | null; first_name: string | null; last_name: string | null; phone: string | null }
+    const wanted = new Set(emails.map((e) => e.toLowerCase()))
+    const rows: (Row & { email: string })[] = []
+    for (let skip = 0; ; skip += PAGE) {
+      const page = (await customers.listCustomers(
+        {},
+        { select: ["id", "email", "has_account", "metadata", "first_name", "last_name", "phone"], take: PAGE, skip, order: { id: "ASC" } }
+      )) as unknown as Row[]
+      for (const r of page) if (r.email && wanted.has(r.email.toLowerCase())) rows.push(r as Row & { email: string })
+      if (page.length < PAGE) break
+    }
     const accounts = rows.filter((r) => r.has_account)
     // one account at a time, with the same single-value filters the Google sign-in uses (google-login/deps.ts): the module's filters
     // take one value, and the accounts among a list of addresses are few
