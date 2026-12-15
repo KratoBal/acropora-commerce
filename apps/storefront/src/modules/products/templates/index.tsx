@@ -28,6 +28,7 @@ import {
   uniquePieceOf,
 } from "@modules/products/components/stock-state/availability"
 
+import SavVasarlas from "./a2-lap/ragados-vasarlas"
 import ProductActionsWrapper from "./product-actions-wrapper"
 import EloAllatAtvetel from "./a2-lap/elo-allat-atvetel"
 import A2Szallitas from "./a2-lap/szallitas"
@@ -459,10 +460,20 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
           */
               ragadosResz={
                 <>
-                  <RagadosSav
-                    ar={<ProductPrice product={product} locale={locale} />}
-                    cselekves={alsoCselekves("ragados-sav")}
-                  />
+                  {/* A v2, kaphato allapotban: az IGAZMONDO sav (a termek neve, a mennyisegre szamolt ar, valodi "Kosarba" a savban latszo visszajelzessel); egyebkent a regi / a mai sav */}
+                  {a2 && ragadosSavAllapota === "KAPHATO" ? (
+                    <SavVasarlas
+                      nev={product.title ?? ""}
+                      egysegAr={
+                        <ProductPrice product={product} locale={locale} />
+                      }
+                    />
+                  ) : (
+                    <RagadosSav
+                      ar={<ProductPrice product={product} locale={locale} />}
+                      cselekves={alsoCselekves("ragados-sav")}
+                    />
+                  )}
                   {/*
                     AZ ASZTALI ZAROSOR UGYANAZT A CSELEKVEST VISELI, MAS
                     AZONOSITOVAL.

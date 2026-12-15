@@ -51,7 +51,8 @@ export type VasarlasAllapot = {
    */
   kosarVisszajelzes: { szoveg: string; hiba: boolean } | null
   disabled: boolean
-  handleAddToCart: () => Promise<null | void>
+  /** `true`, ha a tetel a kosarba kerult (a ragados sav ebbol tudja, hogy 'Kosarban'-t mutasson); `false`: elutasitas (a `kosarVisszajelzes` mondja, miert); `null`/`undefined`: nem volt mit tenni. */
+  handleAddToCart: () => Promise<null | void | boolean>
 }
 
 export const VasarlasKontextus = createContext<VasarlasAllapot | null>(null)
