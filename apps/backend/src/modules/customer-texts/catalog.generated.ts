@@ -2104,8 +2104,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "cartPage.shippingSeenAtCheckout",
     "group": "penztar",
-    "hu": "A pénztárban látod az árat",
-    "en": "You see the price at checkout"
+    "hu": "Az ár a pénztárban látszik",
+    "en": "The price is shown at checkout"
   },
   {
     "key": "cartPage.shipMethodLegend",

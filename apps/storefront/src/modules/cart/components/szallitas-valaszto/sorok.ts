@@ -1,6 +1,6 @@
 import type { ProductShippingLine } from "@lib/data/product-shipping"
 import type { Translate } from "@lib/i18n/dictionary"
-import { boltiAtvetelAlcim } from "@lib/ceg"
+import { CEG, boltiNyitva } from "@lib/ceg"
 import { szallitasiSor } from "@lib/util/gls"
 import { convertToLocale } from "@lib/util/money"
 import { ingyenesSzerepek } from "@lib/util/szallitas-haladas"
@@ -17,6 +17,8 @@ export type ValasztoSor = {
   azonosito: string
   nev: string
   alsor: string
+  /** egy MASODIK alsor (a bolti atvetel nyitvatartasa kulon sorban: telefonon a cim es a nyitvatartas kozepen ne torjon, Picasso 73288) */
+  alsor2?: string
   /** a jobb oldal: "ingyenes" (zold), egy fix ar szovege, vagy `null` */
   jobb: { tipus: "ingyenes" | "ar"; szoveg: string } | null
   /** a bolti atvetel (a "Szallitas" sor ezt "Ingyenes"-nek mondja) */
@@ -73,9 +75,10 @@ export function szallitasValasztoSorok({
         alsor: t(
           csakBolti ? "cartPage.shipPickupLiveSub" : "cartPage.shipPickupSub",
           {
-            where: boltiAtvetelAlcim(locale),
+            where: CEG.cim,
           },
         ),
+        alsor2: boltiNyitva(locale),
         jobb: { tipus: "ingyenes", szoveg: t("cartPage.atvetelIngyenes") },
         bolti: true,
       }

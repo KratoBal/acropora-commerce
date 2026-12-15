@@ -1066,7 +1066,7 @@ export const hu = {
     shippingAtCheckoutSplit:
       "A pénztárban választod (a kiszállítandó rendelésre)",
     shippingPickupOnly: "Bolti átvétel, ingyenes",
-    shippingSeenAtCheckout: "A pénztárban látod az árat",
+    shippingSeenAtCheckout: "Az ár a pénztárban látszik",
     shipMethodLegend: "Szállítási mód",
     shipPickupSub: "Ingyenes · {where}",
     shipPickupLiveSub:

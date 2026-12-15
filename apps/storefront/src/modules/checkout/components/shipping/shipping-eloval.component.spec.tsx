@@ -127,6 +127,29 @@ describe("a kosar lapon elovalasztott szallitasi mod a penztarban", () => {
     expect(setShippingMethod).not.toHaveBeenCalled()
   })
 
+  it("the offer has not arrived yet: the preselection is KEPT, and used when it does (barracuda 73287)", async () => {
+    elovalaszt("so_haz")
+    const { rerender } = render(
+      <Shipping cart={kosar()} availableShippingMethods={undefined as never} />,
+    )
+    await act(async () => undefined)
+    expect(setShippingMethod).not.toHaveBeenCalled()
+    expect(window.sessionStorage.getItem(SZALLITAS_ELOVAL_KULCS)).not.toBeNull()
+    // a kinalat megerkezik, es a lepes ujranyilik
+    lepes = "step=address"
+    rerender(
+      <Shipping cart={kosar()} availableShippingMethods={undefined as never} />,
+    )
+    lepes = "step=delivery"
+    rerender(
+      <Shipping
+        cart={kosar()}
+        availableShippingMethods={[mod("so_haz", "Futár")]}
+      />,
+    )
+    await waitFor(() => expect(setShippingMethod).toHaveBeenCalledTimes(1))
+  })
+
   it("without a preselection nothing happens", async () => {
     rajzol()
     await act(async () => undefined)

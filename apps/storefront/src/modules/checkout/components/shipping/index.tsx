@@ -384,12 +384,18 @@ const Shipping: React.FC<ShippingProps> = ({
     let id: string | null = null
     try {
       id = olvasElovalasztast(window.sessionStorage, cart.id)
-      if (id) torolElovalasztast(window.sessionStorage)
     } catch {
       return
     }
     if (!id) return
-    const opcio = availableShippingMethods?.find((m) => m.id === id)
+    // a kinalat meg nem erkezett meg: az elovalasztast NEM dobjuk el (barracuda 73287), a lepes ujra nyilasakor probalkozunk
+    if (!availableShippingMethods) return
+    try {
+      torolElovalasztast(window.sessionStorage)
+    } catch {
+      // nincs tarolo
+    }
+    const opcio = availableShippingMethods.find((m) => m.id === id)
     if (!opcio) return
     void handleSetShippingMethod(
       id,

@@ -59,8 +59,10 @@ describe("a szallitasi valaszto sorai", () => {
     const [b] = sorok()
     expect(b!.bolti).toBe(true)
     expect(b!.jobb).toEqual({ tipus: "ingyenes", szoveg: "Ingyenes" })
+    // a cim es a nyitvatartas KET sor (telefonon a nyitvatartas kozepen ne torjon, Picasso 73288)
     expect(b!.alsor).toContain("Pesti Gábor utca 35")
-    expect(b!.alsor).toContain("Kedd-Péntek")
+    expect(b!.alsor).not.toContain("Kedd")
+    expect(b!.alsor2).toBe("Kedd-Péntek 10-18, Szombat 10-14")
     expect(b!.alsor).not.toContain("élő állat")
   })
 

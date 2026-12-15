@@ -152,6 +152,7 @@ describe("az utánvét díja a kosár összegzésében", () => {
       azonosito: "so_bolt",
       nev: "Bolti átvétel",
       alsor: "Ingyenes · cím",
+      alsor2: "Kedd-Péntek 10-18",
       jobb: { tipus: "ingyenes" as const, szoveg: "Ingyenes" },
       bolti: true,
     },
@@ -172,6 +173,14 @@ describe("az utánvét díja a kosár összegzésében", () => {
 
   describe("a szállítási mód választója", () => {
     beforeEach(() => window.sessionStorage.clear())
+
+    it("the pickup hours stand on their own line under the address", () => {
+      render(<Summary cart={kosar()} szallitas={szallitas()} />)
+      expect(screen.getAllByTestId("szallitas-valaszto-alsor2")).toHaveLength(1)
+      expect(screen.getByTestId("szallitas-valaszto-alsor2").textContent).toBe(
+        "Kedd-Péntek 10-18",
+      )
+    })
 
     it("without the A v2 data there is no chooser (the summary as before)", () => {
       render(<Summary cart={kosar()} />)
@@ -195,11 +204,11 @@ describe("az utánvét díja a kosár összegzésében", () => {
       ).toEqual({ kosar: "cart_1", opcio: "so_bolt" })
     })
 
-    it("choosing a calculated-price mode does not invent a number: 'A pénztárban látod az árat'", () => {
+    it("choosing a calculated-price mode does not invent a number: 'Az ár a pénztárban látszik'", () => {
       render(<Summary cart={kosar()} szallitas={szallitas()} />)
       fireEvent.click(screen.getAllByTestId("szallitas-valaszto-radio")[1]!)
       expect(screen.getByTestId("cart-shipping").textContent).toBe(
-        "A pénztárban látod az árat",
+        "Az ár a pénztárban látszik",
       )
     })
 

@@ -1023,7 +1023,7 @@ export const en: Dictionary = {
     shippingAtCheckout: "You choose it at checkout",
     shippingAtCheckoutSplit: "Choose at checkout (for the order to be shipped)",
     shippingPickupOnly: "Store pick-up, free",
-    shippingSeenAtCheckout: "You see the price at checkout",
+    shippingSeenAtCheckout: "The price is shown at checkout",
     shipMethodLegend: "Delivery method",
     shipPickupSub: "Free · {where}",
     shipPickupLiveSub:
