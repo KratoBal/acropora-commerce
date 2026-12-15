@@ -23,7 +23,8 @@ export type CarouselDia = Pick<
 >
 
 const CIMKE_SZIN: Record<CsempeFajta, string> = {
-  eloleny: "bg-a2-green",
+  // a #1f8a4c a feher 13 px felirattal 4,38:1 (AA 4,5 alatt); a kartyak jelolojenek --ok szine (#157a43) 5,39:1 (Picasso 73225)
+  eloleny: "bg-tk-ok",
   termek: "bg-a2-ocean",
   reefclub: "bg-[#0f7c8a]",
   youtube: "bg-[#c4301f]",
@@ -47,7 +48,8 @@ function Csempe({ dia, nagy }: { dia: CarouselDia; nagy: boolean }) {
       <span className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/70 to-transparent" />
       {dia.eyebrow ? (
         <span
-          className={`absolute left-3 top-3 rounded-[3px] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.05em] text-white ${CIMKE_SZIN[fajta]}`}
+          className={`absolute left-3 top-3 rounded-[3px] px-2 py-0.5 font-text text-label text-white ${CIMKE_SZIN[fajta]}`}
+          data-testid="uj-carousel-cimke"
         >
           {dia.eyebrow}
         </span>
