@@ -1,0 +1,96 @@
+import type { TorzskartyaAllapot } from "@lib/data/torzskartya"
+import type { Translate } from "@lib/i18n/dictionary"
+import type { TelefonPlatform } from "@lib/util/telefon-platform"
+
+/** A kartya szakasz a Profil oldalon (card cbbf69e9): a vevo a telefonjara teheti a torzskartyajat. Az allapotot es a platformot a hivo adja (a teszt egyszeru), az oldal `TorzskartyaSzakasz`-t hasznalja. */
+export function Torzskartya({
+  allapot,
+  platform,
+  t,
+}: {
+  allapot: TorzskartyaAllapot
+  platform: TelefonPlatform
+  /** a vevoi forditas (a felulirasokkal): a szerver-oldali szakasz `vevoiForditas`-t ad */
+  t: Translate
+}) {
+  // iPhone: az Apple; Android: a Google; mas (asztal, tablet): mindketto, a "telefonon kell" mondattal
+  const gombok =
+    allapot.status === "card"
+      ? [
+          ...(platform !== "android" && allapot.apple
+            ? [
+                {
+                  href: allapot.apple,
+                  szoveg: t("account.loyaltyWallet.appleButton"),
+                  id: "apple",
+                },
+              ]
+            : []),
+          ...(platform !== "ios" && allapot.google
+            ? [
+                {
+                  href: allapot.google,
+                  szoveg: t("account.loyaltyWallet.googleButton"),
+                  id: "google",
+                },
+              ]
+            : []),
+        ]
+      : []
+  const uzenet =
+    allapot.status === "none"
+      ? t("account.loyaltyWallet.noCard")
+      : allapot.status === "unavailable" || gombok.length === 0
+        ? t("account.loyaltyWallet.unavailable")
+        : null
+
+  return (
+    <section
+      className="flex max-w-[842px] flex-col gap-3 border-acr-line bg-acr-white pt-3 font-acr-sans small:border small:p-5"
+      aria-labelledby="torzskartya-cim"
+      data-testid="torzskartya-szakasz"
+    >
+      <h2
+        id="torzskartya-cim"
+        className="text-[17px] font-semibold leading-[24px] text-acr-ink"
+      >
+        {t("account.loyaltyWallet.title")}
+      </h2>
+      {uzenet ? (
+        <p
+          className="text-[14px] leading-[20px] text-acr-slate"
+          data-testid="torzskartya-uzenet"
+        >
+          {uzenet}
+        </p>
+      ) : (
+        <>
+          <p className="text-[14px] leading-[20px] text-acr-slate">
+            {t("account.loyaltyWallet.description")}
+          </p>
+          <div className="flex flex-wrap gap-3">
+            {gombok.map((g) => (
+              <a
+                key={g.id}
+                href={g.href}
+                rel="noopener"
+                className="inline-flex min-h-[44px] items-center border border-acr-ink bg-acr-ink px-4 text-[14px] font-semibold text-acr-white hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                data-testid={`torzskartya-${g.id}`}
+              >
+                {g.szoveg}
+              </a>
+            ))}
+          </div>
+          {platform === "mas" ? (
+            <p
+              className="text-[13px] leading-[18px] text-acr-slate"
+              data-testid="torzskartya-telefonon"
+            >
+              {t("account.loyaltyWallet.opensOnPhone")}
+            </p>
+          ) : null}
+        </>
+      )}
+    </section>
+  )
+}
