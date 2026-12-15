@@ -52,6 +52,8 @@ const SIGN_UP_RESOURCE: Partial<Record<MailToSend["template"], string>> = {
   "stock-alert-confirm": "stock_alert_subscription",
   "stock-alert-arrival": "stock_alert_subscription",
   "password-reset": "customer",
+  "google-link-confirm": "customer",
+  "google-linked": "customer",
 }
 
 /** One mail through the email channel; the idempotency key keeps it single. */

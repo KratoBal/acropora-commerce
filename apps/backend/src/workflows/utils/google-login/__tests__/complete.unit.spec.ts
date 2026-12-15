@@ -90,7 +90,9 @@ describe("completeGoogleLogin", () => {
     expect(r).toEqual({ status: "linked", customer_id: "cus_1", password_removed: false })
     expect(calls.updated).toEqual([{ id: "authid_google", app_metadata: { customer_id: "cus_1" } }])
     expect(calls.deleted).toEqual([])
-    expect(calls.notified).toEqual([{ customer_id: "cus_1", email: "vevo@gmail.com", name: "Kovács Géza", password_removed: false }])
+    expect(calls.notified).toEqual([
+      { authIdentityId: "authid_google", customer_id: "cus_1", email: "vevo@gmail.com", name: "Kovács Géza", password_removed: false, locale: "hu" },
+    ])
   })
 
   it("an UNVERIFIED password identity of that customer is removed in the same step, with the notice saying so (the negative case: its password no longer signs in)", async () => {
@@ -173,8 +175,37 @@ describe("completeGoogleLogin", () => {
     expect(calls.deleted).toEqual([])
     expect(calls.notified).toEqual([])
     expect(calls.confirmations).toEqual([
-      { authIdentityId: "authid_google", customer_id: "cus_1", email: "vevo@ceg.example.invalid", name: "Kovács Géza" },
+      {
+        authIdentityId: "authid_google",
+        customer_id: "cus_1",
+        email: "vevo@ceg.example.invalid",
+        to: "vevo@ceg.example.invalid",
+        name: "Kovács Géza",
+        locale: "hu",
+      },
     ])
+  })
+
+  it("the mails go to the ACCOUNT's stored address, not the Google one (barracuda 73985): the token still names the Google address", async () => {
+    const stored = { ...CORP_ACCOUNT, email: "fiok-tulajdonos@ceg.example.invalid" }
+    const corp = fixture({ identity: GOOGLE_IDENTITY({ user_metadata: { email: CORP } }), customers: [stored] })
+    await completeGoogleLogin(corp.deps, { authIdentityId: "authid_google", create: false })
+    expect(corp.calls.confirmations[0]).toMatchObject({ email: "vevo@ceg.example.invalid", to: "fiok-tulajdonos@ceg.example.invalid" })
+    const gmail = fixture({ customers: [{ ...ACCOUNT, email: "fiok@gmail.com" }], passwords: [] })
+    await completeGoogleLogin(gmail.deps, { authIdentityId: "authid_google", create: false })
+    expect((gmail.calls.notified[0] as { email: string }).email).toBe("fiok@gmail.com")
+  })
+
+  it("the mails go in the language the storefront asked for (slice 3): the confirmation link and the notice", async () => {
+    const corp = fixture({
+      identity: GOOGLE_IDENTITY({ user_metadata: { email: CORP } }),
+      customers: [CORP_ACCOUNT],
+    })
+    await completeGoogleLogin(corp.deps, { authIdentityId: "authid_google", create: false, locale: "en" })
+    expect((corp.calls.confirmations[0] as { locale: string }).locale).toBe("en")
+    const gmail = fixture({ customers: [ACCOUNT], passwords: [] })
+    await completeGoogleLogin(gmail.deps, { authIdentityId: "authid_google", create: false, locale: "en" })
+    expect((gmail.calls.notified[0] as { locale: string }).locale).toBe("en")
   })
 
   it("a link mail that cannot go is told as such, and still nothing is tied", async () => {
@@ -218,11 +249,20 @@ describe("confirmGoogleLink (the link of the mail was opened)", () => {
 
   it("ties, removes the never-verified password identity, and notifies, exactly as the gmail path does", async () => {
     const { deps, calls } = corpFixture()
-    const r = await confirmGoogleLink(deps, PAYLOAD)
+    const r = await confirmGoogleLink(deps, PAYLOAD, "en")
     expect(r).toEqual({ status: "linked", customer_id: "cus_1", password_removed: true })
     expect(calls.updated).toEqual([{ id: "authid_google", app_metadata: { customer_id: "cus_1" } }])
     expect(calls.deleted).toEqual([["authid_pw"]])
-    expect(calls.notified).toHaveLength(1)
+    expect(calls.notified).toEqual([
+      {
+        authIdentityId: "authid_google",
+        customer_id: "cus_1",
+        email: "vevo@ceg.example.invalid",
+        name: "Kovács Géza",
+        password_removed: true,
+        locale: "en",
+      },
+    ])
   })
 
   it("a guest record's link: ties and makes the record an account", async () => {

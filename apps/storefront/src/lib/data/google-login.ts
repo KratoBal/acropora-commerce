@@ -69,6 +69,7 @@ export async function googleMegerosit(formData: FormData): Promise<void> {
   if (!googleKozegE(kozeg)) redirect("/")
   const kimenet = await googleMegerosites(
     typeof token === "string" ? token : null,
+    kozeg,
   )
   redirect(`/${kozeg}/account?google=${kimenet}`)
 }

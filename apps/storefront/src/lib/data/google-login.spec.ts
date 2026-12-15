@@ -42,7 +42,7 @@ describe("googleMegerosit", () => {
       "NEXT_REDIRECT",
     )
     expect(mock.megerosites).toHaveBeenCalledTimes(1)
-    expect(mock.megerosites).toHaveBeenCalledWith("TOK")
+    expect(mock.megerosites).toHaveBeenCalledWith("TOK", "hu")
     expect(mock.navigalas).toHaveBeenCalledWith("/hu/account?google=osszekotve")
   })
 
@@ -69,7 +69,7 @@ describe("googleMegerosit", () => {
     await expect(googleMegerosit(urlap("hu", null))).rejects.toThrow(
       "NEXT_REDIRECT",
     )
-    expect(mock.megerosites).toHaveBeenCalledWith(null)
+    expect(mock.megerosites).toHaveBeenCalledWith(null, "hu")
   })
 })
 

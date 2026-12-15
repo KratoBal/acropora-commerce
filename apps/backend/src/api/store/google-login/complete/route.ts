@@ -25,6 +25,7 @@ export const POST = async (
       await completeGoogleLogin(googleLoginDeps(req.scope), {
         authIdentityId,
         create: req.validatedBody?.create === true,
+        locale: req.validatedBody?.locale ?? "hu",
       })
     )
   } catch (error) {

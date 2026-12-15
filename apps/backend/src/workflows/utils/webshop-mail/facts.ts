@@ -58,6 +58,10 @@ export const WEBSHOP_MAIL_TEMPLATES = [
   // the seventeenth (card 7bfca4eb): the customer's password-reset link (Medusa's `auth.password_reset`); no order behind it, its
   // common facts come from the account (the name, the language the request was made in). An older OS answers 422 and the mail waits.
   "password-reset",
+  // the eighteenth and nineteenth (card 28d69de0, slice 3): Google sign-in's confirmation link to a non-gmail address, and the notice that a
+  // Google sign-in was tied to the account; no order behind them, their common facts come from the account. An older OS answers 422 and the mail waits.
+  "google-link-confirm",
+  "google-linked",
 ] as const
 export type WebshopMailTemplate = (typeof WEBSHOP_MAIL_TEMPLATES)[number]
 
@@ -190,6 +194,24 @@ export type WebshopMailFactsOf = {
   "password-reset": CommonFacts & {
     reset_url: string
     valid_minutes: number
+  }
+  /**
+   * Google sign-in's confirmation link (card 28d69de0, slice 3): a Google address the shop cannot take as proof of a mailbox (anything but
+   * gmail) is tied to the account only after this link is opened. The link goes to the storefront's confirmation page (the token in the
+   * query; the page asks before anything is tied) and lives for `valid_minutes`. No order: `order_created_at` and `order_view_url` are null.
+   */
+  "google-link-confirm": CommonFacts & {
+    confirm_url: string
+    valid_minutes: number
+  }
+  /**
+   * The notice that a Google sign-in was tied to the account (slice 3). `password_removed`: the account's never-verified password was removed
+   * with the tie (someone else may have registered the address), and `password_url` is the "Elfelejtett jelszó" page where a new one is
+   * set; the mail says it only then.
+   */
+  "google-linked": CommonFacts & {
+    password_removed: boolean
+    password_url: string
   }
 }
 
