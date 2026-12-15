@@ -55,7 +55,16 @@ describe("a terméklap metaadata", () => {
     }
     const m = await generateMetadata(props)
     expect(m.title).toBe("Vitalis LPS Coral Pellets | Acropora")
-    expect(m.description).toBe("LPS koralltáp.")
+    // a Korall-szabaly (spec v2): a szoveg nem nevezi a markat (az elso szot), ezert a rovidtett nev all elol
+    expect(m.description).toBe("Vitalis LPS Coral Pellets. LPS koralltáp.")
+    adat.termek = {
+      title: "Vitalis LPS Coral Pellets",
+      metadata: { unas_short_description: "<p>A Vitalis LPS koralltáp.</p>" },
+    }
+    // a markat nevezo szoveg elott nincs nev-elotag
+    expect((await generateMetadata(props)).description).toBe(
+      "A Vitalis LPS koralltáp.",
+    )
     expect(m.alternates?.canonical).toMatch(/\/hu\/termek\/vitalis-lps$/)
   })
 

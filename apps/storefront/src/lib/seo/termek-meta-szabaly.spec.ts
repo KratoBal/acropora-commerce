@@ -102,7 +102,9 @@ describe("a termekoldal cime es meta leirasa (Korall spec v2)", () => {
     const html =
       "<table><tr><td>Tudományos név:</td><td></td></tr><tr><td>Magyar neve:</td><td>Smaragd tarisznyarák</td></tr><tr><td>Tartása:</td><td>Könnyű, igénytelen, alacsony karbantartást igényel.</td></tr></table>"
     const l = meta(html, "Mithrax sculptus sp. smaragd tarisznyarák")
-    expect(l).toBe(`Smaragd tarisznyarák: könnyű, igénytelen, alacsony karbantartást igényel. ${SZEMELYES}`)
+    expect(l).toBe(
+      `Smaragd tarisznyarák: könnyű, igénytelen, alacsony karbantartást igényel. ${SZEMELYES}`,
+    )
     expect(l).not.toMatch(/Tudományos név/)
   })
 
@@ -156,7 +158,9 @@ describe("a termekoldal cime es meta leirasa (Korall spec v2)", () => {
     ).toBe("Kézi leírás.")
     expect(
       termekLeiras({ ...alap, metadata: { unas_short_description: tabla } }),
-    ).toBe(`Talajforgató csiga (Nassarius vibex): könnyű, igénytelen, alacsony karbantartást igényel. ${SZEMELYES}`)
+    ).toBe(
+      `Talajforgató csiga (Nassarius vibex): könnyű, igénytelen, alacsony karbantartást igényel. ${SZEMELYES}`,
+    )
     expect(
       termekLeiras({ ...alap, metadata: { unas_short_description: "" } }),
     ).toBe("Teljes leírás.")
@@ -175,5 +179,62 @@ describe("a termekoldal cime es meta leirasa (Korall spec v2)", () => {
         "en",
       ),
     ).toBe("Talajforgató csiga (Nassarius vibex): Pick-up in store only.")
+  })
+
+  // ---- az elo allat gondozasi mondata es a tartalek (acrobot 73718, Korall 73693) ----
+  const tabla = (tartasa: string, tarsithato?: string) =>
+    `<table><tr><td>Tudományos név:</td><td>Nassarius vibex</td></tr><tr><td>Magyar neve:</td><td>Talajforgató csiga</td></tr><tr><td>Tartása:</td><td>${tartasa}</td></tr>${
+      tarsithato === undefined
+        ? ""
+        : `<tr><td>Társíthatóság:</td><td>${tarsithato}</td></tr>`
+    }</table>`
+  const LEAD = "Talajforgató csiga (Nassarius vibex):"
+  const kiir = (html: string) =>
+    meta(html, "Nassarius vibex (Talajforgató csiga)")
+
+  it("a usable first sentence of 'Tartása' (30 to 150 characters) is used as it is", () => {
+    expect(
+      kiir(
+        tabla("Könnyű, igénytelen, alacsony karbantartást igényel.", "Békés."),
+      ),
+    ).toBe(
+      `${LEAD} könnyű, igénytelen, alacsony karbantartást igényel. ${SZEMELYES}`,
+    )
+  })
+
+  it("a SHORT first sentence gets the first sentence of 'Társíthatóság' joined, if together they are 30 to 150", () => {
+    expect(
+      kiir(
+        tabla(
+          "Közepesen nehéz.",
+          "Más halakkal békés, de fajtársaival területvédő.",
+        ),
+      ),
+    ).toBe(
+      `${LEAD} közepesen nehéz. Más halakkal békés, de fajtársaival területvédő. ${SZEMELYES}`,
+    )
+    // együtt is rövid: nincs gondozási mondat
+    expect(kiir(tabla("Könnyű.", "Békés."))).toBe(`${LEAD} ${SZEMELYES}`)
+  })
+
+  it("a LONG or EMPTY 'Tartása' is replaced by the first sentence of 'Társíthatóság' if that is usable, else dropped", () => {
+    const hosszu = `${"Ez egy nagyon hosszú, a fajról nem szóló másolt bekezdés ".repeat(4)}vége.`
+    const tars = "Más halakkal békés, de fajtársaival területvédő."
+    expect(kiir(tabla(hosszu, tars))).toBe(
+      `${LEAD} más halakkal békés, de fajtársaival területvédő. ${SZEMELYES}`,
+    )
+    expect(kiir(tabla("", tars))).toBe(
+      `${LEAD} más halakkal békés, de fajtársaival területvédő. ${SZEMELYES}`,
+    )
+    expect(kiir(tabla(hosszu))).toBe(`${LEAD} ${SZEMELYES}`)
+    expect(kiir(tabla("", "Békés."))).toBe(`${LEAD} ${SZEMELYES}`)
+  })
+
+  it("a genus initial is not a sentence end ('A C. vroliki ...' is one sentence)", () => {
+    const l = kiir(
+      tabla("A C. vroliki egy békés, könnyen tartható hal. Második mondat."),
+    )
+    expect(l).toContain("a C. vroliki egy békés, könnyen tartható hal.")
+    expect(l).not.toContain("Második")
   })
 })
