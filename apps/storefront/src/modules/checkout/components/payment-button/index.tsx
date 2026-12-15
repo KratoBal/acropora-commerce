@@ -144,6 +144,12 @@ type StripeGombProps = {
   kezdoAllapot?: StripeAllapot
   className?: string
   /**
+   * A v2 (Picasso 73123): az ASZF-pipa hianya NEM `notReady` (az `disabled`, nem kattinthato, nem mond semmit), hanem `aria-disabled`: a kattintas a `onAszfAkadaly`-t hivja (a pipara gorget, kiirja a teendot), a
+   * fizetes nem indul. Hiányzik: a regi viselkedes (a `notReady` tilt).
+   */
+  aszfAkadaly?: boolean
+  onAszfAkadaly?: () => void
+  /**
    * Ami a fizetes INDITASA ELOTT kell (a fizetesi oldalon: az ASZF-elfogadas
    * rogzitese a kosaron). Ha nem sikerul, a fizetes el sem indul.
    */
@@ -212,6 +218,8 @@ export const StripeKozosGomb = ({
   kezdoAllapot,
   className,
   elotte,
+  aszfAkadaly = false,
+  onAszfAkadaly,
 }: StripeGombProps) => {
   const t = useTranslate()
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -336,7 +344,8 @@ export const StripeKozosGomb = ({
           allapot === "feldolgozas" ||
           allapot === "ellenorzes"
         }
-        onClick={handlePayment}
+        onClick={aszfAkadaly ? onAszfAkadaly : handlePayment}
+        aria-disabled={aszfAkadaly || undefined}
         size="large"
         className={className}
         aria-busy={allapot === "feldolgozas" || allapot === "ellenorzes"}
@@ -366,6 +375,8 @@ export const StripePaymentButton = ({
   kezdoAllapot,
   className,
   elotte,
+  aszfAkadaly = false,
+  onAszfAkadaly,
 }: StripeGombProps) => {
   const t = useTranslate()
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -482,7 +493,8 @@ export const StripePaymentButton = ({
           allapot === "feldolgozas" ||
           allapot === "ellenorzes"
         }
-        onClick={handlePayment}
+        onClick={aszfAkadaly ? onAszfAkadaly : handlePayment}
+        aria-disabled={aszfAkadaly || undefined}
         size="large"
         className={className}
         aria-busy={allapot === "feldolgozas" || allapot === "ellenorzes"}
