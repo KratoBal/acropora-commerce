@@ -9,6 +9,7 @@ import {
   tartalomKepekOptimalizalva,
   tartalomNyelvE,
   tartalomTorzs,
+  tartalomTorzsOlvashato,
 } from "./tartalom-torzs"
 
 /**
@@ -130,5 +131,127 @@ describe("a törzs képei", () => {
     const ki = tartalomTorzs(`${kep(SAJAT)}<script>alert(1)</script>`) ?? ""
     expect(ki).toContain("srcset=")
     expect(ki).not.toMatch(/<script/i)
+  })
+})
+
+/**
+ * A CIKK TORZSE OLVASASHOZ (A v2, Balazs 12-14: "az elso ket bekezdes csupa felkover"). MI PIROSIT: ha a vezeto csupa felkover bekezdes megmarad felkoveren; ha a kozepso mondat-hosszu felkover bekezdes is kozcim lesz (vagy a
+ * ponttal vegzodo rovid); ha a vegyes (szoveg + felkover) bekezdes atalakul; ha a szoveg barmi mas elveszik vagy valtozik; ha a harmadiknal tobb vezeto lesz bevezeto; ha ures bemenetre nem `null` jon.
+ */
+describe("tartalomTorzsOlvashato", () => {
+  const strip = (h: string) =>
+    h
+      .replace(/<[^>]*>/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+  const html = (be: string) => tartalomTorzsOlvashato(be)!
+
+  it("the leading all-bold paragraphs become the lead (no bold), counted", () => {
+    const be =
+      "<p><strong>Nektek is feltűnt?</strong></p>\n<p><strong>A medencéd fényviszonyai állandók.</strong></p>\n<p>A korallban <strong>élő</strong> algák.</p>"
+    const ki = html(be)
+    expect(ki.vezeto).toBe(2)
+    expect(ki.kozcim).toBe(0)
+    expect(ki.html).toContain(
+      '<p class="tartalom-bevezeto">Nektek is feltűnt?</p>',
+    )
+    expect(ki.html).toContain(
+      '<p class="tartalom-bevezeto">A medencéd fényviszonyai állandók.</p>',
+    )
+    expect(ki.html).toContain("<p>A korallban <strong>élő</strong> algák.</p>")
+  })
+
+  it("a short question-like bold paragraph right after the lead is a heading, not a third lead (the real article's shape)", () => {
+    const be =
+      "<p><strong>Nektek is feltűnt, hogy rövidülnek a nappalok? Már korán sötétedik, de nem az akváriumról beszélünk.</strong></p>" +
+      "<p><strong>A medencéd fényviszonyai elméletileg állandók egész évben, mégis vannak kivételes esetek.</strong></p>" +
+      "<p><strong>Miért szükséges az állandóság és miért nem jobb a több fény?</strong></p><p>A korallban élő algák.</p>"
+    const ki = html(be)
+    expect(ki.vezeto).toBe(2)
+    expect(ki.kozcim).toBe(1)
+    expect(ki.html).toContain(
+      "<h2>Miért szükséges az állandóság és miért nem jobb a több fény?</h2>",
+    )
+  })
+
+  it("a multi-line all-bold lead (one paragraph with <br>) is a lead too: the bold is gone, the line breaks stay (Picasso 73395, the TOP 5 article)", () => {
+    const be =
+      "<p><strong>TOP 5 kezdőknek ajánlott korall<br /><br />Most fontolgatod, hogy korallos akváriumot indítasz?<br />A legjobb helyen vagy!</strong></p><p>Szöveg.</p>"
+    const ki = html(be)
+    expect(ki.vezeto).toBe(1)
+    expect(ki.html).toContain(
+      '<p class="tartalom-bevezeto">TOP 5 kezdőknek ajánlott korall<br /><br />Most fontolgatod, hogy korallos akváriumot indítasz?<br />A legjobb helyen vagy!</p>',
+    )
+    expect(ki.html).not.toContain("<strong>")
+    expect(ki.html).toContain("<p>Szöveg.</p>")
+  })
+
+  it("separate bold blocks joined by <br> are a lead too", () => {
+    const be =
+      "<p><strong>Első sor.</strong><br /><strong>Második sor.</strong></p><p>Szöveg.</p>"
+    const ki = html(be)
+    expect(ki.vezeto).toBe(1)
+    expect(ki.html).toContain(
+      '<p class="tartalom-bevezeto">Első sor.<br />Második sor.</p>',
+    )
+  })
+
+  it("a paragraph with text outside the bold, even beside <br>, is not a lead", () => {
+    const be = "<p><strong>Kiemelt</strong><br />és normál szöveg</p>"
+    expect(html(be).vezeto).toBe(0)
+    expect(html(be).html).toBe(be)
+  })
+
+  it("a later short all-bold paragraph ending in a question mark (or no punctuation) is a heading, counted", () => {
+    const be =
+      "<p>Szöveg.</p><p><strong>Miért szükséges az állandóság?</strong></p><p>Válasz.</p>" +
+      "<p><strong>Összefoglalás</strong></p><p>Vég.</p>"
+    const ki = html(be)
+    expect(ki.kozcim).toBe(2)
+    expect(ki.html).toContain("<h2>Miért szükséges az állandóság?</h2>")
+    expect(ki.html).toContain("<h2>Összefoglalás</h2>")
+  })
+
+  it("a note ('Fontos:' / 'Tipp:' / ending in a full stop / long) stays bold, it is not a heading (Picasso 73346)", () => {
+    const be =
+      "<p>Szöveg.</p><p><strong>Fontos:</strong></p><p>x</p><p><strong>Tipp: lassan.</strong></p><p>y</p>" +
+      "<p><strong>Ez egy rövid, de pontra végződő kiemelés.</strong></p><p>z</p>" +
+      `<p><strong>${"hosszú ".repeat(30)}?</strong></p><p>Vég.</p>`
+    const ki = html(be)
+    expect(ki.kozcim).toBe(0)
+    expect(ki.html).toContain("<p><strong>Fontos:</strong></p>")
+    expect(ki.html).toContain("<p><strong>Tipp: lassan.</strong></p>")
+    expect(ki.html).toContain(
+      "<p><strong>Ez egy rövid, de pontra végződő kiemelés.</strong></p>",
+    )
+  })
+
+  it("two all-bold paragraphs in a row are not headings (that is emphasis)", () => {
+    const be =
+      "<p>Szöveg.</p><p><strong>Egy kérdés?</strong></p><p><strong>Még egy kérdés?</strong></p><p>Vég.</p>"
+    const ki = html(be)
+    expect(ki.kozcim).toBe(1)
+    // az ELSO mellett ott a masodik: az elso marad felkover, csak az utolso (utana mar normal bekezdes) lesz kozcim
+    expect(ki.html).toContain("<p><strong>Egy kérdés?</strong></p>")
+    expect(ki.html).toContain("<h2>Még egy kérdés?</h2>")
+  })
+
+  it("a mixed paragraph (text and bold) is untouched", () => {
+    const be = "<p>Ha<strong> fénycsöves lámpá</strong>d van.</p>"
+    expect(html(be).html).toBe(be)
+  })
+
+  it("at most three leading paragraphs are lead; the text content is never changed", () => {
+    const be = [1, 2, 3, 4, 5]
+      .map((n) => `<p><strong>Bekezdés ${n}.</strong></p>`)
+      .join("")
+    const ki = html(be)
+    expect(ki.vezeto).toBe(3)
+    expect(strip(ki.html)).toBe(strip(be))
+  })
+
+  it("nothing in, null out", () => {
+    expect(tartalomTorzsOlvashato(null)).toBeNull()
+    expect(tartalomTorzsOlvashato("")).toBeNull()
   })
 })

@@ -3,8 +3,15 @@ import { getImageProps } from "next/image"
 import type { TartalomOldal } from "@lib/data/tartalom"
 import { translator } from "@lib/i18n/dictionary"
 import type { Locale } from "@lib/i18n/locale"
-import { tartalomDatum, tartalomTorzs } from "@lib/util/tartalom-torzs"
+import {
+  tartalomDatum,
+  tartalomTorzs,
+  tartalomTorzsOlvashato,
+} from "@lib/util/tartalom-torzs"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+
+import Boritokep from "./boritokep"
+import { LINK } from "@modules/common/megjelenes"
 
 /**
  * EGY TUDASTAR CIKK VAGY TARTALMI OLDAL (`/hu/tudastar/<cim>`, `/hu/rolunk`, ...; d99794b8). A torzs a tarolt HTML-bol jon, a termekleiras
@@ -19,14 +26,89 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 export function TartalomOldalSablon({
   oldal,
   locale = "hu",
+  a2 = false,
 }: {
   oldal: TartalomOldal
   locale?: Locale
+  /** the A v2 look: ONE reading column (picture and text the same width, no box), a landscape cover, the home page's type; default false: the page as before */
+  a2?: boolean
 }) {
   const t = translator(locale)
   const torzs = tartalomTorzs(oldal.body_html)
   const datum =
     oldal.kind === "ARTICLE" ? tartalomDatum(oldal.published_at) : null
+  if (a2) {
+    const olvashato = tartalomTorzsOlvashato(torzs)
+    if (olvashato && oldal.kind === "ARTICLE")
+      // a h2-atalakitas HID (a szerkeszto valodi cimeket kellene adjon): egy cikkre naplozzuk, mi tortent (Picasso 73346)
+      console.info(
+        `[tudastar] ${oldal.handle}: ${olvashato.vezeto} vezeto bekezdes, ${olvashato.kozcim} bekezdes lett kozcim`,
+      )
+    const vissza =
+      oldal.kind === "ARTICLE" ? (
+        <LocalizedClientLink
+          href="/tudastar"
+          className={`${LINK} self-start text-small`}
+          data-testid="tartalom-vissza"
+        >
+          {t("knowledge.back")}
+        </LocalizedClientLink>
+      ) : null
+    return (
+      <div className="bg-tk-bg font-text text-body text-tk-ink">
+        {/* a cim es a kep 880 px-es (a kep "kilog" a szovegbol), a SZOVEG olvasasi szelessegu (~68 karakter, 60-75 a jo; Picasso 73346) */}
+        <article
+          className="mx-auto flex w-full max-w-[944px] flex-col gap-6 px-4 py-8 small:px-8 small:py-12"
+          data-testid="tartalom-oldal"
+        >
+          {vissza}
+          <h1 className="break-words text-h1 text-tk-ink">{oldal.title}</h1>
+          {datum ? (
+            <p
+              className="-mt-3 text-small text-tk-muted"
+              data-testid="tartalom-datum"
+            >
+              {datum}
+            </p>
+          ) : null}
+          {oldal.cover_image_url ? (
+            <Boritokep
+              kep={
+                getImageProps({
+                  src: oldal.cover_image_url,
+                  // a tartalmi kepnek van neve: a kep leirasa, hianyaban a cikk cime (nem ures)
+                  alt: oldal.cover_image_alt || oldal.title,
+                  width: 880,
+                  height: 495,
+                  sizes: "(min-width: 1024px) 880px, 100vw",
+                }).props
+              }
+            />
+          ) : null}
+          {olvashato ? (
+            <div
+              className="leiras-tartalom mx-auto w-full max-w-[68ch] break-words text-[17px] leading-[28px] text-tk-ink small:text-[18px] small:leading-[29px] [&_.tartalom-bevezeto]:text-[18px] [&_.tartalom-bevezeto]:leading-[28px] small:[&_.tartalom-bevezeto]:text-[19px] small:[&_.tartalom-bevezeto]:leading-[29px] [&_a]:underline [&_a]:decoration-[color:var(--link-underline)] [&_a]:underline-offset-[3px] hover:[&_a]:decoration-tk-accent [&_blockquote]:mb-5 [&_blockquote]:border-l-[3px] [&_blockquote]:border-tk-line [&_blockquote]:pl-4 [&_blockquote]:not-italic [&_h2]:mb-3 [&_h2]:mt-9 [&_h2]:text-h2 [&_h3]:mb-2 [&_h3]:mt-6 [&_h3]:text-h3 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-[var(--r-card)] [&_li]:mb-2 [&_ol]:mb-5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:mb-5 [&_strong]:font-semibold [&_ul]:mb-5 [&_ul]:list-disc [&_ul]:pl-6"
+              data-testid="tartalom-torzs"
+              dangerouslySetInnerHTML={{ __html: olvashato.html }}
+            />
+          ) : null}
+          {olvashato ? (
+            <div
+              className="mx-auto w-full max-w-[68ch]"
+              data-testid="tartalom-vissza-lent"
+            >
+              <LocalizedClientLink
+                href="/tudastar"
+                className={`${LINK} text-small`}
+              >
+                {t("knowledge.back")}
+              </LocalizedClientLink>
+            </div>
+          ) : null}
+        </article>
+      </div>
+    )
+  }
   return (
     <div className="min-h-[calc(100vh-64px)] bg-acr-mist py-10 small:py-14">
       <article

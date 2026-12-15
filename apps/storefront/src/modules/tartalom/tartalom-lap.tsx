@@ -20,6 +20,7 @@ import {
   tudastarCikkCanonical,
   tartalmiOldalCanonical,
 } from "@lib/util/lap-canonical"
+import { a2Aktiv } from "@lib/util/a2-kapcsolo"
 import { tartalomNyelvE } from "@lib/util/tartalom-torzs"
 import JsonLd from "@modules/common/components/json-ld"
 
@@ -121,7 +122,11 @@ export async function tartalomLap(
           })}
         />
       ) : null}
-      <TartalomOldalSablon oldal={oldal} locale={localeOf(countryCode)} />
+      <TartalomOldalSablon
+        oldal={oldal}
+        locale={localeOf(countryCode)}
+        a2={a2Aktiv(process.env)}
+      />
     </>
   )
 }
