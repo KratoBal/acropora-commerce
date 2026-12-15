@@ -1,5 +1,6 @@
 "use server"
 
+import { megosztottKorlat } from "@lib/data/megosztott-korlat"
 import { cegesAdatok, cimMetadata } from "@lib/util/penztar-adoszam"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import {
@@ -24,7 +25,6 @@ import {
   kosarbaElutasitasMondat,
   LATOGATO_FOGLALAS_KORLAT,
 } from "@lib/util/kosar-foglalas"
-import { sebessegKorlat } from "@lib/util/hirlevel-feliratkozas"
 import { engedelyezett, latogatoKulcs } from "@lib/util/vendeg-korlat"
 import {
   kosarbaTehetoMennyiseg,
@@ -174,7 +174,10 @@ export async function updateCart(data: HttpTypes.StoreUpdateCart) {
  * mennyiseggel egyutt vagjuk a maradek keretre, es a vevo megkapja, miert.
  */
 /** A latogatonkenti foglalas-keret (V2.3 S2b; `LATOGATO_FOGLALAS_KORLAT`), ebben a kirakat-folyamatban. */
-const foglalasKorlat = sebessegKorlat(LATOGATO_FOGLALAS_KORLAT)
+const foglalasKorlat = megosztottKorlat(
+  "kosar-foglalas",
+  LATOGATO_FOGLALAS_KORLAT,
+)
 
 export async function addToCart({
   variantId,
@@ -229,7 +232,7 @@ export async function addToCart({
   if (
     darab?.unique &&
     !darab.hold &&
-    !engedelyezett(foglalasKorlat, latogatoKulcs(await keresFejlecek()))
+    !(await engedelyezett(foglalasKorlat, latogatoKulcs(await keresFejlecek())))
   )
     return { ok: false, uzenet: t("product.holdVisitorLimit") }
 

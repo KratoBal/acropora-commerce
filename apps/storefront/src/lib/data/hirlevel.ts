@@ -1,5 +1,6 @@
 "use server"
 
+import { megosztottKorlat } from "@lib/data/megosztott-korlat"
 import { headers } from "next/headers"
 
 import { sdk } from "@lib/config"
@@ -7,7 +8,6 @@ import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { LOCALES } from "@lib/i18n/locale"
 import {
   hirlevelFeliratkozas,
-  sebessegKorlat,
   type HirlevelAllapot,
 } from "@lib/util/hirlevel-feliratkozas"
 import {
@@ -18,7 +18,7 @@ import {
 } from "@lib/util/hirlevel-link"
 
 /** Latogatonkent (IP) ot feliratkozas tiz percenkent, ebben a kirakat-folyamatban. */
-const korlat = sebessegKorlat({ max: 5, ablakMs: 10 * 60 * 1000 })
+const korlat = megosztottKorlat("hirlevel", { max: 5, ablakMs: 10 * 60 * 1000 })
 
 /**
  * A LABLEC HIRLEVEL-URLAPJA (kirakat-lablec-kep). A latogato cime a Traefik

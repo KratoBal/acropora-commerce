@@ -56,7 +56,7 @@ export async function jelszoVisszaallitasKeres(
   if (!email || email.length > 254 || !EMAIL.test(email))
     return { state: "error", error: "email_invalid", ertekek }
   // latogatonkent (IP) ot kerest tiz percenkent, ebben a kirakat-folyamatban; a bolt cimenkent is korlatoz (harom 15 percenkent)
-  if (!fuggoseg.korlat.allow(urlap.ip))
+  if (!(await fuggoseg.korlat.allow(urlap.ip)))
     return { state: "error", error: "too_many_attempts", ertekek }
   try {
     await fuggoseg.kuld({

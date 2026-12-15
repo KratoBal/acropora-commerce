@@ -1,11 +1,11 @@
 "use server"
 
+import { megosztottKorlat } from "@lib/data/megosztott-korlat"
 import { headers } from "next/headers"
 
 import { sdk } from "@lib/config"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { LOCALES } from "@lib/i18n/locale"
-import { sebessegKorlat } from "@lib/util/hirlevel-feliratkozas"
 import {
   hirlevelLink,
   type HirlevelLinkAllapot,
@@ -19,7 +19,10 @@ import {
 } from "@lib/util/szolj-hasonlo"
 
 /** Latogatonkent (IP) ot feliratkozas tiz percenkent, ebben a kirakat-folyamatban (a hirlevel korlatja). */
-const korlat = sebessegKorlat({ max: 5, ablakMs: 10 * 60 * 1000 })
+const korlat = megosztottKorlat("szolj-hasonlo", {
+  max: 5,
+  ablakMs: 10 * 60 * 1000,
+})
 
 /**
  * "SZÓLJ, HA JÖN HASONLÓ" AZ ELADOTT DARAB LAPJAN (V2.4). A latogato cime a

@@ -1,10 +1,10 @@
 "use server"
 
+import { megosztottKorlat } from "@lib/data/megosztott-korlat"
 import { headers } from "next/headers"
 
 import { sdk } from "@lib/config"
 import { LOCALES } from "@lib/i18n/locale"
-import { sebessegKorlat } from "@lib/util/hirlevel-feliratkozas"
 import {
   JELSZO_KERES_UT,
   UJ_JELSZO_UT,
@@ -16,7 +16,10 @@ import {
 } from "@lib/util/jelszo-visszaallitas"
 
 /** Latogatonkent (IP) ot kerest tiz percenkent, ebben a kirakat-folyamatban (a bolt cimenkent is korlatoz). */
-const korlat = sebessegKorlat({ max: 5, ablakMs: 10 * 60 * 1000 })
+const korlat = megosztottKorlat("jelszo-visszaallitas", {
+  max: 5,
+  ablakMs: 10 * 60 * 1000,
+})
 
 /**
  * AZ ELFELEJTETT JELSZO URLAPJA (kartya 7bfca4eb). A latogato cime a Traefik `x-real-ip` fejlece (azt a proxy irja felul, a

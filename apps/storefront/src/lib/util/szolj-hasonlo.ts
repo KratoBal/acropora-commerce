@@ -117,7 +117,8 @@ export async function szoljFeliratkozas(
   const erkezesId = urlap.erkezesId?.trim() ?? ""
   // pontosan az egyik: a termek lapja a termeket, az erkezo allatok lapja az erkezes sorat kuldi
   if (!termekId === !erkezesId) return hiba("stockAlert.errorFailed")
-  if (!fuggosegek.korlat.allow(urlap.ip)) return hiba("stockAlert.errorLimit")
+  if (!(await fuggosegek.korlat.allow(urlap.ip)))
+    return hiba("stockAlert.errorLimit")
   try {
     await fuggosegek.kuld({
       ...(erkezesId
