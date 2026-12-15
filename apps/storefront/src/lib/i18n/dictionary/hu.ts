@@ -168,6 +168,8 @@ export const hu = {
     intro: "{name} már nem szerepel a kínálatunkban.",
     replacementsTitle: "Ezeket találtuk helyette",
     similarTitle: "Hasonló termékek ugyanabból a kategóriából",
+    similarFromCategory: "Hasonló termékek ebből a kategóriából: {name}",
+    askUs: "Kérdezz tőlünk: segítünk hasonlót találni.",
     none: "Most nem találunk közvetlen helyettesítőt. Nézz körül a kategóriában, vagy keress rá a termékre.",
     backToCategory: "Vissza a kategóriához: {name}",
     search: "Keresés a boltban",

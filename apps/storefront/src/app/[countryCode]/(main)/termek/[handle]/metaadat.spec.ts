@@ -31,6 +31,10 @@ vi.mock("@lib/data/product-knowledge", () => ({
   termekTudas: async () => null,
 }))
 vi.mock("@modules/products/templates", () => ({ default: () => null }))
+// a nem kaphato lap (a sablonok kozott) a kozos kartyat huzza be, annak a szerver-muveletei itt nem toltodhetnek be
+vi.mock("@modules/products/components/related-products/a2-kartya", () => ({
+  default: () => null,
+}))
 vi.mock("@lib/data/nem-kaphato", () => ({
   nemKaphatoTermek: async () => adat.kifutott,
 }))
