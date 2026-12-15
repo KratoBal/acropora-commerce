@@ -2134,14 +2134,26 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "cartPage.shipFromAddressHeavySub",
     "group": "penztar",
-    "hu": "{limit}-tól ingyenes (nehéz áru fizetős); a díjat a cím megadása után mutatjuk",
-    "en": "Free from {limit} (heavy items are charged); the fee is shown after you enter your address"
+    "hu": "{limit}-tól ingyenes (a nehéz áru szállítása fizetős); a díjat a cím megadása után mutatjuk",
+    "en": "Free from {limit} (shipping of heavy items is charged); the fee is shown after you enter your address"
   },
   {
     "key": "cartPage.shipAddressSub",
     "group": "penztar",
     "hu": "A díjat a cím megadása után mutatjuk",
     "en": "The fee is shown after you enter your address"
+  },
+  {
+    "key": "cartPage.shipReachedSub",
+    "group": "penztar",
+    "hu": "{limit}-tól ingyenes",
+    "en": "Free from {limit}"
+  },
+  {
+    "key": "cartPage.shipReachedHeavySub",
+    "group": "penztar",
+    "hu": "{limit}-tól ingyenes (a nehéz áru szállítása fizetős)",
+    "en": "Free from {limit} (shipping of heavy items is charged)"
   },
   {
     "key": "cartPage.codFee",

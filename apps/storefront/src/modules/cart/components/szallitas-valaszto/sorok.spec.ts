@@ -81,7 +81,7 @@ describe("a szallitasi valaszto sorai", () => {
     )
     expect(f!.jobb).toBeNull()
     expect(sz(g!.alsor)).toBe(
-      "50 000 Ft-tól ingyenes (nehéz áru fizetős); a díjat a cím megadása után mutatjuk",
+      "50 000 Ft-tól ingyenes (a nehéz áru szállítása fizetős); a díjat a cím megadása után mutatjuk",
     )
   })
 
@@ -91,6 +91,26 @@ describe("a szallitasi valaszto sorai", () => {
     })
     expect(f!.jobb).toEqual({ tipus: "ingyenes", szoveg: "Ingyenes" })
     expect(g!.jobb).toBeNull()
+    // az elert hatarnal a dij NEM a cimtol fugg: az alsor nem mondja, hogy "a dijat a cim utan mutatjuk" (Balazs 12-14)
+    expect(sz(f!.alsor)).toBe("30 000 Ft-tól ingyenes")
+    expect(f!.alsor).not.toContain("cím")
+    // a nem ert hatar sora valtozatlan
+    expect(g!.alsor).toContain("a díjat a cím megadása után mutatjuk")
+  })
+
+  it("a reached GLS threshold keeps the heavy-goods note and drops the address clause", () => {
+    const [, , g] = sorok({
+      ingyenes: { sorok: hatarok, arukOsszege: 52000 },
+    })
+    expect(sz(g!.alsor)).toBe(
+      "50 000 Ft-tól ingyenes (a nehéz áru szállítása fizetős)",
+    )
+    expect(g!.jobb).toEqual({ tipus: "ingyenes", szoveg: "Ingyenes" })
+  })
+
+  it("the amounts in the sub-lines use non-breaking spaces (the '-tól' never wraps away from its amount)", () => {
+    const [, f] = sorok()
+    expect(f!.alsor).toContain("30\u00a0000\u00a0Ft-tól")
   })
 
   it("without a threshold from the shop no threshold sentence is made up", () => {
