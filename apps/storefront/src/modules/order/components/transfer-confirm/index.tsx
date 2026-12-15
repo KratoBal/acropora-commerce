@@ -1,7 +1,8 @@
 "use client"
 
 import { acceptTransferRequest, declineTransferRequest } from "@lib/data/orders"
-import { Button, Heading, Text } from "@modules/common/components/ui"
+import { Heading, Text } from "@modules/common/components/ui"
+import { A2Button as Button } from "@modules/common/components/a2-button"
 import type { Key } from "@lib/i18n/dictionary"
 import { useTranslate } from "@lib/i18n/use-translate"
 import { useState } from "react"

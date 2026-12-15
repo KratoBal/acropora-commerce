@@ -3,7 +3,7 @@
 import { useTranslate } from "@lib/i18n/use-translate"
 import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { Button } from "@modules/common/components/ui"
+import { A2Button as Button } from "@modules/common/components/a2-button"
 import { confirmEmailVerification } from "@lib/data/customer"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 

@@ -1,7 +1,8 @@
 "use client"
 
 import { acceptTransferRequest, declineTransferRequest } from "@lib/data/orders"
-import { Button, Text } from "@modules/common/components/ui"
+import { Text } from "@modules/common/components/ui"
+import { A2Button as Button } from "@modules/common/components/a2-button"
 import { useState } from "react"
 
 type TransferStatus = "pending" | "success" | "error"

@@ -11,7 +11,7 @@ import {
   withdrawalFormErrors,
   type WithdrawalFormErrors,
 } from "@lib/util/withdrawal"
-import { Button } from "@modules/common/components/ui"
+import { A2Button as Button } from "@modules/common/components/a2-button"
 import { useState, useTransition, type FormEvent } from "react"
 
 /**
@@ -121,7 +121,7 @@ export default function WithdrawalForm({
             })}
           </p>
         )}
-        <Button type="button" onClick={onClose}>
+        <Button type="button" variant="compact" onClick={onClose}>
           {t("guestOrder.withdrawal.close")}
         </Button>
       </div>
@@ -163,8 +163,10 @@ export default function WithdrawalForm({
           {t("guestOrder.withdrawal.confirmName", { name: cleanedName(name) })}
         </p>
         <div className="flex flex-wrap gap-3">
+          {/* A v2: VESZELYES szint: a visszafordithatatlan, jogi muvelet (az elallasi nyilatkozat beküldese), a megerosito lepes UTAN (Picasso Gomb-szintek) */}
           <Button
             type="button"
+            variant="danger"
             disabled={pending}
             onClick={send}
             data-testid="withdrawal-send"
@@ -250,7 +252,7 @@ export default function WithdrawalForm({
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" data-testid="withdrawal-next">
+        <Button type="submit" variant="compact" data-testid="withdrawal-next">
           {t("guestOrder.withdrawal.next")}
         </Button>
         <Button type="button" variant="secondary" onClick={onClose}>

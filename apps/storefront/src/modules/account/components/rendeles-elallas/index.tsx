@@ -11,7 +11,7 @@ import WithdrawalForm, {
   type WithdrawalItem,
 } from "@modules/guest-order/components/withdrawal-form"
 import WithdrawalList from "@modules/guest-order/components/withdrawal-list"
-import { Button } from "@modules/common/components/ui"
+import { A2Button as Button } from "@modules/common/components/a2-button"
 import { useState } from "react"
 
 /**

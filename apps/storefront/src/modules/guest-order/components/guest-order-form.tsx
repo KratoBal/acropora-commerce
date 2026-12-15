@@ -8,7 +8,7 @@ import {
   type GuestFormErrors,
   type GuestOrder,
 } from "@lib/util/guest-order"
-import { Button } from "@modules/common/components/ui"
+import { A2Button as Button } from "@modules/common/components/a2-button"
 import { useState, useTransition, type FormEvent } from "react"
 
 import GuestOrderView, {

@@ -14,7 +14,7 @@ import {
 } from "@lib/util/guest-order"
 import { convertToLocale } from "@lib/util/money"
 import { submitWithdrawal } from "@lib/data/withdrawal"
-import { Button } from "@modules/common/components/ui"
+import { A2Button as Button } from "@modules/common/components/a2-button"
 import { useState } from "react"
 
 import { kindKey } from "@lib/util/problem-report"
