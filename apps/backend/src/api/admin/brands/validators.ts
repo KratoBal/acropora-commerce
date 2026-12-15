@@ -9,12 +9,20 @@ const text = z.string().trim().min(1)
  * key is required, so an OS that forgets one is refused rather than leaving
  * an old value in place; `null` is how a field is cleared.
  */
-/** An https image address (the page never loads an `http:` or a `data:` one). */
+/**
+ * An https image address, and ONE OF THE SHOP'S OWN (barracuda on #1083): the storefront loads images only from the file backend's `/static/` (its `next/image` patterns and CSP say so), so a foreign
+ * host would break there and, until the CSP is enforced, could carry a tracking pixel. The prefix is `MEDUSA_FILE_BACKEND_URL`, the public image address the shop REFUSES to start without
+ * (`verify-file-backend-url.ts`); read at validation time so a test sets its own. Unset (a local run): https is all that is asked.
+ */
 const imageUrl = z
   .string()
   .url()
   .max(2000)
   .refine((v) => v.startsWith("https://"), "Only an https address")
+  .refine((v) => {
+    const prefix = process.env.MEDUSA_FILE_BACKEND_URL?.trim()
+    return !prefix || v.startsWith(prefix.replace(/\/+$/, "") + "/")
+  }, "The image must be one uploaded to the shop (the file backend's address)")
 
 /**
  * THE BRAND PAGE TEMPLATE'S FIELDS (card 15b5ad54). All OPTIONAL in the body: an OS that does not know them yet (before its projection step) keeps working, and an ABSENT key
@@ -40,7 +48,11 @@ const templateFields = {
     .max(3)
     .nullable()
     .optional(),
-  category_images: z.record(z.string().min(1).max(120), imageUrl).nullable().optional(),
+  category_images: z
+    .record(z.string().min(1).max(120), imageUrl)
+    .refine((m) => Object.keys(m).length <= 50, "At most 50 categories")
+    .nullable()
+    .optional(),
   show_tile_section: z.boolean().optional(),
 }
 

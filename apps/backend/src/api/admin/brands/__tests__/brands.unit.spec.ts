@@ -81,6 +81,33 @@ describe("AdminPutBrand", () => {
   })
 })
 
+describe("AdminPutBrand: images are the shop's own, and the maps are capped", () => {
+  const ok = (body: unknown) => AdminPutBrand.safeParse(body).success
+  const before = process.env.MEDUSA_FILE_BACKEND_URL
+  afterEach(() => {
+    if (before === undefined) delete process.env.MEDUSA_FILE_BACKEND_URL
+    else process.env.MEDUSA_FILE_BACKEND_URL = before
+  })
+
+  it("with the file backend's address set, only an image under it passes (a foreign https host does not)", () => {
+    process.env.MEDUSA_FILE_BACKEND_URL = "https://commerce.example/static"
+    expect(ok(record({ hero_image_url: "https://commerce.example/static/h.jpg" }))).toBe(true)
+    expect(ok(record({ gallery: [{ url: "https://commerce.example/static/g.jpg", alt: "Labor" }] }))).toBe(true)
+    expect(ok(record({ hero_image_url: "https://img.evil.example/h.jpg" }))).toBe(false)
+    expect(ok(record({ hero_image_url: "https://commerce.example/staticx/h.jpg" }))).toBe(false)
+    expect(ok(record({ category_images: { so: "https://img.evil.example/c.jpg" } }))).toBe(false)
+    expect(ok(record({ hero_image_mobile_url: "https://track.example/p.gif" }))).toBe(false)
+  })
+
+  it("category_images takes at most 50 categories", () => {
+    delete process.env.MEDUSA_FILE_BACKEND_URL
+    const map = (n: number) =>
+      Object.fromEntries(Array.from({ length: n }, (_, i) => [`kat-${i}`, "https://img.example/c.jpg"]))
+    expect(ok(record({ category_images: map(50) }))).toBe(true)
+    expect(ok(record({ category_images: map(51) }))).toBe(false)
+  })
+})
+
 describe("forStore: the template fields", () => {
   const base = { ...record(), os_brand_id: "x" }
 
