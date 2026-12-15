@@ -31,7 +31,7 @@ export default function UjTermekKartya({
   return (
     <LocalizedClientLink
       href={`/termek/${product.handle}`}
-      className={`${KARTYA} group block overflow-hidden text-tk-ink transition-[box-shadow,transform] duration-[var(--dur-base)] ease-[var(--ease-out)] hover:-translate-y-0.5 hover:shadow-[var(--sh-hover)]`}
+      className={`${KARTYA} group block overflow-hidden text-tk-ink transition-[box-shadow,transform] duration-[var(--dur-base)] ease-[var(--ease-out)] hover:-translate-y-1 hover:shadow-[var(--sh-hover)] motion-reduce:hover:translate-y-0`}
       data-testid="uj-termek-kartya"
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#e9eef2]">
@@ -45,7 +45,7 @@ export default function UjTermekKartya({
             priority={elso}
             draggable={false}
             sizes="(max-width: 576px) 50vw, (max-width: 1100px) 33vw, 240px"
-            className="object-cover object-center"
+            className="object-cover object-center transition-transform duration-500 ease-[var(--ease-out)] group-hover:scale-[1.04] motion-reduce:group-hover:scale-100"
             data-testid="uj-termek-kep"
           />
         ) : null}

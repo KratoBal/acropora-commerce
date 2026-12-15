@@ -112,6 +112,7 @@ export default function Carousel({ diak }: { diak: readonly CarouselDia[] }) {
   const darab = oldalak.length
   const [allas, setAllas] = useState(0)
   const [rajta, setRajta] = useState(false)
+  const [szunet, setSzunet] = useState(false)
   const [csokkentett, setCsokkentett] = useState(false)
 
   const lep = useCallback(
@@ -134,12 +135,12 @@ export default function Carousel({ diak }: { diak: readonly CarouselDia[] }) {
 
   // minden lepes (automata vagy kezi) ujrainditja az idozitot: egy kezi lapozas utan nem kovetkezik azonnal egy automata
   useEffect(() => {
-    if (darab < 2 || rajta || csokkentett) return
+    if (darab < 2 || rajta || szunet || csokkentett) return
     const idozito = window.setInterval(() => {
       if (!document.hidden) lep(1)
     }, VALTAS_MS)
     return () => window.clearInterval(idozito)
-  }, [allas, darab, rajta, csokkentett, lep])
+  }, [allas, darab, rajta, szunet, csokkentett, lep])
 
   if (darab === 0) return null
   const oldal = oldalak[Math.min(allas, darab - 1)]
@@ -150,7 +151,9 @@ export default function Carousel({ diak }: { diak: readonly CarouselDia[] }) {
       aria-label={t("ujKezdolap.carouselLabel")}
       className="flex h-full flex-col"
       data-testid="uj-carousel"
-      data-automata={darab < 2 || rajta || csokkentett ? "all" : "lep"}
+      data-automata={
+        darab < 2 || rajta || szunet || csokkentett ? "all" : "lep"
+      }
       onMouseEnter={() => setRajta(true)}
       onMouseLeave={() => setRajta(false)}
       onFocus={() => setRajta(true)}
@@ -197,6 +200,20 @@ export default function Carousel({ diak }: { diak: readonly CarouselDia[] }) {
               />
             </button>
           ))}
+          {/* LATHATO SZUNET / LEJATSZAS (Picasso Mozgas, 14. sor): a carousel megall egerre, fokuszra ES erre a gombra is; csokkentett mozgasnal nincs automata lepes, tehat a gomb sem kell */}
+          {csokkentett ? null : (
+            <button
+              type="button"
+              onClick={() => setSzunet((s) => !s)}
+              aria-pressed={szunet}
+              className="flex h-11 items-center justify-center rounded-full border border-a2-line bg-white px-3 text-small text-a2-ink"
+              data-testid="uj-carousel-szunet"
+            >
+              {szunet
+                ? t("ujKezdolap.carouselPlay")
+                : t("ujKezdolap.carouselPause")}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => lep(1)}

@@ -137,6 +137,7 @@ const CartDropdown = ({
           <KosarLink
             darab={totalItems}
             locale={locale}
+            betoltve={betoltve}
             osszeg={
               osszegMutat
                 ? convertToLocale({

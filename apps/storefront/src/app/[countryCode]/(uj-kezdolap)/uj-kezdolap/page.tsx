@@ -1,5 +1,6 @@
 import { kezdolapTartalom } from "@lib/data/kezdolap-tartalom"
 import { kategoriaOszlop, veletlenValogatas } from "@lib/data/uj-kezdolap"
+import Beuszo from "@modules/common/components/beuszo"
 import Blog from "@modules/uj-kezdolap/blog"
 import Carousel from "@modules/uj-kezdolap/carousel"
 import FrissABoltbol from "@modules/uj-kezdolap/friss-a-boltbol"
@@ -51,13 +52,27 @@ export default async function UjKezdolap(props: {
         <KategoriaOszlop sorok={sorok} countryCode={countryCode} />
         <Carousel diak={diak} />
       </section>
-      <SzolgaltatasSav countryCode={countryCode} />
-      <MostErkezett countryCode={countryCode} />
-      <MertEztNezted countryCode={countryCode} valogatas={valogatas} />
-      <VasarlasiCel countryCode={countryCode} />
-      <Blog countryCode={countryCode} />
-      <YoutubeSor countryCode={countryCode} />
-      <FrissABoltbol countryCode={countryCode} tartalom={tartalom} />
+      <Beuszo>
+        <SzolgaltatasSav countryCode={countryCode} />
+      </Beuszo>
+      <Beuszo>
+        <MostErkezett countryCode={countryCode} />
+      </Beuszo>
+      <Beuszo>
+        <MertEztNezted countryCode={countryCode} valogatas={valogatas} />
+      </Beuszo>
+      <Beuszo>
+        <VasarlasiCel countryCode={countryCode} />
+      </Beuszo>
+      <Beuszo>
+        <Blog countryCode={countryCode} />
+      </Beuszo>
+      <Beuszo>
+        <YoutubeSor countryCode={countryCode} />
+      </Beuszo>
+      <Beuszo>
+        <FrissABoltbol countryCode={countryCode} tartalom={tartalom} />
+      </Beuszo>
     </div>
   )
 }
