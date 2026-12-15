@@ -126,6 +126,7 @@ export const en: Dictionary = {
     productDescription: "{title}: order from the {store} web shop.",
     selectionDescription: "{title}: a selection at the {store} web shop.",
     searchTitle: "Search: {query}",
+    pickupOnly: "Pick-up in store only.",
     unavailableTitlePrefix: "Not available: ",
     searchDescription: "Results for “{query}” at the {store} web shop.",
     allProductsTitle: "All products",

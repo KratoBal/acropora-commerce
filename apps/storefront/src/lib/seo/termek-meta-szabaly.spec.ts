@@ -1,0 +1,179 @@
+import { describe, expect, it } from "vitest"
+
+import tesztesetek from "./__fixtures__/termek-meta-tesztesetek.json"
+import { termekLeiras } from "./oldal-metaadat"
+import {
+  CIM_MAX,
+  keziCimTulHosszu,
+  LEIRAS_MAX,
+  termekCim,
+  termekFejNev,
+  termekMetaLeiras,
+} from "./termek-meta-szabaly"
+
+const SZEMELYES = "Csak személyes átvétel."
+const meta = (html: string | null, nev = "Teszt termék") =>
+  termekMetaLeiras(html, termekFejNev(nev), SZEMELYES)
+
+type Eset = {
+  id: string
+  bemenet_nev: string
+  bemenet_rovid_leiras_html: string
+  varat_cim: string
+  varat_leiras: string | null
+}
+
+/**
+ * A TERMEKOLDAL CIME ES META LEIRASA (Korall spec v2, acrobot 73665). MI PIROSIT: ha a cim 60, a leiras 155 karakter fole megy; ha az elo allat leirasa a gondozasi tablazat szovege (a sor megleten all, nem az erteken); ha a leiras
+ * a ragasztott veget (", Acropora"), a "kettospont-pont" hibat vagy a cimke utani szokoz hianyat hordozza; ha a nev tagje a cimsorba kerul; ha a vagas a mennyiseget elveszti, felbevag egy emojit vagy ures cimet ad; ha a kezi cim vagasra kerul.
+ * A 14 teszteset Korall referencia-megvalositasanak futasabol jon (`__fixtures__/termek-meta-tesztesetek.json`), a tobbi barracuda 73660 szelso esete.
+ */
+describe("a termekoldal cime es meta leirasa (Korall spec v2)", () => {
+  const esetek = tesztesetek as Eset[]
+
+  it("has the 14 cases of the specification", () => {
+    expect(esetek).toHaveLength(14)
+  })
+
+  for (const e of esetek) {
+    it(`${e.id}: the title and the description are the specified ones`, () => {
+      const cim = termekCim({ title: e.bemenet_nev })
+      expect(cim).toBe(e.varat_cim)
+      expect(cim.length).toBeLessThanOrEqual(CIM_MAX)
+      const leiras = termekMetaLeiras(
+        e.bemenet_rovid_leiras_html,
+        termekFejNev(e.bemenet_nev),
+        SZEMELYES,
+      )
+      expect(leiras).toBe(e.varat_leiras === null ? null : e.varat_leiras)
+      if (leiras) {
+        expect(leiras.length).toBeLessThanOrEqual(LEIRAS_MAX)
+        expect(leiras).not.toMatch(/, Acropora|Tudományos név:|Magyar neve:/)
+      }
+    })
+  }
+
+  it("two different products never share a title in the case set", () => {
+    const cimek = esetek
+      .filter((e) => e.bemenet_nev !== "Teszt termék")
+      .map((e) => termekCim({ title: e.bemenet_nev }))
+    expect(new Set(cimek).size).toBe(cimek.length)
+  })
+
+  // ---- barracuda 73660: a het lelet ----
+  it("a block end after a colon does not leave a colon-dot (the 'OEP 1200:.' find)", () => {
+    const l = meta(
+      "<p>Ocean Eco Pump OEP 1200:</p><p>Teljesítmény: 1200 l/h.</p>",
+      "Ocean Eco Pump OEP 1200",
+    )
+    expect(l).toBe("Ocean Eco Pump OEP 1200: Teljesítmény: 1200 l/h.")
+    expect(l).not.toContain(":.")
+  })
+
+  it("an empty or missing name gives the shop's name alone, never ' | Acropora'", () => {
+    for (const nev of ["", "   ", null, undefined])
+      expect(termekCim({ title: nev })).toBe("Acropora")
+  })
+
+  it("an all-parenthetical long name falls back to the word-boundary cut of the name", () => {
+    const nev =
+      "(Új) (Akció) (Limitált kiadás) (Téli kollekció) (Nagy választék)"
+    const cim = termekCim({ title: nev })
+    expect(cim.startsWith(" |")).toBe(false)
+    expect(cim.length).toBeLessThanOrEqual(CIM_MAX)
+    expect(cim).toContain("(Új)")
+  })
+
+  it("the all-caps label keeps the space after its colon", () => {
+    expect(meta("<p>ÖSSZETEVŐK: VÍZ.</p>", "Összetevők")).toBe(
+      "Összetevők: VÍZ.",
+    )
+  })
+
+  it("a tag in the name never reaches the title", () => {
+    const cim = termekCim({
+      title: "<b>Teszt</b> termék <script>x</script> nagyon",
+    })
+    expect(cim).not.toMatch(/<[^>]*>/)
+    expect(cim).toContain("Teszt termék")
+  })
+
+  it("a live-animal sheet with an EMPTY scientific name still gets the sentence, not the table text", () => {
+    const html =
+      "<table><tr><td>Tudományos név:</td><td></td></tr><tr><td>Magyar neve:</td><td>Smaragd tarisznyarák</td></tr><tr><td>Tartása:</td><td>Könnyű.</td></tr></table>"
+    const l = meta(html, "Mithrax sculptus sp. smaragd tarisznyarák")
+    expect(l).toBe(`Smaragd tarisznyarák: könnyű. ${SZEMELYES}`)
+    expect(l).not.toMatch(/Tudományos név/)
+  })
+
+  it("a long name without spaces is cut hard, and an emoji at the cut is never split", () => {
+    const hosszu = termekCim({ title: "Supercali".repeat(8) })
+    expect(hosszu.length).toBeLessThanOrEqual(CIM_MAX)
+    const emoji = termekFejNev("A".repeat(48) + "😀😀😀")
+    expect(emoji.length).toBeLessThanOrEqual(49)
+    // a cut name never ends in a lone high surrogate
+    expect(emoji).not.toMatch(/[\ud800-\udbff]$/)
+    expect(emoji).toBe(emoji.normalize())
+  })
+
+  // ---- a kezi cim ----
+  it("a manual seo_title wins, uncut, and a test flags it above 60", () => {
+    const hosszu =
+      "Ez egy kézzel megadott, nagyon hosszú SEO cím, ami szándékosan 60 fölé megy"
+    expect(hosszu.length).toBeGreaterThan(CIM_MAX)
+    expect(termekCim({ title: "Név", metadata: { seo_title: hosszu } })).toBe(
+      hosszu,
+    )
+    expect(keziCimTulHosszu({ seo_title: hosszu })).toBe(true)
+    expect(keziCimTulHosszu({ seo_title: "Rövid cím" })).toBe(false)
+    expect(keziCimTulHosszu({})).toBe(false)
+    expect(keziCimTulHosszu(null)).toBe(false)
+  })
+
+  it("an empty or non-text seo_title is ignored", () => {
+    for (const k of ["", "  ", 5, null])
+      expect(termekCim({ title: "Név", metadata: { seo_title: k } })).toBe(
+        "Név | Acropora",
+      )
+  })
+
+  // ---- a lanc ----
+  it("the description chain: manual seo_description, then the short description by the rule, then the full one, then the template", () => {
+    const tabla =
+      "<table><tr><td>Tudományos név:</td><td>Nassarius vibex</td></tr><tr><td>Magyar neve:</td><td>Talajforgató csiga</td></tr><tr><td>Tartása:</td><td>Könnyű.</td></tr></table>"
+    const alap = {
+      title: "Nassarius vibex (Talajforgató csiga)",
+      description: "<p>Teljes leírás.</p>",
+    }
+    expect(
+      termekLeiras({
+        ...alap,
+        metadata: {
+          seo_description: "Kézi leírás.",
+          unas_short_description: tabla,
+        },
+      }),
+    ).toBe("Kézi leírás.")
+    expect(
+      termekLeiras({ ...alap, metadata: { unas_short_description: tabla } }),
+    ).toBe(`Talajforgató csiga (Nassarius vibex): könnyű. ${SZEMELYES}`)
+    expect(
+      termekLeiras({ ...alap, metadata: { unas_short_description: "" } }),
+    ).toBe("Teljes leírás.")
+    expect(termekLeiras({ title: "Név", metadata: {} })).toContain("Név")
+  })
+
+  it("the English route says the pick-up sentence in English", () => {
+    const tabla =
+      "<table><tr><td>Tudományos név:</td><td>Nassarius vibex</td></tr><tr><td>Magyar neve:</td><td>Talajforgató csiga</td></tr></table>"
+    expect(
+      termekLeiras(
+        {
+          title: "Nassarius vibex (Talajforgató csiga)",
+          metadata: { unas_short_description: tabla },
+        },
+        "en",
+      ),
+    ).toBe("Talajforgató csiga (Nassarius vibex): Pick-up in store only.")
+  })
+})
