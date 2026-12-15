@@ -46,7 +46,15 @@ describe.each([
 
   it("an unknown first segment, or no path, falls back to the default hu: never /undefined", () => {
     nav.params = {}
-    for (const pathname of ["/nincs-ilyen-oldal", "/", "", "/x/y"]) {
+    // "/xy/..." and "/de-hu/..." look like segments but are not the shop's: the middleware never lets them stand, and the links must not trust them either
+    for (const pathname of [
+      "/nincs-ilyen-oldal",
+      "/",
+      "",
+      "/x/y",
+      "/xy/nincs",
+      "/de-hu/nincs",
+    ]) {
       nav.pathname = pathname
       rajzol()
       expect(href()).toBe("/hu/store")
