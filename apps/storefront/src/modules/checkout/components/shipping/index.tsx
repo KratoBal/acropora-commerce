@@ -60,6 +60,10 @@ import { clx } from "@modules/common/components/ui"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState } from "react"
 
+import {
+  olvasElovalasztast,
+  torolElovalasztast,
+} from "@lib/util/szallitas-eloval"
 import { modKartya } from "./szallitasi-sor"
 
 const PICKUP_OPTION_ON = "__PICKUP_ON"
@@ -369,6 +373,30 @@ const Shipping: React.FC<ShippingProps> = ({
     if (elesettKodok(megjegyzett, eredmeny.elfogadva).length > 0)
       setKuponUzenet(t("checkoutShipping.couponNotForMethod"))
   }
+
+  /*
+    A KOSAR LAPON ELOVALASZTOTT MOD (A v2, acrobot 73256 "(A)"): ha a kosarban meg nincs szallitasi mod, es a vevo a kosar lapon kivalasztott egyet (`szallitas-eloval`, a bongeszo munkamenetben, ehhez a kosarhoz kotve), a lepes
+    megnyilasakor ez a mod lep ELORE, UGYANAZZAL a kezelovel, mintha ra kattintott volna (csomagpontos modnal a valaszto nyilik, a pont kivalasztasa allit be); a vevo itt megerositi. Az elovalasztast EGYSZER hasznaljuk fel. Ami mar
+    nincs a kinalatban, azt eldobjuk. Kapcsolo nelkul nincs elovalasztas (a kosar nem ir), tehat itt semmi nem tortenik.
+  */
+  useEffect(() => {
+    if (!isOpen || shippingMethodId) return
+    let id: string | null = null
+    try {
+      id = olvasElovalasztast(window.sessionStorage, cart.id)
+      if (id) torolElovalasztast(window.sessionStorage)
+    } catch {
+      return
+    }
+    if (!id) return
+    const opcio = availableShippingMethods?.find((m) => m.id === id)
+    if (!opcio) return
+    void handleSetShippingMethod(
+      id,
+      _pickupMethods?.some((m) => m.id === id) ? "pickup" : "shipping",
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen])
 
   const aktivPontMod = shippingMethodId
     ? pontModok.get(shippingMethodId)

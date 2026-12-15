@@ -2090,6 +2090,66 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "You choose it at checkout"
   },
   {
+    "key": "cartPage.shippingAtCheckoutSplit",
+    "group": "penztar",
+    "hu": "A pénztárban választod (a kiszállítandó rendelésre)",
+    "en": "Choose at checkout (for the order to be shipped)"
+  },
+  {
+    "key": "cartPage.shippingPickupOnly",
+    "group": "penztar",
+    "hu": "Bolti átvétel, ingyenes",
+    "en": "Store pick-up, free"
+  },
+  {
+    "key": "cartPage.shippingSeenAtCheckout",
+    "group": "penztar",
+    "hu": "A pénztárban látod az árat",
+    "en": "You see the price at checkout"
+  },
+  {
+    "key": "cartPage.shipMethodLegend",
+    "group": "penztar",
+    "hu": "Szállítási mód",
+    "en": "Delivery method"
+  },
+  {
+    "key": "cartPage.shipPickupSub",
+    "group": "penztar",
+    "hu": "Ingyenes · {where}",
+    "en": "Free · {where}"
+  },
+  {
+    "key": "cartPage.shipPickupLiveSub",
+    "group": "penztar",
+    "hu": "Ingyenes · élő állatot csak a boltban adunk át · {where}",
+    "en": "Free · live animals are handed over in the store only · {where}"
+  },
+  {
+    "key": "cartPage.shipFixFromSub",
+    "group": "penztar",
+    "hu": "{fee}, {limit}-tól ingyenes",
+    "en": "{fee}, free from {limit}"
+  },
+  {
+    "key": "cartPage.shipFromAddressSub",
+    "group": "penztar",
+    "hu": "{limit}-tól ingyenes; a díjat a cím megadása után mutatjuk",
+    "en": "Free from {limit}; the fee is shown after you enter your address"
+  },
+  {
+    "key": "cartPage.shipFromAddressHeavySub",
+    "group": "penztar",
+    "hu": "{limit}-tól ingyenes (nehéz áru fizetős); a díjat a cím megadása után mutatjuk",
+    "en": "Free from {limit} (heavy items are charged); the fee is shown after you enter your address"
+  },
+  {
+    "key": "cartPage.shipAddressSub",
+    "group": "penztar",
+    "hu": "A díjat a cím megadása után mutatjuk",
+    "en": "The fee is shown after you enter your address"
+  },
+  {
     "key": "cartPage.codFee",
     "group": "penztar",
     "hu": "Utánvét kezelési díj",

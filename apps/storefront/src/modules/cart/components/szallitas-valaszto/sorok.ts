@@ -1,0 +1,127 @@
+import type { ProductShippingLine } from "@lib/data/product-shipping"
+import type { Translate } from "@lib/i18n/dictionary"
+import { boltiAtvetelAlcim } from "@lib/ceg"
+import { szallitasiSor } from "@lib/util/gls"
+import { convertToLocale } from "@lib/util/money"
+import { ingyenesSzerepek } from "@lib/util/szallitas-haladas"
+
+import {
+  atvetelSorok,
+  szallitasiSzerep,
+  type SzallitasiOpcioBemenet,
+  type SzallitasiOsztaly,
+} from "../atvetel-fizetes/atvetel-sorok"
+
+/** Egy sor a kosar szallitasi mod valasztojaban: kesz szovegek (a kliens-komponens nem fordit), a jobb oldali jelzes: ingyenes, fix ar, vagy semmi (a "cim utan" az alsorban all). */
+export type ValasztoSor = {
+  azonosito: string
+  nev: string
+  alsor: string
+  /** a jobb oldal: "ingyenes" (zold), egy fix ar szovege, vagy `null` */
+  jobb: { tipus: "ingyenes" | "ar"; szoveg: string } | null
+  /** a bolti atvetel (a "Szallitas" sor ezt "Ingyenes"-nek mondja) */
+  bolti: boolean
+}
+
+/**
+ * A KOSAR SZALLITASI MOD VALASZTOJANAK SORAI (Picasso kosar.html, acrobot 73256 "(A)": elovalasztas, a fix arak vagy az elert ingyenes hatar, a tobbinel a penztarban latszik az ar). A sorok a bolt VALASZABOL jonnek (`atvetelSorok`),
+ * a szovegek Korall kosar-szallitas-szovegek-2026-12-15 szerint: a bolti atvetel "Ingyenes · cim · nyitvatartas" (elo allatnal "csak a boltban adunk at"), a Foxpost/GLS alsora a bolt hatarabol ("{hatar}-tol ingyenes; a dijat a cim
+ * megadasa utan mutatjuk"), fix dijnal "{dij}, {hatar}-tol ingyenes". Amit a bolt nem mondott (nincs hatar), azt nem allitjuk.
+ */
+export function szallitasValasztoSorok({
+  opciok,
+  osztaly,
+  ingyenes,
+  t,
+  locale,
+  penznem,
+}: {
+  opciok: readonly SzallitasiOpcioBemenet[] | null | undefined
+  osztaly: SzallitasiOsztaly | null | undefined
+  ingyenes: {
+    sorok: readonly ProductShippingLine[] | null
+    arukOsszege: number | null
+  } | null
+  t: Translate
+  locale: "hu" | "en"
+  penznem: string
+}): ValasztoSor[] {
+  const sorok = atvetelSorok(opciok, osztaly)
+  // a kosarban csak elo allat van (a bolt egyetlen, bolti opciot ad): a bolti atvetel alsora ezt mondja ki
+  const csakBolti = sorok.length > 0 && sorok.every((s) => s.bolti)
+  const elert = ingyenes
+    ? ingyenesSzerepek(ingyenes.sorok, ingyenes.arukOsszege)
+    : new Set<ProductShippingLine["role"]>()
+  const penz = (amount: number) =>
+    convertToLocale({
+      amount,
+      currency_code: penznem,
+      maximumFractionDigits: 0,
+    })
+  return sorok.map((sor): ValasztoSor => {
+    const nev = sor.bolti
+      ? t("checkoutShipping.storePickup")
+      : sor.fajta === "foxpost"
+        ? t("cartPage.atvetelFoxpost")
+        : sor.fajta
+          ? szallitasiSor(sor.fajta, t).nev
+          : sor.nev
+    if (sor.bolti) {
+      return {
+        azonosito: sor.azonosito,
+        nev,
+        alsor: t(
+          csakBolti ? "cartPage.shipPickupLiveSub" : "cartPage.shipPickupSub",
+          {
+            where: boltiAtvetelAlcim(locale),
+          },
+        ),
+        jobb: { tipus: "ingyenes", szoveg: t("cartPage.atvetelIngyenes") },
+        bolti: true,
+      }
+    }
+    const szerep = szallitasiSzerep(sor.fajta)
+    const hatar =
+      szerep && ingyenes?.sorok
+        ? (ingyenes.sorok.find((s) => s.role === szerep)?.free_from_huf ?? null)
+        : null
+    const nehez = szerep === "GLS_NORMAL"
+    const ingyenesElert =
+      (sor.ar.tipus === "fix" && sor.ar.osszeg === 0) ||
+      (szerep !== null && elert.has(szerep))
+    if (sor.ar.tipus === "fix" && sor.ar.osszeg > 0) {
+      return {
+        azonosito: sor.azonosito,
+        nev,
+        alsor:
+          hatar !== null && hatar > 0
+            ? t("cartPage.shipFixFromSub", {
+                fee: penz(sor.ar.osszeg),
+                limit: penz(hatar),
+              })
+            : penz(sor.ar.osszeg),
+        jobb: ingyenesElert
+          ? { tipus: "ingyenes", szoveg: t("cartPage.atvetelIngyenes") }
+          : { tipus: "ar", szoveg: penz(sor.ar.osszeg) },
+        bolti: false,
+      }
+    }
+    return {
+      azonosito: sor.azonosito,
+      nev,
+      alsor:
+        hatar !== null && hatar > 0
+          ? t(
+              nehez
+                ? "cartPage.shipFromAddressHeavySub"
+                : "cartPage.shipFromAddressSub",
+              { limit: penz(hatar) },
+            )
+          : t("cartPage.shipAddressSub"),
+      jobb: ingyenesElert
+        ? { tipus: "ingyenes", szoveg: t("cartPage.atvetelIngyenes") }
+        : null,
+      bolti: false,
+    }
+  })
+}
