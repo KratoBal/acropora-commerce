@@ -66,21 +66,11 @@ describe("a termékoldal megjelenése", () => {
     expect(hibak).toEqual([])
   })
 
-  it("a fő gomb: 19 px-es szerep (--fs-button), 700, 52 px magas, a narancs tokenje, nem a --line színű letiltott állapot is tokenből", () => {
-    const gomb = szabalyok.find(
-      (s) =>
-        s.valasztok.length === 1 &&
-        s.valasztok[0] ===
-          '[data-lap="termek"] button[data-testid="add-product-button"]',
-    )!
-    expect(gomb.torzs).toContain("font-size: var(--fs-button)")
-    expect(gomb.torzs).toContain("font-weight: var(--fw-button)")
-    expect(gomb.torzs).toContain("height: 52px")
-    expect(gomb.torzs).toContain("background: var(--accent)")
-    const press = szabalyok.find((s) =>
-      s.valasztok.some((v) => v.endsWith(":active:not(:disabled)")),
-    )!
-    expect(press.torzs).toContain("var(--accent-press)")
+  it("a fő gomb (Kosárba) szintjét NEM ez a fájl adja: egy forrás, a közös A2Button elsődleges szintje (Picasso 73165)", () => {
+    // sem szín, sem méret, sem állapot-szabály nem akaszkodhat a gombra: a komponens az egyetlen forrás
+    expect(kod).not.toMatch(
+      /button\[data-testid="add-product-button"\]\s*(:|\{)/,
+    )
   })
 
   it("a leptető és a mennyiség 44 px (--touch) széles célú, az ár a számok betűjében áll", () => {

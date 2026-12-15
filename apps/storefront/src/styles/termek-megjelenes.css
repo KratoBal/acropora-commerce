@@ -130,40 +130,17 @@
   font-size: var(--fs-body);
   font-weight: 600;
 }
-[data-lap="termek"] button[data-testid="add-product-button"] {
+/*
+  A FO GOMB (Kosarba) EGY FORRASBOL JON (Picasso 73165, Gomb-szintek): a kozos `A2Button` elsodleges szintje (`BTN_PRIMARY`: #e8672a, hover #d4561a, lenyomva #c94f14, 52 px, 19/700, a kikapcsolt szurke); ide nem irunk
+  szint, szin, meret vagy allapot-szabalyt, kulonben ket forras ismet kulon mozdulhatna. A `StockState` az A v2-ben `flex-1`-et ad neki a sorban a leptetovel.
+*/
+
+/* ---- ragados sav (telefon): ar + elsodleges gomb, a gomb a hely szelessegeben (Picasso 73165) ---- */
+[data-lap="termek"] [data-testid="ragados-sav"] > div:first-child {
+  flex: 0 0 auto;
+}
+[data-lap="termek"] [data-testid="ragados-sav-cselekves"] {
   flex: 1;
-  height: 52px;
-  padding: 0 28px;
-  border: 0;
-  border-radius: var(--r-btn);
-  background: var(--accent);
-  color: #fff;
-  font-family: var(--font-text);
-  font-size: var(--fs-button);
-  line-height: var(--lh-button);
-  font-weight: var(--fw-button);
-  letter-spacing: var(--ls-button);
-  transition:
-    background-color var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out);
-}
-[data-lap="termek"]
-  button[data-testid="add-product-button"]:hover:not(:disabled) {
-  background: var(--accent-hover);
-  transform: translateY(-1px);
-  box-shadow: 0 8px 18px -6px rgba(212, 86, 26, 0.55);
-}
-[data-lap="termek"]
-  button[data-testid="add-product-button"]:active:not(:disabled) {
-  background: var(--accent-press);
-  transform: translateY(0) scale(0.98);
-  box-shadow: none;
-  transition-duration: 80ms;
-}
-[data-lap="termek"] button[data-testid="add-product-button"]:disabled {
-  background: var(--line);
-  color: var(--muted);
 }
 
 /* ---- Kerdezd minket: sotet kartya, feher szoveg, tinta nelkul kek link ---- */

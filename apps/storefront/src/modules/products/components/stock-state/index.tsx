@@ -1,4 +1,7 @@
-import { Button } from "@modules/common/components/ui"
+"use client"
+
+import { A2Button as Button } from "@modules/common/components/a2-button"
+import { useA2 } from "@modules/common/a2-context"
 import { useTranslateFor } from "@lib/i18n/use-translate"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
@@ -83,6 +86,8 @@ export default function StockState({
   locale?: Locale
 }) {
   const t = useTranslateFor(locale)
+  // a hook a korai visszateresek ELOTT all (a hook-sorrend nem valtozhat az allapottal)
+  const a2 = useA2()
   const felirat = allapotFelirat(t)
   /*
     AZ ELADVA NEM LETILTOTT GOMB, HANEM MÁSIK GOMB.
@@ -144,7 +149,7 @@ export default function StockState({
           {t("product.soldOutExplanation")}
         </span>
         <LocalizedClientLink href={similarHref}>
-          <Button variant="secondary" className="h-10 w-full">
+          <Button variant="secondary" className={a2 ? "w-full" : "h-10 w-full"}>
             {t("product.similarItems")}
           </Button>
         </LocalizedClientLink>
@@ -251,19 +256,20 @@ export default function StockState({
    * ROSSZ lenne. Ezert all itt a szam mellett, hogy melyik uthoz tartozik.
    */
   const letiltva = disabled || availability === "ELFOGYOTT"
+  // A v2: a "Kosarba" a KOZOS elsodleges szint (`A2Button`: #e8672a, hover #d4561a, lenyomva #c94f14, 52 px, 19/700), egy forras; a `--terv-kiemel` inline szin es a `FO_GOMB_MERET` csak a regi oldalon (Picasso 73165)
 
   return (
     <Button
       onClick={onAddToCart}
       disabled={letiltva}
       variant="primary"
-      className={FO_GOMB_MERET}
+      className={a2 ? "flex-1" : FO_GOMB_MERET}
       isLoading={isAdding}
       data-testid={testId}
       // a lapon latszo allapot a strukturalt adat ellenorzesehez (FE-2a, FE-8)
       data-elerhetoseg={availability}
       style={
-        letiltva
+        letiltva || a2
           ? undefined
           : {
               background: "var(--terv-kiemel)",
