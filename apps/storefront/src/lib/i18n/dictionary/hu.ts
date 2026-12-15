@@ -1775,6 +1775,11 @@ export const hu = {
       confirmText:
         "Ezzel kijelented, hogy elállsz a szerződéstől a(z) {number} számú rendelés következő termékeinél:",
       confirmName: "A nyilatkozat neve: {name}",
+      irreversibleLead:
+        "A nyilatkozat elküldése után a boltban nem vonható vissza. Kérdés esetén ",
+      irreversibleWrite: "írj nekünk",
+      irreversibleOr: " vagy ",
+      irreversibleCall: "hívj minket",
       confirmButton: "Elállás megerősítése",
       back: "Vissza a szerkesztéshez",
       sending: "Küldés…",

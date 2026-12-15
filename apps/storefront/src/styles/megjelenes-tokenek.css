@@ -66,6 +66,8 @@
   --accent: #e8672a;
   --accent-hover: #d4561a;
   --accent-press: #c94f14;
+  /* veszelyes szint: CSAK visszafordithatatlan es szamlazasi/jogi muvelet (Picasso SPEC, Gomb-szintek); feher hatteren 6,7:1 */
+  --danger: #a8321a;
   --ok: #157a43;
   --ok-bg: #e7f5ec;
   --warn-bg: #fff3cf;

@@ -5036,6 +5036,30 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Name on the declaration: {name}"
   },
   {
+    "key": "guestOrder.withdrawal.irreversibleLead",
+    "group": "elallas",
+    "hu": "A nyilatkozat elküldése után a boltban nem vonható vissza. Kérdés esetén ",
+    "en": "Once the declaration is sent, it cannot be withdrawn in the shop. If you have a question, "
+  },
+  {
+    "key": "guestOrder.withdrawal.irreversibleWrite",
+    "group": "elallas",
+    "hu": "írj nekünk",
+    "en": "write to us"
+  },
+  {
+    "key": "guestOrder.withdrawal.irreversibleOr",
+    "group": "elallas",
+    "hu": " vagy ",
+    "en": " or "
+  },
+  {
+    "key": "guestOrder.withdrawal.irreversibleCall",
+    "group": "elallas",
+    "hu": "hívj minket",
+    "en": "call us"
+  },
+  {
     "key": "guestOrder.withdrawal.confirmButton",
     "group": "elallas",
     "hu": "Elállás megerősítése",

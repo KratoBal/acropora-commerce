@@ -17,7 +17,7 @@ import {
   type ProblemFormErrors,
   type ProblemKind,
 } from "@lib/util/problem-report"
-import { Button } from "@modules/common/components/ui"
+import { A2Button as Button } from "@modules/common/components/a2-button"
 import { useRef, useState, useTransition, type FormEvent } from "react"
 
 /** A file as base64 text (no `data:` prefix), the shape the photo route takes. */
@@ -164,7 +164,7 @@ export default function ProblemReportForm({
         <p className="text-[14px] text-acr-ink">
           {t("guestOrder.problem.done", { id: doneId })}
         </p>
-        <Button type="button" onClick={onClose}>
+        <Button type="button" variant="compact" onClick={onClose}>
           {t("guestOrder.problem.close")}
         </Button>
       </div>
@@ -360,7 +360,12 @@ export default function ProblemReportForm({
         )}
       </div>
 
-      <Button type="submit" disabled={pending} data-testid="problem-submit">
+      <Button
+        type="submit"
+        variant="compact"
+        disabled={pending}
+        data-testid="problem-submit"
+      >
         {pending
           ? t("guestOrder.problem.sending")
           : t("guestOrder.problem.submit")}

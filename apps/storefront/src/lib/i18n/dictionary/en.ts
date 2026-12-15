@@ -1718,6 +1718,11 @@ export const en: Dictionary = {
       confirmText:
         "With this you declare that you withdraw from the contract for the following products of order {number}:",
       confirmName: "Name on the declaration: {name}",
+      irreversibleLead:
+        "Once the declaration is sent, it cannot be withdrawn in the shop. If you have a question, ",
+      irreversibleWrite: "write to us",
+      irreversibleOr: " or ",
+      irreversibleCall: "call us",
       confirmButton: "Confirm withdrawal",
       back: "Back to editing",
       sending: "Sending…",

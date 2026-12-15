@@ -34,6 +34,7 @@ module.exports = {
           accent: "var(--accent)",
           "accent-hover": "var(--accent-hover)",
           "accent-press": "var(--accent-press)",
+          danger: "var(--danger)",
           ok: "var(--ok)",
           "ok-bg": "var(--ok-bg)",
           "warn-bg": "var(--warn-bg)",
