@@ -2,6 +2,7 @@ import { deleteLineItem } from "@lib/data/cart"
 import { Spinner, Trash } from "@medusajs/icons"
 import { clx } from "@modules/common/components/ui"
 import { useState } from "react"
+import { useA2 } from "@modules/common/a2-context"
 import { TAP_AREA } from "@modules/common/components/tap-area"
 import { BTN_TEXT } from "@modules/common/megjelenes"
 import { kosarValtozott } from "@modules/layout/components/kosar-allapot/kosar-esemeny"
@@ -39,11 +40,34 @@ const DeleteButton = ({
   szoveges?: boolean
 }) => {
   const [isDeleting, setIsDeleting] = useState(false)
+  const a2 = useA2()
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (id: string, gomb: HTMLElement) => {
     setIsDeleting(true)
+    /*
+      A TETEL ELTUNESE (Picasso Mozgas; CSAK az A v2-ben: a regi oldal sora valtozatlan, barracuda 73244): a sor elhalvanyul es 12 px-et balra csuszik (240 ms), mielott a kosar uj adata kiveszi. Csak `opacity` es `transform` (a tablazat-sor magassaga nem animalhato, az osszehuzodast a sor
+      tenyleges kivetele adja). Csokkentett mozgasnal nincs; hibanal a sor visszaall.
+    */
+    const sor = gomb.closest<HTMLElement>('[data-testid="product-row"]')
+    const mozog =
+      a2 &&
+      sor !== null &&
+      !(
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      )
+    if (sor && mozog) {
+      sor.style.transition =
+        "opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out)"
+      sor.style.opacity = "0"
+      sor.style.transform = "translateX(-12px)"
+    }
     await deleteLineItem(id).catch((_err) => {
       setIsDeleting(false)
+      if (sor && mozog) {
+        sor.style.opacity = ""
+        sor.style.transform = ""
+      }
     })
     kosarValtozott()
   }
@@ -69,7 +93,7 @@ const DeleteButton = ({
                 TAP_AREA,
               )
         }
-        onClick={() => handleDelete(id)}
+        onClick={(e) => handleDelete(id, e.currentTarget)}
         data-testid={dataTestid}
         aria-label={children ? undefined : (ariaLabel ?? "Tétel törlése")}
       >
