@@ -54,15 +54,19 @@ export default async function NemKaphatoLap({
     region && kategoria && !helyette.length && !hasonlo.length
       ? await listProducts({
           countryCode,
+          // EGGYEL TOBBET KERUNK: ha a lista a termeket magat is visszaadja, a kiszuresevel is negy marad
           queryParams: {
             category_id: [kategoria.id],
-            limit: KATEGORIA_TARTALEK_DB,
+            limit: KATEGORIA_TARTALEK_DB + 1,
           },
-        }).then(({ response }) =>
-          response.products
-            .filter((p) => p.id !== adat.termek.id)
-            .slice(0, KATEGORIA_TARTALEK_DB),
-        )
+        })
+          .then(({ response }) =>
+            response.products
+              .filter((p) => p.id !== adat.termek.id)
+              .slice(0, KATEGORIA_TARTALEK_DB),
+          )
+          // a tartalek hibaja nem dontheti el a lapot: a mondat es a kereso marad
+          .catch(() => [])
       : []
 
   const racs = (lista: HttpTypes.StoreProduct[]) => (

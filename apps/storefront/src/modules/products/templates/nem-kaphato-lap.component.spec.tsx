@@ -133,8 +133,34 @@ describe("a nem kaphato lap", () => {
     expect(adat.listProducts).toHaveBeenCalledTimes(1)
     expect(adat.listProducts.mock.calls[0][0].queryParams).toMatchObject({
       category_id: ["pcat_1"],
-      limit: 4,
+      limit: 5,
     })
+  })
+
+  it("ha a lista a sajat termeket is visszaadja, a kiszures utan is negy marad; a lekerdezes hibaja nem dont a lapon", async () => {
+    adat.listProducts.mockResolvedValue({
+      response: {
+        products: [
+          termek("k1"),
+          termek("prod_regi"),
+          termek("k2"),
+          termek("k3"),
+          termek("k4"),
+        ],
+      },
+    })
+    await rajzol({ ...alap, helyette: [], hasonlo: [] })
+    expect(
+      within(screen.getByTestId("nem-kaphato-kategoriabol"))
+        .getAllByTestId("kartya")
+        .map((k) => k.textContent),
+    ).toEqual(["T k1", "T k2", "T k3", "T k4"])
+    cleanup()
+    adat.listProducts.mockRejectedValue(new Error("hiba"))
+    await rajzol({ ...alap, helyette: [], hasonlo: [] })
+    expect(screen.getByTestId("nem-kaphato-nincs")).toBeInTheDocument()
+    expect(screen.getByTestId("nem-kaphato-kereses")).toBeInTheDocument()
+    expect(screen.queryByTestId("nem-kaphato-kategoriabol")).toBeNull()
   })
 
   it("kategoria nelkul nincs honnan: csak a mondat, es nem ker termeket", async () => {
