@@ -62,21 +62,32 @@ export default async function NemKaphatoLap({
     javasolnank, "hasonlonak" nevezve. Az eloallat-fa (Korallok, Halak, Gerinctelenek alatt) a termekeknel ugyanaz a szabaly, amit a lap vilag-valtoja hasznal. Ott a lap a mondatot, a kategoria-linket, a keresot es
     egy "Kerdezz tolunk" sort ad; a nem elo termeknel (viztechnika, foszfatmegkoto) a tartalek marad.
   */
-  const eloAllat =
+  /*
+    HIBANAL A SZABALY SZERINT JARUNK (barracuda 73136, mint a fail-closed feloldok): ha a kategoriafa lekerese elbukik, nem tudjuk eldonteni, hogy a termek elo allat-e, ezert a tartalek NEM fut (a lap a mondatot, a linkeket, a
+    keresot es a "Kerdezz tolunk" sort adja). A fordituott irany (hibanal "nem elo allat") csendben a legigenyesebb allatot javasolna "hasonlonak"; a hianyzo ajanlat csak egy kenyelmi sor.
+  */
+  const katalogus =
     tartalekKell && kategoria
-      ? vilagaTermeknek(
-          { categories: [kategoria] } as never,
-          await listCategories({
-            fields: "id,name,handle,parent_category_id,mpath",
-          }).catch(() => []),
-        ) === "sotet"
+      ? await listCategories({
+          fields: "id,name,handle,parent_category_id,mpath",
+        }).catch(() => null)
+      : null
+  const eloAllat =
+    katalogus && kategoria
+      ? vilagaTermeknek({ categories: [kategoria] } as never, katalogus) ===
+        "sotet"
       : false
+  const tartalekFut = Boolean(
+    tartalekKell && kategoria && katalogus && !eloAllat,
+  )
+  // a "Kerdezz tolunk" sor mindket esetben igaz: elo allatnal, es ha nem tudjuk eldonteni
+  const kerdezz = Boolean(tartalekKell && kategoria && (!katalogus || eloAllat))
   /*
     A KATEGORIA-TARTALEK (acrobot 73054): ha sem kezzel megadott helyettesito, sem gepi (kategoria + marka) jelolt nincs, a vevo ne zsakutcaban alljon: a termek sajat kategoriajabol
     mutatunk legfeljebb negyet (a mai termeklista-uton: csak megveheto, arral es keppel). Kategoria nelkul nincs honnan, ott marad a mondat es a kereso.
   */
   const kategoriabol: HttpTypes.StoreProduct[] =
-    tartalekKell && kategoria && !eloAllat
+    tartalekFut && kategoria
       ? await listProducts({
           countryCode,
           // EGGYEL TOBBET KERUNK: ha a lista a termeket magat is visszaadja, a kiszuresevel is negy marad
@@ -218,7 +229,7 @@ export default async function NemKaphatoLap({
           </section>
         ) : null}
 
-        {eloAllat ? (
+        {kerdezz ? (
           // eloallatnal a tartalek nem fut: a vevo kerdezhet, a telefonszam a lablec forrasabol (`CEG`)
           <p className={k.mondat} data-testid="nem-kaphato-kerdezz">
             {t("discontinued.askUs")}{" "}

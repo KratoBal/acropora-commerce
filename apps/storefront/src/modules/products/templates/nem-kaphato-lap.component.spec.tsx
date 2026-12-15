@@ -284,7 +284,7 @@ describe("a nem kaphato lap", () => {
     expect(screen.queryByTestId("nem-kaphato-kerdezz")).toBeNull()
   })
 
-  it("ha a kategoriafa lekerese elhasal, a lap megvan (a termek nem elo allatnak szamit, a tartalek fut)", async () => {
+  it("ha a kategoriafa lekerese elhasal, a lap megvan, de a tartalek NEM fut (nem tudjuk eldonteni, elo allat-e): mondat, linkek, Kerdezz tolunk", async () => {
     adat.listCategories.mockImplementation(async () => {
       throw new Error("hiba")
     })
@@ -293,7 +293,10 @@ describe("a nem kaphato lap", () => {
     })
     await rajzol({ ...alap, helyette: [], hasonlo: [] })
     expect(screen.getByTestId("nem-kaphato-cim")).toBeInTheDocument()
-    expect(screen.getByTestId("nem-kaphato-kategoriabol")).toBeInTheDocument()
+    expect(screen.getByTestId("nem-kaphato-nincs")).toBeInTheDocument()
+    expect(screen.getByTestId("nem-kaphato-kerdezz")).toBeInTheDocument()
+    expect(screen.queryByTestId("nem-kaphato-kategoriabol")).toBeNull()
+    expect(adat.listProducts).not.toHaveBeenCalled()
   })
 
   /*
