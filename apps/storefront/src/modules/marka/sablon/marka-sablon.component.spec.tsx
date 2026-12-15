@@ -226,6 +226,10 @@ describe("MarkaSablon", () => {
       null,
       "true",
     ])
+    // on the phone the chips scroll sideways like the category page's quick bar: no wrapping into rows (Picasso 74354)
+    const sorLista = screen.getByTestId("marka-chipek")
+    expect(sorLista.className).toContain("overflow-x-auto")
+    expect(sorLista.className).not.toContain("flex-wrap")
     // the tile cards are the same filter links (not the category page)
     const csempeLinkek = within(
       screen.getByTestId("marka-csempek"),

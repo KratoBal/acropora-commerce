@@ -219,43 +219,46 @@ export default function MarkaSablon({
           data-testid="marka-termekek"
         >
           {csempek.length > 0 ? (
-            <nav
-              aria-label={t("brandPage.tilesTitle")}
-              className="mb-4 flex flex-wrap gap-2"
-              data-testid="marka-chipek"
-            >
-              {[
-                {
-                  kulcs: "mind",
-                  nev: t("category.all"),
-                  href: `/marka/${encodeURIComponent(marka.handle)}#termekek`,
-                  aktiv: !aktivKategoria,
-                },
-                ...csempek.map((csempe) => ({
-                  kulcs: csempe.id,
-                  nev: csempe.nev,
-                  href: csempe.href,
-                  aktiv: aktivKategoria === csempe.handle,
-                })),
-              ].map((chip) => (
-                <TeljesBetoltesLink
-                  key={chip.kulcs}
-                  href={chip.href}
-                  aria-current={chip.aktiv ? "true" : undefined}
-                  className={
-                    chip.aktiv
-                      ? "flex min-h-[var(--touch)] items-center rounded-full bg-tk-navy px-4 text-nav text-white"
-                      : "flex min-h-[var(--touch)] items-center rounded-full border border-tk-line bg-tk-surface px-4 text-nav text-tk-ink transition-colors duration-[var(--dur-fast)] hover:border-tk-ink"
-                  }
-                  style={
-                    chip.aktiv && szin
-                      ? { backgroundColor: "var(--brand)" }
-                      : undefined
-                  }
-                >
-                  {chip.nev}
-                </TeljesBetoltesLink>
-              ))}
+            <nav aria-label={t("brandPage.tilesTitle")} className="mb-4">
+              {/* telefonon vizszintesen gorgetheto, ugyanaz, mint a kategoriaoldal gyors-savja (Picasso 74354): nincs tordeles, a lista eleje nem tolodik le */}
+              <ul
+                className="flex min-w-0 gap-2 overflow-x-auto"
+                data-testid="marka-chipek"
+              >
+                {[
+                  {
+                    kulcs: "mind",
+                    nev: t("category.all"),
+                    href: `/marka/${encodeURIComponent(marka.handle)}#termekek`,
+                    aktiv: !aktivKategoria,
+                  },
+                  ...csempek.map((csempe) => ({
+                    kulcs: csempe.id,
+                    nev: csempe.nev,
+                    href: csempe.href,
+                    aktiv: aktivKategoria === csempe.handle,
+                  })),
+                ].map((chip) => (
+                  <li key={chip.kulcs} className="shrink-0">
+                    <TeljesBetoltesLink
+                      href={chip.href}
+                      aria-current={chip.aktiv ? "true" : undefined}
+                      className={
+                        chip.aktiv
+                          ? "flex min-h-[var(--touch)] items-center rounded-full bg-tk-navy px-4 text-nav text-white"
+                          : "flex min-h-[var(--touch)] items-center rounded-full border border-tk-line bg-tk-surface px-4 text-nav text-tk-ink transition-colors duration-[var(--dur-fast)] hover:border-tk-ink"
+                      }
+                      style={
+                        chip.aktiv && szin
+                          ? { backgroundColor: "var(--brand)" }
+                          : undefined
+                      }
+                    >
+                      {chip.nev}
+                    </TeljesBetoltesLink>
+                  </li>
+                ))}
+              </ul>
             </nav>
           ) : null}
           {children}
