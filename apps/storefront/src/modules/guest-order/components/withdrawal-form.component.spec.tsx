@@ -10,8 +10,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const submitWithdrawal = vi.fn()
 
+vi.mock("@modules/common/components/localized-client-link", () => ({
+  default: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string
+    children: React.ReactNode
+  }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}))
+
 import type { GuestOrder } from "@lib/util/guest-order"
 import { withdrawableItems } from "@lib/util/withdrawal"
+
+import { A2Provider } from "@modules/common/a2-context"
 
 import WithdrawalForm from "./withdrawal-form"
 
@@ -113,6 +130,17 @@ describe("the withdrawal form", () => {
     fillValid()
     await goOn()
     expect(submitWithdrawal).not.toHaveBeenCalled()
+    // a felulet tenye, nem jogi allitas: a boltban nincs visszavonas; az elerhetoseg a lablec forrasabol, kozos link
+    const figyelmeztetes = screen.getByTestId("withdrawal-irreversible")
+    expect(figyelmeztetes.textContent).toBe(
+      "A nyilatkozat elküldése után a boltban nem vonható vissza. Kérdés esetén írj nekünk vagy hívj minket.",
+    )
+    expect(
+      screen.getByTestId("withdrawal-irreversible-write").getAttribute("href"),
+    ).toContain("/elerhetosegek")
+    expect(
+      screen.getByTestId("withdrawal-irreversible-call").getAttribute("href"),
+    ).toBe("tel:+36202676801")
     const confirm = screen.getByTestId("withdrawal-confirm-1043")
     expect(confirm.textContent).toContain("1043 számú rendelés")
     expect(confirm.textContent).toContain("Korall A × 1")
@@ -318,6 +346,50 @@ describe("the withdrawal form", () => {
     await waitFor(() => screen.getByTestId("withdrawal-failure"))
     expect(screen.getByTestId("withdrawal-failure").textContent).toContain(
       "Túl sok",
+    )
+  })
+})
+
+/*
+  A BEKULDES GOMB A VESZELYES SZINT AZ A v2-BEN (Picasso Gomb-szintek: csak visszafordithatatlan es jogi muvelet, megerositessel). MI PIROSIT: ha az elallasi nyilatkozat beküldese az A v2-ben nem veszelyes (piros keretes)
+  gomb; ha az ELSO lepes ("Tovabb") is veszelyes (az csak a megerositesre visz, nem kuld); ha a veszelyes gomb a megerosito lepes elott latszana; ha a kapcsolo nelkuli oldal valtozna.
+*/
+describe("the withdrawal form's button levels", () => {
+  const renderA2 = (a2: boolean) =>
+    render(
+      <A2Provider ertek={a2}>
+        <WithdrawalForm
+          orderNumber={String(order.display_id)}
+          items={withdrawableItems(order)}
+          submit={(declaration) => submitWithdrawal(declaration)}
+          onClose={vi.fn()}
+          onFiled={vi.fn()}
+        />
+      </A2Provider>,
+    )
+
+  it("with the switch: 'Tovább' is the compact level, only the confirmation's send is the danger level", async () => {
+    renderA2(true)
+    expect(screen.queryByTestId("withdrawal-send")).toBeNull()
+    const tovabb = screen.getByTestId("withdrawal-next").className
+    expect(tovabb).toContain("bg-tk-accent-press")
+    expect(tovabb).not.toContain("border-tk-danger")
+    fillValid()
+    await goOn()
+    const kuld = screen.getByTestId("withdrawal-send").className
+    expect(kuld).toContain("border-tk-danger")
+    expect(kuld).not.toContain("bg-tk-accent")
+  })
+
+  it("without the switch: the old buttons", async () => {
+    renderA2(false)
+    expect(screen.getByTestId("withdrawal-next").className).toContain(
+      "bg-black",
+    )
+    fillValid()
+    await goOn()
+    expect(screen.getByTestId("withdrawal-send").className).toContain(
+      "bg-black",
     )
   })
 })

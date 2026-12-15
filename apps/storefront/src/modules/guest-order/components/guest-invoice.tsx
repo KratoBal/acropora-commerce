@@ -8,7 +8,7 @@ import {
   safeInvoiceUrl,
   type GuestInvoiceDocument,
 } from "@lib/util/guest-invoice"
-import { Button } from "@modules/common/components/ui"
+import { A2Button as Button } from "@modules/common/components/a2-button"
 import { useState, useTransition } from "react"
 
 type State =

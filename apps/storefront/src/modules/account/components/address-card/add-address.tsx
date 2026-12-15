@@ -1,6 +1,7 @@
 "use client"
 
-import { Button, Heading } from "@modules/common/components/ui"
+import { Heading } from "@modules/common/components/ui"
+import { A2Button as Button } from "@modules/common/components/a2-button"
 import { useActionState, useEffect } from "react"
 
 import { authHibaFelirat } from "@lib/util/auth-hiba"
@@ -164,7 +165,6 @@ const AddAddress = ({
                 type="reset"
                 variant="secondary"
                 onClick={close}
-                className="h-10"
                 data-testid="cancel-button"
               >
                 {t("account.addresses.cancel")}

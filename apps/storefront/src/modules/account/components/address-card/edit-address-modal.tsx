@@ -14,7 +14,8 @@ import { SubmitButton } from "@modules/checkout/components/submit-button"
 import Input from "@modules/common/components/input"
 import Modal from "@modules/common/components/modal"
 import { cimCim, cimSor } from "@lib/util/cim"
-import { Button, Heading, clx } from "@modules/common/components/ui"
+import { Heading, clx } from "@modules/common/components/ui"
+import { A2Button as Button } from "@modules/common/components/a2-button"
 import React, { useActionState, useEffect, useState } from "react"
 
 import CimMezok from "../cim-mezok"
@@ -246,7 +247,6 @@ const EditAddress: React.FC<EditAddressProps> = ({
                 type="reset"
                 variant="secondary"
                 onClick={close}
-                className="h-10"
                 data-testid="cancel-button"
               >
                 {t("account.addresses.cancel")}

@@ -73,4 +73,55 @@ describe("A2Button", () => {
     expect(a.className).toContain("w-full")
     expect(a.className).not.toContain("bg-tk-accent")
   })
+
+  /*
+    A NEGYSZINTES KESZLET (Picasso Gomb-szintek): kompakt elsodleges (#c94f14, 44 px, 15/700), veszelyes (korvonalas piros), es a regi oldal ezeket nem ismeri. MI PIROSIT: ha a kompakt a 52 px-es / #e8672a elsodleges lenne; ha a
+    veszelyes narancs, kitoltott vagy nem piros keretes; ha kapcsolo nelkul a ket uj szint nem a regi gomb; ha a kikapcsolt kompakt nem szurke.
+  */
+  it("with the switch: the compact level (#c94f14, 44 px) and the danger level (outlined red), never the 52 px orange", () => {
+    a2(
+      true,
+      <>
+        <A2Button data-testid="k" variant="compact">
+          Tovább
+        </A2Button>
+        <A2Button data-testid="v" variant="danger">
+          Beküldés
+        </A2Button>
+        <A2Button data-testid="kd" variant="compact" disabled>
+          Tovább
+        </A2Button>
+      </>,
+    )
+    const k = screen.getByTestId("k").className.split(" ")
+    expect(k).toContain("bg-tk-accent-press")
+    expect(k).toContain("h-[var(--touch)]")
+    expect(k).not.toContain("bg-tk-accent")
+    expect(k).not.toContain("h-[52px]")
+    const v = screen.getByTestId("v").className.split(" ")
+    expect(v).toContain("border-tk-danger")
+    expect(v).toContain("text-tk-danger")
+    expect(v).toContain("bg-transparent")
+    expect(v).toContain("hover:bg-tk-danger")
+    expect(v.join(" ")).not.toMatch(/accent|orange/)
+    expect(screen.getByTestId("kd").className.split(" ")).toContain(
+      "disabled:bg-tk-line",
+    )
+  })
+
+  it("without the switch: compact and danger are the old primary Button", () => {
+    a2(
+      false,
+      <>
+        <A2Button data-testid="k" variant="compact">
+          Tovább
+        </A2Button>
+        <A2Button data-testid="v" variant="danger">
+          Beküldés
+        </A2Button>
+      </>,
+    )
+    for (const id of ["k", "v"])
+      expect(screen.getByTestId(id).className).toContain("bg-black")
+  })
 })

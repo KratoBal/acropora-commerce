@@ -26,6 +26,20 @@ export const BTN_KIKAPCSOLT =
 export const BTN_SECONDARY =
   "inline-flex h-[var(--touch)] items-center justify-center rounded-[var(--r-btn)] border-[1.5px] border-tk-ink bg-transparent px-4 font-text text-button-sm text-tk-ink transition-[background-color,color,border-color,transform] duration-[var(--dur-fast)] ease-[var(--ease-out)] hover:border-tk-navy hover:bg-tk-navy hover:text-white active:scale-[.98]"
 
+/**
+ * KOMPAKT ELSODLEGES (kartyan beluli, suru urlap; Picasso Gomb-szintek): 44 px, 15/700, hatter #c94f14 (feher 4,55:1, barmilyen merettel megfelel; a #e8672a-n a kis feher felirat nem eleg). Az oldal fo muvelete
+ * a 52 px-es `BTN_PRIMARY`; ez a mellette allo urlap-kuldes.
+ */
+export const BTN_COMPACT =
+  "inline-flex h-[var(--touch)] items-center justify-center gap-2 rounded-[var(--r-btn)] bg-tk-accent-press px-5 font-text text-[15px] font-bold leading-none text-white transition-[filter,transform] duration-[var(--dur-fast)] ease-[var(--ease-out)] hover:brightness-90 active:scale-[.98]"
+
+/**
+ * VESZELYES SZINT (Picasso Gomb-szintek): CSAK visszafordithatatlan es szamlazasi/jogi muvelet (elallasi nyilatkozat beküldese, fiok torlese, rendeles visszavonasa), MINDIG megerositessel, soha nem elsodleges es nem
+ * narancs. Korvonalas piros: 1,5 px `--danger` keret es felirat (6,7:1 feheren), 14/650, 44 px; ralepve piros kitoltes, feher felirat. Kikapcsolt: halvany keret es felirat, nincs ralepes.
+ */
+export const BTN_DANGER =
+  "inline-flex h-[var(--touch)] items-center justify-center gap-2 rounded-[var(--r-btn)] border-[1.5px] border-tk-danger bg-transparent px-4 font-text text-button-sm text-tk-danger transition-[background-color,color,transform] duration-[var(--dur-fast)] ease-[var(--ease-out)] hover:bg-tk-danger hover:text-white active:scale-[.98] disabled:cursor-not-allowed disabled:border-tk-line disabled:text-tk-muted disabled:hover:bg-transparent disabled:hover:text-tk-muted aria-disabled:cursor-not-allowed aria-disabled:border-tk-line aria-disabled:text-tk-muted aria-disabled:hover:bg-transparent aria-disabled:hover:text-tk-muted"
+
 /** halvany szoveges gomb (Torles): a lathato szoveg kicsi, a terulet 44 px */
 export const BTN_TEXT =
   "inline-flex min-h-[var(--touch)] cursor-pointer items-center bg-transparent px-1.5 font-text text-small text-tk-muted underline decoration-[color:var(--link-underline)] underline-offset-[3px] transition-colors duration-[var(--dur-fast)] hover:text-tk-ink hover:decoration-tk-accent"
