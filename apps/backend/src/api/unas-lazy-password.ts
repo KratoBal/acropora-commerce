@@ -55,7 +55,10 @@ export const unasImportedSignUpFor =
         return
       }
     } catch (error) {
+      // the check could not answer: the sign-up waits (503) rather than going on unchecked (barracuda on #1096)
       warn(req, `the sign-up check failed (${error instanceof Error ? error.name : "unknown"})`)
+      res.status(503).json({ type: "unavailable", message: "A regisztráció most nem lehetséges, próbáld újra pár perc múlva." })
+      return
     }
     next()
   }

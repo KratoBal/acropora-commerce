@@ -44,6 +44,12 @@ describe("the three doors", () => {
     const next2 = jest.fn()
     await unasImportedSignUpFor(() => deps({ imported: false }) as never)(req({ email: "uj@example.test" }), res() as never, next2)
     expect(next2).toHaveBeenCalledTimes(1)
+
+    // the check cannot answer: 503, the sign-up does not go on unchecked
+    const out3 = res()
+    const next3 = jest.fn()
+    await unasImportedSignUpFor(() => deps({ fail: true }) as never)(req({ email: "a@example.test" }), out3 as never, next3)
+    expect([out3.statusCode, next3.mock.calls.length]).toEqual([503, 0])
   })
 
   it("forgotten password: the placeholder first, then the stock route; a failure still goes on", async () => {
