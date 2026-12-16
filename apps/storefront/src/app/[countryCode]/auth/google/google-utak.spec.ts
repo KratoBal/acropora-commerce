@@ -28,9 +28,7 @@ describe("a Google visszahívás útvonala", () => {
   it("finishes the sign-in and sends the visitor to the account page with the outcome", async () => {
     const r = await kuldj("hu", "code=C&state=S")
     expect(r.status).toBe(303)
-    expect(r.headers.get("location")).toBe(
-      "https://shop.test/hu/account?google=ok",
-    )
+    expect(r.headers.get("location")).toBe("/hu/account?google=ok")
     expect(befejezes.googleBefejezes.mock.calls[0]![0]).toBe("hu")
     expect(befejezes.googleBefejezes.mock.calls[0]![1].get("code")).toBe("C")
   })
@@ -38,9 +36,7 @@ describe("a Google visszahívás útvonala", () => {
   it("a refused sign-in carries its outcome to the page", async () => {
     befejezes.googleBefejezes.mockResolvedValue("nincs-fiok")
     const r = await kuldj("en-hu", "code=C&state=S")
-    expect(r.headers.get("location")).toBe(
-      "https://shop.test/en-hu/account?google=nincs-fiok",
-    )
+    expect(r.headers.get("location")).toBe("/en-hu/account?google=nincs-fiok")
   })
 
   it("another segment is a 404 and nothing runs", async () => {

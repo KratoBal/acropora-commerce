@@ -1,0 +1,49 @@
+import { NextRequest } from "next/server"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+const befejezes = vi.hoisted(() => ({ kimenet: vi.fn() }))
+vi.mock("@lib/data/google-befejezes", () => ({
+  googleBefejezes: (...args: unknown[]) => befejezes.kimenet(...args),
+}))
+
+import { GET } from "./route"
+
+/*
+  A GOOGLE VISSZAHÍVÁS ÁTIRÁNYÍTÁSA (Balázs 2026-12-16 16:27 UTC: a belépés után a vevő a `https://localhost:8000/hu/account?google=hiba` címre került; a
+  `payment-return` a9813f18 ugyanez a hiba). MI PIROSÍT: ha a `Location` abszolút (a fordított proxy mögött a `req.nextUrl.origin` a konténer saját címe);
+  ha a kimenet nem kerül a címbe; ha a 303 más állapotra vált (a Google-visszahívás GET után a belépő oldalt GET-tel kell nyitni); ha egy idegen
+  szegmens nem 404.
+*/
+describe("GET /{szegmens}/auth/google/callback", () => {
+  beforeEach(() => befejezes.kimenet.mockReset().mockResolvedValue("hiba"))
+
+  const keres = (host: string) =>
+    new NextRequest(`https://${host}/hu/auth/google/callback?code=C&state=S`)
+
+  it("redirects with a RELATIVE Location, whatever address the container sees", async () => {
+    for (const host of ["localhost:8000", "shop-staging.acropora.hu"]) {
+      const res = await GET(keres(host), {
+        params: Promise.resolve({ countryCode: "hu" }),
+      })
+      expect(res.status).toBe(303)
+      expect(res.headers.get("location")).toBe("/hu/account?google=hiba")
+    }
+  })
+
+  it("the outcome travels in the address, and the segment stays", async () => {
+    befejezes.kimenet.mockResolvedValue("ok")
+    const res = await GET(
+      new NextRequest("https://x/en-hu/auth/google/callback?code=C&state=S"),
+      { params: Promise.resolve({ countryCode: "en-hu" }) },
+    )
+    expect(res.headers.get("location")).toBe("/en-hu/account?google=ok")
+  })
+
+  it("an unknown segment is a 404 and nothing is finished", async () => {
+    const res = await GET(keres("shop-staging.acropora.hu"), {
+      params: Promise.resolve({ countryCode: "de" }),
+    })
+    expect(res.status).toBe(404)
+    expect(befejezes.kimenet).not.toHaveBeenCalled()
+  })
+})

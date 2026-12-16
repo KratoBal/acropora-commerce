@@ -14,8 +14,12 @@ export async function GET(
   const { countryCode } = await ctx.params
   if (!googleKozegE(countryCode)) return new NextResponse(null, { status: 404 })
   const kimenet = await googleBefejezes(countryCode, req.nextUrl.searchParams)
-  return NextResponse.redirect(
-    new URL(`/${countryCode}/account?google=${kimenet}`, req.nextUrl.origin),
-    303,
-  )
+  // RELATÍV `Location`, szándékosan (a `payment-return` a9813f18 mintájára; Balázs, 2026-12-16 16:27 UTC: a belépés után a vevő a
+  // `https://localhost:8000/hu/account?google=hiba` címre került): a fordított proxy mögött a `req.nextUrl.origin` a konténer saját
+  // címe, ezért az abszolút átirányítás oda vitt. A relatív cím azon a gazdán marad, ahonnan a vevő jött. A `NextResponse.redirect`
+  // abszolút címet kér, ezért sima válasz; a 303 a Google-visszahívás (GET) után a belépő oldalt GET-tel nyitja.
+  return new NextResponse(null, {
+    status: 303,
+    headers: { Location: `/${countryCode}/account?google=${kimenet}` },
+  })
 }

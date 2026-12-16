@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from "vitest"
 
 const jar = vi.hoisted(() => {
   const m = new Map<string, string>()
@@ -255,6 +263,87 @@ describe("googleBefejezes", () => {
       valaszok[hibas] = regi
     }
     expect(beallitva.token).not.toHaveBeenCalled()
+  })
+})
+
+/*
+  A HIBA LÉPÉSE A NAPLÓBAN (Balázs 2026-12-16 16:27 UTC: `?google=hiba`, és a route a lehetséges okokat egy szóba vonta össze). MI PIROSÍT: ha egy hibaág nem
+  naplóz, vagy másik lépést nevez meg; ha a backend állapotkódja és hibakódja nem kerül a sorba; ha a Google kódja, az állapot (`state`) vagy egy token a naplóba kerül;
+  ha az üzenetben álló e-mail-cím kiszivárog; ha a sikeres belépés is hibát naplóz.
+*/
+describe("googleBefejezes, the failing step is named in the log", () => {
+  let naplo: MockInstance<typeof console.warn>
+  beforeEach(() => {
+    naplo = vi.spyOn(console, "warn").mockImplementation(() => undefined)
+  })
+  afterEach(() => naplo.mockRestore())
+  const sorok = () => naplo.mock.calls.map((h: unknown[]) => String(h[0]))
+
+  it("each failing branch names its own step", async () => {
+    // 1. nincs süti
+    expect(await googleBefejezes("hu", params())).toBe("hiba")
+    // 2. más szegmens
+    suti("belepes", "hu")
+    await googleBefejezes("en-hu", params())
+    // 3. Google hibaparaméter
+    suti()
+    await googleBefejezes(
+      "hu",
+      new URLSearchParams(`error=access_denied&state=${STATE}`),
+    )
+    // 4. state eltér
+    suti()
+    await googleBefejezes(
+      "hu",
+      new URLSearchParams(`code=C&state=${"x".repeat(64)}`),
+    )
+    // 5-7. backend lépések
+    for (const hibas of [
+      "GET /auth/customer/google/callback",
+      "POST /store/google-login/complete",
+      "POST /auth/token/refresh",
+    ]) {
+      suti()
+      const regi = valaszok[hibas]!
+      valaszok[hibas] = {
+        status: 401,
+        body: { message: "Could not exchange token, 400, Bad Request" },
+      }
+      await googleBefejezes("hu", params())
+      valaszok[hibas] = regi
+    }
+    expect(sorok().map((s: string) => /lepes=([a-z-]+)/.exec(s)?.[1])).toEqual([
+      "nincs-allapot-suti",
+      "kozeg-elter",
+      "google-hiba-parameter",
+      "state-elter",
+      "kod-csere",
+      "complete",
+      "token-frissites",
+    ])
+    expect(sorok()[2]).toContain("google=access_denied")
+    expect(sorok()[4]).toContain("allapot=401")
+  })
+
+  it("no code, no state, no token and no e-mail address reaches the log", async () => {
+    suti()
+    valaszok["POST /store/google-login/complete"] = {
+      status: 500,
+      body: { message: "failed for anna@example.hu with T1" },
+    }
+    await googleBefejezes("hu", params("&scope=x"))
+    const mind = sorok().join("\n")
+    expect(mind).toContain("lepes=complete")
+    expect(mind).not.toContain(STATE)
+    expect(mind).not.toContain("code=C")
+    expect(mind).not.toContain("anna@example.hu")
+    expect(mind).toContain("<e-mail>")
+  })
+
+  it("a successful sign-in logs no error", async () => {
+    suti()
+    expect(await googleBefejezes("hu", params())).toBe("ok")
+    expect(naplo).not.toHaveBeenCalled()
   })
 })
 
