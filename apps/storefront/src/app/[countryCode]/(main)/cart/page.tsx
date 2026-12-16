@@ -30,6 +30,8 @@ export async function generateMetadata(props: {
   return {
     title: t("cartPage.title"),
     description: t("cartPage.metaDescription"),
+    // NEM INDEXELHETO (S12, nautilus audit 2026-12-16): a robots.txt tiltja, de egy mar felfedezett, belinkelt cim a Disallow ellenere is bekerulhet az indexbe
+    robots: { index: false, follow: false },
   }
 }
 
