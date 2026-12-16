@@ -398,6 +398,30 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "There is no account for this Google address yet. Sign up with your Google account."
   },
   {
+    "key": "account.auth.google.prefillIntro",
+    "group": "fiok",
+    "hu": "Ezzel a Google-címmel még nincs fiókod. Ellenőrizd az adataidat, fogadd el az ÁSZF-et, és kész a regisztráció: nem kell újra a Google-hoz fordulnod.",
+    "en": "There is no account for this Google address yet. Check your details and accept the terms: that finishes the sign-up, no second trip to Google needed."
+  },
+  {
+    "key": "account.auth.google.prefillEmail",
+    "group": "fiok",
+    "hu": "E-mail-cím (a Google-fiókodból)",
+    "en": "Email address (from your Google account)"
+  },
+  {
+    "key": "account.auth.google.prefillSubmit",
+    "group": "fiok",
+    "hu": "Regisztráció befejezése",
+    "en": "Finish signing up"
+  },
+  {
+    "key": "account.auth.google.prefillCancel",
+    "group": "fiok",
+    "hu": "Másik módon regisztrálok",
+    "en": "Sign up another way"
+  },
+  {
     "key": "account.auth.google.confirmationSent",
     "group": "fiok",
     "hu": "Ha megérkezik a megerősítő levél a fiókod e-mail-címére, a benne lévő linkkel összekapcsolhatod a Google-belépést a fiókoddal. Ha nem érkezik meg, nézd meg a levélszemetet, vagy lépj be jelszóval.",

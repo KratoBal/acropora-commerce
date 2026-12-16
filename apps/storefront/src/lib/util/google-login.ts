@@ -168,3 +168,98 @@ export const GOOGLE_LEPESEK = [
   "token-frissites",
 ] as const
 export type GoogleLepes = (typeof GOOGLE_LEPESEK)[number]
+
+/**
+ * A GOOGLE-REGISZTRACIO ELOTOLTESE (Balazs 2026-12-16 17:42, acrobot 75498): ha a Google-cimhez nincs fiok, a vevo NEM megy ujra a Google-hoz: a visszahivas utan a regisztracios nezet a Google
+ * nevevel es cimevel elotoltve nyilik, a vevo atirhatja a nevet, bejeloli az ASZF-et, es a fiok a MAR MEGLEVO Google-azonossagra jon letre. Ehhez a visszahivas tokenjet egy ROVID eletu, httpOnly sutiben
+ * tartjuk (a tokent az oldal sosem latja: az oldalnak csak a nev es a cim jut), es a lejarat utan a regi ut (Google-gomb + ASZF) all.
+ */
+export const GOOGLE_REGISZTRACIO_SUTI = "_google_regisztracio"
+export const GOOGLE_REGISZTRACIO_MP = 600
+
+export type GoogleRegisztracio = {
+  /** a Google-azonossag tokenje (a `complete` hivashoz): httpOnly suti, az oldalnak nem jut el */
+  token: string
+  kozeg: "hu" | "en-hu"
+  email: string
+  first_name: string
+  last_name: string
+}
+
+/** Az oldalnak jutó rész: a token nélkül. */
+export type GoogleElotolt = Pick<
+  GoogleRegisztracio,
+  "email" | "first_name" | "last_name"
+>
+
+export const googleRegisztracioSzoveg = (r: GoogleRegisztracio): string =>
+  JSON.stringify(r)
+
+const NEV_MAX = 100
+const szovegE = (ertek: unknown, max: number): ertek is string =>
+  typeof ertek === "string" && ertek.length <= max
+
+/** A sutibol visszaolvasott elotoltes; barmi ervenytelen (hianyzo mezo, alaktalan token vagy cim, idegen szegmens) `null`. */
+export function googleRegisztracioOlvas(
+  szoveg: string | undefined | null,
+): GoogleRegisztracio | null {
+  if (!szoveg) return null
+  try {
+    const j = JSON.parse(szoveg) as Record<string, unknown>
+    if (
+      typeof j.token === "string" &&
+      /^[A-Za-z0-9._~+/=-]{20,4000}$/.test(j.token) &&
+      googleKozegE(j.kozeg) &&
+      typeof j.email === "string" &&
+      /^[^\s@]{1,100}@[^\s@]{1,200}$/.test(j.email) &&
+      szovegE(j.first_name, NEV_MAX) &&
+      szovegE(j.last_name, NEV_MAX)
+    ) {
+      return {
+        token: j.token,
+        kozeg: j.kozeg,
+        email: j.email,
+        first_name: j.first_name,
+        last_name: j.last_name,
+      }
+    }
+  } catch {
+    // nem JSON
+  }
+  return null
+}
+
+/** A backend `no_account` valaszanak profilja -> az elotoltes adatai; alaktalan profil `null` (akkor a regi ut all). */
+export function googleProfil(
+  profil: unknown,
+): Pick<GoogleRegisztracio, "email" | "first_name" | "last_name"> | null {
+  if (!profil || typeof profil !== "object") return null
+  const p = profil as Record<string, unknown>
+  const nev = (v: unknown) =>
+    typeof v === "string" ? v.trim().slice(0, NEV_MAX) : ""
+  if (
+    typeof p.email !== "string" ||
+    !/^[^\s@]{1,100}@[^\s@]{1,200}$/.test(p.email)
+  )
+    return null
+  return {
+    email: p.email,
+    first_name: nev(p.first_name),
+    last_name: nev(p.last_name),
+  }
+}
+
+/** A regisztracios urlap nevmezoi: a kozepso szokozoket nem bantjuk, a ket szelet igen; ures vagy tul hosszu nev nem megy tovabb. */
+export function googleNevek(
+  urlap: Pick<FormData, "get">,
+): { first_name: string; last_name: string } | null {
+  const tiszta = (mezo: string) => {
+    const v = urlap.get(mezo)
+    return typeof v === "string" ? v.trim() : ""
+  }
+  const first_name = tiszta("first_name")
+  const last_name = tiszta("last_name")
+  if (!first_name || !last_name) return null
+  if (first_name.length > NEV_MAX || last_name.length > NEV_MAX) return null
+  return { first_name, last_name }
+}

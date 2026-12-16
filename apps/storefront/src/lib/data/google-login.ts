@@ -11,11 +11,16 @@ import {
   googleCimAllapota,
   googleKozegE,
   googleModE,
+  googleNevek,
   googleVisszahivasCim,
 } from "@lib/util/google-login"
 import { cookies as nextCookies } from "next/headers"
 
-import { googleMegerosites } from "./google-befejezes"
+import {
+  googleElotoltElvet,
+  googleMegerosites,
+  googleRegisztracioBefejez,
+} from "./google-befejezes"
 import { redirect } from "next/navigation"
 
 /**
@@ -83,4 +88,50 @@ export async function googleBeKapcsolva(): Promise<boolean> {
     method: "GET",
   })
   return r.ok && r.adat?.enabled === true
+}
+
+/** Az elotoltott regisztracio urlapjanak allapota: a hiba kodja (a komponens fordit) es a beirt nevek, hogy egy hibas kuldes ne ejtse el oket. */
+export type GoogleRegisztracioAllapot = {
+  hiba: "aszf" | "nev"
+  ertekek: { first_name: string; last_name: string }
+} | null
+
+/**
+ * AZ ELOTOLTOTT GOOGLE-REGISZTRACIO GOMBJA (acrobot 75498): az ASZF-pipa es a nevek ellenorzese itt is megvan (a bongeszo `required`-ja nem allit meg egy kozvetlen POST-ot), a fiok a sutiben tartott
+ * Google-azonossagra jon letre. A lejart suti a regi utra viszi a vevot (a Google-gomb + ASZF), a backend hibaja a `?google=hiba` jelzesre.
+ */
+export async function googleRegisztracioKuld(
+  _elozo: GoogleRegisztracioAllapot,
+  formData: FormData,
+): Promise<GoogleRegisztracioAllapot> {
+  const kozeg = formData.get("kozeg")
+  if (!googleKozegE(kozeg)) redirect("/")
+  const nevek = googleNevek(formData)
+  const ertekek = {
+    first_name: String(formData.get("first_name") ?? ""),
+    last_name: String(formData.get("last_name") ?? ""),
+  }
+  if (!nevek) return { hiba: "nev", ertekek }
+  const eredmeny = await googleRegisztracioBefejez(kozeg, {
+    aszf: formData.get("aszf") === "on",
+    ...nevek,
+  })
+  if (eredmeny.ok) redirect(`/${kozeg}/account`)
+  switch (eredmeny.hiba) {
+    case "aszf":
+    case "nev":
+      return { hiba: eredmeny.hiba, ertekek }
+    case "lejart":
+      redirect(`/${kozeg}/account?google=nincs-fiok`)
+    default:
+      redirect(`/${kozeg}/account?google=hiba`)
+  }
+}
+
+/** A vevo nem kéri az elotoltest (masik cimmel regisztral, vagy belep): a suti torlese, vissza a belepo oldalra. */
+export async function googleElotoltElvetes(formData: FormData): Promise<void> {
+  const kozeg = formData.get("kozeg")
+  if (!googleKozegE(kozeg)) redirect("/")
+  await googleElotoltElvet()
+  redirect(`/${kozeg}/account`)
 }

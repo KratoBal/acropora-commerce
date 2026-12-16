@@ -8,6 +8,10 @@ import {
   googleKimenet,
   googleKozegE,
   googleLinkCimzett,
+  googleNevek,
+  googleProfil,
+  googleRegisztracioOlvas,
+  googleRegisztracioSzoveg,
   googleVisszahivasCim,
   googleVisszahivasParams,
 } from "./google-login"
@@ -149,5 +153,80 @@ describe("a Google-belépés segédei", () => {
       null,
     ])
       expect(googleLinkCimzett(rossz)).toBeNull()
+  })
+})
+
+/**
+ * AZ ELOTOLTOTT REGISZTRACIO SEGEDEI (acrobot 75498). MI PIROSIT: ha a suti alaktalan tokent, cimet vagy idegen szegmenst elfogadna (az oldal olyat tolt elo, amit a Google nem adott); ha a profil
+ * cimet nem ellenorzo alakban jutna tovabb; ha a nev-urlap ures vagy tul hosszu nevet engedne a backendre (a backend 400-at adna, a vevo hibauzenet nelkul maradna).
+ */
+describe("az elotoltott regisztracio segedei", () => {
+  const TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJhIjoiYiJ9.sig-abcdefghij"
+  const JO = {
+    token: TOKEN,
+    kozeg: "hu" as const,
+    email: "vevo@gmail.com",
+    first_name: "Géza",
+    last_name: "Kovács",
+  }
+
+  it("the cookie round-trips, and anything odd reads as none", () => {
+    expect(googleRegisztracioOlvas(googleRegisztracioSzoveg(JO))).toEqual(JO)
+    for (const rossz of [
+      { ...JO, token: "rovid" },
+      { ...JO, token: "x y".repeat(10) },
+      { ...JO, kozeg: "de" },
+      { ...JO, email: "nem cim" },
+      { ...JO, email: "a@b@c" },
+      { ...JO, first_name: "x".repeat(101) },
+      { ...JO, last_name: 5 },
+      { token: TOKEN },
+    ])
+      expect(googleRegisztracioOlvas(JSON.stringify(rossz))).toBeNull()
+    for (const rossz of ["", "nem json", undefined, null])
+      expect(googleRegisztracioOlvas(rossz)).toBeNull()
+  })
+
+  it("the backend's profile: a usable address, trimmed names, or none", () => {
+    expect(
+      googleProfil({
+        email: "vevo@gmail.com",
+        first_name: " Géza ",
+        last_name: null,
+      }),
+    ).toEqual({ email: "vevo@gmail.com", first_name: "Géza", last_name: "" })
+    expect(
+      googleProfil({ email: "vevo@gmail.com", first_name: "x".repeat(300) })!
+        .first_name,
+    ).toHaveLength(100)
+    for (const rossz of [
+      undefined,
+      null,
+      "x",
+      5,
+      {},
+      { email: "nem cim" },
+      { email: 5 },
+    ])
+      expect(googleProfil(rossz)).toBeNull()
+  })
+
+  it("the name fields: both are required, trimmed and short; otherwise none", () => {
+    const urlap = (o: Record<string, string | undefined>) => ({
+      get: (k: string) => o[k] ?? null,
+    })
+    expect(
+      googleNevek(urlap({ first_name: " Béla ", last_name: "Kovács" })),
+    ).toEqual({
+      first_name: "Béla",
+      last_name: "Kovács",
+    })
+    for (const rossz of [
+      { first_name: "", last_name: "Kovács" },
+      { first_name: "Béla", last_name: "   " },
+      { first_name: "Béla" },
+      { first_name: "x".repeat(101), last_name: "Kovács" },
+    ])
+      expect(googleNevek(urlap(rossz))).toBeNull()
   })
 })

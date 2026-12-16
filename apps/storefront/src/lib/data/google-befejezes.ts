@@ -3,9 +3,14 @@ import { boltKeres } from "@lib/util/bolt-keres"
 import { aszfElfogadasTorzs } from "@lib/util/aszf"
 import {
   GOOGLE_ALLAPOT_SUTI,
+  GOOGLE_REGISZTRACIO_MP,
+  GOOGLE_REGISZTRACIO_SUTI,
   type GoogleLepes,
   googleAllapotOlvas,
   googleKimenet,
+  googleProfil,
+  googleRegisztracioOlvas,
+  googleRegisztracioSzoveg,
   googleVisszahivasParams,
   type GoogleEredmeny,
 } from "@lib/util/google-login"
@@ -120,8 +125,40 @@ async function befejezes(
     return { kimenet: "hiba", lepes: "complete", ...backendReszlet(vege) }
   }
   const kimenet = googleKimenet(vege.adat?.status)
+  if (kimenet === "nincs-fiok") {
+    // NINCS FIOK: a vevo nem megy ujra a Google-hoz, a regisztracios nezet a Google nevevel es cimevel elotoltve nyilik (acrobot 75498). A token a rovid eletu, httpOnly sutiben var.
+    const profil = googleProfil((vege.adat as { profile?: unknown }).profile)
+    if (profil) {
+      jar.set(
+        GOOGLE_REGISZTRACIO_SUTI,
+        googleRegisztracioSzoveg({ token, kozeg: allapot.kozeg, ...profil }),
+        regisztracioSutiBeallitas(GOOGLE_REGISZTRACIO_MP),
+      )
+    }
+    return { kimenet }
+  }
   if (kimenet !== "ok") return { kimenet }
+  return belepteto(vege.adat?.status, bearer)
+}
 
+/** A regisztracio-elotoltes sutije: httpOnly, rovid eletu, csak a sajat oldalaink kapjak. */
+const regisztracioSutiBeallitas = (maxAge: number) =>
+  ({
+    maxAge,
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+  }) as const
+
+/**
+ * A BELEPES LEZARASA (`already`, `linked`, `created`): a frissitett, VEVOHOZ KOTOTT token a sutibe megy, uj fiokra az ASZF-elfogadas rogzul, a vendeg-kosar a belepett vevore kerul. A visszahivas es az
+ * elotoltott regisztracio ugyanezt hivja: egy hely, hogy a ketto ne terhessen el.
+ */
+async function belepteto(
+  allapot: unknown,
+  bearer: { authorization: string },
+): Promise<GoogleBefejezesEredmeny> {
   const frissitett = await boltKeres<{ token?: unknown }>({
     boltCime: BOLT_CIME,
     kulcs: BOLT_KULCS,
@@ -142,7 +179,7 @@ async function befejezes(
     }
   }
 
-  if (vege.adat?.status === "created") {
+  if (allapot === "created") {
     // az ASZF-elfogadas a regisztracios gomb mondatan allt; a bejelentkezes nem fugg tole (mint a jelszavas uton): a hiba nem dobja el a belepest
     await boltKeres({
       boltCime: BOLT_CIME,
@@ -226,4 +263,64 @@ export async function googleMegerosites(
   })
   if (r.ok) return "osszekotve"
   return r.allapot && r.allapot < 500 ? "ervenytelen" : "hiba"
+}
+
+/**
+ * AZ ELOTOLTOTT REGISZTRACIO OLDALA (acrobot 75498): a sutibol a nev es a cim, a TOKEN nelkul. Nincs suti vagy ervenytelen: `null`, es a regisztracios nezet a regi utat mutatja (Google-gomb + ASZF).
+ */
+export async function googleElotolt(
+  kozeg: string,
+): Promise<{ email: string; first_name: string; last_name: string } | null> {
+  const jar = await nextCookies()
+  const r = googleRegisztracioOlvas(jar.get(GOOGLE_REGISZTRACIO_SUTI)?.value)
+  if (!r || r.kozeg !== kozeg) return null
+  return { email: r.email, first_name: r.first_name, last_name: r.last_name }
+}
+
+/** Az elotoltes eldobasa (a vevo nem kéri, vagy a fiok elkeszult): a suti torlese. */
+export async function googleElotoltElvet(): Promise<void> {
+  const jar = await nextCookies()
+  jar.set(GOOGLE_REGISZTRACIO_SUTI, "", regisztracioSutiBeallitas(-1))
+}
+
+export type GoogleRegisztracioEredmeny =
+  { ok: true } | { ok: false; hiba: "lejart" | "aszf" | "nev" | "hiba" }
+
+/**
+ * A REGISZTRACIO BEFEJEZESE A MEGLEVO GOOGLE-AZONOSSAGRA (acrobot 75498): az ASZF-pipa es a nev KOTELEZO (a szerver is megkoveteli, nem csak a bongeszo), a fiok a sutiben tartott tokennel jon letre
+ * (`create: true`, a vevo nevevel), a CIM csak a Google-azonossagbol jon (a backend olvassa, az urlap nem adhat). Utana ugyanaz a lezaras, mint a visszahivasnal. A suti egyszer hasznalatos:
+ * elfogadott vagy elutasitott kerelem utan torlodik, mert a token nem maradhat a bongeszoben.
+ */
+export async function googleRegisztracioBefejez(
+  kozeg: string,
+  urlap: { aszf: boolean; first_name: string; last_name: string },
+): Promise<GoogleRegisztracioEredmeny> {
+  const jar = await nextCookies()
+  const r = googleRegisztracioOlvas(jar.get(GOOGLE_REGISZTRACIO_SUTI)?.value)
+  if (!r || r.kozeg !== kozeg) return { ok: false, hiba: "lejart" }
+  if (!urlap.aszf) return { ok: false, hiba: "aszf" }
+  if (!urlap.first_name || !urlap.last_name) return { ok: false, hiba: "nev" }
+  jar.set(GOOGLE_REGISZTRACIO_SUTI, "", regisztracioSutiBeallitas(-1))
+  const bearer = { authorization: `Bearer ${r.token}` }
+  const vege = await boltKeres<{ status?: unknown }>({
+    boltCime: BOLT_CIME,
+    kulcs: BOLT_KULCS,
+    ut: "/store/google-login/complete",
+    method: "POST",
+    headers: bearer,
+    body: {
+      create: true,
+      locale: levelNyelv(kozeg),
+      first_name: urlap.first_name,
+      last_name: urlap.last_name,
+    },
+  })
+  if (!vege.ok) {
+    naploHiba("complete", vege)
+    return { ok: false, hiba: "hiba" }
+  }
+  if (googleKimenet(vege.adat?.status) !== "ok")
+    return { ok: false, hiba: "hiba" }
+  const kesz = await belepteto(vege.adat?.status, bearer)
+  return kesz.kimenet === "ok" ? { ok: true } : { ok: false, hiba: "hiba" }
 }

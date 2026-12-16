@@ -8,6 +8,9 @@ export const StorePostGoogleLoginComplete = z
     create: z.boolean().optional(),
     /** the storefront's language (slice 3): the confirmation mail and the notice are written in it; Hungarian when absent */
     locale: z.enum(["hu", "en"]).optional(),
+    /** the registration page's names (prefilled from Google, the visitor may change them): used only when `create` makes the account */
+    first_name: z.string().trim().min(1).max(100).optional(),
+    last_name: z.string().trim().min(1).max(100).optional(),
   })
   .strict()
 

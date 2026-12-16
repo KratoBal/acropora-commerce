@@ -147,6 +147,7 @@ describe("completeGoogleLogin", () => {
       status: "no_account",
       customer_id: null,
       password_removed: false,
+      profile: { email: "vevo@gmail.com", first_name: "Géza", last_name: "Kovács" },
     })
     expect(a.calls.updated).toEqual([])
     expect(a.calls.created).toEqual([])
@@ -157,6 +158,39 @@ describe("completeGoogleLogin", () => {
       { authIdentityId: "authid_google", email: "vevo@gmail.com", first_name: "Géza", last_name: "Kovács" },
     ])
     expect(b.calls.notified).toEqual([])
+  })
+
+  /*
+    AZ ELŐTÖLTÖTT REGISZTRÁCIÓ (Balázs 17:42, acrobot 75498). MI PIROSÍT: ha a `no_account` nem hozza a Google nevét és címét (az oldal nem tud mit előtölteni); ha a profil
+    MÁS állapotnál is megjelenik (az már fiókhoz kötött vagy létrejött: a profil ott fölösleges adat); ha a megadott név nem érvényesül a fiók készítésekor (a vevő átírta a nevét,
+    és mégis a Google neve kerül a fiókba); ha az üres megadott név is felülírja a Google nevét; ha a cím a megadott adatokból jönne (a cím CSAK a Google-azonosságból jöhet).
+  */
+  it("the registration prefill: no_account carries Google's name and address, no other state does, and the names the visitor typed are the account's", async () => {
+    const none = fixture({ customers: [] })
+    const r = await completeGoogleLogin(none.deps, { authIdentityId: "x", create: false })
+    expect(r.profile).toEqual({ email: "vevo@gmail.com", first_name: "Géza", last_name: "Kovács" })
+    const noNames = fixture({ identity: GOOGLE_IDENTITY({ user_metadata: { email: "Vevo@Gmail.com" } }), customers: [] })
+    expect((await completeGoogleLogin(noNames.deps, { authIdentityId: "x", create: false })).profile).toEqual({
+      email: "vevo@gmail.com",
+      first_name: null,
+      last_name: null,
+    })
+    // the other states carry no profile
+    const tied = fixture({ identity: GOOGLE_IDENTITY({ app_metadata: { customer_id: "cus_1" } }), customers: [ACCOUNT] })
+    expect((await completeGoogleLogin(tied.deps, { authIdentityId: "x", create: false })).profile).toBeUndefined()
+    const made = fixture({ customers: [] })
+    const created = await completeGoogleLogin(made.deps, { authIdentityId: "x", create: true })
+    expect(created.profile).toBeUndefined()
+    // the typed names win; a blank one falls back to Google's; the address is Google's, whatever is typed
+    const typed = fixture({ customers: [] })
+    await completeGoogleLogin(typed.deps, {
+      authIdentityId: "x",
+      create: true,
+      names: { first_name: "Béla", last_name: "  " },
+    })
+    expect(typed.calls.created).toEqual([
+      { authIdentityId: "authid_google", email: "vevo@gmail.com", first_name: "Béla", last_name: "Kovács" },
+    ])
   })
 
   it("an identity already tied to a customer is left alone", async () => {

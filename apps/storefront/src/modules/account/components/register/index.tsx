@@ -7,6 +7,8 @@ import { useActionState } from "react"
 import { signup } from "@lib/data/customer"
 import { LOGIN_VIEW } from "@modules/account/templates/login-template"
 import GoogleGomb from "@modules/account/components/google-belepes"
+import GoogleElotoltUrlap from "@modules/account/components/google-elotoltott"
+import type { GoogleElotolt } from "@lib/util/google-login"
 
 import { AuthGomb, AuthHiba, AuthKartya, AuthMezo, AuthValto } from "../auth"
 import AszfPipa from "../auth/aszf-pipa"
@@ -17,6 +19,8 @@ type Props = {
   google?: boolean
   /** a folyamat vegi uzenet (`?google=`): kesz mondat a vevo nyelven, vagy nincs */
   googleUzenet?: string | null
+  /** a Google-cimhez nincs fiok: a Google nevevel es cimevel elotoltott regisztracio (acrobot 75498); nincs: a regi urlap */
+  googleElotolt?: GoogleElotolt | null
 }
 
 /**
@@ -34,6 +38,7 @@ const Register = ({
   setCurrentView,
   google = false,
   googleUzenet = null,
+  googleElotolt = null,
 }: Props) => {
   const t = useTranslate()
   const [message, formAction] = useActionState(signup, null)
@@ -48,7 +53,15 @@ const Register = ({
       mobilLeiras={t("account.auth.register.mobileDescription")}
       data-testid="register-page"
     >
-      {googleUzenet ? (
+      {googleElotolt ? (
+        <p
+          className="border border-acr-line bg-acr-mist p-3 text-[13px] leading-[19px] text-acr-ink"
+          role="status"
+          data-testid="google-uzenet"
+        >
+          {t("account.auth.google.prefillIntro")}
+        </p>
+      ) : googleUzenet ? (
         <p
           className="border border-acr-line bg-acr-mist p-3 text-[13px] leading-[19px] text-acr-ink"
           role="status"
@@ -74,65 +87,71 @@ const Register = ({
           {t("account.auth.login.verificationEnd")}
         </p>
       )}
-      <form className="flex flex-col gap-[14px]" action={formAction}>
-        <AuthMezo
-          cimke={t("account.auth.register.lastName")}
-          name="last_name"
-          required
-          defaultValue={beirt?.last_name ?? ""}
-          autoComplete="family-name"
-          data-testid="last-name-input"
-        />
-        <AuthMezo
-          cimke={t("account.auth.register.firstName")}
-          name="first_name"
-          required
-          defaultValue={beirt?.first_name ?? ""}
-          autoComplete="given-name"
-          data-testid="first-name-input"
-        />
-        <AuthMezo
-          cimke={t("account.auth.register.email")}
-          name="email"
-          type="email"
-          required
-          autoComplete="email"
-          defaultValue={beirt?.email ?? ""}
-          data-testid="email-input"
-        />
-        <AuthMezo
-          cimke={t("account.auth.register.password")}
-          name="password"
-          type="password"
-          required
-          autoComplete="new-password"
-          data-testid="password-input"
-        />
-        <AuthMezo
-          cimke={t("account.auth.register.passwordAgain")}
-          name="password_again"
-          type="password"
-          required
-          autoComplete="new-password"
-          data-testid="password-again-input"
-        />
-        <AszfPipa
-          defaultChecked={beirt?.aszf === "on"}
-          data-testid="aszf-checkbox"
-        />
-        <AuthHiba
-          hiba={
-            message?.state === "error"
-              ? authHibaFelirat(message.error, t)
-              : null
-          }
-          data-testid="register-error"
-        />
-        <AuthGomb data-testid="register-button">
-          {t("account.auth.register.submit")}
-        </AuthGomb>
-      </form>
-      {google ? <GoogleGomb mod="regisztracio" /> : null}
+      {googleElotolt ? (
+        <GoogleElotoltUrlap elotolt={googleElotolt} />
+      ) : (
+        <>
+          <form className="flex flex-col gap-[14px]" action={formAction}>
+            <AuthMezo
+              cimke={t("account.auth.register.lastName")}
+              name="last_name"
+              required
+              defaultValue={beirt?.last_name ?? ""}
+              autoComplete="family-name"
+              data-testid="last-name-input"
+            />
+            <AuthMezo
+              cimke={t("account.auth.register.firstName")}
+              name="first_name"
+              required
+              defaultValue={beirt?.first_name ?? ""}
+              autoComplete="given-name"
+              data-testid="first-name-input"
+            />
+            <AuthMezo
+              cimke={t("account.auth.register.email")}
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              defaultValue={beirt?.email ?? ""}
+              data-testid="email-input"
+            />
+            <AuthMezo
+              cimke={t("account.auth.register.password")}
+              name="password"
+              type="password"
+              required
+              autoComplete="new-password"
+              data-testid="password-input"
+            />
+            <AuthMezo
+              cimke={t("account.auth.register.passwordAgain")}
+              name="password_again"
+              type="password"
+              required
+              autoComplete="new-password"
+              data-testid="password-again-input"
+            />
+            <AszfPipa
+              defaultChecked={beirt?.aszf === "on"}
+              data-testid="aszf-checkbox"
+            />
+            <AuthHiba
+              hiba={
+                message?.state === "error"
+                  ? authHibaFelirat(message.error, t)
+                  : null
+              }
+              data-testid="register-error"
+            />
+            <AuthGomb data-testid="register-button">
+              {t("account.auth.register.submit")}
+            </AuthGomb>
+          </form>
+          {google ? <GoogleGomb mod="regisztracio" /> : null}
+        </>
+      )}
       <AuthValto
         mondat={t("account.auth.register.haveAccount")}
         gomb={t("account.auth.register.toLogin")}

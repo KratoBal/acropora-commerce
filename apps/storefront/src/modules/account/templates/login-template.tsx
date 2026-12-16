@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation"
 
 import { useTranslate } from "@lib/i18n/use-translate"
 import { googleEredmenyE, type GoogleEredmeny } from "@lib/util/google-login"
+import type { GoogleElotolt } from "@lib/util/google-login"
 import Register from "@modules/account/components/register"
 import Login from "@modules/account/components/login"
 
@@ -30,7 +31,14 @@ const GOOGLE_UZENET: Partial<
  * `google`: a backend be van kapcsolva a Google-belepesre (az oldal kerdezi le; a gomb csak akkor latszik). A `?google=` a Google-folyamat vegi kimenete (card 28d69de0, 2. szelet): a "nincs fiok" a regisztracios nezetre visz
  * (a Google-fiokkal ott lehet fiokot kerni), a tobbi a belepo nezeten mondja meg, mi tortent.
  */
-const LoginTemplate = ({ google = false }: { google?: boolean }) => {
+const LoginTemplate = ({
+  google = false,
+  googleElotolt = null,
+}: {
+  google?: boolean
+  /** a Google-cimhez nincs fiok, es a visszahivas utan a Google nevevel es cimevel elotoltve nyilik a regisztracio (acrobot 75498); nincs: a regi ut */
+  googleElotolt?: GoogleElotolt | null
+}) => {
   const t = useTranslate()
   const kimenetNyers = useSearchParams().get("google")
   const kimenet = googleEredmenyE(kimenetNyers) ? kimenetNyers : null
@@ -53,6 +61,7 @@ const LoginTemplate = ({ google = false }: { google?: boolean }) => {
           setCurrentView={setCurrentView}
           google={google}
           googleUzenet={googleUzenet}
+          googleElotolt={kimenet === "nincs-fiok" ? googleElotolt : null}
         />
       )}
     </>
