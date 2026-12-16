@@ -65,6 +65,18 @@ describe("a pénztár cím-lépése a fiók adataival indul", () => {
     expect(mezo("shipping-phone-input")).toBe("+36301112222")
   })
 
+  // MERVE A TESZTEN (2026-12-16, k49): a Medusa a kosarra mar a letrehozaskor rak egy cimet, csak orszaggal; a `[cart]` effekt ezt az ures-nevu cimet a formra irta, es letorolte a fiok nevet
+  it("a cart whose address holds only the country (Medusa makes one at creation) does not wipe the account's name and phone", () => {
+    const kosar = {
+      ...(KOSAR_UJ as object),
+      shipping_address: { country_code: "hu" },
+    } as never
+    render(<Addresses cart={kosar} customer={VEVO} />)
+    expect(mezo("shipping-last-name-input")).toBe("Kratochwill")
+    expect(mezo("shipping-first-name-input")).toBe("Balázs")
+    expect(mezo("shipping-phone-input")).toBe("+36201234567")
+  })
+
   it("a guest starts empty, nothing is invented", () => {
     render(<Addresses cart={KOSAR_UJ} customer={null} />)
     expect(mezo("shipping-last-name-input")).toBe("")
