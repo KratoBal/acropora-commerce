@@ -25,7 +25,8 @@ describe("optimalizalhatoKepCim", () => {
   })
 
   it("hatter-cim nelkul semmi nem optimalizalhato", () => {
-    expect(optimalizalhatoKepCim(SAJAT, undefined)).toBe(false)
+    // ures szoveg, nem `undefined`: az `undefined` az alapertekre, a kornyezeti valtozora esik vissza (a CI-ben be van allitva)
+    expect(optimalizalhatoKepCim(SAJAT, "")).toBe(false)
     expect(optimalizalhatoKepCim(SAJAT, "nem cim")).toBe(false)
   })
 })
