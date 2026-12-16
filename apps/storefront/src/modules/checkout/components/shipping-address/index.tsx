@@ -82,22 +82,34 @@ const ShippingAddress = ({
     [customer?.addresses, countriesInRegion],
   )
 
+  // `megtartNev`: a kosar cime (a Medusa a kosarra mar a letrehozaskor rak egy cimet, csak orszaggal) NEM torli a fiok adataival elotoltott nevet es telefont;
+  // a vevo altal valasztott mentett cim igen (az az o kifejezett valasztasa, az ures nev is)
   const setFormAddress = (
     address?: HttpTypes.StoreCartAddress,
     email?: string,
+    megtartNev = false,
   ) => {
     if (address) {
       setFormData((prevState: Record<string, string>) => ({
         ...prevState,
-        "shipping_address.first_name": address?.first_name || "",
-        "shipping_address.last_name": address?.last_name || "",
+        "shipping_address.first_name":
+          address?.first_name ||
+          (megtartNev ? prevState["shipping_address.first_name"] : "") ||
+          "",
+        "shipping_address.last_name":
+          address?.last_name ||
+          (megtartNev ? prevState["shipping_address.last_name"] : "") ||
+          "",
         "shipping_address.address_1": address?.address_1 || "",
         "shipping_address.company": address?.company || "",
         "shipping_address.postal_code": address?.postal_code || "",
         "shipping_address.city": address?.city || "",
         "shipping_address.country_code": address?.country_code || "",
         "shipping_address.province": address?.province || "",
-        "shipping_address.phone": address?.phone || "",
+        "shipping_address.phone":
+          address?.phone ||
+          (megtartNev ? prevState["shipping_address.phone"] : "") ||
+          "",
       }))
     }
 
@@ -112,7 +124,7 @@ const ShippingAddress = ({
   useEffect(() => {
     // Ensure cart is not null and has a shipping_address before setting form data
     if (cart && cart.shipping_address) {
-      setFormAddress(cart?.shipping_address, cart?.email)
+      setFormAddress(cart?.shipping_address, cart?.email, true)
     }
 
     if (cart && !cart.email && customer?.email) {
