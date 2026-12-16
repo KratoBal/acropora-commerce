@@ -193,7 +193,7 @@ const Shipping: React.FC<ShippingProps> = ({
     A SZALLITASI MOD CSAK AKKOR VALASZTOTT, HA A VEVO KIVALASZTOTTA (Balazs 2026-12-16 19:25, acrobot 75523/75530: "mindenhol a gombot nyomtam", es egy szallitasi mod elore ki volt jelolve, amit
     nem o valasztott). A kosarban allo mod nem bizonyitek: egy korabbi munkamenet, egy teszt vagy a kosar lap elovalasztasa is odarakhatta. Indulaskor tehat NINCS kijelolt mod; a bongeszo
     munkamenet megerositese (`szallitas-megerosites`: a vevo kivalasztotta, es a kosar modja ugyanaz) allitja vissza a kijelolest. Megerositetlen mod mellett a "Tovabb" nem enged, es a fizetesi
-    lepes a szallitasi lepesre ugrik vissza.
+    lepes (a fizetesi OLDAL) a szallitasi lepesre ugrik vissza: ezt a `szallitas-megerosites-vedo` vegzi, mert a fizetesi oldal nem rajzolja ezt a komponenst.
   */
   const kosarModOpcio =
     cart.shipping_methods?.at(-1)?.shipping_option_id || null
@@ -211,12 +211,6 @@ const Shipping: React.FC<ShippingProps> = ({
       // nincs tarolo: nincs megerosites
     }
     setShippingMethodId((elozo) => elozo ?? megerositett)
-    if (
-      !megerositett &&
-      kosarModOpcio &&
-      searchParams.get("step") === "payment"
-    )
-      router.replace(`${pathname}?step=delivery`, { scroll: false })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cart.id, kosarModOpcio])
 

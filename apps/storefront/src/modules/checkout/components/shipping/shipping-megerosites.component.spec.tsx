@@ -119,26 +119,12 @@ describe("a kosárban álló, de meg nem erősített szállítási mód", () => 
     expect(screen.queryByTestId("delivery-summary-mode")).toBeNull()
   })
 
-  it("the payment step steps back to the delivery step", async () => {
-    lepes = "step=payment"
-    rajzol("so_gls")
-    await act(async () => undefined)
-    expect(replace).toHaveBeenCalledWith("/hu/checkout?step=delivery", {
-      scroll: false,
-    })
-  })
-
-  it("a CONFIRMED method is selected, the button is open, nothing steps back", async () => {
+  it("a CONFIRMED method is selected and the button is open", async () => {
     mentMegerositest(window.sessionStorage, "cart_1", "so_gls")
     rajzol("so_gls")
     await waitFor(() => expect(gomb().disabled).toBe(false))
     expect(kijelolt()).toHaveLength(1)
     expect(screen.queryByTestId("shipping-valassz-uzenet")).toBeNull()
-    cleanup()
-    lepes = "step=payment"
-    rajzol("so_gls")
-    await act(async () => undefined)
-    expect(replace).not.toHaveBeenCalled()
   })
 
   it("a confirmation of ANOTHER method or another cart does not count", async () => {
@@ -180,33 +166,20 @@ describe("a kosárban álló, de meg nem erősített szállítási mód", () => 
   })
 
   /*
-    A TILTOTT BONGESZO-TAROLO (barracuda 75553): ha a `sessionStorage` dob, a megerosites a memoria-tartalekra esik. MI PIROSIT: ha a vevo valasztasa utan a fizetesi lepes visszadobna a szallitasira (a vasarlas
-    nem lehetseges); ha a Tovabb tiltva maradna a valasztas utan. A tartalek nelkul ez a teszt PIROS.
+    A TILTOTT BONGESZO-TAROLO (barracuda 75553): ha a `sessionStorage` dob, a megerosites a memoria-tartalekra esik. MI PIROSIT: ha a Tovabb tiltva maradna a valasztas utan. A tartalek nelkul ez a teszt PIROS.
   */
-  it("with a browser that forbids site data, the visitor's choice still holds: the payment step does not bounce back, the button opens", async () => {
+  it("with a browser that forbids site data, the visitor's choice still holds: the button opens", async () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("tiltott")
     })
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("tiltott")
     })
-    const { rerender } = rajzol(null)
+    rajzol(null)
     await act(async () => undefined)
     fireEvent.click(screen.getAllByTestId("delivery-option-radio")[0]!)
     await waitFor(() => expect(setShippingMethod).toHaveBeenCalled())
-    // the cart now holds the method, the visitor goes on to the payment step
-    lepes = "step=payment"
-    rerender(
-      <Shipping
-        cart={kosar("so_gls")}
-        availableShippingMethods={[
-          mod("so_gls", "GLS házhoz"),
-          mod("so_masik", "Másik futár"),
-        ]}
-      />,
-    )
-    await act(async () => undefined)
-    expect(replace).not.toHaveBeenCalled()
+    // the cart now holds the method (a fresh render, as after the server action's refresh)
     cleanup()
     lepes = "step=delivery"
     rajzol("so_gls")
