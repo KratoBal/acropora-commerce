@@ -3200,6 +3200,18 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Continue to payment"
   },
   {
+    "key": "checkoutShipping.chooseFirst",
+    "group": "penztar",
+    "hu": "A továbblépéshez válassz szállítási módot.",
+    "en": "Choose a delivery method to continue."
+  },
+  {
+    "key": "checkoutShipping.choosePointFirst",
+    "group": "penztar",
+    "hu": "A továbblépéshez válaszd ki az átvételi pontot.",
+    "en": "Choose a pickup point to continue."
+  },
+  {
     "key": "checkoutShipping.summaryMode",
     "group": "penztar",
     "hu": "Mód",

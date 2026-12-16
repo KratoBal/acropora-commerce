@@ -1399,6 +1399,8 @@ export const hu = {
     storeLead: "Válassz egy közeli üzletet",
     free: "Ingyenes",
     toPayment: "Tovább a fizetéshez",
+    chooseFirst: "A továbblépéshez válassz szállítási módot.",
+    choosePointFirst: "A továbblépéshez válaszd ki az átvételi pontot.",
     summaryMode: "Mód",
     foxpostBlocked: "Ez a tétel nem küldhető automatába: {item}.",
     pickupBlocked:

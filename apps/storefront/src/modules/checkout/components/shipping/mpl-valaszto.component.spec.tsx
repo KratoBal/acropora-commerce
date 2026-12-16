@@ -24,6 +24,7 @@ vi.mock("@lib/data/csomagpont", () => ({
   searchMplPickupPoints: (...args: unknown[]) => searchMplPickupPoints(...args),
 }))
 
+import { megerositettKosar } from "@lib/util/szallitas-megerosites-teszt"
 import Shipping from "./index"
 
 afterEach(cleanup)
@@ -42,7 +43,7 @@ const mod = (id: string, nev: string) =>
     service_zone: { fulfillment_set: { type: "shipping" } },
   }) as unknown as HttpTypes.StoreCartShippingOption
 
-const kosar = (modok: unknown[] = []) =>
+const kosarNyers = (modok: unknown[] = []) =>
   ({
     id: "cart-1",
     email: "proba@example.com",
@@ -70,6 +71,9 @@ const rajzol = (k = kosar()) =>
   )
 
 const radio = (n: number) => screen.getAllByTestId("delivery-option-radio")[n]
+
+const kosar = (...a: Parameters<typeof kosarNyers>) =>
+  megerositettKosar(kosarNyers(...a))
 
 /**
  * AZ MPL A SZÁLLÍTÁSI LÉPÉSBEN (0588e52b). MI PIROSIT:

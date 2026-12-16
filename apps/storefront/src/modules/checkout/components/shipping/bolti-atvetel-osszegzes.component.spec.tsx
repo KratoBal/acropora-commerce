@@ -17,6 +17,7 @@ vi.mock("@lib/data/fulfillment", () => ({
   calculatePriceForShippingOption: vi.fn(async () => null),
 }))
 
+import { megerositettKosar } from "@lib/util/szallitas-megerosites-teszt"
 import Shipping from "./index"
 
 afterEach(cleanup)
@@ -62,7 +63,7 @@ function haz() {
   } as unknown as HttpTypes.StoreCartShippingOption
 }
 
-function kosar(optionId: string, name: string, amount = 0) {
+function kosarNyers(optionId: string, name: string, amount = 0) {
   return {
     id: "cart-1",
     email: "proba@example.com",
@@ -72,6 +73,9 @@ function kosar(optionId: string, name: string, amount = 0) {
     currency_code: "huf",
   } as unknown as HttpTypes.StoreCart
 }
+
+const kosar = (...a: Parameters<typeof kosarNyers>) =>
+  megerositettKosar(kosarNyers(...a))
 
 describe("a lezárt szállítási lépés összegzése átvételnél", () => {
   it("egy átvételi helynél az üzlet neve és címe áll, az opció neve nem", () => {

@@ -19,6 +19,7 @@ vi.mock("@lib/data/fulfillment", () => ({
 
 import { A2Provider } from "@modules/common/a2-context"
 
+import { megerositettKosar } from "@lib/util/szallitas-megerosites-teszt"
 import Shipping from "./index"
 
 afterEach(cleanup)
@@ -57,7 +58,7 @@ function haz() {
   } as unknown as HttpTypes.StoreCartShippingOption
 }
 
-function kosar(valasztott?: string): HttpTypes.StoreCart {
+function kosarNyers(valasztott?: string): HttpTypes.StoreCart {
   return {
     id: "cart-1",
     email: "proba@example.com",
@@ -67,6 +68,9 @@ function kosar(valasztott?: string): HttpTypes.StoreCart {
     currency_code: "huf",
   } as unknown as HttpTypes.StoreCart
 }
+
+const kosar = (...a: Parameters<typeof kosarNyers>) =>
+  megerositettKosar(kosarNyers(...a))
 
 describe("a letiltott bolti atvetel mondata", () => {
   it("BAK-MOD: ha minden atvetel letiltott, a mod kartyaja tiltott, es alatta a tetel neve all", () => {
