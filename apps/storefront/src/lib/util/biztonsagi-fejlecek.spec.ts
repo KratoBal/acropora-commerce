@@ -205,6 +205,87 @@ describe("a CSP", () => {
   })
 })
 
+/*
+  A GLS CSOMAGPONT-KERESO ES AZ ERVENYESITO MOD (B1 elokeszites, 2026-12-16). A jelento mod valodi bongeszon a GLS csomagpont-keresot sertesnek mutatta (script-,
+  connect-, font-src: map.gls-hungary.com; img-src: az OpenStreetMap csempei): ervenyesitve megtorne a pont-valasztast. MI PIROSIT: ha a GLS hoszt
+  vagy az OSM csempe kiesik egy iranyelvbol; ha a hoszt tul szeles (`*`, vagy egy mas GLS aldomain); ha az ervenyesito mod alapbol bekapcsol; ha
+  bekapcsol a `true`-tol eltero ertekre; ha bekapcsolva elmarad a jelentes-cel vagy a `frame-ancestors`, vagy a Report-Only fejlec is megmarad.
+*/
+describe("a GLS csomagpont-kereso a szabályban", () => {
+  const csp = () =>
+    szabalyok
+      .flatMap((s) => s.headers)
+      .find((h) => h.key === "Content-Security-Policy-Report-Only")!.value
+  const sor = (nev: string) =>
+    csp()
+      .split("; ")
+      .find((r) => r.startsWith(`${nev} `)) ?? ""
+
+  it("a szkript, a kapcsolat, a betu es a kep forrasai kozott van, pontosan egy hoszttal", () => {
+    for (const irany of ["script-src", "connect-src", "font-src", "img-src"])
+      expect(sor(irany), irany).toContain("https://map.gls-hungary.com")
+    expect(sor("img-src")).toContain("https://*.tile.openstreetmap.org")
+    expect(csp()).not.toMatch(
+      /\*\.gls|gls-hungary\.com\/\*|https:\/\/\*(?:\s|;|$)/,
+    )
+    // az OSM csempe csak a kep-forrasban, a szkriptben nem
+    expect(sor("script-src")).not.toContain("openstreetmap")
+  })
+})
+
+describe("az érvényesítő mód (CSP_ERVENYESITES)", () => {
+  const csoport = (env: Record<string, string | undefined>) =>
+    modul
+      .biztonsagiFejlecek({ ...ENV, ...env })
+      .find((g) => g.headers.some((h) => h.key === "Reporting-Endpoints"))!
+  const ertek = (g: Rule, kulcs: string) =>
+    g.headers.find((h) => h.key === kulcs)?.value
+
+  it("alapból jelentő mód: a teljes szabály Report-Only, az érvényesített csak a frame-ancestors", () => {
+    const g = csoport({})
+    expect(ertek(g, "Content-Security-Policy")).toBe("frame-ancestors 'self'")
+    expect(ertek(g, "Content-Security-Policy-Report-Only")).toContain(
+      "default-src 'self'",
+    )
+  })
+
+  it.each(["1", "TRUE", "yes", "", " true", "false"])(
+    "a %j érték nem kapcsolja be",
+    (v) => {
+      const g = csoport({ CSP_ERVENYESITES: v })
+      expect(ertek(g, "Content-Security-Policy")).toBe("frame-ancestors 'self'")
+      expect(ertek(g, "Content-Security-Policy-Report-Only")).toBeDefined()
+    },
+  )
+
+  it("a pontos true: a teljes szabály érvényesít, jelentés-céllal és frame-ancestors-szel, Report-Only nélkül", () => {
+    const g = csoport({ CSP_ERVENYESITES: "true" })
+    const teljes = ertek(g, "Content-Security-Policy")!
+    expect(teljes).toContain("default-src 'self'")
+    expect(teljes).toContain("frame-ancestors 'self'")
+    expect(teljes).toContain("report-uri /api/csp-jelentes")
+    expect(teljes).toContain("https://map.gls-hungary.com")
+    expect(teljes).not.toContain("unsafe-eval")
+    expect(ertek(g, "Content-Security-Policy-Report-Only")).toBeUndefined()
+    // a jelentes-vegpont fejlece marad
+    expect(ertek(g, "Reporting-Endpoints")).toBe(
+      'csp-vegpont="/api/csp-jelentes"',
+    )
+  })
+
+  it("az előnézeti útvonal (OS iframe) érvényesítő módban sem kap CSP-t a szabálytól", () => {
+    const szabalyokE = modul.biztonsagiFejlecek({
+      ...ENV,
+      CSP_ERVENYESITES: "true",
+    })
+    for (const g of szabalyokE)
+      if (pathToRegexp(g.source).test("/hu/kezdolap-elonezet"))
+        expect(g.headers.map((h) => h.key)).not.toContain(
+          "Content-Security-Policy",
+        )
+  })
+})
+
 describe("az előnézeti útvonal (OS iframe)", () => {
   const ELONEZETEK = [
     "/hu/kezdolap-elonezet",

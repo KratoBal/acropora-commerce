@@ -52,6 +52,15 @@ const CSP_JELENTES_NEV = "csp-vegpont"
 const FOXPOST = "https://cdn.foxpost.hu"
 // the YouTube row of the A v2 homepage: the thumbnails of the channel's videos (card e9517f61)
 const YOUTUBE_KEP = "https://i.ytimg.com"
+/**
+ * A GLS CSOMAGPONT-KERESO (B1 elokeszites, merve 2026-12-16 valodi bongeszon a teszt kirakaton: a "GLS csomagpont" szallitasi modnal): NEM iframe, hanem
+ * a `map.gls-hungary.com` szkriptje (`widget/gls-dpm*.js`) tolti be magat a lapba, onnan kerdezi le a pontokat (`data/deliveryPoints/hu.json`, a nyelvi
+ * fajlok) es a betuit (`widget/fonts/*.woff2`); a terkep csempei az OpenStreetMapbol jonnek. A jelento mod ezt szkript-, kapcsolat-, betu- es kep-
+ * sertesnek mutatta, tehat az ERVENYESITETT szabaly nelkuluk megtorne a GLS csomagpont-valasztast. A `frame-src` listaban a GLS mar ott volt (a regi
+ * iframe-os feltevesbol), az nem pusztit.
+ */
+const GLS = "https://map.gls-hungary.com"
+const OSM_CSEMPE = "https://*.tile.openstreetmap.org"
 
 /**
  * A kezdolap-elonezet eleresi utja, az orszagkoddal (`/hu/kezdolap-elonezet`).
@@ -130,6 +139,7 @@ function jelentoCsp(env) {
       "'unsafe-inline'",
       "https://js.stripe.com",
       "https://admin.fogyasztobarat.hu",
+      GLS,
       ...mero.script,
     ),
     irany(
@@ -138,7 +148,7 @@ function jelentoCsp(env) {
       "'unsafe-inline'",
       "https://fonts.googleapis.com",
     ),
-    irany("font-src", "'self'", "data:", "https://fonts.gstatic.com"),
+    irany("font-src", "'self'", "data:", "https://fonts.gstatic.com", GLS),
     irany(
       "img-src",
       "'self'",
@@ -148,6 +158,8 @@ function jelentoCsp(env) {
       FOXPOST,
       "https://*.stripe.com",
       YOUTUBE_KEP,
+      GLS,
+      OSM_CSEMPE,
       ...mero.img,
     ),
     irany(
@@ -159,6 +171,7 @@ function jelentoCsp(env) {
       // a jelento mod ezt connect-src serteskent jelentette, clover es endive Stripe.js vonalon egyarant (2026-11-23)
       "https://fonts.googleapis.com",
       "https://admin.fogyasztobarat.hu",
+      GLS,
       ...mero.connect,
     ),
     irany(
@@ -179,6 +192,14 @@ function jelentoCsp(env) {
     irany("report-to", CSP_JELENTES_NEV),
   ].join("; ")
 }
+
+/**
+ * AZ ERVENYESITO MOD (B1, acrobot 74973, 2026-12-16): `CSP_ERVENYESITES=true`, PONTOSAN ez, es csak a TESZT kirakaton. Ilyenkor a TELJES szabaly
+ * `Content-Security-Policy` fejlecben megy (benne a `frame-ancestors 'self'` es a jelentes-cel, tehat a sertesek tovabbra is a naploba kerulnek), es
+ * a Report-Only fejlec elmarad. Alapbol marad a jelento mod: az eles kirakat ezt Balazs kulon szavara kapja. A kapcsolot az `headers()` epitesi
+ * idoben olvassa: a telepitesnek ugyanazt az erteket kell latnia (build-arg es futasi kornyezet).
+ */
+const ervenyesito = (env) => env.CSP_ERVENYESITES === "true"
 
 /** Az `headers()` visszateresi erteke. */
 function biztonsagiFejlecek(env = process.env) {
@@ -201,11 +222,18 @@ function biztonsagiFejlecek(env = process.env) {
     {
       source: `/(${ELONEZET_KIVETEL}.*)`,
       headers: [
-        { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
-        {
-          key: "Content-Security-Policy-Report-Only",
-          value: jelentoCsp(env),
-        },
+        ...(ervenyesito(env)
+          ? [{ key: "Content-Security-Policy", value: jelentoCsp(env) }]
+          : [
+              {
+                key: "Content-Security-Policy",
+                value: "frame-ancestors 'self'",
+              },
+              {
+                key: "Content-Security-Policy-Report-Only",
+                value: jelentoCsp(env),
+              },
+            ]),
         {
           key: "Reporting-Endpoints",
           value: `${CSP_JELENTES_NEV}="${CSP_JELENTES_UT}"`,
