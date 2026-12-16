@@ -16,7 +16,12 @@ export const TESZT_HOSZTOK = [
 ] as const
 
 export type KosarAllapot =
-  | { kosarId: string; lepesek: ("address" | "delivery" | "payment")[] }
+  | {
+      kosarId: string
+      lepesek: ("address" | "delivery" | "payment")[]
+      /** a kosarba tett szallitasi mod opcio-azonositoja (a bongeszo-oldali megerositeshez: lasd `szallitas-megerosites`) */
+      szallitasiOpcio?: string
+    }
   | { kosarId: null; ok: string }
 
 type Kapcsolat = { backend: string; kulcs: string; orszag: string }
@@ -123,16 +128,18 @@ export async function tesztKosar(k: Kapcsolat): Promise<KosarAllapot> {
   const { shipping_options } = await hivas<{
     shipping_options: { id: string }[]
   }>(k, "GET", `/store/shipping-options?cart_id=${cart.id}`)
+  let szallitasiOpcio: string | undefined
   for (const o of shipping_options) {
     try {
       await hivas(k, "POST", `/store/carts/${cart.id}/shipping-methods`, {
         option_id: o.id,
       })
       lepesek.push("payment")
+      szallitasiOpcio = o.id
       break
     } catch {
       // a szamolt aru mod cim nelkul elutasithat; a kovetkezo
     }
   }
-  return { kosarId: cart.id, lepesek }
+  return { kosarId: cart.id, lepesek, szallitasiOpcio }
 }
