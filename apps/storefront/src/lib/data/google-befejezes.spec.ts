@@ -41,7 +41,11 @@ import {
   googleAllapotSzoveg,
 } from "@lib/util/google-login"
 
-import { googleBefejezes, googleMegerosites } from "./google-befejezes"
+import {
+  googleBefejezes,
+  googleBefejezesLepessel,
+  googleMegerosites,
+} from "./google-befejezes"
 
 const STATE = "s".repeat(64)
 const keresek: { ut: string; method: string; auth?: string; body?: unknown }[] =
@@ -323,6 +327,35 @@ describe("googleBefejezes, the failing step is named in the log", () => {
     ])
     expect(sorok()[2]).toContain("google=access_denied")
     expect(sorok()[4]).toContain("allapot=401")
+  })
+
+  it("the step is also RETURNED for the address (acrobot 75404): the same name as the log line, and none on success", async () => {
+    suti()
+    expect(await googleBefejezesLepessel("hu", params())).toEqual({
+      kimenet: "ok",
+    })
+    jar.m.clear()
+    expect(await googleBefejezesLepessel("hu", params())).toEqual({
+      kimenet: "hiba",
+      lepes: "nincs-allapot-suti",
+    })
+    suti()
+    valaszok["POST /store/google-login/complete"] = { status: 500, body: {} }
+    expect(await googleBefejezesLepessel("hu", params())).toEqual({
+      kimenet: "hiba",
+      lepes: "complete",
+    })
+  })
+
+  it("a segment that differs from the cookie's is an ERROR with no call to the shop, not only a log line (barracuda 75405)", async () => {
+    suti("belepes", "hu")
+    keresek.length = 0
+    expect(await googleBefejezesLepessel("en-hu", params())).toEqual({
+      kimenet: "hiba",
+      lepes: "kozeg-elter",
+    })
+    expect(keresek).toHaveLength(0)
+    expect(beallitva.token).not.toHaveBeenCalled()
   })
 
   it("no code, no state, no token and no e-mail address reaches the log", async () => {

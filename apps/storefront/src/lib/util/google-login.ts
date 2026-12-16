@@ -156,3 +156,15 @@ export function googleKimenet(allapot: unknown): GoogleEredmeny {
       return "hiba"
   }
 }
+
+/** A HIBA LÉPÉSEINEK ZÁRT LISTÁJA: a naplóban és a visszairányítás címében (`?google=hiba&lepes=...`) is ez a név áll, semmi más. */
+export const GOOGLE_LEPESEK = [
+  "nincs-allapot-suti",
+  "kozeg-elter",
+  "google-hiba-parameter",
+  "state-elter",
+  "kod-csere",
+  "complete",
+  "token-frissites",
+] as const
+export type GoogleLepes = (typeof GOOGLE_LEPESEK)[number]

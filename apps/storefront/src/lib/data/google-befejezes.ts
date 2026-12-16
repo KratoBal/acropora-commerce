@@ -3,6 +3,7 @@ import { boltKeres } from "@lib/util/bolt-keres"
 import { aszfElfogadasTorzs } from "@lib/util/aszf"
 import {
   GOOGLE_ALLAPOT_SUTI,
+  type GoogleLepes,
   googleAllapotOlvas,
   googleKimenet,
   googleVisszahivasParams,
@@ -32,14 +33,7 @@ const levelNyelv = (kozeg: string): "hu" | "en" =>
  * állapotkódját. TITOK NINCS BENNE: a Google kódja (`code`), az állapot (`state`), a tokenek sosem kerülnek a naplóba, az üzenetből
  * pedig az e-mail-cím formájú részek ki vannak vágva, és a hossza korlátos.
  */
-type Lepes =
-  | "nincs-allapot-suti"
-  | "kozeg-elter"
-  | "google-hiba-parameter"
-  | "state-elter"
-  | "kod-csere"
-  | "complete"
-  | "token-frissites"
+type Lepes = GoogleLepes
 
 function naploHiba(
   lepes: Lepes,
@@ -62,10 +56,10 @@ function naploHiba(
   )
 }
 
-export async function googleBefejezes(
+async function befejezes(
   kozeg: string,
   keres: URLSearchParams,
-): Promise<GoogleEredmeny> {
+): Promise<GoogleBefejezesEredmeny> {
   const jar = await nextCookies()
   const allapot = googleAllapotOlvas(jar.get(GOOGLE_ALLAPOT_SUTI)?.value)
   // a suti egyszer hasznalatos: a visszahivas utan nincs ervenyes allapot
@@ -73,11 +67,11 @@ export async function googleBefejezes(
   const params = googleVisszahivasParams(keres)
   if (!allapot) {
     naploHiba("nincs-allapot-suti")
-    return "hiba"
+    return { kimenet: "hiba", lepes: "nincs-allapot-suti" }
   }
   if (allapot.kozeg !== kozeg) {
     naploHiba("kozeg-elter")
-    return "hiba"
+    return { kimenet: "hiba", lepes: "kozeg-elter" }
   }
   if ("hiba" in params) {
     // a Google `error` paramétere (pl. access_denied) nem titok: megnevezi, miért nem jött kód
@@ -85,11 +79,11 @@ export async function googleBefejezes(
     naploHiba("google-hiba-parameter", {
       ...(google && /^[a-z_]{1,40}$/.test(google) ? { google } : {}),
     })
-    return "hiba"
+    return { kimenet: "hiba", lepes: "google-hiba-parameter" }
   }
   if (params.state !== allapot.state) {
     naploHiba("state-elter")
-    return "hiba"
+    return { kimenet: "hiba", lepes: "state-elter" }
   }
 
   const cserelt = await boltKeres<{ token?: unknown }>({
@@ -104,7 +98,7 @@ export async function googleBefejezes(
       : null
   if (!token) {
     naploHiba("kod-csere", cserelt.ok ? {} : cserelt)
-    return "hiba"
+    return { kimenet: "hiba", lepes: "kod-csere" }
   }
   const bearer = { authorization: `Bearer ${token}` }
 
@@ -119,10 +113,10 @@ export async function googleBefejezes(
   })
   if (!vege.ok) {
     naploHiba("complete", vege)
-    return "hiba"
+    return { kimenet: "hiba", lepes: "complete" }
   }
   const kimenet = googleKimenet(vege.adat?.status)
-  if (kimenet !== "ok") return kimenet
+  if (kimenet !== "ok") return { kimenet }
 
   const frissitett = await boltKeres<{ token?: unknown }>({
     boltCime: BOLT_CIME,
@@ -137,7 +131,7 @@ export async function googleBefejezes(
       : null
   if (!vevoToken) {
     naploHiba("token-frissites", frissitett.ok ? {} : frissitett)
-    return "hiba"
+    return { kimenet: "hiba", lepes: "token-frissites" }
   }
 
   if (vege.adat?.status === "created") {
@@ -168,7 +162,26 @@ export async function googleBefejezes(
     })
     revalidateTag(await getCacheTag("carts"), { expire: 0 })
   }
-  return "ok"
+  return { kimenet: "ok" }
+}
+
+export type GoogleBefejezesEredmeny = {
+  kimenet: GoogleEredmeny
+  /** csak `hiba` kimenetnél: melyik lépés bukott (titok nélkül, zárt lista) */
+  lepes?: GoogleLepes
+}
+
+/**
+ * A GOOGLE-BELEPES VEGE A HIBA LEPESEVEL (acrobot 75404, 2026-12-16): a kirakat naplojat a flotta nem latja, Balazst pedig nem kuldjuk naplot olvasni, ezert a
+ * route a bukott lepes NEVET a visszairanyitas cimebe is teszi. A kimenetet (`ok`, `hiba`, ...) az `googleBefejezes` adja tovabbra is.
+ */
+export const googleBefejezesLepessel = befejezes
+
+export async function googleBefejezes(
+  kozeg: string,
+  keres: URLSearchParams,
+): Promise<GoogleEredmeny> {
+  return (await befejezes(kozeg, keres)).kimenet
 }
 
 /** A megerosito level linkje (`/{szegmens}/auth/google/megerosites?token=`): a TOKEN a hitelesito (a cim postaladajaba jutott), a backend ellenorzi es kapcsol. */

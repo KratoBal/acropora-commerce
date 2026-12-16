@@ -1,13 +1,15 @@
 import { NextRequest } from "next/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const befejezes = vi.hoisted(() => ({ googleBefejezes: vi.fn() }))
+const befejezes = vi.hoisted(() => ({ googleBefejezesLepessel: vi.fn() }))
 vi.mock("@lib/data/google-befejezes", () => befejezes)
 
 import { GET as callback } from "./callback/route"
 
 beforeEach(() => {
-  befejezes.googleBefejezes.mockReset().mockResolvedValue("ok")
+  befejezes.googleBefejezesLepessel
+    .mockReset()
+    .mockResolvedValue({ kimenet: "ok" })
 })
 
 const kuldj = (kozeg: string, kerdes: string) =>
@@ -29,12 +31,16 @@ describe("a Google visszahívás útvonala", () => {
     const r = await kuldj("hu", "code=C&state=S")
     expect(r.status).toBe(303)
     expect(r.headers.get("location")).toBe("/hu/account?google=ok")
-    expect(befejezes.googleBefejezes.mock.calls[0]![0]).toBe("hu")
-    expect(befejezes.googleBefejezes.mock.calls[0]![1].get("code")).toBe("C")
+    expect(befejezes.googleBefejezesLepessel.mock.calls[0]![0]).toBe("hu")
+    expect(
+      befejezes.googleBefejezesLepessel.mock.calls[0]![1].get("code"),
+    ).toBe("C")
   })
 
   it("a refused sign-in carries its outcome to the page", async () => {
-    befejezes.googleBefejezes.mockResolvedValue("nincs-fiok")
+    befejezes.googleBefejezesLepessel.mockResolvedValue({
+      kimenet: "nincs-fiok",
+    })
     const r = await kuldj("en-hu", "code=C&state=S")
     expect(r.headers.get("location")).toBe("/en-hu/account?google=nincs-fiok")
   })
@@ -42,6 +48,6 @@ describe("a Google visszahívás útvonala", () => {
   it("another segment is a 404 and nothing runs", async () => {
     const r = await kuldj("de-hu", "code=C&state=S")
     expect(r.status).toBe(404)
-    expect(befejezes.googleBefejezes).not.toHaveBeenCalled()
+    expect(befejezes.googleBefejezesLepessel).not.toHaveBeenCalled()
   })
 })
