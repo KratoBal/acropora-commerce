@@ -77,6 +77,19 @@ class Summary(unittest.TestCase):
         self.assertIn('apply result: {"credited": 3, "points": 410}', text)
         self.assertNotIn("Nothing was written", text)
 
+    def test_nothing_that_names_a_person_survives_in_the_file_problems_or_the_apply_result(self):
+        log = (
+            'MEASURE-RESULT file {"rows":5,"problems":[{"row":3,"why":"Anna Kovacs, Fo utca 1."}]}\n'
+            + LOG.split("\n", 2)[2]
+            + '\nMEASURE-RESULT apply {"credited":3,"failed":[{"unas_id":"77","reason":"a@b.test not found"}]}'
+        )
+        text = run.summarize(log)
+        for leaked in ("Anna", "Kovacs", "Fo utca", "a@b.test", "not found"):
+            self.assertNotIn(leaked, text)
+        self.assertIn('"row": 3', text)
+        self.assertIn('"unas_id": "77"', text)
+        self.assertIn('"credited": 3', text)
+
     def test_a_log_without_a_plan_or_with_a_plan_that_does_not_add_up_stops(self):
         with self.assertRaises(run.RunError):
             run.summarize("info: only\nMEASURE-RESULT file {\"rows\":1,\"problems\":[]}")

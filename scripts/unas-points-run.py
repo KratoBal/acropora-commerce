@@ -61,6 +61,20 @@ def digits(value):
     return str(value) if re.fullmatch(r"\d+", str(value)) else "?"
 
 
+def scrub(value):
+    """Keeps only what cannot name a person: numbers, booleans, null, strings that are digits or a lower-case word (a status or a key), and the lists
+    and objects made of those. Any other string (an address, a name, a sentence) becomes `?`, wherever it sits."""
+    if value is None or isinstance(value, (bool, int, float)):
+        return value
+    if isinstance(value, str):
+        return value if re.fullmatch(r"\d+|[a-z_]{1,32}", value) else "?"
+    if isinstance(value, list):
+        return [scrub(v) for v in value[:50]]
+    if isinstance(value, dict):
+        return {(k if re.fullmatch(r"[a-z_]{1,32}", str(k)) else "?"): scrub(v) for k, v in list(value.items())[:50]}
+    return "?"
+
+
 def summarize(log):
     sections = read_sections(log)
     if "plan" not in sections:
@@ -70,7 +84,7 @@ def summarize(log):
     if sum(counts.values()) != plan.get("rows"):
         raise RunError("the plan's statuses do not add up to its rows")
     lines = [
-        f"Rows file: {plan['rows']} rows; problems in the file: {json.dumps(sections.get('file', [{}])[-1].get('problems', []))}",
+        f"Rows file: {plan['rows']} rows; problems in the file: {json.dumps(scrub(sections.get('file', [{}])[-1].get('problems', [])))}",
         "Plan counts: " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())),
         f"The apply would write {plan['credits']} credits, {plan['credit_points']} points in all.",
         f"apply confirmation: confirm_credits={plan['credits']} confirm_points={plan['credit_points']}",
@@ -81,7 +95,7 @@ def summarize(log):
             ids = ", ".join(digits(i.get("unas_id")) for i in items[:20])
             lines.append(f"{status}: {len(items)} (UNAS ids: {ids}{', ...' if len(items) > 20 else ''})")
     if "apply" in sections:
-        lines.append("apply result: " + json.dumps(sections["apply"][-1]))
+        lines.append("apply result: " + json.dumps(scrub(sections["apply"][-1])))
     else:
         lines.append("Nothing was written (a plan run).")
     return "\n".join(lines)
