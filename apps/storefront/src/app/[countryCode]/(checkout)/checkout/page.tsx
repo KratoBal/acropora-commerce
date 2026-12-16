@@ -23,6 +23,8 @@ export async function generateMetadata(props: {
   // A cim a bongeszo fulen latszik, tehat a vevo olvassa: szotar-kulcs, nyelvenkent.
   return {
     title: (await vevoiForditas(localeOf(countryCode)))("checkoutPage.title"),
+    // NEM INDEXELHETO (S12, nautilus audit 2026-12-16): a robots.txt tiltja, de egy mar felfedezett, belinkelt cim a Disallow ellenere is bekerulhet az indexbe
+    robots: { index: false, follow: false },
   }
 }
 
