@@ -291,7 +291,17 @@ export const listProductsWithSort = async ({
 
   // HOSSZU AZONOSITO-LISTA (a kereses talalatai): lasd `listProductsAzonositokkal`.
   const azonositok = Array.isArray(kozosParams.id) ? kozosParams.id : null
-  if (azonositok && azonositok.length > AZONOSITO_CSOMAG) {
+  /*
+    A MAR SORBA RENDEZETT AZONOSITO-LISTA (a kereses talalatai, `azonositokIdorendben`) SZAZNAL KEVESEBB AZONOSITONAL IS A LISTA SORRENDJEBEN MEGY
+    (K19, 2026-12-16): a talalati rangsor (`rendezes=relevancia`) a vegpont sorrendjeben jon, es a rovid lista eddig a szerver `-created_at` rendezesere
+    esett, ami a rangsort eldobta (a "red sea" elen igy is a Clarisea allt). Az `azonositokIdorendben` jelzo ezert a hosszu agra is vezet: a lap a
+    SAJAT azonositoit kerdezi, es a lista sorrendjeben adja.
+  */
+  if (
+    azonositok &&
+    (azonositok.length > AZONOSITO_CSOMAG ||
+      (azonositokIdorendben && sortBy === "created_at"))
+  ) {
     return listProductsAzonositokkal({
       azonositok,
       kozosParams,

@@ -175,7 +175,8 @@ describe("listProductsWithSort, hosszu azonosito-lista", () => {
     expect(response.products[0].id).toBe("p200")
   })
 
-  it("a rovid lista (szaz azonosito vagy kevesebb) a MAI uton megy: egy lekerdezes, szerver-oldali rendezes", async () => {
+  it("a rovid, mar sorba rendezett lista (szaz azonosito vagy kevesebb) is a SAJAT azonositoit kerdezi, a lista sorrendjeben (K19: a rangsor miatt)", async () => {
+    // ELOTT: egy lekerdezes a szaz azonositoval es szerver-oldali `-created_at` rendezes, ami a vegpont rangsorat eldobta
     const rovid = IDS.slice(0, 100)
     await listProductsWithSort({
       page: 1,
@@ -185,7 +186,80 @@ describe("listProductsWithSort, hosszu azonosito-lista", () => {
       azonositokIdorendben: true,
     })
     expect(lekerdezesek()).toHaveLength(1)
-    expect(lekerdezesek()[0].id).toHaveLength(100)
-    expect(sdk.client.fetch.mock.calls[0][1].query.order).toBe("-created_at")
+    expect(lekerdezesek()[0].id).toEqual(rovid.slice(0, 18))
+    expect(sdk.client.fetch.mock.calls[0][1].query.order).toBeUndefined()
+  })
+})
+
+/*
+  A RANGSOROLT, ROVID LISTA (K19, 2026-12-16: a "red sea" kereses elen a Clarisea allt a RedSea elott, mert a legfeljebb szaz azonositos lista a szerver
+  `-created_at` rendezesere esett, es a vegpont rangsorat eldobta). MI PIROSIT: ha egy szaznal rovidebb, mar sorba rendezett lista nem a SAJAT sorrendjeben jon;
+  ha a lap nem csak a sajat azonositoit kerdezi; ha a rendezes nelkuli, rovid lista nem a mai szerver-oldali rendezesen megy; ha az ar szerinti rendezes
+  a rovid listara is a lista sorrendjet kapja.
+*/
+describe("listProductsWithSort, rovid, mar rangsorolt azonosito-lista", () => {
+  // egy rangsor: nem idorend, nem forditott sorrend
+  const RANG = [
+    "p7",
+    "p3",
+    "p25",
+    "p0",
+    "p12",
+    "p19",
+    "p2",
+    "p28",
+    "p5",
+    "p9",
+    "p1",
+    "p14",
+    "p21",
+    "p4",
+    "p17",
+    "p23",
+    "p10",
+    "p6",
+    "p8",
+    "p11",
+  ]
+
+  it("a lista sorrendjeben jon, es a lap csak a sajat azonositoit kerdezi", async () => {
+    const { response, nextPage } = await listProductsWithSort({
+      page: 1,
+      queryParams: { id: RANG, limit: 18 },
+      sortBy: "created_at",
+      countryCode: "hu",
+      azonositokIdorendben: true,
+    })
+    expect(response.products.map((p) => p.id)).toEqual(RANG.slice(0, 18))
+    expect(response.count).toBe(20)
+    expect(nextPage).toBe(2)
+    expect(lekerdezesek()).toHaveLength(1)
+    expect(lekerdezesek()[0].id).toEqual(RANG.slice(0, 18))
+  })
+
+  it("a masodik lap a lista maradekat adja", async () => {
+    const { response, nextPage } = await listProductsWithSort({
+      page: 2,
+      queryParams: { id: RANG, limit: 18 },
+      sortBy: "created_at",
+      countryCode: "hu",
+      azonositokIdorendben: true,
+    })
+    expect(response.products.map((p) => p.id)).toEqual(RANG.slice(18))
+    expect(nextPage).toBeNull()
+  })
+
+  it("jelzo nelkul (nem rangsorolt hivo) a rovid lista a szerver-oldali rendezesen megy: egy lekerdezes, `order`-rel", async () => {
+    await listProductsWithSort({
+      page: 1,
+      queryParams: { id: RANG, limit: 18 },
+      sortBy: "created_at",
+      countryCode: "hu",
+    })
+    const q = sdk.client.fetch.mock.calls[0]![1].query as Record<
+      string,
+      unknown
+    >
+    expect(q.order).toBe("-created_at")
   })
 })
