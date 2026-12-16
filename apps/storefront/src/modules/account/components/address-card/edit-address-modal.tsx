@@ -1,7 +1,7 @@
 "use client"
 
 import { authHibaFelirat } from "@lib/util/auth-hiba"
-import { useTranslate } from "@lib/i18n/use-translate"
+import { useLocale, useTranslate } from "@lib/i18n/use-translate"
 import {
   type CimMentesAllapot,
   deleteCustomerAddress,
@@ -32,6 +32,7 @@ const EditAddress: React.FC<EditAddressProps> = ({
   isActive = false,
 }) => {
   const t = useTranslate()
+  const locale = useLocale()
   const [removing, setRemoving] = useState(false)
   const { state, open, close } = useToggleState(false)
 
@@ -139,27 +140,42 @@ const EditAddress: React.FC<EditAddressProps> = ({
                     : address.is_default_shipping
                 }
               />
-              <div className="grid grid-cols-2 gap-x-2">
-                <Input
-                  label={t("account.addresses.firstName")}
-                  name="first_name"
-                  required
-                  autoComplete="given-name"
-                  defaultValue={
-                    beirt?.first_name ?? (address.first_name || undefined)
-                  }
-                  data-testid="first-name-input"
-                />
-                <Input
-                  label={t("account.addresses.lastName")}
-                  name="last_name"
-                  required
-                  autoComplete="family-name"
-                  defaultValue={
-                    beirt?.last_name ?? (address.last_name || undefined)
-                  }
-                  data-testid="last-name-input"
-                />
+              {/* a nevek sorrendje a nyelve: magyarul elol a vezeteknev (mint a penztarban); a mezok es a beküldes ugyanazok */}
+              <div
+                className="grid grid-cols-2 gap-x-2"
+                data-testid="address-name-row"
+                data-order={locale === "hu" ? "last-first" : "first-last"}
+              >
+                {(locale === "hu"
+                  ? (["last_name", "first_name"] as const)
+                  : (["first_name", "last_name"] as const)
+                ).map((mezo) =>
+                  mezo === "first_name" ? (
+                    <Input
+                      key={mezo}
+                      label={t("account.addresses.firstName")}
+                      name="first_name"
+                      required
+                      autoComplete="given-name"
+                      defaultValue={
+                        beirt?.first_name ?? (address.first_name || undefined)
+                      }
+                      data-testid="first-name-input"
+                    />
+                  ) : (
+                    <Input
+                      key={mezo}
+                      label={t("account.addresses.lastName")}
+                      name="last_name"
+                      required
+                      autoComplete="family-name"
+                      defaultValue={
+                        beirt?.last_name ?? (address.last_name || undefined)
+                      }
+                      data-testid="last-name-input"
+                    />
+                  ),
+                )}
               </div>
               <Input
                 label={t("account.addresses.company")}

@@ -40,7 +40,15 @@ const AddressBook: React.FC<AddressBookProps> = async ({
           {t("account.addresses.heading")}
         </h2>
         <div className="w-full small:w-auto">
-          <AddAddress region={region} addresses={customer.addresses ?? []} />
+          <AddAddress
+            region={region}
+            addresses={customer.addresses ?? []}
+            profil={{
+              first_name: customer.first_name,
+              last_name: customer.last_name,
+              phone: customer.phone,
+            }}
+          />
         </div>
       </div>
       {cimek.length === 0 ? (

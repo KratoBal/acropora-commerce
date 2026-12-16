@@ -5,6 +5,9 @@ import NativeSelect, {
 } from "@modules/common/components/native-select"
 import { HttpTypes } from "@medusajs/types"
 
+import { useLocale } from "@lib/i18n/use-translate"
+import { orszagNev } from "@lib/util/penztar-cim"
+
 const CountrySelect = forwardRef<
   HTMLSelectElement,
   NativeSelectProps & {
@@ -12,6 +15,8 @@ const CountrySelect = forwardRef<
   }
 >(({ placeholder = "Ország", region, defaultValue, ...props }, ref) => {
   const innerRef = useRef<HTMLSelectElement>(null)
+  // az ország neve az oldal nyelvén (Balázs 2026-12-16 19:18: "Magyarország", ne "Hungary"): a régió rekordja egy nyelvű
+  const locale = useLocale()
 
   useImperativeHandle<HTMLSelectElement | null, HTMLSelectElement | null>(
     ref,
@@ -25,9 +30,9 @@ const CountrySelect = forwardRef<
 
     return region.countries?.map((country) => ({
       value: country.iso_2,
-      label: country.display_name,
+      label: orszagNev(country.iso_2, locale) || (country.display_name ?? ""),
     }))
-  }, [region])
+  }, [region, locale])
 
   return (
     <NativeSelect
