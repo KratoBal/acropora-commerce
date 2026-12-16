@@ -90,6 +90,7 @@ export const hu = {
   sort: {
     title: "Rendezés",
     newest: "Legújabbak",
+    relevance: "Találati sorrend",
     priceAsc: "Ár szerint növekvő",
     priceDesc: "Ár szerint csökkenő",
   },

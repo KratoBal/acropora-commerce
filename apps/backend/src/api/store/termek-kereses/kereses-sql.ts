@@ -1,4 +1,4 @@
-import { oszlopHajtogatva } from "./ekezet-hajtogatas";
+import { hajtogat, oszlopHajtogatva } from "./ekezet-hajtogatas";
 import { szoMinta, type Feltetel, type Illesztes } from "./kereses-terv";
 
 /**
@@ -40,6 +40,68 @@ function barmelyik(
   ertekek: string[],
 ): string {
   return `(${feltetel.map((i) => oszlopIllesztes(oszlop, i, ertekek)).join(" OR ")})`;
+}
+
+/** A Postgres-regex specialis jelei szo szerint (a szo-elejei mintahoz). */
+const regexEscape = (ertek: string): string =>
+  ertek.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * A TALALATOK RANGSORA (K19, 2026-12-16: a "red sea" kereses elejen a Clarisea termekek alltak a RedSea elott, mert a "sea" szo-reszlet
+ * mindkettoben van, es a sorrend letrehozas szerint volt). A pontszam KIZAROLAG A TERMEK CIMEBOL jon, harom, egymasra epulo reszbol:
+ *
+ *   +4  a kerdes (tobb szavas kerdesnel) BETUKRE EGYBEIRVA a cimben: a "red sea" a "RedSea" es a "Red Sea" cimet is megtalalja, a "Clarisea"-t nem
+ *   +2  MINDEN feltetel egy szo ELEJEN all a cimben (a szinonimak es a toalak a terv szerint), nem szo belsejeben
+ *   +1  minden feltetel a cimben van (a mai `resz` illesztes: a talalat a cimen is megvan, nem csak a leirasban)
+ *
+ * Egyenlo pontnal a mai sorrend marad (`created_at` csokkenoen). A leirasban vagy a cikkszamban talalt termek 0 pontot kap, de TOVABBRA IS
+ * talalat: a rangsor nem szur, csak rendez. A kerdes erteke `?` helyorzoben megy, sosem a szovegbe.
+ */
+export function rangsorSql(
+  terv: Feltetel[],
+  kifejezes: string,
+): { kifejezes: string; ertekek: string[] } {
+  const ertekek: string[] = [];
+  const cim = oszlopHajtogatva("p.title");
+  const reszek: string[] = [];
+
+  const egybe = hajtogat(kifejezes.toLowerCase()).replace(/[^a-z0-9]/g, "");
+  if (terv.length >= 2 && egybe.length >= 4) {
+    ertekek.push(`%${likeEscape(egybe)}%`);
+    reszek.push(
+      `CASE WHEN regexp_replace(${cim}, '[^a-z0-9]', '', 'g') LIKE ? ESCAPE '\\' THEN 4 ELSE 0 END`,
+    );
+  }
+
+  const feltetelekSzoEleje = terv.map((feltetel) => {
+    const tagok = feltetel.map((illesztes) => {
+      ertekek.push(
+        illesztes.fajta === "szo"
+          ? szoMinta(illesztes.ertek)
+          : `\\m${regexEscape(illesztes.ertek)}`,
+      );
+      return `${cim} ~ ?`;
+    });
+    return `(${tagok.join(" OR ")})`;
+  });
+  reszek.push(
+    `CASE WHEN ${feltetelekSzoEleje.join(" AND ")} THEN 2 ELSE 0 END`,
+  );
+
+  const feltetelekReszlet = terv.map((feltetel) => {
+    const tagok = feltetel.map((illesztes) => {
+      if (illesztes.fajta === "szo") {
+        ertekek.push(szoMinta(illesztes.ertek));
+        return `${cim} ~ ?`;
+      }
+      ertekek.push(`%${likeEscape(illesztes.ertek)}%`);
+      return `${cim} LIKE ? ESCAPE '\\'`;
+    });
+    return `(${tagok.join(" OR ")})`;
+  });
+  reszek.push(`CASE WHEN ${feltetelekReszlet.join(" AND ")} THEN 1 ELSE 0 END`);
+
+  return { kifejezes: reszek.join(" + "), ertekek };
 }
 
 export function sqlFeltetelek(terv: Feltetel[]): {

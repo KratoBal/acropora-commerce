@@ -81,7 +81,8 @@ export default async function KeresesLap({
 }) {
   // the page's language is its path segment's (`hu`, `en-hu`)
   const t = translator(localeOf(countryCode))
-  const talalat = await keresesTalalatok(kereses)
+  // rendezes nelkul a talalati sorrend a rangsor (relevancia); a vevo valasztotta rendezes a mai: legujabb vagy ar
+  const talalat = await keresesTalalatok(kereses, { relevancia: !sortBy })
   // NULLA TALALAT: sajat lap (253:57), tippekkel es kategoriakkal (P2, 4b).
   if (talalat.count === 0) return NincsTalalatLap({ kereses, countryCode })
   const adatok = await talalatAdatok(talalat.ids, countryCode)
@@ -315,7 +316,7 @@ export default async function KeresesLap({
           </details>
           {count > 1 ? (
             <div className="w-1/2 [&_label]:h-[42px] [&_label]:border-acr-line [&_select]:w-full [&_select]:text-[12.5px]">
-              <CommerceRendezes sortBy={sortBy ?? "created_at"} />
+              <CommerceRendezes sortBy={sortBy ?? "relevance"} relevancia />
             </div>
           ) : null}
         </div>
@@ -349,7 +350,7 @@ export default async function KeresesLap({
               </span>
               {count > 1 ? (
                 <div className="hidden small:block">
-                  <CommerceRendezes sortBy={sortBy ?? "created_at"} />
+                  <CommerceRendezes sortBy={sortBy ?? "relevance"} relevancia />
                 </div>
               ) : null}
             </div>

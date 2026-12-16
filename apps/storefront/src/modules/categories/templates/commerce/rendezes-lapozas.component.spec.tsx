@@ -101,6 +101,60 @@ describe("a rendezes", () => {
   })
 })
 
+/*
+  A KERESESI LAP "TALALATI SORREND" OPCIOJA (K19, 2026-12-16). MI PIROSIT: ha a keresesi lapon nincs elso, alapertelmezett rangsor-opcio, vagy nem az
+  van kivalasztva, amikor a cimben nincs `sortBy`; ha a rangsor valasztasa a `sortBy`-t a cimben hagyja (akkor a rendezes nem valtozna); ha a
+  kategorialapon is megjelenik; ha egy masik rendezes valasztasa a tobbi parametert elveszti.
+*/
+describe("a rendezes a keresesi lapon: talalati sorrend", () => {
+  it("az elso opcio a talalati sorrend, es sortBy nelkul az van kivalasztva", () => {
+    render(<CommerceRendezes sortBy="relevance" relevancia />)
+    const select = screen.getByTestId("commerce-rendezes") as HTMLSelectElement
+    expect(Array.from(select.options).map((o) => o.value)).toEqual([
+      "relevance",
+      "created_at",
+      "price_asc",
+      "price_desc",
+    ])
+    expect(select.value).toBe("relevance")
+    expect(select.options[0]!.textContent).toBe("Találati sorrend")
+  })
+
+  it("a talalati sorrend valasztasa kiveszi a sortBy-t, a tobbi parametert hagyja", () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/hu/store?q=red+sea&sortBy=price_asc&page=2",
+    )
+    render(<CommerceRendezes sortBy="price_asc" relevancia />)
+    fireEvent.change(screen.getByTestId("commerce-rendezes"), {
+      target: { value: "relevance" },
+    })
+    expect(navigacio.teljesNavigacio).toHaveBeenCalledWith(
+      "/hu/categories/termekek?q=red+sea",
+    )
+  })
+
+  it("egy rendezes valasztasa a keresesi lapon beirja a sortBy-t", () => {
+    window.history.replaceState(null, "", "/hu/store?q=red+sea")
+    render(<CommerceRendezes sortBy="relevance" relevancia />)
+    fireEvent.change(screen.getByTestId("commerce-rendezes"), {
+      target: { value: "created_at" },
+    })
+    expect(navigacio.teljesNavigacio).toHaveBeenCalledWith(
+      "/hu/categories/termekek?q=red+sea&sortBy=created_at",
+    )
+  })
+
+  it("a kategorialapon (relevancia nelkul) nincs ilyen opcio", () => {
+    render(<CommerceRendezes sortBy="created_at" />)
+    const select = screen.getByTestId("commerce-rendezes") as HTMLSelectElement
+    expect(Array.from(select.options).map((o) => o.value)).not.toContain(
+      "relevance",
+    )
+  })
+})
+
 describe("a Tovabbi termekek gombja", () => {
   const gomb = (halmozoHref: string | null) =>
     render(
