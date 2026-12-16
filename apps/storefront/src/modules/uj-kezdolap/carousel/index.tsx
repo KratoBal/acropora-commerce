@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 
 import { useTranslate } from "@lib/i18n/use-translate"
+import { kepAttributumok } from "@lib/util/optimalizalt-kep"
 import DiaLink from "@modules/common/components/dia-link"
 import type { HeroDia } from "@modules/kezdolap/tartalom"
 
@@ -31,16 +32,40 @@ const CIMKE_SZIN: Record<CsempeFajta, string> = {
   egyeb: "bg-a2-navy",
 }
 
-function Csempe({ dia, nagy }: { dia: CarouselDia; nagy: boolean }) {
+/**
+ * A CSEMPEK KEPENEK MEGJELENITETT SZELESSEGE (T11): telefonon a nagy csempe a teljes sor (`px-4`), a ket kicsi fel-fel; 1024 px-tol a carousel a 240 px-es
+ * kategoria-oszlop mellett all (`small:px-16`, `gap-4`), ket harmad a nagy, egy harmad a kicsik, a 1440 px-es kereten belul.
+ */
+export const NAGY_KEP_SIZES =
+  "(min-width: 1440px) 700px, (min-width: 1024px) calc((100vw - 400px) * 2 / 3), calc(100vw - 32px)"
+export const KIS_KEP_SIZES =
+  "(min-width: 1440px) 350px, (min-width: 1024px) calc((100vw - 400px) / 3), calc(50vw - 22px)"
+
+function Csempe({
+  dia,
+  nagy,
+  elso,
+}: {
+  dia: CarouselDia
+  nagy: boolean
+  /** az elso oldal nagy kepe: a kezdolap LCP-kepe (T12), `fetchpriority="high"` */
+  elso: boolean
+}) {
   const fajta = csempeFajta(dia)
   const belso = (
     <>
       {dia.image_url ? (
-        // eslint-disable-next-line @next/next/no-img-element
+        // eslint-disable-next-line @next/next/no-img-element -- the attributes come from getImageProps (Next's documented route to a plain <img>) when the address is the shop's own /static/ image, so the image is optimised
         <img
-          src={dia.image_url}
+          {...kepAttributumok({
+            src: dia.image_url,
+            alt: dia.image_alt,
+            width: nagy ? 1400 : 700,
+            height: nagy ? 1000 : 500,
+            sizes: nagy ? NAGY_KEP_SIZES : KIS_KEP_SIZES,
+            elso,
+          })}
           alt={dia.image_alt}
-          loading={nagy ? "eager" : "lazy"}
           draggable={false}
           className="absolute inset-0 h-full w-full object-cover object-center"
         />
@@ -174,7 +199,7 @@ export default function Carousel({ diak }: { diak: readonly CarouselDia[] }) {
                 : "h-full"
             }
           >
-            <Csempe dia={dia} nagy={i === 0} />
+            <Csempe dia={dia} nagy={i === 0} elso={allas === 0 && i === 0} />
           </div>
         ))}
       </div>

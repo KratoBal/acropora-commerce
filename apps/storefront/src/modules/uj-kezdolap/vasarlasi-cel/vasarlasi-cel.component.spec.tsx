@@ -12,7 +12,7 @@ vi.mock("@lib/i18n/vevoi-forditas", async () => {
   return { vevoiForditas: async (l: "hu" | "en") => translator(l) }
 })
 
-import VasarlasiCel, { racsOsztaly } from "./index"
+import VasarlasiCel, { racsOsztaly, vasarlasiCelSizes } from "./index"
 
 beforeEach(() => adat.vasarlasiCel.mockReset())
 afterEach(cleanup)
@@ -47,6 +47,16 @@ describe("racsOsztaly", () => {
       expect(racsOsztaly(n).split(" ")).toContain(`small:grid-cols-${n}`)
     }
     expect(racsOsztaly(9).split(" ")).toContain("small:grid-cols-6")
+  })
+})
+
+describe("vasarlasiCelSizes (T11)", () => {
+  it("150 px on the phone, one column per tile (at most six) from the desktop breakpoint", () => {
+    expect(vasarlasiCelSizes(3)).toBe(
+      "(min-width: 1440px) 430px, (min-width: 1024px) calc((100vw - 152px) / 3), 150px",
+    )
+    expect(vasarlasiCelSizes(9)).toBe(vasarlasiCelSizes(6))
+    expect(vasarlasiCelSizes(0)).toBe(vasarlasiCelSizes(1))
   })
 })
 

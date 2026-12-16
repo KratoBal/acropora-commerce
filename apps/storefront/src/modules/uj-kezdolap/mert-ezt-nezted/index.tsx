@@ -8,6 +8,7 @@ import {
 } from "@lib/data/uj-kezdolap-megnezett"
 import { useTranslate } from "@lib/i18n/use-translate"
 import { utolsoMegnezett } from "@lib/util/megnezett"
+import { kepAttributumok } from "@lib/util/optimalizalt-kep"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { KARTYA } from "@modules/common/megjelenes"
 
@@ -121,11 +122,18 @@ export default function MertEztNezted({
               {/* A KEP KERET NELKUL ALL, mint a kategoria-lista kartyajan (a2-kartya; Picasso 72199): a `Thumbnail` sajat arnyek-keretet es sarkot ad, a fehér kartyan belul keret a keretben lenne */}
               <div className="aspect-[4/3] w-full overflow-hidden bg-white">
                 {termek.thumbnail ? (
-                  // eslint-disable-next-line @next/next/no-img-element
+                  // eslint-disable-next-line @next/next/no-img-element -- the attributes come from getImageProps (Next's documented route to a plain <img>) when the address is the shop's own /static/ image, so the image is optimised
                   <img
-                    src={termek.thumbnail}
+                    {...kepAttributumok({
+                      src: termek.thumbnail,
+                      alt: termek.title,
+                      width: 400,
+                      height: 300,
+                      // ket oszlop telefonon, hat 1024 px-tol, a kartya `p-3` margojaval (T11)
+                      sizes:
+                        "(min-width: 1440px) 200px, (min-width: 1024px) calc((100vw - 188px) / 6), calc(50vw - 40px)",
+                    })}
                     alt={termek.title}
-                    loading="lazy"
                     className={`h-full w-full transition-transform duration-500 ease-[var(--ease-out)] group-hover:scale-[1.04] motion-reduce:group-hover:scale-100 ${termek.eloAllat ? "object-cover" : "object-contain"}`}
                     data-testid="uj-valogattuk-kep"
                   />

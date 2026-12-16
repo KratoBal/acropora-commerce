@@ -2,12 +2,20 @@
 
 import { useEffect, useRef, useState } from "react"
 
+import { kepAttributumok } from "@lib/util/optimalizalt-kep"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import TeljesBetoltesLink from "@modules/common/components/teljes-betoltes-link"
 import PlaceholderImage from "@modules/common/icons/placeholder-image"
 import { KARTYA } from "@modules/common/megjelenes"
 
 import type { Csempe } from "./kategoria-csempek.data"
+
+/**
+ * A CSEMPE KEPENEK MEGJELENITETT SZELESSEGE (T11): telefonon ket oszlop (`px-4`, `gap-x-3`), 1024 px-tol negy (`small:px-16`, `lg:gap-x-6`), a 1440 px-es
+ * kereten belul; a kartya `p-3` belso margoja levonva. A kategorialap keskenyebb racsaban ez felfele kerekit, ami csak egy lepcsovel nagyobb valtozat.
+ */
+export const CSEMPE_KEP_SIZES =
+  "(min-width: 1440px) 290px, (min-width: 1024px) calc((100vw - 200px) / 4), calc(50vw - 40px)"
 
 /** A ralepes-szandek: ennyi ideig kell az egernek a csempen allnia, hogy a lista kinyiljon (gorgetes kozben ne nyiljon veletlenul). */
 export const RALEPES_KESLELTETES_MS = 150
@@ -84,11 +92,16 @@ function CsempeElem({ csempe }: { csempe: Csempe }) {
       >
         <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-[var(--r-btn)] bg-tk-bg">
           {csempe.kep ? (
-            // eslint-disable-next-line @next/next/no-img-element
+            // eslint-disable-next-line @next/next/no-img-element -- the attributes come from getImageProps (Next's documented route to a plain <img>) when the address is the shop's own /static/ image, so the image is optimised
             <img
-              src={csempe.kep}
+              {...kepAttributumok({
+                src: csempe.kep,
+                alt: "",
+                width: 640,
+                height: 480,
+                sizes: CSEMPE_KEP_SIZES,
+              })}
               alt=""
-              loading="lazy"
               className="h-full w-full bg-white object-contain"
               data-testid="kategoria-csempe-kep"
             />
