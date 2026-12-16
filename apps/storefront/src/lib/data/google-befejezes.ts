@@ -3,6 +3,7 @@ import { boltKeres } from "@lib/util/bolt-keres"
 import { aszfElfogadasTorzs } from "@lib/util/aszf"
 import {
   GOOGLE_ALLAPOT_SUTI,
+  type GoogleLepes,
   googleAllapotOlvas,
   googleKimenet,
   googleVisszahivasParams,
@@ -26,22 +27,64 @@ import { getCacheTag, getCartId, setAuthToken } from "./cookies"
 const levelNyelv = (kozeg: string): "hu" | "en" =>
   kozeg === "en-hu" ? "en" : "hu"
 
-export async function googleBefejezes(
+/**
+ * A HIBA LÉPÉSE A NAPLÓBAN (Balázs 2026-12-16 16:27 UTC: a belépés `?google=hiba`-val ért véget, és a route a négy-öt lehetséges okot
+ * egy szóba vonta össze). A vevő továbbra is csak a `hiba` kimenetet látja; a szerver naplója megnevezi a LÉPÉST és a backend
+ * állapotkódját. TITOK NINCS BENNE: a Google kódja (`code`), az állapot (`state`), a tokenek sosem kerülnek a naplóba, az üzenetből
+ * pedig az e-mail-cím formájú részek ki vannak vágva, és a hossza korlátos.
+ */
+type Lepes = GoogleLepes
+
+function naploHiba(
+  lepes: Lepes,
+  reszlet: {
+    allapot?: number
+    kod?: string
+    uzenet?: string
+    google?: string
+  } = {},
+): void {
+  const tiszta = (reszlet.uzenet ?? "")
+    .replace(/[^\s@]+@[^\s@]+/g, "<e-mail>")
+    .slice(0, 200)
+  console.warn(
+    `[google-belepes] hiba lepes=${lepes}` +
+      (reszlet.allapot !== undefined ? ` allapot=${reszlet.allapot}` : "") +
+      (reszlet.kod ? ` kod=${reszlet.kod}` : "") +
+      (reszlet.google ? ` google=${reszlet.google}` : "") +
+      (tiszta ? ` uzenet="${tiszta}"` : ""),
+  )
+}
+
+async function befejezes(
   kozeg: string,
   keres: URLSearchParams,
-): Promise<GoogleEredmeny> {
+): Promise<GoogleBefejezesEredmeny> {
   const jar = await nextCookies()
   const allapot = googleAllapotOlvas(jar.get(GOOGLE_ALLAPOT_SUTI)?.value)
   // a suti egyszer hasznalatos: a visszahivas utan nincs ervenyes allapot
   jar.set(GOOGLE_ALLAPOT_SUTI, "", { maxAge: -1, path: "/" })
   const params = googleVisszahivasParams(keres)
-  if (
-    !allapot ||
-    allapot.kozeg !== kozeg ||
-    "hiba" in params ||
-    params.state !== allapot.state
-  )
-    return "hiba"
+  if (!allapot) {
+    naploHiba("nincs-allapot-suti")
+    return { kimenet: "hiba", lepes: "nincs-allapot-suti" }
+  }
+  if (allapot.kozeg !== kozeg) {
+    naploHiba("kozeg-elter")
+    return { kimenet: "hiba", lepes: "kozeg-elter" }
+  }
+  if ("hiba" in params) {
+    // a Google `error` paramétere (pl. access_denied) nem titok: megnevezi, miért nem jött kód
+    const google = keres.get("error")
+    naploHiba("google-hiba-parameter", {
+      ...(google && /^[a-z_]{1,40}$/.test(google) ? { google } : {}),
+    })
+    return { kimenet: "hiba", lepes: "google-hiba-parameter" }
+  }
+  if (params.state !== allapot.state) {
+    naploHiba("state-elter")
+    return { kimenet: "hiba", lepes: "state-elter" }
+  }
 
   const cserelt = await boltKeres<{ token?: unknown }>({
     boltCime: BOLT_CIME,
@@ -53,7 +96,10 @@ export async function googleBefejezes(
     cserelt.ok && typeof cserelt.adat?.token === "string"
       ? cserelt.adat.token
       : null
-  if (!token) return "hiba"
+  if (!token) {
+    naploHiba("kod-csere", cserelt.ok ? {} : cserelt)
+    return { kimenet: "hiba", lepes: "kod-csere" }
+  }
   const bearer = { authorization: `Bearer ${token}` }
 
   const vege = await boltKeres<{ status?: unknown }>({
@@ -65,9 +111,12 @@ export async function googleBefejezes(
     // a megerosito level es az ertesito a kirakat nyelven megy (3. szelet)
     body: { create: allapot.mod === "regisztracio", locale: levelNyelv(kozeg) },
   })
-  if (!vege.ok) return "hiba"
+  if (!vege.ok) {
+    naploHiba("complete", vege)
+    return { kimenet: "hiba", lepes: "complete" }
+  }
   const kimenet = googleKimenet(vege.adat?.status)
-  if (kimenet !== "ok") return kimenet
+  if (kimenet !== "ok") return { kimenet }
 
   const frissitett = await boltKeres<{ token?: unknown }>({
     boltCime: BOLT_CIME,
@@ -80,7 +129,10 @@ export async function googleBefejezes(
     frissitett.ok && typeof frissitett.adat?.token === "string"
       ? frissitett.adat.token
       : null
-  if (!vevoToken) return "hiba"
+  if (!vevoToken) {
+    naploHiba("token-frissites", frissitett.ok ? {} : frissitett)
+    return { kimenet: "hiba", lepes: "token-frissites" }
+  }
 
   if (vege.adat?.status === "created") {
     // az ASZF-elfogadas a regisztracios gomb mondatan allt; a bejelentkezes nem fugg tole (mint a jelszavas uton): a hiba nem dobja el a belepest
@@ -110,7 +162,26 @@ export async function googleBefejezes(
     })
     revalidateTag(await getCacheTag("carts"), { expire: 0 })
   }
-  return "ok"
+  return { kimenet: "ok" }
+}
+
+export type GoogleBefejezesEredmeny = {
+  kimenet: GoogleEredmeny
+  /** csak `hiba` kimenetnél: melyik lépés bukott (titok nélkül, zárt lista) */
+  lepes?: GoogleLepes
+}
+
+/**
+ * A GOOGLE-BELEPES VEGE A HIBA LEPESEVEL (acrobot 75404, 2026-12-16): a kirakat naplojat a flotta nem latja, Balazst pedig nem kuldjuk naplot olvasni, ezert a
+ * route a bukott lepes NEVET a visszairanyitas cimebe is teszi. A kimenetet (`ok`, `hiba`, ...) az `googleBefejezes` adja tovabbra is.
+ */
+export const googleBefejezesLepessel = befejezes
+
+export async function googleBefejezes(
+  kozeg: string,
+  keres: URLSearchParams,
+): Promise<GoogleEredmeny> {
+  return (await befejezes(kozeg, keres)).kimenet
 }
 
 /** A megerosito level linkje (`/{szegmens}/auth/google/megerosites?token=`): a TOKEN a hitelesito (a cim postaladajaba jutott), a backend ellenorzi es kapcsol. */
