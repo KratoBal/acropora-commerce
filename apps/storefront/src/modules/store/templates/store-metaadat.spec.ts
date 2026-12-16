@@ -29,7 +29,9 @@ describe("a /store metaadata", () => {
   it("angolul: All products, Search, (page 2), és az angol canonical", () => {
     const alap = storeMetaadat("en-hu", {})
     expect(alap.title).toBe("All products | Acropora")
-    expect(alap.description).toBe("All products of the Acropora web shop.")
+    expect(alap.description).toBe(
+      "The full range of the Acropora web shop: marine aquarium products, corals, filters, pumps, lighting and water treatment in one place.",
+    )
     expect(storeMetaadat("en-hu", { q: "led" })).toMatchObject({
       title: "Search: led | Acropora",
       description: "Results for “led” at the Acropora web shop.",
