@@ -19,6 +19,7 @@ vi.mock("@lib/data/csomagpont", () => ({
   searchGlsPickupPoints: vi.fn(),
 }))
 
+import { megerositettKosar } from "@lib/util/szallitas-megerosites-teszt"
 import Shipping from "./index"
 
 declare global {
@@ -37,7 +38,7 @@ const mod = (id: string, nev: string) =>
     service_zone: { fulfillment_set: { type: "shipping" } },
   }) as unknown as HttpTypes.StoreCartShippingOption
 
-const kosar = (modok: unknown[]) =>
+const kosarNyers = (modok: unknown[]) =>
   ({
     id: "cart-1",
     email: "proba@example.test",
@@ -46,6 +47,9 @@ const kosar = (modok: unknown[]) =>
     shipping_methods: modok,
     currency_code: "huf",
   }) as unknown as HttpTypes.StoreCart
+
+const kosar = (...a: Parameters<typeof kosarNyers>) =>
+  megerositettKosar(kosarNyers(...a))
 
 /**
  * A LEZART SZALLITASI LEPES OSSZEGZOJE (Foxpost-prompt 4. pont: a valasztott

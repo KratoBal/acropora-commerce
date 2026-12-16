@@ -15,6 +15,10 @@ import {
   mentElovalasztast,
   olvasElovalasztast,
 } from "@lib/util/szallitas-eloval"
+import {
+  bongeszoTarolo,
+  megerositettMod,
+} from "@lib/util/szallitas-megerosites"
 import SzallitasValaszto from "../components/szallitas-valaszto"
 import type { ValasztoSor } from "../components/szallitas-valaszto/sorok"
 
@@ -32,14 +36,20 @@ type SummaryProps = {
   }
 }
 
-function getCheckoutStep(cart: HttpTypes.StoreCart) {
+/**
+ * A KOSAR GOMBJA A SZALLITASI LEPESRE VISZ, HA A MOD NEM MEGEROSITETT (acrobot 75523/75530): a kosarban allo szallitasi mod nem bizonyitek arra, hogy a vevo valasztott (`szallitas-megerosites`),
+ * ezert csak a MEGEROSITETT mod ugorja at a szallitasi lepest. A bongeszo tarolojat az oldal betoltese utan olvassuk: addig (es tarolo nelkul) a biztonsagos ut, a szallitasi lepes all.
+ */
+function getCheckoutStep(
+  cart: HttpTypes.StoreCart,
+  megerositett: string | null,
+) {
   if (!cart?.shipping_address?.address_1 || !cart.email) {
     return "address"
-  } else if (cart?.shipping_methods?.length === 0) {
-    return "delivery"
-  } else {
-    return "payment"
   }
+  const mod = cart.shipping_methods?.at(-1)?.shipping_option_id
+  if (!mod || mod !== megerositett) return "delivery"
+  return "payment"
 }
 
 /**
@@ -51,7 +61,21 @@ function getCheckoutStep(cart: HttpTypes.StoreCart) {
 const Summary = ({ cart, szallitas }: SummaryProps) => {
   const { countryCode } = useParams() as { countryCode: string }
   const t = useTranslateFor(localeOf(countryCode))
-  const step = getCheckoutStep(cart)
+  const [megerositett, setMegerositett] = useState<string | null>(null)
+  useEffect(() => {
+    try {
+      setMegerositett(
+        megerositettMod(
+          bongeszoTarolo(),
+          cart.id,
+          cart.shipping_methods?.at(-1)?.shipping_option_id,
+        ),
+      )
+    } catch {
+      // nincs tarolo: a szallitasi lepes all
+    }
+  }, [cart.id, cart.shipping_methods])
+  const step = getCheckoutStep(cart, megerositett)
 
   // az elovalasztott szallitasi mod (a bongeszo munkamenetben, ehhez a kosarhoz kotve); csak olyan, ami a bolt mostani sorai kozt van
   const [valasztott, setValasztott] = useState<string | null>(null)
@@ -139,7 +163,7 @@ const Summary = ({ cart, szallitas }: SummaryProps) => {
                 : t("cartPage.shippingAtCheckout")}
           </span>
         </div>
-        {szallitas && !cart.shipping_methods?.length ? (
+        {szallitas && !megerositett ? (
           <SzallitasValaszto
             sorok={szallitas.sorok}
             kivalasztott={valasztott}

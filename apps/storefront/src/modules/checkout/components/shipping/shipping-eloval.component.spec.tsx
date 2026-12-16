@@ -19,6 +19,7 @@ vi.mock("@lib/data/fulfillment", () => ({
 }))
 
 import { SZALLITAS_ELOVAL_KULCS } from "@lib/util/szallitas-eloval"
+import { megerositettKosar } from "@lib/util/szallitas-megerosites-teszt"
 
 import Shipping from "./index"
 
@@ -112,11 +113,24 @@ describe("a kosar lapon elovalasztott szallitasi mod a penztarban", () => {
     expect(window.sessionStorage.getItem(SZALLITAS_ELOVAL_KULCS)).toBeNull()
   })
 
-  it("a cart that already has a shipping method is not overwritten", async () => {
+  it("a cart whose shipping method the visitor CONFIRMED is not overwritten by a cart-page preselection", async () => {
     elovalaszt("so_haz")
-    rajzol(kosar([{ id: "sm_1", shipping_option_id: "so_bolt" }]))
+    rajzol(
+      megerositettKosar(kosar([{ id: "sm_1", shipping_option_id: "so_bolt" }])),
+    )
     await act(async () => undefined)
     expect(setShippingMethod).not.toHaveBeenCalled()
+  })
+
+  // acrobot 75523/75530: a kosarban allo, de MEG NEM megerositett mod nem valasztas; a vevo kosar lapi, kifejezett valasztasa az
+  it("an UNCONFIRMED method in the cart is replaced by the visitor's explicit cart-page choice", async () => {
+    elovalaszt("so_haz")
+    rajzol(kosar([{ id: "sm_1", shipping_option_id: "so_bolt" }]))
+    await waitFor(() =>
+      expect(setShippingMethod).toHaveBeenCalledWith(
+        expect.objectContaining({ shippingMethodId: "so_haz" }),
+      ),
+    )
   })
 
   it("a closed step writes nothing", async () => {

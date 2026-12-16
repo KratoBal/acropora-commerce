@@ -26,6 +26,7 @@ vi.mock("@lib/data/csomagpont", () => ({
 
 import { MEGJEGYZES_MENTES_HIBA } from "@lib/util/penztar-uzenet"
 
+import { megerositettKosar } from "@lib/util/szallitas-megerosites-teszt"
 import Shipping from "./index"
 
 afterEach(cleanup)
@@ -44,7 +45,7 @@ const mod = (id: string, nev: string) =>
     service_zone: { fulfillment_set: { type: "shipping" } },
   }) as unknown as HttpTypes.StoreCartShippingOption
 
-const kosar = (optionId: string, metadata: Record<string, unknown> = {}) =>
+const kosarNyers = (optionId: string, metadata: Record<string, unknown> = {}) =>
   ({
     id: "cart-1",
     email: "proba@example.test",
@@ -81,6 +82,9 @@ const tovabb = async () => {
     fireEvent.click(screen.getByTestId("submit-delivery-option-button"))
   })
 }
+
+const kosar = (...a: Parameters<typeof kosarNyers>) =>
+  megerositettKosar(kosarNyers(...a))
 
 /**
  * A VEVO KET MEGJEGYZESE A SZALLITASI LEPESBEN (kartya d3b54954). MI PIROSIT:

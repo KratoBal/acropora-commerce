@@ -64,6 +64,11 @@ import {
   olvasElovalasztast,
   torolElovalasztast,
 } from "@lib/util/szallitas-eloval"
+import {
+  bongeszoTarolo,
+  megerositettMod,
+  mentMegerositest,
+} from "@lib/util/szallitas-megerosites"
 import { modKartya } from "./szallitasi-sor"
 
 const PICKUP_OPTION_ON = "__PICKUP_ON"
@@ -184,13 +189,36 @@ const Shipping: React.FC<ShippingProps> = ({
   const [megjegyzesek, setMegjegyzesek] = useState(() =>
     megjegyzesekKosarbol(cart.metadata),
   )
-  const [shippingMethodId, setShippingMethodId] = useState<string | null>(
-    cart.shipping_methods?.at(-1)?.shipping_option_id || null,
-  )
+  /*
+    A SZALLITASI MOD CSAK AKKOR VALASZTOTT, HA A VEVO KIVALASZTOTTA (Balazs 2026-12-16 19:25, acrobot 75523/75530: "mindenhol a gombot nyomtam", es egy szallitasi mod elore ki volt jelolve, amit
+    nem o valasztott). A kosarban allo mod nem bizonyitek: egy korabbi munkamenet, egy teszt vagy a kosar lap elovalasztasa is odarakhatta. Indulaskor tehat NINCS kijelolt mod; a bongeszo
+    munkamenet megerositese (`szallitas-megerosites`: a vevo kivalasztotta, es a kosar modja ugyanaz) allitja vissza a kijelolest. Megerositetlen mod mellett a "Tovabb" nem enged, es a fizetesi
+    lepes a szallitasi lepesre ugrik vissza.
+  */
+  const kosarModOpcio =
+    cart.shipping_methods?.at(-1)?.shipping_option_id || null
+  const [shippingMethodId, setShippingMethodId] = useState<string | null>(null)
 
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
+
+  useEffect(() => {
+    let megerositett: string | null = null
+    try {
+      megerositett = megerositettMod(bongeszoTarolo(), cart.id, kosarModOpcio)
+    } catch {
+      // nincs tarolo: nincs megerosites
+    }
+    setShippingMethodId((elozo) => elozo ?? megerositett)
+    if (
+      !megerositett &&
+      kosarModOpcio &&
+      searchParams.get("step") === "payment"
+    )
+      router.replace(`${pathname}?step=delivery`, { scroll: false })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cart.id, kosarModOpcio])
 
   const isOpen = searchParams.get("step") === "delivery"
 
@@ -255,11 +283,15 @@ const Shipping: React.FC<ShippingProps> = ({
         })
       }
     }
+  }, [availableShippingMethods])
 
+  // az atveteli lista nyitva, ha a (megerositett) mod atvetel; a mod a bongeszo munkamenetbol erkezik, ezert kulon figyeljuk
+  useEffect(() => {
     if (_pickupMethods?.find((m) => m.id === shippingMethodId)) {
       setShowPickupOptions(PICKUP_OPTION_ON)
     }
-  }, [availableShippingMethods])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [availableShippingMethods, shippingMethodId])
 
   const handleEdit = () => {
     router.push(pathname + "?step=delivery", { scroll: false })
@@ -287,6 +319,15 @@ const Shipping: React.FC<ShippingProps> = ({
       }
     }
     router.push(pathname + "?step=payment", { scroll: false })
+  }
+
+  /** A vevo kivalasztotta ezt a modot: a bongeszo munkamenetben megerositjuk (a kosarhoz kotve). */
+  const megerosit = (opcioId: string) => {
+    try {
+      mentMegerositest(bongeszoTarolo(), cart.id, opcioId)
+    } catch {
+      // nincs tarolo: a vevo a kovetkezo lepesnel ujra valaszt
+    }
   }
 
   const handleSetShippingMethod = async (
@@ -338,6 +379,7 @@ const Shipping: React.FC<ShippingProps> = ({
         setShippingMethodId(currentId)
         setError(eredmeny.kod ? t(eredmeny.kod) : eredmeny.uzenet)
       } else {
+        megerosit(id)
         await kuponUjraAlkalmaz()
       }
     } catch {
@@ -383,6 +425,8 @@ const Shipping: React.FC<ShippingProps> = ({
     if (!isOpen || shippingMethodId) return
     let id: string | null = null
     try {
+      // a MEGEROSITETT mod mellett a kosar lap elovalasztasa nem ir felul semmit; a megerositetlen modot a vevo kosar lapi, kifejezett valasztasa felulirja
+      if (megerositettMod(bongeszoTarolo(), cart.id, kosarModOpcio)) return
       id = olvasElovalasztast(window.sessionStorage, cart.id)
     } catch {
       return
@@ -428,7 +472,10 @@ const Shipping: React.FC<ShippingProps> = ({
       })
       if (!eredmeny.ok)
         setError(eredmeny.kod ? t(eredmeny.kod) : eredmeny.uzenet)
-      else await kuponUjraAlkalmaz()
+      else {
+        megerosit(shippingMethodId)
+        await kuponUjraAlkalmaz()
+      }
     } catch {
       setError(t("checkoutShipping.errorFailed"))
     } finally {
@@ -921,6 +968,23 @@ const Shipping: React.FC<ShippingProps> = ({
                 {kuponUzenet}
               </p>
             )}
+            {!shippingMethodId ? (
+              <p
+                className="pt-2 text-[13px] leading-5 text-acr-slate"
+                role="status"
+                data-testid="shipping-valassz-uzenet"
+              >
+                {t("checkoutShipping.chooseFirst")}
+              </p>
+            ) : aktivPontMod && !kosarPont ? (
+              <p
+                className="pt-2 text-[13px] leading-5 text-acr-slate"
+                role="status"
+                data-testid="shipping-valassz-pont-uzenet"
+              >
+                {t("checkoutShipping.choosePointFirst")}
+              </p>
+            ) : null}
             <PenztarGomb
               type="button"
               className="mt-2"
@@ -938,49 +1002,51 @@ const Shipping: React.FC<ShippingProps> = ({
         </>
       ) : (
         <div>
-          {cart && (cart.shipping_methods?.length ?? 0) > 0 && (
-            <div className="flex flex-col">
-              <p
-                className={
-                  a2
-                    ? "mb-1 font-text text-label text-tk-muted"
-                    : "mb-1 text-[12px] font-medium uppercase leading-[16px] tracking-[1.8px] text-acr-slate"
-                }
-              >
-                {t("checkoutShipping.summaryMode")}
-              </p>
-              <p
-                className="text-[14px] leading-[22px] text-acr-ink"
-                data-testid="delivery-summary-mode"
-              >
-                {/*
+          {cart &&
+            !!shippingMethodId &&
+            (cart.shipping_methods?.length ?? 0) > 0 && (
+              <div className="flex flex-col">
+                <p
+                  className={
+                    a2
+                      ? "mb-1 font-text text-label text-tk-muted"
+                      : "mb-1 text-[12px] font-medium uppercase leading-[16px] tracking-[1.8px] text-acr-slate"
+                  }
+                >
+                  {t("checkoutShipping.summaryMode")}
+                </p>
+                <p
+                  className="text-[14px] leading-[22px] text-acr-ink"
+                  data-testid="delivery-summary-mode"
+                >
+                  {/*
                   A LEZART LEPES UGYANAZT MONDJA, MINT A KARTYA: egy atveteli helynel az uzlet neve (`orderConfirmed.shopName`) es a
                   cime all, nem az opcio neve. Tobb helynel az opcio neve marad (az mondja meg, melyik uzlet).
                 */}
-                {egyAtvetelAdatai
-                  ? t("orderConfirmed.shopName")
-                  : kosarMod?.name}{" "}
-                {arSzovegIde(cart.shipping_methods!.at(-1)!.amount!)}
-              </p>
-              {egyAtvetelAdatai?.cim ? (
-                <p
-                  className="break-words text-[14px] leading-[22px] text-acr-ink"
-                  data-testid="delivery-summary-address"
-                >
-                  {egyAtvetelAdatai.cim}
+                  {egyAtvetelAdatai
+                    ? t("orderConfirmed.shopName")
+                    : kosarMod?.name}{" "}
+                  {arSzovegIde(cart.shipping_methods!.at(-1)!.amount!)}
                 </p>
-              ) : null}
-              {kosarPont?.name ? (
-                // a valasztott pont a lezart lepesben is latszik (Foxpost-prompt 4. pont)
-                <p
-                  className="break-words text-[14px] leading-[22px] text-acr-ink"
-                  data-testid="delivery-summary-point"
-                >
-                  {kosarPont.name}
-                </p>
-              ) : null}
-            </div>
-          )}
+                {egyAtvetelAdatai?.cim ? (
+                  <p
+                    className="break-words text-[14px] leading-[22px] text-acr-ink"
+                    data-testid="delivery-summary-address"
+                  >
+                    {egyAtvetelAdatai.cim}
+                  </p>
+                ) : null}
+                {kosarPont?.name ? (
+                  // a valasztott pont a lezart lepesben is latszik (Foxpost-prompt 4. pont)
+                  <p
+                    className="break-words text-[14px] leading-[22px] text-acr-ink"
+                    data-testid="delivery-summary-point"
+                  >
+                    {kosarPont.name}
+                  </p>
+                ) : null}
+              </div>
+            )}
         </div>
       )}
     </section>

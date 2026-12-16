@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("next/navigation", () => ({ useParams: () => ({ countryCode: "hu" }) }))
@@ -24,6 +30,7 @@ vi.mock("@modules/common/components/localized-client-link", () => ({
   ),
 }))
 
+import { megerositettKosar } from "@lib/util/szallitas-megerosites-teszt"
 import Summary from "./summary"
 
 afterEach(cleanup)
@@ -274,14 +281,91 @@ describe("az utánvét díja a kosár összegzésében", () => {
     it("once the cart has a shipping method the chooser is gone and its price shows", () => {
       render(
         <Summary
-          cart={kosar({
-            shipping_methods: [{ id: "sm_1", shipping_option_id: "so_fox" }],
-            shipping_subtotal: 1150,
-          })}
+          cart={megerositettKosar(
+            kosar({
+              shipping_methods: [{ id: "sm_1", shipping_option_id: "so_fox" }],
+              shipping_subtotal: 1150,
+            }),
+          )}
           szallitas={szallitas()}
         />,
       )
       expect(screen.queryByTestId("szallitas-valaszto")).toBeNull()
     })
+  })
+})
+
+/**
+ * A KOSAR GOMBJA A SZALLITASI LEPESRE VISZ, HA A MOD NEM MEGEROSITETT (acrobot 75523/75530: Balazs a kosar gombjat nyomta vegig, es a fizetesi lepesen mar egy mod allt, amit nem o valasztott). MI PIROSIT: ha a
+ * kosarban allo, de megerositetlen mod mellett a gomb a FIZETESI lepesre vinne; ha a megerositett mod mellett is a szallitasira vinne (a vevo valasztott); ha a cim hianyaban nem a cim lepesre; ha a megerositetlen
+ * modnal a kosar lap valasztoja eltunne (a vevo itt nem tudna valasztani).
+ */
+describe("a kosár gombja és a szállítási mód megerősítése", () => {
+  const teljes = (over: Record<string, unknown> = {}) =>
+    kosar({
+      email: "proba@example.com",
+      shipping_address: { address_1: "Fő utca 1." },
+      shipping_methods: [{ id: "sm_1", shipping_option_id: "so_fox" }],
+      ...over,
+    })
+  const cel = () => screen.getByTestId("checkout-button").getAttribute("href")
+
+  beforeEach(() => window.sessionStorage.clear())
+
+  it("an unconfirmed method in the cart leads to the DELIVERY step", () => {
+    render(<Summary cart={teljes()} />)
+    expect(cel()).toBe("/checkout?step=delivery")
+  })
+
+  it("a confirmed method may skip to the payment step", async () => {
+    render(<Summary cart={megerositettKosar(teljes())} />)
+    await waitFor(() => expect(cel()).toBe("/checkout?step=payment"))
+  })
+
+  it("no address leads to the address step, whatever the method", () => {
+    render(<Summary cart={teljes({ shipping_address: undefined })} />)
+    expect(cel()).toBe("/checkout?step=address")
+  })
+
+  it("an unconfirmed method leaves the cart page's chooser in place", () => {
+    render(
+      <Summary
+        cart={teljes()}
+        szallitas={{
+          sorok: [
+            { azonosito: "so_fox", cim: "Foxpost", jobb: null },
+            { azonosito: "so_gls", cim: "GLS házhoz", jobb: null },
+          ] as never,
+          csakBolti: false,
+          szetvalasztott: false,
+        }}
+      />,
+    )
+    expect(screen.getByTestId("szallitas-valaszto")).toBeTruthy()
+  })
+
+  it("with a browser that forbids site data the visitor's own choice still opens the payment step (memory fallback)", async () => {
+    const { vi: vitest } = await import("vitest")
+    const { mentMegerositest, torolMegerositesMemoriat } =
+      await import("@lib/util/szallitas-megerosites")
+    const dobo = {
+      getItem: () => {
+        throw new Error("tiltott")
+      },
+      setItem: () => {
+        throw new Error("tiltott")
+      },
+      removeItem: () => {},
+    }
+    vitest.spyOn(Storage.prototype, "getItem").mockImplementation(dobo.getItem)
+    vitest.spyOn(Storage.prototype, "setItem").mockImplementation(dobo.setItem)
+    try {
+      mentMegerositest(dobo, "cart_1", "so_fox")
+      render(<Summary cart={teljes()} />)
+      await waitFor(() => expect(cel()).toBe("/checkout?step=payment"))
+    } finally {
+      vitest.restoreAllMocks()
+      torolMegerositesMemoriat()
+    }
   })
 })

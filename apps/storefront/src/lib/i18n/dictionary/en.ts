@@ -1366,6 +1366,8 @@ export const en: Dictionary = {
     storeLead: "Choose a store near you",
     free: "Free",
     toPayment: "Continue to payment",
+    chooseFirst: "Choose a delivery method to continue.",
+    choosePointFirst: "Choose a pickup point to continue.",
     summaryMode: "Method",
     foxpostBlocked: "This item cannot be sent to a parcel locker: {item}.",
     pickupBlocked:
