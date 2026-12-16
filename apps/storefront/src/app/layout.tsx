@@ -154,6 +154,8 @@ export default function RootLayout(props: { children: React.ReactNode }) {
     <html
       lang="hu"
       data-mode="light"
+      // a `<head>` szkriptje (`consentAlapSzkript`) dontott latogatonal a `data-suti-dontes` jelolot teszi ide a hidratalas elott (T10); ez csak ennek az elemnek a sajat attributumaira szol
+      suppressHydrationWarning
       // az A v2 megjelenes kapcsoloja (futasidoben olvasva, mint a lapoke): ez kapcsolja a `mezok-megjelenes.css` szabalyait; hianyzik: semmi nem valtozik
       data-a2={a2Aktiv(process.env) ? "true" : undefined}
       className={`${spaceGrotesk.variable} ${jetBrainsMono.variable} ${newsreader.variable} ${newsreaderItalic.variable} ${hankenGrotesk.variable} ${hankenGroteskDolt.variable}`}
