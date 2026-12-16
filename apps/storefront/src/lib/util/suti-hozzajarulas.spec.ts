@@ -4,6 +4,7 @@ import {
   consentAlapSzkript,
   consentJelek,
   olvasDontes,
+  SUTI_DONTES_JELOLO,
   SUTI_ELETTARTAM_MP,
   SUTI_HOZZAJARULAS_VERZIO,
   SUTI_NEV,
@@ -16,7 +17,9 @@ import {
  * A SUTI-HOZZAJARULAS TISZTA RESZE (d5515c7d). MI PIROSIT: ha dontes nelkul
  * barmelyik jel `granted`; ha a statisztika a hirdetesi jeleket nyitja (vagy
  * forditva); ha mas verzioju vagy serult suti dontesnek szamit; ha a suti
- * nem Path=/ vagy nem Lax; ha a <head> szkriptje mast ad, mint a modul.
+ * nem Path=/ vagy nem Lax; ha a <head> szkriptje mast ad, mint a modul; ha a
+ * szkript ervenyes dontesnel nem teszi ki a sav rejtesenek jelolojet, vagy
+ * dontes nelkul (regi, serult suti) kiteszi (T10).
  */
 const D: SutiDontes = {
   verzio: SUTI_HOZZAJARULAS_VERZIO,
@@ -92,13 +95,21 @@ describe("a suti sora", () => {
 })
 
 describe("a <head> szkriptje", () => {
-  // lefuttatja a szkriptet egy sajat window/document parral, es visszaadja a dataLayer-t
+  // lefuttatja a szkriptet egy sajat window/document parral; a dataLayer-t adja vissza, a `<html>` jeloloit a `jelolok`-ba gyujti
+  let jelolok: Record<string, string> = {}
   const futtat = (cookie: string) => {
     const window = { dataLayer: undefined as unknown[] | undefined } as Record<
       string,
       unknown
     >
-    const document = { cookie }
+    jelolok = {}
+    const document = {
+      cookie,
+      documentElement: {
+        setAttribute: (nev: string, ertek: string) =>
+          void (jelolok[nev] = ertek),
+      },
+    }
     new Function("window", "document", consentAlapSzkript())(window, document)
     return (window.dataLayer as IArguments[]).map((a) => Array.from(a))
   }
@@ -129,6 +140,8 @@ describe("a <head> szkriptje", () => {
       const sorok = futtat(suti({ ...D, ...valasz }))
       expect(sorok).toHaveLength(2)
       expect(sorok[1]).toEqual(["consent", "update", consentJelek(valasz)])
+      // T10: a sav rejtesenek jeloloje, a dontes tartalmatol fuggetlenul (a "Csak a szuksegesek" is dontes)
+      expect(jelolok).toEqual({ [SUTI_DONTES_JELOLO]: "1" })
     },
   )
 
@@ -136,7 +149,13 @@ describe("a <head> szkriptje", () => {
     ["regi verzio", suti({ ...D, verzio: "2020-01-01" })],
     ["serult suti", `${SUTI_NEV}=%7Bx`],
     ["hasonlo nevu masik suti", `x${SUTI_NEV}=${sutiErtek(D)}`],
-  ])("%s: nincs update, es nem dob", (_, cookie) => {
+  ])("%s: nincs update, nincs jelolo, es nem dob", (_, cookie) => {
     expect(futtat(cookie)).toHaveLength(1)
+    expect(jelolok).toEqual({})
+  })
+
+  it("dontes nelkul nincs jelolo: a sav latszik", () => {
+    futtat("")
+    expect(jelolok).toEqual({})
   })
 })

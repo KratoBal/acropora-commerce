@@ -38,6 +38,13 @@ export const SUTI_BEALLITAS_ESEMENY = "acropora:suti-beallitasok"
  */
 export const SUTI_DONTES_ESEMENY = "acropora:suti-dontes"
 
+/**
+ * A `<html>` JELOLOJE, HA VAN ERVENYES DONTES (T10, commerce-audit-2026-12-16). A sav a statikus HTML-ben all (a lapok
+ * ISR-ek, a szerver nem olvashatja a sutit), es a `<head>` szkriptje (`consentAlapSzkript`) ezt a jelolot teszi ki az
+ * elso festes elott; a `globals.css` szabalya erre rejti el a savot, igy a mar dontott latogato nem lat villanast.
+ */
+export const SUTI_DONTES_JELOLO = "data-suti-dontes"
+
 export type SutiDontes = {
   verzio: string
   /** ISO idopont, a vevo bongeszojebol. */
@@ -131,6 +138,11 @@ export function sutiSor(dontes: SutiDontes, https: boolean): string {
  * A `<head>` elejere kerulo beagyazott szkript. ONALLO: a fenti olvasast
  * megismetli, mert a modul itt meg nem fut. Hogy a ketto ugyanazt adja, a spec
  * a szkriptet lefuttatja, es a `consentJelek` eredmenyevel veti ossze.
+ *
+ * Ervenyes dontesnel a `<html>`-re a `SUTI_DONTES_JELOLO` kerul (a sav rejtese,
+ * lasd fent). CSP: a `script-src` ma `'unsafe-inline'`-t enged; ha egy kesobbi
+ * ervenyesito szabaly nonce-ot ker, ennek a szkriptnek is kapnia kell, kulonben
+ * a Consent Mode alapallapota ES a sav rejtese egyutt marad el.
  */
 export function consentAlapSzkript(
   verzio: string = SUTI_HOZZAJARULAS_VERZIO,
@@ -154,6 +166,8 @@ export function consentAlapSzkript(
     `if(d&&d.v===${JSON.stringify(verzio)}&&typeof d.t==="string"&&(d.s===0||d.s===1)&&(d.m===0||d.m===1)){`,
     'var m=d.m===1?"granted":"denied";',
     'gtag("consent","update",{ad_storage:m,ad_user_data:m,ad_personalization:m,analytics_storage:d.s===1?"granted":"denied"});',
+    // a Consent Mode frissitese UTAN: ha ez valaha dobna, a jelek mar a helyukon vannak
+    `document.documentElement.setAttribute(${JSON.stringify(SUTI_DONTES_JELOLO)},"1");`,
     "}}",
     "}catch(e){}",
   ].join("")

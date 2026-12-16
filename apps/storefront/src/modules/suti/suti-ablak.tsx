@@ -37,8 +37,14 @@ type Nezet = "zarva" | "savos" | "beallitasok"
  * bejelentkezett vevonel a szerverre is (`sutiDontesRogzitese`); ennek a
  * hibaja a helyi dontest nem allitja meg.
  *
- * ELSO RENDERELESKOR NINCS SEMMI: a suti csak a bongeszoben olvashato, es a
- * lapok ISR-ek, ezert a sav a csatolas utan jelenik meg, ha kell.
+ * A SAV A STATIKUS HTML-BEN ALL (T10, commerce-audit-2026-12-16). A lapok
+ * ISR-ek, a szerver nem olvashatja a sutit, ezert az elso renderelesben MINDIG
+ * ott a sav. Korabban `zarva` volt a kezdoallapot, a sav csak a hidratalas utan
+ * jelent meg, es ot lapon ez lett a kesve festett LCP-elem. Ervenyes dontesnel
+ * a `<head>` szkriptje a `<html>`-re kiteszi a `SUTI_DONTES_JELOLO`-t, es a
+ * `globals.css` szabalya a `savos` savot az elso festes elott elrejti; a
+ * csatolas utan a komponens maga is bezar. Uj latogato tehat az elso festessel
+ * latja a savot, a mar dontott nem lat villanast.
  *
  * Az OS-beli kezdolap-elonezetben nem jelenik meg (`elonezetiUt`).
  */
@@ -46,7 +52,7 @@ export default function SutiAblak() {
   const t = useTranslate()
   const pathname = usePathname() ?? ""
   const szegmens = String(useParams()?.countryCode ?? "hu")
-  const [nezet, setNezet] = useState<Nezet>("zarva")
+  const [nezet, setNezet] = useState<Nezet>("savos")
   const [statisztika, setStatisztika] = useState(false)
   const [marketing, setMarketing] = useState(false)
 
@@ -55,8 +61,7 @@ export default function SutiAblak() {
     if (meglevo) {
       setStatisztika(meglevo.statisztika)
       setMarketing(meglevo.marketing)
-    } else {
-      setNezet("savos")
+      setNezet("zarva")
     }
     const megnyit = () => {
       const most = olvasDontes(document.cookie)
@@ -99,6 +104,8 @@ export default function SutiAblak() {
       role="region"
       aria-labelledby="suti-ablak-cim"
       data-testid="suti-ablak"
+      // a `globals.css` rejto szabalya erre a jelolore es a `savos` nezetre kotott (a Beallitasokat nem rejti)
+      data-suti-ablak=""
       data-nezet={nezet}
       className="fixed inset-x-0 bottom-0 z-[60] border-t shadow-lg"
       style={{

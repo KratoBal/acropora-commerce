@@ -1228,3 +1228,12 @@ body:has([data-fejlec-gyoker~="vizkezeles"]) [data-fejlec-pont="vizkezeles"] {
     scroll-padding-bottom: 96px;
   }
 }
+
+/*
+  A SUTI-SAV REJTESE DONTOTT LATOGATONAL, AZ ELSO FESTES ELOTT (T10, commerce-audit-2026-12-16). A sav a statikus HTML-ben all (`modules/suti/suti-ablak.tsx`),
+  mert a lapok ISR-ek; ervenyes dontesnel a `<head>` szkriptje (`consentAlapSzkript`) a `<html>`-re kiteszi a `data-suti-dontes` jelolot, es ez a szabaly
+  rejti a savot, amig a komponens a csatolas utan maga be nem zar. CSAK a `savos` nezet: a lablec gombjaval megnyitott Beallitasok ugyanazon a lapon latszik.
+*/
+html[data-suti-dontes] [data-suti-ablak][data-nezet="savos"] {
+  display: none;
+}

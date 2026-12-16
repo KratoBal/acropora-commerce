@@ -1,4 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
+import { hydrateRoot, type Root } from "react-dom/client"
+import { renderToString } from "react-dom/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const rogzites = vi.fn(async (_: unknown) => "nincs-belepve")
@@ -14,7 +18,9 @@ vi.mock("next/navigation", () => ({
 }))
 
 import {
+  consentAlapSzkript,
   olvasDontes,
+  SUTI_DONTES_JELOLO,
   SUTI_HOZZAJARULAS_VERZIO,
   SUTI_NEV,
   sutiSor,
@@ -29,7 +35,8 @@ import SutiAblak from "./suti-ablak"
  * Beallitasok alapbol bekapcsolt kategoriat mutat; ha a mentes nem a sutibe
  * megy, vagy nem frissiti a Consent Mode jeleit; ha a lablec gombja nem nyitja
  * ujra (visszavonas); ha a szerveres rogzites hibaja megakasztja a mentest;
- * ha az OS-elonezetben is megjelenik.
+ * ha az OS-elonezetben is megjelenik; ha a sav nincs a szerver-HTML-ben, vagy
+ * dontott latogatonal az elso festeskor latszik, vagy a hidratalas eltér (T10).
  */
 const torolSuti = () => {
   document.cookie = `${SUTI_NEV}=; Path=/; Max-Age=0`
@@ -212,5 +219,120 @@ describe("az OS-elonezet", () => {
     utvonal = "/hu/kezdolap-elonezet"
     render(<SutiAblak />)
     expect(screen.queryByTestId("suti-ablak")).toBeNull()
+  })
+})
+
+/**
+ * A STATIKUS HTML (T10, commerce-audit-2026-12-16). A sav a szerver-renderben all (kulonben a hidratalas utan festodik, es
+ * ez lesz a lap kesett LCP-eleme), dontott latogatonal pedig a `<head>` szkriptje es a `globals.css` szabalya rejti el az
+ * elso festes elott. A szabalyt a valodi `globals.css`-bol veszi, a jelolot a valodi szkript teszi ki.
+ */
+describe("a statikus HTML", () => {
+  const dontes = () =>
+    (document.cookie = sutiSor(
+      {
+        verzio: SUTI_HOZZAJARULAS_VERZIO,
+        idopont: "2026-11-11T00:00:00.000Z",
+        statisztika: false,
+        marketing: false,
+      },
+      false,
+    ))
+  const rejtoSzabaly = () => {
+    const css = readFileSync(
+      join(process.cwd(), "src/styles/globals.css"),
+      "utf-8",
+    )
+    const szabaly = css.match(/html\[data-suti-dontes\][^{]*\{[^}]*\}/)
+    expect(szabaly, "a rejto szabaly a globals.css-ben").not.toBeNull()
+    return szabaly![0]
+  }
+  let stilus: HTMLStyleElement | null = null
+  let gyoker: Root | null = null
+  let doboz: HTMLDivElement | null = null
+  afterEach(() => {
+    act(() => gyoker?.unmount())
+    gyoker = null
+    doboz?.remove()
+    doboz = null
+    stilus?.remove()
+    stilus = null
+    document.documentElement.removeAttribute(SUTI_DONTES_JELOLO)
+    delete (window as { dataLayer?: unknown }).dataLayer
+  })
+  // a szerver-HTML egy dobozban, ahogy a bongeszo az elso festeskor latja (szkript nelkul, hidratalas elott)
+  const statikus = () => {
+    doboz = document.createElement("div")
+    doboz.innerHTML = renderToString(<SutiAblak />)
+    document.body.appendChild(doboz)
+    return doboz.querySelector<HTMLElement>('[data-testid="suti-ablak"]')
+  }
+  const headSzkript = () =>
+    new Function("window", "document", consentAlapSzkript())(window, document)
+
+  it("a sav a szerver-renderben all, savos nezetben, a harom gombbal", () => {
+    const html = renderToString(<SutiAblak />)
+    expect(html).toContain('data-testid="suti-ablak"')
+    expect(html).toContain('data-nezet="savos"')
+    expect(html).toContain("data-suti-ablak")
+    for (const gomb of [
+      "suti-mindet",
+      "suti-szukseges",
+      "suti-beallitasok-gomb",
+    ])
+      expect(html).toContain(`data-testid="${gomb}"`)
+  })
+
+  it("dontott latogatonal az elso festeskor nem latszik (nincs villanas)", () => {
+    dontes()
+    stilus = document.createElement("style")
+    stilus.textContent = rejtoSzabaly()
+    document.head.appendChild(stilus)
+    headSzkript()
+    const sav = statikus()
+    expect(sav).not.toBeNull()
+    expect(getComputedStyle(sav!).display).toBe("none")
+  })
+
+  it("dontes nelkul az elso festeskor latszik", () => {
+    stilus = document.createElement("style")
+    stilus.textContent = rejtoSzabaly()
+    document.head.appendChild(stilus)
+    headSzkript()
+    expect(document.documentElement.hasAttribute(SUTI_DONTES_JELOLO)).toBe(
+      false,
+    )
+    expect(getComputedStyle(statikus()!).display).not.toBe("none")
+  })
+
+  it("a szabaly csak a savot rejti: a lablecbol nyitott Beallitasok dontott latogatonal is latszik", () => {
+    dontes()
+    stilus = document.createElement("style")
+    stilus.textContent = rejtoSzabaly()
+    document.head.appendChild(stilus)
+    headSzkript()
+    const sav = statikus()!
+    sav.setAttribute("data-nezet", "beallitasok")
+    expect(getComputedStyle(sav).display).not.toBe("none")
+  })
+
+  it.each([
+    ["dontes nelkul a sav marad", false, "savos"],
+    ["dontesnel a csatolas utan bezar", true, null],
+  ])("a hidratalas egyezik a szerver-HTML-lel: %s", (_, vanDontes, vart) => {
+    if (vanDontes) dontes()
+    const hibak: unknown[] = []
+    statikus()
+    act(() => {
+      gyoker = hydrateRoot(doboz!, <SutiAblak />, {
+        onRecoverableError: (h) => void hibak.push(h),
+      })
+    })
+    expect(hibak).toEqual([])
+    expect(
+      doboz!
+        .querySelector('[data-testid="suti-ablak"]')
+        ?.getAttribute("data-nezet") ?? null,
+    ).toBe(vart)
   })
 })
