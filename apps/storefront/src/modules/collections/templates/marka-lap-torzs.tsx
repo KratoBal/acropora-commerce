@@ -14,6 +14,9 @@ import { listProducts } from "@lib/data/products"
 import { LAP_MERET } from "@lib/util/lap-meret"
 import { csakLapszam, lapszamLetezik } from "@lib/util/lapszam"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
+import JsonLd from "@modules/common/components/json-ld"
+import { morzsaLd } from "@lib/seo/strukturalt-adat"
+import { getBaseURL } from "@lib/util/env"
 
 /**
  * A MARKA- (GYUJTEMENY-) LAP TORZSE, HAROM UTNAK (FE-7 3. resz). Ugyanaz a
@@ -56,6 +59,25 @@ export async function markaLapTorzs(
     notFound()
   }
 
+  /*
+    A MARKAOLDAL MORZSAMENUJENEK JSON-LD-JE (nautilus audit S14, 2026-12-16): ugyanaz a ket elem, mint a lapon latszo "Markak / <marka>"
+    (a sablonos oldalon a marka neve, a sablon nelkulin a gyujtemeny cime), tehat a strukturalt adat nem mond mast, mint a lap. A
+    "Markak" a markalistara mutat (`/marka`). Csak a markaoldalon (`/marka/<handle>`), a regi gyujtemeny-uton nem.
+  */
+  const t = await vevoiForditas(localeOf(params.countryCode))
+  // az utolso elem a lapon latszo nev; ha nincs neve, nincs morzsa (egy ures nev nem BreadcrumbList elem)
+  const markaNev = marka && sablonVan(marka) ? marka.name : collection.title
+  const morzsa =
+    markaHandle && marka && markaNev
+      ? morzsaLd([
+          {
+            nev: t("category.brands"),
+            url: `${getBaseURL()}/${params.countryCode}/marka`,
+          },
+          { nev: markaNev },
+        ])
+      : null
+
   // a nem letezo lapszam 404 (`lapszam.ts`); a lista 18-as lapokat mutat
   const lap = csakLapszam(searchParams)
   if (lap !== null) {
@@ -79,44 +101,48 @@ export async function markaLapTorzs(
       typeof searchParams.kategoria === "string"
         ? searchParams.kategoria.trim()
         : ""
-    const [t, csempek] = await Promise.all([
-      vevoiForditas(localeOf(params.countryCode)),
+    const csempek =
       (lap === null && !page) || kategoriaKeres
-        ? markaCsempek(marka, collection.id, params.countryCode)
-        : Promise.resolve([]),
-    ])
+        ? await markaCsempek(marka, collection.id, params.countryCode)
+        : []
     const aktiv = kategoriaKeres
       ? csempek.find((csempe) => csempe.handle === kategoriaKeres)
       : undefined
     return (
-      <MarkaSablon
-        marka={marka}
-        t={t}
-        csempek={csempek}
-        aktivKategoria={aktiv?.handle ?? null}
-      >
-        <CollectionTemplate
-          collection={collection}
-          page={page}
-          sortBy={sortBy}
-          countryCode={params.countryCode}
-          optionValueIds={optionValueIds}
-          beagyazott
-          cimSzoveg={t("brandPage.productsTitle")}
-          kategoriaId={aktiv?.id}
-          kategoriaHandle={aktiv?.handle}
-        />
-      </MarkaSablon>
+      <>
+        <JsonLd adat={morzsa} />
+        <MarkaSablon
+          marka={marka}
+          t={t}
+          csempek={csempek}
+          aktivKategoria={aktiv?.handle ?? null}
+        >
+          <CollectionTemplate
+            collection={collection}
+            page={page}
+            sortBy={sortBy}
+            countryCode={params.countryCode}
+            optionValueIds={optionValueIds}
+            beagyazott
+            cimSzoveg={t("brandPage.productsTitle")}
+            kategoriaId={aktiv?.id}
+            kategoriaHandle={aktiv?.handle}
+          />
+        </MarkaSablon>
+      </>
     )
   }
 
   return (
-    <CollectionTemplate
-      collection={collection}
-      page={page}
-      sortBy={sortBy}
-      countryCode={params.countryCode}
-      optionValueIds={optionValueIds}
-    />
+    <>
+      <JsonLd adat={morzsa} />
+      <CollectionTemplate
+        collection={collection}
+        page={page}
+        sortBy={sortBy}
+        countryCode={params.countryCode}
+        optionValueIds={optionValueIds}
+      />
+    </>
   )
 }
