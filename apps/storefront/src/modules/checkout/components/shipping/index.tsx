@@ -65,6 +65,7 @@ import {
   torolElovalasztast,
 } from "@lib/util/szallitas-eloval"
 import {
+  bongeszoTarolo,
   megerositettMod,
   mentMegerositest,
 } from "@lib/util/szallitas-megerosites"
@@ -205,11 +206,7 @@ const Shipping: React.FC<ShippingProps> = ({
   useEffect(() => {
     let megerositett: string | null = null
     try {
-      megerositett = megerositettMod(
-        window.sessionStorage,
-        cart.id,
-        kosarModOpcio,
-      )
+      megerositett = megerositettMod(bongeszoTarolo(), cart.id, kosarModOpcio)
     } catch {
       // nincs tarolo: nincs megerosites
     }
@@ -327,7 +324,7 @@ const Shipping: React.FC<ShippingProps> = ({
   /** A vevo kivalasztotta ezt a modot: a bongeszo munkamenetben megerositjuk (a kosarhoz kotve). */
   const megerosit = (opcioId: string) => {
     try {
-      mentMegerositest(window.sessionStorage, cart.id, opcioId)
+      mentMegerositest(bongeszoTarolo(), cart.id, opcioId)
     } catch {
       // nincs tarolo: a vevo a kovetkezo lepesnel ujra valaszt
     }
@@ -429,7 +426,7 @@ const Shipping: React.FC<ShippingProps> = ({
     let id: string | null = null
     try {
       // a MEGEROSITETT mod mellett a kosar lap elovalasztasa nem ir felul semmit; a megerositetlen modot a vevo kosar lapi, kifejezett valasztasa felulirja
-      if (megerositettMod(window.sessionStorage, cart.id, kosarModOpcio)) return
+      if (megerositettMod(bongeszoTarolo(), cart.id, kosarModOpcio)) return
       id = olvasElovalasztast(window.sessionStorage, cart.id)
     } catch {
       return

@@ -29,6 +29,7 @@ vi.mock("@lib/data/fulfillment", () => ({
 import {
   megerositettMod,
   mentMegerositest,
+  torolMegerositesMemoriat,
 } from "@lib/util/szallitas-megerosites"
 
 import Shipping from "./index"
@@ -37,9 +38,13 @@ beforeEach(() => {
   setShippingMethod.mockReset().mockResolvedValue({ ok: true })
   replace.mockReset()
   window.sessionStorage.clear()
+  torolMegerositesMemoriat()
   lepes = "step=delivery"
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
 
 const mod = (id: string, nev: string) =>
   ({
@@ -172,5 +177,39 @@ describe("a kosárban álló, de meg nem erősített szállítási mód", () => 
     expect(
       window.sessionStorage.getItem("acropora.szallitas.megerosites"),
     ).toBeNull()
+  })
+
+  /*
+    A TILTOTT BONGESZO-TAROLO (barracuda 75553): ha a `sessionStorage` dob, a megerosites a memoria-tartalekra esik. MI PIROSIT: ha a vevo valasztasa utan a fizetesi lepes visszadobna a szallitasira (a vasarlas
+    nem lehetseges); ha a Tovabb tiltva maradna a valasztas utan. A tartalek nelkul ez a teszt PIROS.
+  */
+  it("with a browser that forbids site data, the visitor's choice still holds: the payment step does not bounce back, the button opens", async () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("tiltott")
+    })
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("tiltott")
+    })
+    const { rerender } = rajzol(null)
+    await act(async () => undefined)
+    fireEvent.click(screen.getAllByTestId("delivery-option-radio")[0]!)
+    await waitFor(() => expect(setShippingMethod).toHaveBeenCalled())
+    // the cart now holds the method, the visitor goes on to the payment step
+    lepes = "step=payment"
+    rerender(
+      <Shipping
+        cart={kosar("so_gls")}
+        availableShippingMethods={[
+          mod("so_gls", "GLS házhoz"),
+          mod("so_masik", "Másik futár"),
+        ]}
+      />,
+    )
+    await act(async () => undefined)
+    expect(replace).not.toHaveBeenCalled()
+    cleanup()
+    lepes = "step=delivery"
+    rajzol("so_gls")
+    await waitFor(() => expect(gomb().disabled).toBe(false))
   })
 })

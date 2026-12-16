@@ -15,7 +15,10 @@ import {
   mentElovalasztast,
   olvasElovalasztast,
 } from "@lib/util/szallitas-eloval"
-import { megerositettMod } from "@lib/util/szallitas-megerosites"
+import {
+  bongeszoTarolo,
+  megerositettMod,
+} from "@lib/util/szallitas-megerosites"
 import SzallitasValaszto from "../components/szallitas-valaszto"
 import type { ValasztoSor } from "../components/szallitas-valaszto/sorok"
 
@@ -63,7 +66,7 @@ const Summary = ({ cart, szallitas }: SummaryProps) => {
     try {
       setMegerositett(
         megerositettMod(
-          window.sessionStorage,
+          bongeszoTarolo(),
           cart.id,
           cart.shipping_methods?.at(-1)?.shipping_option_id,
         ),

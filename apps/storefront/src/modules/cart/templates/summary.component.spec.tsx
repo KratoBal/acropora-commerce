@@ -343,4 +343,29 @@ describe("a kosár gombja és a szállítási mód megerősítése", () => {
     )
     expect(screen.getByTestId("szallitas-valaszto")).toBeTruthy()
   })
+
+  it("with a browser that forbids site data the visitor's own choice still opens the payment step (memory fallback)", async () => {
+    const { vi: vitest } = await import("vitest")
+    const { mentMegerositest, torolMegerositesMemoriat } =
+      await import("@lib/util/szallitas-megerosites")
+    const dobo = {
+      getItem: () => {
+        throw new Error("tiltott")
+      },
+      setItem: () => {
+        throw new Error("tiltott")
+      },
+      removeItem: () => {},
+    }
+    vitest.spyOn(Storage.prototype, "getItem").mockImplementation(dobo.getItem)
+    vitest.spyOn(Storage.prototype, "setItem").mockImplementation(dobo.setItem)
+    try {
+      mentMegerositest(dobo, "cart_1", "so_fox")
+      render(<Summary cart={teljes()} />)
+      await waitFor(() => expect(cel()).toBe("/checkout?step=payment"))
+    } finally {
+      vitest.restoreAllMocks()
+      torolMegerositesMemoriat()
+    }
+  })
 })
