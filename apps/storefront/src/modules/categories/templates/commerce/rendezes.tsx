@@ -28,8 +28,13 @@ import {
 export default function CommerceRendezes({
   sortBy,
   a2 = false,
+  relevancia = false,
 }: {
-  sortBy: SortOptions
+  sortBy: SortOptions | "relevance"
+  /**
+   * A KERESESI LAP: az elso opcio a "Talalati sorrend" (rangsor), es az az alap, ha a cimben nincs `sortBy`. Valasztasakor a `sortBy` kikerul a cimbol.
+   */
+  relevancia?: boolean
   /**
    * AZ A v2 MEGJELENES (Picasso 72199: a rendezo szogletes, fekete szegelyu volt, mikozben a gombok, a chipek es a kartyak lekerekitettek): 44 px, 8 px sarok, --line szegely, tinta felirat. Hianyzik: a regi doboz
    * (50 px, szogletes), a regi oldalakon valtozatlan.
@@ -43,7 +48,8 @@ export default function CommerceRendezes({
   const valtas = (ertek: string) => {
     // FE-7: a cimet itt olvassuk, nem `useSearchParams`-szal (`aktualis-keres.ts`).
     const params = aktualisKeres()
-    params.set("sortBy", ertek)
+    if (ertek === "relevance") params.delete("sortBy")
+    else params.set("sortBy", ertek)
     params.delete("page")
     params.delete("lapig")
     teljesNavigacio(`${pathname}?${params.toString()}`)
@@ -68,7 +74,12 @@ export default function CommerceRendezes({
         }
         data-testid="commerce-rendezes"
       >
-        {sortOptionsFor(t).map((opcio) => (
+        {[
+          ...(relevancia
+            ? [{ value: "relevance", label: t("sort.relevance") }]
+            : []),
+          ...sortOptionsFor(t),
+        ].map((opcio) => (
           <option key={opcio.value} value={opcio.value}>
             {opcio.label}
           </option>

@@ -169,7 +169,9 @@ describe("a keresés eljut a lekérdezésig", () => {
    * kerdesnel marad: eljut-e.
    */
   it("a keresés a lekérdezés paraméterei közé kerül", () => {
-    expect(forras).toContain("keresesTalalatok(kereses)")
+    expect(forras).toContain(
+      "keresesTalalatok(kereses, { relevancia: !sortBy })",
+    )
     expect(forras).toContain("id: szuro.ids")
   })
 })
