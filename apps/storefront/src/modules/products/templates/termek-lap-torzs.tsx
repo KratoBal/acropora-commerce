@@ -10,6 +10,7 @@ import { getRegion } from "@lib/data/regions"
 import { TERMEKLAP_FIELDS } from "@lib/data/termeklap-fields"
 import { decodeHandleParam } from "@lib/util/decode-handle-param"
 import { HttpTypes } from "@medusajs/types"
+import { productShipping } from "@lib/data/product-shipping"
 import { termekEsemeny } from "@lib/util/merokod-tetelek"
 import { MerokodTermekNezet } from "@modules/suti/merokod-kibocsatok"
 import ProductTemplate from "@modules/products/templates"
@@ -19,6 +20,7 @@ import {
   termekLd,
   valtozatGtin,
   type LatottElerhetoseg,
+  type SzallitasSor,
 } from "@lib/seo/strukturalt-adat"
 import { getBaseURL } from "@lib/util/env"
 import { markaNev } from "@lib/util/marka-nev"
@@ -148,6 +150,15 @@ export async function termekLapTorzs(
   const tudas = await termekTudas(pricedProduct.id)
   // a JSON-LD marka a marka-modulbol, mint a feed (audit S4)
   const modulMarka = await termekMarka(pricedProduct.id)
+  const jsonLd = opciok.strukturaltAdat !== false
+  // a szallitasi sorok a penztar sajat fuggvenyeibol (ugyanaz a hivas, mint a lap szallitas-blokkja, 5 perces gyorsitotar); hiba eseten nincs shippingDetails
+  const szallitas = jsonLd
+    ? ((await productShipping(pricedProduct.id)) ?? []).map((s) => ({
+        szerep: s.role,
+        dijHuf: s.amount_huf,
+        ingyenTolHuf: s.free_from_huf,
+      }))
+    : null
 
   const { morzsa, termek } = strukturaltAdat(
     pricedProduct,
@@ -155,8 +166,8 @@ export async function termekLapTorzs(
     images ?? [],
     params,
     modulMarka,
+    szallitas,
   )
-  const jsonLd = opciok.strukturaltAdat !== false
 
   return (
     <>
@@ -213,6 +224,8 @@ export function strukturaltAdat(
   params: { countryCode: string; handle: string },
   /** A marka-modul neve a termekhez (`termekMarka`); nelkule a gyujtemeny cime, mint a feedben. */
   modulMarka?: string | null,
+  /** A termek szallitasi sorai (`productShipping`, a penztar sajat fuggvenyei); nelkuluk nincs `shippingDetails`. */
+  szallitas?: readonly SzallitasSor[] | null,
 ) {
   const marka = markaNev(modulMarka, termek.collection?.title)
   const alap = getBaseURL()
@@ -288,6 +301,7 @@ export function strukturaltAdat(
         kategoriaNevek: ut.map((k) => k.teljesNev),
         valtozatok: tetelek,
         csakBoltban,
+        szallitas,
       }),
     }
   }
@@ -313,6 +327,7 @@ export function strukturaltAdat(
       utanrendeles: elerhetoseg === "KAPHATO" && csakUtanrendelesre(valtozat),
       kategoriaNevek: ut.map((k) => k.teljesNev),
       csakBoltban,
+      szallitas,
     }),
   }
 }

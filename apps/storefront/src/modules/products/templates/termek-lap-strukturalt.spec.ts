@@ -355,4 +355,23 @@ describe("a terméklap strukturált adatának leírása", () => {
     expect(leiras.length).toBeGreaterThan(155)
     expect(leiras.length).toBeLessThanOrEqual(500)
   })
+
+  it("a pénztár szállítási sorai a Product ajánlatába kerülnek (S11), nélkülük nincs shippingDetails", () => {
+    const sorok = [
+      { szerep: "GLS_NORMAL", dijHuf: 3500, ingyenTolHuf: 50000 },
+      { szerep: "FOXPOST", dijHuf: 1150, ingyenTolHuf: 30000 },
+    ]
+    const vele = strukturaltAdat(termek(), KATEGORIAK, KEP, PARAMS, null, sorok)
+      .termek as {
+      offers: { shippingDetails?: { shippingRate: { value: number } }[] }
+    }
+    expect(
+      vele.offers.shippingDetails?.map((x) => x.shippingRate.value),
+    ).toEqual([3500, 1150])
+    const nelkul = strukturaltAdat(termek(), KATEGORIAK, KEP, PARAMS, null)
+      .termek as {
+      offers: Record<string, unknown>
+    }
+    expect(nelkul.offers).not.toHaveProperty("shippingDetails")
+  })
 })

@@ -1,8 +1,11 @@
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
 import {
   elerhetosegSchema,
   ervenyesGtin,
+  SZALLITASI_IDO_NAP,
   hasznaltE,
   jsonLdSzoveg,
   cikkLd,
@@ -399,10 +402,15 @@ describe("visszaküldési szabály (t12b)", () => {
     expect(JSON.stringify(termekLd(lap))).not.toContain("returnFees")
   })
 
-  it("T12B-ELO-ALLAT: élő állatnál nincs szabály, egy terméknél és a csoportban sem", () => {
-    expect(ajanlat(termekLd({ ...lap, csakBoltban: true }))).not.toHaveProperty(
-      "hasMerchantReturnPolicy",
-    )
+  it("T12B-ELO-ALLAT: élő állatnál NEM visszaküldhető szabály (acrobot 74973), egy terméknél és a csoportban is", () => {
+    const NEM = {
+      "@type": "MerchantReturnPolicy",
+      applicableCountry: "HU",
+      returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+    }
+    expect(
+      ajanlat(termekLd({ ...lap, csakBoltban: true })).hasMerchantReturnPolicy,
+    ).toEqual(NEM)
     const csoport = (csakBoltban: boolean) =>
       termekCsoportLd({
         nev: "X",
@@ -422,9 +430,125 @@ describe("visszaküldési szabály (t12b)", () => {
         })),
       }).hasVariant as { offers: Record<string, unknown> }[]
     for (const v of csoport(true))
-      expect(v.offers).not.toHaveProperty("hasMerchantReturnPolicy")
+      expect(v.offers.hasMerchantReturnPolicy).toEqual(NEM)
     for (const v of csoport(false))
-      expect(v.offers).toHaveProperty("hasMerchantReturnPolicy")
+      expect(
+        (v.offers.hasMerchantReturnPolicy as Record<string, unknown>)
+          .returnPolicyCategory,
+      ).toBe("https://schema.org/MerchantReturnFiniteReturnWindow")
+  })
+})
+
+/*
+  A SZALLITAS (S11, nautilus audit, acrobot 74973). MI PIROSIT: a termek sajat soraibol kitalalt vagy mas szam kerul a dijba; az ingyenes hatart eleroto ar
+  nem 0 dijat kap (vagy az alatta levo is); az MPL (nincs kiirt ideje) sort kap; az elo allat (csak boltban) szallitast kap; a tobbvaltozatos
+  termek valtozatai a SAJAT arukkal szamolnak; a szallitasi ido eltér a penztar szoveget (1–2 munkanap); a szallitas nelkuli (hibas) lekeres is
+  shippingDetails-t ir.
+*/
+describe("szállítás (S11)", () => {
+  const lap = {
+    nev: "Hanna HI780",
+    url: "https://x/hu/termek/hanna",
+    kepek: [],
+    ar: 10500,
+    penznem: "HUF",
+    elerhetoseg: "KAPHATO" as const,
+    utanrendeles: false,
+    kategoriaNevek: ["Termékek"],
+  }
+  const sorok = [
+    { szerep: "GLS_NORMAL", dijHuf: 3500, ingyenTolHuf: 50000 },
+    { szerep: "FOXPOST", dijHuf: 1150, ingyenTolHuf: 30000 },
+    { szerep: "MPL_HOME", dijHuf: 2000, ingyenTolHuf: null },
+  ]
+  const reszletek = (t: Record<string, unknown>) =>
+    (t.offers as { shippingDetails?: Record<string, unknown>[] })
+      .shippingDetails
+
+  it("szolgáltatónként egy sor, a pénztár díjával; az MPL (nincs kiírt idő) kimarad", () => {
+    const r = reszletek(termekLd({ ...lap, szallitas: sorok }))!
+    expect(r).toHaveLength(2)
+    expect(r.map((x) => (x.shippingRate as { value: number }).value)).toEqual([
+      3500, 1150,
+    ])
+    expect(r[0]).toEqual({
+      "@type": "OfferShippingDetails",
+      shippingRate: { "@type": "MonetaryAmount", value: 3500, currency: "HUF" },
+      shippingDestination: { "@type": "DefinedRegion", addressCountry: "HU" },
+      deliveryTime: {
+        "@type": "ShippingDeliveryTime",
+        transitTime: {
+          "@type": "QuantitativeValue",
+          minValue: 1,
+          maxValue: 2,
+          unitCode: "DAY",
+        },
+      },
+    })
+  })
+
+  it("az ingyenes határt elérő ár díja 0, az alatta levőé nem (egy termékes kosár)", () => {
+    const dij = (ar: number) =>
+      reszletek(termekLd({ ...lap, ar, szallitas: sorok }))!.map(
+        (x) => (x.shippingRate as { value: number }).value,
+      )
+    expect(dij(49999)).toEqual([3500, 0])
+    expect(dij(50000)).toEqual([0, 0])
+    expect(dij(30000)).toEqual([3500, 0])
+    expect(dij(29999)).toEqual([3500, 1150])
+  })
+
+  it("élő állatnak (csak boltban), szállítási sor nélkül és üres listával nincs shippingDetails", () => {
+    expect(
+      reszletek(termekLd({ ...lap, csakBoltban: true, szallitas: sorok })),
+    ).toBeUndefined()
+    expect(reszletek(termekLd(lap))).toBeUndefined()
+    expect(reszletek(termekLd({ ...lap, szallitas: [] }))).toBeUndefined()
+    expect(reszletek(termekLd({ ...lap, szallitas: null }))).toBeUndefined()
+  })
+
+  it("a többváltozatos termék változatai a SAJÁT áraikkal számolnak", () => {
+    const cs = termekCsoportLd({
+      nev: "X",
+      url: "https://x/hu/termek/x",
+      csoportAzonosito: "prod_1",
+      kepek: [],
+      penznem: "HUF",
+      kategoriaNevek: [],
+      szallitas: sorok,
+      valtozatok: [10000, 60000].map((ar) => ({
+        url: `https://x/hu/termek/x?v_id=${ar}`,
+        opciok: [{ nev: "Méret", ertek: String(ar) }],
+        kepek: [],
+        ar,
+        elerhetoseg: "KAPHATO" as const,
+        utanrendeles: false,
+      })),
+    }).hasVariant as {
+      offers: { shippingDetails: { shippingRate: { value: number } }[] }
+    }[]
+    expect(
+      cs[0]!.offers.shippingDetails.map((x) => x.shippingRate.value),
+    ).toEqual([3500, 1150])
+    expect(
+      cs[1]!.offers.shippingDetails.map((x) => x.shippingRate.value),
+    ).toEqual([0, 0])
+  })
+
+  it("a szállítási idő a pénztár kiírt szövegéhez kötött: 1–2 munkanap a Foxpostnál, a GLS-nél (pont és ház)", () => {
+    const szotar = readFileSync(
+      join(__dirname, "../i18n/dictionary/hu.ts"),
+      "utf8",
+    )
+    for (const kulcs of [
+      "modeFoxpostText",
+      "modeGlsPointText",
+      "modeGlsHomeText",
+    ])
+      expect(szotar).toMatch(new RegExp(`${kulcs}:[^\n]*1–2 munkanap`))
+    for (const szerep of ["GLS_NORMAL", "GLS_HEAVY", "FOXPOST"])
+      expect(SZALLITASI_IDO_NAP[szerep]).toEqual({ min: 1, max: 2 })
+    expect(SZALLITASI_IDO_NAP.MPL_HOME).toBeUndefined()
   })
 })
 
