@@ -31,6 +31,13 @@ export interface OmnibusReference {
    * YYYY-MM-DD: the first day we have a KNOWN PRICE for in the shop's history (shown when
    * `complete` is false). It is NOT the day the product became available: the history is younger
    * than the products it describes.
+   *
+   * DECISION (acrobot 74965, 2026-12-16): the "since" line keeps naming THIS day, the start of the OS price
+   * history, and not the product's first day. Reason: the history runs since 2026-09-23, so today every
+   * product older than that has the full 30 days behind it (`complete`) and never reaches this branch;
+   * the young branch is reached only by a product first priced after about 2026-11-16, where the history's
+   * start is practically the product's first price day. Revisit if the history is ever rebuilt (a new
+   * start day would make old products "young" again).
    */
   historyBegins: string
 }
