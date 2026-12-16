@@ -23,7 +23,8 @@ vi.mock("@lib/data/megosztott-korlat", () => ({
   }),
 }))
 
-import { cegAdatKereses, latogatoLenyomat } from "./ceg-adat"
+import { latogatoLenyomat } from "@lib/util/latogato-lenyomat"
+import { cegAdatKereses } from "./ceg-adat"
 
 const hivasok: {
   ut: string

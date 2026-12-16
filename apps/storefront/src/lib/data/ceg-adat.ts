@@ -9,21 +9,14 @@ import {
   cegAdatValaszbol,
   type CegAdat,
 } from "@lib/util/ceg-adat"
+import { latogatoLenyomat } from "@lib/util/latogato-lenyomat"
 import { latogatoKulcs } from "@lib/util/vendeg-korlat"
-import { createHash } from "node:crypto"
 import { headers } from "next/headers"
 
 import { getAuthHeaders } from "./cookies"
 
 /** Latogatonkent (IP) percenkent nehany kereses, a megosztott tarban (a hirlevel es a vendeg-rendeleslap mintaja). */
 const korlat = megosztottKorlat("ceg-adat", CEGADAT_KORLAT)
-
-/**
- * A LATOGATO KULCSA A BOLTNAK (barracuda #1128): a bolt a kirakat szerverenek cimerol latja a hivast, ezert a vendeg-korlatja a latogato cimenek LENYOMATA (nem maga a cim: szemelyes adat), amit a kirakat tovabbit. A
- * bolt maga is korlatoz a kerest elkuldo cimre, es napi felso korlata van: a tovabbitott kulcs egy kozvetlen hivonak kitalalhato, de ez a ket korlat akkor is fogja.
- */
-export const latogatoLenyomat = (ip: string): string =>
-  createHash("sha256").update(ip).digest("hex").slice(0, 32)
 
 /**
  * A CEG ADATAI AZ ADOSZAMBOL (acrobot 75504). Az adoszam alakjat es ellenorzo szamjegyet itt is megnezzuk (nincs hivas egy felig beirt vagy elgepelt szamra), a latogatot korlatozzuk (a bolt a kirakat
