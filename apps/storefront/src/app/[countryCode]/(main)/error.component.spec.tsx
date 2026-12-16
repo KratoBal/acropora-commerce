@@ -46,6 +46,22 @@ describe("a nyilvanos lapok hiba-hatara", () => {
   })
 
   /**
+   * A LINKEK NEM A MEDUSA UI KEKJEIT VISELIK (K19 kontraszt-meres, 2026-12-16): a `text-ui-fg-interactive` a feher hatteren 3,56:1 volt 14 px szovegen
+   * (4,5 kell). MI PIROSIT: ha az ujraprobalas vagy a ket link ismet a kek szinosztalyt kapja.
+   */
+  it("a linkek a bolt link-osztalyat viselik, nem a kek UI-szint", () => {
+    render(<HibaHatar error={hiba()} reset={vi.fn()} />)
+    for (const el of [
+      screen.getByTestId("hiba-ujraprobalas"),
+      screen.getByText("Vissza a főoldalra").closest("a")!,
+      screen.getByText("Termékek").closest("a")!,
+    ]) {
+      expect(el.className).toContain("text-tk-ink")
+      expect(el.className).not.toContain("text-ui-fg-interactive")
+    }
+  })
+
+  /**
    * A `reset` A NEXT.JS SAJAT UJRAPROBALASA. Ha a gomb nem ezt hivja, a lap
    * ugyanugy kinez, es a vevo hiaba kattint -- nema hiba.
    */
