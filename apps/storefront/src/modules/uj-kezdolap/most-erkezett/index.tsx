@@ -38,7 +38,7 @@ export default async function MostErkezett({
         </h2>
         <LocalizedClientLink
           href="/store?sortBy=created_at"
-          className={`${LINK} font-text text-small`}
+          className={`${LINK} erintocel font-text text-small`}
         >
           {t("ujKezdolap.arrivalsAll")} →
         </LocalizedClientLink>

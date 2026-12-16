@@ -267,13 +267,13 @@ export function LablecKeret({
             >
               <span>{CEG.cim}</span>
               <a
-                className="hover:text-terv-szoveg"
+                className="erintocel hover:text-terv-szoveg"
                 href={`tel:${CEG.telefon.replace(/[^+\d]/g, "")}`}
               >
                 {CEG.telefon}
               </a>
               <a
-                className="hover:text-terv-szoveg"
+                className="erintocel hover:text-terv-szoveg"
                 href={`mailto:${CEG.email}`}
               >
                 {CEG.email}
