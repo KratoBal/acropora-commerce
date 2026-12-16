@@ -121,13 +121,24 @@ describe("a markaoldal kategória-szűrője", () => {
     mocks.getCollectionByHandle.mockResolvedValue({ id: "pcol_1" })
     mocks.markaCsempek.mockResolvedValue(csempek)
     // the returned tree is not rendered: its props are what the page hands on
+    // a fa egy töredék: [a morzsa JSON-LD-je, a sablon]
     const elem = (await markaLapTorzs(params, keres, true)) as unknown as {
       props: {
-        aktivKategoria?: string | null
-        children: { props: { kategoriaId?: string; kategoriaHandle?: string } }
+        children: [
+          unknown,
+          {
+            props: {
+              aktivKategoria?: string | null
+              children: {
+                props: { kategoriaId?: string; kategoriaHandle?: string }
+              }
+            }
+          },
+        ]
       }
     }
-    return { sablon: elem.props, lista: elem.props.children.props }
+    const sablon = elem.props.children[1].props
+    return { sablon, lista: sablon.children.props }
   }
 
   it("a marka egyik csempe-kategoriája szűr: a lista megkapja az azonosítót, a chip kiemelt", async () => {
@@ -147,5 +158,72 @@ describe("a markaoldal kategória-szűrője", () => {
       expect(l.kategoriaId).toBeUndefined()
       expect(sablon.aktivKategoria).toBeNull()
     }
+  })
+})
+
+/**
+ * A MARKAOLDAL MORZSAMENUJENEK JSON-LD-JE (nautilus audit S14, 2026-12-16). MI PIROSIT: ha a markaoldalon nincs BreadcrumbList; ha a ket elem
+ * nem azonos a lapon latszo "Markak / <nev>" sorral (a sablonos oldalon a marka neve, a sablon nelkulin a gyujtemeny cime); ha az elso elem nem a
+ * markalistara mutat; ha a regi gyujtemeny-ut (`/collections/{handle}`) is kap egyet.
+ */
+describe("a markaoldal morzsamenu JSON-LD-je", () => {
+  type Elem = { props?: { adat?: unknown; children?: unknown } }
+  const keres = (csomo: unknown): unknown[] => {
+    const talalat: unknown[] = []
+    const jar = (x: unknown) => {
+      if (Array.isArray(x)) return x.forEach(jar)
+      const e = x as Elem | null
+      if (!e || typeof e !== "object" || !e.props) return
+      if ("adat" in e.props) talalat.push(e.props.adat)
+      jar(e.props.children)
+    }
+    jar(csomo)
+    return talalat
+  }
+  const nevek = (adat: unknown) =>
+    (
+      adat as { itemListElement: { name: string; item?: string }[] }
+    ).itemListElement.map((i) => [i.name, i.item ?? null])
+
+  it("sablonos oldalon a marka neve az utolso elem, az elso a markalista", async () => {
+    mocks.markaHandleAlapjan.mockResolvedValue({
+      handle: "aquamedic",
+      name: "Aqua Medic",
+      accent_color: "#6b2f8f",
+      collection_handle: null,
+    })
+    mocks.getCollectionByHandle.mockResolvedValue({
+      id: "pcol_1",
+      title: "Aqua Medic gyűjtemény",
+    })
+    mocks.markaCsempek.mockResolvedValue([])
+    const lista = keres(await markaLapTorzs(params, {}, true))
+    expect(lista).toHaveLength(1)
+    const sorok = nevek(lista[0])
+    expect(sorok[0]![0]).toBe("category.brands")
+    expect(String(sorok[0]![1])).toMatch(/\/hu\/marka$/)
+    expect(sorok[1]).toEqual(["Aqua Medic", null])
+  })
+
+  it("sablon nelkul a gyujtemeny cime az utolso elem", async () => {
+    mocks.markaHandleAlapjan.mockResolvedValue({
+      handle: "aquamedic",
+      name: "Aqua Medic",
+      collection_handle: null,
+    })
+    mocks.getCollectionByHandle.mockResolvedValue({
+      id: "pcol_1",
+      title: "Aqua Medic gyűjtemény",
+    })
+    const lista = keres(await markaLapTorzs(params, {}, true))
+    expect(nevek(lista[0])[1]).toEqual(["Aqua Medic gyűjtemény", null])
+  })
+
+  it("a regi gyujtemeny-uton nincs", async () => {
+    mocks.getCollectionByHandle.mockResolvedValue({ id: "pcol_1", title: "X" })
+    const lista = keres(
+      await markaLapTorzs({ handle: "aqua-medic", countryCode: "hu" }, {}),
+    )
+    expect(lista.filter(Boolean)).toHaveLength(0)
   })
 })
