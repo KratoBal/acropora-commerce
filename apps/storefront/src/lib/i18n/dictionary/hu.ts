@@ -514,6 +514,8 @@ export const hu = {
       company: "Cég",
       companyName: "Cégnév",
       taxId: "Adószám",
+      companyFilled:
+        "A cég adatait az adószám alapján kitöltöttük. Ha valami eltér, javítsd.",
       postalCode: "Irányítószám",
       city: "Város",
       street: "Utca, házszám",
@@ -1323,6 +1325,8 @@ export const hu = {
       "A cég nevét a cégnév mezőben add meg, és add meg az adószámot is.",
     taxId: "Adószám",
     taxIdHint: "Magyar adószám, például 12345678-1-23",
+    companyFilled:
+      "A cég adatait az adószám alapján kitöltöttük. Ha valami eltér, javítsd.",
     taxIdInvalid:
       "Adj meg érvényes magyar adószámot: 11 számjegy, például 12345678-1-23.",
     taxIdSummary: "Adószám",

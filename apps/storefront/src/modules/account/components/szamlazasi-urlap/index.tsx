@@ -2,9 +2,11 @@
 
 import { useTranslate } from "@lib/i18n/use-translate"
 import { authHibaFelirat } from "@lib/util/auth-hiba"
-import { useActionState, useState } from "react"
+import { useActionState, useRef, useState } from "react"
 
 import { saveBilling } from "@lib/data/customer"
+import { useCegKereses } from "@lib/hooks/use-ceg-kereses"
+import { felulirhato, type CegTalalat } from "@lib/util/ceg-adat"
 import {
   ADOSZAM_METADATA_KULCS,
   type SzamlazasiTipus,
@@ -40,6 +42,34 @@ export default function SzamlazasiUrlap({
     cim?.company || typeof eredetiAdoszam === "string" ? "ceg" : "maganszemely",
   )
 
+  // AZ ADOSZAMBOL KITOLTES (acrobot 75504): a mezok maradnak a vevo sajatjai (kezzel irhatok), a talalat csak az uresre vagy a MI korabbi kitoltesunkre ir
+  const urlap = useRef<HTMLFormElement>(null)
+  const kitoltott = useRef<Record<string, string>>({})
+  const [adoszamErtek, setAdoszamErtek] = useState(
+    ertek("tax_id", typeof eredetiAdoszam === "string" ? eredetiAdoszam : ""),
+  )
+  const [kitoltve, setKitoltve] = useState(false)
+  useCegKereses(adoszamErtek, tipus === "ceg", (talalat: CegTalalat) => {
+    const mezok: Record<string, string> = {
+      company: talalat.nev,
+      ...(talalat.cim
+        ? {
+            postal_code: talalat.cim.iranyitoszam,
+            city: talalat.cim.varos,
+            address_1: talalat.cim.utca,
+          }
+        : {}),
+    }
+    for (const [nev, uj] of Object.entries(mezok)) {
+      const mezo = urlap.current?.elements.namedItem(nev)
+      if (!(mezo instanceof HTMLInputElement)) continue
+      if (!felulirhato(mezo.value, kitoltott.current[nev])) continue
+      mezo.value = uj
+      kitoltott.current[nev] = uj
+    }
+    setKitoltve(true)
+  })
+
   const valaszto = (ertek: SzamlazasiTipus, felirat: string) => (
     <label
       className={
@@ -64,6 +94,7 @@ export default function SzamlazasiUrlap({
 
   return (
     <form
+      ref={urlap}
       action={mentes}
       className="flex max-w-[842px] flex-col gap-3 font-acr-sans small:gap-[14px] small:border small:border-acr-line small:bg-acr-white small:p-5"
       data-testid="szamlazas-urlap"
@@ -103,6 +134,7 @@ export default function SzamlazasiUrlap({
               "tax_id",
               typeof eredetiAdoszam === "string" ? eredetiAdoszam : "",
             )}
+            onChange={(e) => setAdoszamErtek(e.target.value)}
             data-testid="tax-id-input"
           />
         ) : null}
@@ -134,6 +166,15 @@ export default function SzamlazasiUrlap({
           data-testid="address-1-input"
         />
       </div>
+      {kitoltve && tipus === "ceg" ? (
+        <p
+          role="status"
+          className="text-[13px] leading-[18px] text-acr-slate"
+          data-testid="ceg-kitoltve"
+        >
+          {t("account.billing.companyFilled")}
+        </p>
+      ) : null}
       <AuthHiba
         hiba={
           allapot?.state === "error" ? authHibaFelirat(allapot.error, t) : null

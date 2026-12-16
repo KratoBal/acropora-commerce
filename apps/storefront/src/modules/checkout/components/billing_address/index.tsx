@@ -1,15 +1,19 @@
 import { useLocale, useTranslate } from "@lib/i18n/use-translate"
 import { HttpTypes } from "@medusajs/types"
-import React, { useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
+import { felulirhato, type CegTalalat } from "@lib/util/ceg-adat"
 import { PenztarMezo, PenztarOrszag } from "../penztar-mezo"
 
 const BillingAddress = ({
   cart,
   cegesKotelezo = false,
+  cegAdat = null,
 }: {
   cart: HttpTypes.StoreCart | null
   /** Ceges vasarlasnal a szamlazasi cim cegneve kotelezo (c977aed2). */
   cegesKotelezo?: boolean
+  /** Az adoszambol a NAV-ban talalt ceg (acrobot 75504): a cegnev es a szekhely cime tolti az uresre vagy a MI korabbi kitoltesunkre; a vevo sajat ertekehez nem nyulunk. */
+  cegAdat?: (CegTalalat & { id: number }) | null
 }) => {
   const t = useTranslate()
   const locale = useLocale()
@@ -24,6 +28,34 @@ const BillingAddress = ({
     "billing_address.province": cart?.billing_address?.province || "",
     "billing_address.phone": cart?.billing_address?.phone || "",
   })
+
+  const aktualis = useRef(formData)
+  useEffect(() => {
+    aktualis.current = formData
+  })
+  const kitoltott = useRef<Record<string, string>>({})
+  useEffect(() => {
+    if (!cegAdat) return
+    const uj: Record<string, string> = {
+      "billing_address.company": cegAdat.nev,
+      ...(cegAdat.cim
+        ? {
+            "billing_address.postal_code": cegAdat.cim.iranyitoszam,
+            "billing_address.city": cegAdat.cim.varos,
+            "billing_address.address_1": cegAdat.cim.utca,
+          }
+        : {}),
+    }
+    const valtozas: Record<string, string> = {}
+    for (const [mezo, ertek] of Object.entries(uj)) {
+      if (!felulirhato(aktualis.current[mezo], kitoltott.current[mezo]))
+        continue
+      kitoltott.current[mezo] = ertek
+      valtozas[mezo] = ertek
+    }
+    if (Object.keys(valtozas).length)
+      setFormData((elozo) => ({ ...elozo, ...valtozas }))
+  }, [cegAdat])
 
   const handleChange = (
     e: React.ChangeEvent<

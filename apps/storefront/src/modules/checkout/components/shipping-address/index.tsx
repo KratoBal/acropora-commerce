@@ -2,9 +2,11 @@ import { useLocale, useTranslate } from "@lib/i18n/use-translate"
 import { useA2 } from "@modules/common/a2-context"
 import { HttpTypes } from "@medusajs/types"
 import { mapKeys } from "lodash"
-import React, { useEffect, useId, useMemo, useState } from "react"
+import React, { useEffect, useId, useMemo, useRef, useState } from "react"
 import AddressSelect from "../address-select"
 import { ADOSZAM_MEZO, CEGES_MEZO } from "@lib/util/penztar-adoszam"
+import { useCegKereses } from "@lib/hooks/use-ceg-kereses"
+import { felulirhato, type CegTalalat } from "@lib/util/ceg-adat"
 import { PenztarMezo, PenztarOrszag } from "../penztar-mezo"
 
 /** A mar megadott adoszam: a kosar szamlazasi (vagy szallitasi) cimen, vagy a fiok alapertelmezett szamlazasi cimen. */
@@ -33,6 +35,7 @@ const ShippingAddress = ({
   ceges,
   onCegesChange,
   digitalis = false,
+  onCegAdat,
 }: {
   customer: HttpTypes.StoreCustomer | null
   cart: HttpTypes.StoreCart | null
@@ -43,6 +46,8 @@ const ShippingAddress = ({
   onCegesChange: () => void
   /** Csak ajandekkartya (fc2b3d19, S4): ez a cim a szamlazasi cim, a "megegyezik" pipa helyett rejtett mezo all. */
   digitalis?: boolean
+  /** Az adoszambol a NAV-ban talalt ceg (acrobot 75504): a kulon szamlazasi cim urlapja is ebbol tolt. */
+  onCegAdat?: (talalat: CegTalalat) => void
 }) => {
   const t = useTranslate()
   const a2 = useA2()
@@ -66,6 +71,31 @@ const ShippingAddress = ({
     email: cart?.email || "",
     // a kosaron mar megadott adoszam, vagy a fiok alapertelmezett szamlazasi cimen mentett
     tax_id: elotoltottAdoszam(cart, customer),
+  })
+
+  // AZ ADOSZAMBOL KITOLTES (acrobot 75504): a cegnev az uresre vagy a MI korabbi kitoltesunkre kerul, a vevo kezzel irt cegnevehez nem nyulunk; a szekhely cime a KULON szamlazasi cim urlapjat tolti (a szallitasi
+  // cim a csomag uti celja, azt nem irjuk felul)
+  const aktualisUrlap = useRef(formData)
+  useEffect(() => {
+    aktualisUrlap.current = formData
+  })
+  const kitoltottCegnev = useRef<string | undefined>(undefined)
+  const [cegKitoltve, setCegKitoltve] = useState(false)
+  useCegKereses(formData.tax_id ?? "", ceges, (talalat) => {
+    if (
+      felulirhato(
+        aktualisUrlap.current["shipping_address.company"],
+        kitoltottCegnev.current,
+      )
+    ) {
+      kitoltottCegnev.current = talalat.nev
+      setFormData((elozo) => ({
+        ...elozo,
+        "shipping_address.company": talalat.nev,
+      }))
+    }
+    setCegKitoltve(true)
+    onCegAdat?.(talalat)
   })
 
   const countriesInRegion = useMemo(
@@ -316,6 +346,15 @@ const ShippingAddress = ({
             <p className="self-end pb-3 text-[12px] leading-[16px] text-acr-slate">
               {t("checkoutPage.taxIdHint")}
             </p>
+            {cegKitoltve ? (
+              <p
+                role="status"
+                className="text-[13px] leading-[19px] text-acr-slate small:col-span-2"
+                data-testid="ceg-kitoltve"
+              >
+                {t("checkoutPage.companyFilled")}
+              </p>
+            ) : null}
           </div>
         )}
       </div>

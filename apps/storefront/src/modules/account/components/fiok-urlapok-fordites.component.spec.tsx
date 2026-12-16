@@ -14,6 +14,10 @@ const muveletek = vi.hoisted(() => ({
 }))
 vi.mock("@lib/data/customer", () => muveletek)
 
+vi.mock("@lib/data/ceg-adat", () => ({
+  cegAdatKereses: vi.fn(async () => ({ status: "nincs" })),
+}))
+
 import JelszoUrlap from "./jelszo-urlap"
 import ProfilUrlap from "./profil-urlap"
 import SzamlazasiUrlap from "./szamlazasi-urlap"

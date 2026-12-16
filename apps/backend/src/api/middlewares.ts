@@ -29,6 +29,7 @@ import {
   StorePostPaymentOptions,
 } from "./store/payment-options/validators";
 import { StoreGetShippingClassParams } from "./store/shipping-class/validators";
+import { StoreGetTaxLookupParams } from "./store/tax-lookup/validators";
 import { StoreGetProductShippingParams } from "./store/product-shipping/validators";
 import { StoreGetShippingLinesParams } from "./store/shipping-lines/validators";
 import { StoreGetCartHoldsParams } from "./store/cart-holds/validators";
@@ -664,6 +665,15 @@ export default defineMiddlewares({
       matcher: "/store/shipping-class",
       method: "GET",
       middlewares: [validateAndTransformQuery(StoreGetShippingClassParams, {})],
+    },
+    {
+      // the company's name and address from its tax number (acrobot 75504): the signed-in customer's id is the caller key, a guest has none here
+      matcher: "/store/tax-lookup",
+      method: "GET",
+      middlewares: [
+        authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }),
+        validateAndTransformQuery(StoreGetTaxLookupParams, {}),
+      ],
     },
     {
       // card eedb3e4e: the shipping fees of one product for its page, without a cart
