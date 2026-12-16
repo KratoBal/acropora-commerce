@@ -142,7 +142,8 @@ export const en: Dictionary = {
     unavailableTitlePrefix: "Not available: ",
     searchDescription: "Results for “{query}” at the {store} web shop.",
     allProductsTitle: "All products",
-    allProductsDescription: "All products of the {store} web shop.",
+    allProductsDescription:
+      "The full range of the {store} web shop: marine aquarium products, corals, filters, pumps, lighting and water treatment in one place.",
     pageSuffix: "page {page}",
   },
   cart: {

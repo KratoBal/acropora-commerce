@@ -164,6 +164,20 @@ describe("a többi oldaltípus", () => {
     expect(angol(keresesMetaadat(null).leiras)).toBe(false)
   })
 
+  /*
+    A STORE (ÖSSZES TERMÉK) META LEÍRÁSA NEM RÖVID (nautilus audit S13, 2026-12-16): a 37 karakteres „Az Acropora webáruház összes terméke.” a találati
+    listában üresnek hat. MI PIROSÍT: ha a leírás 70 karakter alá esik vagy a 155 fölé megy (a találati lista levágja), magyarul és angolul is; ha a bolt
+    neve nem áll benne.
+  */
+  it("az összes termék leírása 70 és 155 karakter közt van, a bolt nevével, mindkét nyelven", () => {
+    for (const locale of ["hu", "en"] as const) {
+      const leiras = keresesMetaadat(null, locale).leiras
+      expect(leiras.length).toBeGreaterThanOrEqual(70)
+      expect(leiras.length).toBeLessThanOrEqual(155)
+      expect(leiras).toContain("Acropora")
+    }
+  })
+
   it("OpenGraph: magyar nyelv, bolt neve, a kanonikus cím, ha van", () => {
     expect(
       openGraph({ cim: "C", leiras: "L", url: "/hu/termek/x" }),
@@ -353,7 +367,8 @@ describe("az angol út metaadata", () => {
     })
     expect(keresesMetaadat(null, "en")).toEqual({
       cim: "All products | Acropora",
-      leiras: "All products of the Acropora web shop.",
+      leiras:
+        "The full range of the Acropora web shop: marine aquarium products, corals, filters, pumps, lighting and water treatment in one place.",
     })
     expect(keresesMetaadat(null).cim).toBe("Összes termék | Acropora")
   })

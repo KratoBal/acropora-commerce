@@ -147,7 +147,8 @@ export const hu = {
     unavailableTitlePrefix: "Nem elérhető: ",
     searchDescription: "Találatok erre: „{query}” az {store} webáruházban.",
     allProductsTitle: "Összes termék",
-    allProductsDescription: "Az {store} webáruház összes terméke.",
+    allProductsDescription:
+      "Az {store} webáruház teljes kínálata: tengeri akvarisztikai termékek, korallok, szűrők, szivattyúk, világítás és vízkezelő szerek egy helyen.",
     pageSuffix: "{page}. oldal",
   },
   cart: {
