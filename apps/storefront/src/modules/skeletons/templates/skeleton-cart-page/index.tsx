@@ -20,7 +20,14 @@ const SkeletonCartPage = () => {
                 <div className="w-14 h-8 bg-gray-200 animate-pulse" />
               </div>
             </div>
-            <div>
+            {/*
+              A VÁZ NEM LÓGHAT KI MOBILON (visszamérés 2026-12-16): az öt oszlopos tábla 536 px széles, 412 px-es nézetben a lap
+              kicsinyítve rajzolódott, amíg a kosár meg nem jött, és a szerveren rajzolt süti-sáv a váltáskor elugrott (CLS 0,214).
+            */}
+            <div
+              className="overflow-x-hidden"
+              data-testid="skeleton-cart-items"
+            >
               <div className="pb-3 flex items-center">
                 <div className="w-20 h-12 bg-gray-200 animate-pulse" />
               </div>
