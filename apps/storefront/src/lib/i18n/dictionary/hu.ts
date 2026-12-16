@@ -306,6 +306,11 @@ export const hu = {
         registerButton: "Regisztráció Google-fiókkal",
         noAccount:
           "Ezzel a Google-címmel még nincs fiókod. Regisztrálj Google-fiókkal.",
+        prefillIntro:
+          "Ezzel a Google-címmel még nincs fiókod. Ellenőrizd az adataidat, fogadd el az ÁSZF-et, és kész a regisztráció: nem kell újra a Google-hoz fordulnod.",
+        prefillEmail: "E-mail-cím (a Google-fiókodból)",
+        prefillSubmit: "Regisztráció befejezése",
+        prefillCancel: "Másik módon regisztrálok",
         confirmationSent:
           "Ha megérkezik a megerősítő levél a fiókod e-mail-címére, a benne lévő linkkel összekapcsolhatod a Google-belépést a fiókoddal. Ha nem érkezik meg, nézd meg a levélszemetet, vagy lépj be jelszóval.",
         confirmationUnavailable:

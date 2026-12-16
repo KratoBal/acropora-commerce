@@ -33,6 +33,11 @@ export type GoogleLoginResult = {
   customer_id: string | null
   /** An unverified password identity was removed with the link (the notice tells the customer how to set a new password). */
   password_removed: boolean
+  /**
+   * Only with `no_account`: what Google told about the person, for the registration page to prefill (name editable, address shown). It goes to the bearer of the
+   * identity's own token only, and nothing else is read from the claims for it.
+   */
+  profile?: { email: string; first_name: string | null; last_name: string | null }
 }
 
 /**
@@ -128,7 +133,13 @@ const text = (value: unknown): string | undefined =>
 
 export const completeGoogleLogin = async (
   deps: GoogleLoginDeps,
-  input: { authIdentityId: string; create: boolean; locale?: GoogleLoginLocale }
+  input: {
+    authIdentityId: string
+    create: boolean
+    locale?: GoogleLoginLocale
+    /** the registration page's name fields (prefilled from Google, editable): used only when the account is made here */
+    names?: { first_name?: string; last_name?: string }
+  }
 ): Promise<GoogleLoginResult> => {
   const locale = input.locale ?? "hu"
   const identity = await deps.retrieveAuthIdentity(input.authIdentityId)
@@ -153,12 +164,23 @@ export const completeGoogleLogin = async (
   const customer = customers.find((c) => c.has_account) ?? customers[0] ?? null
 
   if (!customer) {
-    if (!input.create) return { status: "no_account", customer_id: null, password_removed: false }
+    if (!input.create) {
+      return {
+        status: "no_account",
+        customer_id: null,
+        password_removed: false,
+        profile: {
+          email,
+          first_name: text(claims.given_name) ?? null,
+          last_name: text(claims.family_name) ?? null,
+        },
+      }
+    }
     const created = await deps.createCustomerAccount({
       authIdentityId: identity.id,
       email,
-      first_name: text(claims.given_name),
-      last_name: text(claims.family_name),
+      first_name: text(input.names?.first_name) ?? text(claims.given_name),
+      last_name: text(input.names?.last_name) ?? text(claims.family_name),
     })
     return { status: "created", customer_id: created.id, password_removed: false }
   }

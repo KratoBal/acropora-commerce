@@ -38,13 +38,18 @@ vi.mock("@lib/config", () => ({
 
 import {
   GOOGLE_ALLAPOT_SUTI,
+  GOOGLE_REGISZTRACIO_SUTI,
   googleAllapotSzoveg,
+  googleRegisztracioOlvas,
+  googleRegisztracioSzoveg,
 } from "@lib/util/google-login"
 
 import {
   googleBefejezes,
   googleBefejezesLepessel,
+  googleElotolt,
   googleMegerosites,
+  googleRegisztracioBefejez,
 } from "./google-befejezes"
 
 const STATE = "s".repeat(64)
@@ -421,5 +426,172 @@ describe("googleMegerosites", () => {
     expect(await googleMegerosites(null, "hu")).toBe("ervenytelen")
     expect(await googleMegerosites("x".repeat(2001), "hu")).toBe("ervenytelen")
     expect(keresek).toHaveLength(0)
+  })
+})
+
+/**
+ * AZ ELOTOLTOTT GOOGLE-REGISZTRACIO (Balazs 2026-12-16 17:42, acrobot 75498). MI PIROSIT: ha a `no_account` nem tartja meg a tokent a rovid eletu sutiben (a vevo ujra a Google-hoz kenyszerulne); ha a
+ * suti a tokent az OLDALNAK is atadja (`googleElotolt` csak a nevet es a cimet adhatja); ha az ASZF nelkuli vagy nev nelkuli kuldes hivja a backendet, vagy eldobja a tokent (a vevo nem javithat);
+ * ha a backend `create: true` hivasa nem viszi a beirt nevet; ha a CIM az urlapbol is jonne; ha a lezaras (kosar, ASZF-rogzites) elter a visszahivasetol; ha a suti elfogadott kuldes utan megmarad.
+ */
+describe("az elotoltott Google-regisztracio", () => {
+  const TOKEN =
+    "eyJhbGciOiJIUzI1NiJ9.eyJhdXRoX2lkZW50aXR5X2lkIjoiYSJ9.sig-abcdefghij"
+  const PROFIL = {
+    email: "vevo@gmail.com",
+    first_name: "Géza",
+    last_name: "Kovács",
+  }
+  const elotoltSuti = (kozeg: "hu" | "en-hu" = "hu") =>
+    jar.m.set(
+      GOOGLE_REGISZTRACIO_SUTI,
+      googleRegisztracioSzoveg({ token: TOKEN, kozeg, ...PROFIL }),
+    )
+  const hivasok = () => keresek.map((k) => `${k.method} ${k.ut.split("?")[0]}`)
+
+  beforeEach(() => {
+    valaszok["GET /auth/customer/google/callback"] = {
+      status: 200,
+      body: { token: TOKEN },
+    }
+  })
+
+  it("no_account keeps the token and Google's name and address in the short-lived httpOnly cookie, and signs nobody in", async () => {
+    suti()
+    valaszok["POST /store/google-login/complete"] = {
+      status: 200,
+      body: { status: "no_account", profile: PROFIL },
+    }
+    expect(await googleBefejezes("hu", params())).toBe("nincs-fiok")
+    expect(
+      googleRegisztracioOlvas(jar.m.get(GOOGLE_REGISZTRACIO_SUTI)),
+    ).toEqual({ token: TOKEN, kozeg: "hu", ...PROFIL })
+    const beallitas = jar.set.mock.calls.find(
+      (c) => c[0] === GOOGLE_REGISZTRACIO_SUTI,
+    )![2] as Record<string, unknown>
+    expect(beallitas).toMatchObject({
+      httpOnly: true,
+      sameSite: "lax",
+      maxAge: 600,
+      path: "/",
+    })
+    expect(beallitva.token).not.toHaveBeenCalled()
+    expect(hivasok()).not.toContain("POST /auth/token/refresh")
+  })
+
+  it("a no_account without a usable profile leaves no cookie: the old way (Google button) stands", async () => {
+    for (const profile of [undefined, { email: "nem-cim" }, "x"]) {
+      jar.m.clear()
+      suti()
+      valaszok["POST /store/google-login/complete"] = {
+        status: 200,
+        body: { status: "no_account", profile },
+      }
+      expect(await googleBefejezes("hu", params())).toBe("nincs-fiok")
+      expect(jar.m.has(GOOGLE_REGISZTRACIO_SUTI)).toBe(false)
+    }
+  })
+
+  it("the page gets the name and the address, never the token; another segment or no cookie gets nothing", async () => {
+    elotoltSuti()
+    const r = await googleElotolt("hu")
+    expect(r).toEqual(PROFIL)
+    expect(JSON.stringify(r)).not.toContain(TOKEN)
+    expect(await googleElotolt("en-hu")).toBeNull()
+    jar.m.clear()
+    expect(await googleElotolt("hu")).toBeNull()
+  })
+
+  it("the sign-up finishes on the EXISTING Google identity: the typed names, create true, the same closing as the callback, the cookie gone", async () => {
+    elotoltSuti()
+    valaszok["POST /store/google-login/complete"] = {
+      status: 200,
+      body: { status: "created" },
+    }
+    const r = await googleRegisztracioBefejez("hu", {
+      aszf: true,
+      first_name: "Béla",
+      last_name: "Kovács",
+    })
+    expect(r).toEqual({ ok: true })
+    expect(hivasok()).toEqual([
+      "POST /store/google-login/complete",
+      "POST /auth/token/refresh",
+      "POST /store/customers/me/aszf-elfogadas",
+      "POST /store/carts/cart_1/transfer",
+    ])
+    expect(keresek[0]!.auth).toBe(`Bearer ${TOKEN}`)
+    // the address is NOT in the request: it comes from the Google identity on the backend
+    expect(keresek[0]!.body).toEqual({
+      create: true,
+      locale: "hu",
+      first_name: "Béla",
+      last_name: "Kovács",
+    })
+    expect(beallitva.token).toHaveBeenCalledWith("T2")
+    expect(jar.m.has(GOOGLE_REGISZTRACIO_SUTI)).toBe(false)
+  })
+
+  it("no ASZF tick or a blank name is refused BEFORE any call, and the cookie stays so the visitor can fix it", async () => {
+    elotoltSuti()
+    expect(
+      await googleRegisztracioBefejez("hu", {
+        aszf: false,
+        first_name: "Béla",
+        last_name: "Kovács",
+      }),
+    ).toEqual({ ok: false, hiba: "aszf" })
+    expect(
+      await googleRegisztracioBefejez("hu", {
+        aszf: true,
+        first_name: "",
+        last_name: "Kovács",
+      }),
+    ).toEqual({ ok: false, hiba: "nev" })
+    expect(keresek).toHaveLength(0)
+    expect(jar.m.has(GOOGLE_REGISZTRACIO_SUTI)).toBe(true)
+    expect(beallitva.token).not.toHaveBeenCalled()
+  })
+
+  it("an expired or another-segment cookie is `lejart` with no call", async () => {
+    expect(
+      await googleRegisztracioBefejez("hu", {
+        aszf: true,
+        first_name: "Béla",
+        last_name: "Kovács",
+      }),
+    ).toEqual({ ok: false, hiba: "lejart" })
+    elotoltSuti("en-hu")
+    expect(
+      await googleRegisztracioBefejez("hu", {
+        aszf: true,
+        first_name: "Béla",
+        last_name: "Kovács",
+      }),
+    ).toEqual({ ok: false, hiba: "lejart" })
+    expect(keresek).toHaveLength(0)
+  })
+
+  it("a backend failure or a state that is not `created` signs nobody in, and the token is dropped (it is one-time)", async () => {
+    for (const valasz of [
+      { status: 500, body: {} },
+      { status: 200, body: { status: "no_account" } },
+      { status: 200, body: { status: "confirmation_sent" } },
+    ]) {
+      jar.m.clear()
+      keresek.length = 0
+      elotoltSuti()
+      valaszok["POST /store/google-login/complete"] = valasz
+      expect(
+        await googleRegisztracioBefejez("hu", {
+          aszf: true,
+          first_name: "Béla",
+          last_name: "Kovács",
+        }),
+      ).toEqual({ ok: false, hiba: "hiba" })
+      expect(jar.m.has(GOOGLE_REGISZTRACIO_SUTI)).toBe(false)
+      expect(beallitva.token).not.toHaveBeenCalled()
+      expect(hivasok()).toEqual(["POST /store/google-login/complete"])
+    }
   })
 })

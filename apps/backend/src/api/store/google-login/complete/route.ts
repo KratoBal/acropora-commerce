@@ -24,6 +24,7 @@ export const POST = async (
         authIdentityId,
         create: req.validatedBody?.create === true,
         locale: req.validatedBody?.locale ?? "hu",
+        names: { first_name: req.validatedBody?.first_name, last_name: req.validatedBody?.last_name },
       })
     )
   } catch (error) {

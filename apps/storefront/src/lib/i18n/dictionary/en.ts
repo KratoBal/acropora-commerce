@@ -297,6 +297,11 @@ export const en: Dictionary = {
         registerButton: "Sign up with Google",
         noAccount:
           "There is no account for this Google address yet. Sign up with your Google account.",
+        prefillIntro:
+          "There is no account for this Google address yet. Check your details and accept the terms: that finishes the sign-up, no second trip to Google needed.",
+        prefillEmail: "Email address (from your Google account)",
+        prefillSubmit: "Finish signing up",
+        prefillCancel: "Sign up another way",
         confirmationSent:
           "If a confirmation email arrives at your account's email address, use the link in it to connect Google sign-in to your account. If it does not arrive, check your spam folder or sign in with your password.",
         confirmationUnavailable:
