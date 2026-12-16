@@ -1,10 +1,8 @@
 import { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { MedusaError } from "@medusajs/framework/utils"
 
-import {
-  completeGoogleLogin,
-  GoogleLoginError,
-} from "../../../../workflows/utils/google-login/complete"
+import { completeGoogleLogin } from "../../../../workflows/utils/google-login/complete"
+import { googleCompleteError } from "../../../../workflows/utils/google-login/complete-error"
 import { googleLoginDeps } from "../../../../workflows/utils/google-login/deps"
 import type { StorePostGoogleLoginCompleteType } from "../validators"
 
@@ -29,9 +27,15 @@ export const POST = async (
       })
     )
   } catch (error) {
-    if (error instanceof GoogleLoginError) {
-      throw new MedusaError(MedusaError.Types.NOT_ALLOWED, error.message)
+    const { answer, kind } = googleCompleteError(error)
+    if (kind !== undefined) {
+      // the full error stays in the log; the answer carries only its kind (`complete-error.ts`)
+      try {
+        req.scope.resolve("logger").error(`google-login complete failed (${kind})`, error as Error)
+      } catch {
+        // a missing logger must not hide the real answer
+      }
     }
-    throw error
+    throw answer
   }
 }

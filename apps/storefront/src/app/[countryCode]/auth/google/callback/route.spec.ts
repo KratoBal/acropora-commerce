@@ -73,4 +73,42 @@ describe("GET /{szegmens}/auth/google/callback", () => {
       "/hu/account?google=hiba",
     )
   })
+
+  it("the backend's status and code join the address only for the backend steps, in the safe shape", async () => {
+    const adresse = async (eredmeny: unknown) => {
+      befejezes.kimenet.mockResolvedValue(eredmeny)
+      const res = await GET(keres("shop-staging.acropora.hu"), {
+        params: Promise.resolve({ countryCode: "hu" }),
+      })
+      return res.headers.get("location")
+    }
+    expect(
+      await adresse({
+        kimenet: "hiba",
+        lepes: "complete",
+        allapot: 500,
+        kod: "unexpected_typeerror",
+      }),
+    ).toBe(
+      "/hu/account?google=hiba&lepes=complete&allapot=500&kod=unexpected_typeerror",
+    )
+    // a step that is not a backend step carries neither
+    expect(
+      await adresse({
+        kimenet: "hiba",
+        lepes: "state-elter",
+        allapot: 500,
+        kod: "x",
+      }),
+    ).toBe("/hu/account?google=hiba&lepes=state-elter")
+    // a hostile code is dropped at the address too
+    expect(
+      await adresse({
+        kimenet: "hiba",
+        lepes: "complete",
+        allapot: 400,
+        kod: "a&token=b",
+      }),
+    ).toBe("/hu/account?google=hiba&lepes=complete&allapot=400")
+  })
 })

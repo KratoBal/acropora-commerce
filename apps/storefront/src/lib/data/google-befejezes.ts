@@ -98,7 +98,11 @@ async function befejezes(
       : null
   if (!token) {
     naploHiba("kod-csere", cserelt.ok ? {} : cserelt)
-    return { kimenet: "hiba", lepes: "kod-csere" }
+    return {
+      kimenet: "hiba",
+      lepes: "kod-csere",
+      ...(cserelt.ok ? {} : backendReszlet(cserelt)),
+    }
   }
   const bearer = { authorization: `Bearer ${token}` }
 
@@ -113,7 +117,7 @@ async function befejezes(
   })
   if (!vege.ok) {
     naploHiba("complete", vege)
-    return { kimenet: "hiba", lepes: "complete" }
+    return { kimenet: "hiba", lepes: "complete", ...backendReszlet(vege) }
   }
   const kimenet = googleKimenet(vege.adat?.status)
   if (kimenet !== "ok") return { kimenet }
@@ -131,7 +135,11 @@ async function befejezes(
       : null
   if (!vevoToken) {
     naploHiba("token-frissites", frissitett.ok ? {} : frissitett)
-    return { kimenet: "hiba", lepes: "token-frissites" }
+    return {
+      kimenet: "hiba",
+      lepes: "token-frissites",
+      ...(frissitett.ok ? {} : backendReszlet(frissitett)),
+    }
   }
 
   if (vege.adat?.status === "created") {
@@ -169,7 +177,25 @@ export type GoogleBefejezesEredmeny = {
   kimenet: GoogleEredmeny
   /** csak `hiba` kimenetnél: melyik lépés bukott (titok nélkül, zárt lista) */
   lepes?: GoogleLepes
+  /** a backend lépéseinél (kód-csere, complete, token-frissítés): a backend HTTP állapotkódja és a hibakódja (`not_google`, `unexpected_typeerror`, ...), a címben */
+  allapot?: number
+  kod?: string
 }
+
+/** A backend hibájából a CÍMBE kerülhető rész: háromjegyű állapotkód és egy betű-alsóvonás hibakód (más nem: a cím nem hordozhat szabad szöveget). */
+const backendReszlet = (valasz: {
+  allapot?: number
+  kod?: string
+}): Pick<GoogleBefejezesEredmeny, "allapot" | "kod"> => ({
+  ...(typeof valasz.allapot === "number" &&
+  valasz.allapot >= 100 &&
+  valasz.allapot <= 599
+    ? { allapot: valasz.allapot }
+    : {}),
+  ...(valasz.kod && /^[a-z_]{1,60}$/.test(valasz.kod)
+    ? { kod: valasz.kod }
+    : {}),
+})
 
 /**
  * A GOOGLE-BELEPES VEGE A HIBA LEPESEVEL (acrobot 75404, 2026-12-16): a kirakat naplojat a flotta nem latja, Balazst pedig nem kuldjuk naplot olvasni, ezert a

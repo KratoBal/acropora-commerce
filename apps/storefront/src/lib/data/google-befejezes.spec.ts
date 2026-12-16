@@ -344,6 +344,32 @@ describe("googleBefejezes, the failing step is named in the log", () => {
     expect(await googleBefejezesLepessel("hu", params())).toEqual({
       kimenet: "hiba",
       lepes: "complete",
+      allapot: 500,
+    })
+  })
+
+  it("the backend's status and error code come back with the step, only in the safe shape", async () => {
+    suti()
+    valaszok["POST /store/google-login/complete"] = {
+      status: 500,
+      body: { code: "unexpected_typeerror", message: "secret anna@example.hu" },
+    }
+    expect(await googleBefejezesLepessel("hu", params())).toEqual({
+      kimenet: "hiba",
+      lepes: "complete",
+      allapot: 500,
+      kod: "unexpected_typeerror",
+    })
+    // a code with a character outside letters and underscore never travels
+    suti()
+    valaszok["POST /store/google-login/complete"] = {
+      status: 400,
+      body: { code: "x&token=1" },
+    }
+    expect(await googleBefejezesLepessel("hu", params())).toEqual({
+      kimenet: "hiba",
+      lepes: "complete",
+      allapot: 400,
     })
   })
 

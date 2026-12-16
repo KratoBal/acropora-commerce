@@ -13,7 +13,7 @@ export async function GET(
 ) {
   const { countryCode } = await ctx.params
   if (!googleKozegE(countryCode)) return new NextResponse(null, { status: 404 })
-  const { kimenet, lepes } = await googleBefejezesLepessel(
+  const { kimenet, lepes, allapot, kod } = await googleBefejezesLepessel(
     countryCode,
     req.nextUrl.searchParams,
   )
@@ -23,6 +23,14 @@ export async function GET(
     kimenet === "hiba" && lepes && GOOGLE_LEPESEK.includes(lepes)
       ? `&lepes=${lepes}`
       : ""
+  // a backend lépéseinél a HTTP állapotkód és a hibakód is a címben (Balázs 17:38 UTC valódi próbája: a `complete` bukott, a kirakat naplóját a flotta nem látja): a számot és a
+  // betű-alsóvonás kódot a feldolgozás már szűrte, a címbe csak ez kerül
+  const reszlet =
+    lepesCim &&
+    lepes &&
+    ["kod-csere", "complete", "token-frissites"].includes(lepes)
+      ? `${typeof allapot === "number" ? `&allapot=${allapot}` : ""}${kod && /^[a-z_]{1,60}$/.test(kod) ? `&kod=${kod}` : ""}`
+      : ""
   // RELATÍV `Location`, szándékosan (a `payment-return` a9813f18 mintájára; Balázs, 2026-12-16 16:27 UTC: a belépés után a vevő a
   // `https://localhost:8000/hu/account?google=hiba` címre került): a fordított proxy mögött a `req.nextUrl.origin` a konténer saját
   // címe, ezért az abszolút átirányítás oda vitt. A relatív cím azon a gazdán marad, ahonnan a vevő jött. A `NextResponse.redirect`
@@ -30,7 +38,7 @@ export async function GET(
   return new NextResponse(null, {
     status: 303,
     headers: {
-      Location: `/${countryCode}/account?google=${kimenet}${lepesCim}`,
+      Location: `/${countryCode}/account?google=${kimenet}${lepesCim}${reszlet}`,
     },
   })
 }
