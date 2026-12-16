@@ -91,6 +91,23 @@ describe("az uj kezdolap carousel-adata", () => {
   })
 })
 
+/**
+ * A NYITOOLDAL EGYETLEN h1-E (K19, 2026-12-16): a kiszolgalt `/hu` 0 darab h1-et adott, mert a #1099 a regi kezdolapba tette, a `/hu` pedig ezt az uj lapot rendereli.
+ * MI PIROSIT: ha az uj lapon nincs h1; ha kettő van; ha nem a bolt neve; ha nem rejtett (az oldal kinezete valtozna).
+ */
+describe("a nyitooldal h1-e", () => {
+  it("exactly one h1: the shop's name, visually hidden", async () => {
+    adat.kezdolapTartalom.mockResolvedValue(null)
+    const { container } = render(
+      await UjKezdolap({ params: Promise.resolve({ countryCode: "hu" }) }),
+    )
+    const cimek = container.querySelectorAll("h1")
+    expect(cimek).toHaveLength(1)
+    expect(cimek[0]!.textContent).toBe("Acropora")
+    expect(cimek[0]!.className).toContain("sr-only")
+  })
+})
+
 describe("a YouTube-sor helye", () => {
   it("is on the page, after the Tudástár block and before the Friss a boltból row", async () => {
     adat.kezdolapTartalom.mockResolvedValue(null)

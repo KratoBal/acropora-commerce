@@ -1,5 +1,6 @@
 import { kezdolapTartalom } from "@lib/data/kezdolap-tartalom"
 import { kategoriaOszlop, veletlenValogatas } from "@lib/data/uj-kezdolap"
+import { STORE_NAME } from "@lib/store"
 import Beuszo from "@modules/common/components/beuszo"
 import Blog from "@modules/uj-kezdolap/blog"
 import Carousel from "@modules/uj-kezdolap/carousel"
@@ -48,6 +49,8 @@ export default async function UjKezdolap(props: {
       className="bg-tk-bg font-text text-body text-tk-ink"
       data-testid="uj-kezdolap"
     >
+      {/* A LAP EGYETLEN h1-e (K19 atvizsgalas: a nyitooldalon nem volt; a #1099 a REGI kezdolapba tette, de a `/hu` az A v2 kapcsolo miatt ERRE az utvonalra megy): a bolt neve, rajzolatlanul. */}
+      <h1 className="sr-only">{STORE_NAME}</h1>
       <section className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-4 px-4 pt-4 small:grid-cols-[240px_1fr] small:px-16">
         <KategoriaOszlop sorok={sorok} countryCode={countryCode} />
         <Carousel diak={diak} />
