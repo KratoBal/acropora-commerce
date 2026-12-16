@@ -1,6 +1,7 @@
 import type { KezdolapTartalom } from "@modules/kezdolap/tartalom"
 import { localeOf } from "@lib/i18n/locale"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
+import { kepAttributumok } from "@lib/util/optimalizalt-kep"
 
 import { KARTYA, LINK } from "@modules/common/megjelenes"
 
@@ -66,11 +67,18 @@ export default async function FrissABoltbol({
               data-testid="uj-friss-poszt"
             >
               <div className="aspect-[4/3] w-full overflow-hidden rounded-[var(--r-btn)] bg-tk-bg">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {/* eslint-disable-next-line @next/next/no-img-element -- the attributes come from getImageProps when the address is the shop's own /static/ image; the OS article images stay as they are */}
                 <img
-                  src={poszt.image_url}
+                  {...kepAttributumok({
+                    src: poszt.image_url,
+                    alt: "",
+                    width: 400,
+                    height: 300,
+                    // ugyanaz a ket-hat oszlopos racs, mint a Valogattuk soron (T11)
+                    sizes:
+                      "(min-width: 1440px) 200px, (min-width: 1024px) calc((100vw - 188px) / 6), calc(50vw - 40px)",
+                  })}
                   alt=""
-                  loading="lazy"
                   className="h-full w-full object-cover transition-transform duration-500 ease-[var(--ease-out)] group-hover:scale-[1.04] motion-reduce:group-hover:scale-100"
                 />
               </div>

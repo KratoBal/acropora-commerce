@@ -120,6 +120,38 @@ describe("MertEztNezted", () => {
     expect(osztaly("keszlet")).toContain("object-contain")
   })
 
+  it("the shop's own thumbnail goes through the optimiser with sizes, lazily (T11)", async () => {
+    window.localStorage.removeItem(MEGNEZETT_KULCS)
+    vi.stubEnv(
+      "NEXT_PUBLIC_MEDUSA_BACKEND_URL",
+      "https://commerce-stage.acropora.hu",
+    )
+    try {
+      render(
+        <MertEztNezted
+          countryCode="hu"
+          valogatas={[
+            {
+              id: "a",
+              handle: "a",
+              title: "a",
+              thumbnail: "https://commerce-stage.acropora.hu/static/a.webp",
+              ar: "1 Ft",
+              eloAllat: false,
+            },
+          ]}
+        />,
+      )
+      const [kep] = await screen.findAllByTestId("uj-valogattuk-kep")
+      expect(kep.getAttribute("src")).toMatch(/^\/_next\/image\?url=/)
+      expect(kep.getAttribute("srcset")).toBeTruthy()
+      expect(kep.getAttribute("sizes")).toContain("/ 6")
+      expect(kep.getAttribute("loading")).toBe("lazy")
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it("a product without accessories, or a failing answer, shows nothing", async () => {
     window.localStorage.setItem(
       MEGNEZETT_KULCS,

@@ -14,7 +14,10 @@ vi.mock("next/navigation", () => ({
   useParams: () => ({ countryCode: "hu" }),
 }))
 
-import KategoriaCsempek, { RALEPES_KESLELTETES_MS } from "./kategoria-csempek"
+import KategoriaCsempek, {
+  CSEMPE_KEP_SIZES,
+  RALEPES_KESLELTETES_MS,
+} from "./kategoria-csempek"
 
 afterEach(cleanup)
 
@@ -200,5 +203,37 @@ describe("KategoriaCsempek", () => {
       expect(link.getAttribute("href")).toBe("/hu/categories/a1")
       expect(link.className).toContain("min-h-[var(--touch)]")
     })
+  })
+})
+
+/**
+ * A CSEMPE KEPE AZ OPTIMALIZALON AT (T11, commerce-audit-2026-12-16: a `/hu/kategoriak` egy 279 KB-os JPG-t toltott egy csempebe). MI PIROSIT: ha a Medusa
+ * `/static/` kepe nyersen menne, `srcset` es a racs szerinti `sizes` nelkul; ha mas hosztu kep az optimalizalora kerulne; ha a csempe kepe nem lusta.
+ */
+describe("KategoriaCsempek images", () => {
+  const HATTER = "https://commerce-stage.acropora.hu"
+  afterEach(() => vi.unstubAllEnvs())
+
+  it("the shop's own photo: optimiser address, srcset, the grid's sizes, lazy", () => {
+    vi.stubEnv("NEXT_PUBLIC_MEDUSA_BACKEND_URL", HATTER)
+    render(
+      <KategoriaCsempek
+        csempek={[csempe("a", { kep: `${HATTER}/static/a.jpg` })]}
+        cim="x"
+      />,
+    )
+    const kep = screen.getByTestId("kategoria-csempe-kep")
+    expect(kep.getAttribute("src")).toMatch(/^\/_next\/image\?url=/)
+    expect(kep.getAttribute("srcset")).toBeTruthy()
+    expect(kep.getAttribute("sizes")).toBe(CSEMPE_KEP_SIZES)
+    expect(kep.getAttribute("loading")).toBe("lazy")
+  })
+
+  it("another host's photo stays as it is", () => {
+    vi.stubEnv("NEXT_PUBLIC_MEDUSA_BACKEND_URL", HATTER)
+    render(<KategoriaCsempek csempek={[csempe("a")]} cim="x" />)
+    const kep = screen.getByTestId("kategoria-csempe-kep")
+    expect(kep.getAttribute("src")).toBe("https://x.test/a.jpg")
+    expect(kep.getAttribute("srcset")).toBeNull()
   })
 })

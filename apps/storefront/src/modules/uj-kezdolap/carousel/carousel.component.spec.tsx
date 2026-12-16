@@ -211,3 +211,48 @@ describe("Carousel", () => {
     expect(cimkek[0]!.className).not.toContain("bg-a2-green")
   })
 })
+
+/**
+ * A CAROUSEL KEPEI (T11-T12, commerce-audit-2026-12-16). MI PIROSIT: ha a Medusa `/static/` kepe nyersen menne; ha a kezdolap LCP-kepe (az elso oldal nagy
+ * csempeje) nem kap `fetchpriority="high"`-t, vagy a kicsik is megkapjak; ha lapozas utan a masik oldal nagy kepe is kiemelt lenne.
+ */
+describe("Carousel images", () => {
+  const HATTER = "https://commerce-stage.acropora.hu"
+  beforeEach(() => vi.stubEnv("NEXT_PUBLIC_MEDUSA_BACKEND_URL", HATTER))
+  afterEach(() => vi.unstubAllEnvs())
+  const kepek = () =>
+    screen
+      .getAllByTestId("uj-carousel-csempe")
+      .map((c) => c.querySelector("img")!)
+
+  it("the shop's own photos go through the optimiser with sizes; only the first page's large photo is high priority", () => {
+    render(
+      <Carousel
+        diak={Array.from({ length: 6 }, (_, i) =>
+          dia(i + 1, { image_url: `${HATTER}/static/hero-${i + 1}.webp` }),
+        )}
+      />,
+    )
+    const [nagy, ...kicsik] = kepek()
+    expect(nagy.getAttribute("src")).toMatch(/^\/_next\/image\?url=/)
+    expect(nagy.getAttribute("srcset")).toBeTruthy()
+    expect(nagy.getAttribute("sizes")).toContain("100vw")
+    expect(nagy.getAttribute("fetchpriority")).toBe("high")
+    expect(nagy.getAttribute("loading")).toBe("eager")
+    for (const k of kicsik) {
+      expect(k.getAttribute("src")).toMatch(/^\/_next\/image\?url=/)
+      expect(k.getAttribute("fetchpriority")).toBeNull()
+      expect(k.getAttribute("loading")).toBe("lazy")
+    }
+    fireEvent.click(screen.getByLabelText("2. oldal"))
+    expect(kepek()[0].getAttribute("fetchpriority")).toBeNull()
+  })
+
+  it("an image from another host stays as it is (the optimiser would refuse it)", () => {
+    render(<Carousel diak={diak(3)} />)
+    const [nagy] = kepek()
+    expect(nagy.getAttribute("src")).toBe("https://x.test/1.jpg")
+    expect(nagy.getAttribute("srcset")).toBeNull()
+    expect(nagy.getAttribute("fetchpriority")).toBe("high")
+  })
+})

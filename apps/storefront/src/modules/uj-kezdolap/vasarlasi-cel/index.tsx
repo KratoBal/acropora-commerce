@@ -1,6 +1,7 @@
 import { vasarlasiCel } from "@lib/data/uj-kezdolap"
 import { localeOf } from "@lib/i18n/locale"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
+import { kepAttributumok } from "@lib/util/optimalizalt-kep"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 /**
@@ -22,6 +23,16 @@ export function racsOsztaly(darab: number): string {
               ? "small:grid-cols-2"
               : "small:grid-cols-1"
   return `flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 small:grid small:snap-none small:overflow-visible small:pb-0 ${oszlop}`
+}
+
+/**
+ * THE TILE PHOTO'S DISPLAYED WIDTH (T11): 150 px in the phone's scrolling row, and from the desktop breakpoint one column per tile (up to six) in the
+ * 1440 px frame (`small:px-16`, `gap-3`).
+ */
+export function vasarlasiCelSizes(darab: number): string {
+  const n = Math.min(Math.max(darab, 1), 6)
+  const res = 12 * (n - 1)
+  return `(min-width: 1440px) ${Math.ceil((1312 - res) / n)}px, (min-width: 1024px) calc((100vw - ${128 + res}px) / ${n}), 150px`
 }
 
 /**
@@ -55,11 +66,16 @@ export default async function VasarlasiCel({
               className="group relative block aspect-square overflow-hidden rounded-[var(--r-card)] bg-[#06223d] small:aspect-[4/3]"
               data-testid="uj-vasarlasi-cel-csempe"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {/* eslint-disable-next-line @next/next/no-img-element -- the attributes come from getImageProps when the address is the shop's own /static/ image, so the image is optimised */}
               <img
-                src={csempe.kep}
+                {...kepAttributumok({
+                  src: csempe.kep,
+                  alt: "",
+                  width: 400,
+                  height: 300,
+                  sizes: vasarlasiCelSizes(csempek.length),
+                })}
                 alt=""
-                loading="lazy"
                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
               />
               {/* A FELIRAT A KEP ALJAN, SOTET ATMENETEN (Picasso 72215): nem kulon sav, igy a kep egesz magassaga latszik, a feher 14 px felirat kontrasztjat az atmenet adja */}
