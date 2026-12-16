@@ -20,7 +20,9 @@ export function useCegKereses(
   // a mar beirt (mentett, kosaron allo) szamra nem keresunk: csak a vevo VALTOZTATASA indit keresest
   const utolso = useRef<string | null>(adoszamTorzs(adoszam))
   const kezelo = useRef(onTalalat)
-  kezelo.current = onTalalat
+  useEffect(() => {
+    kezelo.current = onTalalat
+  })
 
   useEffect(() => {
     const torzs = adoszamTorzs(adoszam)

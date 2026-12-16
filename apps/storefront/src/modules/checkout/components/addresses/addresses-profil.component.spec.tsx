@@ -9,6 +9,10 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams("step=address"),
 }))
 
+vi.mock("@lib/data/ceg-adat", () => ({
+  cegAdatKereses: vi.fn(async () => ({ status: "nincs" })),
+}))
+
 import Addresses from "./index"
 
 afterEach(cleanup)

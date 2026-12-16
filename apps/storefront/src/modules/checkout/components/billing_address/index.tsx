@@ -30,7 +30,9 @@ const BillingAddress = ({
   })
 
   const aktualis = useRef(formData)
-  aktualis.current = formData
+  useEffect(() => {
+    aktualis.current = formData
+  })
   const kitoltott = useRef<Record<string, string>>({})
   useEffect(() => {
     if (!cegAdat) return

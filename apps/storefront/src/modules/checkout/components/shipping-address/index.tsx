@@ -76,7 +76,9 @@ const ShippingAddress = ({
   // AZ ADOSZAMBOL KITOLTES (acrobot 75504): a cegnev az uresre vagy a MI korabbi kitoltesunkre kerul, a vevo kezzel irt cegnevehez nem nyulunk; a szekhely cime a KULON szamlazasi cim urlapjat tolti (a szallitasi
   // cim a csomag uti celja, azt nem irjuk felul)
   const aktualisUrlap = useRef(formData)
-  aktualisUrlap.current = formData
+  useEffect(() => {
+    aktualisUrlap.current = formData
+  })
   const kitoltottCegnev = useRef<string | undefined>(undefined)
   const [cegKitoltve, setCegKitoltve] = useState(false)
   useCegKereses(formData.tax_id ?? "", ceges, (talalat) => {
