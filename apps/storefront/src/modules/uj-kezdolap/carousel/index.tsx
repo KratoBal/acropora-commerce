@@ -179,7 +179,7 @@ export default function Carousel({ diak }: { diak: readonly CarouselDia[] }) {
         ))}
       </div>
       {darab > 1 ? (
-        <div className="mt-3 flex items-center justify-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
           <button
             type="button"
             onClick={() => lep(-1)}
@@ -195,7 +195,7 @@ export default function Carousel({ diak }: { diak: readonly CarouselDia[] }) {
               onClick={() => setAllas(i)}
               aria-label={t("ujKezdolap.carouselGo", { n: String(i + 1) })}
               aria-current={i === allas ? "true" : undefined}
-              className="flex h-11 w-7 items-center justify-center"
+              className="relative mx-1 flex h-11 w-7 items-center justify-center before:absolute before:left-1/2 before:top-0 before:h-11 before:w-11 before:-translate-x-1/2 before:content-['']"
             >
               <span
                 className={`block h-1.5 w-7 rounded-full ${i === allas ? "bg-a2-orange" : "bg-[#c9d3db]"}`}
@@ -204,17 +204,19 @@ export default function Carousel({ diak }: { diak: readonly CarouselDia[] }) {
           ))}
           {/* LATHATO SZUNET / LEJATSZAS (Picasso Mozgas, 14. sor): a carousel megall egerre, fokuszra ES erre a gombra is; csokkentett mozgasnal nincs automata lepes, tehat a gomb sem kell */}
           {csokkentett ? null : (
-            <button
-              type="button"
-              onClick={() => setSzunet((s) => !s)}
-              aria-pressed={szunet}
-              className="flex h-11 items-center justify-center rounded-full border border-a2-line bg-white px-3 text-small text-a2-ink"
-              data-testid="uj-carousel-szunet"
-            >
-              {szunet
-                ? t("ujKezdolap.carouselPlay")
-                : t("ujKezdolap.carouselPause")}
-            </button>
+            <div className="order-last flex w-full justify-center min-[480px]:order-none min-[480px]:w-auto">
+              <button
+                type="button"
+                onClick={() => setSzunet((s) => !s)}
+                aria-pressed={szunet}
+                className="flex h-11 items-center justify-center rounded-full border border-a2-line bg-white px-3 text-small text-a2-ink"
+                data-testid="uj-carousel-szunet"
+              >
+                {szunet
+                  ? t("ujKezdolap.carouselPlay")
+                  : t("ujKezdolap.carouselPause")}
+              </button>
+            </div>
           )}
           <button
             type="button"

@@ -174,7 +174,7 @@ export default function EloAllatKartya({
           className={
             "flex items-center justify-center font-medium " +
             m(
-              "h-[38px] text-[13px] small:h-[44px] small:text-[14px] ",
+              "h-[44px] text-[13px] small:text-[14px] ",
               "h-[44px] text-[14px] ",
             ) +
             (eladva
