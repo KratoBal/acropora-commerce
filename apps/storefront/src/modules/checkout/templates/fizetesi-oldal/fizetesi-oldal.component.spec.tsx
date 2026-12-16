@@ -3,6 +3,12 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { szerverFa } from "@lib/teszt/szerver-fa"
 
+const navigacio = vi.hoisted(() => ({ replace: vi.fn() }))
+vi.mock("next/navigation", () => ({
+  useParams: () => ({ countryCode: "hu" }),
+  usePathname: () => "/hu/checkout",
+  useRouter: () => ({ replace: navigacio.replace, push: vi.fn() }),
+}))
 vi.mock("@lib/data/cart", () => ({
   retrieveCartShippingClass: vi.fn(async () => null),
 }))
@@ -44,7 +50,11 @@ vi.mock("@modules/checkout/components/discount-code", () => ({
 
 import FizetesiOldal from "./index"
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  navigacio.replace.mockReset()
+  window.sessionStorage.clear()
+})
 
 /**
  * A STRIPE BIZALMI MONDATA (acrobot 27110). MI PIROSIT: a "Rendelés
@@ -65,6 +75,38 @@ describe("a fizetési oldal véglegesítése", () => {
     expect(within(veglegesites).getByTestId("aszf")).toBeInTheDocument()
     expect(screen.getByTestId("fizetesi-mod")).toBeInTheDocument()
     expect(screen.queryByText(/kártyaadatokat/)).toBeNull()
+  })
+
+  /**
+   * A FIZETESI OLDAL NEM NYILIK MEGEROSITETLEN SZALLITASI MODDAL (acrobot 75523; a teszten merve: a szallitasi lepes komponense ezen az oldalon nincs ott, ezert annak visszaugrasa sosem futott). MI PIROSIT:
+   * ha a lap nem tartalmazza a vedot; ha a vedo nem a kosar utolso szallitasi modjat adja at.
+   */
+  it("a megerősítetlen szállítási móddal a szállítási lépésre ugrik, a megerősítettel nem", async () => {
+    const kosar = {
+      id: "cart_1",
+      shipping_methods: [{ shipping_option_id: "so_gls" }],
+    } as never
+    const rajzol = async () =>
+      render(
+        await szerverFa(
+          await FizetesiOldal({ cart: kosar, countryCode: "hu" }),
+        ),
+      )
+    await rajzol()
+    expect(navigacio.replace).toHaveBeenCalledWith(
+      "/hu/checkout?step=delivery",
+      {
+        scroll: false,
+      },
+    )
+    cleanup()
+    navigacio.replace.mockReset()
+    window.sessionStorage.setItem(
+      "acropora.szallitas.megerosites",
+      JSON.stringify({ kosar: "cart_1", opcio: "so_gls" }),
+    )
+    await rajzol()
+    expect(navigacio.replace).not.toHaveBeenCalled()
   })
 
   /**

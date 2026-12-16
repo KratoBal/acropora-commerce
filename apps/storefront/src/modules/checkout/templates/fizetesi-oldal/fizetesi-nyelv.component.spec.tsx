@@ -8,6 +8,8 @@ let orszagKod = "hu"
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ countryCode: orszagKod }),
+  usePathname: () => "/hu/checkout",
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }))
 vi.mock("@lib/data/fulfillment", () => ({
   listCartShippingMethods: vi.fn(async () => null),

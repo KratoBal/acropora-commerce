@@ -87,6 +87,25 @@ beforeAll(async () => {
     await ctx.addCookies([
       { name: "_medusa_cart_id", value: KOSAR.kosarId, url: ALAP },
     ])
+  /*
+    A TESZT-LATOGATO KIVALASZTOTTA A SZALLITASI MODOT (acrobot 75523/75530, a #1130): a kosarban allo szallitasi mod csak akkor valasztott, ha a vevo ebben a bongeszo
+    munkamenetben megerositette (`lib/util/szallitas-megerosites.ts`); a fizetesi oldal megerositetlen modnal a szallitasi lepesre ugrik. A teszt-kosar modjat az API
+    tette a kosarba, tehat a bongeszo megerositese nelkul a fizetesi oldal (penztar-fizetes) sosem nyilna meg, es a teszt idotullepessel bukna (a #1130 elso CI-futasa).
+  */
+  if (KOSAR.kosarId && KOSAR.szallitasiOpcio)
+    await ctx.addInitScript(
+      ([kosar, opcio]) => {
+        try {
+          window.sessionStorage.setItem(
+            "acropora.szallitas.megerosites",
+            JSON.stringify({ kosar, opcio }),
+          )
+        } catch {
+          // nincs tarolo
+        }
+      },
+      [KOSAR.kosarId, KOSAR.szallitasiOpcio],
+    )
   oldal = await ctx.newPage()
 })
 afterAll(async () => {
