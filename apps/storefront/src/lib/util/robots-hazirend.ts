@@ -59,13 +59,15 @@ export const ELES_HOSZTOK = ["shop.acropora.hu"] as const
  * A tiltott privat lapokon a noindex is marad: egy mar felfedezett URL-t a
  * Disallow nem vesz ki az indexbol.
  */
-export const TILTOTT_SZAKASZOK = [
-  "cart",
-  "checkout",
-  "account",
-  "order",
-  "rendeles-fizetese",
-] as const
+/**
+ * A KOSAR, A PENZTAR ES A FIOK KIKERULT A TILTOTT UTAK KOZUL (nautilus audit S12, acrobot dontese 2026-12-16, SEO-kerdes): az o lapjaik `noindex, nofollow`
+ * meta robotst kapnak, a Google a noindexet viszont csak akkor LATJA, ha letoltheti a lapot. Egy `Disallow` melletti noindex tehat nem erositi egymast:
+ * a robot a lapot nem kéri le, a noindexet soha nem olvassa, es egy mar felfedezett cim csupasz URL-kent az indexben maradhat. A harom lap
+ * semmi tartalmat nem ad a robotnak (a kosar es a fiok munkamenet-fuggo, a penztar ures kosarral a kosarra tér), tehat a letoltese nem kar.
+ * A RENDELES-LAPOK TILTVA MARADNAK (`order`, `rendeles-fizetese`): azok tokenes, egyszeri cimek, es a kérés a harom lapra szolt; ugyanez az erv rajuk is
+ * all, ha acrobot kéri, egy sor.
+ */
+export const TILTOTT_SZAKASZOK = ["order", "rendeles-fizetese"] as const
 
 export function elesTiltottUtak(orszagKodok: readonly string[]): string[] {
   return [

@@ -53,14 +53,18 @@ describe("az éles robots.txt nem tiltja a noindex-elt URL-eket", () => {
     fejlecek.host = "shop.acropora.hu"
     const txt = resolveRobots(await robots())
     for (const ut of [
-      "/hu/cart",
-      "/hu/checkout?step=address",
-      "/hu/account/orders",
       "/hu/order/order_01/confirmed",
       "/hu/rendeles-fizetese/token123",
       "/api/rum",
     ])
       expect(robotsEngedi(txt, ut), `${ut}\n${txt}`).toBe(false)
+    // a kosar, a pénztár és a fiók járható: a noindexüket a Google csak letöltve látja (S12, acrobot 2026-12-16)
+    for (const ut of [
+      "/hu/cart",
+      "/hu/checkout?step=address",
+      "/hu/account/orders",
+    ])
+      expect(robotsEngedi(txt, ut), `${ut}\n${txt}`).toBe(true)
     for (const ut of [
       "/hu/termek/cartridge-szurobetet",
       "/hu/termek/accountable-pumpa",

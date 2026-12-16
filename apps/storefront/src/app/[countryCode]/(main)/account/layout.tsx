@@ -4,8 +4,8 @@ import AccountLayout from "@modules/account/templates/account-layout"
 import { Metadata } from "next"
 
 /**
- * A FIOK (belepes, profil, rendelesek, cimek) NEM INDEXELHETO (S12, nautilus audit 2026-12-16). A robots.txt tiltja, de egy mar felfedezett, belinkelt cim
- * a Disallow ellenere bekerulhet az indexbe; a laponkenti meta robots ezt zarja. A layout metaadata az alatta levo minden lapra (a parhuzamos utvonalakra is) ervenyes.
+ * A FIOK (belepes, profil, rendelesek, cimek) NEM INDEXELHETO (S12, nautilus audit 2026-12-16). A robots.txt NEM tiltja (a noindexet a Google csak letoltve
+ * latja), tehat a laponkenti meta robots az egyetlen jel. A layout metaadata az alatta levo minden lapra (a parhuzamos utvonalakra is) ervenyes.
  */
 export const metadata: Metadata = {
   robots: { index: false, follow: false },

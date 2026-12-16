@@ -70,13 +70,19 @@ describe("az éles hoszt tiltott útjai", () => {
   it("két régió két sort ad, csillag nélkül, a rendelés-lapokkal", () => {
     const ket = elesTiltottUtak(["hu", "at"])
     for (const ut of [
-      "/hu/cart",
-      "/at/cart",
       "/hu/order",
+      "/at/order",
       "/hu/rendeles-fizetese",
       "/api/",
     ])
       expect(ket).toContain(ut)
     expect(ket.some((m) => m.includes("*"))).toBe(false)
+  })
+
+  it("a kosár, a pénztár és a fiók NINCS tiltva (a noindexüket csak letöltve látja a Google)", () => {
+    const ket = elesTiltottUtak(["hu", "at"])
+    for (const szakasz of ["cart", "checkout", "account"])
+      for (const kod of ["hu", "at"])
+        expect(ket.some((m) => m.startsWith(`/${kod}/${szakasz}`))).toBe(false)
   })
 })
