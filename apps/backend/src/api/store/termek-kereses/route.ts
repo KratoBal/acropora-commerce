@@ -1,7 +1,7 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 
-import { sqlFeltetelek } from "./kereses-sql";
+import { rangsorSql, sqlFeltetelek } from "./kereses-sql";
 import { keresesiTerv } from "./kereses-terv";
 
 /**
@@ -107,6 +107,9 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
 
   const kapcsolat = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION);
   const { feltetelek, ertekek } = sqlFeltetelek(terv);
+  // `rendezes=relevancia`: a talalatok rangsorolva (a cimben talalt kerdes elol), egyenlo pontnal a mai sorrend; nelkule valtozatlanul `created_at` szerint
+  const rangsor =
+    req.query.rendezes === "relevancia" ? rangsorSql(terv, kifejezes) : null;
 
   const sql = `
     SELECT p.id
@@ -114,11 +117,14 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
     WHERE p.deleted_at IS NULL
       AND p.status = 'published'
       AND ${feltetelek}
-    ORDER BY p.created_at DESC, p.id DESC
+    ORDER BY ${rangsor ? `(${rangsor.kifejezes}) DESC, ` : ""}p.created_at DESC, p.id DESC
     LIMIT ${FELSO_HATAR + 1}
   `;
 
-  const eredmeny = await kapcsolat.raw(sql, ertekek);
+  const eredmeny = await kapcsolat.raw(sql, [
+    ...ertekek,
+    ...(rangsor?.ertekek ?? []),
+  ]);
   const sorok: Array<{ id: string }> = eredmeny?.rows ?? [];
   const csonkolt = sorok.length > FELSO_HATAR;
 

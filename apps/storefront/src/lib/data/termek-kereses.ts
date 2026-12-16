@@ -36,6 +36,11 @@ export type KeresesTalalat = {
 
 export async function keresesTalalatok(
   kifejezes: string,
+  /**
+   * `relevancia`: a talalatok a cimben talalt kerdes szerint rangsorolva (a "red sea" elol a RedSea termekeket hozza, nem a "Clarisea"-t); egyenlo
+   * pontnal a legujabb elol. A keresesi lap ezt kapja, ha a vevo nem valasztott rendezest (K19, 2026-12-16).
+   */
+  opciok: { relevancia?: boolean } = {},
 ): Promise<KeresesTalalat> {
   const tiszta = kifejezes.trim()
   if (!tiszta) return { ids: [], count: 0, csonkolt: false }
@@ -43,7 +48,9 @@ export async function keresesTalalatok(
   try {
     return await sdk.client.fetch<KeresesTalalat>("/store/termek-kereses", {
       method: "GET",
-      query: { q: tiszta },
+      query: opciok.relevancia
+        ? { q: tiszta, rendezes: "relevancia" }
+        : { q: tiszta },
       cache: "no-store",
     })
   } catch (hiba) {

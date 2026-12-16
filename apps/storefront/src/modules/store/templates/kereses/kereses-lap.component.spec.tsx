@@ -106,6 +106,27 @@ afterEach(() => {
  * a szuro nem jut el a lekerdezesig; ha ures halmazzal lekerdezes indul.
  */
 describe("a keresési találatok lapja", () => {
+  /**
+   * A TALALATI SORREND (K19, 2026-12-16): rendezes nelkul a vegpont rangsorolva adja a talalatokat, a vevo valasztotta rendezesnel a mai sorrendet kerjuk.
+   * MI PIROSIT: ha a rangsor kerese elmarad az alapertelmezett lapon, vagy egy valasztott rendezesnel is kerjuk (a "Legujabbak" nem a legujabbat adna).
+   */
+  it("rendezés nélkül rangsort kér, választott rendezésnél a mai sorrendet", async () => {
+    await lap()
+    expect(kereses.keresesTalalatok).toHaveBeenLastCalledWith("led", {
+      relevancia: true,
+    })
+    cleanup()
+    await lap({ sortBy: "created_at" })
+    expect(kereses.keresesTalalatok).toHaveBeenLastCalledWith("led", {
+      relevancia: false,
+    })
+    cleanup()
+    await lap({ sortBy: "price_asc" })
+    expect(kereses.keresesTalalatok).toHaveBeenLastCalledWith("led", {
+      relevancia: false,
+    })
+  })
+
   it("a fej: felülcím, cím, a mező a kérdéssel, a találatszám", async () => {
     await lap()
     expect(screen.getByTestId("store-page-title").textContent).toBe("Találatok")

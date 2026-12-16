@@ -84,6 +84,7 @@ export const en: Dictionary = {
   sort: {
     title: "Sort",
     newest: "Newest",
+    relevance: "Best match",
     priceAsc: "Price: low to high",
     priceDesc: "Price: high to low",
   },
