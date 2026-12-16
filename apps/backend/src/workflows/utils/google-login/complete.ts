@@ -35,12 +35,29 @@ export type GoogleLoginResult = {
   password_removed: boolean
 }
 
+/**
+ * WHERE GOOGLE'S CLAIMS LIVE (Balázs's real sign-in, 2026-12-16 18:32 UTC: `complete` refused with `no_email`, the Google code exchange had worked). Medusa's Google provider stores the id_token's
+ * claims (`email`, `given_name`, `family_name`, `name`, `picture`) as the `user_metadata` of the PROVIDER IDENTITY (`provider_identities[].user_metadata`, the provider's own record of the
+ * person), NOT of the auth identity: an auth identity has `app_metadata` only (the types of `@medusajs/types`: `AuthIdentityDTO` has no `user_metadata`, `ProviderIdentityDTO` has). This
+ * file read the auth identity's `user_metadata`, which is always empty, so no Google sign-in could ever pass `complete`; the unit tests passed because their fixture put the claims on the
+ * auth identity, the shape the code expected, never the one Medusa makes.
+ */
+type ProviderIdentity = {
+  id: string
+  provider: string
+  entity_id: string
+  user_metadata?: Record<string, unknown> | null
+}
+
 type AuthIdentity = {
   id: string
   app_metadata?: Record<string, unknown> | null
-  user_metadata?: Record<string, unknown> | null
-  provider_identities?: { id: string; provider: string; entity_id: string }[] | null
+  provider_identities?: ProviderIdentity[] | null
 }
+
+/** Google's claims about the person: the `user_metadata` of the Google provider identity (empty when there is none). */
+const googleClaims = (identity: AuthIdentity): Record<string, unknown> =>
+  identity.provider_identities?.find((p) => p.provider === "google")?.user_metadata ?? {}
 
 type Customer = {
   id: string
@@ -125,7 +142,8 @@ export const completeGoogleLogin = async (
     return { status: "already", customer_id: String(identity.app_metadata!.customer_id), password_removed: false }
   }
 
-  const email = text(identity.user_metadata?.email)?.toLowerCase()
+  const claims = googleClaims(identity)
+  const email = text(claims.email)?.toLowerCase()
   if (!email) {
     throw new GoogleLoginError("no_email", "Google gave no email address.")
   }
@@ -139,8 +157,8 @@ export const completeGoogleLogin = async (
     const created = await deps.createCustomerAccount({
       authIdentityId: identity.id,
       email,
-      first_name: text(identity.user_metadata?.given_name),
-      last_name: text(identity.user_metadata?.family_name),
+      first_name: text(claims.given_name),
+      last_name: text(claims.family_name),
     })
     return { status: "created", customer_id: created.id, password_removed: false }
   }
@@ -218,7 +236,7 @@ export const confirmGoogleLink = async (
   if (text(identity.app_metadata?.customer_id)) {
     return { status: "already", customer_id: String(identity.app_metadata!.customer_id), password_removed: false }
   }
-  const email = text(identity.user_metadata?.email)?.toLowerCase()
+  const email = text(googleClaims(identity).email)?.toLowerCase()
   if (!email || email !== payload.email.toLowerCase()) {
     throw new GoogleLoginError("no_email", "The address of the token and of the Google identity differ.")
   }

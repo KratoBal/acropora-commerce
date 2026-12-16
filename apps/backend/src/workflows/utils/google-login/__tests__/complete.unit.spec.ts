@@ -9,18 +9,30 @@ import {
 type AI = {
   id: string
   app_metadata?: Record<string, unknown>
-  user_metadata?: Record<string, unknown>
-  provider_identities?: { id: string; provider: string; entity_id: string }[]
+  provider_identities?: { id: string; provider: string; entity_id: string; user_metadata?: Record<string, unknown> }[]
 }
 
-/** The auth identity the Google callback made: a Google provider identity, Google's claims, no customer. */
-const GOOGLE_IDENTITY = (over: Partial<AI> = {}): AI => ({
-  id: "authid_google",
-  app_metadata: {},
-  user_metadata: { email: "Vevo@Gmail.com", given_name: "Géza", family_name: "Kovács" },
-  provider_identities: [{ id: "pi_g", provider: "google", entity_id: "google-sub-1" }],
-  ...over,
-})
+/**
+ * The auth identity the Google callback made, IN THE SHAPE MEDUSA MAKES IT (2026-12-16: the earlier fixture put Google's claims on the auth identity, the shape the code expected,
+ * and the real sign-in refused with `no_email`): a Google provider identity that carries the claims as ITS `user_metadata`, an auth identity with `app_metadata` only, no customer.
+ * `user_metadata` in `over` is the provider identity's.
+ */
+const GOOGLE_IDENTITY = (over: Partial<AI> & { user_metadata?: Record<string, unknown> } = {}): AI => {
+  const { user_metadata, ...rest } = over
+  return {
+    id: "authid_google",
+    app_metadata: {},
+    provider_identities: [
+      {
+        id: "pi_g",
+        provider: "google",
+        entity_id: "google-sub-1",
+        user_metadata: user_metadata ?? { email: "Vevo@Gmail.com", given_name: "Géza", family_name: "Kovács" },
+      },
+    ],
+    ...rest,
+  }
+}
 
 const PASSWORD = (over: Partial<AI> = {}): AI => ({
   id: "authid_pw",
@@ -161,6 +173,27 @@ describe("completeGoogleLogin", () => {
     const noMail = fixture({ identity: GOOGLE_IDENTITY({ user_metadata: {} }) })
     await expect(completeGoogleLogin(noMail.deps, { authIdentityId: "x", create: true })).rejects.toMatchObject({ code: "no_email" })
     expect(pw.calls.updated.length + noMail.calls.updated.length).toBe(0)
+  })
+
+  /*
+    A GOOGLE-ADATOK HELYE (Balázs valódi próbája, 2026-12-16 18:32 UTC: `no_email`). A Medusa a Google id_token adatait a PROVIDER IDENTITY `user_metadata`-jába teszi, az auth
+    identitynek nincs `user_metadata`-ja. MI PIROSÍT: ha a kód az auth identity `user_metadata`-ját olvassa (a valódi alak mellett üres, minden belépés `no_email`-lel bukik); ha a
+    kód a provider identityét NEM olvassa (a fixture pontosan a Medusa alakját adja); ha a keresztnév és a vezetéknév (új fiók) nem a provider identityből jön.
+  */
+  it("reads the address and the names from the GOOGLE PROVIDER IDENTITY, in the shape Medusa makes (the auth identity has no user_metadata)", async () => {
+    // a stray user_metadata on the AUTH identity (the old, wrong place) is not read
+    const wrongPlace = fixture({
+      identity: {
+        ...GOOGLE_IDENTITY({ user_metadata: {} }),
+        user_metadata: { email: "vevo@gmail.com" },
+      } as never,
+    })
+    await expect(completeGoogleLogin(wrongPlace.deps, { authIdentityId: "x", create: true })).rejects.toMatchObject({ code: "no_email" })
+    // the real place: the account is made from the provider identity's claims
+    const real = fixture({ identity: GOOGLE_IDENTITY() })
+    const result = await completeGoogleLogin(real.deps, { authIdentityId: "x", create: true })
+    expect(result.status).toBe("created")
+    expect(real.calls.created[0]).toMatchObject({ email: "vevo@gmail.com", first_name: "Géza", last_name: "Kovács" })
   })
 
   it("a NON-gmail address (verified once is not a mailbox now) ties NOTHING and removes NOTHING: a confirmation link goes to the address", async () => {
