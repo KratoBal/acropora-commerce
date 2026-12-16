@@ -1364,6 +1364,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Tax number"
   },
   {
+    "key": "account.billing.companyFilled",
+    "group": "fiok",
+    "hu": "A cég adatait az adószám alapján kitöltöttük. Ha valami eltér, javítsd.",
+    "en": "We filled in the company's details from the tax number. Correct anything that differs."
+  },
+  {
     "key": "account.billing.postalCode",
     "group": "fiok",
     "hu": "Irányítószám",
@@ -3138,6 +3144,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "penztar",
     "hu": "Magyar adószám, például 12345678-1-23",
     "en": "Hungarian tax number, for example 12345678-1-23"
+  },
+  {
+    "key": "checkoutPage.companyFilled",
+    "group": "penztar",
+    "hu": "A cég adatait az adószám alapján kitöltöttük. Ha valami eltér, javítsd.",
+    "en": "We filled in the company's details from the tax number. Correct anything that differs."
   },
   {
     "key": "checkoutPage.taxIdInvalid",

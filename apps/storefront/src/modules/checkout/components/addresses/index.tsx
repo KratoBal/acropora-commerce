@@ -16,6 +16,7 @@ import {
   useSearchParams,
 } from "next/navigation"
 import { useActionState, useState } from "react"
+import type { CegTalalat } from "@lib/util/ceg-adat"
 import BillingAddress from "../billing_address"
 import ErrorMessage from "../error-message"
 import { PenztarGomb } from "../penztar-mezo"
@@ -61,6 +62,9 @@ const Addresses = ({
   const [ceges, setCeges] = useState(
     () => elotoltottAdoszam(cart, customer).length > 0,
   )
+
+  // az adoszambol a NAV-ban talalt ceg (acrobot 75504): a szallitasi cim urlapja jelzi, a kulon szamlazasi cim urlapja ebbol tolt (`id`: minden uj talalat uj jelzes)
+  const [ceg, setCeg] = useState<(CegTalalat & { id: number }) | null>(null)
 
   const handleEdit = () => {
     router.push(pathname + "?step=address")
@@ -124,6 +128,9 @@ const Addresses = ({
             onCegesChange={() => setCeges((elozo) => !elozo)}
             cart={cart}
             digitalis={digitalis}
+            onCegAdat={(talalat) =>
+              setCeg({ ...talalat, id: (ceg?.id ?? 0) + 1 })
+            }
           />
 
           {!sameAsBilling && !digitalis && (
@@ -138,7 +145,7 @@ const Addresses = ({
                 {t("checkoutPage.billingAddress")}
               </h2>
 
-              <BillingAddress cart={cart} cegesKotelezo={ceges} />
+              <BillingAddress cart={cart} cegesKotelezo={ceges} cegAdat={ceg} />
             </div>
           )}
           <PenztarGomb className="mt-6" data-testid="submit-address-button">

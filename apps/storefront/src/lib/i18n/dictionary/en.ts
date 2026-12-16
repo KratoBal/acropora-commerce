@@ -509,6 +509,8 @@ export const en: Dictionary = {
       company: "Company",
       companyName: "Company name",
       taxId: "Tax number",
+      companyFilled:
+        "We filled in the company's details from the tax number. Correct anything that differs.",
       postalCode: "Postal code",
       city: "City",
       street: "Street, house number",
@@ -1284,6 +1286,8 @@ export const en: Dictionary = {
       "Enter the company name in the company field, and the tax number.",
     taxId: "Tax number",
     taxIdHint: "Hungarian tax number, for example 12345678-1-23",
+    companyFilled:
+      "We filled in the company's details from the tax number. Correct anything that differs.",
     taxIdInvalid:
       "Enter a valid Hungarian tax number: 11 digits, for example 12345678-1-23.",
     taxIdSummary: "Tax number",
