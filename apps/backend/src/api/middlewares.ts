@@ -35,7 +35,10 @@ import { StoreGetShippingLinesParams } from "./store/shipping-lines/validators";
 import { StoreGetCartHoldsParams } from "./store/cart-holds/validators";
 import { StoreGetPickupShortageParams } from "./store/pickup-shortage/validators";
 import { AdminPutProductKnowledge } from "./admin/product-knowledge/validators";
-import { AdminPutBrand, AdminPutProductBrand } from "./admin/brands/validators";
+import {
+  AdminPutBrand,
+  AdminPutProductBrand,
+} from "./admin/brands/validators";
 import { AdminPutUrlRedirects } from "./admin/url-redirects/validators";
 import { AdminPutLandingPage } from "./admin/landing-pages/validators";
 import { AdminPutHomepageContent } from "./admin/homepage-content/validators";
@@ -48,31 +51,19 @@ import { AdminOrderShippingNotice } from "./admin/order-shipping-notice/validato
 import { AdminPostOrderSplit } from "./admin/order-split/validators";
 import { StorePostCartNotes } from "./store/cart-notes/validators";
 import { StorePostCartLocale } from "./store/cart-locale/validators";
-import {
-  StorePostNewsletterSubscription,
-  StorePostNewsletterToken,
-} from "./store/newsletter-subscriptions/validators";
-import {
-  StorePostStockAlert,
-  StorePostStockAlertToken,
-} from "./store/stock-alerts/validators";
+import { StorePostNewsletterSubscription, StorePostNewsletterToken } from "./store/newsletter-subscriptions/validators";
+import { StorePostStockAlert, StorePostStockAlertToken } from "./store/stock-alerts/validators";
 import { AdminPutLivestockArrivals } from "./admin/livestock-arrivals/validators";
 import { AdminPostOrderNotes } from "./admin/order-notes/validators";
 import { AdminPostManualRefundSettle } from "./admin/order-manual-refund/validators";
-import {
-  AdminGetLoyaltyParams,
-  AdminPostLoyaltyAdjustment,
-} from "./admin/loyalty/validators";
+import { AdminGetLoyaltyParams, AdminPostLoyaltyAdjustment } from "./admin/loyalty/validators";
 import { StoreGetLoyaltyParams } from "./store/customers/me/loyalty/validators";
 import {
   AdminGetOrderPickupPointsParams,
   AdminPostOrderPickupPoint,
   AdminPostOrderShippingMethod,
 } from "./admin/order-shipping/validators";
-import {
-  AdminGetWebshopMailOutboxParams,
-  AdminPostWebshopMailDiscard,
-} from "./admin/webshop-mail/outbox/validators";
+import { AdminGetWebshopMailOutboxParams, AdminPostWebshopMailDiscard } from "./admin/webshop-mail/outbox/validators";
 import {
   AdminRecordTransferReceipt,
   AdminReleaseOrderPaymentHold,
@@ -107,11 +98,7 @@ import {
   signInAttempts,
   signUpAttempts,
 } from "./attempt-limits";
-import {
-  unasImportedReset,
-  unasImportedSignUp,
-  unasLazySignIn,
-} from "./unas-lazy-password";
+import { unasImportedReset, unasImportedSignUp, unasLazySignIn } from "./unas-lazy-password";
 import { StorePostGuestOrderLookup } from "./store/guest-orders/lookup/validators";
 import { StorePostGuestInvoice } from "./store/guest-orders/invoice/validators";
 import { StorePostGuestProblem } from "./store/guest-orders/problem/validators";
@@ -120,11 +107,8 @@ import { StorePostGuestWithdrawal } from "./store/guest-orders/withdrawal/valida
 import { StorePostCustomerWithdrawal } from "./store/customers/me/orders/[order_id]/withdrawal/validators";
 import { requireLongPassword } from "./password-rules";
 import { StorePostAszfElfogadas } from "./store/carts/[id]/aszf-elfogadas/validators";
-import {
-  StorePostGoogleLoginComplete,
-  StorePostGoogleLoginConfirm,
-} from "./store/google-login/validators";
-import { StorePostCartGiftCard } from "./store/carts/[id]/gift-card/validators";
+import { StorePostGoogleLoginComplete, StorePostGoogleLoginConfirm } from "./store/google-login/validators";
+import { StorePostCartGiftCard } from "./store/carts/[id]/gift-card/validators"
 import { StorePostCartLoyaltyPoints } from "./store/carts/[id]/loyalty-points/validators";
 import { StorePostSutiHozzajarulas } from "./store/customers/me/suti-hozzajarulas/validators";
 import {
@@ -258,9 +242,7 @@ export default defineMiddlewares({
       matcher: "/store/orders/:id",
       method: "GET",
       middlewares: [
-        authenticate("customer", ["session", "bearer"], {
-          allowUnauthenticated: true,
-        }),
+        authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }),
         guardOrderRead,
       ],
     },
@@ -460,18 +442,12 @@ export default defineMiddlewares({
       // The payment page's Stripe session; the token in the path is all it takes. Counted per order, before the body is validated.
       matcher: "/store/order-payment/:token/session",
       method: "POST",
-      middlewares: [
-        paymentLinkSessionAttempts,
-        validateAndTransformBody(StoreOrderPaymentEmptyBody),
-      ],
+      middlewares: [paymentLinkSessionAttempts, validateAndTransformBody(StoreOrderPaymentEmptyBody)],
     },
     {
       matcher: "/store/order-payment/:token/complete",
       method: "POST",
-      middlewares: [
-        paymentLinkCompleteAttempts,
-        validateAndTransformBody(StoreOrderPaymentEmptyBody),
-      ],
+      middlewares: [paymentLinkCompleteAttempts, validateAndTransformBody(StoreOrderPaymentEmptyBody)],
     },
     {
       // the checkout's two notes (card d3b54954)
@@ -489,51 +465,31 @@ export default defineMiddlewares({
       // the guest order page (V1.1): the attempt limits count BEFORE the body is validated, like sign-in
       matcher: "/store/guest-orders/lookup",
       method: "POST",
-      middlewares: [
-        guestOrderAddressAttempts,
-        guestOrderNumberAttempts,
-        validateAndTransformBody(StorePostGuestOrderLookup),
-      ],
+      middlewares: [guestOrderAddressAttempts, guestOrderNumberAttempts, validateAndTransformBody(StorePostGuestOrderLookup)],
     },
     {
       // V1.1: the guest's invoice link; the attempt limits count BEFORE the body is validated, like the lookup
       matcher: "/store/guest-orders/invoice",
       method: "POST",
-      middlewares: [
-        guestInvoiceAddressAttempts,
-        guestInvoiceNumberAttempts,
-        validateAndTransformBody(StorePostGuestInvoice),
-      ],
+      middlewares: [guestInvoiceAddressAttempts, guestInvoiceNumberAttempts, validateAndTransformBody(StorePostGuestInvoice)],
     },
     {
       // V1.2: one photo per call, as base64 text: 5 MB is about 7 MB of text, the default body limit is 100 kB
       matcher: "/store/guest-orders/problem-photos",
       method: "POST",
       bodyParser: { sizeLimit: "8mb" },
-      middlewares: [
-        guestProblemAddressAttempts,
-        guestProblemNumberAttempts,
-        validateAndTransformBody(StorePostGuestProblemPhoto),
-      ],
+      middlewares: [guestProblemAddressAttempts, guestProblemNumberAttempts, validateAndTransformBody(StorePostGuestProblemPhoto)],
     },
     {
       matcher: "/store/guest-orders/problem",
       method: "POST",
-      middlewares: [
-        guestProblemAddressAttempts,
-        guestProblemNumberAttempts,
-        validateAndTransformBody(StorePostGuestProblem),
-      ],
+      middlewares: [guestProblemAddressAttempts, guestProblemNumberAttempts, validateAndTransformBody(StorePostGuestProblem)],
     },
     {
       // V0.3: the withdrawal declaration; the attempt limits count BEFORE the body is validated, like the report
       matcher: "/store/guest-orders/withdrawal",
       method: "POST",
-      middlewares: [
-        guestWithdrawalAddressAttempts,
-        guestWithdrawalNumberAttempts,
-        validateAndTransformBody(StorePostGuestWithdrawal),
-      ],
+      middlewares: [guestWithdrawalAddressAttempts, guestWithdrawalNumberAttempts, validateAndTransformBody(StorePostGuestWithdrawal)],
     },
     {
       // V0.3: the signed-in customer's withdrawal declaration (the session opens the order; the stock /store/customers/me* middleware requires it)
@@ -595,9 +551,7 @@ export default defineMiddlewares({
       // a placed order's pickup point, changed from the OS (card d3b54954, S1)
       matcher: "/admin/order-shipping/:order_id/points",
       method: "GET",
-      middlewares: [
-        validateAndTransformQuery(AdminGetOrderPickupPointsParams, {}),
-      ],
+      middlewares: [validateAndTransformQuery(AdminGetOrderPickupPointsParams, {})],
     },
     {
       matcher: "/admin/order-shipping/:order_id/point",
@@ -608,9 +562,7 @@ export default defineMiddlewares({
       // the shop's mails that did not go (Levélsablonok)
       matcher: "/admin/webshop-mail/outbox",
       method: "GET",
-      middlewares: [
-        validateAndTransformQuery(AdminGetWebshopMailOutboxParams, {}),
-      ],
+      middlewares: [validateAndTransformQuery(AdminGetWebshopMailOutboxParams, {})],
     },
     {
       // a stuck mail thrown away from the OS (card ab9a3cff)
@@ -681,7 +633,9 @@ export default defineMiddlewares({
     {
       matcher: "/store/carts/:id/gift-card-purchase",
       method: "POST",
-      middlewares: [validateAndTransformBody(StorePostCartGiftCardPurchase)],
+      middlewares: [
+        validateAndTransformBody(StorePostCartGiftCardPurchase),
+      ],
     },
     {
       matcher: "/store/mpl/pickup-points",
@@ -717,9 +671,7 @@ export default defineMiddlewares({
       matcher: "/store/tax-lookup",
       method: "GET",
       middlewares: [
-        authenticate("customer", ["session", "bearer"], {
-          allowUnauthenticated: true,
-        }),
+        authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }),
         validateAndTransformQuery(StoreGetTaxLookupParams, {}),
       ],
     },
@@ -727,9 +679,7 @@ export default defineMiddlewares({
       // card eedb3e4e: the shipping fees of one product for its page, without a cart
       matcher: "/store/product-shipping",
       method: "GET",
-      middlewares: [
-        validateAndTransformQuery(StoreGetProductShippingParams, {}),
-      ],
+      middlewares: [validateAndTransformQuery(StoreGetProductShippingParams, {})],
     },
     {
       // the delivery fees and free-shipping thresholds of one shipping class, for the cart page's free-shipping bar
@@ -747,9 +697,7 @@ export default defineMiddlewares({
       // V2.5 slice B: which cart line has no stock at the pickup location, for the shipping step
       matcher: "/store/pickup-shortage",
       method: "GET",
-      middlewares: [
-        validateAndTransformQuery(StoreGetPickupShortageParams, {}),
-      ],
+      middlewares: [validateAndTransformQuery(StoreGetPickupShortageParams, {})],
     },
   ],
 });

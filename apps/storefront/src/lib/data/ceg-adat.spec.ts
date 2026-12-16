@@ -23,9 +23,14 @@ vi.mock("@lib/data/megosztott-korlat", () => ({
   }),
 }))
 
-import { cegAdatKereses } from "./ceg-adat"
+import { cegAdatKereses, latogatoLenyomat } from "./ceg-adat"
 
-const hivasok: { ut: string; auth?: string; kulcs?: string }[] = []
+const hivasok: {
+  ut: string
+  auth?: string
+  kulcs?: string
+  latogato?: string
+}[] = []
 let valasz: { status: number; body: unknown }
 beforeEach(() => {
   hivasok.length = 0
@@ -52,6 +57,7 @@ beforeEach(() => {
         ut: url.replace("https://bolt.test", ""),
         auth: h.authorization,
         kulcs: h["x-publishable-api-key"],
+        latogato: h["x-acropora-visitor"],
       })
       return new Response(JSON.stringify(valasz.body), {
         status: valasz.status,
@@ -78,8 +84,18 @@ describe("cegAdatKereses", () => {
         ut: "/store/tax-lookup?tax_number=10773381",
         auth: "Bearer vevo",
         kulcs: "pk_test",
+        latogato: latogatoLenyomat("198.51.100.7"),
       },
     ])
+    // the visitor key is a hash of the address, never the address itself
+    expect(hivasok[0]!.latogato).toMatch(/^[a-f0-9]{32}$/)
+    expect(hivasok[0]!.latogato).not.toContain("198")
+  })
+
+  it("with no proxy address no visitor key goes along", async () => {
+    fejlec.ip = null
+    await cegAdatKereses("10773381")
+    expect(hivasok[0]!.latogato).toBeUndefined()
   })
 
   it("a malformed number never reaches the shop or the limit", async () => {
