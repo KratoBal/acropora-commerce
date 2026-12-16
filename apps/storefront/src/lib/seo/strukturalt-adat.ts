@@ -21,13 +21,17 @@ import { STORE_NAME } from "@lib/store"
  *
  * NEM MOST, es ezert nem talalunk ki erteket ra:
  * - mpn: a Medusa valtozaton nincs gyartoi cikkszam mezo, es a P0 PR 4 sem hoz
- *   ilyet;
- * - shippingDetails: a szallitasi dijat a bolt CSAK kosarhoz koti (a Store API
- *   `shipping-options` kosarat ker), es termekenkent mas (sulyosztaly, csak
- *   bolti atvetel, ingyenes kuszob); a termeklapnak nincs sajat, valodi dija,
- *   egy "jellemzo" dij kitalalt lenne. Szallitasi idonek sincs forrasa;
- * - a visszakuldesi szabaly ELO ALLATRA (`VISSZAKULDESI_SZABALY` lent): Balazs
- *   dontese a Merchant-bekuldes elotti elo allat kerdesben.
+ *   ilyet.
+ *
+ * A SZALLITAS (`shippingDetails`, nautilus audit S11, acrobot 74973, 2026-12-16): a termeklap SAJAT szallitasi soraibol (`productShipping`: a penztar
+ * ugyanazon fuggvenyei, szolgaltatonkent dij es ingyenes hatar), semmi nem kitalalt. Egy sor egy `OfferShippingDetails`: egy dij, HU cel,
+ * a szallitasi ido a penztarban kiirt "1–2 munkanap" (GLS, GLS nehez, Foxpost; az MPL-nek nincs kiirt ideje, ezert nem kap sort: a Google
+ * a `deliveryTime`-ot kéri, es nem talalunk ki). A DIJ EGY EGYETLEN TERMEKBOL ALLO KOSARRA SZOL: ha a termek ara eleri az ingyenes hatart, a dij 0.
+ * A bolt tobbtetelű kosarra mas ingyenes-hatart szamit, azt a strukturalt adat nem tudja (a `shippingConditions` nem resze a Google merchant-listing
+ * leirasanak). ELO ALLATRA nincs szallitas (csak az uzletben adjuk at), tehat nincs sor sem.
+ *
+ * ELO ALLATRA A VISSZAKULDESI SZABALY `MerchantReturnNotPermitted` (acrobot 74973: jogi szoveg nelkul ez a legovatosabb alak; a korabbi "nincs szabaly"
+ * dontes, t12b, ezzel lezarult): elo allatra nincs elallas szerinti visszakuldes. A Google ehhez csak az `applicableCountry`-t kéri.
  */
 
 /**
@@ -56,6 +60,61 @@ export const VISSZAKULDESI_SZABALY: JsonLd = {
 }
 
 export type JsonLd = Record<string, unknown>
+
+/** A termek szallitasi sora, ahogy a penztar adja (`productShipping`): szerep, dij, ingyenes hatar. */
+export type SzallitasSor = {
+  szerep: string
+  dijHuf: number
+  ingyenTolHuf: number | null
+}
+
+/**
+ * A penztarban kiirt szallitasi ido szerepenkent (a "1–2 munkanap" a `checkoutShipping.mode*Text` szotar-szovegekbol: Foxpost, GLS pont, GLS haz). Az
+ * MPL-nek nincs kiirt ideje: nincs bejegyzes, tehat nincs sor (nem talalunk ki idot). A spec a szotar szovegehez kotve ellenorzi.
+ */
+export const SZALLITASI_IDO_NAP: Record<string, { min: number; max: number }> =
+  {
+    GLS_NORMAL: { min: 1, max: 2 },
+    GLS_HEAVY: { min: 1, max: 2 },
+    FOXPOST: { min: 1, max: 2 },
+  }
+
+/**
+ * Az `OfferShippingDetails` sorok: szolgaltatonkent egy (a Google szerint "csak egy shippingRate" tartozhat egy sorhoz, tobb dijhoz tobb sor kell).
+ * Ures lista, ha nincs olyan sor, amihez idot tudunk mondani.
+ */
+export function szallitasLd(
+  sorok: readonly SzallitasSor[],
+  ar: number,
+  penznem: string,
+): JsonLd[] {
+  return sorok.flatMap((sor) => {
+    const ido = SZALLITASI_IDO_NAP[sor.szerep]
+    if (!ido) return []
+    const dij =
+      sor.ingyenTolHuf !== null && ar >= sor.ingyenTolHuf ? 0 : sor.dijHuf
+    return [
+      {
+        "@type": "OfferShippingDetails",
+        shippingRate: {
+          "@type": "MonetaryAmount",
+          value: dij,
+          currency: penznem,
+        },
+        shippingDestination: { "@type": "DefinedRegion", addressCountry: "HU" },
+        deliveryTime: {
+          "@type": "ShippingDeliveryTime",
+          transitTime: {
+            "@type": "QuantitativeValue",
+            minValue: ido.min,
+            maxValue: ido.max,
+            unitCode: "DAY",
+          },
+        },
+      },
+    ]
+  })
+}
 
 /** A bolt maga. Logo nincs a kirakatban, ezert nem allitunk logot. */
 export function szervezetLd(alapUrl: string): JsonLd {
@@ -165,6 +224,15 @@ export type TermekLdBemenet = {
   leiras?: string | null
   /** elo allat: csak az uzletben adjuk at (`InStoreOnly`) */
   csakBoltban?: boolean
+  /** a termek szallitasi sorai (`productShipping`), ha megvannak; nelkuluk nincs `shippingDetails` */
+  szallitas?: readonly SzallitasSor[] | null
+}
+
+/** Az elo allat visszakuldesi szabalya: nincs elallas szerinti visszakuldes (lasd a fajl fejleceben). */
+export const ELO_ALLAT_VISSZAKULDESI_SZABALY: JsonLd = {
+  "@type": "MerchantReturnPolicy",
+  applicableCountry: "HU",
+  returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
 }
 
 /** Egy ajanlat: a lapon latszo ar es elerhetoseg. */
@@ -176,7 +244,12 @@ function ajanlatLd(b: {
   utanrendeles: boolean
   kategoriaNevek: string[]
   csakBoltban?: boolean
+  szallitas?: readonly SzallitasSor[] | null
 }): JsonLd {
+  const szallitasSorok =
+    !b.csakBoltban && b.szallitas?.length
+      ? szallitasLd(b.szallitas, b.ar, b.penznem)
+      : []
   return {
     "@type": "Offer",
     url: b.url,
@@ -191,10 +264,10 @@ function ajanlatLd(b: {
       ? "https://schema.org/UsedCondition"
       : "https://schema.org/NewCondition",
     seller: { "@type": "Organization", name: STORE_NAME },
-    // elo allatra nincs: Balazs dontese (t12b)
-    ...(b.csakBoltban
-      ? {}
-      : { hasMerchantReturnPolicy: VISSZAKULDESI_SZABALY }),
+    hasMerchantReturnPolicy: b.csakBoltban
+      ? ELO_ALLAT_VISSZAKULDESI_SZABALY
+      : VISSZAKULDESI_SZABALY,
+    ...(szallitasSorok.length ? { shippingDetails: szallitasSorok } : {}),
   }
 }
 
@@ -271,6 +344,8 @@ export type TermekCsoportLdBemenet = {
   valtozatok: ValtozatLdBemenet[]
   /** elo allat: csak az uzletben adjuk at (`InStoreOnly`) */
   csakBoltban?: boolean
+  /** a termek szallitasi sorai (`productShipping`), ha megvannak */
+  szallitas?: readonly SzallitasSor[] | null
 }
 
 /**
@@ -332,6 +407,7 @@ export function termekCsoportLd(b: TermekCsoportLdBemenet): JsonLd {
           utanrendeles: v.utanrendeles,
           kategoriaNevek: b.kategoriaNevek,
           csakBoltban: b.csakBoltban,
+          szallitas: b.szallitas,
         }),
       }
     }),
