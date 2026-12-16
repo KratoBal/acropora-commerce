@@ -50,15 +50,19 @@ const ShippingAddress = ({
   const pipaId = useId()
   const cegesPipaId = useId()
   const [formData, setFormData] = useState<Record<string, string>>({
-    "shipping_address.first_name": cart?.shipping_address?.first_name || "",
-    "shipping_address.last_name": cart?.shipping_address?.last_name || "",
+    // a kosaron meg nincs nev: a belepett vevo a fiok adataival elotoltve indul (a vevo atirhatja; Balazs 2026-12-16 19:18)
+    "shipping_address.first_name":
+      cart?.shipping_address?.first_name || customer?.first_name || "",
+    "shipping_address.last_name":
+      cart?.shipping_address?.last_name || customer?.last_name || "",
     "shipping_address.address_1": cart?.shipping_address?.address_1 || "",
     "shipping_address.company": cart?.shipping_address?.company || "",
     "shipping_address.postal_code": cart?.shipping_address?.postal_code || "",
     "shipping_address.city": cart?.shipping_address?.city || "",
     "shipping_address.country_code": cart?.shipping_address?.country_code || "",
     "shipping_address.province": cart?.shipping_address?.province || "",
-    "shipping_address.phone": cart?.shipping_address?.phone || "",
+    "shipping_address.phone":
+      cart?.shipping_address?.phone || customer?.phone || "",
     email: cart?.email || "",
     // a kosaron mar megadott adoszam, vagy a fiok alapertelmezett szamlazasi cimen mentett
     tax_id: elotoltottAdoszam(cart, customer),

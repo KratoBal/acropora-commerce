@@ -5,7 +5,7 @@ import { A2Button as Button } from "@modules/common/components/a2-button"
 import { useActionState, useEffect } from "react"
 
 import { authHibaFelirat } from "@lib/util/auth-hiba"
-import { useTranslate } from "@lib/i18n/use-translate"
+import { useLocale, useTranslate } from "@lib/i18n/use-translate"
 import { addCustomerAddress, type CimMentesAllapot } from "@lib/data/customer"
 import useToggleState from "@lib/hooks/use-toggle-state"
 import { HttpTypes } from "@medusajs/types"
@@ -19,11 +19,19 @@ import CimMezok from "../cim-mezok"
 const AddAddress = ({
   region,
   addresses,
+  profil,
 }: {
   region: HttpTypes.StoreRegion
   addresses: HttpTypes.StoreCustomerAddress[]
+  /** a fiok adatai: a nev es a telefonszam elore kitoltve (a vevo atirhatja; Balazs 2026-12-16 19:18) */
+  profil?: {
+    first_name?: string | null
+    last_name?: string | null
+    phone?: string | null
+  }
 }) => {
   const t = useTranslate()
+  const locale = useLocale()
   const { state, open, close } = useToggleState(false)
 
   const [formState, formAction] = useActionState(addCustomerAddress, {
@@ -68,23 +76,46 @@ const AddAddress = ({
                     : addresses.length === 0
                 }
               />
-              <div className="grid grid-cols-2 gap-x-2">
-                <Input
-                  label={t("account.addresses.firstName")}
-                  name="first_name"
-                  defaultValue={beirt?.first_name}
-                  required
-                  autoComplete="given-name"
-                  data-testid="first-name-input"
-                />
-                <Input
-                  label={t("account.addresses.lastName")}
-                  name="last_name"
-                  defaultValue={beirt?.last_name}
-                  required
-                  autoComplete="family-name"
-                  data-testid="last-name-input"
-                />
+              {/* a nevek sorrendje a nyelve: magyarul elol a vezeteknev (mint a penztarban); a mezok es a beküldes ugyanazok */}
+              <div
+                className="grid grid-cols-2 gap-x-2"
+                data-testid="address-name-row"
+                data-order={locale === "hu" ? "last-first" : "first-last"}
+              >
+                {(locale === "hu"
+                  ? (["last_name", "first_name"] as const)
+                  : (["first_name", "last_name"] as const)
+                ).map((mezo) =>
+                  mezo === "first_name" ? (
+                    <Input
+                      key={mezo}
+                      label={t("account.addresses.firstName")}
+                      name="first_name"
+                      defaultValue={
+                        beirt
+                          ? beirt.first_name
+                          : (profil?.first_name ?? undefined)
+                      }
+                      required
+                      autoComplete="given-name"
+                      data-testid="first-name-input"
+                    />
+                  ) : (
+                    <Input
+                      key={mezo}
+                      label={t("account.addresses.lastName")}
+                      name="last_name"
+                      defaultValue={
+                        beirt
+                          ? beirt.last_name
+                          : (profil?.last_name ?? undefined)
+                      }
+                      required
+                      autoComplete="family-name"
+                      data-testid="last-name-input"
+                    />
+                  ),
+                )}
               </div>
               <Input
                 label={t("account.addresses.company")}
@@ -145,7 +176,9 @@ const AddAddress = ({
               <Input
                 label={t("account.addresses.phone")}
                 name="phone"
-                defaultValue={beirt?.phone}
+                defaultValue={
+                  beirt ? beirt.phone : (profil?.phone ?? undefined)
+                }
                 autoComplete="phone"
                 data-testid="phone-input"
               />
