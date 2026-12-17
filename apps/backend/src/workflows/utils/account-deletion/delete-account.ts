@@ -1,0 +1,122 @@
+import { MedusaError } from "@medusajs/framework/utils"
+
+/**
+ * THE CUSTOMER DELETES THEIR OWN ACCOUNT ("Fiók törlése" on Fiókom; Balázs's mail text 4, 2026-12-17; the rules are acrobot's, 76148-76152).
+ *
+ * WHAT STAYS, AND WHY: the orders, each with its own e-mail, billing and shipping address, lines and payment. They back the invoice, and an
+ * accounting document is kept for 8 years (Számv. tv. 169. §). The OS partner and the issued invoices stay for the same reason (the OS is told,
+ * `notifyOs`, and marks its side). Nothing here touches an order.
+ *
+ * WHAT GOES: the sign-in (every auth identity of the customer: the password one and the Google one), the saved addresses, the account's own name,
+ * e-mail, phone and metadata, the newsletter subscription, and the loyalty balance (it is forfeited, acrobot 76152: one `adjustment` row takes it
+ * to zero, so the ledger says why). The customer row is anonymized, then soft-deleted: the orders keep a customer id that resolves, the row holds
+ * no personal data, and the same e-mail can register again.
+ *
+ * AN AUTH IDENTITY THAT ALSO SIGNS IN AN ADMIN (`app_metadata.user_id`, the same e-mail as a shop user) is not deleted: only its tie to the
+ * customer is removed, so the admin keeps the login.
+ *
+ * THE ORDER: the money first (the points), then the list, the addresses, the row, and the sign-in last, so a failure on the way leaves an account
+ * that can still sign in and be deleted again (each step finds nothing left to do the second time). The OS is told at the end; its failure is
+ * logged and does not undo the deletion (the OS side is a mark, not a part of the customer's right).
+ */
+export type DeletionCustomer = {
+  id: string
+  email: string | null
+  first_name: string | null
+  last_name: string | null
+  addresses: { id: string }[]
+}
+
+export type DeletionAuthIdentity = { id: string; app_metadata: Record<string, unknown> | null }
+
+export type AccountDeletionDeps = {
+  customer(id: string): Promise<DeletionCustomer | null>
+  /** every auth identity tied to the customer (`app_metadata.customer_id`) */
+  authIdentitiesOf(customerId: string): Promise<DeletionAuthIdentity[]>
+  updateAuthIdentity(id: string, appMetadata: Record<string, unknown>): Promise<void>
+  deleteAuthIdentities(ids: string[]): Promise<void>
+  loyaltyBalance(customerId: string): Promise<number>
+  /** a negative `adjustment` row; `points` is negative */
+  loyaltyForfeit(customerId: string, points: number, reason: string): Promise<void>
+  unsubscribeNewsletter(email: string, now: Date): Promise<boolean>
+  deleteAddresses(ids: string[]): Promise<void>
+  anonymize(customerId: string, data: AnonymizedCustomer): Promise<void>
+  softDelete(customerId: string): Promise<void>
+  notifyOs(customerId: string): Promise<"sent" | "skipped" | "failed">
+}
+
+export type AnonymizedCustomer = {
+  email: string
+  first_name: null
+  last_name: null
+  phone: null
+  company_name: null
+  metadata: { account_deleted_at: string }
+}
+
+export type AccountDeletionResult = {
+  /** read BEFORE the deletion: the mail of the deletion goes here (the row no longer holds it) */
+  email: string | null
+  name: string
+  loyaltyForfeited: number
+  newsletterLeft: boolean
+  authIdentitiesDeleted: number
+  authIdentitiesUnlinked: number
+  os: "sent" | "skipped" | "failed"
+}
+
+export const LOYALTY_FORFEIT_REASON = "A vevő törölte a fiókját: a pontok a fiókkal együtt megszűntek."
+
+/** The placeholder address of a deleted account: unique per customer, and never deliverable (`.invalid`, RFC 2606). */
+export const deletedEmailOf = (customerId: string): string => `torolt-${customerId}@torolt.invalid`
+
+const nameOf = (customer: DeletionCustomer): string =>
+  [customer.last_name, customer.first_name].map((part) => part?.trim()).filter(Boolean).join(" ")
+
+export const deleteCustomerAccount = async (
+  customerId: string,
+  deps: AccountDeletionDeps,
+  now: Date = new Date()
+): Promise<AccountDeletionResult> => {
+  const customer = await deps.customer(customerId)
+  if (!customer) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Customer not found")
+  const email = customer.email?.trim() || null
+  const name = nameOf(customer)
+
+  const balance = await deps.loyaltyBalance(customerId)
+  if (balance > 0) await deps.loyaltyForfeit(customerId, -balance, LOYALTY_FORFEIT_REASON)
+
+  const newsletterLeft = email ? await deps.unsubscribeNewsletter(email, now) : false
+
+  if (customer.addresses.length) await deps.deleteAddresses(customer.addresses.map((address) => address.id))
+
+  await deps.anonymize(customerId, {
+    email: deletedEmailOf(customerId),
+    first_name: null,
+    last_name: null,
+    phone: null,
+    company_name: null,
+    metadata: { account_deleted_at: now.toISOString() },
+  })
+  await deps.softDelete(customerId)
+
+  const identities = await deps.authIdentitiesOf(customerId)
+  const shared = identities.filter((identity) => typeof identity.app_metadata?.user_id === "string" && identity.app_metadata.user_id)
+  const own = identities.filter((identity) => !shared.includes(identity))
+  for (const identity of shared) {
+    const { customer_id: _customerId, ...rest } = identity.app_metadata ?? {}
+    await deps.updateAuthIdentity(identity.id, rest)
+  }
+  if (own.length) await deps.deleteAuthIdentities(own.map((identity) => identity.id))
+
+  const os = await deps.notifyOs(customerId)
+  return {
+    email,
+    name,
+    loyaltyForfeited: balance > 0 ? balance : 0,
+    newsletterLeft,
+    authIdentitiesDeleted: own.length,
+    authIdentitiesUnlinked: shared.length,
+    os,
+  }
+}

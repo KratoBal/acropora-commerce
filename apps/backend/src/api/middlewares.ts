@@ -72,6 +72,7 @@ import {
 } from "./admin/order-payment/validators";
 import { StoreOrderPaymentEmptyBody } from "./store/order-payment/validators";
 import { StoreChangePassword } from "./store/customers/me/password/validators";
+import { StoreDeleteAccount } from "./store/customers/me/delete/validators";
 import { StoreGetFoxpostPickupPointsParams } from "./store/foxpost/pickup-points/validators";
 import { StoreGetGlsPickupPointsParams } from "./store/gls/pickup-points/validators";
 import { StoreGetMplPickupPointsParams } from "./store/mpl/pickup-points/validators";
@@ -598,6 +599,12 @@ export default defineMiddlewares({
       matcher: "/store/customers/me/password",
       method: "POST",
       middlewares: [validateAndTransformBody(StoreChangePassword)],
+    },
+    {
+      // the customer's own account deletion (Balázs's mail text 4, 2026-12-17)
+      matcher: "/store/customers/me/delete",
+      method: "POST",
+      middlewares: [validateAndTransformBody(StoreDeleteAccount)],
     },
     {
       // the loyalty ledger (card dfb79916): a manual credit or debit from the OS, and the two reads

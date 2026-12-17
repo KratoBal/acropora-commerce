@@ -502,6 +502,31 @@ export const hu = {
       metaTitle: "Profil",
       metaDescription: "A(z) {store} profilod: név, e-mail-cím, telefonszám.",
     },
+    delete: {
+      heading: "Fiók törlése",
+      intro: "Ha törlöd a fiókodat:",
+      keeps:
+        "a rendeléseid és a számláid megmaradnak, mert a jogszabály szerint 8 évig meg kell őriznünk őket;",
+      points: "a hűségpontjaid elvesznek;",
+      newsletter: "leiratkozunk a hírlevélről;",
+      signin:
+        "a belépésed (jelszó és Google) megszűnik, a mentett címeid törlődnek.",
+      final: "A törlés nem vonható vissza.",
+      open: "Fiók törlése",
+      wordLabel: "A megerősítéshez írd be: TÖRLÉS",
+      passwordLabel: "Jelenlegi jelszó",
+      passwordHint: "Ha Google-fiókkal lépsz be, hagyd üresen.",
+      submit: "Fiók végleges törlése",
+      cancel: "Mégse",
+      deleted: "A fiókodat töröltük. Köszönjük, hogy nálunk vásároltál.",
+      error: {
+        word_wrong: "A megerősítéshez írd be pontosan: TÖRLÉS.",
+        password_required: "Add meg a jelenlegi jelszavadat.",
+        password_wrong: "A jelszó nem jó.",
+        too_many_attempts: "Túl sok próbálkozás. Próbáld újra 15 perc múlva.",
+        generic: "A törlés nem sikerült. Próbáld újra, vagy írj nekünk.",
+      },
+    },
     password: {
       heading: "Jelszó módosítása",
       current: "Jelenlegi jelszó",

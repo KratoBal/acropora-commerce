@@ -497,6 +497,31 @@ export const en: Dictionary = {
       metaDescription:
         "Your {store} profile: name, e-mail address, phone number.",
     },
+    delete: {
+      heading: "Delete account",
+      intro: "If you delete your account:",
+      keeps:
+        "your orders and invoices stay, because the law makes us keep them for 8 years;",
+      points: "your loyalty points are lost;",
+      newsletter: "you are unsubscribed from the newsletter;",
+      signin:
+        "your sign-in (password and Google) ends and your saved addresses are deleted.",
+      final: "The deletion cannot be undone.",
+      open: "Delete account",
+      wordLabel: "To confirm, type: DELETE",
+      passwordLabel: "Current password",
+      passwordHint: "Leave it empty if you sign in with Google.",
+      submit: "Delete my account",
+      cancel: "Cancel",
+      deleted: "Your account has been deleted. Thank you for shopping with us.",
+      error: {
+        word_wrong: "To confirm, type exactly: DELETE.",
+        password_required: "Enter your current password.",
+        password_wrong: "The password is not correct.",
+        too_many_attempts: "Too many tries. Try again in 15 minutes.",
+        generic: "The deletion did not go through. Try again, or write to us.",
+      },
+    },
     password: {
       heading: "Change your password",
       current: "Current password",
