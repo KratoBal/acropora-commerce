@@ -13,6 +13,7 @@ import {
   capturePlainStripePayment,
   type PlainCaptureResult,
 } from "./plain-stripe-capture"
+import { capturePayAtStorePayment, type PayAtStoreCaptureResult } from "./pay-at-store-capture"
 
 /**
  * THE SHARED STRIPE PAYMENT IS CAPTURED AT "KISZÁLLÍTÁS" (Balázs, 2026-10-01
@@ -218,11 +219,15 @@ export const captureOnTransition = async (
   input: { order_id: string; to: string },
   ops: SharedCaptureOperations,
   assertAllowed: () => Promise<void>
-): Promise<SharedCaptureResult | PlainCaptureResult | null> => {
+): Promise<SharedCaptureResult | PlainCaptureResult | PayAtStoreCaptureResult | null> => {
   if (input.to === CLOSE_STATUS) {
     // the rules first, like Kiszállítás: a refused close must take no money
     await assertAllowed()
-    return capturePlainStripePayment(input.order_id, ops)
+    const card = await capturePlainStripePayment(input.order_id, ops)
+    if (card.captured || card.reason !== "not_card") return card
+    // not a card: the pay-at-store payment is booked as taken at the counter (B4); any other provider keeps the card's answer
+    const store = await capturePayAtStorePayment(input.order_id, ops)
+    return !store.captured && store.reason === "not_pay_at_store" ? card : store
   }
   if (input.to !== CAPTURE_ON_STATUS) return null
   await assertAllowed()
@@ -245,7 +250,7 @@ export const captureOnTransitionUnderLock = (
   ops: SharedCaptureOperations,
   assertAllowed: () => Promise<void>,
   lock: OrderPaymentLock
-): Promise<SharedCaptureResult | PlainCaptureResult | null> =>
+): Promise<SharedCaptureResult | PlainCaptureResult | PayAtStoreCaptureResult | null> =>
   input.to === CAPTURE_ON_STATUS || input.to === CLOSE_STATUS
     ? lock(input.order_id, () => captureOnTransition(input, ops, assertAllowed))
     : captureOnTransition(input, ops, assertAllowed)
