@@ -1,6 +1,7 @@
 import type { LivestockKind } from "../../../modules/shipping-attributes/livestock-kind"
 import type { BuyerCompany } from "./buyer-company"
 import type { MailCommonFacts, MailRenderFacts } from "./outbox-delivery"
+import { BANK_TRANSFER_PROVIDER_ID } from "../../../modules/acropora-transfer"
 import { STRIPE_PROVIDER_ID } from "../stripe-config"
 import { ASZF_METADATA_KEY, PARENT_CART_METADATA_KEY, PICKUP_CART_METADATA_KEY } from "../split-completion"
 import { type MailContent, type MailOrder, renderOrderPlacedMail } from "./order-placed-mail"
@@ -45,6 +46,8 @@ export type MailToSend = {
     | "google-linked"
     // the old shop's closing to an imported UNAS customer (V1 K6, slice 3; OS-rendered only: it has no built-in text)
     | "unas-closing"
+    // the payment reached us (card charge, transfer received; card cdb171a9; OS-rendered only: it has no built-in text)
+    | "payment-succeeded"
     // a gift card bought in the shop (slice S2): the buyer's receipt, the code to its recipient, the buyer's notice (built-in only)
     | "gift-card-purchased"
     | "gift-card-code"
@@ -189,12 +192,71 @@ export type LoadedPayment = {
   id: string
   provider_id: string | null
   refunds: { id: string; amount: number; created_at: string | Date | null }[]
+  /** The captures (card cdb171a9: the payment succeeded mail); absent for a loader that does not read them. */
+  captures?: { id: string; amount: number; created_at: string | Date | null }[]
+  /** Set when Medusa has the payment fully captured. */
+  captured_at?: string | Date | null
   session_data: Record<string, unknown> | null
   payment_data: Record<string, unknown> | null
   order: { id: string; display_id: number | string; email: string | null } | null
 }
 
 export type RefundMailDeps = { loadPayment(paymentId: string): Promise<LoadedPayment | null> }
+
+export type PaymentSucceededSkip =
+  | "payment_missing"
+  | "not_card_or_transfer"
+  | "order_missing"
+  | "no_email"
+  | "no_capture"
+  | "partial_transfer"
+
+/**
+ * THE PAYMENT REACHED US (card cdb171a9; Balázs 2026-12-17, UNAS "Sikeres fizetés"): `payment.captured` carries the payment's id. A card payment is
+ * captured once, when the parcel is made up (not when the order is placed: that is the confirmation's day), a bank transfer when the receipt is booked.
+ * A transfer paid in parts is NOT yet "paid": its mail waits for the capture that completes it (`captured_at`). Cash on delivery and pay at the store are
+ * not mailed (the money changes hands at the door). The amount is the capture's (a card) or the captures' sum (a transfer), in whole forint, never Stripe's figure. Rendered by the OS only: the mail has no
+ * built-in text.
+ */
+export const preparePaymentSucceededMail = async (
+  paymentId: string,
+  deps: RefundMailDeps
+): Promise<
+  { action: "skip"; reason: PaymentSucceededSkip } | { action: "send"; mail: MailToSend & { render: MailRenderFacts } }
+> => {
+  const payment = await deps.loadPayment(paymentId)
+  if (!payment) return { action: "skip", reason: "payment_missing" }
+  const isCard = payment.provider_id === STRIPE_PROVIDER_ID
+  const isTransfer = payment.provider_id === BANK_TRANSFER_PROVIDER_ID
+  if (!isCard && !isTransfer) return { action: "skip", reason: "not_card_or_transfer" }
+  if (!payment.order) return { action: "skip", reason: "order_missing" }
+  const to = payment.order.email?.trim()
+  if (!to) return { action: "skip", reason: "no_email" }
+  const captures = payment.captures ?? []
+  if (!captures.length) return { action: "skip", reason: "no_capture" }
+  if (isTransfer && !payment.captured_at) return { action: "skip", reason: "partial_transfer" }
+
+  const time = (value: string | Date | null) => (value ? new Date(value).getTime() : 0)
+  const newest = captures.reduce((latest, capture) => (time(capture.created_at) >= time(latest.created_at) ? capture : latest))
+  /*
+    THE AMOUNT (barracuda #1143 and the OS review): a CARD capture's own amount (a card order charged in two parts, two parcels, gets two mails, each with
+    ITS charge, not the running total), a bank TRANSFER's whole payment (the sum of its captures: it is mailed only once, when it is complete). WHOLE
+    FORINT: the OS refuses a fractional amount (a 422: the mail would stand in the outbox), and a forint has no minor unit.
+  */
+  const amount = Math.round(isTransfer ? captures.reduce((sum, capture) => sum + capture.amount, 0) : newest.amount)
+  return {
+    action: "send",
+    mail: {
+      to,
+      template: "payment-succeeded",
+      idempotency_key: `payment-succeeded:${newest.id}`,
+      resource_id: payment.order.id,
+      // never sent as it is: the OS renders the text, and the renderer switch is checked by the caller
+      content: { subject: "", text: "", html: "" },
+      render: { template: "payment-succeeded", facts: { display_id: payment.order.display_id, amount } },
+    },
+  }
+}
 
 /** `payment.refunded` carries the payment's id: the mail is about its newest refund. */
 export const prepareRefundMail = async (paymentId: string, deps: RefundMailDeps): Promise<PrepareResult> => {
