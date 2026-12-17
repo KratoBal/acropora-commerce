@@ -66,6 +66,9 @@ export const WEBSHOP_MAIL_TEMPLATES = [
   // and no token behind it (Medusa's reset token lives 15 minutes, this mail is read days later): the new shop, the forgot-password page
   // and the day.
   "unas-closing",
+  // the twenty-first (card cdb171a9, Balázs 2026-12-17 "Sikeres fizetés"): the money really arrived (a card charge, a bank transfer received); an older OS
+  // answers 422 and the mail waits in the outbox until the OS knows the template
+  "payment-succeeded",
 ] as const
 export type WebshopMailTemplate = (typeof WEBSHOP_MAIL_TEMPLATES)[number]
 
@@ -198,6 +201,13 @@ export type WebshopMailFactsOf = {
   "password-reset": CommonFacts & {
     reset_url: string
     valid_minutes: number
+  }
+  /**
+   * THE PAYMENT REACHED US (card cdb171a9): the order's number and the amount paid (the captures' sum). The order is behind it, so the common facts come from it.
+   */
+  "payment-succeeded": CommonFacts & {
+    display_id: number | string
+    amount: number
   }
   /**
    * The old shop's closing (V1 K6, slice 3): the storefront's forgot-password page and the day the old (UNAS) shop closes (an ISO

@@ -70,10 +70,14 @@ describe("a vevői szövegek katalógusa", () => {
   it("a hibaoldal kulcsai szotarban vannak, de nem szerkeszthető vevői szöveg", () => {
     const keys = vevoiSzovegKatalogus().map((sor) => sor.key)
     expect(keys.some((key) => key.startsWith("errorPage"))).toBe(false)
+    // staleTitle, staleText, reload: a korabbi kirakat-valtozatrol jott lap mondata (V2, 2026-12-17)
     expect(Object.keys(hu.errorPage).sort()).toEqual([
       "home",
       "products",
+      "reload",
       "retry",
+      "staleText",
+      "staleTitle",
       "text",
       "title",
     ])

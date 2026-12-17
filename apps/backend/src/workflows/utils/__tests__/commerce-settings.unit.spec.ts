@@ -80,6 +80,7 @@ describe("commerce setting definitions", () => {
         "mail_event_order_placed",
         "mail_event_order_status",
         "mail_event_payment_refunded",
+        "mail_event_payment_succeeded",
         "mail_event_password_reset",
         "mail_event_newsletter_subscribe",
         "mail_event_form_received",

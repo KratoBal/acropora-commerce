@@ -105,6 +105,10 @@ export const refundMailOperations = (container: MedusaContainer): RefundMailDeps
         "refunds.id",
         "refunds.amount",
         "refunds.created_at",
+        "captured_at",
+        "captures.id",
+        "captures.amount",
+        "captures.created_at",
       ],
     })
     const payment = payments?.[0] as any
@@ -126,6 +130,12 @@ export const refundMailOperations = (container: MedusaContainer): RefundMailDeps
         amount: medusaNumber(refund.amount, `The amount of refund ${refund.id}`),
         created_at: refund.created_at ?? null,
       })),
+      captures: (payment.captures ?? []).filter(Boolean).map((capture: any) => ({
+        id: capture.id,
+        amount: medusaNumber(capture.amount, `The amount of capture ${capture.id}`),
+        created_at: capture.created_at ?? null,
+      })),
+      captured_at: payment.captured_at ?? null,
       session_data: payment.payment_session?.data ?? null,
       payment_data: payment.data ?? null,
       order: order?.id ? { id: order.id, display_id: order.display_id, email: order.email ?? null } : null,

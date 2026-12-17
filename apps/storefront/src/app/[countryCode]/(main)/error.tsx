@@ -3,6 +3,7 @@
 import { useEffect } from "react"
 
 import { useTranslate } from "@lib/i18n/use-translate"
+import { elavultLap } from "@lib/util/elavult-lap"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { LINK } from "@modules/common/megjelenes"
 
@@ -52,19 +53,23 @@ export default function HibaHatar({
     console.error("Storefront hiba:", error.digest ?? error.message)
   }, [error])
 
+  // a lap egy korabbi kirakat-valtozatrol jott (V2, `elavultLap`): a `reset` nem segit, csak a teljes ujratoltes
+  const elavult = elavultLap(error)
   return (
     <div className="flex flex-col gap-4 items-center justify-center min-h-[calc(100vh-64px)]">
-      <h1 className="text-2xl-semi text-ui-fg-base">{t("errorPage.title")}</h1>
+      <h1 className="text-2xl-semi text-ui-fg-base">
+        {t(elavult ? "errorPage.staleTitle" : "errorPage.title")}
+      </h1>
       <p className="text-small-regular text-ui-fg-base">
-        {t("errorPage.text")}
+        {t(elavult ? "errorPage.staleText" : "errorPage.text")}
       </p>
       <button
         type="button"
-        onClick={reset}
+        onClick={elavult ? () => window.location.reload() : reset}
         className={`${LINK} text-small-regular`}
         data-testid="hiba-ujraprobalas"
       >
-        {t("errorPage.retry")}
+        {t(elavult ? "errorPage.reload" : "errorPage.retry")}
       </button>
       <LocalizedClientLink href="/" className={`${LINK} text-small-regular`}>
         {t("errorPage.home")}

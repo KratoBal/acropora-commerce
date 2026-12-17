@@ -110,3 +110,47 @@ describe("a nyilvanos lapok hiba-hatara", () => {
     expect(reset).toHaveBeenCalledTimes(1)
   })
 })
+
+/*
+  A LAP EGY KORABBI KIRAKAT-VALTOZATROL JOTT (V2, merve 2026-12-17: a regi cim-lap bekuldese 409, "Server Action ... was not found").
+  MI PIROSIT: ha ilyenkor a lap az altalanos hibat mondja; ha a gomb a `reset`-et hivja (az a regi buildben marad), nem a teljes
+  ujratoltest; ha egy kozonseges hiba is az ujratoltest kinalja.
+*/
+describe("a hiba-hatar elavult lapnal", () => {
+  it("kimondja, hogy a webshop frissult, es teljes ujratoltest kinal", () => {
+    const reset = vi.fn()
+    const reload = vi.fn()
+    const eredeti = window.location
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { ...eredeti, reload },
+    })
+    try {
+      render(
+        <HibaHatar
+          error={Object.assign(
+            new Error('Server Action "60001253" was not found on the server.'),
+            { digest: undefined },
+          )}
+          reset={reset}
+        />,
+      )
+      expect(screen.getByRole("heading")).toHaveTextContent(
+        "A webshop közben frissült",
+      )
+      fireEvent.click(screen.getByTestId("hiba-ujraprobalas"))
+      expect(reload).toHaveBeenCalledTimes(1)
+      expect(reset).not.toHaveBeenCalled()
+    } finally {
+      Object.defineProperty(window, "location", {
+        configurable: true,
+        value: eredeti,
+      })
+    }
+    cleanup()
+    const reset2 = vi.fn()
+    render(<HibaHatar error={hiba()} reset={reset2} />)
+    fireEvent.click(screen.getByTestId("hiba-ujraprobalas"))
+    expect(reset2).toHaveBeenCalledTimes(1)
+  })
+})
