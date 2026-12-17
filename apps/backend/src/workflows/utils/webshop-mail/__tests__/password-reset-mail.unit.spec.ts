@@ -24,7 +24,11 @@ const ON = {
 
 const warnings: string[] = []
 const container = {
-  resolve: () => ({ warn: (message: string) => warnings.push(message) }),
+  // the event switch's settings read finds no row (the mail keeps its environment default); everything else is the logger
+  resolve: (name: string) =>
+    name === "commerce_settings"
+      ? { listCommerceSettings: async () => [] }
+      : { warn: (message: string) => warnings.push(message) },
 } as never
 
 const TOKEN = "eyJhbGciOi.reset.token+/="

@@ -922,8 +922,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "account.paymentStatus.onDelivery",
     "group": "fiok",
-    "hu": "fizetés átvételkor",
-    "en": "pay on delivery"
+    "hu": "utánvét",
+    "en": "cash on delivery"
   },
   {
     "key": "account.paymentStatus.atStore",

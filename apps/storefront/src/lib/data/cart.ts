@@ -71,10 +71,13 @@ export async function retrieveCart(cartId?: string, fields?: string) {
   const id = cartId || (await getCartId())
   // +shipping_methods.data: a Foxpost-csomagpont a szallitasi mod adataban all,
   // es a Medusa bolti kosar-mezoi kozott nincs benne (merve 2026-09-29: a
-  // penztar ezert nem tudta kiirni a kivalasztott pontot). +*_address.metadata:
-  // a ceges vasarlas adoszama a cim metadata.tax_id kulcsan all (c977aed2).
+  // penztar ezert nem tudta kiirni a kivalasztott pontot). *_address: a ceges
+  // vasarlas adoszama a cim metadata.tax_id kulcsan all (c977aed2), es a cim
+  // RELACIO: a `+billing_address.metadata` alak 200-at ad metadata nelkul, a
+  // `*billing_address` hozza (merve a teszt Store API-n 2026-12-17, friss
+  // kosaron; ettol nem latszott az adoszam a penztar osszegzojeben, V4).
   fields ??=
-    "*items, *region, *items.product, *items.variant, *items.thumbnail, *items.metadata, +items.total, *promotions, +shipping_methods.name, +shipping_methods.data, +shipping_address.metadata, +billing_address.metadata, *credit_lines, +credit_line_total"
+    "*items, *region, *items.product, *items.variant, *items.thumbnail, *items.metadata, +items.total, *promotions, +shipping_methods.name, +shipping_methods.data, *shipping_address, *billing_address, *credit_lines, +credit_line_total"
 
   if (!id) {
     return null

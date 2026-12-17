@@ -412,7 +412,7 @@ export const en: Dictionary = {
       canceled: "payment canceled",
       requires_action: "payment action needed",
       awaitingRelease: "payment after the goods arrive",
-      onDelivery: "pay on delivery",
+      onDelivery: "cash on delivery",
       atStore: "pay in store on pickup",
       advanceReceived: "advance received",
     },
