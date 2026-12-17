@@ -84,7 +84,12 @@ export default async function KeresesLap({
   // rendezes nelkul a talalati sorrend a rangsor (relevancia); a vevo valasztotta rendezes a mai: legujabb vagy ar
   const talalat = await keresesTalalatok(kereses, { relevancia: !sortBy })
   // NULLA TALALAT: sajat lap (253:57), tippekkel es kategoriakkal (P2, 4b).
-  if (talalat.count === 0) return NincsTalalatLap({ kereses, countryCode })
+  if (talalat.count === 0)
+    return NincsTalalatLap({
+      kereses,
+      countryCode,
+      elerhetetlen: talalat.elerhetetlen === true,
+    })
   const adatok = await talalatAdatok(talalat.ids, countryCode)
   const gyokerek = gyokerSorok(adatok)
   // A Márka lista a kivalasztott gyoker talalataibol szamol, a markatol fuggetlenul.

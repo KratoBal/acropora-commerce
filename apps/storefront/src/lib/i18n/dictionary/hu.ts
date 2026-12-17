@@ -120,6 +120,10 @@ export const hu = {
     positionOne: "{from} / {count} találat",
     more: "További találatok",
     noResultsTitle: "Nincs találat",
+    unavailableTitle: "A keresés most nem érhető el",
+    unavailableHeading: "Átmeneti hiba",
+    unavailableAdvice:
+      "A keresőnk most nem válaszolt. Próbáld újra néhány másodperc múlva, vagy böngéssz a kategóriák között.",
     noResultsHeading: "Nem találtunk ilyet",
     noResultsAdvice:
       "Próbáld rövidebb kifejezéssel, márkanévvel, cikkszámmal, magyar vagy tudományos névvel.",

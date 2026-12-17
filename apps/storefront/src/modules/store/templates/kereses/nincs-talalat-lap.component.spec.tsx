@@ -156,3 +156,29 @@ describe("a nincs-találat lap", () => {
     )
   })
 })
+
+/*
+  A KERESO NEM VALASZOLT (V3, 2026-12-17: a teszt-backend telepiteskor ~40 masodpercig 503-at adott, a lap "Nincs talalat"-ot mondott).
+  MI PIROSIT: ha az elerhetetlen kereso utan a lap azt mondja, hogy nincs ilyen termek; ha a valodi nulla talalat az atmeneti hibat mondja.
+*/
+describe("NincsTalalatLap, ha a kereso nem valaszolt", () => {
+  it("azt mondja, hogy a kereses most nem erheto el, es nem azt, hogy nincs talalat", async () => {
+    render(
+      await NincsTalalatLap({
+        kereses: "Hanna HI780",
+        countryCode: "hu",
+        elerhetetlen: true,
+      }),
+    )
+    expect(screen.getByTestId("store-page-title")).toHaveTextContent(
+      "A keresés most nem érhető el",
+    )
+    expect(screen.queryByText("Nincs találat")).toBeNull()
+    expect(screen.getByText(/Próbáld újra néhány másodperc múlva/)).toBeTruthy()
+    cleanup()
+    render(await NincsTalalatLap({ kereses: "xyzzy", countryCode: "hu" }))
+    expect(screen.getByTestId("store-page-title")).toHaveTextContent(
+      "Nincs találat",
+    )
+  })
+})

@@ -127,6 +127,15 @@ const samples: { [T in keyof WebshopMailFactsOf]: WebshopMailFactsOf[T] } = {
     forgot_password_url: "https://shop.example.test/hu/elfelejtett-jelszo",
     closes_at: "2027-02-15",
   },
+  // the payment reached us (card cdb171a9): the order's number and the amount paid, the common keys from the order
+  "payment-succeeded": {
+    customer_name: "Kiss Anna",
+    order_created_at: "2026-12-17T08:00:00.000Z",
+    locale: "hu",
+    order_view_url: null,
+    display_id: 38,
+    amount: 39400,
+  },
   "stock-alert-arrival": {
     customer_name: null,
     order_created_at: null,
@@ -193,6 +202,7 @@ const CONTRACT: Record<string, Record<string, string[]>> = {
   "unas-closing": {
     "": ["closes_at", "customer_name", "forgot_password_url", "locale", "new_shop_url", "order_created_at", "order_view_url"],
   },
+  "payment-succeeded": { "": ["amount", "customer_name", "display_id", "locale", "order_created_at", "order_view_url"] },
   "order-split": {
     "": ["customer_name", "locale", "order", "order_created_at", "order_view_url", "payment", "split_order"],
     split_order: ["display_id", "email", "id", "items", "payment", "shipping", "total"],
@@ -201,8 +211,8 @@ const CONTRACT: Record<string, Record<string, string[]>> = {
 const ORDER_KEYS = ["display_id", "email", "id", "items", "payment", "shipping", "total"]
 
 describe("the webshop mail facts", () => {
-  it("twenty-two templates (the twenty-first and second: the Készletezés alatt and Sikertelenül lezárt status mails, card cdb171a9), version 1", () => {
-    expect(WEBSHOP_MAIL_TEMPLATES).toHaveLength(22)
+  it("twenty-three templates (the twentieth: the old shop's closing, V1 K6; the twenty-first: the payment succeeded; the twenty-second and third: the Készletezés alatt and Sikertelenül lezárt status mails, card cdb171a9), version 1", () => {
+    expect(WEBSHOP_MAIL_TEMPLATES).toHaveLength(23)
     expect(WEBSHOP_MAIL_FACTS_VERSION).toBe(1)
     expect(Object.keys(samples).sort()).toEqual([...WEBSHOP_MAIL_TEMPLATES].sort())
     expect(isWebshopMailTemplate("order-shipped")).toBe(true)
