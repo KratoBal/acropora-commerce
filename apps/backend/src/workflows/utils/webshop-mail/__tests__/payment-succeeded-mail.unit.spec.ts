@@ -58,19 +58,28 @@ describe("preparePaymentSucceededMail", () => {
     })
   })
 
-  it("the amount is the captures' sum, and the key is the NEWEST capture's (a later capture is a new mail)", async () => {
-    const result = await preparePaymentSucceededMail(
+  it("a card order charged in two parts gets two mails, each with ITS charge and its own key (not the running total)", async () => {
+    const captures = [
+      { id: "cap_1", amount: 10000, created_at: "2026-12-17T09:00:00.000Z" },
+      { id: "cap_2", amount: 5400, created_at: "2026-12-17T10:00:00.000Z" },
+    ]
+    const result = await preparePaymentSucceededMail("pay_1", deps(payment({ captures })))
+    expect(result).toMatchObject({ action: "send", mail: { idempotency_key: "payment-succeeded:cap_2", render: { facts: { amount: 5400 } } } })
+  })
+
+  it("a bank transfer's amount is the SUM of its captures (it is mailed once, when complete); the amount is a whole forint", async () => {
+    const captures = [
+      { id: "cap_1", amount: 10000.4, created_at: "2026-12-17T09:00:00.000Z" },
+      { id: "cap_2", amount: 5400.3, created_at: "2026-12-17T10:00:00.000Z" },
+    ]
+    const result = await preparePaymentSucceededMail("pay_1", deps(payment({ provider_id: BANK_TRANSFER_PROVIDER_ID, captures })))
+    expect(result).toMatchObject({ action: "send", mail: { render: { facts: { amount: 15401 } } } })
+    // a card's fractional capture is rounded too (the OS refuses a fraction with a 422)
+    const card = await preparePaymentSucceededMail(
       "pay_1",
-      deps(
-        payment({
-          captures: [
-            { id: "cap_1", amount: 10000, created_at: "2026-12-17T09:00:00.000Z" },
-            { id: "cap_2", amount: 5400, created_at: "2026-12-17T10:00:00.000Z" },
-          ],
-        })
-      )
+      deps(payment({ captures: [{ id: "cap_1", amount: 39400.2, created_at: "2026-12-17T09:00:00.000Z" }] }))
     )
-    expect(result).toMatchObject({ action: "send", mail: { idempotency_key: "payment-succeeded:cap_2", render: { facts: { amount: 15400 } } } })
+    expect(card).toMatchObject({ action: "send", mail: { render: { facts: { amount: 39400 } } } })
   })
 
   it("a bank transfer is mailed only when it is fully captured; paid in parts it waits", async () => {

@@ -215,7 +215,7 @@ export type PaymentSucceededSkip =
  * THE PAYMENT REACHED US (card cdb171a9; Balázs 2026-12-17, UNAS "Sikeres fizetés"): `payment.captured` carries the payment's id. A card payment is
  * captured once, when the parcel is made up (not when the order is placed: that is the confirmation's day), a bank transfer when the receipt is booked.
  * A transfer paid in parts is NOT yet "paid": its mail waits for the capture that completes it (`captured_at`). Cash on delivery and pay at the store are
- * not mailed (the money changes hands at the door). The amount is the captures' sum, never Stripe's figure. Rendered by the OS only: the mail has no
+ * not mailed (the money changes hands at the door). The amount is the capture's (a card) or the captures' sum (a transfer), in whole forint, never Stripe's figure. Rendered by the OS only: the mail has no
  * built-in text.
  */
 export const preparePaymentSucceededMail = async (
@@ -238,7 +238,12 @@ export const preparePaymentSucceededMail = async (
 
   const time = (value: string | Date | null) => (value ? new Date(value).getTime() : 0)
   const newest = captures.reduce((latest, capture) => (time(capture.created_at) >= time(latest.created_at) ? capture : latest))
-  const amount = captures.reduce((sum, capture) => sum + capture.amount, 0)
+  /*
+    THE AMOUNT (barracuda #1143 and the OS review): a CARD capture's own amount (a card order charged in two parts, two parcels, gets two mails, each with
+    ITS charge, not the running total), a bank TRANSFER's whole payment (the sum of its captures: it is mailed only once, when it is complete). WHOLE
+    FORINT: the OS refuses a fractional amount (a 422: the mail would stand in the outbox), and a forint has no minor unit.
+  */
+  const amount = Math.round(isTransfer ? captures.reduce((sum, capture) => sum + capture.amount, 0) : newest.amount)
   return {
     action: "send",
     mail: {
