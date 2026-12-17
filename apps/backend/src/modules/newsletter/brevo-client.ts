@@ -10,6 +10,11 @@
  *            what Brevo says when the address is not on the list. A 400 is NOT taken as done on its face (a leaving that is
  *            silently not done would keep mailing someone who left): the contact is read back (GET /contacts/{email}), and only
  *            "no such contact" or "not on this list" counts as done.
+ *
+ * A 201 WHOSE OWN BODY NAMES THE ADDRESS AS A FAILURE (`contacts.failure`, when Brevo sends one) is not a leaving:
+ * `BREVO_REMOVE_REFUSED_201`, retried by the sync's backoff. A 201 is NOT read back at once, on purpose: measured on the test key
+ * 2026-12-17 (K18, acrobot 76365), Brevo applied a removal about 40 seconds after answering it, so an immediate read-back would still see
+ * the address on the list and turn a good leaving into a false failure and a retry.
  */
 
 const REQUEST_TIMEOUT_MS = 15_000
@@ -59,7 +64,19 @@ export class BrevoClient {
    */
   async removeFromList(email: string): Promise<void> {
     const response = await this.call(`/contacts/lists/${this.config.listId}/contacts/remove`, { emails: [email] })
-    if (response.status === 201 || response.status === 204) return
+    if (response.status === 201 || response.status === 204) {
+      // the answer's own word first, when it has one: an address listed as a failure is a refusal
+      const body = (await response.json().catch(() => null)) as { contacts?: { failure?: unknown } } | null
+      const failed = body?.contacts?.failure
+      if (Array.isArray(failed) && failed.some((x) => typeof x === "string" && x.toLowerCase() === email.toLowerCase())) {
+        // nothing was removed, so nothing is pending: a read-back now is sound, and an address already off the list is done
+        // (barracuda 76373: otherwise such an answer would be retried until the row is dead)
+        if (!(await this.onList(email))) return
+        throw new BrevoSyncError(`BREVO_REMOVE_REFUSED_${response.status}`)
+      }
+      // no read-back here: Brevo applies a removal some seconds after answering it (measured 2026-12-17), see above
+      return
+    }
     if ((response.status === 400 || response.status === 404) && !(await this.onList(email))) return
     throw this.failure("REMOVE", response.status)
   }
