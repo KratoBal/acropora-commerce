@@ -18,7 +18,18 @@ import {
 import type { OutboxRow } from "../outbox-delivery"
 import type { MailToSend } from "../prepare"
 
+// the guard (acrobot 75952): a shop without `ACROPORA_SHOP_ENV=production` and without a redirect sends nothing; these tests are about the mail itself, so they run as the production shop (the guard has its own tests in `mail-redirect.unit.spec.ts`)
+const SHOP_ENV_BEFORE = process.env.ACROPORA_SHOP_ENV
+beforeAll(() => {
+  process.env.ACROPORA_SHOP_ENV = "production"
+})
+afterAll(() => {
+  if (SHOP_ENV_BEFORE === undefined) delete process.env.ACROPORA_SHOP_ENV
+  else process.env.ACROPORA_SHOP_ENV = SHOP_ENV_BEFORE
+})
+
 const OS = {
+  ACROPORA_SHOP_ENV: "production",
   ACROPORA_WEBSHOP_MAIL_RENDERER: "os",
   ACROPORA_OS_MAIL_RENDER_URL: "https://os.example.test/integrations/webshop-mail/render",
   ACROPORA_OS_MAIL_TOKEN: "proba-token-nem-valodi",
@@ -164,7 +175,7 @@ describe("deliverShopMail", () => {
   it("with the switch off, the built-in text goes as before and the outbox is not touched", async () => {
     const w = world()
     const fetch = osAnswers(200, {})
-    expect(await deliverShopMail(w.container, mail, {})).toEqual({
+    expect(await deliverShopMail(w.container, mail, { ACROPORA_SHOP_ENV: "production" })).toEqual({
       sent: true,
     })
     expect(w.notifications).toEqual([

@@ -1,4 +1,4 @@
-import { webshopMailStartupNote } from "../workflows/utils/webshop-mail-config"
+import { webshopMailGuardLine, webshopMailStartupNote } from "../workflows/utils/webshop-mail-config"
 
 /**
  * IS THE SHOP'S MAIL ON? A REPORT, NEVER A REFUSAL. Runs at the entrypoint for the reasons `verify-file-backend-url.ts` gives
@@ -11,7 +11,7 @@ try {
   console.log(
     note
       ? `docker-entrypoint: FIGYELMEZTETÉS: ${note}`
-      : "docker-entrypoint: a bolt levelezése be van kapcsolva (Gmail)."
+      : `docker-entrypoint: a bolt levelezése be van kapcsolva (Gmail); ${webshopMailGuardLine(process.env)}`
   )
 } catch (error) {
   console.log(`docker-entrypoint: a levelezés állapotát nem sikerült kiolvasni (${(error as Error)?.name ?? "hiba"}).`)

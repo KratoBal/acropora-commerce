@@ -152,3 +152,43 @@ export const webshopMailRedirect = (env: NodeJS.ProcessEnv = process.env): Websh
   const address = value.trim()
   return ONE_ADDRESS.test(address) ? { kind: "to", address } : { kind: "invalid" }
 }
+
+/**
+ * A NOT-PRODUCTION SHOP NEVER MAILS A REAL CUSTOMER (acrobot 75952, 2026-12-17). Before this, the only protection was the
+ * redirect above: forget to set `ACROPORA_WEBSHOP_MAIL_REDIRECT_TO` on a test shop and a status button in the OS mails a real
+ * customer. The default is now the safe side: a shop is production ONLY if `ACROPORA_SHOP_ENV` is exactly `production`; any other
+ * value, or none, is a test shop, and a test shop with the mail on but no redirect sends nothing (the mail is not sent, the
+ * outbox keeps the row and its error, as for an invalid redirect). The live shop sets `ACROPORA_SHOP_ENV=production` once, at its
+ * first deploy.
+ */
+export const WEBSHOP_SHOP_ENV = "ACROPORA_SHOP_ENV"
+
+export const isProductionShop = (env: NodeJS.ProcessEnv = process.env): boolean => env[WEBSHOP_SHOP_ENV]?.trim() === "production"
+
+/** `true`: the mail must NOT leave (not production, and no redirect). */
+export const webshopMailBlockedWithoutRedirect = (env: NodeJS.ProcessEnv = process.env): boolean =>
+  !isProductionShop(env) && webshopMailRedirect(env).kind === "off"
+
+/**
+ * The startup line when the mail is on: what the redirect and the production mark are, and whether the guard lets a mail leave.
+ * The NUMBER of redirect addresses is printed, never an address; a set value that is not one address shows how many entries it has.
+ */
+export const webshopMailGuardLine = (env: NodeJS.ProcessEnv = process.env): string => {
+  const redirect = webshopMailRedirect(env)
+  const raw = env[WEBSHOP_MAIL_REDIRECT_ENV]?.trim() ?? ""
+  const entries = raw === "" ? 0 : raw.split(/[\s,;]+/).filter(Boolean).length
+  const redirectText =
+    redirect.kind === "to" ? "be (1 cím)" : redirect.kind === "invalid" ? `ÉRVÉNYTELEN (${entries} bejegyzés, nem egy cím: a levél nem megy ki)` : "ki (0 cím)"
+  const production = isProductionShop(env)
+  const blocked = webshopMailBlockedWithoutRedirect(env)
+  return (
+    `átirányítás: ${redirectText}; éles bolt (${WEBSHOP_SHOP_ENV}=production): ${production ? "igen" : "nem"}; ` +
+    (blocked
+      ? "KÜLDÉS LETILTVA: nem éles bolt átirányítás nélkül nem küld levelet a vevőknek."
+      : redirect.kind === "invalid"
+        ? "KÜLDÉS LETILTVA: az átirányítás értéke érvénytelen."
+        : redirect.kind === "to"
+          ? "a levelek az átirányítás címére mennek."
+          : "a levelek a vevőkhöz mennek (éles bolt).")
+  )
+}
