@@ -173,6 +173,15 @@ const samples: { [T in keyof WebshopMailFactsOf]: WebshopMailFactsOf[T] } = {
   },
   "newsletter-unsubscribed": { customer_name: null, order_created_at: null, locale: "hu", order_view_url: null },
   "customer-deleted": { customer_name: null, order_created_at: null, locale: "hu", order_view_url: null },
+  // the card refused at the checkout (card cdb171a9): no order, the cart's page and the cart's total
+  "payment-failed": {
+    customer_name: "Kiss Márta",
+    order_created_at: null,
+    locale: "hu",
+    order_view_url: null,
+    retry_url: "https://shop.example.test/hu/cart",
+    amount: 39400,
+  },
   "stock-alert-arrival": {
     customer_name: null,
     order_created_at: null,
@@ -251,6 +260,7 @@ const CONTRACT: Record<string, Record<string, string[]>> = {
   "password-changed": { "": ["customer_name", "forgot_password_url", "locale", "order_created_at", "order_view_url"] },
   "newsletter-unsubscribed": { "": ["customer_name", "locale", "order_created_at", "order_view_url"] },
   "customer-deleted": { "": ["customer_name", "locale", "order_created_at", "order_view_url"] },
+  "payment-failed": { "": ["amount", "customer_name", "locale", "order_created_at", "order_view_url", "retry_url"] },
   "order-split": {
     "": ["customer_name", "locale", "order", "order_created_at", "order_view_url", "payment", "split_order"],
     split_order: ["display_id", "email", "id", "items", "payment", "shipping", "total"],
@@ -259,8 +269,8 @@ const CONTRACT: Record<string, Record<string, string[]>> = {
 const ORDER_KEYS = ["display_id", "email", "id", "items", "payment", "shipping", "total"]
 
 describe("the webshop mail facts", () => {
-  it("twenty-eight templates (the twentieth: the old shop's closing, V1 K6; the twenty-first: the payment succeeded; the twenty-second and third: the Készletezés alatt and Sikertelenül lezárt status mails; the twenty-fourth to seventh: the account's mails, card cdb171a9; the twenty-eighth: the account deleted, UNAS text 4), version 1", () => {
-    expect(WEBSHOP_MAIL_TEMPLATES).toHaveLength(28)
+  it("twenty-nine templates (the twentieth: the old shop's closing, V1 K6; the twenty-first: the payment succeeded; the twenty-second and third: the Készletezés alatt and Sikertelenül lezárt status mails; the twenty-fourth to seventh: the account's mails; the twenty-eighth: the account deleted; the twenty-ninth: the card refused, card cdb171a9), version 1", () => {
+    expect(WEBSHOP_MAIL_TEMPLATES).toHaveLength(29)
     expect(WEBSHOP_MAIL_FACTS_VERSION).toBe(1)
     expect(Object.keys(samples).sort()).toEqual([...WEBSHOP_MAIL_TEMPLATES].sort())
     expect(isWebshopMailTemplate("order-shipped")).toBe(true)

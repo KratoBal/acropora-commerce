@@ -16,6 +16,7 @@ import {
   MAIL_EVENT_PASSWORD_CHANGED_SETTING_KEY,
   MAIL_EVENT_NEWSLETTER_UNSUBSCRIBED_SETTING_KEY,
   MAIL_EVENT_CUSTOMER_DELETED_SETTING_KEY,
+  MAIL_EVENT_PAYMENT_FAILED_SETTING_KEY,
   type CommerceSettingKey,
 } from "../../../modules/commerce-settings/definitions"
 import type { MailToSend } from "./prepare"
@@ -40,6 +41,7 @@ export type MailEventId =
   | "password_changed"
   | "newsletter_unsubscribed"
   | "customer_deleted"
+  | "payment_failed"
   | "password_reset"
   | "newsletter_subscribe"
   | "form_received"
@@ -121,6 +123,13 @@ export const MAIL_EVENTS: readonly MailEventDefinition[] = [
     label: "Vásárló törlése vásárló által",
     settingKey: MAIL_EVENT_CUSTOMER_DELETED_SETTING_KEY,
     templates: ["customer-deleted"],
+    envSwitch: null,
+  },
+  {
+    id: "payment_failed",
+    label: "Sikertelen fizetés",
+    settingKey: MAIL_EVENT_PAYMENT_FAILED_SETTING_KEY,
+    templates: ["payment-failed"],
     envSwitch: null,
   },
   {

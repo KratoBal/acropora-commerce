@@ -82,6 +82,11 @@ export const ATTEMPT_LIMITS = {
   signUpOverall: { max: 100, windowMs: 10 * MINUTES },
   /** A discount code on a cart: ten tries in ten minutes. */
   promotionsPerCart: { max: 10, windowMs: 10 * MINUTES },
+  /**
+   * The card-refused report (`/store/carts/:id/payment-failed`, card cdb171a9): every report can cost a Stripe read and a mail, so five per CART in
+   * fifteen minutes (a customer who tries three cards fits; the mail itself goes once per Stripe-recorded attempt anyway).
+   */
+  paymentFailedPerCart: { max: 5, windowMs: 15 * MINUTES },
   /** The password change: five tries per account in fifteen minutes. */
   passwordChangePerAccount: { max: 5, windowMs: 15 * MINUTES },
   /**
@@ -215,6 +220,11 @@ export const signUpAttempts = limitAttempts({
 
 export const promotionAttempts = limitAttempts({
   perKey: limiter("promotionsPerCart"),
+  keyOf: (req) => (typeof req.params?.id === "string" && req.params.id ? req.params.id : null),
+})
+
+export const paymentFailedAttempts = limitAttempts({
+  perKey: limiter("paymentFailedPerCart"),
   keyOf: (req) => (typeof req.params?.id === "string" && req.params.id ? req.params.id : null),
 })
 

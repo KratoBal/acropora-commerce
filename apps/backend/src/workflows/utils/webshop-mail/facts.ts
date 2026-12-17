@@ -82,6 +82,8 @@ export const WEBSHOP_MAIL_TEMPLATES = [
   // the twenty-eighth (Balázs's UNAS text 4, 2026-12-17): the customer deleted their own account (commerce #1153). An older OS answers 422 and
   // the mail waits in the outbox until the OS knows the template.
   "customer-deleted",
+  // the twenty-ninth (card cdb171a9, Balázs's UNAS text 8): the card was refused at the checkout; no order exists, the link goes back to the cart
+  "payment-failed",
 ] as const
 export type WebshopMailTemplate = (typeof WEBSHOP_MAIL_TEMPLATES)[number]
 
@@ -254,6 +256,11 @@ export type WebshopMailFactsOf = {
   "customer-updated": CommonFacts & { customer: CustomerFacts }
   /** THE PASSWORD WAS CHANGED (card cdb171a9): the notice, with the "Elfelejtett jelszó" page for whoever did not do it. */
   "password-changed": CommonFacts & { forgot_password_url: string }
+  /**
+   * THE CARD WAS REFUSED AT THE CHECKOUT (card cdb171a9; Balázs's UNAS text 8): no order exists. `retry_url` is the cart's page, where the customer pays again;
+   * `amount` is the cart's total in whole forint (null when it could not be read: the mail then names none). `order_created_at` and `order_view_url` are null.
+   */
+  "payment-failed": CommonFacts & { retry_url: string; amount: number | null }
   /** THE CUSTOMER LEFT THE NEWSLETTER (card cdb171a9; Balázs's UNAS text 10): nothing but the confirmation of the leaving. */
   "newsletter-unsubscribed": CommonFacts
   /** THE CUSTOMER DELETED THEIR ACCOUNT (Balázs's UNAS text 4): only the greeting; the address and the name were read BEFORE the deletion. */

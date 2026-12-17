@@ -117,6 +117,7 @@ export const MAIL_EVENT_CUSTOMER_UPDATED_SETTING_KEY = "mail_event_customer_upda
 export const MAIL_EVENT_PASSWORD_CHANGED_SETTING_KEY = "mail_event_password_changed" as const
 export const MAIL_EVENT_NEWSLETTER_UNSUBSCRIBED_SETTING_KEY = "mail_event_newsletter_unsubscribed" as const
 export const MAIL_EVENT_CUSTOMER_DELETED_SETTING_KEY = "mail_event_customer_deleted" as const
+export const MAIL_EVENT_PAYMENT_FAILED_SETTING_KEY = "mail_event_payment_failed" as const
 export const MAIL_EVENT_NEWSLETTER_SUBSCRIBE_SETTING_KEY = "mail_event_newsletter_subscribe" as const
 export const MAIL_EVENT_FORM_RECEIVED_SETTING_KEY = "mail_event_form_received" as const
 
@@ -166,6 +167,7 @@ export const COMMERCE_SETTING_KEYS = [
   MAIL_EVENT_PASSWORD_CHANGED_SETTING_KEY,
   MAIL_EVENT_NEWSLETTER_UNSUBSCRIBED_SETTING_KEY,
   MAIL_EVENT_CUSTOMER_DELETED_SETTING_KEY,
+  MAIL_EVENT_PAYMENT_FAILED_SETTING_KEY,
   MAIL_EVENT_PASSWORD_RESET_SETTING_KEY,
   MAIL_EVENT_NEWSLETTER_SUBSCRIBE_SETTING_KEY,
   MAIL_EVENT_FORM_RECEIVED_SETTING_KEY,
@@ -483,6 +485,11 @@ export const COMMERCE_SETTING_DEFINITIONS: Record<
     key: MAIL_EVENT_CUSTOMER_DELETED_SETTING_KEY,
     description: "A vevő saját fióktörlésének visszaigazolása: 1 megy, 0 nem megy. Nincs érték: a levél megy.",
     normalize: (raw) => normalizeSwitch(raw, MAIL_EVENT_CUSTOMER_DELETED_SETTING_KEY),
+  },
+  [MAIL_EVENT_PAYMENT_FAILED_SETTING_KEY]: {
+    key: MAIL_EVENT_PAYMENT_FAILED_SETTING_KEY,
+    description: "A sikertelen kártyás fizetés levele a vevőnek (az újrapróbálás linkjével): 1 megy, 0 nem megy. Nincs érték: a levél megy.",
+    normalize: (raw) => normalizeSwitch(raw, MAIL_EVENT_PAYMENT_FAILED_SETTING_KEY),
   },
   [MAIL_EVENT_PASSWORD_RESET_SETTING_KEY]: {
     key: MAIL_EVENT_PASSWORD_RESET_SETTING_KEY,

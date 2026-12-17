@@ -102,6 +102,26 @@ export async function inditsStripeKozosFizetest(cartId: string): Promise<
 }
 
 /**
+ * A KÁRTYÁT A STRIPE ELUTASÍTOTTA (card cdb171a9; Balázs „Sikertelen fizetés” levele): a háttér megkapja a kosár azonosítóját, és csak akkor
+ * küld levelet, ha a Stripe MAGA is rögzítette a sikertelen kísérletet (a böngésző szavát nem hiszi el). A hívás NEM dob és nem tart sokáig:
+ * a vevő már a kártyaűrlap hibaüzenetét olvassa, a fizetés folytatása nem függ ettől. A `stripeVisszarendezes` ELŐTT kell hívni: a
+ * visszarendezés eldobja a fizetési munkameneteket, amiből a háttér a Stripe-azonosítót olvassa.
+ */
+export async function jelentKartyaElutasitast(cartId: string): Promise<void> {
+  try {
+    await sdk.client.fetch(`/store/carts/${cartId}/payment-failed`, {
+      method: "POST",
+      headers: { ...(await getAuthHeaders()) },
+    })
+  } catch (hiba) {
+    console.error(
+      "A kártyaelutasítás jelzése nem sikerült:",
+      hibaAllapota(hiba) ?? "(nincs állapotkód)",
+    )
+  }
+}
+
+/**
  * A KÖZÖS STRIPE-FIZETÉS NEM JÖTT LÉTRE (elutasított kártya, megszakítás): a
  * sorok visszakerülnek egy kosárba, és a zárolás felszabadul
  * (`stripe-rejoin`). Utána bármelyik fizetési mód újra választható.
