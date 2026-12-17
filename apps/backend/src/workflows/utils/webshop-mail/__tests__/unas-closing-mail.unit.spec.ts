@@ -10,6 +10,7 @@ import { notifyUnasClosing } from "../unas-closing-mail"
   thrown, or an address in the log.
 */
 const ON = {
+  ACROPORA_SHOP_ENV: "production",
   ACROPORA_UNAS_CLOSING_MAIL: "on",
   ACROPORA_OS_MAIL_RENDER_URL: "https://os.example.test/render",
   ACROPORA_OS_MAIL_TOKEN: "os-token",

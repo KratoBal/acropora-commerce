@@ -1,7 +1,12 @@
 import { deliverShopMail } from "../deliver"
 import type { MailToSend } from "../prepare"
 import { mailAsSent, sendShopMail } from "../send"
-import { webshopMailRedirect } from "../../webshop-mail-config"
+import {
+  isProductionShop,
+  webshopMailBlockedWithoutRedirect,
+  webshopMailGuardLine,
+  webshopMailRedirect,
+} from "../../webshop-mail-config"
 
 /*
   WHAT TURNS THIS RED (acrobot 41809): a redirect that does not change the recipient; a redirect that
@@ -56,8 +61,8 @@ describe("webshopMailRedirect", () => {
 
 describe("mailAsSent", () => {
   it("without a redirect the mail is exactly what was built", () => {
-    expect(mailAsSent(mail, {})).toEqual({ to: mail.to, content: mail.content })
-    expect(mailAsSent(mail, { [REDIRECT]: "  " })).toEqual({ to: mail.to, content: mail.content })
+    expect(mailAsSent(mail, { ACROPORA_SHOP_ENV: "production" })).toEqual({ to: mail.to, content: mail.content })
+    expect(mailAsSent(mail, { [REDIRECT]: "  ", ACROPORA_SHOP_ENV: "production" })).toEqual({ to: mail.to, content: mail.content })
   })
 
   it("with a redirect the recipient is replaced, and the original is named in the subject, the text and the html", () => {
@@ -109,5 +114,65 @@ describe("deliverShopMail with the redirect (the built-in path)", () => {
     const container = { resolve: () => n.module } as never
     await deliverShopMail(container, mail, { [REDIRECT]: "teszt@acropora.hu" })
     expect(n.sent[0]).toMatchObject({ to: "teszt@acropora.hu" })
+  })
+})
+
+/**
+ * THE NOT-PRODUCTION GUARD (acrobot 75952): a shop is production only with `ACROPORA_SHOP_ENV=production`; without it and without a redirect nothing is sent. WHAT FAILS: if a test shop with no redirect
+ * mails the real recipient (default or explicit non-production value); if the production shop is blocked; if a redirect on a test shop stops working; if the startup line prints an address.
+ */
+describe("the not-production guard", () => {
+  const ENV = "ACROPORA_SHOP_ENV"
+  const mail = {
+    to: "vevo@example.hu",
+    content: { subject: "Tárgy", text: "Szöveg", html: "<p>Szöveg</p>" },
+  }
+
+  it("only the exact value 'production' is a production shop", () => {
+    expect(isProductionShop({ [ENV]: "production" })).toBe(true)
+    expect(isProductionShop({ [ENV]: " production " })).toBe(true)
+    for (const v of [undefined, "", "prod", "Production", "test", "staging"])
+      expect(isProductionShop(v === undefined ? {} : { [ENV]: v })).toBe(false)
+  })
+
+  it.each([{}, { [ENV]: "test" }, { [ENV]: "staging", [REDIRECT]: "  " }])(
+    "a not-production shop without a redirect does not send to the real recipient (%j)",
+    (env) => {
+      expect(webshopMailBlockedWithoutRedirect(env)).toBe(true)
+      expect(() => mailAsSent(mail, env)).toThrow(/not a production shop/)
+    }
+  )
+
+  it("a not-production shop WITH a redirect sends to the redirect address only", () => {
+    const sent = mailAsSent(mail, { [REDIRECT]: "teszt@acropora.hu" })
+    expect(sent.to).toBe("teszt@acropora.hu")
+    expect(sent.content.subject).toContain("vevo@example.hu")
+  })
+
+  it("the production shop mails the real recipient without a redirect", () => {
+    expect(webshopMailBlockedWithoutRedirect({ [ENV]: "production" })).toBe(false)
+    expect(mailAsSent(mail, { [ENV]: "production" })).toEqual({ to: mail.to, content: mail.content })
+  })
+
+  it("an invalid redirect still stops the mail, production or not", () => {
+    expect(() => mailAsSent(mail, { [ENV]: "production", [REDIRECT]: "nem-cim" })).toThrow(/not sent/)
+  })
+
+  it("the startup line says the redirect, the production mark and the verdict, with the NUMBER of addresses and never an address", () => {
+    const test = webshopMailGuardLine({})
+    expect(test).toContain("átirányítás: ki (0 cím)")
+    expect(test).toContain("éles bolt (ACROPORA_SHOP_ENV=production): nem")
+    expect(test).toContain("KÜLDÉS LETILTVA")
+    const redirected = webshopMailGuardLine({ [REDIRECT]: "titkos.cim@acropora.hu" })
+    expect(redirected).toContain("átirányítás: be (1 cím)")
+    expect(redirected).not.toContain("titkos.cim")
+    expect(redirected).not.toContain("LETILTVA")
+    const invalid = webshopMailGuardLine({ [REDIRECT]: "a@b.hu, c@d.hu" })
+    expect(invalid).toContain("ÉRVÉNYTELEN (2 bejegyzés")
+    expect(invalid).not.toContain("a@b.hu")
+    expect(invalid).toContain("KÜLDÉS LETILTVA")
+    const live = webshopMailGuardLine({ [ENV]: "production" })
+    expect(live).toContain("éles bolt (ACROPORA_SHOP_ENV=production): igen")
+    expect(live).toContain("a vevőkhöz mennek")
   })
 })

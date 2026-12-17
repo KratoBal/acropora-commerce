@@ -10,6 +10,16 @@ import {
 import { operationsOrSkip, sendShopMail } from "../send"
 import { PARENT_CART_METADATA_KEY, PICKUP_CART_METADATA_KEY } from "../../split-completion"
 
+// the guard (acrobot 75952): a shop without `ACROPORA_SHOP_ENV=production` and without a redirect sends nothing; these tests are about the mail itself, so they run as the production shop (the guard has its own tests in `mail-redirect.unit.spec.ts`)
+const SHOP_ENV_BEFORE = process.env.ACROPORA_SHOP_ENV
+beforeAll(() => {
+  process.env.ACROPORA_SHOP_ENV = "production"
+})
+afterAll(() => {
+  if (SHOP_ENV_BEFORE === undefined) delete process.env.ACROPORA_SHOP_ENV
+  else process.env.ACROPORA_SHOP_ENV = SHOP_ENV_BEFORE
+})
+
 /**
  * THE SHOP'S ORDER AND REFUND MAILS (acrobot 26284).
  *

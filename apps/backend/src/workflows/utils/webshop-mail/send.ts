@@ -1,7 +1,13 @@
 import type { CreateNotificationDTO } from "@medusajs/framework/types"
 import { MedusaError } from "@medusajs/framework/utils"
 
-import { WEBSHOP_MAIL_REDIRECT_ENV, webshopMailRedirect, webshopMailState } from "../webshop-mail-config"
+import {
+  WEBSHOP_MAIL_REDIRECT_ENV,
+  WEBSHOP_SHOP_ENV,
+  webshopMailBlockedWithoutRedirect,
+  webshopMailRedirect,
+  webshopMailState,
+} from "../webshop-mail-config"
 import type { MailToSend } from "./prepare"
 
 /**
@@ -29,6 +35,12 @@ export const mailAsSent = (
   env: NodeJS.ProcessEnv = process.env
 ): { to: string; content: MailToSend["content"] } => {
   const redirect = webshopMailRedirect(env)
+  // a NOT-production shop without a redirect never mails the real recipient (acrobot 75952): the throw keeps the outbox row and its error
+  if (webshopMailBlockedWithoutRedirect(env))
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      `this is not a production shop (${WEBSHOP_SHOP_ENV} is not "production") and ${WEBSHOP_MAIL_REDIRECT_ENV} is not set: the mail is not sent`
+    )
   if (redirect.kind === "off") return { to: mail.to, content: mail.content }
   if (redirect.kind === "invalid")
     throw new MedusaError(

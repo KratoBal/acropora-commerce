@@ -24,6 +24,7 @@ import middlewares from "../../../../api/middlewares"
  */
 const NBSP = " "
 const ON = {
+  ACROPORA_SHOP_ENV: "production",
   ACROPORA_WEBSHOP_MAIL: "on",
   GMAIL_WEBSHOP_CLIENT_ID: "a",
   GMAIL_WEBSHOP_CLIENT_SECRET: "b",
