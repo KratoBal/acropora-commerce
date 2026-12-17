@@ -165,6 +165,10 @@ export const en: Dictionary = {
     title: "Something went wrong",
     text: "Something went wrong while loading the page.",
     retry: "Try again",
+    staleTitle: "The shop was updated meanwhile",
+    staleText:
+      "This page came from an earlier version, so the last step did not go through. Reload the page and, if needed, enter your details again.",
+    reload: "Reload the page",
     home: "Back to the home page",
     products: "Products",
   },

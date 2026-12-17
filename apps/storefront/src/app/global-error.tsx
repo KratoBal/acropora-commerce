@@ -1,5 +1,7 @@
 "use client"
 
+import { elavultLap } from "@lib/util/elavult-lap"
+
 /**
  * A GYOKER-HATAR: akkor sul el, ha maga a gyoker-elrendezes hasal el.
  *
@@ -23,6 +25,8 @@ export default function GlobalError({
   // Itt ez az EGYETLEN nyom: a gyoker-elrendezes bukasanal nincs mas, ami
   // osszekotne a szerver-oldali hibat ezzel a lappal.
   console.error("Storefront gyoker-hiba:", error.digest ?? error.message)
+  // a lap egy korabbi kirakat-valtozatrol jott (V2): a `reset` itt nem segit, csak a teljes ujratoltes
+  const elavult = elavultLap(error)
 
   return (
     <html lang="hu">
@@ -38,11 +42,18 @@ export default function GlobalError({
             fontFamily: "system-ui, sans-serif",
           }}
         >
-          <h1 style={{ fontSize: "1.5rem", fontWeight: 600 }}>Hiba történt</h1>
-          <p>Az oldal betöltése közben hiba történt.</p>
+          <h1 style={{ fontSize: "1.5rem", fontWeight: 600 }}>
+            {elavult ? "A webshop közben frissült" : "Hiba történt"}
+          </h1>
+          <p>
+            {elavult
+              ? "Az oldal egy korábbi változatról jött, ezért az utolsó lépés nem ment át. Töltsd újra az oldalt, és ha kell, add meg újra az adatokat."
+              : "Az oldal betöltése közben hiba történt."}
+          </p>
           <button
             type="button"
-            onClick={reset}
+            data-testid="gyoker-hiba-gomb"
+            onClick={elavult ? () => window.location.reload() : reset}
             style={{
               textDecoration: "underline",
               textUnderlineOffset: "4px",
@@ -52,7 +63,7 @@ export default function GlobalError({
               font: "inherit",
             }}
           >
-            Próbáld újra
+            {elavult ? "Oldal újratöltése" : "Próbáld újra"}
           </button>
           {/*
             SZANDEKOSAN `<a>`, NEM `next/link` -- es a szabalyt nevvel oldom fel.
