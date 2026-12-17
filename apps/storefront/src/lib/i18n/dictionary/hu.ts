@@ -178,6 +178,10 @@ export const hu = {
     title: "Hiba történt",
     text: "Az oldal betöltése közben hiba történt.",
     retry: "Próbáld újra",
+    staleTitle: "A webshop közben frissült",
+    staleText:
+      "Az oldal egy korábbi változatról jött, ezért az utolsó lépés nem ment át. Töltsd újra az oldalt, és ha kell, add meg újra az adatokat.",
+    reload: "Oldal újratöltése",
     home: "Vissza a főoldalra",
     products: "Termékek",
   },
