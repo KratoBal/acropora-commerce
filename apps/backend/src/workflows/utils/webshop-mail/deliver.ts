@@ -15,6 +15,7 @@ import {
   deliverThroughOutbox,
   runOutbox,
 } from "./outbox-delivery"
+import { mailEventEnabledForTemplate, mailEventOfTemplate } from "./events"
 import { unsentNewsletterConfirmations } from "./newsletter-unsent"
 import { isStuck } from "./outbox-policy"
 import type { MailToSend } from "./prepare"
@@ -97,6 +98,9 @@ export const deliverShopMail = async (
   mail: MailToSend,
   env: NodeJS.ProcessEnv = process.env
 ): Promise<DeliveryResult> => {
+  // THE EVENT'S SWITCH (card cdb171a9): an event the owner switched off sends nothing and leaves no outbox row (nothing to retry later)
+  if (!(await mailEventEnabledForTemplate(container, mail.template, env)))
+    return { sent: false, skipped: true, reason: `A(z) ${mailEventOfTemplate(mail.template)?.label ?? mail.template} levele ki van kapcsolva a beállításokban, ezért nem megy el.` }
   if (webshopMailRenderer(env) !== "os" || !mail.render) {
     await sendShopMail(container.resolve(Modules.NOTIFICATION), mail, env)
     return { sent: true }
@@ -136,12 +140,19 @@ export const runWebshopMailOutbox = async (container: MedusaContainer, env: Node
   return runOutbox({
     ...ops,
     // due: a transient failure whose time came, or a row whose first try never finished
-    due: async (now) =>
-      (await unsent(container)).filter((row) => {
+    due: async (now) => {
+      const dueRows = (await unsent(container)).filter((row) => {
         const next = (row as OutboxRow & { next_attempt_at?: Date | string | null }).next_attempt_at
         if (row.failure_kind === "transient") return !!next && new Date(next).getTime() <= now.getTime()
         return row.failure_kind === null && now.getTime() - new Date(row.created_at).getTime() >= 2 * 60 * 1000
-      }),
+      })
+      // a mail whose event the owner switched off in the meantime is not retried (it stays in the list; a person can still send it by hand)
+      const enabled = new Map<string, boolean>()
+      for (const row of dueRows)
+        if (!enabled.has(row.template))
+          enabled.set(row.template, await mailEventEnabledForTemplate(container, row.template as MailToSend["template"], env))
+      return dueRows.filter((row) => enabled.get(row.template))
+    },
     unsentToReport: async () => (await unsent(container)).filter((row) => !row.alerted_at),
     report: (row) =>
       logger.warn(

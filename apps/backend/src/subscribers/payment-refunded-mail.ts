@@ -23,7 +23,8 @@ export default async function paymentRefundedMail({ event, container }: Subscrib
     const result = await prepareRefundMail(paymentId, refundMailOperations(container))
     if (result.action === "send") {
       const delivery = await deliverShopMail(container, result.mail)
-      if (!delivery.sent)
+      if ("skipped" in delivery) logger.info(`Payment ${paymentId}: ${delivery.reason}`)
+      else if (!delivery.sent)
         logger.warn(`Payment ${paymentId}: the refund mail waits for the OS renderer: ${delivery.reason}`)
     }
   } catch (error) {

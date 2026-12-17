@@ -22,11 +22,11 @@ import { prepareStatusMail, type StatusMailSkip } from "./status-mail"
  */
 export type StatusNotification =
   | { sent: true }
-  | { sent: false; reason: StatusMailSkip | "not_requested" | "failed" | "pickup_half" | "queued" }
+  | { sent: false; reason: StatusMailSkip | "not_requested" | "failed" | "pickup_half" | "queued" | "event_off" }
 
 /** A mail the OS cannot render now waits in the outbox (Levélsablonok): not a failure. */
 const outcome = (delivery: DeliveryResult): StatusNotification =>
-  delivery.sent ? { sent: true } : { sent: false, reason: "queued" }
+  delivery.sent ? { sent: true } : "skipped" in delivery ? { sent: false, reason: "event_off" } : { sent: false, reason: "queued" }
 
 /**
  * Sends the mail of one history row. A failed send never undoes the status

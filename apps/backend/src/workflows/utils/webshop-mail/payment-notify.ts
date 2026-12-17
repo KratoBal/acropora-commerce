@@ -18,11 +18,11 @@ import type { DeliveryResult } from "./outbox-delivery"
  */
 export type PaymentNotification =
   | { sent: true }
-  | { sent: false; reason: PaymentDelayedSkip | PaymentLinkMailSkip | "not_requested" | "failed" | "queued" }
+  | { sent: false; reason: PaymentDelayedSkip | PaymentLinkMailSkip | "not_requested" | "failed" | "queued" | "event_off" }
 
 /** A mail the OS cannot render now waits in the outbox (Levélsablonok): not a failure. */
 const outcome = (delivery: DeliveryResult): PaymentNotification =>
-  delivery.sent ? { sent: true } : { sent: false, reason: "queued" }
+  delivery.sent ? { sent: true } : "skipped" in delivery ? { sent: false, reason: "event_off" } : { sent: false, reason: "queued" }
 
 const failed = (container: MedusaContainer, orderId: string, mail: string, error: unknown): PaymentNotification => {
   container

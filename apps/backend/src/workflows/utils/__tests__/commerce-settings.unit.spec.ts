@@ -76,6 +76,13 @@ describe("commerce setting definitions", () => {
         // the one-time bonuses (card dfb79916): points for registering and for confirming the newsletter, 500 each by default
         LOYALTY_SIGNUP_BONUS_POINTS_SETTING_KEY,
         LOYALTY_NEWSLETTER_BONUS_POINTS_SETTING_KEY,
+        // the customer mail switches, one per event (card cdb171a9): no default, no row keeps the earlier behaviour
+        "mail_event_order_placed",
+        "mail_event_order_status",
+        "mail_event_payment_refunded",
+        "mail_event_password_reset",
+        "mail_event_newsletter_subscribe",
+        "mail_event_form_received",
       ].sort(),
     )
   })

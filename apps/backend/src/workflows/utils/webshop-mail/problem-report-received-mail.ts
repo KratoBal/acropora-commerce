@@ -29,7 +29,7 @@ export type ReceivedMailOrder = {
 
 export type ProblemReportReceivedResult =
   | { sent: true }
-  | { sent: false; reason: "mail_off" | "os_renderer_off" | "no_email" | "queued" | "failed" }
+  | { sent: false; reason: "mail_off" | "os_renderer_off" | "no_email" | "queued" | "failed" | "event_off" }
 
 /**
  * Sends (or queues) the acknowledgement. NEVER throws: the report is already filed, and a mail that cannot go (the
@@ -61,7 +61,7 @@ export const notifyProblemReportReceived = async (
       render,
     }
     const delivery = await deliverShopMail(container, mail, env)
-    return delivery.sent ? { sent: true } : { sent: false, reason: "queued" }
+    return delivery.sent ? { sent: true } : "skipped" in delivery ? { sent: false, reason: "event_off" } : { sent: false, reason: "queued" }
   } catch (error) {
     // the report id and the error kind only: no address, no text of the customer
     logger.warn(
