@@ -239,6 +239,25 @@ class NewsletterModuleService extends MedusaService({ NewsletterSubscriber, News
   }
 
   /**
+   * THE ACCOUNT WAS DELETED (the customer's own "Fiók törlése"): the address leaves the list as if by its link, whatever state it
+   * was in (a pending sign-up stops too), and Brevo is told. The row stays as the record of the leaving. Returns whether this
+   * call recorded a leaving (false: no row, or it had already left).
+   */
+  async unsubscribeByEmail(email: string, now: Date = new Date()): Promise<boolean> {
+    const address = email.trim().toLowerCase()
+    if (!address) return false
+    const [row] = (await this.listNewsletterSubscribers({ email: address }, { take: 1 })) as unknown as SubscriberRow[]
+    if (!row || row.status === "unsubscribed") return false
+    // before AND after the write, as every change (`markSubscriberForSync`)
+    await this.markForBrevoSync(row.id)
+    await this.updateNewsletterSubscribers([
+      { id: row.id, status: "unsubscribed", unsubscribed_at: now, confirmation_token_hash: null, unsubscribed_via: "account_deleted" },
+    ])
+    await this.markForBrevoSync(row.id)
+    return true
+  }
+
+  /**
    * A LEAVING BREVO REPORTED (S2), recorded only after the caller has checked it against Brevo itself. Only a CONFIRMED subscriber can
    * leave this way: a pending or already left one is not touched. Returns whether this call recorded it. Like the shop's own link, it
    * marks the Brevo copy before and after its write.

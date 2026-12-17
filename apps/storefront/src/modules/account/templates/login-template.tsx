@@ -40,13 +40,19 @@ const LoginTemplate = ({
   googleElotolt?: GoogleElotolt | null
 }) => {
   const t = useTranslate()
-  const kimenetNyers = useSearchParams().get("google")
+  const keres = useSearchParams()
+  const kimenetNyers = keres.get("google")
   const kimenet = googleEredmenyE(kimenetNyers) ? kimenetNyers : null
   const [currentView, setCurrentView] = useState(
     kimenet === "nincs-fiok" || kimenet === "aszf" ? "register" : "sign-in",
   )
   const kulcs = kimenet ? GOOGLE_UZENET[kimenet] : undefined
-  const googleUzenet = kulcs ? t(kulcs) : null
+  // a fiok torlese utan ide erkezik a vevo (`?fiok=torolve`, Balazs 4. levelszovege): az uzenet ugyanabban a sorban all, mint a Google-kimenet
+  const googleUzenet = kulcs
+    ? t(kulcs)
+    : keres.get("fiok") === "torolve"
+      ? t("account.delete.deleted")
+      : null
 
   return (
     <>

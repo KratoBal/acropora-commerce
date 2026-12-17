@@ -1286,6 +1286,120 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Your {store} profile: name, e-mail address, phone number."
   },
   {
+    "key": "account.delete.heading",
+    "group": "fiok",
+    "hu": "Fiók törlése",
+    "en": "Delete account"
+  },
+  {
+    "key": "account.delete.intro",
+    "group": "fiok",
+    "hu": "Ha törlöd a fiókodat:",
+    "en": "If you delete your account:"
+  },
+  {
+    "key": "account.delete.keeps",
+    "group": "fiok",
+    "hu": "a rendeléseid és a számláid megmaradnak, mert a jogszabály szerint 8 évig meg kell őriznünk őket;",
+    "en": "your orders and invoices stay, because the law makes us keep them for 8 years;"
+  },
+  {
+    "key": "account.delete.points",
+    "group": "fiok",
+    "hu": "a hűségpontjaid elvesznek;",
+    "en": "your loyalty points are lost;"
+  },
+  {
+    "key": "account.delete.newsletter",
+    "group": "fiok",
+    "hu": "leiratkozunk a hírlevélről;",
+    "en": "you are unsubscribed from the newsletter;"
+  },
+  {
+    "key": "account.delete.signin",
+    "group": "fiok",
+    "hu": "a belépésed (jelszó és Google) megszűnik, a mentett címeid törlődnek.",
+    "en": "your sign-in (password and Google) ends and your saved addresses are deleted."
+  },
+  {
+    "key": "account.delete.final",
+    "group": "fiok",
+    "hu": "A törlés nem vonható vissza.",
+    "en": "The deletion cannot be undone."
+  },
+  {
+    "key": "account.delete.open",
+    "group": "fiok",
+    "hu": "Fiók törlése",
+    "en": "Delete account"
+  },
+  {
+    "key": "account.delete.wordLabel",
+    "group": "fiok",
+    "hu": "A megerősítéshez írd be: TÖRLÉS",
+    "en": "To confirm, type: DELETE"
+  },
+  {
+    "key": "account.delete.passwordLabel",
+    "group": "fiok",
+    "hu": "Jelenlegi jelszó",
+    "en": "Current password"
+  },
+  {
+    "key": "account.delete.passwordHint",
+    "group": "fiok",
+    "hu": "Ha Google-fiókkal lépsz be, hagyd üresen.",
+    "en": "Leave it empty if you sign in with Google."
+  },
+  {
+    "key": "account.delete.submit",
+    "group": "fiok",
+    "hu": "Fiók végleges törlése",
+    "en": "Delete my account"
+  },
+  {
+    "key": "account.delete.cancel",
+    "group": "fiok",
+    "hu": "Mégse",
+    "en": "Cancel"
+  },
+  {
+    "key": "account.delete.deleted",
+    "group": "fiok",
+    "hu": "A fiókodat töröltük. Köszönjük, hogy nálunk vásároltál.",
+    "en": "Your account has been deleted. Thank you for shopping with us."
+  },
+  {
+    "key": "account.delete.error.word_wrong",
+    "group": "fiok",
+    "hu": "A megerősítéshez írd be pontosan: TÖRLÉS.",
+    "en": "To confirm, type exactly: DELETE."
+  },
+  {
+    "key": "account.delete.error.password_required",
+    "group": "fiok",
+    "hu": "Add meg a jelenlegi jelszavadat.",
+    "en": "Enter your current password."
+  },
+  {
+    "key": "account.delete.error.password_wrong",
+    "group": "fiok",
+    "hu": "A jelszó nem jó.",
+    "en": "The password is not correct."
+  },
+  {
+    "key": "account.delete.error.too_many_attempts",
+    "group": "fiok",
+    "hu": "Túl sok próbálkozás. Próbáld újra 15 perc múlva.",
+    "en": "Too many tries. Try again in 15 minutes."
+  },
+  {
+    "key": "account.delete.error.generic",
+    "group": "fiok",
+    "hu": "A törlés nem sikerült. Próbáld újra, vagy írj nekünk.",
+    "en": "The deletion did not go through. Try again, or write to us."
+  },
+  {
     "key": "account.password.heading",
     "group": "fiok",
     "hu": "Jelszó módosítása",

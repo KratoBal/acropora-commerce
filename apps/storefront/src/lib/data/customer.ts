@@ -20,6 +20,10 @@ import {
   type SzamlazasiTipus,
 } from "@lib/util/szamlazas"
 import medusaError from "@lib/util/medusa-error"
+import {
+  fiokTorlesHibaKod,
+  type FiokTorlesAllapot,
+} from "@lib/util/fiok-torles"
 import { HttpTypes } from "@medusajs/types"
 import { FetchError } from "@medusajs/js-sdk"
 import { updateTag } from "next/cache"
@@ -538,6 +542,37 @@ export async function confirmEmailVerification(
   } catch (error) {
     return { success: false, error: String(error) }
   }
+}
+
+/**
+ * A FIOK TORLESE (Balazs 4. levelszovege, 2026-12-17): a backend (`/store/customers/me/delete`) a beirt szot mindig, a jelszot akkor keri,
+ * ha a fiok jelszoval lep be. Siker utan a munkamenet es a kosar megszunik (a kosar a torolt fioke volt), es a belepes lapja mondja ki,
+ * hogy a fiok torlodott. A nyelvi szegmens az urlapbol jon (`page_segment`), mint a penztarban.
+ */
+export async function deleteAccount(
+  _currentState: unknown,
+  formData: FormData,
+): Promise<FiokTorlesAllapot> {
+  const confirmation = String(formData.get("confirmation") ?? "")
+  const password = String(formData.get("password") ?? "")
+  const segment = String(formData.get("page_segment") ?? "hu")
+  try {
+    await sdk.client.fetch<{ deleted: boolean }>(`/store/customers/me/delete`, {
+      method: "POST",
+      headers: { ...(await getAuthHeaders()) },
+      body: password ? { confirmation, password } : { confirmation },
+    })
+  } catch (error) {
+    return { state: "error", error: fiokTorlesHibaKod(error) }
+  }
+
+  await removeAuthToken()
+  updateTag(await getCacheTag("customers"))
+  await removeCartId()
+  updateTag(await getCacheTag("carts"))
+  redirect(
+    `/${/^[a-z]{2}(-[a-z]{2})?$/.test(segment) ? segment : "hu"}/account?fiok=torolve`,
+  )
 }
 
 export async function signout(countryCode: string) {

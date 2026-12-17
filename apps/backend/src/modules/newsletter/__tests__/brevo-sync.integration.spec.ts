@@ -144,6 +144,31 @@ moduleIntegrationTestRunner<NewsletterModuleService>({
         expect(row).toEqual({ dirty: true })
       })
 
+      // the account deletion's leaving (2026-12-17): any state leaves, by the address in any case, recorded with its source, the Brevo copy marked
+      it("a leaving by the deleted account's address: a confirmed and a pending one leave, a left one is not touched again", async () => {
+        const base = { name: "Torles", consent_text: "x", consent_version: "v", consented_at: new Date(), source: "footer" }
+        const [confirmed, pending] = await service.createNewsletterSubscribers([
+          { ...base, email: "del-c@example.test", status: "confirmed", confirmed_at: new Date(), unsubscribe_token: "del-c" },
+          { ...base, email: "del-p@example.test", status: "pending", unsubscribe_token: "del-p" },
+        ])
+        const at = new Date()
+        expect(await service.unsubscribeByEmail(" DEL-C@example.test ", at)).toBe(true)
+        expect(await service.unsubscribeByEmail("del-p@example.test", at)).toBe(true)
+        expect(await service.unsubscribeByEmail("del-c@example.test", at)).toBe(false)
+        expect(await service.unsubscribeByEmail("nobody@example.test", at)).toBe(false)
+        const rows = (
+          await knex().raw(
+            `select s.email, s.status, s.unsubscribed_via, b.dirty_at is not null as dirty
+               from newsletter_subscriber s left join newsletter_brevo_sync b on b.subscriber_id = s.id where s.id in (?, ?) order by s.email`,
+            [confirmed!.id, pending!.id]
+          )
+        ).rows
+        expect(rows).toEqual([
+          { email: "del-c@example.test", status: "unsubscribed", unsubscribed_via: "account_deleted", dirty: true },
+          { email: "del-p@example.test", status: "unsubscribed", unsubscribed_via: "account_deleted", dirty: true },
+        ])
+      })
+
       // S2: the webhook's leaving, and the two counts its surge stop reads, on the real table
       it("a leaving through Brevo: only a confirmed subscriber, recorded with its source, the Brevo copy marked; the surge counts it", async () => {
         const base = {

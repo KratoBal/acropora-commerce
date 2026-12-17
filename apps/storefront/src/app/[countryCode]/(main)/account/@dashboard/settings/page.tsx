@@ -5,6 +5,7 @@ import { notFound } from "next/navigation"
 
 import { retrieveCustomer } from "@lib/data/customer"
 import JelszoUrlap from "@modules/account/components/jelszo-urlap"
+import FiokTorles from "@modules/account/components/fiok-torles"
 
 type Props = { params: Promise<{ countryCode: string }> }
 
@@ -29,5 +30,11 @@ export default async function Settings() {
     notFound()
   }
 
-  return <JelszoUrlap />
+  // a fiok torlese a jelszo alatt (Balazs 4. levelszovege, 2026-12-17)
+  return (
+    <div className="flex flex-col gap-6">
+      <JelszoUrlap />
+      <FiokTorles />
+    </div>
+  )
 }
