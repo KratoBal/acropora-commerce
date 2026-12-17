@@ -1153,6 +1153,8 @@ export const hu = {
     shipMethodLegend: "Szállítási mód",
     shipPickupLiveSub: "Élő állatot csak a boltban adunk át · {where}",
     shipFixFromSub: "{fee}, {limit}-tól ingyenes",
+    shipFixFromHeavySub:
+      "{fee}, {limit}-tól ingyenes (a nehéz áru szállítása fizetős)",
     shipFromAddressSub:
       "{limit}-tól ingyenes; a díjat a cím megadása után mutatjuk",
     shipFromAddressHeavySub:

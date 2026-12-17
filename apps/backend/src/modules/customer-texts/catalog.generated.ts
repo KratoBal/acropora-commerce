@@ -2294,6 +2294,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "{fee}, free from {limit}"
   },
   {
+    "key": "cartPage.shipFixFromHeavySub",
+    "group": "penztar",
+    "hu": "{fee}, {limit}-tól ingyenes (a nehéz áru szállítása fizetős)",
+    "en": "{fee}, free from {limit} (shipping of heavy items is charged)"
+  },
+  {
     "key": "cartPage.shipFromAddressSub",
     "group": "penztar",
     "hu": "{limit}-tól ingyenes; a díjat a cím megadása után mutatjuk",

@@ -87,23 +87,44 @@ export function szallitasValasztoSorok({
         ? (ingyenes.sorok.find((s) => s.role === szerep)?.free_from_huf ?? null)
         : null
     const nehez = szerep === "GLS_NORMAL"
+    /*
+      A SZAMOLT AR IS ISMERT CIM NELKUL (Balazs 2026-12-17 07:45, acrobot 75787: "miert nem irunk ki arat a GLS-nel? nincs savos arazasunk"): a bolt dija a szerep es az aruk osszege szerint
+      all (`calculateShippingPrice`: szerep, aruk osszege, beallitasok; cimet nem olvas), a bolt `/store/shipping-lines` valasza pedig ugyanezt a szerep-dijat adja. Ha az opcio szamolt es a
+      szerephez van dij, azt fix arnak vesszuk; ha nincs (ismeretlen szerep, a valasz hianya), marad a "cim utan".
+    */
+    const szerepDij =
+      szerep && ingyenes?.sorok
+        ? (ingyenes.sorok.find((s) => s.role === szerep)?.amount_huf ?? null)
+        : null
+    // az elert hatarnal a dij 0: ott marad a hatar-sor (nem mutatunk dijat, amit a vevo nem fizet)
+    const ar: typeof sor.ar =
+      sor.ar.tipus === "cim-utan" &&
+      szerepDij !== null &&
+      !(szerep !== null && elert.has(szerep))
+        ? { tipus: "fix", osszeg: szerepDij }
+        : sor.ar
     const ingyenesElert =
-      (sor.ar.tipus === "fix" && sor.ar.osszeg === 0) ||
+      (ar.tipus === "fix" && ar.osszeg === 0) ||
       (szerep !== null && elert.has(szerep))
-    if (sor.ar.tipus === "fix" && sor.ar.osszeg > 0) {
+    if (ar.tipus === "fix" && ar.osszeg > 0) {
       return {
         azonosito: sor.azonosito,
         nev,
         alsor:
           hatar !== null && hatar > 0
-            ? t("cartPage.shipFixFromSub", {
-                fee: penz(sor.ar.osszeg),
-                limit: penz(hatar),
-              })
-            : penz(sor.ar.osszeg),
+            ? t(
+                nehez
+                  ? "cartPage.shipFixFromHeavySub"
+                  : "cartPage.shipFixFromSub",
+                {
+                  fee: penz(ar.osszeg),
+                  limit: penz(hatar),
+                },
+              )
+            : penz(ar.osszeg),
         jobb: ingyenesElert
           ? { tipus: "ingyenes", szoveg: t("cartPage.atvetelIngyenes") }
-          : { tipus: "ar", szoveg: penz(sor.ar.osszeg) },
+          : { tipus: "ar", szoveg: penz(ar.osszeg) },
         bolti: false,
       }
     }
