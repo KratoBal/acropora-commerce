@@ -3,6 +3,12 @@ import { setAddresses } from "@lib/data/cart"
 import useToggleState from "@lib/hooks/use-toggle-state"
 import { useLocale, useTranslate } from "@lib/i18n/use-translate"
 import compareAddresses from "@lib/util/compare-addresses"
+import {
+  mentCimSzerkeszteset,
+  olvasCimSzerkeszteset,
+  penztarUrlapKosar,
+} from "@lib/util/penztar-cim-elovalasztas"
+import { bongeszoTarolo } from "@lib/util/szallitas-megerosites"
 import { orszagNev, teljesNev, varosSor } from "@lib/util/penztar-cim"
 import { CheckCircleSolid } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
@@ -15,7 +21,7 @@ import {
   useRouter,
   useSearchParams,
 } from "next/navigation"
-import { useActionState, useState } from "react"
+import { useActionState, useEffect, useMemo, useRef, useState } from "react"
 import type { CegTalalat } from "@lib/util/ceg-adat"
 import BillingAddress from "../billing_address"
 import ErrorMessage from "../error-message"
@@ -51,17 +57,52 @@ const Addresses = ({
 
   const isOpen = searchParams.get("step") === "address"
 
-  const { state: sameAsBilling, toggle: toggleSameAsBilling } = useToggleState(
-    cart?.shipping_address && cart?.billing_address
-      ? compareAddresses(cart?.shipping_address, cart?.billing_address)
-      : true,
+  /*
+    A BELEPETT VEVO MENTETT CIMEVEL INDUL AZ URLAP (acrobot 75929, `penztar-cim-elovalasztas`): a kosar regi cime csak akkor marad, ha a vevo ebben a bongeszo munkamenetben mar elkuldte a cimlepest
+    (a bongeszo-tarolo az elso kirajzolas utan olvashato: ha igen, az urlap az elmentett kosar-cimmel ujraindul). A kozos allapotok (a "megegyezik" pipa, a ceges pipa) ugyanebbol a kezdoertekbol indulnak.
+  */
+  const [szerkesztve, setSzerkesztve] = useState(false)
+  const urlapKosar = useMemo(
+    () => penztarUrlapKosar(cart, customer, szerkesztve),
+    [cart, customer, szerkesztve],
   )
+  const kezdoCim = (k: HttpTypes.StoreCart | null) =>
+    k?.shipping_address && k?.billing_address
+      ? compareAddresses(k.shipping_address, k.billing_address)
+      : true
+
+  const {
+    state: sameAsBilling,
+    toggle: toggleSameAsBilling,
+    open: sameOpen,
+    close: sameClose,
+  } = useToggleState(kezdoCim(urlapKosar))
 
   // CEGES VASARLAS (c977aed2): a pipa allapota a ket urlap-resznek kozos (a szallitasi cim resze rajzolja, a kulon szamlazasi cim
   // cegneve ettol kotelezo); ha a kosaron mar van adoszam, kezdetben be van jelolve
   const [ceges, setCeges] = useState(
-    () => elotoltottAdoszam(cart, customer).length > 0,
+    () => elotoltottAdoszam(urlapKosar, customer).length > 0,
   )
+
+  // a vevo mar elkuldte a cimet ebben a menetben: az urlap az elmentett kosar-cimmel indul (egyszer, az elso olvasas utan)
+  const elsoOlvasas = useRef(true)
+  useEffect(() => {
+    if (!cart?.id) return
+    let volt = false
+    try {
+      volt = olvasCimSzerkeszteset(bongeszoTarolo(), cart.id)
+    } catch {
+      // nincs tarolo: a mentett cim marad
+    }
+    if (volt && elsoOlvasas.current) {
+      elsoOlvasas.current = false
+      setSzerkesztve(true)
+      if (kezdoCim(cart)) sameOpen()
+      else sameClose()
+      setCeges(elotoltottAdoszam(cart, customer).length > 0)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cart?.id])
 
   // az adoszambol a NAV-ban talalt ceg (acrobot 75504): a szallitasi cim urlapja jelzi, a kulon szamlazasi cim urlapja ebbol tolt (`id`: minden uj talalat uj jelzes)
   const [ceg, setCeg] = useState<(CegTalalat & { id: number }) | null>(null)
@@ -70,7 +111,18 @@ const Addresses = ({
     router.push(pathname + "?step=address")
   }
 
-  const [message, formAction] = useActionState(setAddresses, null)
+  // a cimlepes elkuldese: a vevo ebben a menetben szerkesztette a cimet, a kosar cime innentol az o cime
+  const [message, formAction] = useActionState(
+    async (elozo: unknown, adat: FormData) => {
+      try {
+        if (cart?.id) mentCimSzerkeszteset(bongeszoTarolo(), cart.id)
+      } catch {
+        // nincs tarolo: a kovetkezo belepesnel a mentett cim jon
+      }
+      return setAddresses(elozo, adat)
+    },
+    null,
+  )
 
   return (
     <section
@@ -121,12 +173,13 @@ const Addresses = ({
             <input type="hidden" name="digitalis" value="1" />
           ) : null}
           <ShippingAddress
+            key={szerkesztve ? "szerkesztett" : "mentett"}
             customer={customer}
             checked={sameAsBilling}
             onChange={toggleSameAsBilling}
             ceges={ceges}
             onCegesChange={() => setCeges((elozo) => !elozo)}
-            cart={cart}
+            cart={urlapKosar}
             digitalis={digitalis}
             onCegAdat={(talalat) =>
               setCeg({ ...talalat, id: (ceg?.id ?? 0) + 1 })
@@ -145,7 +198,12 @@ const Addresses = ({
                 {t("checkoutPage.billingAddress")}
               </h2>
 
-              <BillingAddress cart={cart} cegesKotelezo={ceges} cegAdat={ceg} />
+              <BillingAddress
+                key={szerkesztve ? "szerkesztett" : "mentett"}
+                cart={urlapKosar}
+                cegesKotelezo={ceges}
+                cegAdat={ceg}
+              />
             </div>
           )}
           <PenztarGomb className="mt-6" data-testid="submit-address-button">
