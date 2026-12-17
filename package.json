@@ -31,13 +31,13 @@
     "packageExtensions": {
       "@medusajs/caching-redis": {
         "dependencies": {
-          "awilix": "^13.0.5"
+          "awilix": "^14.0.2"
         }
       }
     }
   },
   "devDependencies": {
-    "@medusajs/eslint-plugin": "2.23.2",
+    "@medusajs/eslint-plugin": "2.24.2",
     "eslint": "^9.39.4",
     "jiti": "^2.7.0",
     "prettier": "^3.10.1",
