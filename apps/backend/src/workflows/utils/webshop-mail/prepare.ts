@@ -48,6 +48,7 @@ export type MailToSend = {
     | "customer-updated"
     | "password-changed"
     | "newsletter-unsubscribed"
+    | "customer-deleted"
     // Google sign-in's confirmation link and the notice of the tie (OS-rendered only: they have no built-in text)
     | "google-link-confirm"
     | "google-linked"

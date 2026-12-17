@@ -85,6 +85,7 @@ describe("commerce setting definitions", () => {
         "mail_event_customer_updated",
         "mail_event_password_changed",
         "mail_event_newsletter_unsubscribed",
+        "mail_event_customer_deleted",
         "mail_event_password_reset",
         "mail_event_newsletter_subscribe",
         "mail_event_form_received",
