@@ -79,6 +79,30 @@ function origin(cim) {
 }
 
 /**
+ * AZ OS KEP-ORIGINJE (cac48419 "Friss a boltbol", acrobot 75726): a kezdolap `fresh_posts` soranak kepeit az OS a SAJAT cikk-kepuzletebol szolgalja ki
+ * (`ARTICLE_IMAGE_PUBLIC_BASE_URL` az OS-en, pl. `https://api-staging.acropora.hu`), nem a Medusa-rol. Az ERVENYESITETT CSP-ben ez az origin a `img-src`-ben
+ * nelkul a kepek blokkolodnak. CSAK egy ertelmes `https` origin lesz belole (a `ACROPORA_OS_KEP_ORIGIN` pontosan `https://host[:port]`: se utvonal, se
+ * joker, se `http`, se tobb host), mas ertek mellett nincs forras: egy elgepelt vagy tagabb ertek nem nyithat meg tobbet, mint amit a vegso kep tenyleg ker.
+ * Az `headers()` epitesi idoben olvassa: a telepitesnek az epitesi (build-arg) es a futasi kornyezetben ugyanazt az erteket kell latnia.
+ */
+function osKepOrigin(env) {
+  const nyers = (env.ACROPORA_OS_KEP_ORIGIN ?? "").trim()
+  if (!nyers) return null
+  try {
+    const url = new URL(nyers)
+    return url.protocol === "https:" &&
+      !url.username &&
+      !url.password &&
+      !nyers.includes("*") &&
+      nyers.replace(/\/$/, "") === url.origin
+      ? url.origin
+      : null
+  } catch {
+    return null
+  }
+}
+
+/**
  * A MEROKODOK HOSZTJAI (dc8cabd2), CSAK ha az azonosito be van allitva: azonosito nelkul a kirakat semmit nem toltene be,
  * tehat a szabalyban sem all ezekre forras. Ez jelento mod: a lista a Google es a Meta dokumentalt hosztjai, az erveny-
  * esito CSP elott valodi bongeszon kell mernie.
@@ -129,6 +153,7 @@ function merokodForrasok(env) {
 function jelentoCsp(env) {
   const hatter = origin(env.NEXT_PUBLIC_MEDUSA_BACKEND_URL)
   const sajat = hatter ? [hatter] : []
+  const osKep = osKepOrigin(env)
   const mero = merokodForrasok(env)
   const irany = (nev, ...forrasok) => [nev, ...forrasok].join(" ")
   return [
@@ -155,6 +180,7 @@ function jelentoCsp(env) {
       "data:",
       "blob:",
       ...sajat,
+      ...(osKep ? [osKep] : []),
       FOXPOST,
       "https://*.stripe.com",
       YOUTUBE_KEP,

@@ -144,6 +144,80 @@ describe("a CSP", () => {
       expect(irany(csp, "connect-src")).toContain(new URL(betu.cssSrc).origin)
   })
 
+  /*
+    AZ OS KEP-ORIGINJE AZ img-src-BEN (cac48419 "Friss a boltbol", acrobot 75726): a fresh_posts kepeit az OS a sajat cikk-kepuzletebol szolgalja ki, az ervenyesitett CSP
+    nelkule blokkolna. MI PIROSIT: ha a beallitott origin nem jut az img-src-be (az ervenyesitett fejlecben sem); ha mas iranyelvbe (script, connect, frame) is bekerul; ha a
+    beallitas nelkul valami megjelenik; ha egy nem-https, utvonalas, jokeres, jelszavas vagy tobb hostos ertek forras lesz (egy elgepeles tagabbra nyitna, mint kell).
+  */
+  describe("az OS kep-origin", () => {
+    const OS = "https://api-staging.example.test"
+    it("a beallitott https origin az img-src-ben van, mas iranyelvben nem", () => {
+      const csp = jelentoCspEnv({ ACROPORA_OS_KEP_ORIGIN: OS })
+      expect(irany(csp, "img-src")).toContain(OS)
+      for (const nev of [
+        "script-src",
+        "connect-src",
+        "frame-src",
+        "style-src",
+        "font-src",
+        "default-src",
+      ])
+        expect(irany(csp, nev)).not.toContain(OS)
+    })
+
+    it("az ervenyesitett fejlecben is ott van", () => {
+      const fejlecek = modul.biztonsagiFejlecek({
+        NEXT_PUBLIC_MEDUSA_BACKEND_URL: "https://commerce-stage.example.test",
+        ACROPORA_OS_KEP_ORIGIN: OS,
+        CSP_ERVENYESITES: "true",
+      })
+      const ervenyesitett = fejlecek
+        .flatMap((s) => s.headers)
+        .find(
+          (h) =>
+            h.key === "Content-Security-Policy" && h.value.includes("img-src"),
+        )!.value
+      expect(irany(ervenyesitett, "img-src")).toContain(OS)
+    })
+
+    it("beallitas nelkul nincs forras", () => {
+      const csp = jelentoCspEnv({})
+      expect(irany(csp, "img-src")).not.toContain("example.test/api")
+      expect(irany(csp, "img-src")).not.toContain("api-staging")
+    })
+
+    it("egy portos origin rendben van, a tobbi alak nem lesz forras", () => {
+      expect(
+        irany(
+          jelentoCspEnv({
+            ACROPORA_OS_KEP_ORIGIN: "https://os.example.test:8443/",
+          }),
+          "img-src",
+        ),
+      ).toContain("https://os.example.test:8443")
+      for (const rossz of [
+        "http://api-staging.example.test",
+        "https://api-staging.example.test/public/article-images",
+        "https://*.example.test",
+        "https://user:pw@api-staging.example.test",
+        "https://a.example.test https://b.example.test",
+        "api-staging.example.test",
+        "nem cim",
+        "   ",
+      ]) {
+        const img = irany(
+          jelentoCspEnv({ ACROPORA_OS_KEP_ORIGIN: rossz }),
+          "img-src",
+        )
+        expect(img, rossz).not.toContain("example.test/public")
+        expect(img, rossz).not.toMatch(
+          /api-staging|a\.example|b\.example|\*\.example|user:pw/,
+        )
+        expect(img, rossz).not.toContain("http://api")
+      }
+    })
+  })
+
   it("azonosito nelkul nincs Google- vagy Meta-forras", () => {
     const csp = jelentoCspEnv({})
     for (const host of [
