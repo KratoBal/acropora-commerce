@@ -40,10 +40,14 @@ vi.mock("@lib/data/stripe", () => ({
   stripeVisszarendezes: vi.fn(async () => {
     sorrend.log.push("stripe-rejoin")
   }),
+  jelentKartyaElutasitast: vi.fn(async () => {
+    sorrend.log.push("elutasitas-jelzes")
+  }),
 }))
 
 import {
   inditsStripeKozosFizetest,
+  jelentKartyaElutasitast,
   stripeVisszarendezes,
 } from "@lib/data/stripe"
 import { placeOrder } from "@lib/data/cart"
@@ -180,6 +184,28 @@ describe("StripeKozosGomb", () => {
     expect(screen.getByTestId("submit")).toHaveTextContent("Próbáld újra")
     expect(screen.queryByText("Your card was declined.")).toBeNull()
     expect(stripeVisszarendezes).toHaveBeenCalledWith("cart-1")
+    // az elutasítást a visszarendezés ELŐTT jelezzük: az eldobja a munkameneteket, amiből a háttér a Stripe-ot olvassa (card cdb171a9)
+    expect(jelentKartyaElutasitast).toHaveBeenCalledWith("cart-1")
+    expect(sorrend.log.indexOf("elutasitas-jelzes")).toBeGreaterThanOrEqual(0)
+    expect(sorrend.log.indexOf("elutasitas-jelzes")).toBeLessThan(
+      sorrend.log.indexOf("stripe-rejoin"),
+    )
+  })
+
+  it("a nem elutasítás jellegű hiba (a bank nem válaszol) visszarendez, de elutasítást nem jelez", async () => {
+    elements.submit.mockResolvedValue({})
+    stripe.confirmPayment.mockResolvedValue({
+      error: {
+        type: "api_connection_error",
+        message: "network",
+        payment_intent: { status: "requires_payment_method" },
+      },
+    })
+    lead()
+    await waitFor(() =>
+      expect(stripeVisszarendezes).toHaveBeenCalledWith("cart-1"),
+    )
+    expect(jelentKartyaElutasitast).not.toHaveBeenCalled()
   })
 
   it("a Stripe validációs hibáját nem írja ki még egyszer, és a háttérhez sem nyúl", async () => {
@@ -194,6 +220,7 @@ describe("StripeKozosGomb", () => {
     )
     expect(screen.queryByText("Hibás kártyaszám.")).toBeNull()
     expect(inditsStripeKozosFizetest).not.toHaveBeenCalled()
+    expect(jelentKartyaElutasitast).not.toHaveBeenCalled()
   })
 
   it("fizetés közben a mező zárolva, a gomb „Feldolgozás…”, és egy dupla kattintás egy fizetés", async () => {

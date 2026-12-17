@@ -93,6 +93,7 @@ import {
   guestWithdrawalAddressAttempts,
   guestWithdrawalNumberAttempts,
   promotionAttempts,
+  paymentFailedAttempts,
   adminResetAttempts,
   customerResetAttempts,
   adminSignInAttempts,
@@ -363,6 +364,12 @@ export default defineMiddlewares({
       matcher: "/auth/customer/emailpass/update",
       method: "POST",
       middlewares: [requireLongPassword],
+    },
+    {
+      // the card-refused report: counted per cart, before the Stripe read (card cdb171a9)
+      matcher: "/store/carts/:id/payment-failed",
+      method: "POST",
+      middlewares: [paymentFailedAttempts],
     },
     {
       matcher: "/store/carts/:id/promotions",

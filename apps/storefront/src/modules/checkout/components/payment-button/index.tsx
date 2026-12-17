@@ -4,6 +4,7 @@ import { isManual, isStripeLike } from "@lib/constants"
 import { placeOrder } from "@lib/data/cart"
 import type { FizetesiSzerepValasz } from "@lib/data/payment"
 import {
+  jelentKartyaElutasitast,
   inditsStripeKozosFizetest,
   stripeVisszarendezes,
 } from "@lib/data/stripe"
@@ -307,6 +308,10 @@ export const StripeKozosGomb = ({
           await lead()
           return
         }
+        // a kártyát a Stripe elutasította: a háttér a Stripe-ot olvassa, és a visszarendezés ELŐTT jelzünk (az eldobja a munkameneteket)
+        if (stripeHibaFajta(error) === "elutasitas") {
+          await jelentKartyaElutasitast(cart.id)
+        }
         await stripeVisszarendezes(cart.id)
         if (stripeHibaFajta(error) === "elutasitas") {
           elutasitva()
@@ -326,6 +331,7 @@ export const StripeKozosGomb = ({
         return
       }
 
+      await jelentKartyaElutasitast(cart.id)
       await stripeVisszarendezes(cart.id)
       elutasitva()
     } finally {
@@ -459,6 +465,8 @@ export const StripePaymentButton = ({
 
         const fajta = stripeHibaFajta(error)
         if (fajta === "elutasitas") {
+          // a háttér a Stripe-ból ellenőrzi, hogy tényleg elutasítás volt-e; a fizetési űrlap nem vár rá
+          void jelentKartyaElutasitast(cart.id)
           if (!onAllapot) setErrorMessage(t("checkoutPayment.cardDeclined"))
           jelez("elutasitva")
         } else {

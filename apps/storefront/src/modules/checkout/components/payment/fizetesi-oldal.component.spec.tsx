@@ -10,6 +10,7 @@ vi.mock("@lib/data/stripe", () => ({
   valasszKartyatVegyesKosarra: vi.fn().mockResolvedValue({ ok: true }),
   inditsStripeKozosFizetest: stripeData.inditsStripeKozosFizetest,
   stripeVisszarendezes: stripeData.stripeVisszarendezes,
+  jelentKartyaElutasitast: vi.fn().mockResolvedValue(undefined),
 }))
 const lap = vi.hoisted(() => ({ countryCode: "hu" }))
 vi.mock("next/navigation", () => ({

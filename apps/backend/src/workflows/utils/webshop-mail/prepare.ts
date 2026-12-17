@@ -49,6 +49,8 @@ export type MailToSend = {
     | "password-changed"
     | "newsletter-unsubscribed"
     | "customer-deleted"
+    // the card refused at the checkout (OS-rendered only)
+    | "payment-failed"
     // Google sign-in's confirmation link and the notice of the tie (OS-rendered only: they have no built-in text)
     | "google-link-confirm"
     | "google-linked"
