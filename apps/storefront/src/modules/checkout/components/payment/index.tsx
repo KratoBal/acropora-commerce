@@ -514,7 +514,7 @@ const Payment = ({
         {!isOpen && paymentReady && (
           <button
             onClick={handleEdit}
-            className="text-[14px] font-medium leading-[22px] text-acr-ocean underline"
+            className="inline-flex min-h-[var(--touch)] items-center text-[14px] font-medium leading-[22px] text-acr-ocean underline"
             data-testid="edit-payment-button"
           >
             {t("checkoutPayment.edit")}

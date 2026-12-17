@@ -3,6 +3,7 @@ import { HttpTypes } from "@medusajs/types"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 const elements = vi.hoisted(() => ({ options: [] as unknown[] }))
+const stripeBetoltes = vi.hoisted(() => ({ hivasok: [] as unknown[][] }))
 vi.mock("@stripe/react-stripe-js", () => ({
   Elements: (props: { options: unknown; children: React.ReactNode }) => {
     elements.options.push(props.options)
@@ -10,7 +11,10 @@ vi.mock("@stripe/react-stripe-js", () => ({
   },
 }))
 vi.mock("@stripe/stripe-js", () => ({
-  loadStripe: vi.fn(() => Promise.resolve({})),
+  loadStripe: vi.fn((...args: unknown[]) => {
+    stripeBetoltes.hivasok.push(args)
+    return Promise.resolve({})
+  }),
 }))
 vi.mock("@lib/util/stripe-kulcs", () => ({
   STRIPE_PUBLIKUS_KULCS: "pk_test_helyi_proba",
@@ -66,5 +70,18 @@ describe("PaymentWrapper, vegyes kosár", () => {
     )
     expect(screen.queryByTestId("elements")).toBeNull()
     expect(screen.getByText("pénztár")).toBeInTheDocument()
+  })
+})
+
+/*
+  A STRIPE FEJLESZTOI ESZKOZKERETE KI (K19, mobil penztar). MI PIROSIT: ha a Stripe.js a fejlesztoi jelveny-kapcsolo nelkul toltodik be (teszt kulccsal a fix
+  poziciojú „stripe ›” keret a „Megrendelem” sav felét takarja 390 px-en), vagy a kapcsolo elveszi a connected account beallitast.
+*/
+describe("a Stripe.js betoltese", () => {
+  it("a fejlesztoi eszkozkeret (assistant) ki van kapcsolva", () => {
+    expect(stripeBetoltes.hivasok.length).toBeGreaterThan(0)
+    expect(stripeBetoltes.hivasok[0]?.[1]).toMatchObject({
+      developerTools: { assistant: { enabled: false } },
+    })
   })
 })

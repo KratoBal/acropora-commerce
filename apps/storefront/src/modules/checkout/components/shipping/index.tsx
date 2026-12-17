@@ -594,7 +594,7 @@ const Shipping: React.FC<ShippingProps> = ({
           cart?.email && (
             <button
               onClick={handleEdit}
-              className="text-[14px] font-medium leading-[22px] text-acr-ocean underline"
+              className="inline-flex min-h-[var(--touch)] items-center text-[14px] font-medium leading-[22px] text-acr-ocean underline"
               data-testid="edit-delivery-button"
             >
               {t("checkoutPage.edit")}

@@ -307,8 +307,8 @@ const ShippingAddress = ({
           htmlFor={cegesPipaId}
           className={
             a2
-              ? "flex items-center gap-3 font-text text-body text-tk-ink"
-              : "flex items-center gap-3 text-[14px] leading-[22px] text-acr-ink"
+              ? "flex min-h-[var(--touch)] items-center gap-3 font-text text-body text-tk-ink"
+              : "flex min-h-[var(--touch)] items-center gap-3 text-[14px] leading-[22px] text-acr-ink"
           }
         >
           <input
@@ -366,8 +366,8 @@ const ShippingAddress = ({
             htmlFor={pipaId}
             className={
               a2
-                ? "flex items-center gap-3 font-text text-body text-tk-ink"
-                : "flex items-center gap-3 text-[14px] leading-[22px] text-acr-ink"
+                ? "flex min-h-[var(--touch)] items-center gap-3 font-text text-body text-tk-ink"
+                : "flex min-h-[var(--touch)] items-center gap-3 text-[14px] leading-[22px] text-acr-ink"
             }
           >
             <input
