@@ -1,6 +1,10 @@
 import customerCreatedLoyaltyBonus, { config as bonusConfig } from "../../../../subscribers/customer-created-loyalty-bonus"
+import customerDataChangedMail, { config as changedConfig } from "../../../../subscribers/customer-data-changed-mail"
 import {
+  MAIL_DATA_HASH_KEY,
   customerFactsOf,
+  mailDataHash,
+  notifyCustomerUpdated,
   notifyCustomerRegistered,
   notifyCustomerDeleted,
   notifyNewsletterUnsubscribed,
@@ -76,7 +80,7 @@ const account = (over: Record<string, unknown> = {}) => ({
   ...over,
 })
 
-const customers = { retrieveCustomer: jest.fn(), listCustomers: jest.fn() }
+const customers = { retrieveCustomer: jest.fn(), listCustomers: jest.fn(), updateCustomers: jest.fn(), listCustomerAddresses: jest.fn() }
 const warnings: string[] = []
 const container = {
   resolve: (key: string) => (key === "customer" ? customers : { warn: (message: string) => warnings.push(message) }),
@@ -88,6 +92,8 @@ beforeEach(() => {
   grantLoyaltyBonuses.mockReset()
   customers.retrieveCustomer.mockReset().mockResolvedValue(account())
   customers.listCustomers.mockReset().mockResolvedValue([account()])
+  customers.updateCustomers.mockReset().mockResolvedValue({})
+  customers.listCustomerAddresses.mockReset().mockResolvedValue([{ customer_id: "cus_1" }])
   warnings.length = 0
 })
 
@@ -212,6 +218,88 @@ describe("notifyNewsletterUnsubscribed", () => {
   it("never throws", async () => {
     deliverShopMail.mockRejectedValue(new Error("down"))
     expect(await notifyNewsletterUnsubscribed(container, row, ON)).toEqual({ sent: false, reason: "failed" })
+  })
+})
+
+const shownHash = () => mailDataHash(customerFactsOf(account() as never))
+
+describe("notifyCustomerUpdated (the mail goes only when what it SHOWS changed)", () => {
+  it("the same hash: nothing goes and nothing is written (this is how the hash's own write event ends)", async () => {
+    customers.retrieveCustomer.mockResolvedValue(account({ metadata: { [MAIL_DATA_HASH_KEY]: shownHash() } }))
+    expect(await notifyCustomerUpdated(container, { customer_id: "cus_1" }, ON)).toEqual({ sent: false, reason: "unchanged" })
+    expect(deliverShopMail).not.toHaveBeenCalled()
+    expect(customers.updateCustomers).not.toHaveBeenCalled()
+  })
+
+  it("an account with no hash yet is a BASELINE: the hash is written, no mail goes", async () => {
+    expect(await notifyCustomerUpdated(container, { customer_id: "cus_1" }, ON)).toEqual({ sent: false, reason: "baseline" })
+    expect(deliverShopMail).not.toHaveBeenCalled()
+    expect(customers.updateCustomers).toHaveBeenCalledWith("cus_1", { metadata: { [MAIL_DATA_HASH_KEY]: shownHash() } })
+  })
+
+  it("a different hash: the mail goes with the data as it stands, keyed by the hash, then the hash moves", async () => {
+    customers.retrieveCustomer.mockResolvedValue(account({ metadata: { [MAIL_DATA_HASH_KEY]: "0000000000000000", cookie: "x" } }))
+    expect(await notifyCustomerUpdated(container, { customer_id: "cus_1" }, ON)).toEqual({ sent: true })
+    expect(deliverShopMail.mock.calls[0][1]).toMatchObject({
+      template: "customer-updated",
+      idempotency_key: `customer-updated:cus_1:${shownHash()}`,
+      render: { template: "customer-updated", facts: { customer: { email: "marta@example.hu" } } },
+    })
+    // only this one key is sent: Medusa merges it into the customer's metadata
+    expect(customers.updateCustomers).toHaveBeenCalledWith("cus_1", { metadata: { [MAIL_DATA_HASH_KEY]: shownHash() } })
+  })
+
+  it("a change the mail does not show (a cookie choice, the ÁSZF record) does not move the hash", () => {
+    const base = customerFactsOf(account() as never)
+    const other = customerFactsOf(account({ metadata: { cookie_consent: "all" } }) as never)
+    expect(mailDataHash(other)).toBe(mailDataHash(base))
+    expect(mailDataHash(customerFactsOf(account({ phone: "+36 1 111 1111" }) as never))).not.toBe(mailDataHash(base))
+  })
+
+  it("an event switched off still moves the baseline, so switching it on later sends no old change", async () => {
+    customers.retrieveCustomer.mockResolvedValue(account({ metadata: { [MAIL_DATA_HASH_KEY]: "0000000000000000" } }))
+    eventEnabled.mockResolvedValue(false)
+    expect(await notifyCustomerUpdated(container, { customer_id: "cus_1" }, ON)).toEqual({ sent: false, reason: "switch_off" })
+    expect(customers.updateCustomers).toHaveBeenCalledTimes(1)
+  })
+
+  it("a failure while sending leaves the hash where it was (the next event retries; the key keeps it from doubling)", async () => {
+    customers.retrieveCustomer.mockResolvedValue(account({ metadata: { [MAIL_DATA_HASH_KEY]: "0000000000000000" } }))
+    deliverShopMail.mockRejectedValue(new Error("down"))
+    expect(await notifyCustomerUpdated(container, { customer_id: "cus_1" }, ON)).toEqual({ sent: false, reason: "failed" })
+    expect(customers.updateCustomers).not.toHaveBeenCalled()
+  })
+
+  it("the registration mail writes the baseline of what it showed", async () => {
+    await notifyCustomerRegistered(container, { customer_id: "cus_1", loyalty_points: null }, ON)
+    expect(customers.updateCustomers).toHaveBeenCalledWith("cus_1", { metadata: { [MAIL_DATA_HASH_KEY]: shownHash() } })
+  })
+})
+
+describe("the data-change subscriber", () => {
+  it("listens to the profile and to the address events", () => {
+    expect(changedConfig.event).toEqual(["customer.updated", "customer-address.created", "customer-address.updated"])
+  })
+
+  it("a profile event carries the customer's id; an address event carries the ADDRESS id and the customer is looked up", async () => {
+    customers.retrieveCustomer.mockResolvedValue(account({ metadata: { [MAIL_DATA_HASH_KEY]: "0000000000000000" } }))
+    await customerDataChangedMail({ event: { name: "customer.updated", data: { id: "cus_1" } }, container } as never)
+    expect(customers.retrieveCustomer).toHaveBeenLastCalledWith("cus_1", expect.anything())
+    customers.retrieveCustomer.mockClear()
+    customers.listCustomerAddresses.mockResolvedValue([{ customer_id: "cus_7" }])
+    await customerDataChangedMail({ event: { name: "customer-address.updated", data: { id: "addr_1" } }, container } as never)
+    expect(customers.listCustomerAddresses).toHaveBeenCalledWith({ id: "addr_1" }, expect.anything())
+    expect(customers.retrieveCustomer).toHaveBeenLastCalledWith("cus_7", expect.anything())
+  })
+
+  it("an address with no customer, no id, or a lookup that throws: nothing, and no throw", async () => {
+    customers.listCustomerAddresses.mockResolvedValue([])
+    await customerDataChangedMail({ event: { name: "customer-address.created", data: { id: "addr_1" } }, container } as never)
+    await customerDataChangedMail({ event: { name: "customer.updated", data: {} }, container } as never)
+    customers.listCustomerAddresses.mockRejectedValue(new TypeError("db"))
+    await customerDataChangedMail({ event: { name: "customer-address.updated", data: { id: "addr_1" } }, container } as never)
+    expect(customers.retrieveCustomer).not.toHaveBeenCalled()
+    expect(warnings.join(" ")).toContain("TypeError")
   })
 })
 
