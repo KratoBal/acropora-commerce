@@ -68,8 +68,12 @@ export class BrevoClient {
       // the answer's own word first, when it has one: an address listed as a failure is a refusal
       const body = (await response.json().catch(() => null)) as { contacts?: { failure?: unknown } } | null
       const failed = body?.contacts?.failure
-      if (Array.isArray(failed) && failed.some((x) => typeof x === "string" && x.toLowerCase() === email.toLowerCase()))
+      if (Array.isArray(failed) && failed.some((x) => typeof x === "string" && x.toLowerCase() === email.toLowerCase())) {
+        // nothing was removed, so nothing is pending: a read-back now is sound, and an address already off the list is done
+        // (barracuda 76373: otherwise such an answer would be retried until the row is dead)
+        if (!(await this.onList(email))) return
         throw new BrevoSyncError(`BREVO_REMOVE_REFUSED_${response.status}`)
+      }
       // no read-back here: Brevo applies a removal some seconds after answering it (measured 2026-12-17), see above
       return
     }

@@ -75,11 +75,22 @@ describe("BrevoClient", () => {
     expect(done.calls).toHaveLength(1)
     const named = fakeFetch([{ status: 201, body: { contacts: { success: ["vevo@example.test"], failure: [] } } }])
     expect(await codeOf(new BrevoClient(CONFIG, named.fetchImpl).removeFromList("vevo@example.test"))).toBe("OK")
-    // a 201 whose body names the address (in any case) as a failure is a refusal, retried by the sync
-    const refused = fakeFetch([{ status: 201, body: { contacts: { success: [], failure: ["Vevo@example.test"] } } }])
+    // a 201 whose body names the address (in any case) as a failure, while Brevo still has it on the list, is a refusal, retried
+    const refused = fakeFetch([
+      { status: 201, body: { contacts: { success: [], failure: ["Vevo@example.test"] } } },
+      { status: 200, body: { listIds: [7] } },
+    ])
     expect(await codeOf(new BrevoClient(CONFIG, refused.fetchImpl).removeFromList("vevo@example.test"))).toBe(
       "BREVO_REMOVE_REFUSED_201"
     )
+    // ... but the same answer for an address already off the list (or no contact) is done, not retried until dead (barracuda 76373)
+    const alreadyOff = fakeFetch([
+      { status: 201, body: { contacts: { success: [], failure: ["vevo@example.test"] } } },
+      { status: 200, body: { listIds: [2] } },
+    ])
+    expect(await codeOf(new BrevoClient(CONFIG, alreadyOff.fetchImpl).removeFromList("vevo@example.test"))).toBe("OK")
+    const noContact = fakeFetch([{ status: 201, body: { contacts: { failure: ["vevo@example.test"] } } }, { status: 404 }])
+    expect(await codeOf(new BrevoClient(CONFIG, noContact.fetchImpl).removeFromList("vevo@example.test"))).toBe("OK")
 
     const gone = fakeFetch([{ status: 400 }, { status: 404 }])
     expect(await codeOf(new BrevoClient(CONFIG, gone.fetchImpl).removeFromList("vevo@example.test"))).toBe("OK")
