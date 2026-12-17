@@ -4,6 +4,12 @@ import middlewares from "../../../../../middlewares"
 import { POST } from "../route"
 import { StoreChangePassword } from "../validators"
 
+const notifyPasswordChanged = jest.fn()
+jest.mock("../../../../../../workflows/utils/webshop-mail/account-mails", () => ({
+  notifyPasswordChanged: (...args: unknown[]) => notifyPasswordChanged(...args),
+}))
+beforeEach(() => notifyPasswordChanged.mockReset().mockResolvedValue({ sent: true }))
+
 /**
  * A CUSTOMER CHANGES ONLY THEIR OWN PASSWORD, AND ONLY WITH THE CURRENT ONE.
  *
@@ -18,6 +24,8 @@ type Identity = { authId: string; email: string; password: string }
 const IDENTITIES: Identity[] = [
   { authId: "authid_a", email: "a@example.hu", password: "regi-a" },
   { authId: "authid_b", email: "b@example.hu", password: "regi-b" },
+  // the notice tests' own account: the attempt limit counts per account, and the older tests spend A's and B's tries
+  { authId: "authid_c", email: "c@example.hu", password: "regi-c" },
 ]
 
 function request(
@@ -106,6 +114,23 @@ describe("POST /store/customers/me/password", () => {
         data: { entity_id: "a@example.hu", password: "uj-jelszo" },
       },
     ])
+  })
+
+  it("a change mails the notice to the SESSION's identity (card cdb171a9); a refused or failed change mails nothing", async () => {
+    await run("authid_c", { current_password: "regi-c", new_password: "uj-jelszo" })
+    expect(notifyPasswordChanged).toHaveBeenCalledTimes(1)
+    expect(notifyPasswordChanged.mock.calls[0][1]).toMatchObject({ email: "c@example.hu", changed_at: expect.any(Number) })
+    notifyPasswordChanged.mockClear()
+    await run("authid_c", { current_password: "rossz", new_password: "uj-jelszo" })
+    await run("authid_c", { current_password: "regi-c", new_password: "uj-jelszo" }, { updateFails: true })
+    expect(notifyPasswordChanged).not.toHaveBeenCalled()
+  })
+
+  it("a notice that rejects does not fail the change", async () => {
+    notifyPasswordChanged.mockRejectedValue(new Error("down"))
+    const { res, error } = await run("authid_c", { current_password: "regi-c", new_password: "uj-jelszo" })
+    expect(error).toBeNull()
+    expect(res.body).toEqual({ success: true })
   })
 
   it("B's session changes B's password, not the first identity found", async () => {

@@ -73,8 +73,32 @@ export const WEBSHOP_MAIL_TEMPLATES = [
   // the twenty-first (card cdb171a9, Balázs 2026-12-17 "Sikeres fizetés"): the money really arrived (a card charge, a bank transfer received); an older OS
   // answers 422 and the mail waits in the outbox until the OS knows the template
   "payment-succeeded",
+  // the twenty-second to twenty-fifth (card cdb171a9, Balázs's UNAS "Értesítések" table, acrobot's order 2026-12-17): the account's mails. No order behind them:
+  // the common facts come from the account. An older OS answers 422 and the mail waits in the outbox until the OS knows the template.
+  "customer-registered",
+  "customer-updated",
+  "password-changed",
+  "newsletter-unsubscribed",
 ] as const
 export type WebshopMailTemplate = (typeof WEBSHOP_MAIL_TEMPLATES)[number]
+
+/** The account's data as the registration and the data-change mails show it (the OS prints it under the greeting). */
+export type CustomerFactsAddress = {
+  name: string | null
+  company: string | null
+  tax_id: string | null
+  line1: string
+  postal_code: string
+  city: string
+  country: string | null
+}
+export type CustomerFacts = {
+  name: string | null
+  email: string
+  phone: string | null
+  billing: CustomerFactsAddress | null
+  shipping: CustomerFactsAddress | null
+}
 
 /** In every template's facts, on top (nautilus 26557): both may be null. */
 type CommonFacts = {
@@ -215,6 +239,20 @@ export type WebshopMailFactsOf = {
     display_id: number | string
     amount: number
   }
+  /**
+   * THE CUSTOMER REGISTERED (card cdb171a9; Balázs's UNAS text 1): the data the account holds, and the loyalty bonus the shop REALLY credited for the
+   * registration (null when none: the mail never promises points the account does not have).
+   */
+  "customer-registered": CommonFacts & {
+    customer: CustomerFacts
+    loyalty_points: number | null
+  }
+  /** THE CUSTOMER'S DATA CHANGED (card cdb171a9; Balázs's UNAS text 2): the data as it stands now. */
+  "customer-updated": CommonFacts & { customer: CustomerFacts }
+  /** THE PASSWORD WAS CHANGED (card cdb171a9): the notice, with the "Elfelejtett jelszó" page for whoever did not do it. */
+  "password-changed": CommonFacts & { forgot_password_url: string }
+  /** THE CUSTOMER LEFT THE NEWSLETTER (card cdb171a9; Balázs's UNAS text 10): nothing but the confirmation of the leaving. */
+  "newsletter-unsubscribed": CommonFacts
   /**
    * The old shop's closing (V1 K6, slice 3): the storefront's forgot-password page and the day the old (UNAS) shop closes (an ISO
    * date). `customer_name` is the account's name; `order_created_at` and `order_view_url` are null (there is no order).

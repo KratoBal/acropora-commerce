@@ -136,6 +136,42 @@ const samples: { [T in keyof WebshopMailFactsOf]: WebshopMailFactsOf[T] } = {
     display_id: 38,
     amount: 39400,
   },
+  // the account's mails (card cdb171a9): no order behind them (the common order keys null)
+  "customer-registered": {
+    customer_name: "Kiss Márta",
+    order_created_at: null,
+    locale: "hu",
+    order_view_url: null,
+    customer: {
+      name: "Kiss Márta",
+      email: "marta@example.test",
+      phone: "+36 20 123 4567",
+      billing: { name: "Kiss Márta", company: "Minta Kft.", tax_id: "12345678-1-42", line1: "Minta utca 12.", postal_code: "1111", city: "Budapest", country: "Magyarország" },
+      shipping: null,
+    },
+    loyalty_points: 500,
+  },
+  "customer-updated": {
+    customer_name: "Kiss Márta",
+    order_created_at: null,
+    locale: "hu",
+    order_view_url: null,
+    customer: {
+      name: "Kiss Márta",
+      email: "marta@example.test",
+      phone: "+36 20 123 4567",
+      billing: { name: "Kiss Márta", company: "Minta Kft.", tax_id: "12345678-1-42", line1: "Minta utca 12.", postal_code: "1111", city: "Budapest", country: "Magyarország" },
+      shipping: null,
+    },
+  },
+  "password-changed": {
+    customer_name: "Kiss Márta",
+    order_created_at: null,
+    locale: "hu",
+    order_view_url: null,
+    forgot_password_url: "https://shop.example.test/hu/elfelejtett-jelszo",
+  },
+  "newsletter-unsubscribed": { customer_name: null, order_created_at: null, locale: "hu", order_view_url: null },
   "stock-alert-arrival": {
     customer_name: null,
     order_created_at: null,
@@ -203,6 +239,16 @@ const CONTRACT: Record<string, Record<string, string[]>> = {
     "": ["closes_at", "customer_name", "forgot_password_url", "locale", "new_shop_url", "order_created_at", "order_view_url"],
   },
   "payment-succeeded": { "": ["amount", "customer_name", "display_id", "locale", "order_created_at", "order_view_url"] },
+  "customer-registered": {
+    "": ["customer", "customer_name", "locale", "loyalty_points", "order_created_at", "order_view_url"],
+    customer: ["billing", "email", "name", "phone", "shipping"],
+  },
+  "customer-updated": {
+    "": ["customer", "customer_name", "locale", "order_created_at", "order_view_url"],
+    customer: ["billing", "email", "name", "phone", "shipping"],
+  },
+  "password-changed": { "": ["customer_name", "forgot_password_url", "locale", "order_created_at", "order_view_url"] },
+  "newsletter-unsubscribed": { "": ["customer_name", "locale", "order_created_at", "order_view_url"] },
   "order-split": {
     "": ["customer_name", "locale", "order", "order_created_at", "order_view_url", "payment", "split_order"],
     split_order: ["display_id", "email", "id", "items", "payment", "shipping", "total"],
@@ -211,8 +257,8 @@ const CONTRACT: Record<string, Record<string, string[]>> = {
 const ORDER_KEYS = ["display_id", "email", "id", "items", "payment", "shipping", "total"]
 
 describe("the webshop mail facts", () => {
-  it("twenty-three templates (the twentieth: the old shop's closing, V1 K6; the twenty-first: the payment succeeded; the twenty-second and third: the Készletezés alatt and Sikertelenül lezárt status mails, card cdb171a9), version 1", () => {
-    expect(WEBSHOP_MAIL_TEMPLATES).toHaveLength(23)
+  it("twenty-seven templates (the twentieth: the old shop's closing, V1 K6; the twenty-first: the payment succeeded; the twenty-second and third: the Készletezés alatt and Sikertelenül lezárt status mails; the twenty-fourth to seventh: the account's mails, card cdb171a9), version 1", () => {
+    expect(WEBSHOP_MAIL_TEMPLATES).toHaveLength(27)
     expect(WEBSHOP_MAIL_FACTS_VERSION).toBe(1)
     expect(Object.keys(samples).sort()).toEqual([...WEBSHOP_MAIL_TEMPLATES].sort())
     expect(isWebshopMailTemplate("order-shipped")).toBe(true)

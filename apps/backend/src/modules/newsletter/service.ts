@@ -222,12 +222,30 @@ class NewsletterModuleService extends MedusaService({ NewsletterSubscriber, News
    * answers the same; the first time is the one recorded.
    */
   async unsubscribeByToken(token: string, now: Date = new Date()): Promise<NewsletterTokenResult> {
+    const { changed: _changed, row: _row, ...answer } = await this.unsubscribeByTokenWithRow(token, now)
+    return answer
+  }
+
+  /**
+   * THE SAME LEAVING, and whether THIS call made it, with the row it left (the leaving's confirmation mail, card cdb171a9: it goes once, on
+   * the call that changed the status, to that row's address). For the SERVER's use only: the route answers the visitor with `{ result }`.
+   */
+  async unsubscribeByTokenWithRow(
+    token: string,
+    now: Date = new Date()
+  ): Promise<
+    NewsletterTokenResult & {
+      changed: boolean
+      row?: { id: string; email: string; name: string; consent_language: string }
+    }
+  > {
     const [row] = (await this.listNewsletterSubscribers(
       { unsubscribe_token: token },
       { take: 1 }
-    )) as unknown as SubscriberRow[]
-    if (!row) return { result: "invalid" }
-    if (row.status !== "unsubscribed") {
+    )) as unknown as (SubscriberRow & { email: string; name: string; consent_language: string })[]
+    if (!row) return { result: "invalid", changed: false }
+    const changed = row.status !== "unsubscribed"
+    if (changed) {
       // a leaving must reach Brevo too (S1): marked BEFORE and AFTER the write (`markSubscriberForSync`)
       await this.markForBrevoSync(row.id)
       await this.updateNewsletterSubscribers([
@@ -235,7 +253,11 @@ class NewsletterModuleService extends MedusaService({ NewsletterSubscriber, News
       ])
       await this.markForBrevoSync(row.id)
     }
-    return { result: "unsubscribed" }
+    return {
+      result: "unsubscribed",
+      changed,
+      row: { id: row.id, email: row.email, name: row.name, consent_language: row.consent_language },
+    }
   }
 
   /**
