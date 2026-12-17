@@ -7,6 +7,7 @@ import {
   mentCimSzerkeszteset,
   olvasCimSzerkeszteset,
   penztarUrlapKosar,
+  torolCimSzerkeszteset,
 } from "@lib/util/penztar-cim-elovalasztas"
 import { bongeszoTarolo } from "@lib/util/szallitas-megerosites"
 import { orszagNev, teljesNev, varosSor } from "@lib/util/penztar-cim"
@@ -111,15 +112,27 @@ const Addresses = ({
     router.push(pathname + "?step=address")
   }
 
-  // a cimlepes elkuldese: a vevo ebben a menetben szerkesztette a cimet, a kosar cime innentol az o cime
+  // a cimlepes elkuldese: a vevo ebben a menetben szerkesztette a cimet, a kosar cime innentol az o cime; ha a beküldés hibával tér vissza (hiányzó mező), a jelölés visszaáll, és a mentett cím jön újra
   const [message, formAction] = useActionState(
     async (elozo: unknown, adat: FormData) => {
+      let elotte = false
       try {
-        if (cart?.id) mentCimSzerkeszteset(bongeszoTarolo(), cart.id)
+        if (cart?.id) {
+          elotte = olvasCimSzerkeszteset(bongeszoTarolo(), cart.id)
+          mentCimSzerkeszteset(bongeszoTarolo(), cart.id)
+        }
       } catch {
         // nincs tarolo: a kovetkezo belepesnel a mentett cim jon
       }
-      return setAddresses(elozo, adat)
+      const eredmeny = await setAddresses(elozo, adat)
+      if (eredmeny && cart?.id && !elotte) {
+        try {
+          torolCimSzerkeszteset(bongeszoTarolo(), cart.id)
+        } catch {
+          // nincs tarolo
+        }
+      }
+      return eredmeny
     },
     null,
   )

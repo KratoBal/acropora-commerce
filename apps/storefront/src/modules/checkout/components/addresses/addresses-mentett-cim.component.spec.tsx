@@ -156,4 +156,28 @@ describe("a pénztár cím-lépése a mentett címmel indul", () => {
     expect(olvasCimSzerkeszteset(window.sessionStorage, "cart-1")).toBe(true)
     expect(setAddresses).toHaveBeenCalled()
   })
+
+  // barracuda #1138: a hibaval visszaterő beküldés (hiányzó mező) nem szerkesztés: a jelölés nem marad, egy újratöltés a mentett címet adja
+  it("a submit that comes back with an error leaves no 'edited' mark behind", async () => {
+    setAddresses.mockResolvedValue("Hiányzó mező")
+    render(<Addresses cart={REGI_KOSAR} customer={VEVO} />)
+    await act(async () => {
+      fireEvent.submit(
+        screen.getByTestId("submit-address-button").closest("form")!,
+      )
+    })
+    expect(olvasCimSzerkeszteset(window.sessionStorage, "cart-1")).toBe(false)
+  })
+
+  it("an earlier successful send stays marked when a later submit fails", async () => {
+    mentCimSzerkeszteset(window.sessionStorage, "cart-1")
+    setAddresses.mockResolvedValue("Hiányzó mező")
+    render(<Addresses cart={REGI_KOSAR} customer={VEVO} />)
+    await act(async () => {
+      fireEvent.submit(
+        screen.getByTestId("submit-address-button").closest("form")!,
+      )
+    })
+    expect(olvasCimSzerkeszteset(window.sessionStorage, "cart-1")).toBe(true)
+  })
 })

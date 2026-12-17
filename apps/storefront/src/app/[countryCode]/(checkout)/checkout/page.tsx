@@ -11,6 +11,8 @@ import { lepesjelzoAllas } from "@lib/util/penztar-lepes"
 import StepIndicator from "@modules/cart/components/step-indicator"
 import PaymentWrapper from "@modules/checkout/components/payment-wrapper"
 import CheckoutForm from "@modules/checkout/templates/checkout-form"
+import { vanMentettAlapCim } from "@lib/util/penztar-cim-elovalasztas"
+import CimLepesVedo from "@modules/checkout/components/cim-lepes-vedo"
 import CheckoutSummary from "@modules/checkout/templates/checkout-summary"
 import FizetesiOldal from "@modules/checkout/templates/fizetesi-oldal"
 import { Metadata } from "next"
@@ -93,9 +95,12 @@ export default async function Checkout(props: {
     egesz oldalt fogja, mert a cselekvo gomb az osszesitoben all, es a Stripe
     mezojevel egy kornyezetben kell eljen. A tobbi lepes valtozatlan.
   */
+  const vanMentettCim = vanMentettAlapCim(cart, customer)
+
   if (step === "payment") {
     return (
       <>
+        <CimLepesVedo kosarId={cart.id} vanMentettCim={vanMentettCim} />
         <MerokodPenztar esemeny={penztarEsemeny} kosar={cart.id} />
         <PaymentWrapper
           cart={cart}
@@ -112,6 +117,7 @@ export default async function Checkout(props: {
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-8 small:px-16 small:py-[52px]">
+      <CimLepesVedo kosarId={cart.id} vanMentettCim={vanMentettCim} />
       <MerokodPenztar esemeny={penztarEsemeny} kosar={cart.id} />
       <div className="pb-4">
         <StepIndicator

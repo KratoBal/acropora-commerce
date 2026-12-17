@@ -25,6 +25,18 @@ export function mentCimSzerkeszteset(tarolo: Tarolo, kosarId: string): void {
   }
 }
 
+/** Egy sikertelen beküldés nem szerkesztés: a jelölés visszaáll (a korábbi jelölés, ha volt, megmarad). */
+export function torolCimSzerkeszteset(tarolo: Tarolo, kosarId: string): void {
+  try {
+    const nyers = tarolo.getItem(PENZTAR_CIM_SZERKESZTVE_KULCS)
+    if (nyers && (JSON.parse(nyers) as { kosar?: unknown }).kosar === kosarId)
+      tarolo.removeItem(PENZTAR_CIM_SZERKESZTVE_KULCS)
+  } catch {
+    // tiltott tarolo: a memoria dont
+  }
+  memoria.delete(kosarId)
+}
+
 /** A vevo ebben a bongeszo munkamenetben elkuldte-e a cimlepest ehhez a kosarhoz. */
 export function olvasCimSzerkeszteset(
   tarolo: Tarolo,
@@ -94,4 +106,20 @@ export function penztarUrlapKosar<C extends HttpTypes.StoreCart | null>(
       ? kosarCimkent(szamlazasi, kosar.billing_address)
       : kosar.billing_address,
   }
+}
+
+/** Van-e a belepett vevonek mentett alapertelmezett (szallitasi vagy szamlazasi) cime a kosar regiojaban: ekkor a pénztar a cim-lepessel indul, amig a vevo azt ebben a menetben el nem kuldte. */
+export function vanMentettAlapCim(
+  kosar: HttpTypes.StoreCart | null,
+  vevo: HttpTypes.StoreCustomer | null,
+): boolean {
+  if (!kosar || !vevo) return false
+  const orszagok = kosar.region?.countries?.map((c) => c.iso_2)
+  return (vevo.addresses ?? []).some(
+    (a) =>
+      (a.is_default_shipping || a.is_default_billing) &&
+      (!orszagok?.length ||
+        !a.country_code ||
+        orszagok.includes(a.country_code)),
+  )
 }
