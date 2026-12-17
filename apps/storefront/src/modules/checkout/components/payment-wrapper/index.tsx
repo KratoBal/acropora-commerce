@@ -25,12 +25,21 @@ type PaymentWrapperProps = {
 const stripeKey = STRIPE_PUBLIKUS_KULCS || undefined
 
 const medusaAccountId = process.env.NEXT_PUBLIC_MEDUSA_PAYMENTS_ACCOUNT_ID
+/**
+ * A STRIPE FEJLESZTOI ESZKOZKERETE KI (K19, mobil pénztár, 2026-12-17): teszt kulccsal a Stripe.js egy fix pozíciójú „stripe ›” jelvényt rak ki
+ * (iframe, z-index 99999) a jobb alsó sarokba, és 390 px-en ez a „Megrendelem” sáv felét takarta (a gomb közepére kattintva az iframe kapja az
+ * érintést: mért, a teszt kirakaton). Éles kulccsal nincs ilyen keret, a vevő nem látja; a tesztelő igen. A kapcsoló a Stripe.js hivatalos beállítása
+ * (`developerTools.assistant`), a fizetés működésén nem változtat.
+ */
+export const STRIPE_BETOLTES_BEALLITAS = {
+  developerTools: { assistant: { enabled: false } },
+} as const
 /** A Stripe.js egyszer toltodik be; a „Rendelés fizetése” oldal is ezt hasznalja. */
 export const stripePromise = stripeKey
-  ? loadStripe(
-      stripeKey,
-      medusaAccountId ? { stripeAccount: medusaAccountId } : undefined,
-    )
+  ? loadStripe(stripeKey, {
+      ...STRIPE_BETOLTES_BEALLITAS,
+      ...(medusaAccountId ? { stripeAccount: medusaAccountId } : {}),
+    })
   : null
 
 const PaymentWrapper: React.FC<PaymentWrapperProps> = ({
