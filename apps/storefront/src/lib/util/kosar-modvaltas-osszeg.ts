@@ -31,8 +31,8 @@ export function modvaltasOsszeg(
   const uj = dij ?? 0
   const kedvezmeny = o.shippingDiscount > 0 ? uj : 0
   const utan = uj - kedvezmeny
-  const afaUj =
-    afaKulcs === null ? 0 : Math.round((utan * afaKulcs) / (1 + afaKulcs))
+  // NEM kerekitjuk: a Medusa a kosar adojat tortreszekkel szamolja (a pénztar ÁFA-ja ugyanabbol), a kerekitett resz fél forint elteres lenne a kiirt sorban (a teszten mert: 4 581 a 4 581,5 helyett)
+  const afaUj = afaKulcs === null ? 0 : (utan * afaKulcs) / (1 + afaKulcs)
   return {
     ...o,
     shippingGross: uj,
