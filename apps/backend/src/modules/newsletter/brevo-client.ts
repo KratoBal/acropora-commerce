@@ -10,6 +10,12 @@
  *            what Brevo says when the address is not on the list. A 400 is NOT taken as done on its face (a leaving that is
  *            silently not done would keep mailing someone who left): the contact is read back (GET /contacts/{email}), and only
  *            "no such contact" or "not on this list" counts as done.
+ *
+ * MEASURED 2026-12-17 on the test key (K18, acrobot 76357, 76359): the remove answered a success, the sync marked the leaving sent, and
+ * Brevo still had the address on the list (its `modifiedAt` did not even move). So a 201 is not taken on its face either: after ANY
+ * answer the contact is read back, and only "not on this list" (or no such contact) is done. A 201 whose own body names the address as a
+ * failure (`contacts.failure`, when Brevo sends it) is `BREVO_REMOVE_REFUSED_201`; a success Brevo did not apply is
+ * `BREVO_REMOVE_NOT_APPLIED_<status>`. Either is retried by the sync's backoff, so a late-applied removal clears on the next try.
  */
 
 const REQUEST_TIMEOUT_MS = 15_000
@@ -59,7 +65,16 @@ export class BrevoClient {
    */
   async removeFromList(email: string): Promise<void> {
     const response = await this.call(`/contacts/lists/${this.config.listId}/contacts/remove`, { emails: [email] })
-    if (response.status === 201 || response.status === 204) return
+    if (response.status === 201 || response.status === 204) {
+      // the answer's own word first, when it has one: an address listed as a failure is a refusal
+      const body = (await response.json().catch(() => null)) as { contacts?: { failure?: unknown } } | null
+      const failed = body?.contacts?.failure
+      if (Array.isArray(failed) && failed.some((x) => typeof x === "string" && x.toLowerCase() === email.toLowerCase()))
+        throw new BrevoSyncError(`BREVO_REMOVE_REFUSED_${response.status}`)
+      // ... and then Brevo's state: a success it did not apply is not a leaving (measured 2026-12-17)
+      if (await this.onList(email)) throw new BrevoSyncError(`BREVO_REMOVE_NOT_APPLIED_${response.status}`)
+      return
+    }
     if ((response.status === 400 || response.status === 404) && !(await this.onList(email))) return
     throw this.failure("REMOVE", response.status)
   }

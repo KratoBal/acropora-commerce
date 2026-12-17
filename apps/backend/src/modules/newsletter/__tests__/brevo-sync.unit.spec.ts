@@ -68,9 +68,32 @@ describe("BrevoClient", () => {
     for (const e of errors) expect((e as Error).message).not.toMatch(/vevo@|xkeysib/)
   })
 
-  it("a leaving: 201 is done; a 400 is done ONLY when Brevo reads back that the address is not on the list (or is no contact)", async () => {
-    const done = new BrevoClient(CONFIG, fakeFetch([{ status: 201 }]).fetchImpl)
-    expect(await codeOf(done.removeFromList("vevo@example.test"))).toBe("OK")
+  it("a leaving: a 201 or a 400 is done ONLY when Brevo reads back that the address is not on the list (or is no contact)", async () => {
+    const done = fakeFetch([{ status: 201 }, { status: 200, body: { listIds: [2] } }])
+    expect(await codeOf(new BrevoClient(CONFIG, done.fetchImpl).removeFromList("vevo@example.test"))).toBe("OK")
+    expect(done.calls[1]).toMatchObject({ method: "GET", url: "https://brevo.example.test/v3/contacts/vevo%40example.test" })
+
+    // measured 2026-12-17 on the test key: a success Brevo did not apply (the address still on the list) is NOT a leaving
+    const notApplied = fakeFetch([{ status: 201 }, { status: 200, body: { listIds: [7] } }])
+    expect(await codeOf(new BrevoClient(CONFIG, notApplied.fetchImpl).removeFromList("vevo@example.test"))).toBe(
+      "BREVO_REMOVE_NOT_APPLIED_201"
+    )
+    // a 201 whose body names the address as a failure is a refusal, whatever the read-back would say
+    const refused = fakeFetch([{ status: 201, body: { contacts: { success: [], failure: ["Vevo@example.test"] } } }])
+    expect(await codeOf(new BrevoClient(CONFIG, refused.fetchImpl).removeFromList("vevo@example.test"))).toBe(
+      "BREVO_REMOVE_REFUSED_201"
+    )
+    // a 201 naming it a success, and off the list: done
+    const named = fakeFetch([
+      { status: 201, body: { contacts: { success: ["vevo@example.test"], failure: [] } } },
+      { status: 404 },
+    ])
+    expect(await codeOf(new BrevoClient(CONFIG, named.fetchImpl).removeFromList("vevo@example.test"))).toBe("OK")
+    // the read-back after a 201 failing is not "done" either
+    const unread201 = fakeFetch([{ status: 201 }, { status: 503 }])
+    expect(await codeOf(new BrevoClient(CONFIG, unread201.fetchImpl).removeFromList("vevo@example.test"))).toBe(
+      "BREVO_READ_FAILED_503"
+    )
 
     const gone = fakeFetch([{ status: 400 }, { status: 404 }])
     expect(await codeOf(new BrevoClient(CONFIG, gone.fetchImpl).removeFromList("vevo@example.test"))).toBe("OK")
