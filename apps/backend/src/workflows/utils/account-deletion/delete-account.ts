@@ -51,6 +51,8 @@ export type AccountDeletionDeps = {
   anonymize(customerId: string, data: AnonymizedCustomer): Promise<void>
   softDelete(customerId: string): Promise<void>
   notifyOs(customerId: string): Promise<"sent" | "skipped" | "failed">
+  /** the account's own mails in the outbox: address and facts emptied, the unsent ones discarded (`mail-scrub.ts`, A) */
+  scrubAccountMails(customerId: string, now: Date): Promise<number>
   /** `metadata.os_notified: true` on the (soft-deleted) row, after the OS had the notice */
   markOsNotified(customerId: string, now: Date): Promise<void>
 }
@@ -72,6 +74,8 @@ export type AccountDeletionResult = {
   newsletterLeft: boolean
   authIdentitiesDeleted: number
   authIdentitiesUnlinked: number
+  /** the account's own outbox rows emptied (barracuda 76262) */
+  mailsScrubbed: number
   os: "sent" | "skipped" | "failed"
 }
 
@@ -116,6 +120,7 @@ export const deleteCustomerAccount = async (
     })
     await deps.softDelete(customerId)
   }
+  const mailsScrubbed = await deps.scrubAccountMails(customerId, now)
 
   const identities = await deps.authIdentitiesOf(customerId)
   const shared = identities.filter((identity) => typeof identity.app_metadata?.user_id === "string" && identity.app_metadata.user_id)
@@ -135,6 +140,7 @@ export const deleteCustomerAccount = async (
     newsletterLeft,
     authIdentitiesDeleted: own.length,
     authIdentitiesUnlinked: shared.length,
+    mailsScrubbed,
     os,
   }
 }
