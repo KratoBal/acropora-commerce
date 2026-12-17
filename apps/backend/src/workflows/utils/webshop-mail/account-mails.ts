@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto"
+
 import type { Logger, MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
@@ -33,6 +35,7 @@ type CustomerRow = {
   phone?: string | null
   has_account?: boolean | null
   addresses?: AddressRow[] | null
+  metadata?: Record<string, unknown> | null
 }
 
 type AddressRow = {
@@ -55,9 +58,10 @@ type CustomerService = {
     filters: { email: string; has_account?: boolean },
     config: { take: number; select: string[]; relations?: string[] }
   ) => Promise<CustomerRow[]>
+  updateCustomers: (id: string, data: { metadata: Record<string, unknown> }) => Promise<unknown>
 }
 
-const CUSTOMER_SELECT = ["id", "email", "first_name", "last_name", "phone", "has_account"]
+const CUSTOMER_SELECT = ["id", "email", "first_name", "last_name", "phone", "has_account", "metadata"]
 const ADDRESS_RELATION = ["addresses"]
 
 /** The customer's name as the invoice writes it: family name first (`customerNameOf`). Null with neither part. */
@@ -187,7 +191,7 @@ export const notifyCustomerRegistered = async (
   try {
     const account = await loadAccount(container, input.customer_id)
     if (!account) return { sent: false, reason: "no_account" }
-    return await sendAccountMail(
+    const result = await sendAccountMail(
       container,
       {
         template: "customer-registered",
@@ -202,6 +206,9 @@ export const notifyCustomerRegistered = async (
       },
       env
     )
+    // the data the welcome showed is the baseline of the data-change mail (below): the first real change is compared with it
+    await storeMailDataHash(container, account.id, mailDataHash(customerFactsOf(account))).catch(() => undefined)
+    return result
   } catch (error) {
     warnFailed(container, "customer registration", input.customer_id, error)
     return { sent: false, reason: "failed" }
@@ -299,6 +306,70 @@ export const notifyCustomerDeleted = async (
     )
   } catch (error) {
     warnFailed(container, "account deletion", input.customer_id, error)
+    return { sent: false, reason: "failed" }
+  }
+}
+
+/**
+ * THE DATA-CHANGE MAIL (Balázs's UNAS text 2) AND ITS BASELINE. The customer's data changes under many hands (the profile form, the address
+ * forms, the cookie consent, the ÁSZF record, the UNAS import, a Google tie), and every one of them can fire `customer.updated`. A mail per event
+ * would tell a customer "your data was updated" when only a cookie choice was saved. So the mail goes only when what the mail SHOWS changed:
+ * a short hash of the shown data (the contact and the two default addresses) is kept in the customer's metadata (`mail_data_hash`),
+ * and compared at every event.
+ *  - the same hash: nothing changed that the mail would show; nothing goes (the write of the hash below fires the event once more, and this
+ *    is how that second event ends);
+ *  - NO hash yet (every account before this shipped, and a customer whose registration mail has not written it): the hash is written and no
+ *    mail goes. That costs a pre-existing customer ONE silent first change, and spares every one of them a false mail on the first event;
+ *  - a different hash: the mail goes, then the hash is written. The key carries the transition and the day, so one change is never mailed twice even if two
+ *    events race, and a change back (A to B to A) is a change of its own.
+ * A mail that cannot go because a switch is off (the event, the mail, the renderer) still moves the baseline: switching the event on later does not
+ * send the changes of the time it was off.
+ */
+export const MAIL_DATA_HASH_KEY = "mail_data_hash"
+
+export const mailDataHash = (customer: CustomerFacts): string =>
+  createHash("sha256").update(JSON.stringify(customer)).digest("hex").slice(0, 16)
+
+const storeMailDataHash = async (container: MedusaContainer, customerId: string, hash: string): Promise<void> => {
+  await customersOf(container).updateCustomers(customerId, { metadata: { [MAIL_DATA_HASH_KEY]: hash } })
+}
+
+export type CustomerUpdatedResult = AccountMailResult | { sent: false; reason: "unchanged" | "baseline" }
+
+export const notifyCustomerUpdated = async (
+  container: MedusaContainer,
+  input: { customer_id: string },
+  env: NodeJS.ProcessEnv = process.env
+): Promise<CustomerUpdatedResult> => {
+  try {
+    const account = await loadAccount(container, input.customer_id)
+    if (!account) return { sent: false, reason: "no_account" }
+    const customer = customerFactsOf(account)
+    const hash = mailDataHash(customer)
+    const stored = account.metadata?.[MAIL_DATA_HASH_KEY]
+    if (stored === hash) return { sent: false, reason: "unchanged" }
+    if (typeof stored !== "string") {
+      await storeMailDataHash(container, account.id, hash)
+      return { sent: false, reason: "baseline" }
+    }
+    const result = await sendAccountMail(
+      container,
+      {
+        template: "customer-updated",
+        to: account.email!.trim(),
+        name: nameOf(account),
+        resourceId: account.id,
+        // the key names the TRANSITION (from the stored hash to this one) and the day: A to B and back to A is a second change and goes, while two events of the one change
+        // (a race, a redelivery) are the same key and go once
+        idempotencyKey: `customer-updated:${account.id}:${stored}:${hash}:${new Date().toISOString().slice(0, 10)}`,
+        facts: () => ({ customer }),
+      },
+      env
+    )
+    await storeMailDataHash(container, account.id, hash)
+    return result
+  } catch (error) {
+    warnFailed(container, "customer data change", input.customer_id, error)
     return { sent: false, reason: "failed" }
   }
 }
