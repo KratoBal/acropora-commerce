@@ -3,6 +3,10 @@
 import { useTranslateFor } from "@lib/i18n/use-translate"
 import { localeOf } from "@lib/i18n/locale"
 import { kosarOsszegek } from "@lib/util/kosar-osszegek"
+import {
+  kosarAfaKulcs,
+  modvaltasOsszeg,
+} from "@lib/util/kosar-modvaltas-osszeg"
 import { kosarTetelUjjlenyomat } from "@lib/util/kosar-tetelek"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
@@ -113,7 +117,23 @@ const Summary = ({ cart, szallitas }: SummaryProps) => {
     }
   }
 
-  const o = kosarOsszegek(cart)
+  /*
+    A VALASZTO LATSZIK (a mod nincs megerositve): az osszegzes a KIVALASZTOTT sor dijat szamolja, nem a kosarban allo (peldaul a penztarbol visszalepve a korabbi GLS) modet (Balazs 2026-12-17 08:57,
+    acrobot 75900/75901: "Atvetel uzletben kijelolve, de a Szallitas sor 3 500 Ft"). Nincs kivalasztott sor: szallitas nelkul, megjegyzessel (`kosar-modvaltas-osszeg`).
+  */
+  const valasztoLatszik = !!szallitas && !megerositett
+  const alapOsszegek = kosarOsszegek(cart)
+  const o = valasztoLatszik
+    ? modvaltasOsszeg(alapOsszegek, {
+        kosarbanVanMod: !!cart.shipping_methods?.length,
+        kosarModAfa: cart.shipping_tax_total ?? 0,
+        afaKulcs: kosarAfaKulcs(cart),
+        dij: kivalasztottSor?.dij ?? null,
+      })
+    : alapOsszegek
+  const szallitasBenne = valasztoLatszik
+    ? kivalasztottSor?.dij != null
+    : !!cart.shipping_methods?.length
   const penz = (amount: number) =>
     convertToLocale({ amount, currency_code: o.currencyCode })
 
@@ -157,7 +177,7 @@ const Summary = ({ cart, szallitas }: SummaryProps) => {
             data-value={o.shippingGross}
           >
             {/* no shipping method chosen yet: no price to name (the "0 Ft" read as "free"); the checkout is where it is chosen */}
-            {cart.shipping_methods?.length
+            {!valasztoLatszik && cart.shipping_methods?.length
               ? penz(o.shippingGross)
               : szallitas
                 ? kivalasztottSor
@@ -236,7 +256,7 @@ const Summary = ({ cart, szallitas }: SummaryProps) => {
         </span>
       </div>
       {/* no shipping method chosen: the total has no shipping fee in it, and the buyer should not read it as the final amount (Picasso 71975) */}
-      {cart.shipping_methods?.length ? null : (
+      {szallitasBenne ? null : (
         <p
           className="-mt-2 text-right text-small text-tk-muted"
           data-testid="cart-total-note"

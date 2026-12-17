@@ -23,6 +23,8 @@ export type ValasztoSor = {
   jobb: { tipus: "ingyenes" | "ar"; szoveg: string } | null
   /** a bolti atvetel (a "Szallitas" sor ezt "Ingyenes"-nek mondja) */
   bolti: boolean
+  /** a sor bruttó dija forintban (0: ingyenes), vagy `null`, ha a dij ismeretlen (az osszegzes ezzel szamol, `kosar-modvaltas-osszeg`) */
+  dij: number | null
 }
 
 /**
@@ -79,6 +81,7 @@ export function szallitasValasztoSorok({
         alsor2: boltiNyitva(locale),
         jobb: { tipus: "ingyenes", szoveg: t("cartPage.atvetelIngyenes") },
         bolti: true,
+        dij: 0,
       }
     }
     const szerep = szallitasiSzerep(sor.fajta)
@@ -126,6 +129,7 @@ export function szallitasValasztoSorok({
           ? { tipus: "ingyenes", szoveg: t("cartPage.atvetelIngyenes") }
           : { tipus: "ar", szoveg: penz(ar.osszeg) },
         bolti: false,
+        dij: ingyenesElert ? 0 : ar.osszeg,
       }
     }
     return {
@@ -153,6 +157,7 @@ export function szallitasValasztoSorok({
         ? { tipus: "ingyenes", szoveg: t("cartPage.atvetelIngyenes") }
         : null,
       bolti: false,
+      dij: ingyenesElert ? 0 : null,
     }
   })
 }

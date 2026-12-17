@@ -162,6 +162,7 @@ describe("az utánvét díja a kosár összegzésében", () => {
       alsor2: "Kedd-Péntek 10-18",
       jobb: { tipus: "ingyenes" as const, szoveg: "Ingyenes" },
       bolti: true,
+      dij: 0,
     },
     {
       azonosito: "so_fox",
@@ -169,6 +170,7 @@ describe("az utánvét díja a kosár összegzésében", () => {
       alsor: "30 000 Ft-tól ingyenes; a díjat a cím megadása után mutatjuk",
       jobb: null,
       bolti: false,
+      dij: null,
     },
   ]
   const szallitas = (over: Record<string, unknown> = {}) => ({
