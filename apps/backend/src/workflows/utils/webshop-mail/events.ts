@@ -53,6 +53,8 @@ export const MAIL_EVENTS: readonly MailEventDefinition[] = [
       "order-status-out_for_delivery",
       "order-status-ready_for_pickup",
       "order-status-closed",
+      "order-status-stocking",
+      "order-status-closed_unsuccessfully",
       "order-shipped",
       "order-split",
       "order-payment-delayed",

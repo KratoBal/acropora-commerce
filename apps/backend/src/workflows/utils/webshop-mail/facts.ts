@@ -34,6 +34,10 @@ export const WEBSHOP_MAIL_TEMPLATES = [
   "order-status-out_for_delivery",
   "order-status-ready_for_pickup",
   "order-status-closed",
+  // the twenty-first and twenty-second (card cdb171a9, acrobot's order 2026-12-17): the statuses that had no mail, Készletezés alatt and Sikertelenül
+  // lezárt rendelés; an older OS answers 422 and the mail waits in the outbox until the OS knows the template
+  "order-status-stocking",
+  "order-status-closed_unsuccessfully",
   "order-shipped",
   "order-payment-delayed",
   "order-payment-link",
@@ -133,6 +137,8 @@ export type WebshopMailFactsOf = {
   "order-status-out_for_delivery": CommonFacts & { order: LoadedOrder }
   "order-status-ready_for_pickup": CommonFacts & { order: LoadedOrder }
   "order-status-closed": CommonFacts & { order: LoadedOrder }
+  "order-status-stocking": CommonFacts & { order: LoadedOrder }
+  "order-status-closed_unsuccessfully": CommonFacts & { order: LoadedOrder }
   "order-shipped": CommonFacts & { shipped: ShippedMailFacts }
   "order-payment-delayed": CommonFacts & {
     order: LoadedOrder

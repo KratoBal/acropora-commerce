@@ -14,8 +14,7 @@ import {
 import middlewares from "../../../../api/middlewares"
 
 /**
- * THE STATUS MAILS (Rendelések prompt, point 10). MI PIROSÍT: ha a Készletezés
- * alatt vagy a Sikertelenül lezárt kapna levelet; ha a Feldolgozásra vár a
+ * THE STATUS MAILS (Rendelések prompt, point 10). MI PIROSÍT: ha a Feldolgozásra vár a
  * visszaigazolás MELLETT második levelet kapna; ha a Kiszállítás a „Feladtuk”
  * levél mellé is menne; ha ugyanarra a változásra kétszer menne, de az
  * újraküldés NEM menne; ha nem forintban állna az összeg; ha kézbesítési
@@ -52,19 +51,69 @@ type Sent = { template: string; trigger?: string; idempotency_key: string; conte
 const mailOf = (result: unknown) => (result as { mail: Sent }).mail
 
 describe("which statuses mail", () => {
-  it("Visszaigazolva, Kiszállítás, Átvehető, Lezárva; Feldolgozásra vár is the order confirmation; the other two none", () => {
-    expect(["confirmed", "out_for_delivery", "ready_for_pickup", "closed"].every(isStatusMailStatus)).toBe(true)
-    expect(["pending_processing", "stocking", "closed_unsuccessfully"].some(isStatusMailStatus)).toBe(false)
+  it("every status but Feldolgozásra vár has a mail of its own; Feldolgozásra vár is the order confirmation", () => {
+    expect(
+      ["confirmed", "stocking", "out_for_delivery", "ready_for_pickup", "closed", "closed_unsuccessfully"].every(isStatusMailStatus)
+    ).toBe(true)
+    expect(["pending_processing"].some(isStatusMailStatus)).toBe(false)
   })
 
   it("a status without a mail of its own sends nothing", async () => {
-    for (const status of ["stocking", "closed_unsuccessfully", "pending_processing"] as const) {
+    for (const status of ["pending_processing"] as const) {
       const d = deps(rendeles())
       expect(await prepareStatusMail({ orderId: "order_42", status, historyId: "h1" }, d, ON)).toEqual({
         status: "skip",
         reason: "no_mail_for_status",
       })
       expect(d.loadOrder).not.toHaveBeenCalled()
+    }
+  })
+})
+
+/*
+  THE TWO STATUSES THAT HAD NO MAIL (card cdb171a9). MI PIROSÍT: ha a Készletezés alatt levele nem Balázs szövege (szó szerint, a "közelebb közelebb" elütéssel együtt: az ő listáján van, nem én javítom); ha a Sikertelenül
+  lezárt levele egy "egy lépéssel közelebb" üzenetet vinne egy lezárt rendelésre; ha a kártyás zárolás feloldásáról nem szólna; ha a két levél a státuszváltás kulcsa nélkül menne.
+*/
+describe("the Készletezés alatt and Sikertelenül lezárt mails", () => {
+  it("Készletezés alatt carries Balázs's text word for word, keyed by the history row", async () => {
+    const result = await prepareStatusMail({ orderId: "order_42", status: "stocking", historyId: "h11" }, deps(rendeles()), ON)
+    const mail = mailOf(result)
+    expect(mail.template).toBe("order-status-stocking")
+    expect(mail.idempotency_key).toBe("order-status:order_42:h11")
+    expect(mail.trigger).toBe("order-status:h11")
+    expect(mail.content.subject).toBe("Egy lépéssel közelebb a rendelésed (#42)")
+    expect(mail.content.text).toContain("Igen, jól olvastad!")
+    expect(mail.content.text).toContain(
+      "A rendelésed egy lépéssel közelebb közelebb került hozzád! Gőzerővel dolgozunk, hogy mihamarabb megkapd a szuper termékeket, amiket választottál."
+    )
+  })
+
+  it("Sikertelenül lezárt says the order was closed and that a card hold is released, and never claims progress", async () => {
+    const result = await prepareStatusMail(
+      { orderId: "order_42", status: "closed_unsuccessfully", historyId: "h12" },
+      deps(rendeles()),
+      ON
+    )
+    const mail = mailOf(result)
+    expect(mail.template).toBe("order-status-closed_unsuccessfully")
+    expect(mail.content.subject).toBe("A rendelésedet nem tudtuk teljesíteni (#42)")
+    expect(mail.content.text).toContain("ezért lezártuk")
+    expect(mail.content.text).toContain("a zárolás feloldódik a kártyádon")
+    expect(mail.content.text).not.toContain("közelebb")
+  })
+
+  it("both go through the same guards: no address, a mail switched off, a repeat", async () => {
+    for (const status of ["stocking", "closed_unsuccessfully"] as const) {
+      expect(
+        await prepareStatusMail({ orderId: "order_42", status, historyId: "h13" }, deps(rendeles({ email: " " })), ON)
+      ).toEqual({ status: "skip", reason: "no_email" })
+      expect(await prepareStatusMail({ orderId: "order_42", status, historyId: "h13" }, deps(rendeles()), {})).toEqual({
+        status: "skip",
+        reason: "mail_off",
+      })
+      expect(
+        await prepareStatusMail({ orderId: "order_42", status, historyId: "h13" }, deps(rendeles(), { sent: true }), ON)
+      ).toEqual({ status: "skip", reason: "already_sent" })
     }
   })
 })
