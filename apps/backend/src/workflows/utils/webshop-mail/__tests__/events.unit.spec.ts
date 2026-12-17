@@ -45,6 +45,8 @@ describe("the customer mail events", () => {
     }
     expect(mailEventOfTemplate("order-payment-link")).toBeNull()
     expect(mailEventOfTemplate("order-status-closed")?.id).toBe("order_status")
+    expect(mailEventOfTemplate("order-status-stocking")?.id).toBe("order_status")
+    expect(mailEventOfTemplate("order-status-closed_unsuccessfully")?.id).toBe("order_status")
   })
 
   it("no row: the event keeps what it did before (an env switch decides, no switch means it goes)", async () => {

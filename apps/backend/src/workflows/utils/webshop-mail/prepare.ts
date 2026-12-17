@@ -25,6 +25,8 @@ export type MailToSend = {
     | "order-status-out_for_delivery"
     | "order-status-ready_for_pickup"
     | "order-status-closed"
+    | "order-status-stocking"
+    | "order-status-closed_unsuccessfully"
     | "order-payment-delayed"
     | "order-payment-link"
     | "order-payment-reminder"

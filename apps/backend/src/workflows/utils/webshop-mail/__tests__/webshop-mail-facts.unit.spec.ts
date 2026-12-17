@@ -44,6 +44,8 @@ const samples: { [T in keyof WebshopMailFactsOf]: WebshopMailFactsOf[T] } = {
   "order-status-out_for_delivery": { ...common, order },
   "order-status-ready_for_pickup": { ...common, order },
   "order-status-closed": { ...common, order },
+  "order-status-stocking": { ...common, order },
+  "order-status-closed_unsuccessfully": { ...common, order },
   "order-shipped": {
     ...common,
     shipped: {
@@ -156,6 +158,8 @@ const CONTRACT: Record<string, Record<string, string[]>> = {
   "order-status-out_for_delivery": { "": ["customer_name", "locale", "order", "order_created_at", "order_view_url"] },
   "order-status-ready_for_pickup": { "": ["customer_name", "locale", "order", "order_created_at", "order_view_url"] },
   "order-status-closed": { "": ["customer_name", "locale", "order", "order_created_at", "order_view_url"] },
+  "order-status-stocking": { "": ["customer_name", "locale", "order", "order_created_at", "order_view_url"] },
+  "order-status-closed_unsuccessfully": { "": ["customer_name", "locale", "order", "order_created_at", "order_view_url"] },
   "order-shipped": {
     "": ["customer_name", "locale", "order_created_at", "order_view_url", "shipped"],
     shipped: ["carrier", "cod_amount", "destination_address", "destination_title", "display_id", "foxpost_logo_url", "gls_point", "items", "tracking_number", "tracking_url"],
@@ -207,12 +211,13 @@ const CONTRACT: Record<string, Record<string, string[]>> = {
 const ORDER_KEYS = ["display_id", "email", "id", "items", "payment", "shipping", "total"]
 
 describe("the webshop mail facts", () => {
-  it("twenty-one templates (the twentieth: the old shop's closing, V1 K6; the twenty-first: the payment succeeded, card cdb171a9), version 1", () => {
-    expect(WEBSHOP_MAIL_TEMPLATES).toHaveLength(21)
+  it("twenty-three templates (the twentieth: the old shop's closing, V1 K6; the twenty-first: the payment succeeded; the twenty-second and third: the Készletezés alatt and Sikertelenül lezárt status mails, card cdb171a9), version 1", () => {
+    expect(WEBSHOP_MAIL_TEMPLATES).toHaveLength(23)
     expect(WEBSHOP_MAIL_FACTS_VERSION).toBe(1)
     expect(Object.keys(samples).sort()).toEqual([...WEBSHOP_MAIL_TEMPLATES].sort())
     expect(isWebshopMailTemplate("order-shipped")).toBe(true)
-    expect(isWebshopMailTemplate("order-status-stocking")).toBe(false)
+    expect(isWebshopMailTemplate("order-status-stocking")).toBe(true)
+    expect(isWebshopMailTemplate("order-status-pending_processing")).toBe(false)
   })
 
   it("each template's keys are the contract", () => {

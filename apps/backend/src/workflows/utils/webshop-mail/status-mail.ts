@@ -18,18 +18,28 @@ import { SHOP_CONTACT } from "./shipped-mail"
  *   the tracking number) already went for this order, the status mail is
  *   skipped (`shipped_mail_sent`); the customer gets one mail for one parcel.
  *
- * Készletezés alatt and Sikertelenül lezárt rendelés have no mail.
+ * Készletezés alatt and Sikertelenül lezárt rendelés have their own mail since card cdb171a9 (acrobot's order, 2026-12-17: Balázs's UNAS text 6 for
+ * the first; the second is our proposal, because "one step closer" would be untrue for a closed order). Both are OS-rendered by default; the built-in
+ * text below is the fallback of a shop that renders its own mails.
  *
  * WHAT THEY DO NOT PROMISE: a delivery day, opening hours, a further mail.
  * Amounts are the order's as Medusa booked them, in forint.
  */
-export type StatusMailStatus = "confirmed" | "out_for_delivery" | "ready_for_pickup" | "closed"
+export type StatusMailStatus =
+  | "confirmed"
+  | "stocking"
+  | "out_for_delivery"
+  | "ready_for_pickup"
+  | "closed"
+  | "closed_unsuccessfully"
 
 export const STATUS_MAIL_STATUSES: readonly StatusMailStatus[] = [
   "confirmed",
+  "stocking",
   "out_for_delivery",
   "ready_for_pickup",
   "closed",
+  "closed_unsuccessfully",
 ]
 
 export const isStatusMailStatus = (status: string): status is StatusMailStatus =>
@@ -67,6 +77,17 @@ const copy = (status: StatusMailStatus, order: LoadedOrder): StatusCopy => {
         subject: `Visszaigazoltuk a rendelésedet (${id})`,
         lead: ["A rendelésedet átnéztük és visszaigazoltuk. Most összekészítjük."],
       }
+    case "stocking":
+      return {
+        eyebrow: "KÉSZLETEZÉS",
+        title: "A rendelésed egy lépéssel közelebb került",
+        subject: `Egy lépéssel közelebb a rendelésed (${id})`,
+        // Balázs's UNAS status text (2026-12-17, text 6), word for word, the typo included: it is on his list
+        lead: [
+          "Igen, jól olvastad!",
+          "A rendelésed egy lépéssel közelebb közelebb került hozzád! Gőzerővel dolgozunk, hogy mihamarabb megkapd a szuper termékeket, amiket választottál.",
+        ],
+      }
     case "out_for_delivery":
       return {
         eyebrow: "KISZÁLLÍTÁS",
@@ -93,6 +114,17 @@ const copy = (status: StatusMailStatus, order: LoadedOrder): StatusCopy => {
         title: "Köszönjük a vásárlást!",
         subject: `Köszönjük a vásárlást (${id})`,
         lead: ["A rendelésedet lezártuk. Köszönjük, hogy nálunk vásároltál!"],
+      }
+    case "closed_unsuccessfully":
+      return {
+        eyebrow: "RENDELÉS LEZÁRVA",
+        title: "A rendelésedet nem tudtuk teljesíteni",
+        subject: `A rendelésedet nem tudtuk teljesíteni (${id})`,
+        // ours, a proposal (Balázs approves): the card hold is released, never charged
+        lead: [
+          "A rendelésedet sajnos nem tudtuk teljesíteni, ezért lezártuk.",
+          "Kártyás fizetésnél a zárolt összeget nem vonjuk le, a zárolás feloldódik a kártyádon.",
+        ],
       }
   }
 }
