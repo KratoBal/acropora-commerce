@@ -81,7 +81,7 @@ export type OutboxOperations = {
  * What the caller learns: sent, or waiting in the outbox. `queued` is not a
  * failure: the mail will go when the OS renders it, or be reported.
  */
-export type DeliveryResult = { sent: true } | { sent: false; queued: true; reason: string }
+export type DeliveryResult = { sent: true } | { sent: false; queued: true; reason: string } | { sent: false; skipped: true; reason: string }
 
 const requestOf = (row: OutboxRow): WebshopMailRenderRequest =>
   ({

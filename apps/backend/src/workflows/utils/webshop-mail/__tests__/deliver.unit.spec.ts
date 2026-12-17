@@ -395,6 +395,24 @@ describe("runWebshopMailOutbox", () => {
     expect(w.notifications.map((n) => n.idempotency_key)).toEqual([abandoned.idempotency_key, due.idempotency_key])
   })
 
+  it("does not retry a mail whose event the owner switched off in the meantime (the row stays in the list)", async () => {
+    const w = world()
+    const now = Date.now()
+    const off = w.row({ failure_kind: "transient", next_attempt_at: new Date(now - 1000), template: "order-status-confirmed" })
+    const on = w.row({ failure_kind: "transient", next_attempt_at: new Date(now - 1000), template: "order-placed" })
+    osAnswers(200, { subject: "S", html: "<p>H</p>", text: "T" })
+    const container = {
+      resolve: (key: string) =>
+        key === "commerce_settings"
+          ? { listCommerceSettings: async (f: { key: string }) => (f.key === "mail_event_order_status" ? [{ key: f.key, value: "0" }] : []) }
+          : w.container.resolve(key),
+    } as never
+    const result = await runWebshopMailOutbox(container, OS)
+    expect(result.tried).toBe(1)
+    expect(w.notifications.map((n) => n.idempotency_key)).toEqual([on.idempotency_key])
+    expect(off.idempotency_key).not.toBe(on.idempotency_key)
+  })
+
   it("reports a stuck mail once, in the log, with the OS's words", async () => {
     const w = world()
     w.row({

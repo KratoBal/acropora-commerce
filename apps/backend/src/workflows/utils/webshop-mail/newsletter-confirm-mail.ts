@@ -10,6 +10,7 @@ import {
 import type NewsletterModuleService from "../../../modules/newsletter/service"
 import { parseOrderLocale } from "../order-locale"
 import { deliverShopMail } from "./deliver"
+import { mailEventEnabledForTemplate } from "./events"
 import { storefrontPageUrl } from "./order-view-url"
 import { webshopMailEnglish, webshopMailRenderer } from "./os-mail-render"
 import type { MailRenderFacts } from "./outbox-delivery"
@@ -71,7 +72,7 @@ export const notifyNewsletterConfirm = async (
 ): Promise<NewsletterConfirmResult> => {
   const logger = container.resolve<Logger>(ContainerRegistrationKeys.LOGGER)
   try {
-    if (!newsletterConfirmMailOn(env)) return { sent: false, reason: "switch_off" }
+    if (!(await mailEventEnabledForTemplate(container, "newsletter-confirm", env))) return { sent: false, reason: "switch_off" }
     if (!operationsOrSkip(env)) return { sent: false, reason: "mail_off" }
     if (webshopMailRenderer(env) !== "os") return { sent: false, reason: "os_renderer_off" }
     // the language of the form; with the English mails off every mail is asked for in Hungarian, like an order's

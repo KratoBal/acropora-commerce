@@ -103,6 +103,18 @@ export const LOYALTY_SIGNUP_BONUS_POINTS_SETTING_KEY = "loyalty_signup_bonus_poi
 export const LOYALTY_NEWSLETTER_BONUS_POINTS_SETTING_KEY = "loyalty_newsletter_bonus_points" as const
 
 /**
+ * THE CUSTOMER MAIL SWITCHES, ONE PER EVENT (card cdb171a9; Balázs 2026-12-17, the UNAS "Értesítések" table: "a webshop beállításaiban megjelennek hogy szerkeszteni tudjam?"). 1 on, 0 off. NO DEFAULT ON PURPOSE: with no row
+ * the event keeps what it did before (the mails that have their own environment switch follow it, the others go), so deploying this changes nothing; a row is the owner's explicit choice and wins
+ * over the environment. The events and the templates each covers: \`workflows/utils/webshop-mail/events.ts\`.
+ */
+export const MAIL_EVENT_ORDER_PLACED_SETTING_KEY = "mail_event_order_placed" as const
+export const MAIL_EVENT_ORDER_STATUS_SETTING_KEY = "mail_event_order_status" as const
+export const MAIL_EVENT_PAYMENT_REFUNDED_SETTING_KEY = "mail_event_payment_refunded" as const
+export const MAIL_EVENT_PASSWORD_RESET_SETTING_KEY = "mail_event_password_reset" as const
+export const MAIL_EVENT_NEWSLETTER_SUBSCRIBE_SETTING_KEY = "mail_event_newsletter_subscribe" as const
+export const MAIL_EVENT_FORM_RECEIVED_SETTING_KEY = "mail_event_form_received" as const
+
+/**
  * KEYS THAT NO LONGER EXIST IN THE CODE. A row under one of them is ignored by
  * the accessor and cannot be removed from the Admin (the settings list shows it
  * as unknown), so a data migration deletes it. EACH KEY NEEDS ITS OWN MIGRATION
@@ -139,6 +151,12 @@ export const COMMERCE_SETTING_KEYS = [
   LOYALTY_ACCRUAL_ON_SALE_ITEMS_SETTING_KEY,
   LOYALTY_SIGNUP_BONUS_POINTS_SETTING_KEY,
   LOYALTY_NEWSLETTER_BONUS_POINTS_SETTING_KEY,
+  MAIL_EVENT_ORDER_PLACED_SETTING_KEY,
+  MAIL_EVENT_ORDER_STATUS_SETTING_KEY,
+  MAIL_EVENT_PAYMENT_REFUNDED_SETTING_KEY,
+  MAIL_EVENT_PASSWORD_RESET_SETTING_KEY,
+  MAIL_EVENT_NEWSLETTER_SUBSCRIBE_SETTING_KEY,
+  MAIL_EVENT_FORM_RECEIVED_SETTING_KEY,
 ] as const
 
 export type CommerceSettingKey = (typeof COMMERCE_SETTING_KEYS)[number]
@@ -408,6 +426,36 @@ export const COMMERCE_SETTING_DEFINITIONS: Record<
       "Hány pontot kap a vevő a hírlevél-feliratkozás megerősítéséért, egyszer (a mai bolt: 500). 0: nem jár. Csak a megerősítés után, bekapcsolt pontgyűjtésnél.",
     normalize: (raw) => normalizeWholeInRange(raw, LOYALTY_NEWSLETTER_BONUS_POINTS_SETTING_KEY, 0, 1_000_000),
     defaultValue: 500,
+  },
+  [MAIL_EVENT_ORDER_PLACED_SETTING_KEY]: {
+    key: MAIL_EVENT_ORDER_PLACED_SETTING_KEY,
+    description: "A megrendelés visszaigazoló levele a vevőnek: 1 megy, 0 nem megy. Nincs érték: a levél a korábbi módon megy.",
+    normalize: (raw) => normalizeSwitch(raw, MAIL_EVENT_ORDER_PLACED_SETTING_KEY),
+  },
+  [MAIL_EVENT_ORDER_STATUS_SETTING_KEY]: {
+    key: MAIL_EVENT_ORDER_STATUS_SETTING_KEY,
+    description: "A rendelés állapotváltozásainak levelei a vevőnek (visszaigazolva, úton, átvehető, lezárva, feladtuk, két részben, csúszik): 1 megy, 0 nem megy. Nincs érték: a levelek a korábbi módon mennek.",
+    normalize: (raw) => normalizeSwitch(raw, MAIL_EVENT_ORDER_STATUS_SETTING_KEY),
+  },
+  [MAIL_EVENT_PAYMENT_REFUNDED_SETTING_KEY]: {
+    key: MAIL_EVENT_PAYMENT_REFUNDED_SETTING_KEY,
+    description: "A visszatérítés levele a vevőnek: 1 megy, 0 nem megy. Nincs érték: a levél a korábbi módon megy.",
+    normalize: (raw) => normalizeSwitch(raw, MAIL_EVENT_PAYMENT_REFUNDED_SETTING_KEY),
+  },
+  [MAIL_EVENT_PASSWORD_RESET_SETTING_KEY]: {
+    key: MAIL_EVENT_PASSWORD_RESET_SETTING_KEY,
+    description: "Az új jelszó beállításának levele: 1 megy, 0 nem megy. Nincs érték: a környezeti kapcsoló (ACROPORA_PASSWORD_RESET_MAIL) dönt.",
+    normalize: (raw) => normalizeSwitch(raw, MAIL_EVENT_PASSWORD_RESET_SETTING_KEY),
+  },
+  [MAIL_EVENT_NEWSLETTER_SUBSCRIBE_SETTING_KEY]: {
+    key: MAIL_EVENT_NEWSLETTER_SUBSCRIBE_SETTING_KEY,
+    description: "A hírlevél-feliratkozás levelei: 1 megy, 0 nem megy. Nincs érték: a környezeti kapcsoló (ACROPORA_NEWSLETTER_CONFIRM_MAIL) dönt.",
+    normalize: (raw) => normalizeSwitch(raw, MAIL_EVENT_NEWSLETTER_SUBSCRIBE_SETTING_KEY),
+  },
+  [MAIL_EVENT_FORM_RECEIVED_SETTING_KEY]: {
+    key: MAIL_EVENT_FORM_RECEIVED_SETTING_KEY,
+    description: "Az űrlap-beküldések visszaigazoló levelei a vevőnek (hibabejelentés, elállás): 1 megy, 0 nem megy. Nincs érték: a levelek a korábbi módon mennek.",
+    normalize: (raw) => normalizeSwitch(raw, MAIL_EVENT_FORM_RECEIVED_SETTING_KEY),
   },
 }
 

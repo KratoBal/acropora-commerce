@@ -31,7 +31,7 @@ export type WithdrawalMailOrder = {
 
 export type WithdrawalReceivedResult =
   | { sent: true }
-  | { sent: false; reason: "mail_off" | "os_renderer_off" | "no_email" | "queued" | "failed" }
+  | { sent: false; reason: "mail_off" | "os_renderer_off" | "no_email" | "queued" | "failed" | "event_off" }
 
 /**
  * Sends (or queues) the acknowledgement. NEVER throws: the declaration is already recorded, and a mail that cannot go
@@ -78,7 +78,7 @@ export const notifyWithdrawalReceived = async (
       render,
     }
     const delivery = await deliverShopMail(container, mail, env)
-    return delivery.sent ? { sent: true } : { sent: false, reason: "queued" }
+    return delivery.sent ? { sent: true } : "skipped" in delivery ? { sent: false, reason: "event_off" } : { sent: false, reason: "queued" }
   } catch (error) {
     // the declaration id and the error kind only: no address, no name
     logger.warn(

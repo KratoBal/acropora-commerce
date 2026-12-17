@@ -4,6 +4,7 @@ import type { Logger, MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { parseOrderLocale } from "../order-locale"
+import { mailEventEnabledForTemplate } from "./events"
 import { deliverShopMail } from "./deliver"
 import { storefrontPageUrl } from "./order-view-url"
 import { webshopMailEnglish, webshopMailRenderer } from "./os-mail-render"
@@ -63,7 +64,7 @@ export const notifyPasswordReset = async (
 ): Promise<PasswordResetResult> => {
   const logger = container.resolve<Logger>(ContainerRegistrationKeys.LOGGER)
   try {
-    if (!passwordResetMailOn(env)) return { sent: false, reason: "switch_off" }
+    if (!(await mailEventEnabledForTemplate(container, "password-reset", env))) return { sent: false, reason: "switch_off" }
     if (!operationsOrSkip(env)) return { sent: false, reason: "mail_off" }
     if (webshopMailRenderer(env) !== "os") return { sent: false, reason: "os_renderer_off" }
     // the language of the request; with the English mails off every mail is asked for in Hungarian, like an order's

@@ -43,6 +43,10 @@ export const POST = async (
   }
 
   const delivery = await deliverShopMail(req.scope, result.mail)
+  if ("skipped" in delivery) {
+    res.json({ sent: false, reason: "event_off", message: delivery.reason })
+    return
+  }
   if (!delivery.sent) {
     // the OS renders the mail later (Levélsablonok outbox); the parcel stands
     res.json({ sent: false, reason: "queued", message: delivery.reason })
