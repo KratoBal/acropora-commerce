@@ -11,11 +11,10 @@
  *            silently not done would keep mailing someone who left): the contact is read back (GET /contacts/{email}), and only
  *            "no such contact" or "not on this list" counts as done.
  *
- * MEASURED 2026-12-17 on the test key (K18, acrobot 76357, 76359): the remove answered a success, the sync marked the leaving sent, and
- * Brevo still had the address on the list (its `modifiedAt` did not even move). So a 201 is not taken on its face either: after ANY
- * answer the contact is read back, and only "not on this list" (or no such contact) is done. A 201 whose own body names the address as a
- * failure (`contacts.failure`, when Brevo sends it) is `BREVO_REMOVE_REFUSED_201`; a success Brevo did not apply is
- * `BREVO_REMOVE_NOT_APPLIED_<status>`. Either is retried by the sync's backoff, so a late-applied removal clears on the next try.
+ * A 201 WHOSE OWN BODY NAMES THE ADDRESS AS A FAILURE (`contacts.failure`, when Brevo sends one) is not a leaving:
+ * `BREVO_REMOVE_REFUSED_201`, retried by the sync's backoff. A 201 is NOT read back at once, on purpose: measured on the test key
+ * 2026-12-17 (K18, acrobot 76365), Brevo applied a removal about 40 seconds after answering it, so an immediate read-back would still see
+ * the address on the list and turn a good leaving into a false failure and a retry.
  */
 
 const REQUEST_TIMEOUT_MS = 15_000
@@ -71,8 +70,7 @@ export class BrevoClient {
       const failed = body?.contacts?.failure
       if (Array.isArray(failed) && failed.some((x) => typeof x === "string" && x.toLowerCase() === email.toLowerCase()))
         throw new BrevoSyncError(`BREVO_REMOVE_REFUSED_${response.status}`)
-      // ... and then Brevo's state: a success it did not apply is not a leaving (measured 2026-12-17)
-      if (await this.onList(email)) throw new BrevoSyncError(`BREVO_REMOVE_NOT_APPLIED_${response.status}`)
+      // no read-back here: Brevo applies a removal some seconds after answering it (measured 2026-12-17), see above
       return
     }
     if ((response.status === 400 || response.status === 404) && !(await this.onList(email))) return
