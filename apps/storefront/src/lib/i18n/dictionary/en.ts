@@ -114,6 +114,10 @@ export const en: Dictionary = {
     positionOne: "{from} / {count} result",
     more: "More results",
     noResultsTitle: "No results",
+    unavailableTitle: "Search is not available right now",
+    unavailableHeading: "A temporary error",
+    unavailableAdvice:
+      "Our search did not answer. Try again in a few seconds, or browse the categories.",
     noResultsHeading: "We did not find that",
     noResultsAdvice:
       "Try a shorter phrase, a brand name, an article number, a common or a scientific name.",

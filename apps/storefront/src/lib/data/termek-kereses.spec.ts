@@ -44,10 +44,12 @@ describe("keresesTalalatok", () => {
     expect(sdk.client.fetch).not.toHaveBeenCalled()
     sdk.client.fetch.mockRejectedValue(new Error("down"))
     const err = vi.spyOn(console, "error").mockImplementation(() => {})
+    // a hiba ures talalat, de JELOLT: a lap nem mondhatja, hogy nincs ilyen termek (V3: a teszt-backend telepiteskor 503-at ad)
     expect(await keresesTalalatok("x", { relevancia: true })).toEqual({
       ids: [],
       count: 0,
       csonkolt: false,
+      elerhetetlen: true,
     })
     err.mockRestore()
   })

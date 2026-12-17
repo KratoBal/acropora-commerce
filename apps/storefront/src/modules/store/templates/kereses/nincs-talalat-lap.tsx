@@ -50,9 +50,12 @@ async function kartyaSzam(
 export default async function NincsTalalatLap({
   kereses,
   countryCode,
+  elerhetetlen = false,
 }: {
   kereses: string
   countryCode: string
+  /** A kereso vegpont nem valaszolt: a lap azt mondja, hogy a kereses most nem erheto el, nem azt, hogy nincs ilyen termek (V3). */
+  elerhetetlen?: boolean
 }) {
   const t = translator(localeOf(countryCode))
   const region = await getRegion(countryCode).catch(() => null)
@@ -79,7 +82,11 @@ export default async function NincsTalalatLap({
             className="text-[26px] font-semibold leading-[34px] text-acr-ink small:text-[38px] small:leading-[50px]"
             data-testid="store-page-title"
           >
-            {t("search.noResultsTitle")}
+            {t(
+              elerhetetlen
+                ? "search.unavailableTitle"
+                : "search.noResultsTitle",
+            )}
           </h1>
         </div>
         <form
@@ -120,10 +127,18 @@ export default async function NincsTalalatLap({
             id="kereses-nincs-talalat-cim"
             className="text-[18px] font-semibold leading-[23px] text-acr-ink small:text-[26px] small:leading-[34px]"
           >
-            {t("search.noResultsHeading")}
+            {t(
+              elerhetetlen
+                ? "search.unavailableHeading"
+                : "search.noResultsHeading",
+            )}
           </h2>
           <p className="max-w-[574px] text-[12.5px] leading-[18px] text-acr-slate small:text-[14px]">
-            {t("search.noResultsAdvice")}
+            {t(
+              elerhetetlen
+                ? "search.unavailableAdvice"
+                : "search.noResultsAdvice",
+            )}
           </p>
           <ul
             className="flex flex-wrap gap-[6px] small:justify-center small:gap-[10px]"
