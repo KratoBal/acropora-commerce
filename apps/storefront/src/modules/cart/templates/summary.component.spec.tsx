@@ -208,7 +208,7 @@ describe("az utánvét díja a kosár összegzésében", () => {
       expect(screen.getByTestId("cart-shipping").textContent).toBe("Ingyenes")
       expect(
         JSON.parse(window.sessionStorage.getItem("acropora.szallitas.eloval")!),
-      ).toEqual({ kosar: "cart_1", opcio: "so_bolt" })
+      ).toEqual({ kosar: "cart_1", opcio: "so_bolt", tetelek: "" })
     })
 
     it("choosing a calculated-price mode does not invent a number: 'Az ár a pénztárban látszik'", () => {
@@ -222,7 +222,7 @@ describe("az utánvét díja a kosár összegzésében", () => {
     it("restores this cart's earlier choice, and ignores another cart's", () => {
       window.sessionStorage.setItem(
         "acropora.szallitas.eloval",
-        JSON.stringify({ kosar: "cart_1", opcio: "so_fox" }),
+        JSON.stringify({ kosar: "cart_1", opcio: "so_fox", tetelek: "" }),
       )
       const { unmount } = render(
         <Summary cart={kosar()} szallitas={szallitas()} />,
@@ -237,7 +237,7 @@ describe("az utánvét díja a kosár összegzésében", () => {
       unmount()
       window.sessionStorage.setItem(
         "acropora.szallitas.eloval",
-        JSON.stringify({ kosar: "masik", opcio: "so_fox" }),
+        JSON.stringify({ kosar: "masik", opcio: "so_fox", tetelek: "" }),
       )
       render(<Summary cart={kosar()} szallitas={szallitas()} />)
       expect(
@@ -246,6 +246,24 @@ describe("az utánvét díja a kosár összegzésében", () => {
             "szallitas-valaszto-radio",
           )[1] as HTMLInputElement
         ).checked,
+      ).toBe(false)
+    })
+
+    // acrobot 75794: a termek torlese + uj termek utan a korabbi elovalasztas nem jelolheto ki a vevo helyett
+    it("an earlier choice made for DIFFERENT items is not restored", () => {
+      window.sessionStorage.setItem(
+        "acropora.szallitas.eloval",
+        JSON.stringify({
+          kosar: "cart_1",
+          opcio: "so_fox",
+          tetelek: "li_regi:1",
+        }),
+      )
+      render(<Summary cart={kosar()} szallitas={szallitas()} />)
+      expect(
+        screen
+          .getAllByTestId("szallitas-valaszto-radio")
+          .some((r) => (r as HTMLInputElement).checked),
       ).toBe(false)
     })
 
@@ -360,7 +378,7 @@ describe("a kosár gombja és a szállítási mód megerősítése", () => {
     vitest.spyOn(Storage.prototype, "getItem").mockImplementation(dobo.getItem)
     vitest.spyOn(Storage.prototype, "setItem").mockImplementation(dobo.setItem)
     try {
-      mentMegerositest(dobo, "cart_1", "so_fox")
+      mentMegerositest(dobo, "cart_1", "so_fox", "")
       render(<Summary cart={teljes()} />)
       await waitFor(() => expect(cel()).toBe("/checkout?step=payment"))
     } finally {

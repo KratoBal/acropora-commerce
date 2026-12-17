@@ -26,6 +26,7 @@ vi.mock("@lib/data/fulfillment", () => ({
   calculatePriceForShippingOption: vi.fn(async () => null),
 }))
 
+import { kosarTetelUjjlenyomat } from "@lib/util/kosar-tetelek"
 import {
   megerositettMod,
   mentMegerositest,
@@ -56,7 +57,7 @@ const mod = (id: string, nev: string) =>
     service_zone: { fulfillment_set: { type: "shipping" } },
   }) as unknown as HttpTypes.StoreCartShippingOption
 
-const kosar = (opcio: string | null) =>
+const kosar = (opcio: string | null, tetelek: unknown[] = []) =>
   ({
     id: "cart_1",
     email: "proba@example.com",
@@ -72,13 +73,14 @@ const kosar = (opcio: string | null) =>
           },
         ]
       : [],
+    items: tetelek,
     currency_code: "huf",
   }) as unknown as HttpTypes.StoreCart
 
-const rajzol = (opcio: string | null) =>
+const rajzol = (opcio: string | null, tetelek: unknown[] = []) =>
   render(
     <Shipping
-      cart={kosar(opcio)}
+      cart={kosar(opcio, tetelek)}
       availableShippingMethods={[
         mod("so_gls", "GLS házhoz"),
         mod("so_masik", "Másik futár"),
@@ -120,7 +122,7 @@ describe("a kosárban álló, de meg nem erősített szállítási mód", () => 
   })
 
   it("a CONFIRMED method is selected and the button is open", async () => {
-    mentMegerositest(window.sessionStorage, "cart_1", "so_gls")
+    mentMegerositest(window.sessionStorage, "cart_1", "so_gls", "")
     rajzol("so_gls")
     await waitFor(() => expect(gomb().disabled).toBe(false))
     expect(kijelolt()).toHaveLength(1)
@@ -128,13 +130,13 @@ describe("a kosárban álló, de meg nem erősített szállítási mód", () => 
   })
 
   it("a confirmation of ANOTHER method or another cart does not count", async () => {
-    mentMegerositest(window.sessionStorage, "cart_1", "so_masik")
+    mentMegerositest(window.sessionStorage, "cart_1", "so_masik", "")
     rajzol("so_gls")
     await act(async () => undefined)
     expect(gomb().disabled).toBe(true)
     cleanup()
     window.sessionStorage.clear()
-    mentMegerositest(window.sessionStorage, "cart_2", "so_gls")
+    mentMegerositest(window.sessionStorage, "cart_2", "so_gls", "")
     rajzol("so_gls")
     await act(async () => undefined)
     expect(gomb().disabled).toBe(true)
@@ -147,9 +149,9 @@ describe("a kosárban álló, de meg nem erősített szállítási mód", () => 
     fireEvent.click(radiok[0]!)
     await waitFor(() => expect(setShippingMethod).toHaveBeenCalled())
     await waitFor(() =>
-      expect(megerositettMod(window.sessionStorage, "cart_1", "so_gls")).toBe(
-        "so_gls",
-      ),
+      expect(
+        megerositettMod(window.sessionStorage, "cart_1", "so_gls", ""),
+      ).toBe("so_gls"),
     )
   })
 
@@ -184,5 +186,30 @@ describe("a kosárban álló, de meg nem erősített szállítási mód", () => 
     lepes = "step=delivery"
     rajzol("so_gls")
     await waitFor(() => expect(gomb().disabled).toBe(false))
+  })
+
+  /*
+    A KOSAR VALTOZASA (Balazs 2026-12-17 07:48, acrobot 75794): a vevo kivalasztott egy modot, aztan kitorolte a termeket es ujat tett be: a szallitasi lepes SEMMIT nem jelolhet ki, a Tovabb tiltva marad. MI
+    PIROSIT: ha a korabbi valasztas az uj tartalmu kosaron kijelolve jelenik meg, vagy a gomb nyitva marad.
+  */
+  it("a choice made before the cart's items changed is not shown as chosen", async () => {
+    const regi = [{ id: "li_a", quantity: 1 }]
+    const uj = [{ id: "li_b", quantity: 1 }]
+    mentMegerositest(
+      window.sessionStorage,
+      "cart_1",
+      "so_gls",
+      kosarTetelUjjlenyomat(regi),
+    )
+    // ugyanaz a kosar, ugyanaz a tartalom: kijelolve
+    rajzol("so_gls", regi)
+    await waitFor(() => expect(gomb().disabled).toBe(false))
+    expect(kijelolt()).toHaveLength(1)
+    cleanup()
+    // a tartalom valtozott: semmi nincs kijelolve
+    rajzol("so_gls", uj)
+    await act(async () => undefined)
+    expect(kijelolt()).toHaveLength(0)
+    expect(gomb().disabled).toBe(true)
   })
 })

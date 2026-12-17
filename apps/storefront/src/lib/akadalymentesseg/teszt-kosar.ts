@@ -10,6 +10,8 @@
  * kulonben a fuggveny nem ir semmit, hanem az okkal ter vissza. Egy elesre
  * allitott kornyezetben futtatott teszt igy nem hagy kosarat az eles boltban.
  */
+import { kosarTetelUjjlenyomat } from "../util/kosar-tetelek"
+
 export const TESZT_HOSZTOK = [
   "commerce-stage.acropora.hu",
   "localhost",
@@ -21,6 +23,8 @@ export type KosarAllapot =
       lepesek: ("address" | "delivery" | "payment")[]
       /** a kosarba tett szallitasi mod opcio-azonositoja (a bongeszo-oldali megerositeshez: lasd `szallitas-megerosites`) */
       szallitasiOpcio?: string
+      /** a kosar tartalmanak ujjlenyomata (`kosar-tetelek`): a megerosites ehhez kotott */
+      tetelek?: string
     }
   | { kosarId: null; ok: string }
 
@@ -141,5 +145,15 @@ export async function tesztKosar(k: Kapcsolat): Promise<KosarAllapot> {
       // a szamolt aru mod cim nelkul elutasithat; a kovetkezo
     }
   }
-  return { kosarId: cart.id, lepesek, szallitasiOpcio }
+  // a megerosites a kosar tartalmahoz kotott (`kosar-tetelek`): a tetelek a vegleges kosarbol jonnek
+  let tetelek = ""
+  try {
+    const { cart: vegleges } = await hivas<{
+      cart: { items?: { id?: string; quantity?: number }[] }
+    }>(k, "GET", `/store/carts/${cart.id}?fields=id,*items`)
+    tetelek = kosarTetelUjjlenyomat(vegleges.items)
+  } catch {
+    // a tetelek nelkul a megerosites nem egyezne: a fizetesi lap lepese kimarad, a teszt ezt kimondja
+  }
+  return { kosarId: cart.id, lepesek, szallitasiOpcio, tetelek }
 }

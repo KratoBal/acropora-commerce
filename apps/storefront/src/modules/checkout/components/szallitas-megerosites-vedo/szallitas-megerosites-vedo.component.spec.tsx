@@ -31,32 +31,74 @@ afterEach(() => {
  */
 describe("a fizetési oldal védője", () => {
   it("an unconfirmed method sends the page back to the delivery step", () => {
-    render(<SzallitasMegerositesVedo kosarId="cart_1" kosarMod="so_gls" />)
+    render(
+      <SzallitasMegerositesVedo
+        kosarTetelek=""
+        kosarId="cart_1"
+        kosarMod="so_gls"
+      />,
+    )
     expect(replace).toHaveBeenCalledWith("/hu/checkout?step=delivery", {
       scroll: false,
     })
   })
 
+  it("a method confirmed for a DIFFERENT set of items sends the page back (the cart changed after the choice)", () => {
+    mentMegerositest(window.sessionStorage, "cart_1", "so_gls", "li_a:1")
+    render(
+      <SzallitasMegerositesVedo
+        kosarTetelek="li_b:1"
+        kosarId="cart_1"
+        kosarMod="so_gls"
+      />,
+    )
+    expect(replace).toHaveBeenCalledTimes(1)
+  })
+
   it("a confirmed method leaves the page alone", () => {
-    mentMegerositest(window.sessionStorage, "cart_1", "so_gls")
-    render(<SzallitasMegerositesVedo kosarId="cart_1" kosarMod="so_gls" />)
+    mentMegerositest(window.sessionStorage, "cart_1", "so_gls", "")
+    render(
+      <SzallitasMegerositesVedo
+        kosarTetelek=""
+        kosarId="cart_1"
+        kosarMod="so_gls"
+      />,
+    )
     expect(replace).not.toHaveBeenCalled()
   })
 
   it("the confirmation of another method or another cart does not count", () => {
-    mentMegerositest(window.sessionStorage, "cart_1", "so_masik")
-    render(<SzallitasMegerositesVedo kosarId="cart_1" kosarMod="so_gls" />)
+    mentMegerositest(window.sessionStorage, "cart_1", "so_masik", "")
+    render(
+      <SzallitasMegerositesVedo
+        kosarTetelek=""
+        kosarId="cart_1"
+        kosarMod="so_gls"
+      />,
+    )
     expect(replace).toHaveBeenCalledTimes(1)
     cleanup()
     replace.mockReset()
     window.sessionStorage.clear()
-    mentMegerositest(window.sessionStorage, "cart_2", "so_gls")
-    render(<SzallitasMegerositesVedo kosarId="cart_1" kosarMod="so_gls" />)
+    mentMegerositest(window.sessionStorage, "cart_2", "so_gls", "")
+    render(
+      <SzallitasMegerositesVedo
+        kosarTetelek=""
+        kosarId="cart_1"
+        kosarMod="so_gls"
+      />,
+    )
     expect(replace).toHaveBeenCalledTimes(1)
   })
 
   it("a cart with no shipping method (a gift card) is left alone", () => {
-    render(<SzallitasMegerositesVedo kosarId="cart_1" kosarMod={null} />)
+    render(
+      <SzallitasMegerositesVedo
+        kosarTetelek=""
+        kosarId="cart_1"
+        kosarMod={null}
+      />,
+    )
     expect(replace).not.toHaveBeenCalled()
   })
 
@@ -72,8 +114,14 @@ describe("a fizetési oldal védője", () => {
     }
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(dobo.getItem)
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(dobo.setItem)
-    mentMegerositest(dobo, "cart_1", "so_gls")
-    render(<SzallitasMegerositesVedo kosarId="cart_1" kosarMod="so_gls" />)
+    mentMegerositest(dobo, "cart_1", "so_gls", "")
+    render(
+      <SzallitasMegerositesVedo
+        kosarTetelek=""
+        kosarId="cart_1"
+        kosarMod="so_gls"
+      />,
+    )
     expect(replace).not.toHaveBeenCalled()
   })
 })

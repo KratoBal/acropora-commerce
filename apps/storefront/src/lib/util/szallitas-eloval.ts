@@ -11,11 +11,12 @@ export function mentElovalasztast(
   tarolo: Tarolo,
   kosarId: string,
   opcioId: string,
+  tetelek: string,
 ): void {
   try {
     tarolo.setItem(
       SZALLITAS_ELOVAL_KULCS,
-      JSON.stringify({ kosar: kosarId, opcio: opcioId }),
+      JSON.stringify({ kosar: kosarId, opcio: opcioId, tetelek }),
     )
   } catch {
     // nincs tarolo: nincs elovalasztas, a penztar a maga modjan megy
@@ -26,12 +27,20 @@ export function mentElovalasztast(
 export function olvasElovalasztast(
   tarolo: Tarolo,
   kosarId: string,
+  tetelek: string,
 ): string | null {
   try {
     const nyers = tarolo.getItem(SZALLITAS_ELOVAL_KULCS)
     if (!nyers) return null
-    const ertek = JSON.parse(nyers) as { kosar?: unknown; opcio?: unknown }
-    return ertek.kosar === kosarId && typeof ertek.opcio === "string"
+    const ertek = JSON.parse(nyers) as {
+      kosar?: unknown
+      opcio?: unknown
+      tetelek?: unknown
+    }
+    // a kosar tartalma valtozott (`kosar-tetelek`): a korabbi valasztas nem erre a kosarra szolt
+    return ertek.kosar === kosarId &&
+      ertek.tetelek === tetelek &&
+      typeof ertek.opcio === "string"
       ? ertek.opcio
       : null
   } catch {

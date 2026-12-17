@@ -103,7 +103,7 @@ describe("a fizetési oldal véglegesítése", () => {
     navigacio.replace.mockReset()
     window.sessionStorage.setItem(
       "acropora.szallitas.megerosites",
-      JSON.stringify({ kosar: "cart_1", opcio: "so_gls" }),
+      JSON.stringify({ kosar: "cart_1", opcio: "so_gls", tetelek: "" }),
     )
     await rajzol()
     expect(navigacio.replace).not.toHaveBeenCalled()

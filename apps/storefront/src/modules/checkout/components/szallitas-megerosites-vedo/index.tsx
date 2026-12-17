@@ -16,18 +16,22 @@ import { useEffect } from "react"
 export default function SzallitasMegerositesVedo({
   kosarId,
   kosarMod,
+  kosarTetelek,
 }: {
   kosarId: string
   /** a kosar szallitasi modjanak opcio-azonositoja, vagy `null` */
   kosarMod: string | null
+  /** a kosar tartalmanak ujjlenyomata (`kosarTetelUjjlenyomat`): a valasztas ehhez kotott */
+  kosarTetelek: string
 }) {
   const router = useRouter()
   const pathname = usePathname()
   useEffect(() => {
     if (!kosarMod) return
-    if (megerositettMod(bongeszoTarolo(), kosarId, kosarMod)) return
+    if (megerositettMod(bongeszoTarolo(), kosarId, kosarMod, kosarTetelek))
+      return
     router.replace(`${pathname}?step=delivery`, { scroll: false })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kosarId, kosarMod])
+  }, [kosarId, kosarMod, kosarTetelek])
   return null
 }
