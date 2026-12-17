@@ -5,6 +5,7 @@ import { LOYALTY_MODULE } from "../../../modules/loyalty"
 import { NEWSLETTER_MODULE } from "../../../modules/newsletter"
 import type { AccountDeletionDeps, DeletionAuthIdentity } from "./delete-account"
 import { notifyOsCustomerDeleted, osCustomerDeletedConfig } from "./os-notify"
+import { markOsNotifiedRow } from "./os-notify-retry"
 
 type Logger = { warn(message: string): void; info(message: string): void }
 
@@ -31,10 +32,12 @@ export const accountDeletionDeps = (scope: MedusaContainer): AccountDeletionDeps
   const logger = scope.resolve(ContainerRegistrationKeys.LOGGER) as Logger
   return {
     customer: async (id) => {
-      const [row] = await customers.listCustomers({ id }, { relations: ["addresses"], take: 1 })
+      // the soft-deleted ones too: a repeat after a failure on the way (barracuda 76187)
+      const [row] = await customers.listCustomers({ id }, { relations: ["addresses"], take: 1, withDeleted: true })
       return row
         ? {
             id: row.id,
+            deleted: !!(row as { deleted_at?: unknown }).deleted_at,
             email: row.email ?? null,
             first_name: row.first_name ?? null,
             last_name: row.last_name ?? null,
@@ -79,11 +82,13 @@ export const accountDeletionDeps = (scope: MedusaContainer): AccountDeletionDeps
     softDelete: async (customerId) => {
       await customers.softDeleteCustomers([customerId])
     },
+    // raw SQL: the module's update does not reach a soft-deleted row
+    markOsNotified: (customerId, now) => markOsNotifiedRow(pg as never, customerId, now),
     notifyOs: async (customerId) => {
       const outcome = await notifyOsCustomerDeleted(customerId, osCustomerDeletedConfig())
       if (outcome.result === "failed")
         logger.warn(
-          `Fiók törlése: az OS-t nem sikerült értesíteni (${customerId}): ${outcome.message ?? "ismeretlen hiba"}. A törlés megtörtént; az OS-oldali jelölést kézzel kell pótolni.`
+          `Fiók törlése: az OS-t nem sikerült értesíteni (${customerId}): ${outcome.message ?? "ismeretlen hiba"}. A törlés megtörtént; az account-deletion-os-notify kör újraküldi.`
         )
       return outcome.result
     },

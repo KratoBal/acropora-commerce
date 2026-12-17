@@ -24,12 +24,22 @@ const fakes = (
     balance?: number
     newsletter?: boolean
     os?: "sent" | "skipped" | "failed"
+    /** the auth deletion throws this many times first */
+    authFailures?: number
   } = {}
 ) => {
   const log: string[] = []
+  let authFailures = over.authFailures ?? 0
   let row: DeletionCustomer | null =
     over.customer === undefined
-      ? { id: "cus_1", email: "anna@example.hu", first_name: "Anna", last_name: "Kiss", addresses: [{ id: "addr_1" }, { id: "addr_2" }] }
+      ? {
+          id: "cus_1",
+          deleted: false,
+          email: "anna@example.hu",
+          first_name: "Anna",
+          last_name: "Kiss",
+          addresses: [{ id: "addr_1" }, { id: "addr_2" }],
+        }
       : over.customer
   const deps: AccountDeletionDeps = {
     customer: async (id) => {
@@ -44,6 +54,10 @@ const fakes = (
       log.push(`untie ${id} ${JSON.stringify(meta)}`)
     },
     deleteAuthIdentities: async (ids) => {
+      if (authFailures > 0) {
+        authFailures -= 1
+        throw new Error("auth down")
+      }
       log.push(`delete-auth ${ids.join(",")}`)
     },
     loyaltyBalance: async () => over.balance ?? 0,
@@ -56,6 +70,7 @@ const fakes = (
     },
     deleteAddresses: async (ids) => {
       log.push(`delete-addresses ${ids.join(",")}`)
+      if (row) row = { ...row, addresses: [] }
     },
     anonymize: async (id, data) => {
       log.push(`anonymize ${id} ${JSON.stringify(data)}`)
@@ -63,10 +78,14 @@ const fakes = (
     },
     softDelete: async (id) => {
       log.push(`soft-delete ${id}`)
+      if (row) row = { ...row, deleted: true }
     },
     notifyOs: async (id) => {
       log.push(`os ${id}`)
       return over.os ?? "sent"
+    },
+    markOsNotified: async (id, now) => {
+      log.push(`os-marked ${id} ${now.toISOString()}`)
     },
   }
   return { deps, log }
@@ -87,12 +106,13 @@ describe("deleteCustomerAccount", () => {
         last_name: null,
         phone: null,
         company_name: null,
-        metadata: { account_deleted_at: "2026-12-17T15:10:00.000Z" },
+        metadata: { account_deleted_at: "2026-12-17T15:10:00.000Z", os_notified: false },
       })}`,
       "soft-delete cus_1",
       "identities cus_1",
       "delete-auth authid_pw",
       "os cus_1",
+      "os-marked cus_1 2026-12-17T15:10:00.000Z",
     ])
     // the mail's address and name were read BEFORE the row was emptied
     expect(result).toEqual({
@@ -124,7 +144,7 @@ describe("deleteCustomerAccount", () => {
 
   it("writes no ledger row for a zero balance, skips the list without an e-mail and the addresses when there are none", async () => {
     const { deps, log } = fakes({
-      customer: { id: "cus_1", email: null, first_name: null, last_name: null, addresses: [] },
+      customer: { id: "cus_1", deleted: false, email: null, first_name: null, last_name: null, addresses: [] },
       balance: 0,
     })
     const result = await deleteCustomerAccount("cus_1", deps, NOW)
@@ -134,12 +154,32 @@ describe("deleteCustomerAccount", () => {
     expect(result).toMatchObject({ email: null, name: "", loyaltyForfeited: 0, newsletterLeft: false })
   })
 
-  it("an OS that does not answer does not undo the deletion: the result says so", async () => {
-    const { deps, log } = fakes({ os: "failed" })
-    const result = await deleteCustomerAccount("cus_1", deps, NOW)
-    expect(log).toContain("soft-delete cus_1")
+  it("an OS that does not answer does not undo the deletion, and the row stays marked for the retry (not marked notified)", async () => {
+    for (const os of ["failed", "skipped"] as const) {
+      const { deps, log } = fakes({ os })
+      const result = await deleteCustomerAccount("cus_1", deps, NOW)
+      expect(log).toContain("soft-delete cus_1")
+      expect(log).toContain("delete-auth authid_pw")
+      expect(log.some((line) => line.startsWith("os-marked"))).toBe(false)
+      expect(log.some((line) => line.includes('"os_notified":false'))).toBe(true)
+      expect(result.os).toBe(os)
+    }
+  })
+
+  /*
+    A REPEAT FINISHES A DELETION STOPPED ON THE WAY (barracuda 76187, 1): the sign-in deletion fails after the row is anonymized and
+    soft-deleted; the customer can still sign in, and the second request must find the row and finish, without writing it again.
+  */
+  it("a second request after a failed sign-in deletion finds the soft-deleted row and finishes, writing the row only once", async () => {
+    const { deps, log } = fakes({ balance: 340, authFailures: 1 })
+    await expect(deleteCustomerAccount("cus_1", deps, NOW)).rejects.toThrow("auth down")
+    const second = await deleteCustomerAccount("cus_1", deps, NOW)
+    expect(log.filter((line) => line.startsWith("anonymize"))).toHaveLength(1)
+    expect(log.filter((line) => line.startsWith("soft-delete"))).toHaveLength(1)
     expect(log).toContain("delete-auth authid_pw")
-    expect(result.os).toBe("failed")
+    expect(log).toContain("os cus_1")
+    // the address is gone by then: the repeat mails nothing
+    expect(second).toMatchObject({ email: null, name: "", authIdentitiesDeleted: 1 })
   })
 
   it("an unknown customer is a not-found and nothing is touched", async () => {
