@@ -19,6 +19,7 @@ import PenztarKartya from "@modules/checkout/components/penztar-kartya"
 import RendelesiAdatok from "@modules/checkout/components/rendelesi-adatok"
 import Rendelesed from "@modules/checkout/components/rendelesed"
 import SzallitasiCsoportok from "@modules/checkout/components/szallitasi-csoportok"
+import { kosarTetelUjjlenyomat } from "@lib/util/kosar-tetelek"
 import SzallitasMegerositesVedo from "@modules/checkout/components/szallitas-megerosites-vedo"
 
 /**
@@ -69,6 +70,7 @@ export async function FizetesiOldalNezet({
       <SzallitasMegerositesVedo
         kosarId={cart.id}
         kosarMod={cart.shipping_methods?.at(-1)?.shipping_option_id ?? null}
+        kosarTetelek={kosarTetelUjjlenyomat(cart.items)}
       />
       <div className="mx-auto max-w-[1440px] px-4 py-8 small:px-16 small:py-[52px]">
         <div className="pb-4">

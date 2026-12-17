@@ -3,6 +3,7 @@
 import { useTranslateFor } from "@lib/i18n/use-translate"
 import { localeOf } from "@lib/i18n/locale"
 import { kosarOsszegek } from "@lib/util/kosar-osszegek"
+import { kosarTetelUjjlenyomat } from "@lib/util/kosar-tetelek"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import DiscountCode from "@modules/checkout/components/discount-code"
@@ -61,6 +62,8 @@ function getCheckoutStep(
 const Summary = ({ cart, szallitas }: SummaryProps) => {
   const { countryCode } = useParams() as { countryCode: string }
   const t = useTranslateFor(localeOf(countryCode))
+  // a kosar tartalma: a vevo szallitasi valasztasa ehhez kotott (`kosar-tetelek`), egy torles vagy uj termek utan nem marad ervenyben
+  const tetelek = kosarTetelUjjlenyomat(cart.items)
   const [megerositett, setMegerositett] = useState<string | null>(null)
   useEffect(() => {
     try {
@@ -69,12 +72,13 @@ const Summary = ({ cart, szallitas }: SummaryProps) => {
           bongeszoTarolo(),
           cart.id,
           cart.shipping_methods?.at(-1)?.shipping_option_id,
+          tetelek,
         ),
       )
     } catch {
       // nincs tarolo: a szallitasi lepes all
     }
-  }, [cart.id, cart.shipping_methods])
+  }, [cart.id, cart.shipping_methods, tetelek])
   const step = getCheckoutStep(cart, megerositett)
 
   // az elovalasztott szallitasi mod (a bongeszo munkamenetben, ehhez a kosarhoz kotve); csak olyan, ami a bolt mostani sorai kozt van
@@ -86,20 +90,24 @@ const Summary = ({ cart, szallitas }: SummaryProps) => {
       return
     }
     try {
-      const tarolt = olvasElovalasztast(window.sessionStorage, cart.id)
-      if (tarolt && szallitas.sorok.some((s) => s.azonosito === tarolt))
-        setValasztott(tarolt)
+      const tarolt = olvasElovalasztast(window.sessionStorage, cart.id, tetelek)
+      // ha a valasztas mar nem erre a kosarra szolt (tetelek valtoztak), a kijeloles megszunik
+      setValasztott(
+        tarolt && szallitas.sorok.some((s) => s.azonosito === tarolt)
+          ? tarolt
+          : null,
+      )
     } catch {
       // nincs tarolo: nincs elovalasztas
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cart.id])
+  }, [cart.id, tetelek])
   const kivalasztottSor =
     szallitas?.sorok.find((s) => s.azonosito === valasztott) ?? null
   const valaszt = (azonosito: string) => {
     setValasztott(azonosito)
     try {
-      mentElovalasztast(window.sessionStorage, cart.id, azonosito)
+      mentElovalasztast(window.sessionStorage, cart.id, azonosito, tetelek)
     } catch {
       // nincs tarolo
     }

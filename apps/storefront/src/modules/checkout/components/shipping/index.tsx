@@ -69,6 +69,7 @@ import {
   megerositettMod,
   mentMegerositest,
 } from "@lib/util/szallitas-megerosites"
+import { kosarTetelUjjlenyomat } from "@lib/util/kosar-tetelek"
 import { modKartya } from "./szallitasi-sor"
 
 const PICKUP_OPTION_ON = "__PICKUP_ON"
@@ -206,7 +207,12 @@ const Shipping: React.FC<ShippingProps> = ({
   useEffect(() => {
     let megerositett: string | null = null
     try {
-      megerositett = megerositettMod(bongeszoTarolo(), cart.id, kosarModOpcio)
+      megerositett = megerositettMod(
+        bongeszoTarolo(),
+        cart.id,
+        kosarModOpcio,
+        kosarTetelUjjlenyomat(cart.items),
+      )
     } catch {
       // nincs tarolo: nincs megerosites
     }
@@ -318,7 +324,12 @@ const Shipping: React.FC<ShippingProps> = ({
   /** A vevo kivalasztotta ezt a modot: a bongeszo munkamenetben megerositjuk (a kosarhoz kotve). */
   const megerosit = (opcioId: string) => {
     try {
-      mentMegerositest(bongeszoTarolo(), cart.id, opcioId)
+      mentMegerositest(
+        bongeszoTarolo(),
+        cart.id,
+        opcioId,
+        kosarTetelUjjlenyomat(cart.items),
+      )
     } catch {
       // nincs tarolo: a vevo a kovetkezo lepesnel ujra valaszt
     }
@@ -420,8 +431,10 @@ const Shipping: React.FC<ShippingProps> = ({
     let id: string | null = null
     try {
       // a MEGEROSITETT mod mellett a kosar lap elovalasztasa nem ir felul semmit; a megerositetlen modot a vevo kosar lapi, kifejezett valasztasa felulirja
-      if (megerositettMod(bongeszoTarolo(), cart.id, kosarModOpcio)) return
-      id = olvasElovalasztast(window.sessionStorage, cart.id)
+      const tetelek = kosarTetelUjjlenyomat(cart.items)
+      if (megerositettMod(bongeszoTarolo(), cart.id, kosarModOpcio, tetelek))
+        return
+      id = olvasElovalasztast(window.sessionStorage, cart.id, tetelek)
     } catch {
       return
     }

@@ -64,7 +64,7 @@ const rajzol = (cart = kosar()) =>
 const elovalaszt = (opcio: string, kosarId = "cart_1") =>
   window.sessionStorage.setItem(
     SZALLITAS_ELOVAL_KULCS,
-    JSON.stringify({ kosar: kosarId, opcio }),
+    JSON.stringify({ kosar: kosarId, opcio, tetelek: "" }),
   )
 
 /**

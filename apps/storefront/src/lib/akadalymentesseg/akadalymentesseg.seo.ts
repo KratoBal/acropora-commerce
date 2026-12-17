@@ -94,17 +94,17 @@ beforeAll(async () => {
   */
   if (KOSAR.kosarId && KOSAR.szallitasiOpcio)
     await ctx.addInitScript(
-      ([kosar, opcio]) => {
+      ([kosar, opcio, tetelek]) => {
         try {
           window.sessionStorage.setItem(
             "acropora.szallitas.megerosites",
-            JSON.stringify({ kosar, opcio }),
+            JSON.stringify({ kosar, opcio, tetelek }),
           )
         } catch {
           // nincs tarolo
         }
       },
-      [KOSAR.kosarId, KOSAR.szallitasiOpcio],
+      [KOSAR.kosarId, KOSAR.szallitasiOpcio, KOSAR.tetelek ?? ""],
     )
   oldal = await ctx.newPage()
 })

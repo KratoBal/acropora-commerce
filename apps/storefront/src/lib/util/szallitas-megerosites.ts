@@ -13,7 +13,7 @@ type Tarolo = Pick<Storage, "getItem" | "setItem" | "removeItem">
  * modot, a fizetesi lepes megnyilna, a kosar frissulne, es a lepes visszadobna a szallitasira, ujra es ujra (barracuda 75553). Ezert a megerosites a tarolo hibajakor egy modul-szintu, MEMORIABAN tartott terkepre ir
  * (kosar -> opcio), es onnan olvas: az oldal-munkamenetben ugyanazt adja, mint a tarolo adna; ujratoltes utan elvesz, ami a "megerositetlen", azaz a biztonsagos irany. A terkep CSAK tarolo-hiba eseten ir es olvas.
  */
-const memoria = new Map<string, string>()
+const memoria = new Map<string, { opcio: string; tetelek: string }>()
 
 const NINCS_TAROLO: Tarolo = {
   getItem: () => {
@@ -45,33 +45,47 @@ export function mentMegerositest(
   tarolo: Tarolo,
   kosarId: string,
   opcioId: string,
+  tetelek: string,
 ): void {
   try {
     tarolo.setItem(
       SZALLITAS_MEGEROSITES_KULCS,
-      JSON.stringify({ kosar: kosarId, opcio: opcioId }),
+      JSON.stringify({ kosar: kosarId, opcio: opcioId, tetelek }),
     )
   } catch {
-    memoria.set(kosarId, opcioId)
+    memoria.set(kosarId, { opcio: opcioId, tetelek })
   }
 }
 
-/** A megerositett opcio azonositoja EZEN a kosaron, vagy `null`. */
+/**
+ * A megerositett opcio azonositoja EZEN a kosaron ES EZEKKEL a tetelekkel (`kosarTetelUjjlenyomat`), vagy `null`: ha a kosar tartalma azota valtozott, a korabbi valasztas nem szamit (a regi, tetel nelkuli
+ * bejegyzes sem: az nem tudja, melyik tartalomra szolt).
+ */
 export function olvasMegerositest(
   tarolo: Tarolo,
   kosarId: string,
+  tetelek: string,
 ): string | null {
+  const memoriabol = () => {
+    const m = memoria.get(kosarId)
+    return m && m.tetelek === tetelek ? m.opcio : null
+  }
   let nyers: string | null
   try {
     nyers = tarolo.getItem(SZALLITAS_MEGEROSITES_KULCS)
   } catch {
-    return memoria.get(kosarId) ?? null
+    return memoriabol()
   }
   if (nyers) {
     try {
-      const ertek = JSON.parse(nyers) as { kosar?: unknown; opcio?: unknown }
+      const ertek = JSON.parse(nyers) as {
+        kosar?: unknown
+        opcio?: unknown
+        tetelek?: unknown
+      }
       if (
         ertek.kosar === kosarId &&
+        ertek.tetelek === tetelek &&
         typeof ertek.opcio === "string" &&
         ertek.opcio
       )
@@ -80,7 +94,7 @@ export function olvasMegerositest(
       // alaktalan ertek: nincs megerosites a tarolobol
     }
   }
-  return memoria.get(kosarId) ?? null
+  return memoriabol()
 }
 
 /**
@@ -90,9 +104,10 @@ export function megerositettMod(
   tarolo: Tarolo,
   kosarId: string,
   kosarModOpcio: string | null | undefined,
+  tetelek: string,
 ): string | null {
   if (!kosarModOpcio) return null
-  return olvasMegerositest(tarolo, kosarId) === kosarModOpcio
+  return olvasMegerositest(tarolo, kosarId, tetelek) === kosarModOpcio
     ? kosarModOpcio
     : null
 }
