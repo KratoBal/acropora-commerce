@@ -55,7 +55,7 @@ export const POST = async (req: MedusaStoreRequest<StoreDeleteAccountType>, res:
   const result = await deleteCustomerAccount(customerId, accountDeletionDeps(req.scope))
   const logger = req.scope.resolve(ContainerRegistrationKeys.LOGGER) as { info(message: string): void }
   logger.info(
-    `Fiók törlése: ${customerId} (hűségpont ${result.loyaltyForfeited} megszűnt, hírlevél ${result.newsletterLeft ? "leiratkozva" : "nem volt feliratkozva"}, belépés ${result.authIdentitiesDeleted} törölve, ${result.authIdentitiesUnlinked} leválasztva, OS ${result.os})`
+    `Fiók törlése: ${customerId} (hűségpont ${result.loyaltyForfeited} megszűnt, hírlevél ${result.newsletterLeft ? "leiratkozva" : "nem volt feliratkozva"}, belépés ${result.authIdentitiesDeleted} törölve, ${result.authIdentitiesUnlinked} leválasztva, fiók-levél ${result.mailsScrubbed} ürítve, OS ${result.os})`
   )
   // the mail of the deletion (Balázs's UNAS text 4): to the address read BEFORE the deletion; it never throws, the deletion stands
   const mail = await notifyCustomerDeleted(req.scope, { customer_id: customerId, email: result.email, name: result.name || null })

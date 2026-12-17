@@ -11,6 +11,7 @@ jest.mock("../../../../../../workflows/utils/account-deletion/delete-account", (
       newsletterLeft: false,
       authIdentitiesDeleted: 1,
       authIdentitiesUnlinked: 0,
+      mailsScrubbed: 0,
       os: "skipped",
     }
   },

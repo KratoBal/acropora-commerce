@@ -5,6 +5,7 @@ import { LOYALTY_MODULE } from "../../../modules/loyalty"
 import { NEWSLETTER_MODULE } from "../../../modules/newsletter"
 import type { AccountDeletionDeps, DeletionAuthIdentity } from "./delete-account"
 import { notifyOsCustomerDeleted, osCustomerDeletedConfig } from "./os-notify"
+import { scrubAccountMails } from "./mail-scrub"
 import { markOsNotifiedRow } from "./os-notify-retry"
 
 type Logger = { warn(message: string): void; info(message: string): void }
@@ -84,6 +85,7 @@ export const accountDeletionDeps = (scope: MedusaContainer): AccountDeletionDeps
     },
     // raw SQL: the module's update does not reach a soft-deleted row
     markOsNotified: (customerId, now) => markOsNotifiedRow(pg as never, customerId, now),
+    scrubAccountMails: (customerId, now) => scrubAccountMails(pg as never, customerId, now),
     notifyOs: async (customerId) => {
       const outcome = await notifyOsCustomerDeleted(customerId, osCustomerDeletedConfig())
       if (outcome.result === "failed")

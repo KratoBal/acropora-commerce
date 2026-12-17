@@ -87,6 +87,10 @@ const fakes = (
     markOsNotified: async (id, now) => {
       log.push(`os-marked ${id} ${now.toISOString()}`)
     },
+    scrubAccountMails: async (id) => {
+      log.push(`scrub-mails ${id}`)
+      return 2
+    },
   }
   return { deps, log }
 }
@@ -109,6 +113,7 @@ describe("deleteCustomerAccount", () => {
         metadata: { account_deleted_at: "2026-12-17T15:10:00.000Z", os_notified: false },
       })}`,
       "soft-delete cus_1",
+      "scrub-mails cus_1",
       "identities cus_1",
       "delete-auth authid_pw",
       "os cus_1",
@@ -122,6 +127,7 @@ describe("deleteCustomerAccount", () => {
       newsletterLeft: true,
       authIdentitiesDeleted: 1,
       authIdentitiesUnlinked: 0,
+      mailsScrubbed: 2,
       os: "sent",
     })
   })
