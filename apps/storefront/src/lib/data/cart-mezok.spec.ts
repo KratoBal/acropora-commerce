@@ -27,15 +27,17 @@ afterEach(() => vi.clearAllMocks())
  * 2026-09-29).
  */
 describe("a kosár lekérése", () => {
-  it("a címek metaadatát is kéri: a céges vásárlás adószáma ott áll (c977aed2)", async () => {
+  // a cim relacio: csak a `*` alak hozza a metaadatat, a `+..._address.metadata` 200-at ad nelkule (merve 2026-12-17, V4)
+  it("a címeket relációként kéri, metaadattal: a céges vásárlás adószáma ott áll (c977aed2)", async () => {
     await retrieveCart("cart_1")
     const [, opciok] = sdk.client.fetch.mock.calls[0] as unknown as [
       string,
       { query: { fields: string } },
     ]
     const mezok = opciok.query.fields.split(",").map((f) => f.trim())
-    expect(mezok).toContain("+shipping_address.metadata")
-    expect(mezok).toContain("+billing_address.metadata")
+    expect(mezok).toContain("*shipping_address")
+    expect(mezok).toContain("*billing_address")
+    expect(mezok).not.toContain("+billing_address.metadata")
   })
 
   it("a szállítási mód adatát is kéri", async () => {
