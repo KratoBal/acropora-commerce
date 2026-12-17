@@ -155,7 +155,12 @@ export default function ProductPrice({
       </span>
       {selectedPrice.reduction && (
         <>
-          <p>
+          {/*
+            A CSOKKENTES SORAI KICSIK, AZ AR NAGY (K11, 2026-12-17; merve a teszt kirakaton, 1440 es 390 px). Eddig a „Korabbi legalacsonyabb ar: 3 800 Ft” sor es a
+            szazalek a doboz oroklott, NAGY betumeretet viselte: ugyanakkora volt, mint maga az ar, 390 px-en harom sorba tort, a doboz magassaga megnott, es a
+            ragados savban (ugyanez a komponens) a harmadik sor a nezet aljan levagodott. Az ar a hangos pont; az athuzott regi ar es a szazalek a kiseg.
+          */}
+          <p className="text-[14px] font-normal leading-[22px]">
             {/*
               MAGYARUL, MERT A BOLT MAGYAR. Itt "Original: " allt, angolul, es
               EGYETLEN allitas sem latta: a keszlet "sehol nem jelenik meg angol
@@ -191,6 +196,7 @@ export default function ProductPrice({
           {selectedPrice.reduction.percentage_diff ? (
             <span
               data-testid="product-price-szazalek"
+              className="text-[14px] font-normal leading-[22px]"
               style={{ color: "var(--terv-szoveg-halvany)" }}
             >
               -{selectedPrice.reduction.percentage_diff}%

@@ -334,4 +334,52 @@ describe("az akciós ár", () => {
     // a felirat NEM "Eredeti ár": az áthúzott szám a 30 napos legalacsonyabb ár, nem egy eredeti (alap)ár (acrobot 2026-11-19)
     expect(container.textContent).not.toContain("Eredeti")
   })
+
+  /**
+   * A CSOKKENTES SORAI KICSIK, AZ AR NAGY (K11, 2026-12-17; merve a teszt kirakaton: az athuzott „Korabbi legalacsonyabb ar” sor es a szazalek az ar
+   * meretet oroklte, 390 px-en harom sorba tort, es a ragados sav aljan levagodott). MI PIROSIT: ha az athuzott regi ar sora vagy a szazalek a
+   * doboz nagy betumeretet oroklne (nincs sajat kicsi merete), vagy az ar elveszne a nagy meretet.
+   */
+  it("akciós terméken az áthúzott régi ár sora és a százalék kicsi, az ár nagy marad", () => {
+    const akcios = {
+      id: "prod_akcio",
+      variants: [
+        {
+          id: "v_akcio",
+          metadata: {
+            omnibus_lowest_price_30d: JSON.stringify({
+              amount: "3800",
+              currency: "HUF",
+              history_begins: "2026-09-24",
+              complete: true,
+              reduction_start: "2026-12-17",
+            }),
+          },
+          calculated_price: {
+            calculated_amount: 3490,
+            original_amount: 5100,
+            currency_code: "huf",
+            calculated_price: { price_list_type: "sale" },
+          },
+        },
+      ],
+    } as never
+    render(
+      <ProductPrice
+        product={akcios}
+        variant={(akcios as { variants: never[] }).variants[0]}
+      />,
+    )
+
+    const regi = screen.getByTestId("original-product-price")
+    expect(regi.textContent).toMatch(/3\s?800/)
+    expect(regi.closest("p")?.className).toContain("text-[14px]")
+    expect(screen.getByTestId("product-price-szazalek").className).toContain(
+      "text-[14px]",
+    )
+    // az ar a nagy: a sajat sorat a `termeklap-ar` osztaly viseli
+    expect(
+      screen.getByTestId("product-price").closest(".termeklap-ar")?.className,
+    ).toContain("text-xl-semi")
+  })
 })
