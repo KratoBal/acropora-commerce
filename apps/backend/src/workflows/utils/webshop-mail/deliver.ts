@@ -146,12 +146,25 @@ export const runWebshopMailOutbox = async (container: MedusaContainer, env: Node
         if (row.failure_kind === "transient") return !!next && new Date(next).getTime() <= now.getTime()
         return row.failure_kind === null && now.getTime() - new Date(row.created_at).getTime() >= 2 * 60 * 1000
       })
-      // a mail whose event the owner switched off in the meantime is not retried (it stays in the list; a person can still send it by hand)
+      /*
+        A MAIL WHOSE EVENT THE OWNER SWITCHED OFF IN THE MEANTIME IS CLOSED, NOT JUST SKIPPED (barracuda #1141, note 1): a row left in the queue would go out all at
+        once, days later, when the owner turns the event on again (a stale status mail among them). Each such row that was due is discarded with the reason
+        `event_off` (the OS's list shows it as discarded); a row that is not due yet is closed on its own pass.
+      */
       const enabled = new Map<string, boolean>()
-      for (const row of dueRows)
+      const keep: typeof dueRows = []
+      for (const row of dueRows) {
         if (!enabled.has(row.template))
           enabled.set(row.template, await mailEventEnabledForTemplate(container, row.template as MailToSend["template"], env))
-      return dueRows.filter((row) => enabled.get(row.template))
+        if (enabled.get(row.template)) keep.push(row)
+        else {
+          const closed = await container
+            .resolve<OutboxService>(WEBSHOP_MAIL_OUTBOX_MODULE)
+            .discardUnsentWebshopMail(row.id, "event_off", now)
+          if (closed) logger.info(`webshop mail outbox: ${row.template} (${row.id}) closed: its event is switched off`)
+        }
+      }
+      return keep
     },
     unsentToReport: async () => (await unsent(container)).filter((row) => !row.alerted_at),
     report: (row) =>
