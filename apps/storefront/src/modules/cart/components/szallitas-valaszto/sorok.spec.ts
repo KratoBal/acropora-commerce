@@ -74,15 +74,17 @@ describe("a szallitasi valaszto sorai", () => {
     expect(b!.jobb).toEqual({ tipus: "ingyenes", szoveg: "Ingyenes" })
   })
 
-  it("Foxpost and GLS take the shop's threshold; the fee is shown after the address", () => {
+  it("Foxpost and GLS show the shop's fee and threshold, no address needed (the fee does not depend on it)", () => {
     const [, f, g] = sorok()
-    expect(sz(f!.alsor)).toBe(
-      "30 000 Ft-tól ingyenes; a díjat a cím megadása után mutatjuk",
-    )
-    expect(f!.jobb).toBeNull()
+    expect(sz(f!.alsor)).toBe("1 150 Ft, 30 000 Ft-tól ingyenes")
+    expect(f!.jobb!.tipus).toBe("ar")
+    expect(sz(f!.jobb!.szoveg)).toBe("1 150 Ft")
     expect(sz(g!.alsor)).toBe(
-      "50 000 Ft-tól ingyenes (a nehéz áru szállítása fizetős); a díjat a cím megadása után mutatjuk",
+      "3 500 Ft, 50 000 Ft-tól ingyenes (a nehéz áru szállítása fizetős)",
     )
+    expect(sz(g!.jobb!.szoveg)).toBe("3 500 Ft")
+    expect(g!.jobb!.tipus).toBe("ar")
+    expect(g!.alsor).not.toContain("cím")
   })
 
   it("a reached threshold reads Ingyenes on the right", () => {
@@ -90,12 +92,45 @@ describe("a szallitasi valaszto sorai", () => {
       ingyenes: { sorok: hatarok, arukOsszege: 31000 },
     })
     expect(f!.jobb).toEqual({ tipus: "ingyenes", szoveg: "Ingyenes" })
-    expect(g!.jobb).toBeNull()
-    // az elert hatarnal a dij NEM a cimtol fugg: az alsor nem mondja, hogy "a dijat a cim utan mutatjuk" (Balazs 12-14)
+    // the reached carrier shows no fee it will not charge, and no address clause (Balazs 12-14)
     expect(sz(f!.alsor)).toBe("30 000 Ft-tól ingyenes")
     expect(f!.alsor).not.toContain("cím")
-    // a nem ert hatar sora valtozatlan
-    expect(g!.alsor).toContain("a díjat a cím megadása után mutatjuk")
+    // the GLS threshold is not reached yet: still the fee
+    expect(g!.jobb).toEqual({
+      tipus: "ar",
+      szoveg: expect.stringContaining("3"),
+    })
+    expect(sz(g!.alsor)).toContain("3 500 Ft, 50 000 Ft-tól ingyenes")
+  })
+
+  it("a heavy GLS option shows its own fee, with no threshold sentence (the shop gives heavy goods none)", () => {
+    const [, , g] = sorok({
+      osztaly: { ...osztaly, glsHaz: [{ option_id: "so_gls", heavy: true }] },
+      ingyenes: {
+        sorok: [
+          ...(hatarok as never as unknown[]),
+          { role: "GLS_HEAVY", amount_huf: 4500, free_from_huf: null },
+        ],
+        arukOsszege: 80000,
+      },
+    })
+    expect(sz(g!.alsor)).toBe("4 500 Ft")
+    expect(sz(g!.jobb!.szoveg)).toBe("4 500 Ft")
+  })
+
+  it("a role the shop gave no fee for keeps the address clause (nothing is made up)", () => {
+    const [, f] = sorok({
+      ingyenes: {
+        sorok: [
+          { role: "FOXPOST", amount_huf: undefined, free_from_huf: 30000 },
+        ],
+        arukOsszege: 20000,
+      },
+    })
+    expect(sz(f!.alsor)).toBe(
+      "30 000 Ft-tól ingyenes; a díjat a cím megadása után mutatjuk",
+    )
+    expect(f!.jobb).toBeNull()
   })
 
   it("a reached GLS threshold keeps the heavy-goods note and drops the address clause", () => {
@@ -135,7 +170,6 @@ describe("a szallitasi valaszto sorai", () => {
       locale: "en",
       penznem: "huf",
     })
-    expect(f!.alsor).toContain("Free from")
-    expect(f!.alsor).toContain("after you enter your address")
+    expect(sz(f!.alsor)).toBe("1 150 Ft, free from 30 000 Ft")
   })
 })

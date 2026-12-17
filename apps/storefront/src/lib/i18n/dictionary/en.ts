@@ -1113,6 +1113,8 @@ export const en: Dictionary = {
     shipPickupLiveSub:
       "Live animals are handed over in the store only · {where}",
     shipFixFromSub: "{fee}, free from {limit}",
+    shipFixFromHeavySub:
+      "{fee}, free from {limit} (shipping of heavy items is charged)",
     shipFromAddressSub:
       "Free from {limit}; the fee is shown after you enter your address",
     shipFromAddressHeavySub:
