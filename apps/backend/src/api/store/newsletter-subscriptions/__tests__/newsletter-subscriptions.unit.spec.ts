@@ -160,6 +160,7 @@ const fakeService = () => {
     confirmByToken: proto.confirmByToken,
     confirmByTokenWithEmail: proto.confirmByTokenWithEmail,
     unsubscribeByToken: proto.unsubscribeByToken,
+    unsubscribeByTokenWithRow: proto.unsubscribeByTokenWithRow,
     recordConfirmationMailResult: proto.recordConfirmationMailResult,
     listUnsentConfirmations: proto.listUnsentConfirmations,
   }) as unknown as NewsletterModuleService & typeof store

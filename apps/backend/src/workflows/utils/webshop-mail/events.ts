@@ -11,6 +11,10 @@ import {
   MAIL_EVENT_PASSWORD_RESET_SETTING_KEY,
   MAIL_EVENT_PAYMENT_REFUNDED_SETTING_KEY,
   MAIL_EVENT_PAYMENT_SUCCEEDED_SETTING_KEY,
+  MAIL_EVENT_CUSTOMER_REGISTERED_SETTING_KEY,
+  MAIL_EVENT_CUSTOMER_UPDATED_SETTING_KEY,
+  MAIL_EVENT_PASSWORD_CHANGED_SETTING_KEY,
+  MAIL_EVENT_NEWSLETTER_UNSUBSCRIBED_SETTING_KEY,
   type CommerceSettingKey,
 } from "../../../modules/commerce-settings/definitions"
 import type { MailToSend } from "./prepare"
@@ -30,6 +34,10 @@ export type MailEventId =
   | "order_status"
   | "payment_refunded"
   | "payment_succeeded"
+  | "customer_registered"
+  | "customer_updated"
+  | "password_changed"
+  | "newsletter_unsubscribed"
   | "password_reset"
   | "newsletter_subscribe"
   | "form_received"
@@ -75,6 +83,34 @@ export const MAIL_EVENTS: readonly MailEventDefinition[] = [
     label: "Sikeres fizetés",
     settingKey: MAIL_EVENT_PAYMENT_SUCCEEDED_SETTING_KEY,
     templates: ["payment-succeeded"],
+    envSwitch: null,
+  },
+  {
+    id: "customer_registered",
+    label: "Regisztráció",
+    settingKey: MAIL_EVENT_CUSTOMER_REGISTERED_SETTING_KEY,
+    templates: ["customer-registered"],
+    envSwitch: null,
+  },
+  {
+    id: "customer_updated",
+    label: "Adatmódosítás",
+    settingKey: MAIL_EVENT_CUSTOMER_UPDATED_SETTING_KEY,
+    templates: ["customer-updated"],
+    envSwitch: null,
+  },
+  {
+    id: "password_changed",
+    label: "Új jelszó beállítva",
+    settingKey: MAIL_EVENT_PASSWORD_CHANGED_SETTING_KEY,
+    templates: ["password-changed"],
+    envSwitch: null,
+  },
+  {
+    id: "newsletter_unsubscribed",
+    label: "Hírlevél leiratkozás",
+    settingKey: MAIL_EVENT_NEWSLETTER_UNSUBSCRIBED_SETTING_KEY,
+    templates: ["newsletter-unsubscribed"],
     envSwitch: null,
   },
   {

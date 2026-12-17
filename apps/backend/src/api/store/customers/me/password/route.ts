@@ -2,6 +2,7 @@ import { MedusaResponse, MedusaStoreRequest } from "@medusajs/framework/http"
 import { MedusaError, Modules } from "@medusajs/framework/utils"
 
 import { TOO_MANY_ATTEMPTS, passwordChangeAttempts } from "../../../../attempt-limits"
+import { notifyPasswordChanged } from "../../../../../workflows/utils/webshop-mail/account-mails"
 import { StoreChangePasswordType } from "./validators"
 
 const PROVIDER = "emailpass"
@@ -76,5 +77,7 @@ export const POST = async (
     )
   }
 
+  // THE NOTICE (card cdb171a9): not awaited, never throws; the password already stands
+  void notifyPasswordChanged(req.scope, { email: identity.entity_id, changed_at: Date.now() }).catch(() => undefined)
   res.json({ success: true })
 }

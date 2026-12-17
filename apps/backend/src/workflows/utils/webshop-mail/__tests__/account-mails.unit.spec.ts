@@ -1,0 +1,256 @@
+import customerCreatedLoyaltyBonus, { config as bonusConfig } from "../../../../subscribers/customer-created-loyalty-bonus"
+import {
+  customerFactsOf,
+  notifyCustomerRegistered,
+  notifyNewsletterUnsubscribed,
+  notifyPasswordChanged,
+} from "../account-mails"
+
+const deliverShopMail = jest.fn()
+jest.mock("../deliver", () => ({ deliverShopMail: (...args: unknown[]) => deliverShopMail(...args) }))
+const eventEnabled = jest.fn()
+jest.mock("../events", () => ({ mailEventEnabledForTemplate: (...args: unknown[]) => eventEnabled(...args) }))
+const grantLoyaltyBonuses = jest.fn()
+jest.mock("../../loyalty/grant-bonuses", () => ({ grantLoyaltyBonuses: (...args: unknown[]) => grantLoyaltyBonuses(...args) }))
+
+/*
+  WHAT TURNS THIS RED (card cdb171a9; Balázs's UNAS texts 1 and 10 and the password notice). A welcome mail to a guest checkout's record (no account); a welcome that
+  promises points the bonus did not credit (a repeat, a switch off, a failure); the data block without the default billing and shipping address, or with a
+  second address of the customer in it; a tax number lost from the billing address; the mail going without the OS renderer or with the mail switch off
+  or the event off; the notice without the forgot-password page (no storefront address: no mail, not a broken link); a failure thrown instead of a result, or a log
+  line with an address in it; the leaving mail without the row's language; the same registration mailed twice (the key).
+*/
+const ON = {
+  ACROPORA_SHOP_ENV: "production",
+  ACROPORA_WEBSHOP_MAIL: "on",
+  GMAIL_WEBSHOP_CLIENT_ID: "a",
+  GMAIL_WEBSHOP_CLIENT_SECRET: "b",
+  GMAIL_WEBSHOP_REFRESH_TOKEN: "c",
+  ACROPORA_WEBSHOP_MAIL_RENDERER: "os",
+  ACROPORA_STOREFRONT_URL: "https://shop.example.test",
+} as NodeJS.ProcessEnv
+
+const account = (over: Record<string, unknown> = {}) => ({
+  id: "cus_1",
+  email: "marta@example.hu",
+  first_name: "Márta",
+  last_name: "Kiss",
+  phone: "+36 20 123 4567",
+  has_account: true,
+  addresses: [
+    {
+      first_name: "Márta",
+      last_name: "Kiss",
+      company: "Minta Kft.",
+      address_1: "Minta utca 12.",
+      city: "Budapest",
+      postal_code: "1111",
+      country_code: "hu",
+      is_default_billing: true,
+      is_default_shipping: false,
+      metadata: { tax_id: "12345678-1-42" },
+    },
+    {
+      first_name: "Márta",
+      last_name: "Kiss",
+      address_1: "Szállító tér 3.",
+      city: "Szeged",
+      postal_code: "6720",
+      country_code: "hu",
+      is_default_billing: false,
+      is_default_shipping: true,
+      metadata: null,
+    },
+    {
+      first_name: "Más",
+      last_name: "Cím",
+      address_1: "Harmadik út 1.",
+      city: "Pécs",
+      postal_code: "7621",
+      country_code: "hu",
+      is_default_billing: false,
+      is_default_shipping: false,
+    },
+  ],
+  ...over,
+})
+
+const customers = { retrieveCustomer: jest.fn(), listCustomers: jest.fn() }
+const warnings: string[] = []
+const container = {
+  resolve: (key: string) => (key === "customer" ? customers : { warn: (message: string) => warnings.push(message) }),
+} as never
+
+beforeEach(() => {
+  deliverShopMail.mockReset().mockResolvedValue({ sent: true })
+  eventEnabled.mockReset().mockResolvedValue(true)
+  grantLoyaltyBonuses.mockReset()
+  customers.retrieveCustomer.mockReset().mockResolvedValue(account())
+  customers.listCustomers.mockReset().mockResolvedValue([account()])
+  warnings.length = 0
+})
+
+describe("customerFactsOf", () => {
+  it("the contact, the DEFAULT billing and the DEFAULT shipping address (no third one), the tax number, the country by name", () => {
+    const facts = customerFactsOf(account() as never)
+    expect(facts).toMatchObject({
+      name: "Kiss Márta",
+      email: "marta@example.hu",
+      phone: "+36 20 123 4567",
+      billing: { company: "Minta Kft.", tax_id: "12345678-1-42", line1: "Minta utca 12.", postal_code: "1111", city: "Budapest", country: "Magyarország" },
+      shipping: { line1: "Szállító tér 3.", city: "Szeged", tax_id: null, company: null },
+    })
+    expect(JSON.stringify(facts)).not.toContain("Harmadik")
+  })
+
+  it("an account with no address and no phone carries nulls, not empty blocks", () => {
+    expect(customerFactsOf(account({ addresses: [], phone: null }) as never)).toMatchObject({ phone: null, billing: null, shipping: null })
+    // an address with no street is no address
+    expect(customerFactsOf(account({ addresses: [{ address_1: " ", is_default_billing: true }] }) as never).billing).toBeNull()
+  })
+})
+
+describe("notifyCustomerRegistered", () => {
+  it("one mail per account, rendered by the OS, with the data and the points the bonus credited", async () => {
+    expect(await notifyCustomerRegistered(container, { customer_id: "cus_1", loyalty_points: 500 }, ON)).toEqual({ sent: true })
+    expect(deliverShopMail.mock.calls[0][1]).toMatchObject({
+      to: "marta@example.hu",
+      template: "customer-registered",
+      idempotency_key: "customer-registered:cus_1",
+      resource_id: "cus_1",
+      content: { subject: "", text: "", html: "" },
+      render: { template: "customer-registered", facts: { loyalty_points: 500, customer: { email: "marta@example.hu" } } },
+      common: { customer_name: "Kiss Márta", order_created_at: null, locale: "hu", order_view_url: null },
+    })
+  })
+
+  it("no credited points: the fact is null (the mail then says nothing about points)", async () => {
+    for (const points of [null, 0, -3]) {
+      deliverShopMail.mockClear()
+      await notifyCustomerRegistered(container, { customer_id: "cus_1", loyalty_points: points }, ON)
+      expect(deliverShopMail.mock.calls[0][1].render.facts.loyalty_points).toBeNull()
+    }
+  })
+
+  it("a guest checkout's record (no account) and an account with no address get nothing", async () => {
+    customers.retrieveCustomer.mockResolvedValue(account({ has_account: false }))
+    expect(await notifyCustomerRegistered(container, { customer_id: "cus_1", loyalty_points: 500 }, ON)).toEqual({ sent: false, reason: "no_account" })
+    customers.retrieveCustomer.mockResolvedValue(account({ email: " " }))
+    expect(await notifyCustomerRegistered(container, { customer_id: "cus_1", loyalty_points: 500 }, ON)).toEqual({ sent: false, reason: "no_account" })
+    expect(deliverShopMail).not.toHaveBeenCalled()
+  })
+
+  it("sends nothing with the mail switch off, the OS renderer off or the event off", async () => {
+    expect(await notifyCustomerRegistered(container, { customer_id: "cus_1", loyalty_points: 1 }, { ...ON, ACROPORA_WEBSHOP_MAIL: "" })).toEqual({ sent: false, reason: "mail_off" })
+    expect(await notifyCustomerRegistered(container, { customer_id: "cus_1", loyalty_points: 1 }, { ...ON, ACROPORA_WEBSHOP_MAIL_RENDERER: "" })).toEqual({ sent: false, reason: "os_renderer_off" })
+    eventEnabled.mockResolvedValue(false)
+    expect(await notifyCustomerRegistered(container, { customer_id: "cus_1", loyalty_points: 1 }, ON)).toEqual({ sent: false, reason: "switch_off" })
+    expect(deliverShopMail).not.toHaveBeenCalled()
+  })
+
+  it("a failure is a result and a log line with the id and the error KIND, never an address", async () => {
+    deliverShopMail.mockRejectedValue(new TypeError("marta@example.hu bounced"))
+    expect(await notifyCustomerRegistered(container, { customer_id: "cus_1", loyalty_points: 1 }, ON)).toEqual({ sent: false, reason: "failed" })
+    expect(warnings).toHaveLength(1)
+    expect(warnings[0]).toContain("cus_1")
+    expect(warnings[0]).toContain("TypeError")
+    expect(warnings[0]).not.toContain("marta@example.hu")
+  })
+
+  it("a mail that waits for the OS is named as such", async () => {
+    deliverShopMail.mockResolvedValue({ sent: false, queued: true, reason: "x" })
+    expect(await notifyCustomerRegistered(container, { customer_id: "cus_1", loyalty_points: 1 }, ON)).toEqual({ sent: false, reason: "queued" })
+  })
+})
+
+describe("notifyPasswordChanged", () => {
+  it("the account by its address, the forgot-password page in the facts, one key per change", async () => {
+    expect(await notifyPasswordChanged(container, { email: "Marta@Example.hu", changed_at: 1766000000000 }, ON)).toEqual({ sent: true })
+    expect(customers.listCustomers).toHaveBeenCalledWith({ email: "marta@example.hu", has_account: true }, expect.anything())
+    expect(deliverShopMail.mock.calls[0][1]).toMatchObject({
+      template: "password-changed",
+      idempotency_key: "password-changed:cus_1:1766000000000",
+      render: { template: "password-changed", facts: { forgot_password_url: "https://shop.example.test/hu/elfelejtett-jelszo" } },
+    })
+  })
+
+  it("no account for the address, or no storefront address: no mail, never a link to nowhere", async () => {
+    customers.listCustomers.mockResolvedValue([])
+    expect(await notifyPasswordChanged(container, { email: "x@example.hu", changed_at: 1 }, ON)).toEqual({ sent: false, reason: "no_account" })
+    customers.listCustomers.mockResolvedValue([account()])
+    expect(await notifyPasswordChanged(container, { email: "marta@example.hu", changed_at: 1 }, { ...ON, ACROPORA_STOREFRONT_URL: "" })).toEqual({
+      sent: false,
+      reason: "no_storefront_url",
+    })
+    expect(deliverShopMail).not.toHaveBeenCalled()
+  })
+})
+
+describe("notifyNewsletterUnsubscribed", () => {
+  const row = { row_id: "nl_1", email: "marta@example.hu", name: "Kiss Márta", language: "hu", left_at: 1766000000000 }
+
+  it("goes to the row's address, keyed by the row and the leaving's moment", async () => {
+    expect(await notifyNewsletterUnsubscribed(container, row, ON)).toEqual({ sent: true })
+    expect(deliverShopMail.mock.calls[0][1]).toMatchObject({
+      to: "marta@example.hu",
+      template: "newsletter-unsubscribed",
+      idempotency_key: "newsletter-unsubscribed:nl_1:1766000000000",
+      resource_id: "nl_1",
+      render: { template: "newsletter-unsubscribed", facts: {} },
+      common: { customer_name: "Kiss Márta", locale: "hu" },
+    })
+  })
+
+  it("the row's language decides only with the English mails on", async () => {
+    await notifyNewsletterUnsubscribed(container, { ...row, language: "en" }, ON)
+    expect(deliverShopMail.mock.calls[0][1].common.locale).toBe("hu")
+    await notifyNewsletterUnsubscribed(container, { ...row, language: "en" }, { ...ON, ACROPORA_WEBSHOP_MAIL_ENGLISH: "on" })
+    expect(deliverShopMail.mock.calls[1][1].common.locale).toBe("en")
+  })
+
+  it("never throws", async () => {
+    deliverShopMail.mockRejectedValue(new Error("down"))
+    expect(await notifyNewsletterUnsubscribed(container, row, ON)).toEqual({ sent: false, reason: "failed" })
+  })
+})
+
+describe("the registration subscriber", () => {
+  const run = async (outcome: unknown) => {
+    grantLoyaltyBonuses.mockResolvedValue({ signup: outcome, newsletter: { status: "none_due" } })
+    const previous = { ...process.env }
+    Object.assign(process.env, ON)
+    try {
+      await customerCreatedLoyaltyBonus({ event: { data: { id: "cus_1" } }, container } as never)
+    } finally {
+      for (const key of Object.keys(ON)) {
+        if (previous[key] === undefined) delete process.env[key]
+        else process.env[key] = previous[key]
+      }
+    }
+  }
+
+  it("listens to customer.created", () => {
+    expect(bonusConfig.event).toBe("customer.created")
+  })
+
+  it("mails the points the sign-up bonus credited just now", async () => {
+    await run({ status: "credited", points: 500, repeated: false })
+    expect(deliverShopMail.mock.calls[0][1].render.facts.loyalty_points).toBe(500)
+  })
+
+  it.each([
+    ["a repeated credit", { status: "credited", points: 500, repeated: true }],
+    ["the accrual switched off", { status: "off" }],
+    ["nothing due", { status: "none_due" }],
+    ["a failed credit", { status: "failed", message: "x" }],
+  ])("%s: the mail goes without points", async (_name, outcome) => {
+    await run(outcome)
+    expect(deliverShopMail.mock.calls[0][1].render.facts.loyalty_points).toBeNull()
+  })
+
+  it("no id in the event: nothing at all", async () => {
+    await customerCreatedLoyaltyBonus({ event: { data: {} }, container } as never)
+    expect(grantLoyaltyBonuses).not.toHaveBeenCalled()
+    expect(deliverShopMail).not.toHaveBeenCalled()
+  })
+})
