@@ -97,7 +97,7 @@ describe("a rendelés részletei", () => {
       />,
     )
     let sor = screen.getByTestId("rendeles-fej-sor").textContent ?? ""
-    expect(sor).toContain("fizetés átvételkor")
+    expect(sor).toContain("utánvét")
     expect(sor).not.toContain("fizetésre vár")
     unmount()
     render(
