@@ -9,6 +9,7 @@ import {
   MAIL_EVENT_ORDER_STATUS_SETTING_KEY,
   MAIL_EVENT_PASSWORD_RESET_SETTING_KEY,
   MAIL_EVENT_PAYMENT_REFUNDED_SETTING_KEY,
+  MAIL_EVENT_PAYMENT_SUCCEEDED_SETTING_KEY,
   type CommerceSettingKey,
 } from "../../../modules/commerce-settings/definitions"
 import type { MailToSend } from "./prepare"
@@ -27,6 +28,7 @@ export type MailEventId =
   | "order_placed"
   | "order_status"
   | "payment_refunded"
+  | "payment_succeeded"
   | "password_reset"
   | "newsletter_subscribe"
   | "form_received"
@@ -63,6 +65,13 @@ export const MAIL_EVENTS: readonly MailEventDefinition[] = [
     label: "Fizetés visszatérítése",
     settingKey: MAIL_EVENT_PAYMENT_REFUNDED_SETTING_KEY,
     templates: ["payment-refunded"],
+    envSwitch: null,
+  },
+  {
+    id: "payment_succeeded",
+    label: "Sikeres fizetés",
+    settingKey: MAIL_EVENT_PAYMENT_SUCCEEDED_SETTING_KEY,
+    templates: ["payment-succeeded"],
     envSwitch: null,
   },
   {

@@ -111,6 +111,7 @@ export const MAIL_EVENT_ORDER_PLACED_SETTING_KEY = "mail_event_order_placed" as 
 export const MAIL_EVENT_ORDER_STATUS_SETTING_KEY = "mail_event_order_status" as const
 export const MAIL_EVENT_PAYMENT_REFUNDED_SETTING_KEY = "mail_event_payment_refunded" as const
 export const MAIL_EVENT_PASSWORD_RESET_SETTING_KEY = "mail_event_password_reset" as const
+export const MAIL_EVENT_PAYMENT_SUCCEEDED_SETTING_KEY = "mail_event_payment_succeeded" as const
 export const MAIL_EVENT_NEWSLETTER_SUBSCRIBE_SETTING_KEY = "mail_event_newsletter_subscribe" as const
 export const MAIL_EVENT_FORM_RECEIVED_SETTING_KEY = "mail_event_form_received" as const
 
@@ -154,6 +155,7 @@ export const COMMERCE_SETTING_KEYS = [
   MAIL_EVENT_ORDER_PLACED_SETTING_KEY,
   MAIL_EVENT_ORDER_STATUS_SETTING_KEY,
   MAIL_EVENT_PAYMENT_REFUNDED_SETTING_KEY,
+  MAIL_EVENT_PAYMENT_SUCCEEDED_SETTING_KEY,
   MAIL_EVENT_PASSWORD_RESET_SETTING_KEY,
   MAIL_EVENT_NEWSLETTER_SUBSCRIBE_SETTING_KEY,
   MAIL_EVENT_FORM_RECEIVED_SETTING_KEY,
@@ -441,6 +443,11 @@ export const COMMERCE_SETTING_DEFINITIONS: Record<
     key: MAIL_EVENT_PAYMENT_REFUNDED_SETTING_KEY,
     description: "A visszatérítés levele a vevőnek: 1 megy, 0 nem megy. Nincs érték: a levél a korábbi módon megy.",
     normalize: (raw) => normalizeSwitch(raw, MAIL_EVENT_PAYMENT_REFUNDED_SETTING_KEY),
+  },
+  [MAIL_EVENT_PAYMENT_SUCCEEDED_SETTING_KEY]: {
+    key: MAIL_EVENT_PAYMENT_SUCCEEDED_SETTING_KEY,
+    description: "A sikeres fizetés levele a vevőnek (kártyánál a terhelés, átutalásnál a beérkezés): 1 megy, 0 nem megy. Nincs érték: a levél megy.",
+    normalize: (raw) => normalizeSwitch(raw, MAIL_EVENT_PAYMENT_SUCCEEDED_SETTING_KEY),
   },
   [MAIL_EVENT_PASSWORD_RESET_SETTING_KEY]: {
     key: MAIL_EVENT_PASSWORD_RESET_SETTING_KEY,
