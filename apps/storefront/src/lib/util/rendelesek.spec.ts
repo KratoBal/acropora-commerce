@@ -89,9 +89,8 @@ describe("a címke fajtája, a dátum és a szám", () => {
     expect(fizetesiAllapot("not_paid", undefined, "card_released")).toBe(
       "fizetés az áru megérkezése után",
     )
-    expect(fizetesiAllapot("awaiting", undefined, "cod")).toBe(
-      "fizetés átvételkor",
-    )
+    // a cash on delivery order reads "utánvét" (nautilus B7, acrobot 76045: the list names the way of paying, not the moment)
+    expect(fizetesiAllapot("awaiting", undefined, "cod")).toBe("utánvét")
     expect(fizetesiAllapot("awaiting", undefined, "store")).toBe(
       "fizetés a boltban, átvételkor",
     )
