@@ -73,6 +73,20 @@ describe("the customer mail events", () => {
     expect(await mailEventEnabledForTemplate(broken, "order-payment-link", {})).toBe(true)
   })
 
+  it("a failed settings read is said out loud, with the event and the error KIND, never silently (barracuda #1141, note 2)", async () => {
+    const lines: string[] = []
+    const broken = containerOf(
+      { listCommerceSettings: async () => { throw new TypeError("connection to 10.0.0.1 refused") } },
+      { logger: { warn: (line: string) => lines.push(line) } }
+    )
+    expect(await mailEventEnabledForTemplate(broken, "order-placed", {})).toBe(true)
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toContain("order_placed")
+    expect(lines[0]).toContain("TypeError")
+    // the error's message (it may carry an address) is not in the line
+    expect(lines[0]).not.toContain("10.0.0.1")
+  })
+
   it("a switched-off event sends nothing and leaves no outbox row; an on one sends", async () => {
     const createNotifications = jest.fn(async () => undefined)
     const mail: MailToSend = {

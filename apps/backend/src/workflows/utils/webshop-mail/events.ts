@@ -1,4 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { COMMERCE_SETTINGS_MODULE } from "../../../modules/commerce-settings"
 import { getOptionalCommerceSettingValue, type CommerceSettingsService } from "../../../modules/commerce-settings/accessor"
@@ -122,7 +123,15 @@ export const mailEventEnabledForTemplate = async (
   if (!event) return true
   try {
     return (await mailEventState(settingsOf(container), event, env)).enabled
-  } catch {
+  } catch (error) {
+    // LOUD, NEVER SILENT (barracuda #1141, note 2): the switch could not be read, so the event keeps its environment default; an owner's "off" may not hold meanwhile
+    try {
+      container
+        .resolve<{ warn(message: string): void }>(ContainerRegistrationKeys.LOGGER)
+        .warn(`webshop mail event ${event.id}: its switch could not be read (${(error as Error)?.name ?? "error"}); the environment default applies`)
+    } catch {
+      // no logger in this container (a test stub): nothing to say it to
+    }
     const fromEnv = envOn(env, event.envSwitch)
     return fromEnv === null ? true : fromEnv
   }

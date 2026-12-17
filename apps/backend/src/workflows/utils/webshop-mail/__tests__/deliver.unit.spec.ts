@@ -411,6 +411,18 @@ describe("runWebshopMailOutbox", () => {
     expect(result.tried).toBe(1)
     expect(w.notifications.map((n) => n.idempotency_key)).toEqual([on.idempotency_key])
     expect(off.idempotency_key).not.toBe(on.idempotency_key)
+    // CLOSED, not just skipped (barracuda #1141): the row is discarded with the reason, so turning the event on again later does not send a stale mail
+    const closed = w.rows.find((row) => row.id === off.id) as Row & { discarded_at?: Date | null; discarded_by?: string | null }
+    expect(closed.discarded_at).toBeTruthy()
+    expect(closed.discarded_by).toBe("event_off")
+    expect(closed.sent_at).toBeNull()
+    // the owner turns the event on again: the closed row does not go out
+    const back = {
+      resolve: (key: string) =>
+        key === "commerce_settings" ? { listCommerceSettings: async () => [] } : w.container.resolve(key),
+    } as never
+    await runWebshopMailOutbox(back, OS)
+    expect(w.notifications.map((n) => n.idempotency_key)).toEqual([on.idempotency_key])
   })
 
   it("reports a stuck mail once, in the log, with the OS's words", async () => {
