@@ -22,6 +22,11 @@ const transitions: Record<OrderBusinessStatus, AllowedTransition[]> = {
   ],
   confirmed: [
     { to: "stocking", actors: ["admin"] },
+    // Straight to Kiszállítás once the invoice and the parcel stand (Balázs, 2026-12-17 21:04 UTC: "ha kiállítom a számlát és
+    // megcsinálom a csomagot, akkor lehetne egyből választani a kiszállítást"). The OS's shipping gate holds the step as before
+    // (an issued invoice and a parcel with a tracking number, or its logged override), and the OS offers it from here only when
+    // the gate already holds; the capture runs on the target status, wherever the order comes from.
+    { to: "out_for_delivery", actors: ["admin"] },
     { to: "closed_unsuccessfully", actors: ["admin", "system"] },
   ],
   stocking: [

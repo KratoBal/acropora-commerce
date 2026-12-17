@@ -119,10 +119,15 @@ describe("the seventh business status, Visszaigazolva", () => {
     expect(admin("confirmed", "closed_unsuccessfully")).not.toThrow()
   })
 
-  it("does not skip stocking from Visszaigazolva", () => {
-    expect(admin("confirmed", "out_for_delivery")).toThrow(
-      "confirmed cannot transition to out_for_delivery",
-    )
+  // Balázs 2026-12-17: invoice and parcel done on a Visszaigazolva order, so Kiszállítás straight away (the OS's gate holds it)
+  it("may go straight to Kiszállítás from Visszaigazolva, by an admin only", () => {
+    expect(admin("confirmed", "out_for_delivery")).not.toThrow()
+    expect(() =>
+      assertBusinessStatusTransition({ from: "confirmed", to: "out_for_delivery", actor: "carrier", source: "carrier" }),
+    ).toThrow("carrier cannot transition confirmed to out_for_delivery")
+  })
+
+  it("does not skip stocking from Visszaigazolva to the pickup or the close", () => {
     expect(admin("confirmed", "ready_for_pickup")).toThrow(
       "confirmed cannot transition to ready_for_pickup",
     )
@@ -185,6 +190,11 @@ describe("nextBusinessStatuses", () => {
     expect(nextBusinessStatuses("stocking", "admin")).toEqual([
       "out_for_delivery",
       "ready_for_pickup",
+      "closed_unsuccessfully",
+    ])
+    expect(nextBusinessStatuses("confirmed", "admin")).toEqual([
+      "stocking",
+      "out_for_delivery",
       "closed_unsuccessfully",
     ])
     expect(nextBusinessStatuses("closed", "admin")).toEqual([])
