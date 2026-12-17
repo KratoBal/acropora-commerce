@@ -79,6 +79,9 @@ export const WEBSHOP_MAIL_TEMPLATES = [
   "customer-updated",
   "password-changed",
   "newsletter-unsubscribed",
+  // the twenty-eighth (Balázs's UNAS text 4, 2026-12-17): the customer deleted their own account (commerce #1153). An older OS answers 422 and
+  // the mail waits in the outbox until the OS knows the template.
+  "customer-deleted",
 ] as const
 export type WebshopMailTemplate = (typeof WEBSHOP_MAIL_TEMPLATES)[number]
 
@@ -253,6 +256,8 @@ export type WebshopMailFactsOf = {
   "password-changed": CommonFacts & { forgot_password_url: string }
   /** THE CUSTOMER LEFT THE NEWSLETTER (card cdb171a9; Balázs's UNAS text 10): nothing but the confirmation of the leaving. */
   "newsletter-unsubscribed": CommonFacts
+  /** THE CUSTOMER DELETED THEIR ACCOUNT (Balázs's UNAS text 4): only the greeting; the address and the name were read BEFORE the deletion. */
+  "customer-deleted": CommonFacts
   /**
    * The old shop's closing (V1 K6, slice 3): the storefront's forgot-password page and the day the old (UNAS) shop closes (an ISO
    * date). `customer_name` is the account's name; `order_created_at` and `order_view_url` are null (there is no order).

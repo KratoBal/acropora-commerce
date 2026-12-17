@@ -132,7 +132,7 @@ type Prepared = { locale: OrderLocale; page: (path: string) => string | null }
 const sendAccountMail = async (
   container: MedusaContainer,
   input: {
-    template: "customer-registered" | "customer-updated" | "password-changed" | "newsletter-unsubscribed"
+    template: "customer-registered" | "customer-updated" | "password-changed" | "newsletter-unsubscribed" | "customer-deleted"
     to: string
     name: string | null
     language?: string | null
@@ -268,6 +268,37 @@ export const notifyNewsletterUnsubscribed = async (
     )
   } catch (error) {
     warnFailed(container, "newsletter leaving", input.row_id, error)
+    return { sent: false, reason: "failed" }
+  }
+}
+
+/**
+ * THE ACCOUNT WAS DELETED (Balázs's UNAS text 4, "Vásárló törlése vásárló által"; commerce #1153). The row holds no address after the
+ * deletion, so the caller passes the address and the name it read BEFORE (`deleteCustomerAccount`'s result); a repeat of a stopped deletion
+ * has neither and mails nothing. One mail per account (the key is the account's id).
+ */
+export const notifyCustomerDeleted = async (
+  container: MedusaContainer,
+  input: { customer_id: string; email: string | null; name: string | null },
+  env: NodeJS.ProcessEnv = process.env
+): Promise<AccountMailResult> => {
+  try {
+    const to = input.email?.trim()
+    if (!to) return { sent: false, reason: "no_account" }
+    return await sendAccountMail(
+      container,
+      {
+        template: "customer-deleted",
+        to,
+        name: clean(input.name),
+        resourceId: input.customer_id,
+        idempotencyKey: `customer-deleted:${input.customer_id}`,
+        facts: () => ({}),
+      },
+      env
+    )
+  } catch (error) {
+    warnFailed(container, "account deletion", input.customer_id, error)
     return { sent: false, reason: "failed" }
   }
 }

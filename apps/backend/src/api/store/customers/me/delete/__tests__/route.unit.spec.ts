@@ -16,6 +16,13 @@ jest.mock("../../../../../../workflows/utils/account-deletion/delete-account", (
   },
 }))
 jest.mock("../../../../../../workflows/utils/account-deletion/deps", () => ({ accountDeletionDeps: () => ({}) }))
+const mails = { calls: [] as unknown[] }
+jest.mock("../../../../../../workflows/utils/webshop-mail/account-mails", () => ({
+  notifyCustomerDeleted: async (_scope: unknown, input: unknown) => {
+    mails.calls.push(input)
+    return { sent: true }
+  },
+}))
 
 import middlewares from "../../../../../middlewares"
 import { POST, confirmationAccepted } from "../route"
@@ -72,6 +79,7 @@ function request(
 
 beforeEach(() => {
   deletion.calls = []
+  mails.calls = []
 })
 
 describe("POST /store/customers/me/delete", () => {
@@ -80,6 +88,8 @@ describe("POST /store/customers/me/delete", () => {
     await POST(req as never, res as never)
     expect(res.body).toEqual({ deleted: true })
     expect(deletion.calls).toEqual(["cus_session"])
+    // the deletion's mail goes to the address read BEFORE the deletion (Balázs's UNAS text 4)
+    expect(mails.calls).toEqual([{ customer_id: "cus_session", email: "a@example.hu", name: "A" }])
   })
 
   it.each([
@@ -90,6 +100,7 @@ describe("POST /store/customers/me/delete", () => {
     const { req, res } = request("authid_pw", body)
     await expect(POST(req as never, res as never)).rejects.toThrow(message)
     expect(deletion.calls).toEqual([])
+    expect(mails.calls).toEqual([])
   })
 
   it("a password that checks out for another identity deletes nothing", async () => {

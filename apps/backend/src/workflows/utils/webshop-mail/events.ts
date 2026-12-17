@@ -15,6 +15,7 @@ import {
   MAIL_EVENT_CUSTOMER_UPDATED_SETTING_KEY,
   MAIL_EVENT_PASSWORD_CHANGED_SETTING_KEY,
   MAIL_EVENT_NEWSLETTER_UNSUBSCRIBED_SETTING_KEY,
+  MAIL_EVENT_CUSTOMER_DELETED_SETTING_KEY,
   type CommerceSettingKey,
 } from "../../../modules/commerce-settings/definitions"
 import type { MailToSend } from "./prepare"
@@ -38,6 +39,7 @@ export type MailEventId =
   | "customer_updated"
   | "password_changed"
   | "newsletter_unsubscribed"
+  | "customer_deleted"
   | "password_reset"
   | "newsletter_subscribe"
   | "form_received"
@@ -111,6 +113,14 @@ export const MAIL_EVENTS: readonly MailEventDefinition[] = [
     label: "Hírlevél leiratkozás",
     settingKey: MAIL_EVENT_NEWSLETTER_UNSUBSCRIBED_SETTING_KEY,
     templates: ["newsletter-unsubscribed"],
+    envSwitch: null,
+  },
+  // Balázs's UNAS text 4 ("Vásárló törlése vásárló által"): the customer's own account deletion (commerce #1153)
+  {
+    id: "customer_deleted",
+    label: "Vásárló törlése vásárló által",
+    settingKey: MAIL_EVENT_CUSTOMER_DELETED_SETTING_KEY,
+    templates: ["customer-deleted"],
     envSwitch: null,
   },
   {

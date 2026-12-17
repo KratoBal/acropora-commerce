@@ -2,6 +2,7 @@ import customerCreatedLoyaltyBonus, { config as bonusConfig } from "../../../../
 import {
   customerFactsOf,
   notifyCustomerRegistered,
+  notifyCustomerDeleted,
   notifyNewsletterUnsubscribed,
   notifyPasswordChanged,
 } from "../account-mails"
@@ -252,5 +253,35 @@ describe("the registration subscriber", () => {
     await customerCreatedLoyaltyBonus({ event: { data: {} }, container } as never)
     expect(grantLoyaltyBonuses).not.toHaveBeenCalled()
     expect(deliverShopMail).not.toHaveBeenCalled()
+  })
+})
+
+/*
+  THE DELETION'S MAIL (Balázs's UNAS text 4; commerce #1153). What must fail: the mail sent to anything but the address read BEFORE the
+  deletion; a repeat (no address left) mailing at all; a second mail for the same account; a throw out of it.
+*/
+describe("notifyCustomerDeleted", () => {
+  const input = { customer_id: "cus_1", email: "marta@example.hu", name: "Kiss Márta" }
+
+  it("goes to the address read before the deletion, once per account", async () => {
+    expect(await notifyCustomerDeleted(container, input, ON)).toEqual({ sent: true })
+    expect(deliverShopMail.mock.calls[0][1]).toMatchObject({
+      to: "marta@example.hu",
+      template: "customer-deleted",
+      idempotency_key: "customer-deleted:cus_1",
+      resource_id: "cus_1",
+      render: { template: "customer-deleted", facts: {} },
+      common: { customer_name: "Kiss Márta", locale: "hu" },
+    })
+  })
+
+  it("a repeat with no address left mails nothing", async () => {
+    expect(await notifyCustomerDeleted(container, { ...input, email: null }, ON)).toEqual({ sent: false, reason: "no_account" })
+    expect(deliverShopMail).not.toHaveBeenCalled()
+  })
+
+  it("never throws", async () => {
+    deliverShopMail.mockRejectedValue(new Error("down"))
+    expect(await notifyCustomerDeleted(container, input, ON)).toEqual({ sent: false, reason: "failed" })
   })
 })
