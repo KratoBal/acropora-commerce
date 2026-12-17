@@ -320,8 +320,8 @@ export const notifyCustomerDeleted = async (
  *    is how that second event ends);
  *  - NO hash yet (every account before this shipped, and a customer whose registration mail has not written it): the hash is written and no
  *    mail goes. That costs a pre-existing customer ONE silent first change, and spares every one of them a false mail on the first event;
- *  - a different hash: the mail goes, then the hash is written. The key carries the hash, so the same data is never mailed twice for one
- *    change, even if two events race.
+ *  - a different hash: the mail goes, then the hash is written. The key carries the transition and the day, so one change is never mailed twice even if two
+ *    events race, and a change back (A to B to A) is a change of its own.
  * A mail that cannot go because a switch is off (the event, the mail, the renderer) still moves the baseline: switching the event on later does not
  * send the changes of the time it was off.
  */
@@ -359,7 +359,9 @@ export const notifyCustomerUpdated = async (
         to: account.email!.trim(),
         name: nameOf(account),
         resourceId: account.id,
-        idempotencyKey: `customer-updated:${account.id}:${hash}`,
+        // the key names the TRANSITION (from the stored hash to this one) and the day: A to B and back to A is a second change and goes, while two events of the one change
+        // (a race, a redelivery) are the same key and go once
+        idempotencyKey: `customer-updated:${account.id}:${stored}:${hash}:${new Date().toISOString().slice(0, 10)}`,
         facts: () => ({ customer }),
       },
       env

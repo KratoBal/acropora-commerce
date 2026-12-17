@@ -242,11 +242,27 @@ describe("notifyCustomerUpdated (the mail goes only when what it SHOWS changed)"
     expect(await notifyCustomerUpdated(container, { customer_id: "cus_1" }, ON)).toEqual({ sent: true })
     expect(deliverShopMail.mock.calls[0][1]).toMatchObject({
       template: "customer-updated",
-      idempotency_key: `customer-updated:cus_1:${shownHash()}`,
+      idempotency_key: `customer-updated:cus_1:0000000000000000:${shownHash()}:${new Date().toISOString().slice(0, 10)}`,
       render: { template: "customer-updated", facts: { customer: { email: "marta@example.hu" } } },
     })
     // only this one key is sent: Medusa merges it into the customer's metadata
     expect(customers.updateCustomers).toHaveBeenCalledWith("cus_1", { metadata: { [MAIL_DATA_HASH_KEY]: shownHash() } })
+  })
+
+  it("a change BACK (A to B, then B to A) is a change of its own: its key differs from the first A's (barracuda #1150)", async () => {
+    const keys: string[] = []
+    deliverShopMail.mockImplementation(async (_container: unknown, mail: { idempotency_key: string }) => (keys.push(mail.idempotency_key), { sent: true }))
+    // the account shows A; its stored hash is B's: the change B to A
+    customers.retrieveCustomer.mockResolvedValue(account({ metadata: { [MAIL_DATA_HASH_KEY]: "bbbbbbbbbbbbbbbb" } }))
+    await notifyCustomerUpdated(container, { customer_id: "cus_1" }, ON)
+    // the earlier change to A came from another hash
+    customers.retrieveCustomer.mockResolvedValue(account({ metadata: { [MAIL_DATA_HASH_KEY]: "cccccccccccccccc" } }))
+    await notifyCustomerUpdated(container, { customer_id: "cus_1" }, ON)
+    expect(new Set(keys).size).toBe(2)
+    // the same transition twice (a race or a redelivery) is one key
+    customers.retrieveCustomer.mockResolvedValue(account({ metadata: { [MAIL_DATA_HASH_KEY]: "bbbbbbbbbbbbbbbb" } }))
+    await notifyCustomerUpdated(container, { customer_id: "cus_1" }, ON)
+    expect(keys[2]).toBe(keys[0])
   })
 
   it("a change the mail does not show (a cookie choice, the ÁSZF record) does not move the hash", () => {
