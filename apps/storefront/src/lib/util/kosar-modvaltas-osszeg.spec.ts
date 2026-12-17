@@ -30,7 +30,8 @@ describe("a módváltás összege", () => {
     })
     expect(r.total).toBe(21150)
     expect(r.shippingGross).toBe(1150)
-    expect(r.tax).toBeCloseTo(4251 - 744.88 + 244, 0)
+    // az ÁFA nincs kerekítve: 1150 * 27/127 = 244,488…
+    expect(r.tax).toBeCloseTo(4251 - 744.88 + 244.488, 2)
   })
 
   it("no chosen row: the old fee leaves, nothing takes its place", () => {
