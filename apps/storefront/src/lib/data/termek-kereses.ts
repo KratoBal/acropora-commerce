@@ -32,6 +32,11 @@ export type KeresesTalalat = {
   count: number
   /** Igaz, ha a lista a felso hatarnal el lett vagva. */
   csonkolt: boolean
+  /**
+   * A kereso vegpont nem valaszolt (V3, 2026-12-17: a teszt-backend telepiteskor ~40 masodpercig 503-at ad). A talalat ilyenkor is ures
+   * (nem a teljes katalogus), de a lap NEM mondhatja, hogy nincs ilyen termek: azt mondja, hogy a kereses most nem erheto el.
+   */
+  elerhetetlen?: true
 }
 
 export async function keresesTalalatok(
@@ -60,6 +65,6 @@ export async function keresesTalalatok(
       a vevo a keresese helyett mindent lat. A valodi ok a naploban marad.
     */
     console.error("A termek-kereses vegpont nem valaszolt:", hiba)
-    return { ids: [], count: 0, csonkolt: false }
+    return { ids: [], count: 0, csonkolt: false, elerhetetlen: true }
   }
 }
