@@ -57,7 +57,11 @@ moduleIntegrationTestRunner<WebshopMailOutboxModuleService>({
         `create table if not exists notification (id text primary key, "to" text not null, data jsonb, provider_data jsonb, resource_id text,
            updated_at timestamptz not null default now(), deleted_at timestamptz)`
       )
+      // the collecting test shop's copies (task teszt-levelgyujto-commerce), with the columns the scrub reads
+      await knex().raw(`create table if not exists test_mail (id text primary key, resource_id text, deleted_at timestamptz)`)
     }
+    // the scrub decides by the shop: a non-collecting test shop (the old redirect way) never touches test_mail
+    const OLD_WAY = { ACROPORA_WEBSHOP_MAIL_SINK: "redirect" }
 
     describe("the deleted account's mail rows", () => {
       it("A empties the account's own rows at the deletion; the later round takes the held one and the sent deletion mail; orders and the living stay", async () => {
@@ -86,7 +90,7 @@ moduleIntegrationTestRunner<WebshopMailOutboxModuleService>({
         await notification("n-earlier-deleted", "cus_3")
 
         // A: the deletion of cus_1
-        expect(await scrubAccountMails(knex(), "cus_1", new Date())).toBe(2)
+        expect(await scrubAccountMails(knex(), "cus_1", new Date(), OLD_WAY)).toBe(2)
         let rows = await outboxState()
         expect(rows["a-registered-sent"]).toEqual({ to: "", facts: "{}", discarded: false, by: null })
         expect(rows["b-password-unsent"]).toEqual({ to: "", facts: "{}", discarded: true, by: "account_deleted" })
@@ -98,7 +102,7 @@ moduleIntegrationTestRunner<WebshopMailOutboxModuleService>({
 
         // the later round: the held row was let go, the earlier deletion mail went out
         await knex().raw(`update webshop_mail_outbox set claimed_until = null, sent_at = now() where id = 'c-updated-held'`)
-        expect(await scrubDeletedAccountsMails(knex())).toEqual({ outbox: 2, notifications: 1 })
+        expect(await scrubDeletedAccountsMails(knex(), new Date(), OLD_WAY)).toEqual({ outbox: 2, notifications: 1 })
         rows = await outboxState()
         expect(rows["c-updated-held"]).toMatchObject({ to: "", facts: "{}" })
         expect(rows["g-deletion-sent"]).toMatchObject({ to: "", facts: "{}" })
@@ -116,10 +120,34 @@ moduleIntegrationTestRunner<WebshopMailOutboxModuleService>({
 
         // once the deletion mail goes out, the round empties it too; then a second round changes nothing
         await knex().raw(`update webshop_mail_outbox set sent_at = now() where id = 'f-deletion-unsent'`)
-        expect(await scrubDeletedAccountsMails(knex())).toEqual({ outbox: 1, notifications: 0 })
+        expect(await scrubDeletedAccountsMails(knex(), new Date(), OLD_WAY)).toEqual({ outbox: 1, notifications: 0 })
         expect((await outboxState())["f-deletion-unsent"].to).toBe("")
-        expect(await scrubDeletedAccountsMails(knex())).toEqual({ outbox: 0, notifications: 0 })
-        expect(await scrubAccountMails(knex(), "cus_1", new Date())).toBe(0)
+        expect(await scrubDeletedAccountsMails(knex(), new Date(), OLD_WAY)).toEqual({ outbox: 0, notifications: 0 })
+        expect(await scrubAccountMails(knex(), "cus_1", new Date(), OLD_WAY)).toBe(0)
+      })
+
+      it("a collecting test shop deletes the deleted account's collected copies, nothing else; production and the old way never touch them", async () => {
+        await standIns()
+        await knex().raw(`delete from customer; delete from test_mail`)
+        await knex().raw(
+          `insert into customer (id, metadata, deleted_at) values
+             ('cus_1', '{"account_deleted_at":"2026-12-17T18:00:00Z"}', now()),
+             ('cus_2', null, null),
+             ('cus_3', '{"account_deleted_at":"2026-12-16T10:00:00Z"}', now())`
+        )
+        await knex().raw(
+          `insert into test_mail (id, resource_id) values ('t-account', 'cus_1'), ('t-order', 'order_1'), ('t-living', 'cus_2'), ('t-earlier', 'cus_3')`
+        )
+        const left = async () => (await knex().raw(`select id from test_mail order by id`)).rows.map((r: any) => r.id)
+        for (const env of [OLD_WAY, { ACROPORA_SHOP_ENV: "production" }]) {
+          await scrubAccountMails(knex(), "cus_1", new Date(), env)
+          await scrubDeletedAccountsMails(knex(), new Date(), env)
+          expect(await left()).toEqual(["t-account", "t-earlier", "t-living", "t-order"])
+        }
+        await scrubAccountMails(knex(), "cus_1", new Date(), {})
+        expect(await left()).toEqual(["t-earlier", "t-living", "t-order"])
+        await scrubDeletedAccountsMails(knex(), new Date(), {})
+        expect(await left()).toEqual(["t-living", "t-order"])
       })
     })
   },

@@ -1,3 +1,5 @@
+import { webshopMailCollects } from "../webshop-mail-config"
+
 /**
  * THE DELETED ACCOUNT'S ADDRESS LEAVES THE MAIL OUTBOX AND THE NOTIFICATIONS (barracuda 76262 and 76280, acrobot 76264 and 76282): the
  * outbox keeps every row with its `to` and `facts`, and Medusa's `notification` table every sent mail with its `to` and `data`, for good
@@ -36,15 +38,30 @@ const EMPTY_NOTIFICATIONS = `update notification set "to" = '', data = null, pro
       where deleted_at is null and ("to" <> '' or data is not null or provider_data is not null)`
 
 /** A: one account's own mails and notifications, at the deletion. Returns the outbox rows changed. */
-export const scrubAccountMails = async (pg: Pg, customerId: string, now: Date): Promise<number> => {
+// a collecting test shop's copies of the account's mails (task teszt-levelgyujto-commerce): deleted, they are only test copies. The
+// table exists on a collecting shop only, so the statement runs only there.
+const DELETE_COLLECTED = `delete from test_mail where deleted_at is null`
+
+export const scrubAccountMails = async (
+  pg: Pg,
+  customerId: string,
+  now: Date,
+  env: NodeJS.ProcessEnv = process.env
+): Promise<number> => {
   const outbox = await pg.raw(`${EMPTY_OUTBOX} and resource_id = ? returning id`, [now, DELETION_MAIL_TEMPLATE, customerId])
   await pg.raw(`${EMPTY_NOTIFICATIONS} and resource_id = ?`, [customerId])
+  if (webshopMailCollects(env)) await pg.raw(`${DELETE_COLLECTED} and resource_id = ?`, [customerId])
   return outbox.rows?.length ?? 0
 }
 
 /** B: every deleted account's rows that A could not take yet. Returns the outbox rows and the notifications changed. */
-export const scrubDeletedAccountsMails = async (pg: Pg, now: Date = new Date()): Promise<{ outbox: number; notifications: number }> => {
+export const scrubDeletedAccountsMails = async (
+  pg: Pg,
+  now: Date = new Date(),
+  env: NodeJS.ProcessEnv = process.env
+): Promise<{ outbox: number; notifications: number }> => {
   const outbox = await pg.raw(`${EMPTY_OUTBOX} and resource_id in (${DELETED_ACCOUNTS}) returning id`, [now, DELETION_MAIL_TEMPLATE])
   const notifications = await pg.raw(`${EMPTY_NOTIFICATIONS} and resource_id in (${DELETED_ACCOUNTS}) returning id`, [])
+  if (webshopMailCollects(env)) await pg.raw(`${DELETE_COLLECTED} and resource_id in (${DELETED_ACCOUNTS})`, [])
   return { outbox: outbox.rows?.length ?? 0, notifications: notifications.rows?.length ?? 0 }
 }

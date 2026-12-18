@@ -7,6 +7,9 @@ import { webshopMailCollects } from "../../../workflows/utils/webshop-mail-confi
  * THE TEST SHOP'S COLLECTED MAILS, FOR AN ADMIN (acrobot 76650, 76657; task teszt-levelgyujto-commerce). The body may carry customer
  * data copied from production: these are /admin routes (an admin user or the OS's admin key), the list carries no body, and the
  * recipient is masked in both. Where nothing is collected (the production shop, or the old `redirect` way) they answer 404.
+ *
+ * WHO CAN READ A BODY (barracuda 76688): every holder of an admin credential of THIS shop, the OS's admin key included, as for every
+ * other /admin route (orders, customers). There is no narrower scope; on the production shop these routes do not answer at all.
  */
 export const maskAddress = (address: string): string => {
   const at = address.lastIndexOf("@")
