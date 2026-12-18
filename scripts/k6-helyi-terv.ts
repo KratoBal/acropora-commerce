@@ -19,6 +19,8 @@ const sealedText = readFileSync(sealedFile, "utf8")
 // the file may hold the whole task output: the sealed line is the one after SEALED-RESULT
 const sealed = (sealedText.match(/SEALED-RESULT\s+(\S+)/)?.[1] ?? sealedText).trim()
 const hashed = unseal(sealed, readFileSync(keyFile, "utf8")) as HashedExisting
+// the shop's side, counted here: the sealed file carries no clear count (barracuda 76609)
+console.log(`MEASURE-RESULT customers ${JSON.stringify({ addresses: Object.keys(hashed).length, customers: Object.values(hashed).flat().length })}`)
 const { rows, problems } = parseCustomerRows(JSON.parse(readFileSync(rowsFile, "utf8")))
 const plan = planCustomerImport(rows, fromHashed(hashed, rows), problems)
 const out = (section: string, value: unknown) => console.log(`MEASURE-RESULT ${section} ${JSON.stringify(value)}`)

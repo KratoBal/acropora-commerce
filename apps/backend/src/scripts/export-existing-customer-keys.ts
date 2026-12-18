@@ -35,6 +35,8 @@ export default async function exportExistingCustomerKeys({ container, args }: Ex
   const existing = await existingCustomersLookup(container)([...emails])
   const hashed = toHashed(existing)
   const counts = { addresses: Object.keys(hashed).length, customers: Object.values(hashed).flat().length }
-  writeFileSync(outFile, `MEASURE-RESULT customers ${JSON.stringify(counts)}\nSEALED-RESULT ${seal(hashed, K6_EXPORT_PUBLIC_KEY)}\n`, { mode: 0o644 })
+  // the file holds ONLY the sealed line: it may stand in a public folder for minutes, and even the count is shop data (barracuda
+  // 76609); the holder's runner prints the counts after opening it
+  writeFileSync(outFile, `SEALED-RESULT ${seal(hashed, K6_EXPORT_PUBLIC_KEY)}\n`, { mode: 0o644 })
   console.log(`MEASURE-RESULT customers ${JSON.stringify(counts)} -> ${outFile}`)
 }

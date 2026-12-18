@@ -87,7 +87,7 @@ describe("the K6 dry run's hashed list", () => {
     expect(() => unseal(parts.join("."), a.privateKey)).toThrow()
   })
 
-  it("the container script writes only the count and the sealed line to its file, and refuses without the file", async () => {
+  it("the container script writes only the sealed line to its file (no clear count), and refuses without the file", async () => {
     expect(K6_EXPORT_PUBLIC_KEY).toContain("BEGIN PUBLIC KEY")
     const container = {
       resolve: (name: string) => {
@@ -108,7 +108,8 @@ describe("the K6 dry run's hashed list", () => {
     const file = join(mkdtempSync(join(tmpdir(), "k6-")), "out.log")
     await exportExistingCustomerKeys({ container, args: [file] } as never)
     const out = readFileSync(file, "utf8")
-    expect(out).toMatch(/^MEASURE-RESULT customers \{"addresses":1,"customers":1\}\nSEALED-RESULT v1\./)
+    expect(out).toMatch(/^SEALED-RESULT v1\.\S+\n$/)
+    expect(out).not.toContain("MEASURE-RESULT")
     for (const leak of ["fiok@", "pelda", "Titkos", "+36"]) expect(out).not.toContain(leak)
   })
 })
