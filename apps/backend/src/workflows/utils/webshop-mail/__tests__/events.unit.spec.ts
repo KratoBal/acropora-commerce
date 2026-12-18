@@ -43,7 +43,7 @@ describe("the customer mail events", () => {
         seen.set(template, event.id)
       }
     }
-    expect(mailEventOfTemplate("order-payment-link")).toBeNull()
+    expect(mailEventOfTemplate("unas-closing")).toBeNull()
     expect(mailEventOfTemplate("order-status-closed")?.id).toBe("order_status")
     expect(mailEventOfTemplate("order-status-stocking")?.id).toBe("order_status")
     expect(mailEventOfTemplate("order-status-closed_unsuccessfully")?.id).toBe("order_status")
@@ -72,7 +72,7 @@ describe("the customer mail events", () => {
     const broken = containerOf({ listCommerceSettings: async () => { throw new Error("db down") } })
     expect(await mailEventEnabledForTemplate(broken, "order-placed", {})).toBe(true)
     expect(await mailEventEnabledForTemplate(broken, "password-reset", {})).toBe(false)
-    expect(await mailEventEnabledForTemplate(broken, "order-payment-link", {})).toBe(true)
+    expect(await mailEventEnabledForTemplate(broken, "unas-closing", {})).toBe(true)
   })
 
   it("a failed settings read is said out loud, with the event and the error KIND, never silently (barracuda #1141, note 2)", async () => {
@@ -105,6 +105,44 @@ describe("the customer mail events", () => {
     const on = containerOf(settingsWith({ mail_event_order_placed: "1" }), { [Modules.NOTIFICATION]: { createNotifications } })
     expect(await deliverShopMail(on, mail, PRODUCTION)).toEqual({ sent: true })
     expect(createNotifications).toHaveBeenCalledTimes(1)
+  })
+
+  /*
+    THE THREE NEW SWITCHES (barracuda's E7 proposal, 2026-12-18). WHAT TURNS THIS RED: a payment link, reminder, stock alert or
+    "Google linked" mail with no event (it cannot be switched off), or one that still goes with its row at 0 (or leaves an outbox
+    row); the Google link CONFIRMATION, the old shop's closing mail or a gift card mail getting a switch (they must not).
+  */
+  it("the payment link and reminder, the stock alert mails and the Google-linked notice have their event; the confirmation and the closing do not", async () => {
+    expect(mailEventOfTemplate("order-payment-link")?.id).toBe("payment_link")
+    expect(mailEventOfTemplate("order-payment-reminder")?.id).toBe("payment_link")
+    expect(mailEventOfTemplate("stock-alert-confirm")?.id).toBe("stock_alert")
+    expect(mailEventOfTemplate("stock-alert-arrival")?.id).toBe("stock_alert")
+    expect(mailEventOfTemplate("google-linked")?.id).toBe("google_linked")
+    expect(mailEventOfTemplate("google-link-confirm")).toBeNull()
+    expect(mailEventOfTemplate("unas-closing")).toBeNull()
+    const createNotifications = jest.fn(async () => undefined)
+    for (const [template, key] of [
+      ["order-payment-link", "mail_event_payment_link"],
+      ["order-payment-reminder", "mail_event_payment_link"],
+      ["stock-alert-confirm", "mail_event_stock_alert"],
+      ["stock-alert-arrival", "mail_event_stock_alert"],
+      ["google-linked", "mail_event_google_linked"],
+    ] as const) {
+      const mail = {
+        to: "vevo@example.hu",
+        template,
+        idempotency_key: `k-${template}`,
+        resource_id: "x_1",
+        content: { subject: "Tárgy", text: "Szöveg", html: "<p>Szöveg</p>" },
+      } as unknown as MailToSend
+      const off = containerOf(settingsWith({ [key]: "0" }), { [Modules.NOTIFICATION]: { createNotifications } })
+      expect(await deliverShopMail(off, mail, PRODUCTION)).toMatchObject({ sent: false, skipped: true })
+      // no row: it goes as before (the deploy changes nothing)
+      const none = containerOf(settingsWith({}), { [Modules.NOTIFICATION]: { createNotifications } })
+      expect(await deliverShopMail(none, mail, PRODUCTION)).toEqual({ sent: true })
+    }
+    // the five "off" sends made no notification; the five "no row" sends made one each
+    expect(createNotifications).toHaveBeenCalledTimes(5)
   })
 
   it("the password reset and the newsletter confirmation follow the row over their environment switch", async () => {

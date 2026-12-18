@@ -118,6 +118,10 @@ export const MAIL_EVENT_PASSWORD_CHANGED_SETTING_KEY = "mail_event_password_chan
 export const MAIL_EVENT_NEWSLETTER_UNSUBSCRIBED_SETTING_KEY = "mail_event_newsletter_unsubscribed" as const
 export const MAIL_EVENT_CUSTOMER_DELETED_SETTING_KEY = "mail_event_customer_deleted" as const
 export const MAIL_EVENT_PAYMENT_FAILED_SETTING_KEY = "mail_event_payment_failed" as const
+// three more mail families with their own switch (barracuda's E7 proposal, 2026-12-18; acrobot 76538)
+export const MAIL_EVENT_PAYMENT_LINK_SETTING_KEY = "mail_event_payment_link" as const
+export const MAIL_EVENT_STOCK_ALERT_SETTING_KEY = "mail_event_stock_alert" as const
+export const MAIL_EVENT_GOOGLE_LINKED_SETTING_KEY = "mail_event_google_linked" as const
 export const MAIL_EVENT_NEWSLETTER_SUBSCRIBE_SETTING_KEY = "mail_event_newsletter_subscribe" as const
 export const MAIL_EVENT_FORM_RECEIVED_SETTING_KEY = "mail_event_form_received" as const
 
@@ -168,6 +172,9 @@ export const COMMERCE_SETTING_KEYS = [
   MAIL_EVENT_NEWSLETTER_UNSUBSCRIBED_SETTING_KEY,
   MAIL_EVENT_CUSTOMER_DELETED_SETTING_KEY,
   MAIL_EVENT_PAYMENT_FAILED_SETTING_KEY,
+  MAIL_EVENT_PAYMENT_LINK_SETTING_KEY,
+  MAIL_EVENT_STOCK_ALERT_SETTING_KEY,
+  MAIL_EVENT_GOOGLE_LINKED_SETTING_KEY,
   MAIL_EVENT_PASSWORD_RESET_SETTING_KEY,
   MAIL_EVENT_NEWSLETTER_SUBSCRIBE_SETTING_KEY,
   MAIL_EVENT_FORM_RECEIVED_SETTING_KEY,
@@ -490,6 +497,23 @@ export const COMMERCE_SETTING_DEFINITIONS: Record<
     key: MAIL_EVENT_PAYMENT_FAILED_SETTING_KEY,
     description: "A sikertelen kártyás fizetés levele a vevőnek (az újrapróbálás linkjével): 1 megy, 0 nem megy. Nincs érték: a levél megy.",
     normalize: (raw) => normalizeSwitch(raw, MAIL_EVENT_PAYMENT_FAILED_SETTING_KEY),
+  },
+  [MAIL_EVENT_PAYMENT_LINK_SETTING_KEY]: {
+    key: MAIL_EVENT_PAYMENT_LINK_SETTING_KEY,
+    description: "A kezelő által küldött fizetési link és a fizetési emlékeztető: 1 megy, 0 nem megy. Nincs érték: a levél megy.",
+    normalize: (raw) => normalizeSwitch(raw, MAIL_EVENT_PAYMENT_LINK_SETTING_KEY),
+  },
+  [MAIL_EVENT_STOCK_ALERT_SETTING_KEY]: {
+    key: MAIL_EVENT_STOCK_ALERT_SETTING_KEY,
+    description:
+      "A készletfigyelő levelei (a feliratkozás megerősítése és az értesítés, hogy a termék újra kapható): 1 megy, 0 nem megy. Nincs érték: a levél megy. A funkciót magát az ACROPORA_STOCK_ALERT kapcsolja.",
+    normalize: (raw) => normalizeSwitch(raw, MAIL_EVENT_STOCK_ALERT_SETTING_KEY),
+  },
+  [MAIL_EVENT_GOOGLE_LINKED_SETTING_KEY]: {
+    key: MAIL_EVENT_GOOGLE_LINKED_SETTING_KEY,
+    description:
+      "Az értesítő, hogy a vevő fiókját Google-fiókkal kötöttük össze: 1 megy, 0 nem megy. Nincs érték: a levél megy. A megerősítő levél (az összekötés linkje) nem kapcsolható, mert a folyamat része.",
+    normalize: (raw) => normalizeSwitch(raw, MAIL_EVENT_GOOGLE_LINKED_SETTING_KEY),
   },
   [MAIL_EVENT_PASSWORD_RESET_SETTING_KEY]: {
     key: MAIL_EVENT_PASSWORD_RESET_SETTING_KEY,
