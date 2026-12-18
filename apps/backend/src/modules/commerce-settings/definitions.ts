@@ -506,7 +506,7 @@ export const COMMERCE_SETTING_DEFINITIONS: Record<
   [MAIL_EVENT_STOCK_ALERT_SETTING_KEY]: {
     key: MAIL_EVENT_STOCK_ALERT_SETTING_KEY,
     description:
-      "A készletfigyelő levelei (a feliratkozás megerősítése és az értesítés, hogy a termék újra kapható): 1 megy, 0 nem megy. Nincs érték: a levél megy. A funkciót magát az ACROPORA_STOCK_ALERT kapcsolja.",
+      "A készletfigyelő levelei (a feliratkozás megerősítése és az értesítés, hogy a termék újra kapható): 1 megy, 0 nem megy. Nincs érték: a levél megy. A funkciót magát az ACROPORA_STOCK_ALERT kapcsolja. FIGYELEM: 0-ra állítva a megerősítő levél sem megy, és megerősítés nélkül nincs feliratkozás, tehát a készletfigyelő gyakorlatilag leáll.",
     normalize: (raw) => normalizeSwitch(raw, MAIL_EVENT_STOCK_ALERT_SETTING_KEY),
   },
   [MAIL_EVENT_GOOGLE_LINKED_SETTING_KEY]: {
