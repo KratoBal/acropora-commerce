@@ -101,12 +101,12 @@ describe("the signed-in withdrawal block", () => {
     expect(screen.queryByTestId("rendeles-elallas-nyito")).toBeNull()
   })
 
-  it("draws the legal placeholder and no button for an order that holds a live animal", () => {
+  // the legal text for live animals is still a placeholder: no button, and the placeholder line is left out (cutover plan E6)
+  it("draws no button and no placeholder for an order that holds a live animal", () => {
     renderBlock(true)
     expect(screen.queryByTestId("rendeles-elallas-nyito")).toBeNull()
-    expect(
-      screen.getByTestId("rendeles-elallas-elo-allat").textContent,
-    ).toContain("[KITÖLTENDŐ: jogi szöveg élő állatra]")
+    expect(screen.queryByTestId("rendeles-elallas-elo-allat")).toBeNull()
+    expect(document.body.textContent).not.toMatch(/KITÖLTENDŐ|TO BE FILLED/)
   })
 
   it("draws nothing for an order with no lines", () => {

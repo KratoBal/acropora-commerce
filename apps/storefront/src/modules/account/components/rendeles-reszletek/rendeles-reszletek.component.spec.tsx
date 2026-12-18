@@ -214,7 +214,8 @@ describe("az elállás blokk a rendelés részletein", () => {
     expect(screen.queryByLabelText(/Utánvét kezelési díj/)).toBeNull()
   })
 
-  it("elő állatnál a jogi helykitöltőt adja a gomb helyett", () => {
+  // a jogi szöveg élő állatra még helyőrző: gomb nincs, és a helyőrző sora is elmarad (átállási terv E6)
+  it("elő állatnál nincs gomb, és helyőrző sem látszik", () => {
     render(
       <RendelesReszletek
         rendeles={RENDELES}
@@ -223,6 +224,7 @@ describe("az elállás blokk a rendelés részletein", () => {
       />,
     )
     expect(screen.queryByTestId("rendeles-elallas-nyito")).toBeNull()
-    expect(screen.getByTestId("rendeles-elallas-elo-allat")).toBeTruthy()
+    expect(screen.queryByTestId("rendeles-elallas-elo-allat")).toBeNull()
+    expect(document.body.textContent).not.toMatch(/KITÖLTENDŐ|TO BE FILLED/)
   })
 })

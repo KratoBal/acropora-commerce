@@ -16,6 +16,7 @@ import {
 } from "@lib/util/withdrawal"
 import { A2Button as Button } from "@modules/common/components/a2-button"
 import { useState, useTransition, type FormEvent } from "react"
+import { helyorzoNelkul } from "@lib/i18n/helyorzo"
 
 /**
  * THE WITHDRAWAL FORM (V0.3): "Elállás a szerződéstől". It opens under an order (the guest page, and the signed-in
@@ -225,9 +226,11 @@ export default function WithdrawalForm({
         <h3 className="text-[16px] font-semibold text-acr-ink">
           {t("guestOrder.withdrawal.title")}
         </h3>
-        <p className="text-[13px] text-acr-slate">
-          {t("guestOrder.withdrawal.intro")}
-        </p>
+        {helyorzoNelkul(t("guestOrder.withdrawal.intro")) && (
+          <p className="text-[13px] text-acr-slate">
+            {helyorzoNelkul(t("guestOrder.withdrawal.intro"))}
+          </p>
+        )}
         <p
           className="text-[13px] text-acr-slate"
           data-testid="withdrawal-cod-fee-note"

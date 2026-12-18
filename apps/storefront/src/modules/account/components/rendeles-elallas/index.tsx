@@ -13,6 +13,7 @@ import WithdrawalForm, {
 import WithdrawalList from "@modules/guest-order/components/withdrawal-list"
 import { A2Button as Button } from "@modules/common/components/a2-button"
 import { useState } from "react"
+import { helyorzoNelkul } from "@lib/i18n/helyorzo"
 
 /**
  * THE SIGNED-IN CUSTOMER'S WITHDRAWAL (V0.3): the same two-step form as the guest page, sent with the session to the
@@ -53,12 +54,15 @@ export default function RendelesElallas({
         items={items}
       />
       {liveAnimal ? (
-        <p
-          className="text-[13px] text-acr-slate"
-          data-testid="rendeles-elallas-elo-allat"
-        >
-          {t("guestOrder.withdrawal.liveAnimal")}
-        </p>
+        // a jogi szoveg meg hianyzik (helyorzo): ilyenkor a sor elmarad, az urlap sem jelenik meg (elo allatra nem kinaljuk)
+        helyorzoNelkul(t("guestOrder.withdrawal.liveAnimal")) ? (
+          <p
+            className="text-[13px] text-acr-slate"
+            data-testid="rendeles-elallas-elo-allat"
+          >
+            {helyorzoNelkul(t("guestOrder.withdrawal.liveAnimal"))}
+          </p>
+        ) : null
       ) : open ? (
         <WithdrawalForm
           orderNumber={orderNumber}

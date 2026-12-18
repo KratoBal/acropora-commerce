@@ -73,6 +73,11 @@ describe("the withdrawal in the order block", () => {
       "Az utánvét kezelési díja elállás esetén nem jár vissza, mert a szállítási szolgáltatás része.",
     )
     expect(screen.queryByTestId("withdrawal-open-1042")).toBeNull()
+    // the form's intro: its sentence shows, its legal placeholder does not (cutover plan E6)
+    expect(screen.getByTestId("withdrawal-form-1042").textContent).toContain(
+      "Jelöld meg azokat a termékeket",
+    )
+    expect(document.body.textContent).not.toMatch(/KITÖLTENDŐ|TO BE FILLED/)
   })
 
   it("draws nothing without the address the customer opened the order with", () => {
@@ -80,7 +85,8 @@ describe("the withdrawal in the order block", () => {
     expect(screen.queryByTestId("withdrawal-open-1042")).toBeNull()
   })
 
-  it("draws the legal placeholder and no button for an order that holds a live animal", () => {
+  // the legal text for live animals is still a placeholder: no button, and the placeholder line is left out (cutover plan E6)
+  it("draws no button and no placeholder for an order that holds a live animal", () => {
     render(
       <GuestOrderView
         orders={[{ ...base, live_animal: true }]}
@@ -88,9 +94,8 @@ describe("the withdrawal in the order block", () => {
       />,
     )
     expect(screen.queryByTestId("withdrawal-open-1042")).toBeNull()
-    expect(screen.getByTestId("withdrawal-live-1042").textContent).toContain(
-      "[KITÖLTENDŐ: jogi szöveg élő állatra]",
-    )
+    expect(screen.queryByTestId("withdrawal-live-1042")).toBeNull()
+    expect(document.body.textContent).not.toMatch(/KITÖLTENDŐ|TO BE FILLED/)
   })
 
   it("keeps the button on an ordinary store pickup order (the pickup is offered for every cart)", () => {

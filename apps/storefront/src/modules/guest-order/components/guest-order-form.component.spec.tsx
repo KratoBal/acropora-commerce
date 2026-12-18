@@ -65,6 +65,15 @@ beforeEach(() =>
 )
 
 describe("the guest order form", () => {
+  // the privacy note: its sentence shows, its legal placeholder does not (cutover plan E6)
+  it("shows the privacy sentence without the legal placeholder", () => {
+    render(<GuestOrderForm />)
+    expect(document.body.textContent).toContain(
+      "Az adataidat csak a rendelés megkeresésére használjuk.",
+    )
+    expect(document.body.textContent).not.toMatch(/KITÖLTENDŐ|TO BE FILLED/)
+  })
+
   it("does not ask the server for an empty or malformed input, and says which field is wrong", async () => {
     render(<GuestOrderForm />)
     fill("", "")

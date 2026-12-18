@@ -1,0 +1,13 @@
+/**
+ * A JOGI HELYORZO NEM KERULHET A VEVO ELE (atallasi terv E6, acrobot 76463; murena K9-listaja a d42025e2 kartyan). A kirakat
+ * szotaraban negy szoveg hordoz `[KITOLTENDO: ...]` (angolul `[TO BE FILLED IN: ...]`) jelolest, ahol a jogi szoveg meg hianyzik.
+ * A jeloles a szotarban MARAD (megmutatja, hol hianyzik meg a szoveg, es a vevoi szovegek katalogusa ezert hagyja ki a kulcsot),
+ * de a vevo nem latja: a megjelenites leveszi, es ha utana nem marad szoveg, az egesz sor elmarad (`null`).
+ */
+const HELYORZO_RESZ = /\s*\[(?:KITÖLTENDŐ|TO BE FILLED IN)[^\]]*\]/g
+
+/** A szoveg a helyorzo resz(ek) nelkul; `null`, ha semmi nem marad (a sor ilyenkor elmarad). */
+export function helyorzoNelkul(szoveg: string): string | null {
+  const tiszta = szoveg.replace(HELYORZO_RESZ, "").trim()
+  return tiszta.length > 0 ? tiszta : null
+}
