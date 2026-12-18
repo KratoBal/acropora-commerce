@@ -19,6 +19,7 @@ import {
 } from "@lib/util/problem-report"
 import { A2Button as Button } from "@modules/common/components/a2-button"
 import { useRef, useState, useTransition, type FormEvent } from "react"
+import { helyorzoNelkul } from "@lib/i18n/helyorzo"
 
 /** A file as base64 text (no `data:` prefix), the shape the photo route takes. */
 const toBase64 = (file: File): Promise<string> =>
@@ -37,7 +38,7 @@ const toBase64 = (file: File): Promise<string> =>
  * page and files a report for THAT order with the pair the customer already typed (the order's own number and the
  * address). The photos go up one by one first; the report names them by the ids the shop gave. EVERYTHING the
  * customer typed stays on a failure (the text says so); a success shows the case reference and closes nothing
- * the customer did not ask to close. The legal placeholders ([KITÖLTENDŐ]) stand as they are.
+ * the customer did not ask to close. The legal placeholders ([KITÖLTENDŐ]) stay in the dictionary, the customer never sees them (`helyorzoNelkul`).
  */
 export default function ProblemReportForm({
   order,
@@ -240,14 +241,15 @@ export default function ProblemReportForm({
           ))}
         </select>
         {fieldError(errors.kind, "problem-kind-error")}
-        {isAnimalKind(kind) && (
-          <p
-            className="text-[13px] text-acr-ink"
-            data-testid="problem-live-note"
-          >
-            {t("guestOrder.problem.liveNote")}
-          </p>
-        )}
+        {isAnimalKind(kind) &&
+          helyorzoNelkul(t("guestOrder.problem.liveNote")) && (
+            <p
+              className="text-[13px] text-acr-ink"
+              data-testid="problem-live-note"
+            >
+              {helyorzoNelkul(t("guestOrder.problem.liveNote"))}
+            </p>
+          )}
       </div>
 
       <div className="flex flex-col gap-y-1">

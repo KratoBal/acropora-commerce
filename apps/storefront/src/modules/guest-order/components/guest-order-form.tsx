@@ -15,6 +15,7 @@ import GuestOrderView, {
   type ReportsChanged,
   type WithdrawalsChanged,
 } from "./guest-order-view"
+import { helyorzoNelkul } from "@lib/i18n/helyorzo"
 
 /**
  * THE GUEST ORDER LOOKUP FORM (V1.1): the order number and the e-mail address, checked in the browser
@@ -131,9 +132,11 @@ export default function GuestOrderForm() {
           type="email"
           autoComplete="email"
         />
-        <p className="text-[13px] text-acr-slate">
-          {t("guestOrder.privacyNote")}
-        </p>
+        {helyorzoNelkul(t("guestOrder.privacyNote"), { allitas: true }) && (
+          <p className="text-[13px] text-acr-slate">
+            {helyorzoNelkul(t("guestOrder.privacyNote"), { allitas: true })}
+          </p>
+        )}
         <Button
           type="submit"
           disabled={pending}

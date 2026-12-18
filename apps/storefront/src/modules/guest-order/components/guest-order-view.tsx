@@ -24,6 +24,7 @@ import GuestInvoice from "./guest-invoice"
 import ProblemReportForm from "./problem-report-form"
 import WithdrawalForm from "./withdrawal-form"
 import WithdrawalList from "./withdrawal-list"
+import { helyorzoNelkul } from "@lib/i18n/helyorzo"
 
 /** `reports`: the order's list from the shop's answer, when it came with one. */
 export type ReportsChanged = (
@@ -398,14 +399,15 @@ function OrderBlock({
               onClose={() => setWithdrawing(false)}
             />
           )}
-          {offer === "live_animal" && (
-            <p
-              className="text-[13px] text-acr-slate"
-              data-testid={`withdrawal-live-${order.display_id}`}
-            >
-              {t("guestOrder.withdrawal.liveAnimal")}
-            </p>
-          )}
+          {offer === "live_animal" &&
+            helyorzoNelkul(t("guestOrder.withdrawal.liveAnimal")) && (
+              <p
+                className="text-[13px] text-acr-slate"
+                data-testid={`withdrawal-live-${order.display_id}`}
+              >
+                {helyorzoNelkul(t("guestOrder.withdrawal.liveAnimal"))}
+              </p>
+            )}
         </div>
       )}
     </section>

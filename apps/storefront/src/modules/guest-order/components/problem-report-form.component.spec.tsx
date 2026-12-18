@@ -302,8 +302,12 @@ describe("the problem report form", () => {
     fireEvent.change(screen.getByLabelText("Mi a probléma?"), {
       target: { value: "animal_dead" },
     })
+    // the sentence shows, its legal placeholder does not (cutover plan E6)
     expect(screen.getByTestId("problem-live-note").textContent).toContain(
-      "[KITÖLTENDŐ: pontos jelzési határidő",
+      "Élő állatnál kérjük, a hibát még az átvétel napján",
+    )
+    expect(screen.getByTestId("problem-live-note").textContent).not.toMatch(
+      /KITÖLTENDŐ|\[/,
     )
     fireEvent.change(screen.getByLabelText("Mi a probléma?"), {
       target: { value: "item_damaged" },

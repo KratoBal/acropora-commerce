@@ -65,6 +65,16 @@ beforeEach(() =>
 )
 
 describe("the guest order form", () => {
+  // the privacy note is a LEGAL CLAIM still waiting for its legal check: until then the whole line is left out, not only the
+  // placeholder (barracuda 76488, cutover plan E6)
+  it("leaves the privacy line out entirely while it still waits for its legal check", () => {
+    render(<GuestOrderForm />)
+    expect(document.body.textContent).not.toContain(
+      "Az adataidat csak a rendelés megkeresésére használjuk",
+    )
+    expect(document.body.textContent).not.toMatch(/KITÖLTENDŐ|TO BE FILLED/)
+  })
+
   it("does not ask the server for an empty or malformed input, and says which field is wrong", async () => {
     render(<GuestOrderForm />)
     fill("", "")
