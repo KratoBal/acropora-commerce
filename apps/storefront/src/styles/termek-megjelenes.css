@@ -73,6 +73,42 @@
   font-weight: var(--fw-small);
   color: var(--muted);
 }
+/*
+  A CSOKKENTES SORAI KICSIK, AZ AR NAGY (K11, 2026-12-17; merve a teszt kirakaton, 390 es 1440 px). A fenti ket szabaly a doboz MINDEN `span`-jat (es a ragados sav /
+  zarosor MINDEN gyermekeget) az ar meretere allitja: igy a „Korabbi legalacsonyabb ar:” felirat, az athuzott regi ar es a szazalek is 28 px (390 px-en harom sor), a
+  komponens sajat `text-[14px]` osztalya (#1161) pedig a `<p>`-n hat, a benne allo `span`-okon nem: a specificitas a fenti szabalye. A kisegito sorok ezert itt kapnak
+  kicsi meretet, EGY specificitassal a fenti folott. Az ar maga (`product-price`) marad nagy.
+*/
+[data-lap="termek"]
+  [data-testid="a2-info"]
+  [data-testid="product-price-doboz"]
+  p,
+[data-lap="termek"]
+  [data-testid="a2-info"]
+  [data-testid="product-price-doboz"]
+  p
+  span,
+[data-lap="termek"]
+  [data-testid="a2-info"]
+  [data-testid="product-price-doboz"]
+  [data-testid="product-price-szazalek"],
+[data-lap="termek"] [data-testid="ragados-sav-ar"] p,
+[data-lap="termek"] [data-testid="ragados-sav-ar"] p span,
+[data-lap="termek"]
+  [data-testid="ragados-sav-ar"]
+  [data-testid="product-price-szazalek"],
+[data-lap="termek"] [data-testid="zarosor-ar"] p,
+[data-lap="termek"] [data-testid="zarosor-ar"] p span,
+[data-lap="termek"]
+  [data-testid="zarosor-ar"]
+  [data-testid="product-price-szazalek"] {
+  font-family: var(--font-text);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  font-weight: var(--fw-small);
+  letter-spacing: normal;
+}
+
 /* a ragados sav es a zarosor ara a kartya-ar merete */
 [data-lap="termek"] [data-testid="ragados-sav-ar"] *,
 [data-lap="termek"] [data-testid="zarosor-ar"] * {
