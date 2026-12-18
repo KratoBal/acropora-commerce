@@ -132,9 +132,9 @@ export default function GuestOrderForm() {
           type="email"
           autoComplete="email"
         />
-        {helyorzoNelkul(t("guestOrder.privacyNote")) && (
+        {helyorzoNelkul(t("guestOrder.privacyNote"), { allitas: true }) && (
           <p className="text-[13px] text-acr-slate">
-            {helyorzoNelkul(t("guestOrder.privacyNote"))}
+            {helyorzoNelkul(t("guestOrder.privacyNote"), { allitas: true })}
           </p>
         )}
         <Button

@@ -26,6 +26,29 @@ describe("helyorzoNelkul", () => {
     )
   })
 
+  it("jogi allitasnal a helyorzo jelenlete az egesz sort elhagyja, kitoltve a mondat megmarad (barracuda 76488)", () => {
+    expect(
+      helyorzoNelkul(
+        "Az adataidat csak a rendelés megkeresésére használjuk. [KITÖLTENDŐ: jogi ellenőrzés]",
+        { allitas: true },
+      ),
+    ).toBeNull()
+    expect(
+      helyorzoNelkul(
+        "We use your details only to find the order. [TO BE FILLED IN: legal check]",
+        { allitas: true },
+      ),
+    ).toBeNull()
+    expect(
+      helyorzoNelkul("Az adataidat csak a rendelés megkeresésére használjuk.", {
+        allitas: true,
+      }),
+    ).toBe("Az adataidat csak a rendelés megkeresésére használjuk.")
+    // twice in a row the same answer: the pattern carries no state between calls
+    expect(helyorzoNelkul("X [KITÖLTENDŐ: y]", { allitas: true })).toBeNull()
+    expect(helyorzoNelkul("X [KITÖLTENDŐ: y]", { allitas: true })).toBeNull()
+  })
+
   it("csak helyorzobol allo szovegre null: a sor elmarad", () => {
     expect(helyorzoNelkul("[KITÖLTENDŐ: jogi szöveg élő állatra]")).toBeNull()
     expect(

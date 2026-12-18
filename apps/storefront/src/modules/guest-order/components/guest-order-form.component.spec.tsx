@@ -65,11 +65,12 @@ beforeEach(() =>
 )
 
 describe("the guest order form", () => {
-  // the privacy note: its sentence shows, its legal placeholder does not (cutover plan E6)
-  it("shows the privacy sentence without the legal placeholder", () => {
+  // the privacy note is a LEGAL CLAIM still waiting for its legal check: until then the whole line is left out, not only the
+  // placeholder (barracuda 76488, cutover plan E6)
+  it("leaves the privacy line out entirely while it still waits for its legal check", () => {
     render(<GuestOrderForm />)
-    expect(document.body.textContent).toContain(
-      "Az adataidat csak a rendelés megkeresésére használjuk.",
+    expect(document.body.textContent).not.toContain(
+      "Az adataidat csak a rendelés megkeresésére használjuk",
     )
     expect(document.body.textContent).not.toMatch(/KITÖLTENDŐ|TO BE FILLED/)
   })
