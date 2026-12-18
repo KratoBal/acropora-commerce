@@ -27,7 +27,9 @@ export async function generateStaticParams() {
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { dokumentum } = await props.params
   const doc = jogiDokumentum(dokumentum)
-  return { title: doc ? doc.cim : "Nem található" }
+  return doc
+    ? { title: doc.cim, description: doc.leiras }
+    : { title: "Nem található" }
 }
 
 export default async function JogiDokumentumOldal(props: Props) {

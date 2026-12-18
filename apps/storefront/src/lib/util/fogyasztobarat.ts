@@ -46,6 +46,11 @@ export type JogiDokumentum = {
   kulcs: string
   cim: string
   /**
+   * A LAP META LEIRASA (K9, 2026-12-18; mert: a hét jogi oldalon nem volt `<meta name="description">`, a keresők a lap elejét idézték). Egy mondat arról, MI a dokumentum,
+   * jogi tartalom NELKUL: a szöveg a Fogyasztóbaráté, ezért itt nem állítunk semmit a feltételekről, csak megnevezzük a dokumentumot.
+   */
+  leiras: string
+  /**
    * A MAI BOLT megfelelo oldala, ha van ilyen. A teszt kirakaton a dokumentum
    * nem jon le (a Fogyasztobarat csak a bejegyzett domainnek adja), ott erre
    * mutatunk. Az eles atallaskor a dokumentum maga jelenik meg, ezt nem kell
@@ -60,31 +65,51 @@ export const JOGI_DOKUMENTUMOK: readonly JogiDokumentum[] = [
     slug: "aszf",
     kulcs: "aszf",
     cim: "Általános szerződési feltételek",
+    leiras:
+      "Az Acropora webshop általános szerződési feltételei: olvasd el a vásárlás előtt.",
     maiBoltCim: "https://shop.acropora.hu/shop_help.php?tab=terms",
   },
   {
     slug: "adatkezeles",
     kulcs: "at",
     cim: "Adatkezelési tájékoztató",
+    leiras:
+      "Az Acropora webshop adatkezelési tájékoztatója: milyen adatokat kezelünk, és hogyan érvényesítheted a jogaidat.",
     maiBoltCim: "https://shop.acropora.hu/shop_help.php?tab=privacy",
   },
-  { slug: "impresszum", kulcs: "imp", cim: "Impresszum" },
+  {
+    slug: "impresszum",
+    kulcs: "imp",
+    cim: "Impresszum",
+    leiras: "Az Acropora Kft. impresszuma: a webshop üzemeltetőjének adatai.",
+  },
   {
     slug: "elallasi-jog",
     kulcs: "el_jog",
     cim: "Tájékoztató az elállási jogról",
+    leiras:
+      "Tájékoztató az elállási jogról az Acropora webshopban: mikor és hogyan állhatsz el a vásárlástól.",
   },
   {
     slug: "elallasi-nyilatkozat",
     kulcs: "em",
     cim: "Elállási nyilatkozat (minta)",
+    leiras: "Elállási nyilatkozat minta az Acropora webshop vásárlóinak.",
   },
   {
     slug: "szavatossag",
     kulcs: "szav_jog",
     cim: "Tájékoztató a szavatossági jogokról",
+    leiras:
+      "Tájékoztató a szavatossági jogokról az Acropora webshopban: mit tehetsz hibás termék esetén.",
   },
-  { slug: "suti", kulcs: "cookie", cim: "Süti tájékoztató" },
+  {
+    slug: "suti",
+    kulcs: "cookie",
+    cim: "Süti tájékoztató",
+    leiras:
+      "Az Acropora webshop süti tájékoztatója: milyen sütiket használunk, és hogyan módosíthatod a beállításaidat.",
+  },
 ] as const
 
 export function jogiDokumentum(slug: string): JogiDokumentum | null {
