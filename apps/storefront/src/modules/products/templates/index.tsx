@@ -9,6 +9,7 @@ import { kepAltok } from "@modules/products/components/image-gallery/kep-alt"
 import ProductActions from "@modules/products/components/product-actions"
 import NemregNezted from "@modules/products/components/nemreg-nezted"
 import RelatedProducts from "@modules/products/components/related-products"
+import CsomagTartalom from "@modules/products/components/csomag-tartalom"
 import { kiegeszitoAzonositok } from "@modules/products/components/related-products/gondozott-kapcsolatok"
 import Erkezik from "@modules/products/components/erkezik"
 import SzoljHasonlo from "@modules/products/components/szolj-hasonlo"
@@ -513,6 +514,13 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
               }
             />
           </VasarlasKeret>
+        </Suspense>
+        {/*
+          A CSOMAG-TERMEK TARTALMA (K4, card b89be7de): a fo termek-resz alatt, a "nemreg nezted" elott. Csak akkor rajzol, ha az OS kikuldte
+          az osszetevoket (`unas_package_components`) es legalabb egy megtalalhato a boltban; a nem csomag-termek semmit nem kerdez.
+        */}
+        <Suspense fallback={null}>
+          <CsomagTartalom product={product} countryCode={countryCode} />
         </Suspense>
         {arculat === "a2" ? (
           <NemregNezted
