@@ -1018,6 +1018,7 @@ export const hu = {
     similarSub: "Ezek is érdekelhetnek.",
     similarNowTitle: "Most kapható, hasonló darabok",
     similarNowNone: "Most nincs kapható ugyanilyen darabunk.",
+    packageContents: "A csomag tartalma",
     tabTechnical: "Műszaki adatok",
     tabTechnicalShort: "Adatok",
     tabDescription: "Leírás",

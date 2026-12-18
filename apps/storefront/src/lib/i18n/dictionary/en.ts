@@ -982,6 +982,7 @@ export const en: Dictionary = {
     similarSub: "You may also like these.",
     similarNowTitle: "Similar pieces available now",
     similarNowNone: "We have no similar piece available right now.",
+    packageContents: "What the package contains",
     tabTechnical: "Technical data",
     tabTechnicalShort: "Data",
     tabDescription: "Description",
