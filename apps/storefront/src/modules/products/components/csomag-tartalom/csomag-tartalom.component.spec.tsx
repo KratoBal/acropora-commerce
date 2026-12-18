@@ -14,7 +14,9 @@ import CsomagTartalom from "./index"
 import CsomagLista from "./csomag-lista"
 
 afterEach(cleanup)
-beforeEach(() => listProducts.mockReset())
+beforeEach(() => {
+  listProducts.mockReset()
+})
 
 const csomag = (metadata: Record<string, unknown> | null) =>
   ({ id: "prod_csomag", metadata }) as never
@@ -90,6 +92,20 @@ describe("a csomag-termék tartalma a termékoldalon", () => {
     })
     expect(eredmeny).toBeNull()
     expect(listProducts).not.toHaveBeenCalled()
+  })
+
+  it("ha az összetevők lekérdezése elbukik, a doboz marad el, nem a lap", async () => {
+    const hiba = vi.spyOn(console, "error").mockImplementation(() => undefined)
+    listProducts.mockImplementation(() =>
+      Promise.reject(new Error("a bolt nem válaszol")),
+    )
+    const eredmeny = await CsomagTartalom({
+      product: csomag({ unas_package_components: "prod_A:1" }),
+      countryCode: "hu",
+    })
+    expect(eredmeny).toBeNull()
+    expect(hiba).toHaveBeenCalledOnce()
+    hiba.mockRestore()
   })
 
   it("a megjelenítő üres listára nem rajzol semmit", () => {

@@ -26,6 +26,10 @@ export default async function CsomagTartalom({
   if (osszetevok.length === 0) return null
 
   const azonositok = osszetevok.map((o) => o.id)
+  /*
+    A DOBOZ OPCIONALIS, A LAP NEM: ha az osszetevok lekerdezese elbukik, a doboz marad el, nem az egesz terméklap hibaoldala (a Suspense
+    a hibat nem fogja, es ez a komponens a lap resze; barracuda, #1170). A hiba a naploban latszik.
+  */
   const termekek = await listProducts({
     queryParams: {
       id: azonositok,
@@ -33,7 +37,15 @@ export default async function CsomagTartalom({
       fields: "id,handle,title",
     },
     countryCode,
-  }).then(({ response }) => response.products)
+  })
+    .then(({ response }) => response.products)
+    .catch((hiba: unknown) => {
+      console.error(
+        `[csomag-tartalom] az osszetevok lekerdezese elbukott (${product.id}): ${hiba instanceof Error ? hiba.message : String(hiba)}`,
+      )
+      return null
+    })
+  if (!termekek) return null
 
   const darab = new Map(osszetevok.map((o) => [o.id, o.qty]))
   const sorok = kertSorrendben(termekek, azonositok).flatMap((termek) =>
