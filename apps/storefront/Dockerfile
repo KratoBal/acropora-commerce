@@ -93,6 +93,22 @@ ENV NEXT_PUBLIC_STOCK_ALERT=$NEXT_PUBLIC_STOCK_ALERT
 # ellenorzesenek valtozoit olvassa, a kulcsot nem, es az ertek mar a buildben benne van. A teszt kirakaton `pk_test_`, eleshez `pk_live_`.
 ARG NEXT_PUBLIC_STRIPE_KEY=
 ENV NEXT_PUBLIC_STRIPE_KEY=$NEXT_PUBLIC_STRIPE_KEY
+# A merokodok (GA4, Google Ads, Meta pixel) azonositoi es a RUM mintavetel aranya (`lib/util/merokodok.ts`, `rum-jelento`). Mind NEM titok,
+# ALAPBOL URES: uresen NEM toltodik be semmi (a merokodok csak vevoi hozzajarulassal es ervenyes alaku azonositoval toltenek), a RUM aranya
+# uresen 1. ARG nelkul a build nem latja ezeket akkor sem, ha a Coolify --build-arg-kent atadja. MERVE 2026-12-18 (helyi build es start, kitalalt
+# azonositoval): a gyokerelrendezes az egesz `process.env`-et adja at, ezert a lap azt az erteket hordozza, amelyiket a GENERALASAKOR latta. Az epitesi
+# idoben eloallitott lapok (kategoria) az EPITESKOR latott erteket, a futasidoben eloallitottak (a tobbi lap) a FUTASI kornyezetet: csak az egyik
+# oldalon megadva a mero a lapok egy reszen toltene, a masikon nem. Ezert ugyanazt az erteket EPITESI argumentumkent ES futasi valtozokent is meg
+# kell adni (a Coolify-ban mindkettore bejelolve). A RUM aranya `NEXT_PUBLIC_` kozvetlen olvasas, azt csak az epites szamolja. Csak ebben a
+# szakaszban kell az ARG.
+ARG NEXT_PUBLIC_GA_MEASUREMENT_ID=
+ARG NEXT_PUBLIC_GOOGLE_ADS_ID=
+ARG NEXT_PUBLIC_META_PIXEL_ID=
+ARG NEXT_PUBLIC_RUM_ARANY=
+ENV NEXT_PUBLIC_GA_MEASUREMENT_ID=$NEXT_PUBLIC_GA_MEASUREMENT_ID
+ENV NEXT_PUBLIC_GOOGLE_ADS_ID=$NEXT_PUBLIC_GOOGLE_ADS_ID
+ENV NEXT_PUBLIC_META_PIXEL_ID=$NEXT_PUBLIC_META_PIXEL_ID
+ENV NEXT_PUBLIC_RUM_ARANY=$NEXT_PUBLIC_RUM_ARANY
 
 RUN pnpm --filter @dtc/storefront build
 
