@@ -9,8 +9,8 @@ import { orderPaymentLock } from "./order-payment/lock"
 import { isStripeTestKey } from "./order-payment/refund-measure"
 import { capturePlainStripePayment } from "./plain-stripe-capture"
 import { sharedCaptureOperations } from "./shared-stripe-capture-operations"
-import { webshopMailState } from "./webshop-mail-config"
-import { sendShopMail } from "./webshop-mail/send"
+import { webshopMailCollects, webshopMailState } from "./webshop-mail-config"
+import { collectedMailKept, sendShopMail } from "./webshop-mail/send"
 
 /** The switch that lets the gift card job capture with a live key: Balázs's word on gift cards going live, not a default. */
 export const GIFT_CARD_LIVE_ENV = "ACROPORA_GIFT_CARD_LIVE"
@@ -143,6 +143,8 @@ export const giftCardRunOperations = (
     },
 
     mailDelivered: async (idempotencyKey) => {
+      // a collecting test shop keeps the mail in the collector (task teszt-levelgyujto-commerce)
+      if (webshopMailCollects(env)) return collectedMailKept(container, { idempotency_key: idempotencyKey })
       const [sent] = await container
         .resolve(Modules.NOTIFICATION)
         // the filter's type does not name the key, the module filters by it itself (its own dedup, @medusajs/notification 2.x)
@@ -151,7 +153,7 @@ export const giftCardRunOperations = (
     },
 
     send: async (mail) => {
-      await sendShopMail(container.resolve(Modules.NOTIFICATION), mail, env)
+      await sendShopMail(container, mail, env)
     },
 
     captureAllowed: giftCardCaptureAllowed(env),

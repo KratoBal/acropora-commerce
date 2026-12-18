@@ -9,6 +9,8 @@ import { inputArgument } from "../workflows/utils/order-payment/refund-measure"
 import { applyClosing, closingRefusal, decodeClosingInput, planClosing } from "../workflows/utils/unas-lazy-password/closing"
 import { sendBrevoMail } from "../workflows/utils/webshop-mail/brevo-transactional"
 import { renderWithOs } from "../workflows/utils/webshop-mail/os-mail-render"
+import { TEST_MAIL_MODULE } from "../modules/test-mail"
+import type { TestMailCollector, TestMailInput } from "../modules/test-mail/service"
 import { notifyUnasClosing, unasClosingReady } from "../workflows/utils/webshop-mail/unas-closing-mail"
 
 /**
@@ -58,6 +60,8 @@ export default async function sendUnasClosingMail({ container, args }: ExecArgs)
     logger: container.resolve<Logger>(ContainerRegistrationKeys.LOGGER),
     render: renderWithOs,
     send: (config: Parameters<typeof sendBrevoMail>[0], mail: Parameters<typeof sendBrevoMail>[1]) => sendBrevoMail(config, mail),
+    // a collecting test shop keeps the mail (task teszt-levelgyujto-commerce); resolved only then, the production shop has no collector
+    collect: (mail: TestMailInput) => (container.resolve(TEST_MAIL_MODULE) as TestMailCollector).capture(mail),
   }
   const results = await applyClosing(
     plan,

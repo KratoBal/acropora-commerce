@@ -64,6 +64,7 @@ import {
   AdminPostOrderShippingMethod,
 } from "./admin/order-shipping/validators";
 import { AdminGetWebshopMailOutboxParams, AdminPostWebshopMailDiscard } from "./admin/webshop-mail/outbox/validators";
+import { AdminGetTestMailsParams } from "./admin/test-mails/validators";
 import {
   AdminRecordTransferReceipt,
   AdminReleaseOrderPaymentHold,
@@ -565,6 +566,12 @@ export default defineMiddlewares({
       matcher: "/admin/order-shipping/:order_id/point",
       method: "POST",
       middlewares: [validateAndTransformBody(AdminPostOrderPickupPoint)],
+    },
+    {
+      // a test shop's collected mails (task teszt-levelgyujto-commerce)
+      matcher: "/admin/test-mails",
+      method: "GET",
+      middlewares: [validateAndTransformQuery(AdminGetTestMailsParams, {})],
     },
     {
       // the shop's mails that did not go (Levélsablonok)
