@@ -17,6 +17,9 @@ import {
   MAIL_EVENT_NEWSLETTER_UNSUBSCRIBED_SETTING_KEY,
   MAIL_EVENT_CUSTOMER_DELETED_SETTING_KEY,
   MAIL_EVENT_PAYMENT_FAILED_SETTING_KEY,
+  MAIL_EVENT_PAYMENT_LINK_SETTING_KEY,
+  MAIL_EVENT_STOCK_ALERT_SETTING_KEY,
+  MAIL_EVENT_GOOGLE_LINKED_SETTING_KEY,
   type CommerceSettingKey,
 } from "../../../modules/commerce-settings/definitions"
 import type { MailToSend } from "./prepare"
@@ -42,6 +45,9 @@ export type MailEventId =
   | "newsletter_unsubscribed"
   | "customer_deleted"
   | "payment_failed"
+  | "payment_link"
+  | "stock_alert"
+  | "google_linked"
   | "password_reset"
   | "newsletter_subscribe"
   | "form_received"
@@ -130,6 +136,30 @@ export const MAIL_EVENTS: readonly MailEventDefinition[] = [
     label: "Sikertelen fizetés",
     settingKey: MAIL_EVENT_PAYMENT_FAILED_SETTING_KEY,
     templates: ["payment-failed"],
+    envSwitch: null,
+  },
+  // barracuda's E7 proposal (2026-12-18): three families that had no switch. NOT switched, on purpose: the Google link CONFIRMATION
+  // (the link that finishes the linking: off, the feature breaks), the gift card mails (they carry the bought code, sent without
+  // deliverShopMail) and the old shop's closing mail (a one-time, hand-started run with its own claim table).
+  {
+    id: "payment_link",
+    label: "Fizetési link és emlékeztető",
+    settingKey: MAIL_EVENT_PAYMENT_LINK_SETTING_KEY,
+    templates: ["order-payment-link", "order-payment-reminder"],
+    envSwitch: null,
+  },
+  {
+    id: "stock_alert",
+    label: "Értesítés, ha a termék újra kapható",
+    settingKey: MAIL_EVENT_STOCK_ALERT_SETTING_KEY,
+    templates: ["stock-alert-confirm", "stock-alert-arrival"],
+    envSwitch: null,
+  },
+  {
+    id: "google_linked",
+    label: "Google-fiók összekötve",
+    settingKey: MAIL_EVENT_GOOGLE_LINKED_SETTING_KEY,
+    templates: ["google-linked"],
     envSwitch: null,
   },
   {
