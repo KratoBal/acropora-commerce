@@ -22,7 +22,8 @@ const ON = {
 const warnings: string[] = []
 const render = jest.fn()
 const send = jest.fn()
-const deps = { logger: { warn: (message: string) => warnings.push(message) }, render, send }
+const collect = jest.fn()
+const deps = { logger: { warn: (message: string) => warnings.push(message) }, render, send, collect }
 const input = { unas_id: "77", to: "vevo@example.hu", name: "Kiss Anna", closes_at: "2027-02-15" }
 
 beforeEach(() => {
@@ -30,6 +31,8 @@ beforeEach(() => {
   render.mockResolvedValue({ ok: true, subject: "Tárgy", html: "<p>Szöveg</p>", text: "Szöveg", customized: false })
   send.mockReset()
   send.mockResolvedValue(undefined)
+  collect.mockReset()
+  collect.mockResolvedValue({ id: "tmail_1", kept: true })
   warnings.length = 0
 })
 
@@ -69,6 +72,26 @@ describe("notifyUnasClosing", () => {
       reason: "send_failed",
     })
     expect(send).not.toHaveBeenCalled()
+  })
+
+  it("a collecting test shop keeps it, one row per UNAS customer, and Brevo is never asked (task teszt-levelgyujto-commerce)", async () => {
+    const { ACROPORA_SHOP_ENV: _production, ...testShop } = ON
+    expect(await notifyUnasClosing(deps, input, { ...testShop, ACROPORA_WEBSHOP_MAIL_REDIRECT_TO: "teszt@example.test" })).toEqual({ sent: true })
+    expect(send).not.toHaveBeenCalled()
+    expect(collect.mock.calls).toEqual([
+      [
+        {
+          template: "unas-closing",
+          resource_type: "unas_customer",
+          resource_id: "77",
+          idempotency_key: "unas-closing:77",
+          to: "vevo@example.hu",
+          subject: "Tárgy",
+          text: "Szöveg",
+          html: "<p>Szöveg</p>",
+        },
+      ],
+    ])
   })
 
   it("sends nothing without its own switch, the OS renderer, Brevo's key or sender, or the storefront address", async () => {

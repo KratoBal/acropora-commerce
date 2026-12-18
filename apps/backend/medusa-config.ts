@@ -6,7 +6,7 @@ import {
   googleAuthCustomerMethods,
   googleAuthModules,
 } from "./src/workflows/utils/google-login/config"
-import { webshopMailModules } from "./src/workflows/utils/webshop-mail-config"
+import { testMailModules, webshopMailModules } from "./src/workflows/utils/webshop-mail-config"
 import { STORE_RELATIONS_LIMIT } from "./src/api/store-relations-limit"
 import { logLegalGateMode } from "./src/workflows/utils/legal-documents"
 
@@ -217,6 +217,8 @@ module.exports = defineConfig({
     {
       resolve: "./src/modules/webshop-mail-outbox",
     },
+    // a test shop keeps its mails instead of sending them (task teszt-levelgyujto-commerce); not loaded on the production shop
+    ...testMailModules(),
     {
       resolve: "./src/modules/product-knowledge",
     },

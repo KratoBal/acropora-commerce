@@ -165,9 +165,30 @@ export const WEBSHOP_SHOP_ENV = "ACROPORA_SHOP_ENV"
 
 export const isProductionShop = (env: NodeJS.ProcessEnv = process.env): boolean => env[WEBSHOP_SHOP_ENV]?.trim() === "production"
 
-/** `true`: the mail must NOT leave (not production, and no redirect). */
+/**
+ * A TEST SHOP KEEPS ITS MAILS (acrobot 76650, 76657; task teszt-levelgyujto-commerce). With the redirect, every test mail went to one
+ * human inbox: a walkthrough sent it about 150 mails, and the fleet could not read any of them. On a shop that is NOT production, the
+ * sink decides: `collect` (the default; anything but exactly `redirect`) keeps the mail in the `test_mail` module and sends it to
+ * nobody; `redirect` is the old way (the redirect address, or no mail without one). The production shop never reads it.
+ */
+export const WEBSHOP_MAIL_SINK_ENV = "ACROPORA_WEBSHOP_MAIL_SINK"
+
+export type WebshopMailSink = "collect" | "redirect"
+
+export const webshopMailSink = (env: NodeJS.ProcessEnv = process.env): WebshopMailSink =>
+  env[WEBSHOP_MAIL_SINK_ENV]?.trim().toLowerCase() === "redirect" ? "redirect" : "collect"
+
+/** `true`: this shop keeps its mails in the collector instead of sending them. Never on the production shop. */
+export const webshopMailCollects = (env: NodeJS.ProcessEnv = process.env): boolean =>
+  !isProductionShop(env) && webshopMailSink(env) === "collect"
+
+/** The collector module, on a shop that is not production only (the production shop does not even load it). */
+export const testMailModules = (env: NodeJS.ProcessEnv = process.env) =>
+  isProductionShop(env) ? [] : [{ resolve: "./src/modules/test-mail" as const }]
+
+/** `true`: the mail must NOT leave (not production, the old redirect way, and no redirect). */
 export const webshopMailBlockedWithoutRedirect = (env: NodeJS.ProcessEnv = process.env): boolean =>
-  !isProductionShop(env) && webshopMailRedirect(env).kind === "off"
+  !isProductionShop(env) && !webshopMailCollects(env) && webshopMailRedirect(env).kind === "off"
 
 /**
  * The startup line when the mail is on: what the redirect and the production mark are, and whether the guard lets a mail leave.
@@ -181,6 +202,11 @@ export const webshopMailGuardLine = (env: NodeJS.ProcessEnv = process.env): stri
     redirect.kind === "to" ? "be (1 cím)" : redirect.kind === "invalid" ? `ÉRVÉNYTELEN (${entries} bejegyzés, nem egy cím: a levél nem megy ki)` : "ki (0 cím)"
   const production = isProductionShop(env)
   const blocked = webshopMailBlockedWithoutRedirect(env)
+  if (webshopMailCollects(env))
+    return (
+      `átirányítás: ${redirectText}; éles bolt (${WEBSHOP_SHOP_ENV}=production): nem; ` +
+      `TESZT-GYŰJTŐ (${WEBSHOP_MAIL_SINK_ENV}): a levelek a test_mail táblába kerülnek, senkinek nem mennek ki.`
+    )
   return (
     `átirányítás: ${redirectText}; éles bolt (${WEBSHOP_SHOP_ENV}=production): ${production ? "igen" : "nem"}; ` +
     (blocked

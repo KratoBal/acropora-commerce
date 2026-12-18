@@ -112,7 +112,8 @@ describe("preparePaymentDelayedMail", () => {
 describe("notifyHoldReleased", () => {
   it("a failed send is reported, not thrown: the release stands", async () => {
     const previous = { ...process.env }
-    Object.assign(process.env, ON)
+    // the production shop, so the send reaches the (failing) notification module; a test shop would collect it
+    Object.assign(process.env, ON, { ACROPORA_SHOP_ENV: "production" })
     const errors: string[] = []
     try {
       const container = {

@@ -490,13 +490,13 @@ describe("sending", () => {
   it("goes to the email channel with the idempotency key and the written content", async () => {
     const createNotifications = jest.fn(async () => ({}))
     const content = { subject: "S", text: "T", html: "<p>T</p>" }
-    await sendShopMail({ createNotifications }, {
-      to: "vevo@example.test",
-      template: "order-placed",
-      idempotency_key: "order-placed:order_1",
-      resource_id: "order_1",
-      content,
-    })
+    // the production shop: the mail goes to the notification module (a test shop collects it, mail-redirect.unit.spec.ts)
+    const container = { resolve: (key: string) => (key === "notification" ? { createNotifications } : undefined) }
+    await sendShopMail(
+      container,
+      { to: "vevo@example.test", template: "order-placed", idempotency_key: "order-placed:order_1", resource_id: "order_1", content },
+      { ACROPORA_SHOP_ENV: "production" }
+    )
     expect(createNotifications).toHaveBeenCalledWith(
       expect.objectContaining({
         to: "vevo@example.test",

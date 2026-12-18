@@ -4,6 +4,7 @@ import { type BrevoMail, type BrevoTransactionalConfig, brevoSendUncertain, brev
 import { renderRequest } from "./facts"
 import { storefrontPageUrl } from "./order-view-url"
 import { type OsMailRenderConfig, type OsRenderResult, osMailRenderConfig } from "./os-mail-render"
+import type { TestMailInput } from "../../../modules/test-mail/service"
 import { mailAsSent } from "./send"
 
 /**
@@ -43,6 +44,8 @@ export type UnasClosingDeps = {
   logger: Pick<Logger, "warn">
   render: (request: ReturnType<typeof renderRequest>, config: OsMailRenderConfig) => Promise<OsRenderResult>
   send: (config: BrevoTransactionalConfig, mail: BrevoMail) => Promise<void>
+  /** A collecting test shop keeps the mail here instead of sending it (task teszt-levelgyujto-commerce). */
+  collect: (mail: TestMailInput) => Promise<unknown>
 }
 
 /** Whether a send could go now: the switch, the OS renderer, Brevo and the storefront's https address. */
@@ -82,7 +85,13 @@ export const notifyUnasClosing = async (
     }
     // the shop's test redirect: on the test shop every mail goes to the redirect address, saying who it was meant for
     stage = "redirect"
-    const out = mailAsSent({ to: input.to, content: { subject: rendered.subject, text: rendered.text, html: rendered.html } }, env)
+    const content = { subject: rendered.subject, text: rendered.text, html: rendered.html }
+    const out = mailAsSent({ to: input.to, content }, env)
+    if (out.kind === "collect") {
+      // a collecting test shop: kept, sent to nobody; one row per UNAS customer
+      await deps.collect({ template: "unas-closing", resource_type: "unas_customer", resource_id: input.unas_id, idempotency_key: `unas-closing:${input.unas_id}`, to: input.to, ...content })
+      return { sent: true }
+    }
     stage = "brevo"
     await deps.send(brevo, { to: out.to, ...out.content, tag: "unas-closing" })
     return { sent: true }

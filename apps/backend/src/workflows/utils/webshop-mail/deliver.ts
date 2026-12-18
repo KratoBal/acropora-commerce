@@ -80,7 +80,7 @@ export const outboxOperations = (
     },
     render: (request) => renderWithOs(request, osMailRenderConfig(env)),
     send: async (mail) => {
-      await sendShopMail(container.resolve(Modules.NOTIFICATION), mail, env)
+      await sendShopMail(container, mail, env)
     },
     now: () => new Date(),
   }
@@ -102,7 +102,7 @@ export const deliverShopMail = async (
   if (!(await mailEventEnabledForTemplate(container, mail.template, env)))
     return { sent: false, skipped: true, reason: `A(z) ${mailEventOfTemplate(mail.template)?.label ?? mail.template} levele ki van kapcsolva a beállításokban, ezért nem megy el.` }
   if (webshopMailRenderer(env) !== "os" || !mail.render) {
-    await sendShopMail(container.resolve(Modules.NOTIFICATION), mail, env)
+    await sendShopMail(container, mail, env)
     return { sent: true }
   }
   return deliverThroughOutbox(mail as MailToSend & { render: MailRenderFacts }, outboxOperations(container, env))

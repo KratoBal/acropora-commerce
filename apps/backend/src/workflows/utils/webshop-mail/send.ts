@@ -1,10 +1,14 @@
 import type { CreateNotificationDTO } from "@medusajs/framework/types"
-import { MedusaError } from "@medusajs/framework/utils"
+import { MedusaError, Modules } from "@medusajs/framework/utils"
+
+import { TEST_MAIL_MODULE } from "../../../modules/test-mail"
+import type { TestMailCollector } from "../../../modules/test-mail/service"
 
 import {
   WEBSHOP_MAIL_REDIRECT_ENV,
   WEBSHOP_SHOP_ENV,
   webshopMailBlockedWithoutRedirect,
+  webshopMailCollects,
   webshopMailRedirect,
   webshopMailState,
 } from "../webshop-mail-config"
@@ -25,14 +29,22 @@ const escapeHtml = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
 
 /**
- * The recipient and the content as they leave. With the test redirect on, the mail goes to the
- * redirect address and says, in the subject and at the top of both bodies, who it was meant for.
- * A redirect value that is set but not one address stops the mail (it throws, the outbox keeps the
- * row and its error): it never falls back to the real recipient.
+ * Where a mail goes. On a test shop that collects (the default, `webshopMailCollects`) it goes NOWHERE: the caller keeps it in the
+ * collector, with its real recipient and content. Otherwise: the recipient and the content as they leave. With the test redirect on,
+ * the mail goes to the redirect address and says, in the subject and at the top of both bodies, who it was meant for. A redirect
+ * value that is set but not one address stops the mail (it throws, the outbox keeps the row and its error): it never falls back to
+ * the real recipient.
  */
-export const mailAsSent = (
+export type ShopMailOut = { kind: "collect" } | { kind: "send"; to: string; content: MailToSend["content"] }
+
+export const mailAsSent = (mail: Pick<MailToSend, "to" | "content">, env: NodeJS.ProcessEnv = process.env): ShopMailOut => {
+  if (webshopMailCollects(env)) return { kind: "collect" }
+  return { kind: "send", ...mailAsSentWithoutCollector(mail, env) }
+}
+
+const mailAsSentWithoutCollector = (
   mail: Pick<MailToSend, "to" | "content">,
-  env: NodeJS.ProcessEnv = process.env
+  env: NodeJS.ProcessEnv
 ): { to: string; content: MailToSend["content"] } => {
   const redirect = webshopMailRedirect(env)
   // a NOT-production shop without a redirect never mails the real recipient (acrobot 75952): the throw keeps the outbox row and its error
@@ -68,10 +80,45 @@ const SIGN_UP_RESOURCE: Partial<Record<MailToSend["template"], string>> = {
   "google-linked": "customer",
 }
 
-/** One mail through the email channel; the idempotency key keeps it single. */
-export const sendShopMail = (notifications: NotificationModule, mail: MailToSend, env: NodeJS.ProcessEnv = process.env) => {
-  const { to, content } = mailAsSent(mail, env)
-  return notifications.createNotifications({
+/**
+ * "IS THIS MAIL ALREADY OUT?" ON A COLLECTING TEST SHOP: the notification module never sees a collected mail, so asking it would
+ * answer "no" forever and the mail would be prepared again and again. There the collector answers (a kept row with these fields).
+ */
+export const collectedMailKept = async (
+  container: ShopMailContainer,
+  filters: { idempotency_key?: string; resource_id?: string; template?: string }
+): Promise<boolean> => {
+  const collector = container.resolve(TEST_MAIL_MODULE) as {
+    listTestMails(filters: Record<string, unknown>, config: Record<string, unknown>): Promise<unknown[]>
+  }
+  return (await collector.listTestMails(filters, { take: 1, select: ["id"] })).length > 0
+}
+
+/** The container's two modules a shop mail may go to: the collector exists on a test shop only. */
+export type ShopMailContainer = { resolve(key: string): unknown }
+
+/** One mail through the email channel, or, on a collecting test shop, into the collector; the idempotency key keeps it single. */
+export const sendShopMail = async (container: ShopMailContainer, mail: MailToSend, env: NodeJS.ProcessEnv = process.env) => {
+  const out = mailAsSent(mail, env)
+  if (out.kind === "collect") {
+    // the collector is loaded on every shop that is not production; without it the mail stops (it throws), it is never sent instead
+    const collector = container.resolve(TEST_MAIL_MODULE) as TestMailCollector
+    await collector.capture({
+      template: mail.template,
+      trigger_type: mail.trigger ?? mail.template,
+      resource_type: SIGN_UP_RESOURCE[mail.template] ?? "order",
+      resource_id: mail.resource_id,
+      idempotency_key: mail.idempotency_key,
+      to: mail.to,
+      subject: mail.content.subject,
+      text: mail.content.text,
+      html: mail.content.html,
+    })
+    return
+  }
+  const { to, content } = out
+  const notifications = container.resolve(Modules.NOTIFICATION) as NotificationModule
+  await notifications.createNotifications({
     to,
     channel: "email",
     template: mail.template,

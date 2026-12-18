@@ -14,6 +14,8 @@ import type { PaymentLinkMailDeps } from "./payment-link-mail"
 import type { StatusMailDeps } from "./status-mail"
 import { buyerCompanyOfOrder } from "./buyer-company"
 import { livestockKindsOfOrder } from "./livestock-kinds"
+import { collectedMailKept } from "./send"
+import { webshopMailCollects } from "../webshop-mail-config"
 import { PRODUCT_KNOWLEDGE_MODULE } from "../../../modules/product-knowledge"
 import type ProductKnowledgeModuleService from "../../../modules/product-knowledge/service"
 
@@ -152,7 +154,12 @@ export const refundMailOperations = (container: MedusaContainer): RefundMailDeps
   failure. The `idempotency_key` filter is the one the module filters on
   internally; the public filter type does not name it, hence the cast.
 */
-const notificationSent = async (container: MedusaContainer, filters: Record<string, unknown>): Promise<boolean> => {
+const notificationSent = async (
+  container: MedusaContainer,
+  filters: { idempotency_key?: string; resource_id?: string; template?: string }
+): Promise<boolean> => {
+  // a collecting test shop's mails are in the collector, not in the notification module (task teszt-levelgyujto-commerce)
+  if (webshopMailCollects()) return collectedMailKept(container, filters)
   const notifications = container.resolve(Modules.NOTIFICATION) as unknown as {
     listNotifications(filters: Record<string, unknown>): Promise<{ status?: string }[]>
   }
