@@ -2,6 +2,7 @@ import { HttpTypes } from "@medusajs/types"
 import { NextRequest, NextResponse } from "next/server"
 import { DEFAULT_LOCALE, countryOf, localeOf } from "@lib/i18n/locale"
 import { statikusGyokerUt } from "@lib/util/statikus-utak"
+import { VEDETT_FEJLECEK, vedelemDontes } from "@lib/util/kirakat-vedelem"
 import { belsoUtKivulrol } from "../belso-utvonalak"
 import {
   cacheAzonositoSutiBeallitas,
@@ -152,6 +153,37 @@ function a2Tovabb(request: NextRequest): NextResponse {
 }
 
 export async function middleware(request: NextRequest) {
+  // A KIRAKAT JELSZAVAS VEDELME (atallasi terv E5, `lib/util/kirakat-vedelem.ts`): minden mas dontes ELOTT, alapbol ki
+  const vedelem = vedelemDontes(
+    process.env,
+    request.headers.get("authorization"),
+  )
+  if (vedelem.kind === "jelszot-ker" || vedelem.kind === "beallitas-hiba") {
+    const elutasitas = new NextResponse(
+      vedelem.kind === "jelszot-ker"
+        ? "Jelszo szukseges."
+        : "A bolt most nem erheto el.",
+      { status: vedelem.kind === "jelszot-ker" ? 401 : 503 },
+    )
+    if (vedelem.kind === "jelszot-ker")
+      elutasitas.headers.set(
+        "WWW-Authenticate",
+        'Basic realm="Acropora", charset="UTF-8"',
+      )
+    for (const [kulcs, ertek] of Object.entries(VEDETT_FEJLECEK))
+      elutasitas.headers.set(kulcs, ertek)
+    return elutasitas
+  }
+  const valasz = await middlewareVedelemUtan(request)
+  if (vedelem.kind === "beenged")
+    for (const [kulcs, ertek] of Object.entries(VEDETT_FEJLECEK))
+      valasz.headers.set(kulcs, ertek)
+  return valasz
+}
+
+async function middlewareVedelemUtan(
+  request: NextRequest,
+): Promise<NextResponse> {
   const vegleges = a2Vegleges(request.nextUrl.pathname)
   if (vegleges !== null && a2Aktiv(process.env)) {
     const atiranyitas = NextResponse.redirect(

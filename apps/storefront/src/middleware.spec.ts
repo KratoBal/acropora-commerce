@@ -365,3 +365,81 @@ describe("az A v2 átkapcsolás a middleware-ben", () => {
     expect(rewrite(valasz)).toBeNull()
   })
 })
+
+/*
+  A KIRAKAT JELSZAVAS VEDELME A MIDDLEWARE VALASZABAN (atallasi terv E5). MI PIROSIT: bekapcsolva jelszo nelkul nem 401 (vagy nincs
+  WWW-Authenticate), rossz beallitassal nem 503; a jo jelszoval nem a szokasos valasz jon, vagy hianyzik a noindex; kikapcsolva
+  barmi megvaltozik.
+*/
+describe("a kirakat jelszavas vedelme a middleware-ben", () => {
+  const vedett = async (
+    ut: string,
+    authorization?: string,
+    hozzaferes = "belso:hosszu-jelszo-42",
+  ) => {
+    vi.resetModules()
+    vi.stubEnv("NEXT_PUBLIC_MEDUSA_BACKEND_URL", BACKEND)
+    vi.stubEnv("NEXT_PUBLIC_DEFAULT_REGION", "hu")
+    vi.stubEnv("NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY", "")
+    vi.stubEnv("KIRAKAT_VEDELEM", "jelszo")
+    vi.stubEnv("KIRAKAT_VEDELEM_HOZZAFERES", hozzaferes)
+    const lekeres = vi.fn(async () => Response.json(regiok(["hu"])))
+    vi.stubGlobal("fetch", lekeres)
+    const { middleware } = await import("./middleware")
+    const valasz = await middleware(
+      new NextRequest(
+        `https://bolt.test${ut}`,
+        authorization ? { headers: { authorization } } : undefined,
+      ),
+    )
+    return { valasz, lekeres }
+  }
+
+  it("jelszo nelkul 401, Basic keressel, noindex, es a regio-lekeres sem fut", async () => {
+    const { valasz, lekeres } = await vedett("/hu/termek/hanna")
+    expect(valasz.status).toBe(401)
+    expect(valasz.headers.get("www-authenticate")).toMatch(
+      /^Basic realm="Acropora"/,
+    )
+    expect(valasz.headers.get("x-robots-tag")).toBe("noindex, nofollow")
+    expect(lekeres).not.toHaveBeenCalled()
+  })
+
+  it("rossz jelszoval is 401", async () => {
+    const { valasz } = await vedett(
+      "/hu",
+      `Basic ${btoa("belso:rossz-jelszo-0000")}`,
+    )
+    expect(valasz.status).toBe(401)
+  })
+
+  it("a jo jelszoval a szokasos valasz jon (itt a 301 az orszagos cimre), noindex es no-store fejleccel", async () => {
+    const { valasz } = await vedett(
+      "/termek/hanna",
+      `Basic ${btoa("belso:hosszu-jelszo-42")}`,
+    )
+    expect(valasz.status).toBe(301)
+    expect(valasz.headers.get("location")).toBe(
+      "https://bolt.test/hu/termek/hanna",
+    )
+    expect(valasz.headers.get("x-robots-tag")).toBe("noindex, nofollow")
+    expect(valasz.headers.get("cache-control")).toBe("private, no-store")
+  })
+
+  it("bekapcsolt vedelem gyenge hozzaferessel: 503, senki nem jut be", async () => {
+    const { valasz } = await vedett(
+      "/hu",
+      `Basic ${btoa("belso:rovid")}`,
+      "belso:rovid",
+    )
+    expect(valasz.status).toBe(503)
+    expect(valasz.headers.get("www-authenticate")).toBeNull()
+  })
+
+  it("kikapcsolva a valasz ugyanaz, mint eddig: nincs jelszokeres, nincs vedett fejlec", async () => {
+    const { valasz } = await futtat("/termek/hanna?v_id=1")
+    expect(valasz.status).toBe(301)
+    expect(valasz.headers.get("www-authenticate")).toBeNull()
+    expect(valasz.headers.get("x-robots-tag")).toBeNull()
+  })
+})
