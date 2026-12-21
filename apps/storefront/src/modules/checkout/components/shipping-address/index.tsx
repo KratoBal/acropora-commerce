@@ -319,8 +319,8 @@ const ShippingAddress = ({
             onChange={onCegesChange}
             className={
               a2
-                ? "h-6 w-6 accent-[var(--ink)]"
-                : "h-[18px] w-[18px] accent-[var(--acr-color-navy)]"
+                ? "h-6 w-6 shrink-0 accent-[var(--ink)]"
+                : "h-[18px] w-[18px] shrink-0 accent-[var(--acr-color-navy)]"
             }
             data-testid="ceges-vasarlas-pipa"
           />
@@ -378,8 +378,8 @@ const ShippingAddress = ({
               onChange={onChange}
               className={
                 a2
-                  ? "h-6 w-6 accent-[var(--ink)]"
-                  : "h-[18px] w-[18px] accent-[var(--acr-color-navy)]"
+                  ? "h-6 w-6 shrink-0 accent-[var(--ink)]"
+                  : "h-[18px] w-[18px] shrink-0 accent-[var(--acr-color-navy)]"
               }
               data-testid="billing-address-checkbox"
             />
