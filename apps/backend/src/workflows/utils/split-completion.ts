@@ -149,6 +149,11 @@ export type SplitOperations = {
   /** A payment session with this provider, and its fee lines in line with it. */
   ensurePayment(cartId: string, providerId: string): Promise<void>
   complete(cartId: string): Promise<string>
+  /**
+   * Re-prices the cart at the moment the order is placed or the card payment is started, and throws `CART_PRICE_CHANGED_CODE` when any
+   * line's price moved (a sale ended or started since the customer's last cart operation: `cart-price-guard.ts`).
+   */
+  refreshPrices(cartId: string): Promise<void>
   linkOrders(parentOrderId: string, pickupOrderId: string): Promise<void>
   warn(message: string): void
   /**
@@ -298,6 +303,17 @@ const completeSplitCartLocked = async (
       }
     }
     return finishPickup(ops, cart.order_id, pickupCartId, config.payAtStoreProviderId)
+  }
+
+  // THE PRICES AT THE MOMENT OF PLACING (card ae3b5c4d): an ended or started sale must not be charged at the old price. A card payment
+  // was re-priced when it STARTED (`startCardPayment`, before the intent and the hold), and what the customer confirmed on the card is
+  // what is held: a refresh here would drop the confirmed session, so the card path is left to its own check. Every other method
+  // (cash on delivery, pay at the shop, transfer, store pickup) has no intent, and this is where its prices are checked.
+  const cardConfirmed =
+    !!cart.payment_provider_id && config.onlineCardProviderIds.includes(cart.payment_provider_id)
+
+  if (!cardConfirmed) {
+    await ops.refreshPrices(cartId)
   }
 
   const splitIds = new Set(await ops.splitLineIds(cartId))
@@ -603,6 +619,9 @@ const startCardPaymentLocked = async (
   if (cart.completed_at) {
     throw new MedusaError(MedusaError.Types.NOT_ALLOWED, `Cart ${cartId} is already completed`)
   }
+
+  // BEFORE ANY INTENT OR HOLD EXISTS (card ae3b5c4d): re-priced now, so the card is never held for an expired sale's total.
+  await ops.refreshPrices(cartId)
 
   const pickupCartId = await linkedPickupCartId(ops, cart)
   const splitIds = new Set(await ops.splitLineIds(cartId))

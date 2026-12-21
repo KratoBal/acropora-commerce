@@ -3,6 +3,7 @@
 import { sdk } from "@lib/config"
 import type { Key } from "@lib/i18n/dictionary"
 import {
+  arValtozottAzUzenetben,
   fizetesUzenet,
   fizetesUzenetKod,
   hibaAllapota,
@@ -92,6 +93,8 @@ export async function inditsStripeKozosFizetest(cartId: string): Promise<
       hibaAllapota(hiba) ?? "(nincs állapotkód)",
       hiba instanceof Error ? hiba.message : String(hiba),
     )
+    // A KOSAR ARA KOZBEN MEGVALTOZOTT (ae3b5c4d): a hatter ujraarazta a kosarat, a gyorsitotarazott nezet a regi osszeget mutatna
+    if (arValtozottAzUzenetben(hiba)) updateTag(await getCacheTag("carts"))
     return {
       ok: false,
       uzenet: rendelesHibaUzenet(hiba),

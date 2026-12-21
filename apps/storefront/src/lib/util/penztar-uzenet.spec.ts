@@ -20,6 +20,9 @@ import {
   SZALLITAS_ELUTASITVA,
   SZALLITAS_MOST_NEM_SIKERULT,
   JOGI_DOKUMENTUM_HIANY_KOD,
+  AR_VALTOZOTT_KOD,
+  RENDELES_AR_VALTOZOTT,
+  arValtozottAzUzenetben,
   RENDELES_JOGI_HIANY,
   fizetesHibaUzenet,
   fizetesUzenet,
@@ -293,5 +296,51 @@ describe("a saját kedvezmény kuponja a lezáráson", () => {
     expect(hatter).toContain(
       'PERSONAL_DISCOUNT_COUPON = "personal_discount_coupon"',
     )
+  })
+})
+
+/**
+ * A KOSAR ARA KOZBEN MEGVALTOZOTT (kartya ae3b5c4d; mert 2026-12-21: egy lejart akcios arral leadott rendeles). A hatter a leadas es a kartyas
+ * fizetes inditasa elott ujraarazza a kosarat, es ha egy ar eltert, `cart_price_changed:` kodu hibaval megall. MI PIROSIT: ha a vevo a
+ * szokasos "nem sikerult" mondatot kapna (nem tudna, hogy az ar valtozott, es nem terhelodott semmi); ha a mondat es a szotar kulcsa elter;
+ * ha a kod elter a hatterbeli kodtol; ha egy mas hiba kapna ezt a mondatot.
+ */
+describe("a kosar-ar valtozasanak hibaja", () => {
+  const hiba = new Error(
+    `${AR_VALTOZOTT_KOD}: the prices in the cart changed; nothing was charged`,
+  )
+
+  it("a leadas es a fizetes-inditas hibaja a sajat mondatot es a sajat szotar-kulcsot kapja", () => {
+    expect(rendelesHibaUzenet(hiba)).toBe(RENDELES_AR_VALTOZOTT)
+    expect(rendelesHibaKod(hiba)).toBe("checkoutPayment.errPriceChanged")
+    expect(translator("hu")("checkoutPayment.errPriceChanged")).toBe(
+      RENDELES_AR_VALTOZOTT,
+    )
+  })
+
+  it("az angol szotarban is van mondat, es nem a magyar", () => {
+    const en = translator("en")("checkoutPayment.errPriceChanged")
+    expect(en.length).toBeGreaterThan(20)
+    expect(en).not.toBe(RENDELES_AR_VALTOZOTT)
+  })
+
+  it("csak a kodos uzenet ismeri fel: mas hiba nem kapja", () => {
+    expect(arValtozottAzUzenetben(hiba)).toBe(true)
+    expect(arValtozottAzUzenetben(new Error("valami mas"))).toBe(false)
+    expect(arValtozottAzUzenetben(undefined)).toBe(false)
+    expect(rendelesHibaUzenet(new Error("valami mas"))).not.toBe(
+      RENDELES_AR_VALTOZOTT,
+    )
+  })
+
+  it("a kod azonos a hatter kodjaval", () => {
+    const hatter = readFileSync(
+      resolve(
+        __dirname,
+        "../../../../backend/src/workflows/utils/cart-price-guard.ts",
+      ),
+      "utf8",
+    )
+    expect(hatter).toContain(`CART_PRICE_CHANGED_CODE = "${AR_VALTOZOTT_KOD}"`)
   })
 })

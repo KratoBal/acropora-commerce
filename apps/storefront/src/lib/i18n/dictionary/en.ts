@@ -1597,6 +1597,8 @@ export const en: Dictionary = {
       "{title}: another cart is holding this piece right now, so you cannot order it yet. Try again later or choose a similar piece.",
     errPersonalDiscountCoupon:
       "You cannot use this coupon, because you have your own discount. Remove the coupon from the cart and try again.",
+    errPriceChanged:
+      "A price changed in the meantime (for example a sale ended or started), so your cart was updated. Check the new total and place the order again; your card was not charged.",
     errSplitDiscount:
       "Because of the live animal your cart splits into two orders, and the discount cannot apply the same way. Order the live animal in a separate cart, or remove the coupon, and try again.",
     errLegalMissing:

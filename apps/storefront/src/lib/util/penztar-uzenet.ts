@@ -142,6 +142,23 @@ export const JOGI_DOKUMENTUM_HIANY_KOD = "legal_documents_missing"
 export const RENDELES_SAJAT_KEDVEZMENY_KUPON =
   "Ezt a kupont nem tudod felhasználni, mert saját kedvezményed van. Vedd le a kupont a kosárból, és próbáld újra."
 
+/**
+ * A HATTER KODJA, HA A KOSAR ARA MEGVALTOZOTT A LEADASIG (kartya ae3b5c4d, mert 2026-12-21: egy lejart akcios arral leadott rendeles). A
+ * hatter a leadas es a kartyas fizetes inditasa elott ujraarazza a kosarat; ha egy sor ara elter attol, amit a vevo latott, a leadas
+ * megall, MIELOTT barmi terhelodne vagy zarolodna. A kod a hatter `cart-price-guard.ts` fajljaban all (`CART_PRICE_CHANGED_CODE`); a ketto
+ * egyezeset a `penztar-uzenet.spec.ts` rogziti.
+ */
+export const AR_VALTOZOTT_KOD = "cart_price_changed"
+
+/** A hiba uzenete a kosar-ar valtozasat jelzi-e (a hatter kodja `${AR_VALTOZOTT_KOD}:`). */
+export const arValtozottAzUzenetben = (hiba: unknown): boolean =>
+  (hiba instanceof Error ? hiba.message : String(hiba ?? "")).includes(
+    `${AR_VALTOZOTT_KOD}:`,
+  )
+
+export const RENDELES_AR_VALTOZOTT =
+  "Közben megváltozott egy ár (például lejárt vagy elindult egy akció), ezért a kosarad frissült. Nézd át az új végösszeget, és add le újra a rendelést; a kártyádat nem terheltük."
+
 export const RENDELES_JOGI_HIANY =
   "A rendelést most nem tudjuk fogadni: az ÁSZF és az adatkezelési tájékoztató még nincs közzétéve."
 
@@ -165,6 +182,7 @@ export function rendelesHibaUzenet(hiba: unknown): string {
   if (szoveg.includes(SAJAT_KEDVEZMENY_KUPON_KOD))
     return RENDELES_SAJAT_KEDVEZMENY_KUPON
   if (szoveg.includes(`${FOGLALT_KOD}:`)) return RENDELES_DARAB_FOGLALT
+  if (szoveg.includes(`${AR_VALTOZOTT_KOD}:`)) return RENDELES_AR_VALTOZOTT
   return szoveg.includes(BONTAS_KEDVEZMENY_KOD)
     ? RENDELES_KEDVEZMENY_BONTAS
     : rendelesUzenet(hibaAllapota(hiba))
@@ -188,6 +206,8 @@ export function rendelesHibaKod(hiba: unknown): Key {
     return foglaltNevek(szoveg)
       ? "checkoutPayment.errPieceHeldNamed"
       : "checkoutPayment.errPieceHeld"
+  if (szoveg.includes(`${AR_VALTOZOTT_KOD}:`))
+    return "checkoutPayment.errPriceChanged"
   return szoveg.includes(BONTAS_KEDVEZMENY_KOD)
     ? "checkoutPayment.errSplitDiscount"
     : rendelesUzenetKod(hibaAllapota(hiba))
