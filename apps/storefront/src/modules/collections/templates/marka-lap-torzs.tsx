@@ -15,7 +15,8 @@ import { LAP_MERET } from "@lib/util/lap-meret"
 import { csakLapszam, lapszamLetezik } from "@lib/util/lapszam"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 import JsonLd from "@modules/common/components/json-ld"
-import { morzsaLd } from "@lib/seo/strukturalt-adat"
+import { markaLd, morzsaLd } from "@lib/seo/strukturalt-adat"
+import { markaCanonical } from "@lib/util/lap-canonical"
 import { getBaseURL } from "@lib/util/env"
 
 /**
@@ -77,6 +78,14 @@ export async function markaLapTorzs(
           { nev: markaNev },
         ])
       : null
+  // a markaoldal `Brand` elemet is kap (K22): sameAs a gyarto weboldala; weboldal nelkul vagy nem tiszta https cimmel nincs blokk. A regi gyujtemeny-uton nincs `marka` (null), tehat blokk sincs
+  const markaAdat = marka
+    ? markaLd({
+        nev: markaNev,
+        url: `${getBaseURL()}${markaCanonical(params.countryCode, params.handle)}`,
+        weboldal: marka.website_url,
+      })
+    : null
 
   // a nem letezo lapszam 404 (`lapszam.ts`); a lista 18-as lapokat mutat
   const lap = csakLapszam(searchParams)
@@ -129,6 +138,7 @@ export async function markaLapTorzs(
             kategoriaHandle={aktiv?.handle}
           />
         </MarkaSablon>
+        <JsonLd adat={markaAdat} />
       </>
     )
   }
@@ -143,6 +153,7 @@ export async function markaLapTorzs(
         countryCode={params.countryCode}
         optionValueIds={optionValueIds}
       />
+      <JsonLd adat={markaAdat} />
     </>
   )
 }
