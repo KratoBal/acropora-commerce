@@ -293,8 +293,10 @@ describe("notifyCustomerUpdated (the mail goes only when what it SHOWS changed)"
 })
 
 describe("the data-change subscriber", () => {
-  it("listens to the profile and to the address events", () => {
-    expect(changedConfig.event).toEqual(["customer.updated", "customer-address.created", "customer-address.updated"])
+  it("listens to the profile and to the address events, under the names the customer module really emits", () => {
+    // written out on purpose: the module's automatic events are <module>.<model>.<action> (measured on the test shop 2026-12-21, an address
+    // under the old hand-written "customer-address.created" sent no mail)
+    expect(changedConfig.event).toEqual(["customer.updated", "customer.customer-address.created", "customer.customer-address.updated"])
   })
 
   it("a profile event carries the customer's id; an address event carries the ADDRESS id and the customer is looked up", async () => {
@@ -303,17 +305,17 @@ describe("the data-change subscriber", () => {
     expect(customers.retrieveCustomer).toHaveBeenLastCalledWith("cus_1", expect.anything())
     customers.retrieveCustomer.mockClear()
     customers.listCustomerAddresses.mockResolvedValue([{ customer_id: "cus_7" }])
-    await customerDataChangedMail({ event: { name: "customer-address.updated", data: { id: "addr_1" } }, container } as never)
+    await customerDataChangedMail({ event: { name: "customer.customer-address.updated", data: { id: "addr_1" } }, container } as never)
     expect(customers.listCustomerAddresses).toHaveBeenCalledWith({ id: "addr_1" }, expect.anything())
     expect(customers.retrieveCustomer).toHaveBeenLastCalledWith("cus_7", expect.anything())
   })
 
   it("an address with no customer, no id, or a lookup that throws: nothing, and no throw", async () => {
     customers.listCustomerAddresses.mockResolvedValue([])
-    await customerDataChangedMail({ event: { name: "customer-address.created", data: { id: "addr_1" } }, container } as never)
+    await customerDataChangedMail({ event: { name: "customer.customer-address.created", data: { id: "addr_1" } }, container } as never)
     await customerDataChangedMail({ event: { name: "customer.updated", data: {} }, container } as never)
     customers.listCustomerAddresses.mockRejectedValue(new TypeError("db"))
-    await customerDataChangedMail({ event: { name: "customer-address.updated", data: { id: "addr_1" } }, container } as never)
+    await customerDataChangedMail({ event: { name: "customer.customer-address.updated", data: { id: "addr_1" } }, container } as never)
     expect(customers.retrieveCustomer).not.toHaveBeenCalled()
     expect(warnings.join(" ")).toContain("TypeError")
   })
