@@ -90,3 +90,68 @@ describe("atiranyitasLista", () => {
     expect(lekeres).toHaveBeenCalledTimes(2)
   })
 })
+
+/**
+ * A RÉGI TERMÉKCÍM A CIKKSZÁMA SZERINT (acrobot 77039). MI PIROSIT: a mért régi link (egy régebbi szöveges résszel) nem éri el a
+ * terméket; egy ismeretlen cikkszám, vagy egy két különböző célra mutató cikkszám átirányít; a pontos cím nem a saját sorát kapja;
+ * egy nem /spd/ cím a cikkszám-úton átirányít.
+ */
+describe("atiranyitasCelja, a cikkszám szerint", () => {
+  const lista = new Map([
+    [
+      "/spd/pseudanthias_squamim/pseudanthias-squamipinnis-lyrafarku-anthias-m",
+      {
+        cel: "/hu/termek/pseudanthias-squamipinnis-lyrafarku-anthias-m",
+        statusz: 301,
+      },
+    ],
+    ["/spd/ketcelu/a-regi-neve", { cel: "/hu/termek/egyik", statusz: 301 }],
+    ["/spd/ketcelu/a-masik-neve", { cel: "/hu/termek/masik", statusz: 301 }],
+    ["/spd/ketnevu/egyik-neve", { cel: "/hu/termek/ugyanaz", statusz: 301 }],
+    ["/spd/ketnevu/masik-neve", { cel: "/hu/termek/ugyanaz", statusz: 301 }],
+    ["/spd/megszunt/x", { cel: "/spd/megszunt/x", statusz: 410 }],
+    ["/pumpa", { cel: "/hu/termek/p", statusz: 301 }],
+  ])
+
+  it("a mért régi link (régebbi szöveges rész) a termékre visz, 301-gyel", () => {
+    expect(
+      atiranyitasCelja(
+        lista,
+        "/spd/Pseudanthias_squamiM/Pseudanthias-squamipinnis-M-Anthias",
+      ),
+    ).toEqual({
+      cel: "/hu/termek/pseudanthias-squamipinnis-lyrafarku-anthias-m",
+      statusz: 301,
+    })
+    // szöveges rész nélkül is, ahogy a régi bolt
+    expect(atiranyitasCelja(lista, "/spd/Pseudanthias_squamiM")?.cel).toBe(
+      "/hu/termek/pseudanthias-squamipinnis-lyrafarku-anthias-m",
+    )
+  })
+
+  it("a pontos cím a saját sorát kapja", () => {
+    expect(atiranyitasCelja(lista, "/spd/ketcelu/a-masik-neve")?.cel).toBe(
+      "/hu/termek/masik",
+    )
+  })
+
+  it("ismeretlen cikkszám, vagy két különböző célra mutató cikkszám: nincs átirányítás (a mai út)", () => {
+    expect(atiranyitasCelja(lista, "/spd/nincsilyen/barmi")).toBeNull()
+    expect(atiranyitasCelja(lista, "/spd/ketcelu/egy-harmadik-nev")).toBeNull()
+  })
+
+  it("két név ugyanarra a célra: az a cél; egy megszűnt termék régi neve: a megszűnt (410)", () => {
+    expect(atiranyitasCelja(lista, "/spd/ketnevu/harmadik-neve")?.cel).toBe(
+      "/hu/termek/ugyanaz",
+    )
+    expect(atiranyitasCelja(lista, "/spd/megszunt/mas-nev")).toEqual({
+      cel: "/spd/megszunt/x",
+      statusz: 410,
+    })
+  })
+
+  it("nem /spd/ cím nem kap cikkszám szerinti célt", () => {
+    expect(atiranyitasCelja(lista, "/pumpa/valami")).toBeNull()
+    expect(atiranyitasCelja(lista, "/spl/pseudanthias_squamim/x")).toBeNull()
+  })
+})
