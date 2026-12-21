@@ -172,11 +172,27 @@ describe("eloTenyek", () => {
     for (const db of [null, undefined, Number.NaN, -1])
       expect(eloTenyek(tenyek, db)).toEqual(tenyek)
   })
-  it("a nulla is darabszam, es az ekezet nelkuli alak is termekszam-teny", () => {
-    expect(eloTenyek([{ value: "16 termek", label: "x" }], 0)[0]?.value).toBe(
-      "0 termék",
+  it("az ekezet nelkuli alak is termekszam-teny; a nulla elhagyja a tenyt (nem 0 termék)", () => {
+    expect(eloTenyek([{ value: "16 termek", label: "x" }], 5)[0]?.value).toBe(
+      "5 termék",
     )
+    expect(
+      eloTenyek(
+        [
+          { value: "Lengyelország", label: "származás" },
+          { value: "16 termék", label: "nálunk kapható" },
+        ],
+        0,
+      ),
+    ).toEqual([{ value: "Lengyelország", label: "származás" }])
   })
+
+  it("ezres szamnal magyar tagolassal ir, mint a begepelt szovegek", () => {
+    const ertek = eloTenyek([{ value: "900 termék", label: "x" }], 1234)[0]
+      ?.value
+    expect(ertek?.replace(/\s/g, " ")).toBe("1 234 termék")
+  })
+
   it("nem termekszam-tenyt nem erint: szoveg a szam elott/utan, mas szo", () => {
     const masok = [
       { value: "tengeri akvarisztika", label: "fő termékcsalád" },

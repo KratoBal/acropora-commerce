@@ -34,11 +34,17 @@ export function eloTenyek(
     termekDb < 0
   )
     return tenyek
-  return tenyek.map((teny) =>
-    /^\d[\d\s.]*\s+term[ée]k$/i.test(teny.value.trim())
-      ? { ...teny, value: `${termekDb} termék` }
-      : teny,
+  // a begepelt szovegek "1 234" alakot hasznalnak: az elo szam is ezres tagolassal (barracuda, #1183). Sajat tagolas, mert a hu-HU Intl a negyjegyuet nem tagolja
+  // ("1234", a "12 345" igen), a tagolo pedig fix szokoz, hogy a szam ne torjon ketto a sor veget
+  const szam = String(Math.trunc(termekDb)).replace(
+    /\B(?=(\d{3})+(?!\d))/g,
+    "\u00a0",
   )
+  return tenyek.flatMap((teny) => {
+    if (!/^\d[\d\s.]*\s+term[ée]k$/i.test(teny.value.trim())) return [teny]
+    // nulla termeknel a "0 termék | nálunk kapható" sor allitas lenne, nem tenyek: elmarad
+    return termekDb === 0 ? [] : [{ ...teny, value: `${szam} termék` }]
+  })
 }
 
 /** Ennyi kategoria-csempe latszik legfeljebb. */
