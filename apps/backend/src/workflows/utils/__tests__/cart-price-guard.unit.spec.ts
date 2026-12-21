@@ -118,14 +118,33 @@ describe("refreshCartPrices", () => {
     await expect(refreshCartPrices(deps, "cart_1")).rejects.toThrow(CART_PRICE_CHANGED_CODE)
   })
 
-  it("an equal total passes, and a total that could not be read on one side does not pass as equal", async () => {
+  it("an equal total passes, and a rounding fraction is not a change", async () => {
     const lines = [line(5100)]
     const same = cartWith(stateOf(lines, 8600), stateOf(lines, 8600))
     await expect(refreshCartPrices(same.deps, "cart_1")).resolves.toBeUndefined()
-    const unread = cartWith({ lines, total: 8600 }, { lines, total: null })
-    await expect(refreshCartPrices(unread.deps, "cart_1")).rejects.toThrow(CART_PRICE_CHANGED_CODE)
-    expect(totalChanged(null, null)).toBe(false)
     expect(totalChanged(8600, 8600.001)).toBe(false)
     expect(totalChanged(8600, 8601)).toBe(true)
+  })
+
+  /*
+    A TOTAL, AMI NEM OLVASHATO, NEM EGYEZES (barracuda 77489): ha a query.graph a kosar `total` mezojet nem szamolna ki, mindket olvasas null,
+    es az orzo minden kosarat CSENDBEN atengedne. MI PIROSIT: ha a ket null egyezonek szamit, ha az egyik oldali null atmegy, ha a hiba nem
+    allitja meg a leadast, vagy ha a hiba a vevonek "megvaltozott az ar" kodot kapna (nem az: ez nem arvaltozas).
+  */
+  it("two unreadable totals do NOT pass as equal: the placement stops with its own error, not the price code", async () => {
+    const lines = [line(5100)]
+    const both = cartWith({ lines, total: null }, { lines, total: null })
+    const error = await refreshCartPrices(both.deps, "cart_1").catch((e: Error) => e)
+    expect((error as Error).message).toMatch(/could not be read/)
+    expect((error as Error).message).not.toContain(CART_PRICE_CHANGED_CODE)
+  })
+
+  it("one unreadable total stops it the same way, before or after the refresh", async () => {
+    const lines = [line(5100)]
+    for (const [b, a] of [[8600, null], [null, 8600]] as const) {
+      const one = cartWith({ lines, total: b }, { lines, total: a })
+      await expect(refreshCartPrices(one.deps, "cart_1")).rejects.toThrow(/could not be read/)
+    }
+    expect(totalChanged(null, null)).toBe(true)
   })
 })

@@ -46,9 +46,13 @@ export const changedPriceLines = (before: readonly PricedLine[], after: readonly
   return [...ids].filter((id) => was.get(id) !== now.get(id)).sort()
 }
 
-/** Whether the totals differ (money is whole forints here; half a fillér is rounding, not a change). Pure. */
+/**
+ * Whether the totals differ (money is whole forints here; half a fillér is rounding, not a change). Pure. A total that could not be
+ * read is NOT "equal to" another unreadable one (barracuda 77489: two nulls would make the guard do nothing, silently, on every cart):
+ * `refreshCartPrices` refuses to go on without both totals, and here an unreadable side counts as a difference.
+ */
 export const totalChanged = (before: number | null, after: number | null): boolean =>
-  before === null || after === null ? before !== after : Math.abs(before - after) >= 0.005
+  before === null || after === null ? true : Math.abs(before - after) >= 0.005
 
 export const priceChangedError = (lineIds: readonly string[], total?: { before: number | null; after: number | null }) =>
   new MedusaError(
@@ -68,6 +72,17 @@ export const refreshCartPrices = async (deps: CartPriceDeps, cartId: string): Pr
   await deps.refresh(cartId)
 
   const after = await deps.read(cartId)
+
+  // THE TOTAL MUST BE A NUMBER ON BOTH SIDES. `total` is a computed field of the cart; if the read did not give it, the comparison
+  // would compare nothing and the guard would pass every cart without a word. The placement stops loudly instead (the test shop
+  // shows it at once; `cartTotal`, which every card start already uses, refuses a total that is not a finite number the same way).
+  if (before.total === null || after.total === null) {
+    throw new MedusaError(
+      MedusaError.Types.UNEXPECTED_STATE,
+      `The total of cart ${cartId} could not be read, so its prices were not checked; the order was not placed`
+    )
+  }
+
   const changed = changedPriceLines(before.lines, after.lines)
   const moved = totalChanged(before.total, after.total)
 
