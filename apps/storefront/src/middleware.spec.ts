@@ -186,6 +186,17 @@ describe("a middleware és a statikus fájlok", () => {
       expect(lefedi(`/${mappa}/pelda.svg`), mappa).toBe(false)
   })
 
+  /* A GYOKER-FAJLOK IS (barracuda, #1178): egy kozvetlenul a `public/` gyokerebe tett fajl (`/valami.svg`) ugyanigy a matcher ala esne. */
+  it("a public gyökerében álló fájlok útja sem esik az átirányítás alá", () => {
+    const fajlok = readdirSync(join(__dirname, "../public"), {
+      withFileTypes: true,
+    })
+      .filter((e) => e.isFile())
+      .map((e) => e.name)
+    expect(fajlok.length).toBeGreaterThan(0)
+    for (const fajl of fajlok) expect(lefedi(`/${fajl}`), fajl).toBe(false)
+  })
+
   it("a minta tényleg átirányít egy oldalt és egy előtag nélküli képet (a mérés kontrollja)", () => {
     expect(lefedi("/checkout")).toBe(true)
     expect(lefedi("/kepek/kartyak.png")).toBe(true)
