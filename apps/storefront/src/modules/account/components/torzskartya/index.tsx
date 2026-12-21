@@ -7,15 +7,15 @@ import { telefonPlatform } from "@lib/util/telefon-platform"
 
 import { Torzskartya } from "./torzskartya"
 
-/** A Google hivatalos jelvenyei (magyar 251 x 55, angol 199 x 55, `public/wallet/`; forras: developers.google.com/static/wallet/download-assets/add-to-wallet-svg.zip), nyelvenkent. */
+/** A Google hivatalos jelvenyei (magyar 251 x 55, angol 199 x 55, `public/images/wallet/` (az `images` alatt, mert a middleware csak a kizart elotagu utakat hagyja el: egy `/wallet/...svg` 307-tel a `/hu/wallet/...` utra megy, es ott a kep eltorik; merve 2026-12-21); forras: developers.google.com/static/wallet/download-assets/add-to-wallet-svg.zip), nyelvenkent. */
 const GOOGLE_JELVENY = {
   hu: {
-    src: "/wallet/hu_add_to_google_wallet_add-wallet-badge.svg",
+    src: "/images/wallet/hu_add_to_google_wallet_add-wallet-badge.svg",
     szelesseg: 251,
     magassag: 55,
   },
   en: {
-    src: "/wallet/enUS_add_to_google_wallet_add-wallet-badge.svg",
+    src: "/images/wallet/enUS_add_to_google_wallet_add-wallet-badge.svg",
     szelesseg: 199,
     magassag: 55,
   },
