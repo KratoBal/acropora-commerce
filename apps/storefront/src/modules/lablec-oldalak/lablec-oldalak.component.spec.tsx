@@ -206,6 +206,90 @@ describe("a Fizetés oldal", () => {
     expect(screen.getAllByTestId("atveteli-mod")).toHaveLength(4)
   })
 
+  /*
+    A MOD CSAK AKKOR LATSZIK, HA A BOLT KINALJA (V1 K1 technikai fele, 2026-12-21). MI PIROSIT: ha egy mod, amit a /store/shipping-lines sorai nem tartalmaznak (kikapcsolt Foxpost), tovabb szerepel az oldalon es igerne a fizetesi modjait; ha a bolti atvetel (nincs sora) eltunne; ha egy hianyzo osztaly-valasz
+    minden modot elvinne a mai nevlista helyett; ha egy nev nelkuli szerep (MPL) kirajzolodna, vagy a leirasok olyan fizetesi modot is hoznanak, amit csak egy eltuntetett mod kinalt.
+  */
+  it("a nem kínált mód nem áll az oldalon: ha a Foxpost nincs a sorok között, sem a neve, sem az utánvétje, sem a díja nem", () => {
+    render(
+      <FizetesLap
+        cim="Fizetés"
+        adatok={
+          {
+            ...(ADATOK as object),
+            normal: [
+              { role: "GLS_NORMAL", amount_huf: 3500, free_from_huf: 50000 },
+            ],
+          } as never
+        }
+      />,
+    )
+    expect(document.querySelector('[data-szerep="FOXPOST"]')).toBeNull()
+    for (const szerep of ["PICKUP", "GLS_NORMAL", "GLS_HEAVY"])
+      expect(document.querySelector(`[data-szerep="${szerep}"]`)).not.toBeNull()
+    expect(screen.getAllByTestId("atveteli-mod")).toHaveLength(3)
+  })
+
+  it("a bolti átvétel mindig áll (nincs sora), a futáros módok a sorok szerint: üres lista csak a boltit hagyja", () => {
+    render(
+      <FizetesLap
+        cim="Fizetés"
+        adatok={{ ...(ADATOK as object), normal: [], nehez: [] } as never}
+      />,
+    )
+    expect(
+      screen
+        .getAllByTestId("atveteli-mod")
+        .map((e) => e.getAttribute("data-szerep")),
+    ).toEqual(["PICKUP"])
+  })
+
+  it("az egyik osztály válasza nélkül annak a módjai a mai szerint maradnak, a másik osztály sorai szerint szűr", () => {
+    render(
+      <FizetesLap
+        cim="Fizetés"
+        adatok={
+          {
+            ...(ADATOK as object),
+            nehez: null,
+            normal: [
+              { role: "FOXPOST", amount_huf: 1150, free_from_huf: 30000 },
+            ],
+          } as never
+        }
+      />,
+    )
+    expect(
+      screen
+        .getAllByTestId("atveteli-mod")
+        .map((e) => e.getAttribute("data-szerep")),
+    ).toEqual(["PICKUP", "FOXPOST", "GLS_HEAVY"])
+  })
+
+  it("egy nevet nem viselő szerep (MPL) a sorok között sem rajzolódik ki: nincs jóváhagyott név, a helyőrző ár sem kerül az oldalra", () => {
+    const { container } = render(
+      <FizetesLap
+        cim="Fizetés"
+        adatok={
+          {
+            ...(ADATOK as object),
+            normal: [
+              ...(ADATOK as { normal: unknown[] }).normal,
+              { role: "MPL_HOME", amount_huf: 9999, free_from_huf: null },
+            ],
+            fizetes: {
+              ...(ADATOK as { fizetes: object }).fizetes,
+              MPL_HOME: ["ONLINE_CARD", "BANK_TRANSFER"],
+            },
+          } as never
+        }
+      />,
+    )
+    expect(document.querySelector('[data-szerep="MPL_HOME"]')).toBeNull()
+    expect(container.textContent).not.toMatch(/9\s?999/)
+    expect(screen.getAllByTestId("atveteli-mod")).toHaveLength(4)
+  })
+
   it("adat nélkül (a bolt nem válaszolt) egyetlen összeg sem áll az oldalon, a módok viszont igen", () => {
     const { container } = render(<FizetesLap cim="Fizetés" adatok={null} />)
     expect(container.textContent).not.toMatch(/\d\s?Ft/)
