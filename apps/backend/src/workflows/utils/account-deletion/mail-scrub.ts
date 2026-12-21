@@ -39,7 +39,8 @@ const EMPTY_NOTIFICATIONS = `update notification set "to" = '', data = null, pro
 
 /** A: one account's own mails and notifications, at the deletion. Returns the outbox rows changed. */
 // a collecting test shop's copies of the account's mails (task teszt-levelgyujto-commerce): deleted, they are only test copies. The
-// table exists on a collecting shop only, so the statement runs only there.
+// table exists on a collecting shop only, so the statement runs only there. ON PURPOSE the same line as the notification scrub above:
+// the account's own mails go, its ORDERS' collected mails stay (resource_id = the order) until the 30-day retention (barracuda 76858).
 const DELETE_COLLECTED = `delete from test_mail where deleted_at is null`
 
 export const scrubAccountMails = async (

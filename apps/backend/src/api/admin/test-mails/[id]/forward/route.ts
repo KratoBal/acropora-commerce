@@ -26,7 +26,9 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
       to: row.to,
       template: row.template as never,
       trigger: row.trigger_type ?? undefined,
-      resource_id: row.resource_id ?? row.id,
+      // the collected mail's own id, not the order's: with the order's id the order history would show a "sent" mail the customer never
+      // got (barracuda 76858); a forward reached the redirect address only
+      resource_id: row.id,
       // random, not the clock: two forwards within one millisecond got one key, and the module kept only the first
       idempotency_key: `test-mail-forward:${row.id}:${randomUUID()}`,
       content: { subject: row.subject, text: row.text ?? "", html: row.html ?? "" },

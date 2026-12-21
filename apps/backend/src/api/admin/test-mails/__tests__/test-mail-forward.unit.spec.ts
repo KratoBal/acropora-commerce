@@ -57,6 +57,8 @@ describe("POST /admin/test-mails/:id/forward", () => {
     }
     expect(sent[0].idempotency_key).not.toBe(sent[1].idempotency_key)
     expect(String(sent[0].idempotency_key)).toMatch(/^test-mail-forward:tmail_1:/)
+    // not the order's id: the order history must not show a forward as a mail the customer got (barracuda 76858)
+    expect(sent[0].resource_id).toBe("tmail_1")
   })
 
   it("without a redirect address it is refused, nothing is sent", async () => {
