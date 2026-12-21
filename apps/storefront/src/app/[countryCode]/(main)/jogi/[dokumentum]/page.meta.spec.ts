@@ -30,9 +30,17 @@ describe("a jogi oldalak meta leírása", () => {
     expect(new Set(leirasok).size).toBe(leirasok.length)
   })
 
+  it("every legal document names its own page as canonical, so a tracking parameter does not make a second address", async () => {
+    for (const doc of JOGI_DOKUMENTUMOK) {
+      const m = await meta(doc.slug)
+      expect(m.alternates?.canonical, doc.slug).toBe(`/hu/jogi/${doc.slug}`)
+    }
+  })
+
   it("an unknown slug has no description (and keeps its 404 title)", async () => {
     const m = await meta("nincs-ilyen")
     expect(m.description).toBeUndefined()
+    expect(m.alternates).toBeUndefined()
     expect(m.title).toBe("Nem található")
   })
 })

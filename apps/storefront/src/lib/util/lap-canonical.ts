@@ -164,6 +164,15 @@ export function kepesTajekoztatoCanonical(countryCode: string): string {
   return `/${countryCode}/jogi/kepes-tajekoztato`
 }
 
+/**
+ * A JOGI DOKUMENTUMOK KANONIKUS CIME (`/hu/jogi/<slug>`, K9, 2026-12-21). A hat dokumentumnak (ASZF, adatkezeles, impresszum, elallas, szavatossag, suti)
+ * nem volt canonicalja: a teszt kirakat atfutasa a `/hu/jogi/aszf` es a tobbi lapon nem talalt `<link rel="canonical">`-t, pedig indexelheto lapok, es
+ * a kovetesi parameteres cimek (`?fbclid=`) ugyanazt a tartalmat mas cimen adjak. A slug a `JOGI_DOKUMENTUMOK` listabol jon (ASCII), nem kodolando.
+ */
+export function jogiCanonical(countryCode: string, slug: string): string {
+  return `/${countryCode}/jogi/${slug}`
+}
+
 /** AZ "OSSZES KATEGORIA" OLDAL KANONIKUS CIME (`/hu/kategoriak`, card adf9ee85). */
 export function kategoriaListaCanonical(countryCode: string): string {
   return `/${countryCode}/kategoriak`
