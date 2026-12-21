@@ -9,6 +9,7 @@ import {
   hasznaltE,
   jsonLdSzoveg,
   cikkLd,
+  markaLd,
   morzsaLd,
   opcioTulajdonsag,
   szervezetLd,
@@ -34,6 +35,48 @@ describe("szervezet és webhely", () => {
     expect(w["@type"]).toBe("WebSite")
     expect(JSON.stringify(w)).not.toContain("SearchAction")
     expect(w.publisher).toEqual({ "@id": szervezetLd(ALAP)["@id"] })
+  })
+})
+
+describe("markaLd (K22)", () => {
+  const ok = {
+    nev: "Aquaforest",
+    url: "https://shop.example/hu/marka/aquaforest",
+  }
+  it("Brand elem: a bolt markaoldala az url, a gyarto weboldala a sameAs", () => {
+    expect(markaLd({ ...ok, weboldal: "https://aquaforest.eu/en/" })).toEqual({
+      "@context": "https://schema.org",
+      "@type": "Brand",
+      name: "Aquaforest",
+      url: ok.url,
+      sameAs: ["https://aquaforest.eu/en/"],
+    })
+  })
+  it("weboldal nelkul, nem https cimmel, szokozzel vagy nem cimmel nincs blokk", () => {
+    for (const weboldal of [
+      null,
+      undefined,
+      "",
+      "  ",
+      "http://aquaforest.eu",
+      "aquaforest.eu",
+      "javascript:alert(1)",
+      "https://aqua forest.eu",
+      "https://localhost",
+    ])
+      expect(markaLd({ ...ok, weboldal }), String(weboldal)).toBeNull()
+  })
+  it("ures nevvel nincs blokk, a nev szokozei egyszeruek", () => {
+    expect(
+      markaLd({ ...ok, nev: "  ", weboldal: "https://aquaforest.eu" }),
+    ).toBeNull()
+    expect(
+      markaLd({
+        ...ok,
+        nev: "Fauna  Marin",
+        weboldal: "https://www.faunamarin.de/en/",
+      })?.name,
+    ).toBe("Fauna Marin")
   })
 })
 

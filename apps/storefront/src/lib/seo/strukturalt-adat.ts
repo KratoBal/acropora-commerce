@@ -144,6 +144,36 @@ export function webhelyLd(alapUrl: string): JsonLd {
 }
 
 /**
+ * A MARKA MINT MARKA (K22, 2026-12-21; acrobot 77119): a markaoldal strukturalt adataban egy `Brand` elem, `url`-je a bolt sajat markaoldala, `sameAs`-a a
+ * gyarto weboldala (a marka rekord `website_url` mezoje, ami a kirakaton emberi linkkent SZANDEKOSAN nem jelenik meg: a markaoldal dolga a mi termekeinkhez
+ * vinni a vevot, nem a gyartohoz). A weboldal egyetlen tiszta https cim kell legyen; mas (ures, nem https, szokozos, nem cim) eseten NINCS blokk, mert egy
+ * `sameAs` nelkuli `Brand` csak a markaoldal nevet ismetelne. A nev a megjelenitett nev (ugyanaz, mint a h1).
+ */
+export function markaLd(b: {
+  nev: string
+  url: string
+  weboldal?: string | null
+}): JsonLd | null {
+  const nev = tisztaNev(b.nev ?? "")
+  const weboldal = (b.weboldal ?? "").trim()
+  if (!nev || !weboldal || /\s/.test(weboldal)) return null
+  let cim: URL
+  try {
+    cim = new URL(weboldal)
+  } catch {
+    return null
+  }
+  if (cim.protocol !== "https:" || !cim.hostname.includes(".")) return null
+  return {
+    "@context": "https://schema.org",
+    "@type": "Brand",
+    name: nev,
+    url: b.url,
+    sameAs: [cim.href],
+  }
+}
+
+/**
  * A TERMEKNEV EGYSZERUSITETT SZOKOZZEL (teszt kirakat QA, kartya f1e2f861, 8. pont): a katalogus neve dupla szokozt
  * hordozhat ("Tubastrea  faulkneri"), a h1 HTML-ben osszevonodik, a strukturalt adat viszont megtartotta, es a ketto
  * eltert. A nev ugyanaz marad, csak a szokoz-sorozat egy szokoz.

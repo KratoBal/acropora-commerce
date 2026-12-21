@@ -203,6 +203,10 @@ describe("a markaoldal morzsamenu JSON-LD-je", () => {
     jar(csomo)
     return talalat
   }
+  const morzsak = (csomo: unknown) =>
+    keres(csomo).filter(
+      (a) => (a as { "@type"?: string } | null)?.["@type"] === "BreadcrumbList",
+    )
   const nevek = (adat: unknown) =>
     (
       adat as { itemListElement: { name: string; item?: string }[] }
@@ -220,7 +224,7 @@ describe("a markaoldal morzsamenu JSON-LD-je", () => {
       title: "Aqua Medic gyűjtemény",
     })
     mocks.markaCsempek.mockResolvedValue([])
-    const lista = keres(await markaLapTorzs(params, {}, true))
+    const lista = morzsak(await markaLapTorzs(params, {}, true))
     expect(lista).toHaveLength(1)
     const sorok = nevek(lista[0])
     expect(sorok[0]![0]).toBe("category.brands")
@@ -238,7 +242,7 @@ describe("a markaoldal morzsamenu JSON-LD-je", () => {
       id: "pcol_1",
       title: "Aqua Medic gyűjtemény",
     })
-    const lista = keres(await markaLapTorzs(params, {}, true))
+    const lista = morzsak(await markaLapTorzs(params, {}, true))
     expect(nevek(lista[0])[1]).toEqual(["Aqua Medic gyűjtemény", null])
   })
 
@@ -248,5 +252,65 @@ describe("a markaoldal morzsamenu JSON-LD-je", () => {
       await markaLapTorzs({ handle: "aqua-medic", countryCode: "hu" }, {}),
     )
     expect(lista.filter(Boolean)).toHaveLength(0)
+  })
+
+  /*
+    A MARKA `Brand` ELEME (K22, 2026-12-21; acrobot 77119). MI PIROSIT: ha a gyarto weboldala nem kerul a markaoldal strukturalt adataba sameAs-kent; ha a Brand
+    `url`-je nem a bolt sajat markaoldala; ha weboldal nelkul (vagy nem https cimmel) is kiirodik egy ures Brand; ha a regi gyujtemeny-uton megjelenik.
+  */
+  const brand = (csomo: unknown) =>
+    keres(csomo).filter(
+      (a) => (a as { "@type"?: string } | null)?.["@type"] === "Brand",
+    ) as { name: string; url: string; sameAs: string[] }[]
+
+  it("a Brand elem a bolt markaoldalat adja url-kent, a gyarto weboldalat sameAs-kent (sablonos es sablon nelkuli oldalon is)", async () => {
+    mocks.getCollectionByHandle.mockResolvedValue({ id: "pcol_1", title: "G" })
+    mocks.markaCsempek.mockResolvedValue([])
+    for (const marka of [
+      { handle: "aquamedic", name: "Aqua Medic", accent_color: "#6b2f8f" },
+      { handle: "aquamedic", name: "Aqua Medic" },
+    ]) {
+      mocks.markaHandleAlapjan.mockResolvedValue({
+        ...marka,
+        website_url: "https://www.aqua-medic.de/en/",
+        collection_handle: null,
+      })
+      const talalat = brand(await markaLapTorzs(params, {}, true))
+      expect(talalat).toHaveLength(1)
+      expect(talalat[0]!.url).toMatch(/\/hu\/marka\/aquamedic$/)
+      expect(talalat[0]!.sameAs).toEqual(["https://www.aqua-medic.de/en/"])
+    }
+  })
+
+  it("weboldal nelkul, nem https cimmel, vagy a regi gyujtemeny-uton nincs Brand elem", async () => {
+    mocks.getCollectionByHandle.mockResolvedValue({ id: "pcol_1", title: "G" })
+    for (const website_url of [
+      null,
+      "",
+      "http://aqua-medic.de",
+      "javascript:alert(1)",
+      "https://x y.de",
+    ]) {
+      mocks.markaHandleAlapjan.mockResolvedValue({
+        handle: "aquamedic",
+        name: "Aqua Medic",
+        website_url,
+        collection_handle: null,
+      })
+      expect(
+        brand(await markaLapTorzs(params, {}, true)),
+        String(website_url),
+      ).toHaveLength(0)
+    }
+    mocks.markaHandleAlapjan.mockResolvedValue({
+      handle: "aquamedic",
+      name: "Aqua Medic",
+      website_url: "https://www.aqua-medic.de/en/",
+    })
+    expect(
+      brand(
+        await markaLapTorzs({ handle: "aqua-medic", countryCode: "hu" }, {}),
+      ),
+    ).toHaveLength(0)
   })
 })
