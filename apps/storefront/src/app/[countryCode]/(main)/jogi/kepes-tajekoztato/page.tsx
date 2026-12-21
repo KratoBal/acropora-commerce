@@ -7,7 +7,8 @@ import { KepesTajekoztatoLap } from "@modules/lablec-oldalak/kepes-tajekoztato-l
 type Props = { params: Promise<{ countryCode: string }> }
 
 const CIM = "Képes vásárlói tájékoztató"
-const LEIRAS = "Képes vásárlói tájékoztató a Fogyasztóbarát szerint."
+const LEIRAS =
+  "Képes vásárlói tájékoztató a Fogyasztóbarát szerint: a vásárlókat megillető jogok közérthető, képes összefoglalója."
 
 /**
  * A KEPES VASARLOI TAJEKOZTATO (`/hu/jogi/kepes-tajekoztato`, commerce-audit-p1, lablec): a lablec linkje ide visz. A statikus szegmens elobbre valo, mint a `[dokumentum]`, ezert a hetes lista (`JOGI_DOKUMENTUMOK`) es az ASZF-rogzites erintetlen.

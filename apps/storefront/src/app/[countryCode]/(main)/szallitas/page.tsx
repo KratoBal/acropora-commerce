@@ -7,7 +7,8 @@ import { SzallitasLap } from "@modules/lablec-oldalak/szallitas-lap"
 type Props = { params: Promise<{ countryCode: string }> }
 
 const CIM = "Szállítás"
-const LEIRAS = "Az Acropora webshop szállítási módjai és költségei."
+const LEIRAS =
+  "Az Acropora webshop szállítási módjai és költségei: GLS házhozszállítás és csomagpont, Foxpost automata, valamint személyes átvétel az üzletben."
 
 /**
  * A SZALLITAS OLDALA (`/hu/szallitas`, commerce-audit-p1, lablec): a lablec "Szállítás" linkje ide visz, nem a regi UNAS boltra. A szoveg a regi bolt oldalaé (`regi-bolt-szovegek.ts`).
