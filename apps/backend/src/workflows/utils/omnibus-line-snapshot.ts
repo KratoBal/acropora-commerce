@@ -1,5 +1,9 @@
 import type { Logger } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import {
+  ContainerRegistrationKeys,
+  Modules,
+  QueryContext,
+} from "@medusajs/framework/utils"
 
 /**
  * THE OMNIBUS REFERENCE OF A CART LINE, KEPT ON THE LINE (card 90c54873, acrobot 62358, 2026-11-26).
@@ -16,6 +20,14 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
  * the key (no reduction, or it has ended) sends the key as an empty text, which is how the merge deletes it. A line that is already
  * right is not written, so a refresh that changes nothing writes nothing.
  *
+ * THE COPY IS MADE ONLY WHILE THE VARIANT'S PRICE COMES FROM A SALE PRICE LIST (barracuda 77278, acrobot 77279). The product page asks for
+ * that condition (`arCsokkentesOf`: `price_list_type === "sale"`), and the OS clears the key only in its next round while the price list
+ * expires at once: after a sale that ended (a permanently lowered price) the key can stand with no sale behind it, and a line that
+ * copied it would be struck through where the product page is silent. So a variant whose current price is not a sale price gets no copy
+ * (and an existing copy is removed), and the cart and the order read the line's copy, one source for both.
+ * The sale is asked in the cart's own region and currency; a sale price list restricted to a customer group is not seen from here, and
+ * the safe side is the quiet one: no strike-through.
+ *
  * WHAT IT DOES NOT DO: it does not decide whether the line is a reduction (that stays the storefront's pure function over the
  * line's `unit_price` and this text), and it does not re-read at completion: the order carries what the last refresh wrote,
  * the same moment as the line's `unit_price`.
@@ -27,6 +39,7 @@ type Metadata = Record<string, unknown> | null | undefined
 export type OmnibusSnapshotLine = {
   id?: string | null
   metadata?: Metadata
+  variant_id?: string | null
   variant?: { metadata?: Metadata } | null
 }
 
@@ -40,9 +53,13 @@ const textOf = (metadata: Metadata): string | null => {
   return typeof value === "string" && value !== "" ? value : null
 }
 
-/** The line updates that make every line's copy equal its variant's key (and nothing else). Pure. */
+/**
+ * The line updates that make every line's copy equal its variant's key WHILE THE VARIANT IS ON SALE (and nothing else): a variant whose
+ * id is not in `saleVariantIds` wants no copy, whatever its key says. Pure.
+ */
 export const planOmnibusSnapshots = (
-  lines: readonly OmnibusSnapshotLine[] | null | undefined
+  lines: readonly OmnibusSnapshotLine[] | null | undefined,
+  saleVariantIds: ReadonlySet<string>
 ): OmnibusSnapshotUpdate[] => {
   const updates: OmnibusSnapshotUpdate[] = []
 
@@ -51,7 +68,8 @@ export const planOmnibusSnapshots = (
       continue
     }
 
-    const wanted = textOf(line.variant?.metadata)
+    const onSale = !!line.variant_id && saleVariantIds.has(line.variant_id)
+    const wanted = onSale ? textOf(line.variant?.metadata) : null
     const current = textOf(line.metadata)
 
     if (wanted === current) {
@@ -68,6 +86,31 @@ export const planOmnibusSnapshots = (
   }
 
   return updates
+}
+
+/** The variant id of a variant whose current price in the cart's region and currency comes from a sale price list. */
+type PricedVariant = {
+  id?: string | null
+  calculated_price?: {
+    calculated_price?: { price_list_type?: string | null } | null
+  } | null
+}
+
+export const saleVariantIdsOf = (
+  variants: readonly PricedVariant[] | null | undefined
+): Set<string> => {
+  const ids = new Set<string>()
+
+  for (const variant of variants ?? []) {
+    if (
+      variant.id &&
+      variant.calculated_price?.calculated_price?.price_list_type === "sale"
+    ) {
+      ids.add(variant.id)
+    }
+  }
+
+  return ids
 }
 
 type Container = { resolve: <T = unknown>(key: string) => T }
@@ -94,16 +137,59 @@ export const snapshotOmnibusReferences = async (
         entity: string
         filters: Record<string, unknown>
         fields: string[]
-      }) => Promise<{ data?: { items?: OmnibusSnapshotLine[] }[] }>
+        context?: Record<string, unknown>
+      }) => Promise<{ data?: unknown[] }>
     }>(ContainerRegistrationKeys.QUERY)
 
     const { data } = await query.graph({
       entity: "cart",
       filters: { id: cartId },
-      fields: ["id", "items.id", "items.metadata", "items.variant.metadata"],
+      fields: [
+        "id",
+        "region_id",
+        "currency_code",
+        "items.id",
+        "items.variant_id",
+        "items.metadata",
+        "items.variant.metadata",
+      ],
     })
 
-    const updates = planOmnibusSnapshots(data?.[0]?.items)
+    const cart = data?.[0] as
+      | {
+          region_id?: string | null
+          currency_code?: string | null
+          items?: OmnibusSnapshotLine[]
+        }
+      | undefined
+
+    // the price is asked only for the variants that carry the key: a cart without a reduction costs no second read
+    const keyed = [
+      ...new Set(
+        (cart?.items ?? [])
+          .filter((line) => line.variant_id && textOf(line.variant?.metadata))
+          .map((line) => line.variant_id as string)
+      ),
+    ]
+    let saleVariantIds = new Set<string>()
+
+    if (keyed.length > 0) {
+      const priced = await query.graph({
+        entity: "variant",
+        filters: { id: keyed },
+        fields: ["id", "calculated_price.*"],
+        context: {
+          calculated_price: QueryContext({
+            region_id: cart?.region_id,
+            currency_code: cart?.currency_code,
+          }),
+        },
+      })
+
+      saleVariantIds = saleVariantIdsOf(priced.data as PricedVariant[])
+    }
+
+    const updates = planOmnibusSnapshots(cart?.items, saleVariantIds)
 
     if (updates.length === 0) {
       return

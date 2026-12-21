@@ -55,10 +55,21 @@ describe("a kosár- és rendelés-sorok áthúzása", () => {
     ).toEqual([])
   })
 
-  it("pozitív kontroll: a kosár-sor, a Rendelésed összesítő, a közös sor-ár és az egységár a sorCsokkentes-t használja", () => {
+  /*
+    A KOSAR ES A RENDELES UGYANAZT A SOR-MASOLATOT OLVASSA (barracuda 77278): a masolat csak akcios ar mellett keszul, a valtozat elo
+    metaadata (a kulcs akcio nelkul is allhat) nem dont. MI PIROSIT: ha a modulokban valaki a `sorCsokkentes(`-t hivja kozvetlenul (az a
+    valtozat metaadatabol dont), vagy a negy sor-megjelenito valamelyike elhagyja a `rendelesSorCsokkentes(`-t.
+  */
+  it("a modulokban senki nem hívja közvetlenül a sorCsokkentes-t (az a változat élő metaadatából döntene)", () => {
+    expect(
+      mind.filter((f) => /\bsorCsokkentes\(/.test(f.forras)).map((f) => f.ut),
+    ).toEqual([])
+  })
+
+  it("pozitív kontroll: a kosár-sor, a Rendelésed összesítő, a közös sor-ár és az egységár a rendelesSorCsokkentes-t használja", () => {
     expect(
       mind
-        .filter((f) => /\bsorCsokkentes\(/.test(f.forras))
+        .filter((f) => /\brendelesSorCsokkentes\(/.test(f.forras))
         .map((f) => f.ut)
         .sort(),
     ).toEqual([

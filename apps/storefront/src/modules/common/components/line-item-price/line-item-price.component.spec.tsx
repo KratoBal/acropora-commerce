@@ -29,7 +29,8 @@ const sor = (
     unit_price: over.unit_price ?? 92000,
     total: over.total ?? 184000,
     original_total: 300000,
-    variant: { metadata },
+    metadata,
+    variant: { metadata: null },
   }) as never
 
 describe("a sor ára", () => {
@@ -115,7 +116,7 @@ describe("a sor ára", () => {
 })
 
 /*
-  A RENDELES SORA A VASARLASKORI ALLAPOTBOL OLVAS (card 90c54873, acrobot 62358): `reduction="purchase"` a SOR SAJAT metaadatabol dont, a
+  A RENDELES SORA A VASARLASKORI ALLAPOTBOL OLVAS (card 90c54873, acrobot 62358): a kosar es a rendeles is a SOR SAJAT metaadatabol dont, a
   valtozat mostanibol nem. MI PIROSIT: ha a rendeles-sor a valtozat elo metaadatabol athuz (egy akcio, ami a vasarlas utan indult, egy regi
   rendelesen); ha a vasarlaskor rogzitett masolat az akcio vege utan eltunik a sorrol; ha masolat nelkuli (regi) rendeles athuz.
 */
@@ -137,7 +138,6 @@ describe("a rendelés sora a vásárláskori állapotból olvas", () => {
       <LineItemPrice
         item={rendelesSor(omnibus("100000"), {})}
         currencyCode="huf"
-        reduction="purchase"
       />,
     )
     expect(screen.getByTestId("product-original-price").textContent).toMatch(
@@ -151,7 +151,6 @@ describe("a rendelés sora a vásárláskori állapotból olvas", () => {
       <LineItemPrice
         item={rendelesSor(null, omnibus("100000"))}
         currencyCode="huf"
-        reduction="purchase"
       />,
     )
     expect(screen.queryByTestId("product-original-price")).toBeNull()
@@ -160,7 +159,6 @@ describe("a rendelés sora a vásárláskori állapotból olvas", () => {
       <LineItemUnitPrice
         item={rendelesSor({}, omnibus("100000"))}
         currencyCode="huf"
-        reduction="purchase"
       />,
     )
     expect(screen.queryByTestId("product-unit-original-price")).toBeNull()
@@ -171,7 +169,6 @@ describe("a rendelés sora a vásárláskori állapotból olvas", () => {
       <LineItemUnitPrice
         item={rendelesSor(omnibus("100000"), omnibus("500000"))}
         currencyCode="huf"
-        reduction="purchase"
       />,
     )
     expect(
@@ -179,15 +176,13 @@ describe("a rendelés sora a vásárláskori állapotból olvas", () => {
     ).toMatch(/100\s000/)
   })
 
-  it("az alapértelmezés (kosár) változatlanul az élő változatból olvas", () => {
+  it("a változaton álló kulcs önmagában nem húz át, a kosárban sem: csak a sor másolata számít", () => {
     render(
       <LineItemPrice
         item={rendelesSor(null, omnibus("100000"))}
         currencyCode="huf"
       />,
     )
-    expect(screen.getByTestId("product-original-price").textContent).toMatch(
-      /200\s000/,
-    )
+    expect(screen.queryByTestId("product-original-price")).toBeNull()
   })
 })
