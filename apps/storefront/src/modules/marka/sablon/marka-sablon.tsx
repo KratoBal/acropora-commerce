@@ -7,7 +7,7 @@ import { markaSzin } from "@lib/util/marka-szin"
 import KategoriaCsempek from "@modules/categories/templates/commerce/kategoria-csempek"
 import TeljesBetoltesLink from "@modules/common/components/teljes-betoltes-link"
 
-import type { MarkaCsempe } from "./tiszta"
+import { eloTenyek, type MarkaCsempe } from "./tiszta"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { BTN_PRIMARY, BTN_SECONDARY, KARTYA } from "@modules/common/megjelenes"
 
@@ -22,12 +22,15 @@ export default function MarkaSablon({
   marka,
   t,
   csempek,
+  termekDb = null,
   aktivKategoria = null,
   children,
 }: {
   marka: Marka
   t: Translate
   csempek: MarkaCsempe[]
+  /** A gyujtemeny ELO darabszama (a termeklista szama): a "<szam> termék" tenyt ez irja felul, a begepelt szam helyett. */
+  termekDb?: number | null
   /** A szurt kategoria handle-je (a `?kategoria=`, csak ha a marka egyik csempeje): a chip kiemelve, a lista szurve. */
   aktivKategoria?: string | null
   /** A termeklista (a kozos lista-lap, beagyazva): a "Termékek" szakasz tartalma. */
@@ -35,7 +38,7 @@ export default function MarkaSablon({
 }) {
   const szin = markaSzin(marka.accent_color)
   const stilus = (szin ? { "--brand": szin } : {}) as CSSProperties
-  const tenyek = (marka.facts ?? []).slice(0, 4)
+  const tenyek = eloTenyek(marka.facts, termekDb).slice(0, 4)
   // minden kep a bolt sajat, NORMALIZALT cime (`markaKepCim`, barracuda on #1084): ami nem az, nem rajzolodik
   const kepek = (marka.gallery ?? []).slice(0, 3).flatMap((kep) => {
     const src = markaKepCim(kep.url)

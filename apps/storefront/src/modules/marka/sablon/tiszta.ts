@@ -17,6 +17,36 @@ export const sablonVan = (marka: Marka): boolean =>
     marka.gallery?.length,
   )
 
+/**
+ * A TENYEK SAVJA AZ ELO TERMEKSZAMMAL (K22, 2026-12-21). A marka tenyei az OS-ben begepelt szovegek, koztuk a "139 termék | nálunk kapható": az a szam a
+ * begepeles napjan igaz, aztan elszalad (a teszt kirakat mai merese: Fauna Marin 139 a lapon, 138 a valosagban; Aquaforest 80 / 77; Maxspect 73 / 71;
+ * Ecotech 29 / 30). A kirakat a termeklistahoz amugy is ismeri a gyujtemeny darabszamat, ezert egy "<szam> termék" alaku tenyt (a szoveg egy szam es
+ * a "termék" szo, mas semmi) az ELO darabszam ir felul. Minden mas teny valtozatlan; ismeretlen darabszamnal (a lekeres elbukott) a tarolt szoveg marad.
+ */
+export function eloTenyek(
+  facts: readonly { value: string; label: string }[] | undefined,
+  termekDb: number | null | undefined,
+): { value: string; label: string }[] {
+  const tenyek = [...(facts ?? [])]
+  if (
+    typeof termekDb !== "number" ||
+    !Number.isFinite(termekDb) ||
+    termekDb < 0
+  )
+    return tenyek
+  // a begepelt szovegek "1 234" alakot hasznalnak: az elo szam is ezres tagolassal (barracuda, #1183). Sajat tagolas, mert a hu-HU Intl a negyjegyuet nem tagolja
+  // ("1234", a "12 345" igen), a tagolo pedig fix szokoz, hogy a szam ne torjon ketto a sor veget
+  const szam = String(Math.trunc(termekDb)).replace(
+    /\B(?=(\d{3})+(?!\d))/g,
+    "\u00a0",
+  )
+  return tenyek.flatMap((teny) => {
+    if (!/^\d[\d\s.]*\s+term[ée]k$/i.test(teny.value.trim())) return [teny]
+    // nulla termeknel a "0 termék | nálunk kapható" sor allitas lenne, nem tenyek: elmarad
+    return termekDb === 0 ? [] : [{ ...teny, value: `${szam} termék` }]
+  })
+}
+
 /** Ennyi kategoria-csempe latszik legfeljebb. */
 export const MARKA_CSEMPE_MAX = 8
 

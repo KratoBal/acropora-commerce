@@ -108,6 +108,17 @@ export async function markaLapTorzs(
     const aktiv = kategoriaKeres
       ? csempek.find((csempe) => csempe.handle === kategoriaKeres)
       : undefined
+    // a tenyek "<szam> termék" sora az ELO darabszam (K22): ugyanaz a szam, amit a lista mutat; hiba eseten a begepelt szoveg marad
+    let termekDb: number | null = null
+    try {
+      const { response } = await listProducts({
+        countryCode: params.countryCode,
+        queryParams: { collection_id: [collection.id], limit: 1 },
+      })
+      termekDb = response.count
+    } catch {
+      termekDb = null
+    }
     return (
       <>
         <JsonLd adat={morzsa} />
@@ -115,6 +126,7 @@ export async function markaLapTorzs(
           marka={marka}
           t={t}
           csempek={csempek}
+          termekDb={termekDb}
           aktivKategoria={aktiv?.handle ?? null}
         >
           <CollectionTemplate

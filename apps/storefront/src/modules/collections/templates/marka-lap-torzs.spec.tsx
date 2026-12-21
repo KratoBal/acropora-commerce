@@ -26,6 +26,8 @@ vi.mock("@modules/collections/templates", () => ({
   default: () => null,
 }))
 
+import { listProducts } from "@lib/data/products"
+
 import { markaLapTorzs } from "./marka-lap-torzs"
 
 afterEach(() => vi.clearAllMocks())
@@ -129,6 +131,7 @@ describe("a markaoldal kategória-szűrője", () => {
           {
             props: {
               aktivKategoria?: string | null
+              termekDb?: number | null
               children: {
                 props: { kategoriaId?: string; kategoriaHandle?: string }
               }
@@ -158,6 +161,26 @@ describe("a markaoldal kategória-szűrője", () => {
       expect(l.kategoriaId).toBeUndefined()
       expect(sablon.aktivKategoria).toBeNull()
     }
+  })
+  /*
+    A MARKA TENYEINEK ELO TERMEKSZAMA (K22, 2026-12-21). MI PIROSIT: ha a sablon nem kapja meg a gyujtemeny ELO darabszamat (a begepelt "139 termék" marad a
+    valos 138 mellett); ha a darabszamot nem a marka gyujtemenyere kerdezi; ha egy elbukott vagy ures valasz leallitja az oldalt a begepelt szoveg helyett.
+  */
+  it("the template gets the live count of the brand's collection; a failed or empty answer leaves it null, the page still renders", async () => {
+    vi.mocked(listProducts).mockResolvedValue({
+      response: { count: 77 },
+    } as never)
+    const elo = await lista({})
+    expect(elo.sablon.termekDb).toBe(77)
+    expect(vi.mocked(listProducts)).toHaveBeenCalledWith(
+      expect.objectContaining({
+        queryParams: expect.objectContaining({ collection_id: ["pcol_1"] }),
+      }),
+    )
+    vi.mocked(listProducts).mockRejectedValue(new Error("Medusa nem valaszol"))
+    expect((await lista({})).sablon.termekDb).toBeNull()
+    vi.mocked(listProducts).mockResolvedValue(undefined as never)
+    expect((await lista({})).sablon.termekDb).toBeNull()
   })
 })
 
