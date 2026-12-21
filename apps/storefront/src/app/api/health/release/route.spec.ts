@@ -29,6 +29,25 @@ describe("GET /api/health/release", () => {
     }
   })
 
+  /**
+   * T9 / K13 (acrobot 77508): which meter ids are set, at request time, as booleans. WHAT WOULD MAKE THIS FAIL: the id itself in the
+   * answer; a module-level read (the variable is set after the import); an id of the wrong shape counted as set (the layout would not
+   * load it).
+   */
+  it("says which meter ids are set at request time, never the id, and a wrong shape as not set", async () => {
+    expect((await GET().json()).merokodok).toEqual({
+      ga4: false,
+      ads: false,
+      meta: false,
+    })
+    vi.stubEnv("NEXT_PUBLIC_GA_MEASUREMENT_ID", "G-ABC123DEF4")
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_ADS_ID", "nem-azonosito")
+    vi.stubEnv("NEXT_PUBLIC_META_PIXEL_ID", "123456789012345")
+    const body = await GET().json()
+    expect(body.merokodok).toEqual({ ga4: true, ads: false, meta: true })
+    expect(JSON.stringify(body)).not.toMatch(/G-ABC123DEF4|123456789012345/)
+  })
+
   it("is rendered per request, never at build time", () => {
     expect(dynamic).toBe("force-dynamic")
   })
@@ -53,6 +72,7 @@ describe("GET /api/health/release", () => {
         reported_runtime: VALID,
       },
       process: { uid: process.getuid?.() ?? null },
+      merokodok: { ga4: false, ads: false, meta: false },
     })
   })
 })
