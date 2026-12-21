@@ -112,7 +112,17 @@ export const cartPriceDeps = (container: MedusaContainer): CartPriceDeps => ({
       })),
     }
   },
+  /*
+    `force_refresh: true` IS WHAT RE-PRICES THE LINES. Measured on the test shop (2026-12-21, after #1189 was deployed): a stale cart (the line held
+    the expired 3 000 Ft, the variant's price was 5 100 again) went through `stripe-start` with the line still at 3 000, because Medusa's
+    `refreshCartItemsWorkflow` recalculates the line prices only in its `force_refresh` branch (core-flows refresh-cart-items.js:
+    "force-refresh-calculate-prices"); without it the refresh fits taxes and shipping and leaves the line prices as they were. The
+    quantity change of a line takes the same branch, which is why a cart operation re-priced the cart and the placement did not.
+    Lines with a custom price (`is_custom_price`: the gift card purchase, whose amount the customer gives, and the cash-on-delivery fee line,
+    which our hooks compute and the validate gate matches) are skipped by that branch and stay OUTSIDE this guard; a future line with its own
+    price (a manual price, for instance) would too.
+  */
   refresh: async (cartId) => {
-    await refreshCartItemsWorkflow(container).run({ input: { cart_id: cartId } })
+    await refreshCartItemsWorkflow(container).run({ input: { cart_id: cartId, force_refresh: true } })
   },
 })
