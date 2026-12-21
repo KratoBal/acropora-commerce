@@ -27,7 +27,8 @@
       "undici@8.10.2": "8.14.1",
       "bullmq>pg": "8.20.0",
       "glob@14.0.2": "14.0.7",
-      "tar@7.5.24": "8.1.5"
+      "tar@7.5.24": "8.1.5",
+      "parse5@8.0.1": "8.1.1"
     },
     "packageExtensions": {
       "@medusajs/caching-redis": {
