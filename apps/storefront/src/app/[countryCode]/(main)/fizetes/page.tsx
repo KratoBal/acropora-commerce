@@ -8,7 +8,8 @@ import { FizetesLap } from "@modules/lablec-oldalak/fizetes-lap"
 type Props = { params: Promise<{ countryCode: string }> }
 
 const CIM = "Fizetés"
-const LEIRAS = "Az Acropora webshop fizetési módjai."
+const LEIRAS =
+  "Fizetési módok az Acropora webshopban: bankkártya online, utánvét futárnál, csomagponton vagy automatánál, és fizetés az üzletben személyes átvételkor."
 
 /**
  * A FIZETES OLDALA (`/hu/fizetes`, commerce-audit-p1, lablec): a lablec "Fizetés" linkje ide visz, nem a regi UNAS boltra. A szoveg-javaslat a mostani beallitasokbol (`fizetesi-tajekoztato.ts`), a dijak a bolt beallitasaibol.
