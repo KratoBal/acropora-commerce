@@ -41,6 +41,21 @@ const modFizetesei = (
     return kulcs ? [kulcs] : []
   })
 
+/**
+ * A MOD CSAK AKKOR LATSZIK, HA A BOLT TENYLEG KINALJA (V1 K1 technikai fele, 2026-12-21, acrobot 77235). A szallitasi modok NEVEI es a leirasok jovahagyott szoveg, ezek begepelve
+ * allnak (a kapu: csak jovahagyott nevu mod kerulhet a vevo ele; az MPL addig nem, amig nincs neve es valos ara). De a mod LETEZESET a bolt dönti el: egy mod akkor latszik, ha a
+ * szerepe szerepel az osztaly `/store/shipping-lines` soraiban (a nehez aru a nehez, a tobbi a normal osztalyeban). Igy ha az Admin kikapcsol egy szallitast (pl. a Foxpostot), a
+ * Fizetes oldal sem igeri a regit. A bolti atvetel mindig latszik (nincs ara, nincs sora); ha egy osztaly valasza hianyzik (`null`), az o modjai a mai szerint, nev szerint maradnak.
+ */
+function modKinalva(
+  mod: AtvetelFizetes,
+  adatok: FizetesAdatok | null,
+): boolean {
+  if (mod.szerep === "PICKUP" || !adatok) return true
+  const sorok = mod.szerep === "GLS_HEAVY" ? adatok.nehez : adatok.normal
+  return sorok == null || sorok.some((s) => s.role === mod.szerep)
+}
+
 const penz = (osszeg: number) =>
   convertToLocale({
     amount: osszeg,
@@ -77,9 +92,11 @@ export function FizetesLap({
     adatok?.utanvetDijHuf != null && adatok.utanvetDijHuf > 0
       ? penz(adatok.utanvetDijHuf)
       : null
-  // the methods the table offers on ANY of the page's delivery modes, in the page's order (the descriptions below)
+  // only the modes the shop really offers (see `modKinalva`)
+  const modok = ATVETELI_MODOK.filter((mod) => modKinalva(mod, adatok))
+  // the methods the table offers on ANY of the shown delivery modes, in the page's order (the descriptions below)
   const szereplok = KULCS_SORREND.filter((k) =>
-    ATVETELI_MODOK.some((mod) => modFizetesei(mod, adatok).includes(k)),
+    modok.some((mod) => modFizetesei(mod, adatok).includes(k)),
   )
   return (
     <div className="min-h-[calc(100vh-64px)] bg-acr-mist py-10 small:py-14">
@@ -101,7 +118,7 @@ export function FizetesLap({
           {FIZETES_CIM_ATVETELI_MODOK}
         </h2>
         <ul className="flex flex-col gap-4">
-          {ATVETELI_MODOK.map((mod) => {
+          {modok.map((mod) => {
             const dij = szallitasiDij(mod, adatok)
             const fizetesei = modFizetesei(mod, adatok)
             return (
