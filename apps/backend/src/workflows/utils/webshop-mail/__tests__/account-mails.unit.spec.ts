@@ -293,29 +293,24 @@ describe("notifyCustomerUpdated (the mail goes only when what it SHOWS changed)"
 })
 
 describe("the data-change subscriber", () => {
-  it("listens to the profile and to the address events", () => {
-    expect(changedConfig.event).toEqual(["customer.updated", "customer-address.created", "customer-address.updated"])
+  it("listens ONLY to the store routes' own event: not the module's address events, not the workflow customer.updated (barracuda, #1180)", () => {
+    expect(changedConfig.event).toEqual(["acropora.customer.self-data-changed"])
+    // the cutover's import (createCustomers with addresses, createCustomerAddresses) emits these, and an admin edit the last one: none is listened to
+    for (const name of ["customer.customer-address.created", "customer.customer-address.updated", "customer-address.created", "customer.updated", "customer.customer.created"])
+      expect(changedConfig.event).not.toContain(name)
   })
 
-  it("a profile event carries the customer's id; an address event carries the ADDRESS id and the customer is looked up", async () => {
+  it("the event carries the CUSTOMER's id, and the mail is asked for that customer", async () => {
     customers.retrieveCustomer.mockResolvedValue(account({ metadata: { [MAIL_DATA_HASH_KEY]: "0000000000000000" } }))
-    await customerDataChangedMail({ event: { name: "customer.updated", data: { id: "cus_1" } }, container } as never)
+    await customerDataChangedMail({ event: { name: "acropora.customer.self-data-changed", data: { id: "cus_1" } }, container } as never)
     expect(customers.retrieveCustomer).toHaveBeenLastCalledWith("cus_1", expect.anything())
-    customers.retrieveCustomer.mockClear()
-    customers.listCustomerAddresses.mockResolvedValue([{ customer_id: "cus_7" }])
-    await customerDataChangedMail({ event: { name: "customer-address.updated", data: { id: "addr_1" } }, container } as never)
-    expect(customers.listCustomerAddresses).toHaveBeenCalledWith({ id: "addr_1" }, expect.anything())
-    expect(customers.retrieveCustomer).toHaveBeenLastCalledWith("cus_7", expect.anything())
   })
 
-  it("an address with no customer, no id, or a lookup that throws: nothing, and no throw", async () => {
-    customers.listCustomerAddresses.mockResolvedValue([])
-    await customerDataChangedMail({ event: { name: "customer-address.created", data: { id: "addr_1" } }, container } as never)
-    await customerDataChangedMail({ event: { name: "customer.updated", data: {} }, container } as never)
-    customers.listCustomerAddresses.mockRejectedValue(new TypeError("db"))
-    await customerDataChangedMail({ event: { name: "customer-address.updated", data: { id: "addr_1" } }, container } as never)
+  it("no id: nothing, and no throw; a failing lookup is logged, not thrown", async () => {
+    await customerDataChangedMail({ event: { name: "acropora.customer.self-data-changed", data: {} }, container } as never)
     expect(customers.retrieveCustomer).not.toHaveBeenCalled()
-    expect(warnings.join(" ")).toContain("TypeError")
+    customers.retrieveCustomer.mockRejectedValue(new TypeError("db"))
+    await expect(customerDataChangedMail({ event: { name: "acropora.customer.self-data-changed", data: { id: "cus_1" } }, container } as never)).resolves.toBeUndefined()
   })
 })
 

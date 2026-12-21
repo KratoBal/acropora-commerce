@@ -1,32 +1,24 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import type { Logger } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+
+import { CUSTOMER_SELF_DATA_CHANGED_EVENT } from "../api/store/customers/me/self-data-changed"
 
 import { notifyCustomerUpdated } from "../workflows/utils/webshop-mail/account-mails"
 
 /**
- * THE CUSTOMER'S DATA CHANGED (card cdb171a9; Balázs's UNAS text 2). The profile is `customer.updated`; an address is the customer module's own
- * address event, whose payload is the ADDRESS id (`customer-address.*`), so the customer is looked up from it. Whether a change is worth a mail
- * is `notifyCustomerUpdated`'s question (a hash of what the mail shows), not this subscriber's. NEVER throws, never logs an address.
- *
- * THE EVENT NAMES OF THE ADDRESS ARE TO BE MEASURED ON THE TEST SHOP (the module's event names are not written anywhere the build can check): an
- * event name that nothing emits is a subscriber that never fires, and the profile event still works alone. `DATA_CHANGED_EVENTS` is the one list to correct.
+ * THE CUSTOMER CHANGED THEIR OWN DATA (card cdb171a9; Balázs's UNAS text 2). It listens to ONE event, the store routes' own
+ * (`CUSTOMER_SELF_DATA_CHANGED_EVENT`, src/api/store/customers/me/self-data-changed.ts): the profile, an address added, changed or removed by
+ * the customer. NOT the customer module's address events (`customer.customer-address.*` come for every address written, the cutover's import
+ * included) and NOT the workflow `customer.updated` (an admin's edit too): barracuda on commerce #1180. Whether a change is worth a mail is
+ * `notifyCustomerUpdated`'s question (a hash of what the mail shows). NEVER throws.
  */
-export const DATA_CHANGED_EVENTS = ["customer.updated", "customer-address.created", "customer-address.updated"] as const
+export const DATA_CHANGED_EVENTS = [CUSTOMER_SELF_DATA_CHANGED_EVENT] as const
 
 export default async function customerDataChangedMail({ event, container }: SubscriberArgs<{ id: string }>) {
-  const id = event.data?.id
-  if (!id) return
+  const customerId = event.data?.id
+  if (!customerId) return
   try {
-    let customerId = id
-    if (event.name.startsWith("customer-address.")) {
-      const customers = container.resolve<{
-        listCustomerAddresses: (filters: { id: string }, config: { take: number; select: string[] }) => Promise<{ customer_id?: string | null }[]>
-      }>(Modules.CUSTOMER)
-      const [address] = await customers.listCustomerAddresses({ id }, { take: 1, select: ["id", "customer_id"] })
-      if (!address?.customer_id) return
-      customerId = address.customer_id
-    }
     await notifyCustomerUpdated(container, { customer_id: customerId })
   } catch (error) {
     try {
