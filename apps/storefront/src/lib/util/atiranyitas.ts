@@ -120,10 +120,55 @@ async function betolt(
   return allapot.lista
 }
 
+/**
+ * A RÉGI TERMÉKCÍM A CIKKSZÁMA SZERINT (acrobot 77038, 77039). A régi bolt a `/spd/<cikkszám>/<bármi>` címet a cikkszámra szolgálta
+ * ki, a szöveges rész csak dísz volt: egy termék régebbi nevű címe is működött. A lista viszont a régi bolt MAI címét tartja
+ * (`/spd/pseudanthias_squamim/pseudanthias-squamipinnis-lyrafarku-anthias-m`), így egy régebbi címre (egy saját leírásban és a
+ * keresőkben, fórumokon maradt linkekben) 404 jött. Mérve 2026-12-21: 1 ilyen link a 1498 termékleírásban.
+ *
+ * HA A PONTOS CÍM NINCS A LISTÁBAN, a `/spd/<cikkszám>/` előtagú sorok döntenek: ha mind UGYANARRA a célra mutatnak, az a cél;
+ * ha nincs ilyen sor, vagy két különböző célra mutatnak, a mai viselkedés marad (nincs átirányítás), mert nem tudjuk, melyik az
+ * igazi. Új adatforrás nincs: a cikkszám-index a listából épül, egyszer listánként.
+ */
+const SPD_RX = /^\/spd\/([^/]+)(?:\/.*)?$/
+const cikkszamIndex = new WeakMap<
+  Map<string, AtiranyitasCel>,
+  Map<string, AtiranyitasCel | null>
+>()
+
+function cikkszamSzerint(
+  lista: Map<string, AtiranyitasCel>,
+  kulcs: string,
+): AtiranyitasCel | null {
+  const cikkszam = SPD_RX.exec(kulcs)?.[1]
+  if (!cikkszam) return null
+  let index = cikkszamIndex.get(lista)
+  if (!index) {
+    index = new Map()
+    // forEach, not for..of: the storefront compiles to a target where a Map cannot be iterated with for..of (TS2802)
+    const ujIndex = index
+    lista.forEach((cel, forras) => {
+      const c = SPD_RX.exec(forras)?.[1]
+      if (!c) return
+      const eddigi = ujIndex.get(c)
+      // null: a cikkszám két különböző célra mutat, nem döntünk
+      if (eddigi === undefined) ujIndex.set(c, cel)
+      else if (
+        eddigi !== null &&
+        (eddigi.cel !== cel.cel || eddigi.statusz !== cel.statusz)
+      )
+        ujIndex.set(c, null)
+    })
+    cikkszamIndex.set(lista, index)
+  }
+  return index.get(cikkszam) ?? null
+}
+
 export function atiranyitasCelja(
   lista: Map<string, AtiranyitasCel>,
   pathname: string,
 ): AtiranyitasCel | null {
   const kulcs = atiranyitasKulcs(pathname)
-  return kulcs ? (lista.get(kulcs) ?? null) : null
+  if (!kulcs) return null
+  return lista.get(kulcs) ?? cikkszamSzerint(lista, kulcs)
 }
