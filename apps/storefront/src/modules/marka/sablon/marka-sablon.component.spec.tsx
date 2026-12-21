@@ -40,12 +40,14 @@ const rajzol = (
   m: Marka,
   csempek = [csempe],
   aktivKategoria: string | null = null,
+  termekDb: number | null = null,
 ) =>
   render(
     <MarkaSablon
       marka={m}
       t={t}
       csempek={csempek}
+      termekDb={termekDb}
       aktivKategoria={aktivKategoria}
     >
       <div data-testid="lista">a lista</div>
@@ -184,6 +186,30 @@ describe("MarkaSablon", () => {
         screen.getByTestId("marka-galeria").querySelectorAll("img"),
       ).map((i) => i.getAttribute("alt")),
     ).toEqual(["saját"])
+  })
+
+  it("the product-count fact shows the LIVE count, not the typed one; the other facts are untouched (K22)", () => {
+    const tenyek = [
+      { value: "Lengyelország", label: "származás" },
+      { value: "80 termék", label: "nálunk kapható" },
+    ]
+    rajzol(marka({ facts: tenyek }), [], null, 77)
+    const sav = screen.getByTestId("marka-tenyek")
+    expect(within(sav).getByText("77 termék")).toBeTruthy()
+    expect(within(sav).queryByText("80 termék")).toBeNull()
+    expect(within(sav).getByText("Lengyelország")).toBeTruthy()
+  })
+
+  it("without a live count (the request failed) the typed count stays (K22)", () => {
+    rajzol(
+      marka({ facts: [{ value: "80 termék", label: "nálunk kapható" }] }),
+      [],
+      null,
+      null,
+    )
+    expect(
+      within(screen.getByTestId("marka-tenyek")).getByText("80 termék"),
+    ).toBeTruthy()
   })
 
   it("the facts are compact rows on the phone (one column) and four columns on the desktop", () => {

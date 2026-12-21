@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { Marka } from "@lib/data/brands"
 
-import { csempekBol, MARKA_CSEMPE_MAX, sablonVan } from "./tiszta"
+import { csempekBol, eloTenyek, MARKA_CSEMPE_MAX, sablonVan } from "./tiszta"
 
 const marka = (over: Partial<Marka> = {}): Marka => ({
   name: "Aquaforest",
@@ -148,5 +148,44 @@ describe("csempekBol", () => {
     expect(
       csempekBol([{ thumbnail: null }, { categories: null }], "p"),
     ).toEqual([])
+  })
+})
+
+/*
+  A TENYEK SAVJA AZ ELO TERMEKSZAMMAL (K22). MI PIROSIT: a "<szam> termék" teny a begepelt szamot tartja az elo helyett; egy MASIK teny ("1995 | alapitva",
+  "Németország | származás") felulirodik; az ismeretlen darabszam (hiba) elveszi a tarolt szoveget; a teny cimkeje vagy sorrendje megvaltozik.
+*/
+describe("eloTenyek", () => {
+  const tenyek = [
+    { value: "Németország", label: "származás" },
+    { value: "1995", label: "alapítva" },
+    { value: "139 termék", label: "nálunk kapható" },
+  ]
+  it("csak a termekszam-tenyt irja felul, a sorrend es a cimkek maradnak", () => {
+    expect(eloTenyek(tenyek, 138)).toEqual([
+      { value: "Németország", label: "származás" },
+      { value: "1995", label: "alapítva" },
+      { value: "138 termék", label: "nálunk kapható" },
+    ])
+  })
+  it("ismeretlen vagy ervenytelen darabszamnal a tarolt szoveg marad", () => {
+    for (const db of [null, undefined, Number.NaN, -1])
+      expect(eloTenyek(tenyek, db)).toEqual(tenyek)
+  })
+  it("a nulla is darabszam, es az ekezet nelkuli alak is termekszam-teny", () => {
+    expect(eloTenyek([{ value: "16 termek", label: "x" }], 0)[0]?.value).toBe(
+      "0 termék",
+    )
+  })
+  it("nem termekszam-tenyt nem erint: szoveg a szam elott/utan, mas szo", () => {
+    const masok = [
+      { value: "tengeri akvarisztika", label: "fő termékcsalád" },
+      { value: "Több mint 100 termék", label: "kínálat" },
+      { value: "100 termékcsalád", label: "kínálat" },
+    ]
+    expect(eloTenyek(masok, 5)).toEqual(masok)
+  })
+  it("hianyzo tenylista ures listat ad", () => {
+    expect(eloTenyek(undefined, 5)).toEqual([])
   })
 })

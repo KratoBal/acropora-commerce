@@ -17,6 +17,30 @@ export const sablonVan = (marka: Marka): boolean =>
     marka.gallery?.length,
   )
 
+/**
+ * A TENYEK SAVJA AZ ELO TERMEKSZAMMAL (K22, 2026-12-21). A marka tenyei az OS-ben begepelt szovegek, koztuk a "139 termék | nálunk kapható": az a szam a
+ * begepeles napjan igaz, aztan elszalad (a teszt kirakat mai merese: Fauna Marin 139 a lapon, 138 a valosagban; Aquaforest 80 / 77; Maxspect 73 / 71;
+ * Ecotech 29 / 30). A kirakat a termeklistahoz amugy is ismeri a gyujtemeny darabszamat, ezert egy "<szam> termék" alaku tenyt (a szoveg egy szam es
+ * a "termék" szo, mas semmi) az ELO darabszam ir felul. Minden mas teny valtozatlan; ismeretlen darabszamnal (a lekeres elbukott) a tarolt szoveg marad.
+ */
+export function eloTenyek(
+  facts: readonly { value: string; label: string }[] | undefined,
+  termekDb: number | null | undefined,
+): { value: string; label: string }[] {
+  const tenyek = [...(facts ?? [])]
+  if (
+    typeof termekDb !== "number" ||
+    !Number.isFinite(termekDb) ||
+    termekDb < 0
+  )
+    return tenyek
+  return tenyek.map((teny) =>
+    /^\d[\d\s.]*\s+term[ée]k$/i.test(teny.value.trim())
+      ? { ...teny, value: `${termekDb} termék` }
+      : teny,
+  )
+}
+
 /** Ennyi kategoria-csempe latszik legfeljebb. */
 export const MARKA_CSEMPE_MAX = 8
 
