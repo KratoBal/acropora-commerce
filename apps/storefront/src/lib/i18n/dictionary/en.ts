@@ -480,6 +480,8 @@ export const en: Dictionary = {
       title: "Loyalty card",
       description:
         "Add your loyalty card to your phone's Wallet and show its QR code from your phone in the shop: click the button that matches your phone. The shop and the webshop collect your points together.",
+      descriptionSingle:
+        "Add your loyalty card to your phone's Wallet and show its QR code from your phone in the shop: click the button and the card goes to your phone's Wallet. The shop and the webshop collect your points together.",
       appleButton: "Add to Apple Wallet",
       googleButton: "Save to Google Wallet",
       opensOnPhone:

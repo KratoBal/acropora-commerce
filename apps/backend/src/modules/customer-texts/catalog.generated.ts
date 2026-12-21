@@ -1202,6 +1202,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Add your loyalty card to your phone's Wallet and show its QR code from your phone in the shop: click the button that matches your phone. The shop and the webshop collect your points together."
   },
   {
+    "key": "account.loyaltyWallet.descriptionSingle",
+    "group": "fiok",
+    "hu": "Add hozzá a törzskártyádat a telefonod Walletjéhez, és a boltban a telefonodról mutasd meg a QR-kódját: kattints a gombra, és a kártya a telefonod Walletjébe kerül. A pontjaidat a bolt és a webshop közösen gyűjti.",
+    "en": "Add your loyalty card to your phone's Wallet and show its QR code from your phone in the shop: click the button and the card goes to your phone's Wallet. The shop and the webshop collect your points together."
+  },
+  {
     "key": "account.loyaltyWallet.appleButton",
     "group": "fiok",
     "hu": "Hozzáadás az Apple Wallethez",
