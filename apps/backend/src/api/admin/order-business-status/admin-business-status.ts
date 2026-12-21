@@ -11,6 +11,8 @@ import {
 import { reopenRefusalOf } from "../../../workflows/utils/cancel-on-unsuccessful-close"
 import { reopenOperations } from "../../../workflows/utils/reopen-operations"
 import { statusMailTrigger } from "../../../workflows/utils/webshop-mail/status-mail"
+import { TEST_MAIL_MODULE } from "../../../modules/test-mail"
+import { webshopMailCollects } from "../../../workflows/utils/webshop-mail-config"
 
 /**
  * THE BUSINESS STATUS FOR THE ACROPORA OS (its "Rendelések" page). The OS
@@ -51,7 +53,8 @@ export type AdminOrderBusinessStatusDetail = {
  * mails beyond the first.
  */
 export type RowNotification = {
-  status: "sent" | "failed" | "pending"
+  /** `collected`: a collecting test shop kept it, it reached nobody (task teszt-levelgyujto-commerce; the OS knows it since #3610). */
+  status: "sent" | "failed" | "pending" | "collected"
   at: string
   template: string
   resent: number
@@ -60,7 +63,7 @@ export type RowNotification = {
 type StoredNotification = {
   template: string
   trigger_type?: string | null
-  status: "pending" | "success" | "failure"
+  status: "pending" | "success" | "failure" | "collected"
   created_at: Date | string
 }
 
@@ -68,6 +71,7 @@ const NOTIFICATION_STATUS: Record<StoredNotification["status"], RowNotification[
   success: "sent",
   failure: "failed",
   pending: "pending",
+  collected: "collected",
 }
 
 const summary = (mails: StoredNotification[]): RowNotification | null => {
@@ -79,6 +83,23 @@ const summary = (mails: StoredNotification[]): RowNotification | null => {
     template: newest.template,
     resent: mails.length - 1,
   }
+}
+
+// as with the notification module above: without the collector (a shop that never loaded it) there are none, the history still shows
+const collectedOrderMails = async (scope: MedusaContainer, orderId: string): Promise<StoredNotification[]> => {
+  let collector: {
+    listTestMails(filters: Record<string, unknown>, config: Record<string, unknown>): Promise<
+      { template: string; trigger_type: string | null; created_at: Date | string }[]
+    >
+  }
+  try {
+    collector = scope.resolve(TEST_MAIL_MODULE)
+  } catch {
+    return []
+  }
+  if (typeof collector?.listTestMails !== "function") return []
+  const rows = await collector.listTestMails({ resource_id: orderId }, { select: ["template", "trigger_type", "created_at"] })
+  return rows.map((row) => ({ template: row.template, trigger_type: row.trigger_type, status: "collected" as const, created_at: row.created_at }))
 }
 
 /**
@@ -96,7 +117,9 @@ const orderNotifications = async (scope: MedusaContainer, orderId: string): Prom
     { resource_id: orderId },
     { order: { created_at: "ASC" } },
   )
-  return [...found].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+  // a collecting test shop's mails are in the collector, not in the notification module (barracuda 76688): they show as collected
+  const collected = webshopMailCollects() ? await collectedOrderMails(scope, orderId) : []
+  return [...found, ...collected].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
 }
 
 /**
