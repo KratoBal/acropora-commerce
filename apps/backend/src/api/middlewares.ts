@@ -65,6 +65,7 @@ import {
 } from "./admin/order-shipping/validators";
 import { AdminGetWebshopMailOutboxParams, AdminPostWebshopMailDiscard } from "./admin/webshop-mail/outbox/validators";
 import { AdminGetTestMailsParams } from "./admin/test-mails/validators";
+import { announceSelfDataChange } from "./store/customers/me/self-data-changed";
 import {
   AdminRecordTransferReceipt,
   AdminReleaseOrderPaymentHold,
@@ -317,8 +318,11 @@ export default defineMiddlewares({
     {
       matcher: "/store/customers/me",
       method: "POST",
-      middlewares: [refuseCustomerMetadataUpdate],
+      middlewares: [refuseCustomerMetadataUpdate, announceSelfDataChange],
     },
+    // the customer's OWN address changes: the "data changed" mail listens to these, not to the module's address events (commerce #1180)
+    { matcher: "/store/customers/me/addresses", method: "POST", middlewares: [announceSelfDataChange] },
+    { matcher: "/store/customers/me/addresses/:address_id", method: ["POST", "DELETE"], middlewares: [announceSelfDataChange] },
     ...[
       "/store/carts",
       "/store/carts/:id",
