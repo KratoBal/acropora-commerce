@@ -15,6 +15,7 @@ import {
   pickupCartMetadata,
   sessionStartFacts,
 } from "../split-completion"
+import { CART_PRICE_CHANGED_CODE, priceChangedError } from "../cart-price-guard"
 
 /**
  * THE SPLIT COMPLETION (P4-2a2). An in-memory shop stands in for Medusa: carts,
@@ -48,6 +49,10 @@ type Shop = {
   discountOf: (c: SplitCart) => number
   /** The keys the jobs were run under, in order. */
   locks: string[]
+  /** The carts whose prices were re-checked, in order (card ae3b5c4d). */
+  repriced: string[]
+  /** The carts whose prices moved since the customer's last cart operation: the re-check stops them. */
+  priceMoved: Set<string>
   ops: SharedPaymentOperations
 }
 
@@ -82,6 +87,8 @@ const makeShop = (carts: SplitCart[], split: Record<string, string[]>): Shop => 
     profileGaps: new Set<string>(),
     discountOf: () => 0,
     locks: [] as string[],
+    repriced: [] as string[],
+    priceMoved: new Set<string>(),
   } as Shop
   // A real mutex per key: a second job waits for the first to finish.
   const queues = new Map<string, Promise<unknown>>()
@@ -157,6 +164,10 @@ const makeShop = (carts: SplitCart[], split: Record<string, string[]>): Shop => 
       shop.links.push([parent, pickup])
     },
     warn: (message) => shop.warnings.push(message),
+    refreshPrices: async (id) => {
+      shop.repriced.push(id)
+      if (shop.priceMoved.has(id)) throw priceChangedError(["l1"])
+    },
     discountTotal: async (id) => shop.discountOf(get(id)),
     dropCashOnDeliveryFee: async (id) => {
       step(`dropCashOnDeliveryFee ${id}`)
@@ -940,5 +951,74 @@ describe("the order of order_ids: the shipped order first, the pickup one second
     await startCardPayment("cart_1", shop.ops, CARD)
     const result = await completeSplitCart("cart_1", shop.ops, config)
     expect(cartsOf(shop, result.order_ids)).toEqual(["cart_1", "cart_pickup_1"])
+  })
+})
+
+/**
+ * THE PRICES ARE CHECKED WHEN THE ORDER IS PLACED (card ae3b5c4d; measured 2026-12-21: order #292 was placed at a sale price that had ended
+ * 32 seconds before). What must fail: an order placed on a cart whose prices moved (the order made, or the lines split, before the
+ * refusal); a card payment started on moved prices (the intent or the hold exists for the old total); a cart whose prices did not move
+ * refused or re-priced twice; a confirmed card session dropped by the placement's own re-check.
+ */
+describe("the prices at the moment of placing", () => {
+  const plain = () => makeShop([cart("cart_1", [line("l1", "v_eszkoz")])], {})
+
+  it("a cart whose prices moved is NOT placed: the refusal comes first, nothing is made", async () => {
+    const shop = plain()
+    shop.priceMoved.add("cart_1")
+    await expect(completeSplitCart("cart_1", shop.ops, config)).rejects.toThrow(CART_PRICE_CHANGED_CODE)
+    expect(shop.repriced).toEqual(["cart_1"])
+    expect(shop.log).toEqual([])
+    expect(shop.carts.get("cart_1")!.completed_at).toBeNull()
+  })
+
+  it("a cart whose prices did not move is placed as before, after exactly one re-check", async () => {
+    const shop = plain()
+    const result = await completeSplitCart("cart_1", shop.ops, config)
+    expect(result.order_ids).toHaveLength(1)
+    expect(shop.repriced).toEqual(["cart_1"])
+    expect(shop.log).toContain("complete cart_1")
+  })
+
+  it("a MIXED cart is refused before any split: no pickup cart, no moved line", async () => {
+    const shop = vegyes()
+    shop.priceMoved.add("cart_1")
+    await expect(completeSplitCart("cart_1", shop.ops, config)).rejects.toThrow(CART_PRICE_CHANGED_CODE)
+    expect(shop.log).toEqual([])
+    expect(shop.carts.size).toBe(1)
+  })
+
+  it("a cart paid by a confirmed card is not re-priced here (the card start checked it; a refresh would drop the confirmed session)", async () => {
+    const shop = makeShop([cart("cart_1", [line("l1", "v_eszkoz")], { payment_provider_id: STRIPE })], {})
+    shop.priceMoved.add("cart_1")
+    const result = await completeSplitCart("cart_1", shop.ops, config)
+    expect(result.order_ids).toHaveLength(1)
+    expect(shop.repriced).toEqual([])
+  })
+
+  it("a repeated call on an already placed cart finds its order and checks nothing", async () => {
+    const shop = plain()
+    await completeSplitCart("cart_1", shop.ops, config)
+    shop.repriced.length = 0
+    shop.priceMoved.add("cart_1")
+    const again = await completeSplitCart("cart_1", shop.ops, config)
+    expect(again.order_ids).toHaveLength(1)
+    expect(shop.repriced).toEqual([])
+  })
+
+  it("the card payment is re-priced BEFORE the intent starts: moved prices stop it with no session started", async () => {
+    const shop = plain()
+    shop.priceMoved.add("cart_1")
+    await expect(startCardPayment("cart_1", shop.ops, CARD)).rejects.toThrow(CART_PRICE_CHANGED_CODE)
+    expect(shop.repriced).toEqual(["cart_1"])
+    expect(shop.log.filter((entry) => entry.startsWith("startPayment"))).toEqual([])
+  })
+
+  it("the card payment on unmoved prices starts as before, after the re-check", async () => {
+    const shop = plain()
+    const started = await startCardPayment("cart_1", shop.ops, CARD)
+    expect(started.client_secret).toBeTruthy()
+    expect(shop.repriced).toEqual(["cart_1"])
+    expect(shop.log.findIndex((entry) => entry.startsWith("startPayment"))).toBeGreaterThanOrEqual(0)
   })
 })

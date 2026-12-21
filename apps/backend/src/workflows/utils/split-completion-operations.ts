@@ -23,6 +23,7 @@ import {
   stripeShareFactsOf,
 } from "../../modules/stripe-capture/share"
 import { reconcileCartCashOnDeliveryFeeWorkflow } from "../reconcile-cart-cod-fee"
+import { cartPriceDeps, refreshCartPrices } from "./cart-price-guard"
 import { planCashOnDeliveryFee } from "./cod-fee-reconciliation"
 import { loadCartCashOnDeliveryFeeState } from "./load-cart-cod-fee-state"
 import { loadCartShippingDecision } from "./load-cart-shipping-decision"
@@ -353,6 +354,8 @@ export const splitCompletionOperations = (
         },
       ])
     },
+
+    refreshPrices: (cartId) => refreshCartPrices(cartPriceDeps(container), cartId),
 
     // Redis-backed on stage (medusa-config: locking-redis). A second call
     // waits up to a minute; the lock also expires after a minute, so a crashed

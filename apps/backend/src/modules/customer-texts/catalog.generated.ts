@@ -4316,6 +4316,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "You cannot use this coupon, because you have your own discount. Remove the coupon from the cart and try again."
   },
   {
+    "key": "checkoutPayment.errPriceChanged",
+    "group": "penztar",
+    "hu": "Közben megváltozott egy ár (például lejárt vagy elindult egy akció), ezért a kosarad frissült. Nézd át az új végösszeget, és add le újra a rendelést; a kártyádat nem terheltük.",
+    "en": "A price changed in the meantime (for example a sale ended or started), so your cart was updated. Check the new total and place the order again; your card was not charged."
+  },
+  {
     "key": "checkoutPayment.errSplitDiscount",
     "group": "penztar",
     "hu": "Az élő állat miatt a kosarad két rendelésre bomlik, és így a kedvezmény nem érvényesíthető ugyanúgy. Add le az élő állatot külön kosárban, vagy távolítsd el a kupont, és próbáld újra.",
