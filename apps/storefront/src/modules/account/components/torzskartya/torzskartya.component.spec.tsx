@@ -195,4 +195,72 @@ describe("Torzskartya", () => {
       expect(svg).not.toMatch(/<script|foreignObject|href=|\son[a-z]+=/i)
     }
   })
+
+  /**
+   * A SZAKASZ FINOMITASA (picasso 76812, acrobot 76848, 2026-12-21). MI PIROSIT: ha a ket jelveny kozott a rés 16 px-nel kisebb; ha egy
+   * gombos nezeten (iPhone, Android) a "melyik a megfelelo gomb" mondat all; ha az asztali ketgombos nezet mondata megvaltozik; ha a
+   * szoveg szine nem a `--muted` (5,48:1 a feher alapon, a korabbi #6b7885 4,4:1 volt); ha a Google jelveny linkje nem legalabb 44 px.
+   */
+  describe("a szakasz finomítása", () => {
+    const ket = () => (
+      <Torzskartya
+        allapot={kartya}
+        platform="mas"
+        t={translator("hu")}
+        googleJelveny={{
+          src: "/images/wallet/g.svg",
+          szelesseg: 251,
+          magassag: 55,
+        }}
+      />
+    )
+
+    it("a két jelvény között legalább 16 px (gap-4) a rés", () => {
+      render(ket())
+      const sor = screen.getByTestId("torzskartya-google").parentElement!
+      expect(sor.className).toContain("gap-4")
+      expect(sor.className).not.toMatch(/\bgap-[0-3]\b/)
+    })
+
+    it("egy gombos nézeten a mondat a gombra mutat, nem a 'megfelelő' gombra", () => {
+      for (const platform of ["ios", "android"] as const) {
+        const { container, unmount } = render(
+          <Torzskartya
+            allapot={kartya}
+            platform={platform}
+            t={translator("hu")}
+            googleJelveny={{
+              src: "/images/wallet/g.svg",
+              szelesseg: 251,
+              magassag: 55,
+            }}
+          />,
+        )
+        const szoveg = container.textContent ?? ""
+        expect(szoveg, platform).toContain(
+          "kattints a gombra, és a kártya a telefonod Walletjébe kerül",
+        )
+        expect(szoveg, platform).not.toContain("megfelelő gombra")
+        unmount()
+      }
+    })
+
+    it("az asztali (két gombos) nézeten a mai mondat marad", () => {
+      const { container } = render(ket())
+      expect(container.textContent).toContain(
+        "kattints a telefonodnak megfelelő gombra",
+      )
+    })
+
+    it("a szövegek --muted színűek, és a Google jelvény linkje legalább 44 px magas", () => {
+      const { container } = render(ket())
+      const bekezdesek = container.querySelectorAll("p")
+      expect(bekezdesek.length).toBeGreaterThanOrEqual(2)
+      for (const p of Array.from(bekezdesek))
+        expect(p.className).toContain("text-[color:var(--muted)]")
+      expect(screen.getByTestId("torzskartya-google").className).toContain(
+        "min-h-[44px]",
+      )
+    })
+  })
 })

@@ -488,6 +488,8 @@ export const hu = {
       title: "Törzskártya",
       description:
         "Add hozzá a törzskártyádat a telefonod Walletjéhez, és a boltban a telefonodról mutasd meg a QR-kódját: kattints a telefonodnak megfelelő gombra. A pontjaidat a bolt és a webshop közösen gyűjti.",
+      descriptionSingle:
+        "Add hozzá a törzskártyádat a telefonod Walletjéhez, és a boltban a telefonodról mutasd meg a QR-kódját: kattints a gombra, és a kártya a telefonod Walletjébe kerül. A pontjaidat a bolt és a webshop közösen gyűjti.",
       appleButton: "Hozzáadás az Apple Wallethez",
       googleButton: "Mentés a Google Walletbe",
       opensOnPhone:

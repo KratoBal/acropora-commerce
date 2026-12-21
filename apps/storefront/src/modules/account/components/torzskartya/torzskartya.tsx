@@ -61,24 +61,28 @@ export function Torzskartya({
       </h2>
       {uzenet ? (
         <p
-          className="text-[14px] leading-[20px] text-acr-slate"
+          className="text-[14px] leading-[20px] text-[color:var(--muted)]"
           data-testid="torzskartya-uzenet"
         >
           {uzenet}
         </p>
       ) : (
         <>
-          <p className="text-[14px] leading-[20px] text-acr-slate">
-            {t("account.loyaltyWallet.description")}
+          <p className="text-[14px] leading-[20px] text-[color:var(--muted)]">
+            {/* egy gombos nezeten (iPhone, Android) nincs "melyik a megfelelo": a mondat a gombra mutat */}
+            {gombok.length === 1
+              ? t("account.loyaltyWallet.descriptionSingle")
+              : t("account.loyaltyWallet.description")}
           </p>
-          <div className="flex flex-wrap gap-3">
+          {/* a ket jelveny kozott legalabb 16 px (picasso 76812; az Apple a jelveny magassaganak 0,1-szeresét kéri, 55 px-nel ez 5,5 px) */}
+          <div className="flex flex-wrap gap-4">
             {gombok.map((g) =>
               g.id === "google" && googleJelveny ? (
                 <a
                   key={g.id}
                   href={g.href}
                   rel="noopener"
-                  className="inline-flex focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                  className="inline-flex min-h-[44px] items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
                   data-testid="torzskartya-google"
                 >
                   {/* a Google sajat jelvenye, valtoztatas nelkul (SVG, 55 px magas: a kattinthato terulet legalabb 44) */}
@@ -105,7 +109,7 @@ export function Torzskartya({
           </div>
           {platform === "mas" ? (
             <p
-              className="text-[13px] leading-[18px] text-acr-slate"
+              className="text-[13px] leading-[18px] text-[color:var(--muted)]"
               data-testid="torzskartya-telefonon"
             >
               {t("account.loyaltyWallet.opensOnPhone")}
