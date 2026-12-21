@@ -1,8 +1,5 @@
 import { convertToLocale } from "@lib/util/money"
-import {
-  rendelesSorCsokkentes,
-  sorCsokkentes,
-} from "@lib/util/get-product-price"
+import { rendelesSorCsokkentes } from "@lib/util/get-product-price"
 import { hu } from "@lib/i18n/dictionary/hu"
 import { HttpTypes } from "@medusajs/types"
 import { clx } from "@modules/common/components/ui"
@@ -11,25 +8,17 @@ type LineItemUnitPriceProps = {
   item: HttpTypes.StoreCartLineItem | HttpTypes.StoreOrderLineItem
   style?: "default" | "tight"
   currencyCode: string
-  /**
-   * `live` (alapertelmezes, a kosar): a valtozat mostani metaadatabol. `purchase` (a rendeles oldalai): a sor sajat, vasarlaskor rogzitett
-   * masolatabol; masolat nelkul nincs athuzas.
-   */
-  reduction?: "live" | "purchase"
+  /* az athuzas a SOR SAJAT masolatabol jon (`rendelesSorCsokkentes`): a kosarban es a rendelesben ugyanaz, masolat nelkul nincs athuzas */
 }
 
 const LineItemUnitPrice = ({
   item,
   style = "default",
   currencyCode,
-  reduction = "live",
 }: LineItemUnitPriceProps) => {
   const total = item.total ?? 0
-  // athuzas es szazalek csak valodi arcsokkentesnel (Omnibus 2/A.), a 30 napos legalacsonyabb arhoz, a kupon elotti egysegarral: lasd `sorCsokkentes`
-  const csokkentes =
-    reduction === "purchase"
-      ? rendelesSorCsokkentes(item, currencyCode)
-      : sorCsokkentes(item, currencyCode)
+  // athuzas es szazalek csak valodi arcsokkentesnel (Omnibus 2/A.), a 30 napos legalacsonyabb arhoz, a kupon elotti egysegarral: lasd `rendelesSorCsokkentes`
+  const csokkentes = rendelesSorCsokkentes(item, currencyCode)
   const hasReducedPrice = csokkentes !== null
 
   return (

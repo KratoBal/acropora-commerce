@@ -33,7 +33,7 @@ afterEach(() => {
  * indul vagy er veget, utolag atirja a bizonylatot.
  */
 describe("a rendelés sora", () => {
-  it("mindkét ár-komponensnek a vásárláskori (rögzített) alakot kéri", () => {
+  it("mindkét ár-komponens ugyanazt a sor-másolatot olvassa, mint a kosár: nincs elő-változat kapcsoló", () => {
     render(
       <table>
         <tbody>
@@ -54,11 +54,8 @@ describe("a rendelés sora", () => {
     )
     expect(kapott.price).toHaveLength(1)
     expect(kapott.unit).toHaveLength(1)
-    expect((kapott.price[0] as { reduction?: string }).reduction).toBe(
-      "purchase",
-    )
-    expect((kapott.unit[0] as { reduction?: string }).reduction).toBe(
-      "purchase",
-    )
+    // a kosar es a rendeles ugyanazt a sor-masolatot olvassa: az ar-komponens nem kap elo-valtozat kapcsolot
+    expect(kapott.price[0]).not.toHaveProperty("reduction")
+    expect(kapott.unit[0]).not.toHaveProperty("reduction")
   })
 })

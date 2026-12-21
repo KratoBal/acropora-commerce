@@ -1,6 +1,6 @@
 "use client"
 
-import { sorCsokkentes } from "@lib/util/get-product-price"
+import { rendelesSorCsokkentes } from "@lib/util/get-product-price"
 import { useTranslateFor } from "@lib/i18n/use-translate"
 import { updateLineItem } from "@lib/data/cart"
 import { localeOf } from "@lib/i18n/locale"
@@ -166,11 +166,12 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
   const sorOsszeg = item.total ?? 0
   /*
     ATHUZAS CSAK VALODI ARCSOKKENTESNEL (Omnibus 2/A., acrobot 2026-11-19): a sor eredeti osszege (`original_total`) a listaar, nem
-    egy korabbi eladasi ar, es egy kuponos kedvezmeny sem arcsokkentes. A kosar akkor huz at, ha a sor valtozatanak metaadata
-    (`*items.variant`) ismeri a 30 napos legalacsonyabb arat ES az nagyobb a fizetendo aranal (`sorCsokkentes`, ugyanaz a
-    fuggveny, mint a termeklapon); adat nelkul csak a fizetendo ar latszik.
+    egy korabbi eladasi ar, es egy kuponos kedvezmeny sem arcsokkentes. A kosar akkor huz at, ha a SOR SAJAT metaadata
+    (`*items.metadata`) ismeri a 30 napos legalacsonyabb arat ES az nagyobb a fizetendo aranal (`rendelesSorCsokkentes`, a rendeles sorainak
+    fuggvenye, ugyanaz a dontes). A backend a masolatot CSAK AKKOR keszti, ha a valtozat mostani ara akcios arlistabol jon, mint a termeklap
+    feltetele (barracuda 77278): egy akcio utan maradt kulcs nem huz at. Adat nelkul csak a fizetendo ar latszik.
   */
-  const csokkentes = sorCsokkentes(item, currencyCode)
+  const csokkentes = rendelesSorCsokkentes(item, currencyCode)
   const kedvezmenyes = csokkentes !== null
   const sorEredeti = csokkentes?.line_reference_number ?? 0
   const egysegAr = sorOsszeg / (item.quantity || 1)

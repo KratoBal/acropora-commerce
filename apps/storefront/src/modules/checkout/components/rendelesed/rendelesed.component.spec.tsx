@@ -63,7 +63,9 @@ const sor = (
   quantity,
   unit_price: total / quantity,
   total,
-  variant: { metadata },
+  // a SOR sajat masolata (csak akcios ar mellett keszul); a valtozat elo metaadata nem szamit
+  metadata,
+  variant: { metadata: null },
 })
 
 const kosar = (items: unknown[], total: number) =>
@@ -102,6 +104,27 @@ describe("a Rendelésed összesítő sora árcsökkentésnél", () => {
     expect(screen.getByTestId("rendelesed-tetel").textContent).toMatch(
       /3\s680\s+Ft/,
     )
+  })
+
+  it("a változaton álló kulcs önmagában nem húz át: a sor másolata nélkül (akció nincs) csak a fizetendő ár áll", () => {
+    render(
+      <Rendelesed
+        cart={kosar(
+          [
+            {
+              ...sor("power-food", 3680, 1, null),
+              variant: {
+                metadata: { omnibus_lowest_price_30d: referencia("4600") },
+              },
+            },
+          ],
+          7180,
+        )}
+        t={t}
+      />,
+    )
+    expect(screen.queryByTestId("rendelesed-eredeti-ar")).toBeNull()
+    expect(screen.queryByTestId("rendelesed-referencia-felirat")).toBeNull()
   })
 
   it("a referencia a mennyiséggel szorzódik: 2 db esetén a sor referencia-összege áll", () => {

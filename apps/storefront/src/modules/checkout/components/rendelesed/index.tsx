@@ -5,7 +5,7 @@ import { tetelSor } from "@lib/util/fizetesi-oldal"
 import { kosarOsszegek } from "@lib/util/kosar-osszegek"
 import { dijSor } from "@lib/util/rendeles-reszletek"
 import { arSzoveg } from "@lib/util/ar-szoveg"
-import { sorCsokkentes } from "@lib/util/get-product-price"
+import { rendelesSorCsokkentes } from "@lib/util/get-product-price"
 import { convertToLocale } from "@lib/util/money"
 import DiscountCode from "@modules/checkout/components/discount-code"
 import GiftCardCode from "@modules/checkout/components/gift-card-code"
@@ -86,10 +86,10 @@ export default function Rendelesed({
           .map((tetel) => {
             /*
             ÁRCSÖKKENTÉS A SORON (acrobot 64729, card 90c54873): ahol az árcsökkentés látszik (terméklap, kosár, a pénztár cím-, szállítás- és
-            ellenőrzés-lépése), ott a „Korábbi legalacsonyabb ár” is áll, ezen a lépésen is. Ugyanaz a döntő függvény (`sorCsokkentes`, a sor
-            változatának metaadatából), mint a kosár soráé; adat nélkül, vagy ha a fizetendő nem kisebb a referenciánál, csak a fizetendő ár látszik.
+            ellenőrzés-lépése), ott a „Korábbi legalacsonyabb ár” is áll, ezen a lépésen is. Ugyanaz a döntő függvény (`rendelesSorCsokkentes`, a sor
+            saját másolatából, csak akciós ár mellett készül), mint a kosár soráé; adat nélkül, vagy ha a fizetendő nem kisebb a referenciánál, csak a fizetendő ár látszik.
           */
-            const csokkentes = sorCsokkentes(tetel, cart.currency_code)
+            const csokkentes = rendelesSorCsokkentes(tetel, cart.currency_code)
             return (
               <li
                 key={tetel.id}

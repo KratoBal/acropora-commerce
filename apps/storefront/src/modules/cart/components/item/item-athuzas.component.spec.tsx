@@ -35,7 +35,10 @@ const omnibus = (amount: string) => ({
 
 function sor(
   over: {
+    /** a SOR sajat metaadata (a backend masolata, csak akcios ar mellett keszul) */
     metadata?: Record<string, unknown> | null
+    /** a valtozat (elo) metaadata: a kulcs itt akkor is allhat, ha az akcio mar veget ert */
+    variantMetadata?: Record<string, unknown> | null
     unitPrice?: number
     total?: number
     quantity?: number
@@ -52,10 +55,11 @@ function sor(
     unit_price: over.unitPrice ?? 92000,
     total: over.total ?? 184000,
     original_total: over.original ?? 300000,
+    metadata: "metadata" in over ? over.metadata : null,
     variant: {
       id: "variant-1",
       title: "Kicsi",
-      metadata: "metadata" in over ? over.metadata : null,
+      metadata: "variantMetadata" in over ? over.variantMetadata : null,
       product: { id: "prod-1", metadata: {}, images: [] },
     },
   } as unknown as HttpTypes.StoreCartLineItem
@@ -73,6 +77,18 @@ const rajzol = (item: HttpTypes.StoreCartLineItem) =>
 describe("a kosár sorának áthúzása", () => {
   it("metaadat nélkül nincs áthúzás, csak a fizetendő ár (az original_total nagyobb, mégsem)", () => {
     rajzol(sor())
+    expect(screen.queryByTestId("product-unit-original-price")).toBeNull()
+    expect(screen.queryByTestId("product-original-price")).toBeNull()
+    expect(screen.getByTestId("product-price").textContent).toMatch(/184\s000/)
+  })
+
+  /*
+    A KULCS ALL, AKCIO NINCS (barracuda 77278): a termeklap csak `price_list_type === "sale"` mellett huz at, es az OS a kulcsot csak a kovetkezo
+    korben torli. A kosar a SOR masolatabol olvas, amit a backend csak akcios ar mellett keszit: a valtozaton allo kulcs onmagaban nem huz at.
+    MI PIROSIT: ha a kosar-sor megint a valtozat elo metaadatabol dont.
+  */
+  it("a változaton álló kulcs önmagában nem húz át: a sor másolat nélkül (akció nincs) csak a fizetendő árat mutatja", () => {
+    rajzol(sor({ metadata: null, variantMetadata: omnibus("100000") }))
     expect(screen.queryByTestId("product-unit-original-price")).toBeNull()
     expect(screen.queryByTestId("product-original-price")).toBeNull()
     expect(screen.getByTestId("product-price").textContent).toMatch(/184\s000/)
