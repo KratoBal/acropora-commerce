@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { readdirSync } from "node:fs"
+import { join } from "node:path"
 import { NextRequest } from "next/server"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -165,6 +167,23 @@ const lefedi = (ut: string) =>
 describe("a middleware és a statikus fájlok", () => {
   it("egy images alatti kép útja nem esik az átirányítás alá", () => {
     expect(lefedi("/images/kartyak.png")).toBe(false)
+  })
+
+  /**
+   * MINDEN `public/` ALATTI MAPPA UTJA KIZART. Mert 2026-12-21: a `public/wallet/` (a Wallet-jelvenyek, #1082) nem volt kizart elotag, igy
+   * a Google jelveny `/wallet/...svg` utja 307-tel a `/hu/wallet/...` utra ment, ott 404, es a Fiokom oldalon eltort kep jelent meg (helyi
+   * futtatassal merve; a teszt kirakaton a szakasz Wallet-kibocsato nelkul ures, ezert addig nem latszott). MI PIROSIT: ha valaki uj mappat
+   * tesz a `public/` ala, es nem viszi `images` ala, vagy nem veszi fel a matcherbe.
+   */
+  it("a public alatti mappák egyike sem esik az átirányítás alá", () => {
+    const mappak = readdirSync(join(__dirname, "../public"), {
+      withFileTypes: true,
+    })
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name)
+    expect(mappak.length).toBeGreaterThan(0)
+    for (const mappa of mappak)
+      expect(lefedi(`/${mappa}/pelda.svg`), mappa).toBe(false)
   })
 
   it("a minta tényleg átirányít egy oldalt és egy előtag nélküli képet (a mérés kontrollja)", () => {

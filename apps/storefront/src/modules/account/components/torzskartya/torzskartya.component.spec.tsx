@@ -129,13 +129,17 @@ describe("Torzskartya", () => {
         allapot={kartya}
         platform="mas"
         t={translator("hu")}
-        googleJelveny={{ src: "/wallet/g.svg", szelesseg: 251, magassag: 55 }}
+        googleJelveny={{
+          src: "/images/wallet/g.svg",
+          szelesseg: 251,
+          magassag: 55,
+        }}
       />,
     )
     const g = screen.getByTestId("torzskartya-google")
     expect(g.getAttribute("href")).toBe(GOOGLE)
     const kep = g.querySelector("img")!
-    expect(kep.getAttribute("src")).toBe("/wallet/g.svg")
+    expect(kep.getAttribute("src")).toBe("/images/wallet/g.svg")
     expect(kep.getAttribute("alt")).toBe("Mentés a Google Walletbe")
     expect(Number(kep.getAttribute("height"))).toBeGreaterThanOrEqual(44)
     expect(g.textContent).toBe("")
@@ -170,11 +174,11 @@ describe("Torzskartya", () => {
       ["en", "enUS_add_to_google_wallet_add-wallet-badge.svg", 199],
     ] as const) {
       const svg = readFileSync(
-        join(__dirname, "../../../../../public/wallet", fajl),
+        join(__dirname, "../../../../../public/images/wallet", fajl),
         "utf-8",
       )
       expect(svg).toContain(`width="${szelesseg}" height="55"`)
-      expect(kod).toContain(`/wallet/${fajl}`)
+      expect(kod).toContain(`/images/wallet/${fajl}`)
       expect(kod).toMatch(
         new RegExp(`${nyelv}: \\{[^}]*szelesseg: ${szelesseg}`),
       )
@@ -185,7 +189,7 @@ describe("Torzskartya", () => {
       "enUS_add_to_google_wallet_add-wallet-badge.svg",
     ]) {
       const svg = readFileSync(
-        join(__dirname, "../../../../../public/wallet", fajl),
+        join(__dirname, "../../../../../public/images/wallet", fajl),
         "utf-8",
       )
       expect(svg).not.toMatch(/<script|foreignObject|href=|\son[a-z]+=/i)
