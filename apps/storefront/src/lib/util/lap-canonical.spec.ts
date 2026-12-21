@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   fizetesCanonical,
   fooldalCanonical,
+  jogiCanonical,
   kepesTajekoztatoCanonical,
   markaCanonical,
   storeCanonical,
@@ -148,5 +149,12 @@ describe("a Tudástár és a tartalmi oldalak kanonikus címe", () => {
       "/hu/tudastar/vizcsere-hogyan-csinaljam",
     )
     expect(tartalmiOldalCanonical("hu", "rolunk")).toBe("/hu/rolunk")
+  })
+})
+
+describe("jogi dokumentum kanonikus cime", () => {
+  it("az orszagkod es a slug szerint a sajat lapra mutat", () => {
+    expect(jogiCanonical("hu", "aszf")).toBe("/hu/jogi/aszf")
+    expect(jogiCanonical("en", "adatkezeles")).toBe("/en/jogi/adatkezeles")
   })
 })

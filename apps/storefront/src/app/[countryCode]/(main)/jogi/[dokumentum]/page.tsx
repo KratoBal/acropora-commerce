@@ -2,6 +2,7 @@ import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import { jogiDokumentum } from "@lib/util/fogyasztobarat"
+import { jogiCanonical } from "@lib/util/lap-canonical"
 import JogiDokumentumTartalom from "@modules/jogi/jogi-dokumentum-tartalom"
 
 /**
@@ -25,10 +26,14 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { dokumentum } = await props.params
+  const { countryCode, dokumentum } = await props.params
   const doc = jogiDokumentum(dokumentum)
   return doc
-    ? { title: doc.cim, description: doc.leiras }
+    ? {
+        title: doc.cim,
+        description: doc.leiras,
+        alternates: { canonical: jogiCanonical(countryCode, doc.slug) },
+      }
     : { title: "Nem található" }
 }
 
