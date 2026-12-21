@@ -50,4 +50,20 @@ describe("a penztar erintesi celjei", () => {
     expect(db(nyitocimkeLabel(kod, "ceges-vasarlas-pipa"))).toBe(2)
     expect(db(nyitocimkeLabel(kod, "billing-address-checkbox"))).toBe(2)
   })
+
+  /*
+    A PIPA NEGYZET MARAD (K19 mobil, 2026-12-21, iPhone- es Android-profil, 390 px): a „szamlazasi cim megegyezik” pipaja 22x24 px-re osszenyomodott,
+    mert a hosszu felirat a flex-sorban elvette a helyet a `shrink-0` nelkuli bemenettol (a ceges pipa 24x24 maradt). A sor es a cimke 44-48 px magas
+    es a cimke szovegere kattintva is atvalt (merve), tehat az erintocel rendben volt; a negyzet alakja nem. MI PIROSIT: ha a pipa barmelyik
+    arculatban elveszti a `shrink-0`-t.
+  */
+  it("a ket pipa nem nyomodhat ossze: mindket arculatban shrink-0", () => {
+    const kod = forras("shipping-address/index.tsx")
+    for (const testid of ["ceges-vasarlas-pipa", "billing-address-checkbox"]) {
+      const i = kod.indexOf(`data-testid="${testid}"`)
+      const eleje = kod.lastIndexOf("<input", i)
+      const input = kod.slice(eleje, i)
+      expect(input.split("shrink-0").length - 1, testid).toBe(2)
+    }
+  })
 })
