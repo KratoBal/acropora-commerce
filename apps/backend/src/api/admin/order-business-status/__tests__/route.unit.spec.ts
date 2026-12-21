@@ -119,13 +119,15 @@ describe("the history's mails (\"Értesítő email elküldve\")", () => {
     { id: "h2", from_status: "confirmed", to_status: "stocking", actor: "admin", source: "admin", created_at: at(20) },
     { id: "h3", from_status: "stocking", to_status: "out_for_delivery", actor: "admin", source: "admin", created_at: at(30) },
   ]
-  const read = async (mails: Mail[] | "no_module") => {
+  const read = async (mails: Mail[] | "no_module", collected: Array<Omit<Mail, "status">> | null = null) => {
     const sent: any[] = []
     const req = {
       params: { order_id: "order_1" },
       scope: {
         resolve: (key: string) =>
-          key === "notification"
+          key === "test_mail" && collected
+            ? { listTestMails: async (filters: Record<string, unknown>) => (filters.resource_id === "order_1" ? collected : []) }
+            : key === "notification"
             ? mails === "no_module"
               ? (() => {
                   throw new Error("not registered")
@@ -164,6 +166,27 @@ describe("the history's mails (\"Értesítő email elküldve\")", () => {
       { template: "order-status-confirmed", trigger_type: "order-status:h1", status: "failure", created_at: at(11) },
     ])
     expect(rows[1]).toEqual({ status: "failed", at: at(11).toISOString(), template: "order-status-confirmed", resent: 0 })
+  })
+
+  it("a collecting test shop's mails read collected, merged in time with the sent ones (barracuda 76688)", async () => {
+    const rows = await read(
+      [{ template: "order-placed", trigger_type: "order-placed", status: "success", created_at: at(1) }],
+      [{ template: "order-status-confirmed", trigger_type: "order-status:h1", created_at: at(12) }]
+    )
+    expect(rows[0]).toEqual({ status: "sent", at: at(1).toISOString(), template: "order-placed", resent: 0 })
+    expect(rows[1]).toEqual({ status: "collected", at: at(12).toISOString(), template: "order-status-confirmed", resent: 0 })
+  })
+
+  it("the production shop never asks the collector", async () => {
+    const previous = process.env.ACROPORA_SHOP_ENV
+    process.env.ACROPORA_SHOP_ENV = "production"
+    try {
+      const rows = await read([], [{ template: "order-status-confirmed", trigger_type: "order-status:h1", created_at: at(12) }])
+      expect(rows[1]).toBeNull()
+    } finally {
+      if (previous === undefined) delete process.env.ACROPORA_SHOP_ENV
+      else process.env.ACROPORA_SHOP_ENV = previous
+    }
   })
 
   it("without a notification module, every row is null and the status still reads", async () => {

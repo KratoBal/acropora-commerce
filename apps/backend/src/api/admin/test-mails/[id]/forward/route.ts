@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto"
+
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { MedusaError } from "@medusajs/framework/utils"
 
@@ -25,7 +27,8 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
       template: row.template as never,
       trigger: row.trigger_type ?? undefined,
       resource_id: row.resource_id ?? row.id,
-      idempotency_key: `test-mail-forward:${row.id}:${Date.now()}`,
+      // random, not the clock: two forwards within one millisecond got one key, and the module kept only the first
+      idempotency_key: `test-mail-forward:${row.id}:${randomUUID()}`,
       content: { subject: row.subject, text: row.text ?? "", html: row.html ?? "" },
     },
     { ...env, [WEBSHOP_MAIL_SINK_ENV]: "redirect" }
