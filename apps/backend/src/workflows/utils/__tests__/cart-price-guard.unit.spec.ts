@@ -2,7 +2,9 @@ import {
   CART_PRICE_CHANGED_CODE,
   changedPriceLines,
   refreshCartPrices,
+  totalChanged,
   type CartPriceDeps,
+  type CartPriceState,
   type PricedLine,
 } from "../cart-price-guard"
 
@@ -14,11 +16,16 @@ import {
  */
 const line = (unit_price: number, quantity = 1, id = "cali_1"): PricedLine => ({ id, unit_price, quantity })
 
-/** A cart whose lines read `before` until the refresh runs, and `after` from then on. */
-const cartWith = (before: PricedLine[], after: PricedLine[]) => {
+/** A cart that reads `before` until the refresh runs, and `after` from then on. The total follows the line (price x quantity) unless given. */
+const stateOf = (lines: PricedLine[], total?: number): CartPriceState => ({
+  lines,
+  total: total ?? lines.reduce((sum, l) => sum + (l.unit_price ?? 0) * (l.quantity ?? 0), 0) + 3500,
+})
+const cartWith = (before: CartPriceState | PricedLine[], after: CartPriceState | PricedLine[]) => {
   let refreshed = 0
+  const norm = (x: CartPriceState | PricedLine[]) => (Array.isArray(x) ? stateOf(x) : x)
   const deps: CartPriceDeps = {
-    readLines: async () => (refreshed ? after : before),
+    read: async () => (refreshed ? norm(after) : norm(before)),
     refresh: async () => {
       refreshed += 1
     },
@@ -57,9 +64,9 @@ describe("refreshCartPrices", () => {
   it("the refresh runs BEFORE the second read (a stale line is compared with a fresh one, not with itself)", async () => {
     const order: string[] = []
     const deps: CartPriceDeps = {
-      readLines: async () => {
+      read: async () => {
         order.push("read")
-        return [line(5100)]
+        return stateOf([line(5100)])
       },
       refresh: async () => {
         order.push("refresh")
@@ -78,11 +85,47 @@ describe("refreshCartPrices", () => {
 
   it("a failing refresh fails the placement (a price that could not be checked is not waved through)", async () => {
     const deps: CartPriceDeps = {
-      readLines: async () => [line(5100)],
+      read: async () => stateOf([line(5100)]),
       refresh: async () => {
         throw new Error("pricing down")
       },
     }
     await expect(refreshCartPrices(deps, "cart_1")).rejects.toThrow("pricing down")
+  })
+
+  /*
+    A PROMOCIO, A KUPON ES A SZALLITASI DIJ IS A KOSAR UTOLSO FRISSITESENEK ALLAPOTA (barracuda 77476, acrobot 77477): a sorok ara nem valtozik,
+    az OSSZEG igen. MI PIROSIT: ha a megallas csak a sorok arara nezne.
+  */
+  it("a delivery fee that changed (a free-delivery threshold) stops it although no line price moved", async () => {
+    const lines = [line(30000)]
+    const { deps } = cartWith(stateOf(lines, 30000), stateOf(lines, 31150))
+    const error = await refreshCartPrices(deps, "cart_1").catch((e: Error) => e)
+    expect((error as Error).message).toContain(CART_PRICE_CHANGED_CODE)
+    expect((error as Error).message).toMatch(/Total: 30000 -> 31150/)
+    expect((error as Error).message).toMatch(/Lines: -/)
+  })
+
+  it("an expired coupon or promotion (the total rises, the lines stay) stops it", async () => {
+    const lines = [line(5100)]
+    const { deps } = cartWith(stateOf(lines, 7600), stateOf(lines, 8600))
+    await expect(refreshCartPrices(deps, "cart_1")).rejects.toThrow(CART_PRICE_CHANGED_CODE)
+  })
+
+  it("a promotion that started (the total falls) stops it the same way", async () => {
+    const lines = [line(5100)]
+    const { deps } = cartWith(stateOf(lines, 8600), stateOf(lines, 7600))
+    await expect(refreshCartPrices(deps, "cart_1")).rejects.toThrow(CART_PRICE_CHANGED_CODE)
+  })
+
+  it("an equal total passes, and a total that could not be read on one side does not pass as equal", async () => {
+    const lines = [line(5100)]
+    const same = cartWith(stateOf(lines, 8600), stateOf(lines, 8600))
+    await expect(refreshCartPrices(same.deps, "cart_1")).resolves.toBeUndefined()
+    const unread = cartWith({ lines, total: 8600 }, { lines, total: null })
+    await expect(refreshCartPrices(unread.deps, "cart_1")).rejects.toThrow(CART_PRICE_CHANGED_CODE)
+    expect(totalChanged(null, null)).toBe(false)
+    expect(totalChanged(8600, 8600.001)).toBe(false)
+    expect(totalChanged(8600, 8601)).toBe(true)
   })
 })

@@ -81,6 +81,7 @@ import { StoreGetMplPickupPointsParams } from "./store/mpl/pickup-points/validat
 import { StorePostCartGiftCardPurchase } from "./store/carts/[id]/gift-card-purchase/validators";
 import { refuseClientSessionData } from "./refuse-client-session-data";
 import { refuseClientCartMetadata } from "./refuse-client-cart-metadata";
+import { refuseStockCartComplete } from "./refuse-stock-cart-complete";
 import { guardOrderRead } from "./order-read-guard";
 import {
   guestOrderAddressAttempts,
@@ -386,6 +387,13 @@ export default defineMiddlewares({
       matcher: "/store/carts/:id/stripe-start",
       method: "POST",
       middlewares: [aszfBeforeCardStart],
+    },
+    {
+      // Medusa's own completion is open on the Store API and nothing in the shop uses it: no re-pricing, no gates
+      // (refuse-stock-cart-complete.ts; card ae3b5c4d).
+      matcher: "/store/carts/:id/complete",
+      method: "POST",
+      middlewares: [refuseStockCartComplete],
     },
     {
       // No ÁSZF acceptance on the cart: no order, unless a card is already held.

@@ -12,8 +12,10 @@ import { refreshCartItemsWorkflow } from "@medusajs/medusa/core-flows"
  *
  * THE GUARD: at the moment the order is placed (and the card payment is started: `startCardPayment`, before any intent or hold exists),
  * the cart is re-priced by Medusa's own cart refresh (the same step every cart operation runs), and when any line's unit price or
- * quantity differs from what it was, the placement STOPS with `CART_PRICE_CHANGED_CODE`: the customer is told the prices changed, and
- * sees the new total before anything is charged. The refresh also drops a payment session whose amount no longer fits, so the new
+ * quantity, or the cart's TOTAL, differs from what it was, the placement STOPS with `CART_PRICE_CHANGED_CODE`: the customer is told the
+ * prices changed, and sees the new total before anything is charged. The TOTAL is in the condition (barracuda 77476, acrobot 77477)
+ * because the same stale state carries more than line prices: a promotion or coupon that expired, and a delivery fee that changed (a
+ * free-delivery threshold, a new fee) are all what the cart held at its last refresh. The refresh also drops a payment session whose amount no longer fits, so the new
  * total is the one the customer confirms.
  *
  * A cart whose prices did not change goes on exactly as before. A refusal is the safe side both ways: a sale that ENDED would charge
@@ -23,9 +25,12 @@ export const CART_PRICE_CHANGED_CODE = "cart_price_changed"
 
 export type PricedLine = { id: string; unit_price: number | null; quantity: number | null }
 
+/** What the customer's cart holds: its lines and its total (lines, delivery, discounts and credits together). */
+export type CartPriceState = { lines: PricedLine[]; total: number | null }
+
 export type CartPriceDeps = {
-  /** The cart's lines as they are stored now. */
-  readLines(cartId: string): Promise<PricedLine[]>
+  /** The cart's lines and total as they are stored now. */
+  read(cartId: string): Promise<CartPriceState>
   /** Medusa's cart refresh: re-prices every line and fits the payment collection. */
   refresh(cartId: string): Promise<void>
 }
@@ -41,11 +46,16 @@ export const changedPriceLines = (before: readonly PricedLine[], after: readonly
   return [...ids].filter((id) => was.get(id) !== now.get(id)).sort()
 }
 
-export const priceChangedError = (lineIds: readonly string[]) =>
+/** Whether the totals differ (money is whole forints here; half a fillér is rounding, not a change). Pure. */
+export const totalChanged = (before: number | null, after: number | null): boolean =>
+  before === null || after === null ? before !== after : Math.abs(before - after) >= 0.005
+
+export const priceChangedError = (lineIds: readonly string[], total?: { before: number | null; after: number | null }) =>
   new MedusaError(
     MedusaError.Types.NOT_ALLOWED,
-    `${CART_PRICE_CHANGED_CODE}: the prices in the cart changed (a sale ended or started) before the order was placed; ` +
-      `the cart was updated, nothing was charged. Lines: ${lineIds.join(",")}`
+    `${CART_PRICE_CHANGED_CODE}: the prices in the cart changed (a sale, a promotion or a delivery fee ended or started) before ` +
+      `the order was placed; the cart was updated, nothing was charged. Lines: ${lineIds.length ? lineIds.join(",") : "-"}` +
+      (total ? `. Total: ${total.before ?? "?"} -> ${total.after ?? "?"}` : "")
   )
 
 /**
@@ -53,33 +63,39 @@ export const priceChangedError = (lineIds: readonly string[]) =>
  * cart held and what Medusa's pricing says now. A completed cart is left alone (a repeated placement finds its order).
  */
 export const refreshCartPrices = async (deps: CartPriceDeps, cartId: string): Promise<void> => {
-  const before = await deps.readLines(cartId)
+  const before = await deps.read(cartId)
 
   await deps.refresh(cartId)
 
-  const changed = changedPriceLines(before, await deps.readLines(cartId))
+  const after = await deps.read(cartId)
+  const changed = changedPriceLines(before.lines, after.lines)
+  const moved = totalChanged(before.total, after.total)
 
-  if (changed.length > 0) {
-    throw priceChangedError(changed)
+  if (changed.length > 0 || moved) {
+    throw priceChangedError(changed, moved ? { before: before.total, after: after.total } : undefined)
   }
 }
 
-/** The real dependencies: the cart's lines through the query graph, the refresh through Medusa's workflow. */
+/** The real dependencies: the cart's lines and total through the query graph, the refresh through Medusa's workflow. */
 export const cartPriceDeps = (container: MedusaContainer): CartPriceDeps => ({
-  readLines: async (cartId) => {
+  read: async (cartId) => {
     const query = container.resolve(ContainerRegistrationKeys.QUERY)
     const { data } = await query.graph({
       entity: "cart",
       filters: { id: cartId },
-      fields: ["id", "items.id", "items.unit_price", "items.quantity"],
+      fields: ["id", "total", "items.id", "items.unit_price", "items.quantity"],
     })
-    const items = ((data?.[0] as { items?: PricedLine[] } | undefined)?.items ?? []) as PricedLine[]
+    const cart = data?.[0] as { total?: unknown; items?: PricedLine[] } | undefined
+    const total = cart?.total == null ? null : Number(cart.total)
 
-    return items.map((item) => ({
-      id: item.id,
-      unit_price: item.unit_price == null ? null : Number(item.unit_price),
-      quantity: item.quantity == null ? null : Number(item.quantity),
-    }))
+    return {
+      total: total !== null && Number.isFinite(total) ? total : null,
+      lines: (cart?.items ?? []).map((item) => ({
+        id: item.id,
+        unit_price: item.unit_price == null ? null : Number(item.unit_price),
+        quantity: item.quantity == null ? null : Number(item.quantity),
+      })),
+    }
   },
   refresh: async (cartId) => {
     await refreshCartItemsWorkflow(container).run({ input: { cart_id: cartId } })
