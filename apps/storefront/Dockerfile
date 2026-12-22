@@ -180,8 +180,13 @@ LABEL org.opencontainers.image.source=https://github.com/KratoBal/acropora-comme
 # atiranyitas is "ok"-nak szamit, tehat kevesebbet bizonyitana. Amit ez az
 # ellenorzes BIZONYIT: a kiszolgalo fut ES ki tud szolgalni egy olyan lapot,
 # ami a Store API-tol kap adatot. Amit NEM: hogy a katalogus teljes.
+#
+# A KIRAKAT JELSZAVAS VEDELME MELLETT IS (atallasi terv E5, `lib/util/kirakat-vedelem.ts`): a `/hu` a middleware mogott all,
+# tehat bekapcsolt vedelemnel fejlec nelkul 401-et adna, a kontener sosem lenne egeszseges, es a Coolify minden telepitest
+# visszagorgetne. Ezert a vizsgalat a kontener SAJAT hozzaferesevel kopogtat (ugyanaz a ket valtozo, a kontenerben marad).
+# Rossz vagy hianyzo hozzaferesnel a middleware 503-at vagy 401-et ad, a vizsgalat bukik: egy elrontott beallitas hangos.
 HEALTHCHECK --interval=10s --timeout=10s --start-period=30s --retries=5 \
-  CMD ["node","-e","fetch('http://127.0.0.1:8000/hu').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+  CMD ["node","-e","const e=process.env,h={};if(e.KIRAKAT_VEDELEM==='jelszo')h.authorization='Basic '+Buffer.from(e.KIRAKAT_VEDELEM_HOZZAFERES||'').toString('base64');fetch('http://127.0.0.1:8000/hu',{headers:h}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
 
 USER node
 
