@@ -98,7 +98,7 @@ export const allowedPaymentProvidersFor = (
 /**
  * THE PAYMENT METHODS A PAGE MAY NAME (Fizetes page, V1 K1, acrobot 77613): the `shipping_payment_rule` table says which role a shipping method MAY use, but the checkout offers a role only
  * when a provider stands for it (`allowedPaymentProvidersFor`: "a role with no provider yields nothing"). A page drawn from the table alone would promise a method the checkout then does
- * not offer (a role whose provider variable is unset, or whose provider is not registered, e.g. ONLINE_CARD without STRIPE_API_KEY). Same function, same map: the page and the checkout
+ * not offer (a role whose provider variable, `ACROPORA_PP_<ROLE>`, is unset). THE LIMIT, STATED: the map is built from the environment variables ONLY. A role stays when its variable is filled in; whether the provider is really registered (STRIPE_API_KEY, the region's providers) this does not look at, so with `ACROPORA_PP_ONLINE_CARD` set but no Stripe key the page names the card and the checkout offers it too (and fails at the session start): the page and the checkout err together, they do not drift. Same function, same map: the page and the checkout
  * cannot drift. The order of each list is kept; a shipping method left with no role gets an empty list (the page then names no payment method for it).
  */
 export const paymentRolesWithProvider = <K extends string>(
