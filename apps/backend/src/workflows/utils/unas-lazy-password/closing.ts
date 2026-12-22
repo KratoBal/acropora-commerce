@@ -50,15 +50,20 @@ export type ClosingInput =
   | { mode: "plan"; file: string }
   | { mode: "apply"; file: string; closes_at: string; confirm_count: number }
 
-export const decodeClosingInput = (raw: string | null): ClosingInput => {
-  if (!raw) throw new MedusaError(MedusaError.Types.INVALID_DATA, 'the input is base64 of {"mode":"plan","file":"/path/customers.json"}')
+/** The script's argument: base64 of one JSON object. `example` is what the refusal shows. */
+export const decodeScriptInput = (raw: string | null, example: string): Record<string, unknown> => {
+  if (!raw) throw new MedusaError(MedusaError.Types.INVALID_DATA, `the input is base64 of ${example}`)
   let json: unknown
   try {
     json = JSON.parse(Buffer.from(raw, "base64").toString("utf8"))
   } catch {
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "the input is not base64 of valid JSON")
   }
-  const o = (json ?? {}) as Record<string, unknown>
+  return (json ?? {}) as Record<string, unknown>
+}
+
+export const decodeClosingInput = (raw: string | null): ClosingInput => {
+  const o = decodeScriptInput(raw, '{"mode":"plan","file":"/path/customers.json"}')
   const file = typeof o.file === "string" ? o.file.trim() : ""
   if (!file) throw new MedusaError(MedusaError.Types.INVALID_DATA, "file must be the UNAS export's rows file")
   const mode = o.mode ?? "plan"
@@ -92,14 +97,14 @@ export type ClosingReservations = {
 }
 
 /**
- * Reserves, sends, settles, per eligible row; counts by result. `held_by_another_run`: a second run met a reservation and sent nothing.
+ * Reserves, sends, settles, per item; counts by result. `held_by_another_run`: a second run met a reservation and sent nothing.
  * A settle that fails leaves the row `sending`, which the next plan counts as uncertain: never sent again, and said, not hidden
- * (`sent_not_recorded`, `not_released`).
+ * (`sent_not_recorded`, `not_released`). Every one-off mail to the imported customers goes through this.
  */
-export const applyClosing = async (
-  plan: ClosingPlan,
-  closesAt: string,
-  send: ClosingSender,
+export const sendReserved = async <T extends K, K = T>(
+  items: T[],
+  keyOf: (item: K) => string,
+  send: (item: T) => Promise<{ sent: boolean; reason?: string }>,
   reservations: ClosingReservations
 ): Promise<Record<string, number>> => {
   const out: Record<string, number> = {}
@@ -111,13 +116,13 @@ export const applyClosing = async (
       return false
     }
   }
-  for (const row of plan.eligible) {
-    const key = closingKeyOf(row)
+  for (const item of items) {
+    const key = keyOf(item)
     if (!(await reservations.reserve(key))) {
       count("held_by_another_run")
       continue
     }
-    const result = await send(row, closesAt)
+    const result = await send(item)
     if (result.sent) {
       count((await settled(key, "sent")) ? "sent" : "sent_not_recorded")
     } else if (result.reason === "send_uncertain") {
@@ -129,3 +134,10 @@ export const applyClosing = async (
   }
   return out
 }
+
+export const applyClosing = (
+  plan: ClosingPlan,
+  closesAt: string,
+  send: ClosingSender,
+  reservations: ClosingReservations
+): Promise<Record<string, number>> => sendReserved(plan.eligible, closingKeyOf, (row) => send(row, closesAt), reservations)

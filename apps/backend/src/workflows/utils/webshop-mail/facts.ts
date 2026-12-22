@@ -70,6 +70,9 @@ export const WEBSHOP_MAIL_TEMPLATES = [
   // and no token behind it (Medusa's reset token lives 15 minutes, this mail is read days later): the new shop, the forgot-password page
   // and the day.
   "unas-closing",
+  // the password setup before the UNAS is terminated (Balázs 2026-12-13): to an imported customer who has not signed in, by a hand-run
+  // script, sent by Brevo; no order and no token behind it. An older OS answers 422 and nothing goes out.
+  "unas-password-setup",
   // the twenty-first (card cdb171a9, Balázs 2026-12-17 "Sikeres fizetés"): the money really arrived (a card charge, a bank transfer received); an older OS
   // answers 422 and the mail waits in the outbox until the OS knows the template
   "payment-succeeded",
@@ -274,6 +277,14 @@ export type WebshopMailFactsOf = {
     new_shop_url: string
     forgot_password_url: string
     closes_at: string
+  }
+  /**
+   * The password setup before the UNAS is terminated: the new shop and the forgot-password page, where the customer asks for the
+   * reset link themselves. `order_created_at` and `order_view_url` are null.
+   */
+  "unas-password-setup": CommonFacts & {
+    new_shop_url: string
+    forgot_password_url: string
   }
   /**
    * Google sign-in's confirmation link (card 28d69de0, slice 3): a Google address the shop cannot take as proof of a mailbox (anything but
