@@ -2,12 +2,15 @@
 """The two mechanical steps around the points import (V1 K7, card 4093890a), so the run is the same every time.
 
     python3 scripts/unas-points-run.py args plan  /path/rows.json
-    python3 scripts/unas-points-run.py args apply /path/rows.json <confirm_credits> <confirm_points>
+    python3 scripts/unas-points-run.py args apply /path/rows.json <confirm_credits> <confirm_points> [--live-shop <host>]
+    python3 scripts/unas-points-run.py args reverse-plan /path/rows.json
+    python3 scripts/unas-points-run.py args reverse /path/rows.json <confirm_reversals> <confirm_points> [--live-shop <host>]
     <the Coolify task log>  |  python3 scripts/unas-points-run.py summary
 
 `args` prints the ONE word `medusa exec ./src/scripts/import-unas-points.ts <word>` takes: the base64 of the JSON object the script decodes
 (`decodeOpeningInput`; `medusa exec` accepts positional arguments only). `apply` needs the plan's two numbers: the script refuses to write
-unless they repeat the plan.
+unless they repeat the plan; `reverse` needs the reversal plan's two. `--live-shop` names the live storefront's host (no https://): without it the
+script writes to the test shop only, with it only to the live shop of that name.
 
 `summary` reads the task's log on stdin and prints the text for the kanban card: the counts of the plan, the credit count and point sum an
 `apply` must confirm, the number of customers per problem status, and the apply result if the log has one. It keeps only the lines that
@@ -28,18 +31,27 @@ class RunError(Exception):
     pass
 
 
-def encode_args(mode, file, confirm_credits=None, confirm_points=None):
-    if mode not in ("plan", "apply"):
-        raise RunError("mode must be plan or apply")
+# a write -> the name of its first confirmation number (the second is `confirm_points`)
+WRITES = {"apply": "confirm_credits", "reverse": "confirm_reversals"}
+
+
+def encode_args(mode, file, confirm_count=None, confirm_points=None, live_shop=None):
+    if mode not in ("plan", "reverse-plan", *WRITES):
+        raise RunError("mode must be plan, apply, reverse-plan or reverse")
     if not file or not file.startswith("/"):
         raise RunError("the rows file must be given as an absolute path (the task runs elsewhere than you)")
     body = {"mode": mode, "file": file}
-    if mode == "apply":
-        for name, value in (("confirm_credits", confirm_credits), ("confirm_points", confirm_points)):
+    if mode in WRITES:
+        for name, value in ((WRITES[mode], confirm_count), ("confirm_points", confirm_points)):
             if not isinstance(value, int) or isinstance(value, bool) or value < 0:
-                raise RunError(f"apply needs {name}: the plan's whole number")
-        body["confirm_credits"] = confirm_credits
-        body["confirm_points"] = confirm_points
+                raise RunError(f"{mode} needs {name}: the plan's whole number")
+            body[name] = value
+        if live_shop is not None:
+            if not re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)+", live_shop):
+                raise RunError("--live-shop is the live storefront's host name, lower case, without https:// or a path")
+            body["confirm_live_shop"] = live_shop
+    elif live_shop is not None:
+        raise RunError("--live-shop goes with a write (apply or reverse); a plan writes nothing on any shop")
     return base64.b64encode(json.dumps(body, separators=(",", ":")).encode()).decode()
 
 
@@ -103,16 +115,19 @@ def summarize(log):
 
 def main(argv, stdin):
     if len(argv) >= 3 and argv[0] == "args":
+        live_shop = None
+        if len(argv) >= 5 and argv[-2] == "--live-shop":
+            argv, live_shop = argv[:-2], argv[-1]
         mode = argv[1]
-        if mode == "plan" and len(argv) == 3:
-            print(encode_args("plan", argv[2]))
+        if mode in ("plan", "reverse-plan") and len(argv) == 3:
+            print(encode_args(mode, argv[2], live_shop=live_shop))
             return 0
-        if mode == "apply" and len(argv) == 5:
+        if mode in WRITES and len(argv) == 5:
             try:
-                credits, points = int(argv[3]), int(argv[4])
+                count, points = int(argv[3]), int(argv[4])
             except ValueError:
                 raise RunError("the two confirmation numbers must be whole numbers")
-            print(encode_args("apply", argv[2], credits, points))
+            print(encode_args(mode, argv[2], count, points, live_shop))
             return 0
     if argv == ["summary"]:
         print(summarize(stdin.read()))

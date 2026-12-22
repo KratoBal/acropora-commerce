@@ -3,12 +3,15 @@
 Run: cd <repo root> && python3 -m unittest scripts/test_unas_points_run.py -v
 
 WHAT TURNS RED: an argument word the import script's decoder would not read (the shape is the TypeScript `decodeOpeningInput`: mode, file, and for apply
-two whole numbers); an apply without its confirmation numbers; a relative path; a summary that carries a masked address or a name onto the card; a plan
+two whole numbers); an apply or a reverse without its confirmation numbers; a live shop's name dropped, or
+accepted in a shape the decoder refuses; a relative path; a summary that carries a masked address or a name onto the card; a plan
 that does not add up passing; a log without a plan passing; an unreadable section line accepted. Every value here is made up.
 """
 
 import base64
+import contextlib
 import importlib.util
+import io
 import json
 import pathlib
 import unittest
@@ -48,6 +51,35 @@ class Args(unittest.TestCase):
         for args in (("apply", "/x.json", None, 410), ("apply", "/x.json", 3, None), ("apply", "/x.json", True, 1), ("plan", "rows.json"), ("write", "/x.json")):
             with self.assertRaises(run.RunError, msg=str(args)):
                 run.encode_args(*args)
+
+    def test_reverse_repeats_the_reversal_plans_two_numbers(self):
+        self.assertEqual(decode(run.encode_args("reverse-plan", "/data/rows.json")), {"mode": "reverse-plan", "file": "/data/rows.json"})
+        self.assertEqual(
+            decode(run.encode_args("reverse", "/data/rows.json", 3, 410)),
+            {"mode": "reverse", "file": "/data/rows.json", "confirm_reversals": 3, "confirm_points": 410},
+        )
+        with self.assertRaises(run.RunError):
+            run.encode_args("reverse", "/data/rows.json", None, 410)
+
+    def test_the_live_shops_name_goes_into_a_write_only(self):
+        for mode in ("apply", "reverse"):
+            self.assertEqual(decode(run.encode_args(mode, "/x.json", 3, 410, "shop.example.test"))["confirm_live_shop"], "shop.example.test")
+            self.assertNotIn("confirm_live_shop", decode(run.encode_args(mode, "/x.json", 3, 410)))
+            for bad in ("", "yes", "https://shop.example.test", "shop.example.test/hu", "Shop.Example.Test"):
+                with self.assertRaises(run.RunError, msg=bad):
+                    run.encode_args(mode, "/x.json", 3, 410, bad)
+        for mode in ("plan", "reverse-plan"):
+            with self.assertRaises(run.RunError):
+                run.encode_args(mode, "/x.json", live_shop="shop.example.test")
+
+    def test_the_live_shop_on_the_command_line_reaches_the_word(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(run.main(["args", "reverse", "/a.json", "3", "410", "--live-shop", "shop.example.test"], None), 0)
+        self.assertEqual(
+            decode(out.getvalue().strip()),
+            {"mode": "reverse", "file": "/a.json", "confirm_reversals": 3, "confirm_points": 410, "confirm_live_shop": "shop.example.test"},
+        )
 
     def test_the_command_line_forms(self):
         self.assertEqual(run.main(["args", "plan", "/a.json"], None), 0)
