@@ -38,6 +38,11 @@ export type ActiveLegalVersion = {
 export const LEGAL_VERSION_TIMEOUT_MS = 3000;
 /** An answer is fresh this long. */
 export const LEGAL_VERSION_TTL_MS = 60_000;
+/**
+ * A FAILED READ IS REMEMBERED this long (barracuda, #1200): without it, while the OS does not answer, every acceptance at the checkout would wait for the timeout (3 s) and every
+ * /health/legal-version call would start a new request. Inside this window the degraded answer (the last good one while it is young enough, else the fallback) is given at once, with no request.
+ */
+export const LEGAL_VERSION_FAILURE_MS = 20_000;
 /** A failed refresh serves the last good answer this long; after that, the fallback. */
 export const LEGAL_VERSION_STALE_MS = 10 * 60_000;
 
@@ -172,6 +177,8 @@ export const createLegalVersionReader = (
   const timeoutMs = options.timeoutMs ?? LEGAL_VERSION_TIMEOUT_MS;
   let good: Good | null = null;
   let inflight: Promise<Read> | null = null;
+  /** The last failed read and when it failed: inside LEGAL_VERSION_FAILURE_MS no new request is made. */
+  let failure: { reason: string; at: number } | null = null;
 
   const iso = (at: number) => new Date(at).toISOString();
 
@@ -195,6 +202,29 @@ export const createLegalVersionReader = (
         reason: null,
         readAt: iso(good.readAt),
       };
+    // THE DEGRADED ANSWER: the last good one while it is young enough, else today's id. Given at once, with no request, inside the failure window
+    const degraded = (reason: string): ActiveLegalVersion => {
+      if (good && now() - good.readAt < LEGAL_VERSION_STALE_MS)
+        return {
+          version: good.version,
+          source: "os-stale",
+          complete: good.complete,
+          locked: good.locked,
+          reason,
+          readAt: iso(good.readAt),
+        };
+      good = null;
+      return {
+        version: fallback,
+        source: "fallback",
+        complete: null,
+        locked: null,
+        reason,
+        readAt: null,
+      };
+    };
+    if (failure && now() - failure.at < LEGAL_VERSION_FAILURE_MS)
+      return degraded(failure.reason);
     // one read at a time: a burst of checkouts when the answer expires makes one request, not a hundred
     inflight ??= readOs(config, fetcher, timeoutMs).finally(() => {
       inflight = null;
@@ -209,24 +239,8 @@ export const createLegalVersionReader = (
         readAt: iso(good.readAt),
       };
     }
-    if (good && now() - good.readAt < LEGAL_VERSION_STALE_MS)
-      return {
-        version: good.version,
-        source: "os-stale",
-        complete: good.complete,
-        locked: good.locked,
-        reason: read.reason,
-        readAt: iso(good.readAt),
-      };
-    good = null;
-    return {
-      version: fallback,
-      source: "fallback",
-      complete: null,
-      locked: null,
-      reason: read.reason,
-      readAt: null,
-    };
+    failure = { reason: read.reason, at: now() };
+    return degraded(read.reason);
   };
 };
 

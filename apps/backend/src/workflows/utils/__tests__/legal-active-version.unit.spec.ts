@@ -1,4 +1,5 @@
 import {
+  LEGAL_VERSION_FAILURE_MS,
   LEGAL_VERSION_STALE_MS,
   LEGAL_VERSION_TTL_MS,
   createLegalVersionReader,
@@ -234,6 +235,8 @@ describe("the reader", () => {
       source: "fallback",
     });
     fetcher.mockResolvedValue(good);
+    // the OS is back, but the failure just seen is remembered for twenty seconds: the next read after that window is os again
+    clock.t += LEGAL_VERSION_FAILURE_MS;
     expect(await read(FALLBACK)).toMatchObject({
       version: "fogyasztobarat-JPNFMVH0-r2",
       source: "os",
@@ -252,5 +255,61 @@ describe("the reader", () => {
     );
     clock.t = LEGAL_VERSION_TTL_MS;
     expect((await read(FALLBACK)).version).toBe("fogyasztobarat-JPNFMVH0-r2");
+  });
+
+  /*
+    A FAILED READ IS REMEMBERED (barracuda, #1200). What turns these red: every call during an outage starting a new request (the checkout waiting the timeout each time, the health endpoint
+    reaching the OS on every hit); the failure remembered for ever (a recovery never noticed); the remembered failure answering with the fallback while a young good answer exists; a recovery not noticed after the window.
+  */
+  it("during an outage the failure is remembered: no new request for twenty seconds, the answer at once, and a request again after", async () => {
+    const fetcher = jest.fn<Promise<unknown>, []>(async () => answer({}, 503));
+    const clock = { t: 0 };
+    const read = reader(fetcher as never, clock);
+    expect((await read(FALLBACK)).source).toBe("fallback");
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    for (const t of [1, 5_000, LEGAL_VERSION_FAILURE_MS - 1]) {
+      clock.t = t;
+      const again = await read(FALLBACK);
+      expect(again).toMatchObject({ version: FALLBACK, source: "fallback" });
+      expect(again.reason).toMatch(/503/);
+    }
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    clock.t = LEGAL_VERSION_FAILURE_MS;
+    await read(FALLBACK);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("inside the failure window the last good answer is served as os-stale, with no request; a recovery after the window is os again", async () => {
+    const good = answer({
+      version: "fogyasztobarat-JPNFMVH0-r2",
+      complete: true,
+      locked: false,
+    });
+    const fetcher = jest.fn<Promise<unknown>, []>(async () => good);
+    const clock = { t: 0 };
+    const read = reader(fetcher as never, clock);
+    await read(FALLBACK);
+    fetcher.mockRejectedValue(new Error("down"));
+    clock.t = LEGAL_VERSION_TTL_MS + 1;
+    expect(await read(FALLBACK)).toMatchObject({
+      version: "fogyasztobarat-JPNFMVH0-r2",
+      source: "os-stale",
+    });
+    const calls = fetcher.mock.calls.length;
+    clock.t += 1_000;
+    expect(await read(FALLBACK)).toMatchObject({
+      version: "fogyasztobarat-JPNFMVH0-r2",
+      source: "os-stale",
+    });
+    expect(fetcher).toHaveBeenCalledTimes(calls);
+    fetcher.mockResolvedValue(good);
+    clock.t += LEGAL_VERSION_FAILURE_MS;
+    expect(await read(FALLBACK)).toMatchObject({ source: "os", reason: null });
+    // a failure after the recovery is asked about afresh (one request), not answered from the old one
+    fetcher.mockRejectedValue(new Error("down again"));
+    clock.t += LEGAL_VERSION_TTL_MS;
+    const before = fetcher.mock.calls.length;
+    expect((await read(FALLBACK)).source).toBe("os-stale");
+    expect(fetcher.mock.calls.length).toBe(before + 1);
   });
 });
