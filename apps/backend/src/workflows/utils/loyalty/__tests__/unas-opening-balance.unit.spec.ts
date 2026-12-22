@@ -257,4 +257,22 @@ describe("the command's input and its confirmation", () => {
     expect(confirmedBy(input, { credits: 3, credit_points: 111 })).toBe(false)
     expect(confirmedBy({ mode: "plan", file: "/x" }, { credits: 0, credit_points: 0 })).toBe(false)
   })
+
+  it("carries the live shop's name to a write; a given but unusable one is an error, never read as absent", () => {
+    const apply = { mode: "apply", file: "/x", confirm_credits: 2, confirm_points: 111 }
+    const reverse = { mode: "reverse", file: "/x", confirm_reversals: 2, confirm_points: 111 }
+    for (const base of [apply, reverse]) {
+      expect(decodeOpeningInput(b64({ ...base, confirm_live_shop: " Shop.Example.TEST " }))).toEqual({ ...base, confirm_live_shop: "shop.example.test" })
+      expect(decodeOpeningInput(b64(base))).not.toHaveProperty("confirm_live_shop")
+      for (const bad of [true, null, "", "yes", "https://shop.example.test", "shop.example.test/hu", 1])
+        expect(() => decodeOpeningInput(b64({ ...base, confirm_live_shop: bad }))).toThrow(/confirm_live_shop must be/)
+    }
+  })
+
+  it("reads the timing run's two words as before (exchange/k7-idomeres-2026-12-22): no new field is needed on the test shop", () => {
+    const apply = { mode: "apply", file: "/tmp/k7", confirm_credits: 200, confirm_points: 2000 }
+    const reverse = { mode: "reverse", file: "/tmp/k7", confirm_reversals: 200, confirm_points: 2000 }
+    expect(decodeOpeningInput(b64(apply))).toStrictEqual(apply)
+    expect(decodeOpeningInput(b64(reverse))).toStrictEqual(reverse)
+  })
 })

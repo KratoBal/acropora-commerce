@@ -1,6 +1,7 @@
 import { type LoyaltyOperations, adjustLoyalty } from "./loyalty"
 import { REASON_MAX } from "../../../modules/loyalty/types"
-import { openingReference, type UnasBalanceRow } from "./unas-opening-balance"
+import type { UnasBalanceRow } from "./unas-opening-balance"
+import { openingRoundOf, reversalReference } from "./unas-opening-rounds"
 
 /**
  * THE K7 OPENING BALANCES TAKEN BACK (the switchover plan's T3 rollback; acrobot 77786, 77808). The ledger never updates a row: the way
@@ -9,21 +10,21 @@ import { openingReference, type UnasBalanceRow } from "./unas-opening-balance"
  *
  * Per row:
  *   not_applied        no opening row under `unas-nyito:<id>`: nothing to take back
- *   already_reversed   the reversal key is stored: a second run
+ *   already_reversed   every opening of the customer was taken back: a second run
  *   to_reverse         the customer's balance (after a merge, the merged account's) still holds the opening points: one row of -points
  *   overdraw           the balance is below the opening points (spent since): NOTHING is written, the customer is listed with the
  *                      balance; the ledger would refuse it anyway (it never goes below zero), and a partial take-back is a person's call
  *
+ * After a second switchover the opening that STANDS is taken back, under its own round's key (`unas-opening-rounds.ts`).
+ *
  * The plan writes nothing: the merge chain is followed by reading `mergedInto` only (`followMerge` sweeps on the way, which writes).
  */
-export const REVERSAL_REFERENCE_PREFIX = "unas-nyito-vissza:"
+export { REVERSAL_REFERENCE_PREFIX, reversalReference } from "./unas-opening-rounds"
 export const REVERSAL_ACTOR = "system:unas-opening-reversal"
 const MERGE_HOPS = 5
 
-export const reversalReference = (unasId: string): string => `${REVERSAL_REFERENCE_PREFIX}${unasId}`
-
-export const reversalReason = (unasId: string): string =>
-  `UNAS nyitó egyenleg visszavétele (az átállás visszaállítása, UNAS vevő ${unasId})`.slice(0, REASON_MAX)
+export const reversalReason = (unasId: string, round = 1): string =>
+  `UNAS nyitó egyenleg visszavétele (az átállás visszaállítása, UNAS vevő ${unasId}${round > 1 ? `, ${round}. kör` : ""})`.slice(0, REASON_MAX)
 
 export type ReversalStatus = "not_applied" | "already_reversed" | "to_reverse" | "overdraw"
 export const REVERSAL_STATUSES: readonly ReversalStatus[] = ["not_applied", "already_reversed", "to_reverse", "overdraw"]
@@ -37,6 +38,8 @@ export type ReversalItem = {
   points: number
   /** the balance read for the decision (the merged account's after a merge), on `to_reverse` and `overdraw` */
   balance: number | null
+  /** the round of the opening it is about */
+  round: number
 }
 
 export type ReversalPlan = {
@@ -62,13 +65,15 @@ const targetOf = async (ops: Pick<LoyaltyOperations, "mergedInto">, customerId: 
 export const planReversal = async (rows: readonly Pick<UnasBalanceRow, "unas_id">[], ops: PlanOps): Promise<ReversalPlan> => {
   const items: ReversalItem[] = []
   for (const row of rows) {
-    const opening = await ops.findByReference(openingReference(row.unas_id))
-    if (!opening) {
-      items.push({ unas_id: row.unas_id, status: "not_applied", customer_id: null, points: 0, balance: null })
+    const { standing, reversed } = await openingRoundOf((reference) => ops.findByReference(reference), row.unas_id)
+    const last = standing ?? reversed
+    if (!last) {
+      items.push({ unas_id: row.unas_id, status: "not_applied", customer_id: null, points: 0, balance: null, round: 1 })
       continue
     }
-    const base = { unas_id: row.unas_id, customer_id: opening.customer_id, points: opening.points }
-    if (await ops.findByReference(reversalReference(row.unas_id))) {
+    const opening = last.entry
+    const base = { unas_id: row.unas_id, customer_id: opening.customer_id, points: opening.points, round: last.round }
+    if (!standing) {
       items.push({ ...base, status: "already_reversed", balance: null })
       continue
     }
@@ -96,7 +101,12 @@ export const applyReversal = async (plan: ReversalPlan, ops: LoyaltyOperations):
     try {
       const result = await adjustLoyalty(
         ops,
-        { customer_id: item.customer_id as string, points: -item.points, reason: reversalReason(item.unas_id), reference: reversalReference(item.unas_id) },
+        {
+          customer_id: item.customer_id as string,
+          points: -item.points,
+          reason: reversalReason(item.unas_id, item.round),
+          reference: reversalReference(item.unas_id, item.round),
+        },
         REVERSAL_ACTOR,
       )
       if (result.status === "created") outcome.created++

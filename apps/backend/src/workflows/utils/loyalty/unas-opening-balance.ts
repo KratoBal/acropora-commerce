@@ -1,25 +1,24 @@
 import { type LoyaltyOperations, adjustLoyalty } from "./loyalty"
 import type { LoyaltyEntryRow } from "../../../modules/loyalty/service"
 import { REASON_MAX, REFERENCE_MAX } from "../../../modules/loyalty/types"
+import { MAX_ROUNDS, openingReference, openingRoundOf, reversalReference } from "./unas-opening-rounds"
 
 /**
  * THE UNAS POINT BALANCES INTO THE LEDGER (card 4093890a, on dfb79916 and 98d100ad; Balázs 2026-09-08 and 2026-11-18): only the
  * BALANCE moves, not the movements. One `adjustment` row per customer with a non-zero balance, under the key
  * `unas-nyito:<UNAS customer id>`, so the same file sent twice stores each row once. A fractional balance is rounded UP to a whole
  * point. The rules sit here against injected operations, so they are measured without a database; `scripts/import-unas-points.ts`
- * binds them to the test Medusa. Nothing here talks to the UNAS: the rows come from a file the read-only export made
+ * binds them to the running Medusa. Nothing here talks to the UNAS: the rows come from a file the read-only export made
  * (`scripts/unas-points-export.py`).
  *
  * WHAT IS NOT DECIDED HERE (the migration runbook's cutover part): when the file is read, and what happens to a customer the shop
  * does not know yet. Such a customer is LISTED as unpaired, never created and never credited.
  */
-export const OPENING_REFERENCE_PREFIX = "unas-nyito:"
+export { OPENING_REFERENCE_PREFIX, openingReference } from "./unas-opening-rounds"
 export const OPENING_ACTOR = "system:unas-opening-balance"
 
-export const openingReference = (unasId: string): string => `${OPENING_REFERENCE_PREFIX}${unasId}`
-
-export const openingReason = (unasId: string): string =>
-  `UNAS nyitó egyenleg átvitele a költözéskor (UNAS vevő ${unasId})`.slice(0, REASON_MAX)
+export const openingReason = (unasId: string, round = 1): string =>
+  `UNAS nyitó egyenleg átvitele a költözéskor (UNAS vevő ${unasId}${round > 1 ? `, ${round}. kör` : ""})`.slice(0, REASON_MAX)
 
 /** One UNAS customer as the export wrote it. `balance` may be fractional: the rounding is the plan's, not the export's. */
 export type UnasBalanceRow = {
@@ -48,7 +47,7 @@ export const parseBalanceRows = (json: unknown): { rows: UnasBalanceRow[]; probl
     const email = written.toLowerCase()
     const balance = row?.balance
     if (!/^\d+$/.test(unasId)) return void problems.push({ index, problem: "unas_id is not a customer id (digits only)" })
-    if (openingReference(unasId).length > REFERENCE_MAX) return void problems.push({ index, problem: "unas_id is too long for a key" })
+    if (reversalReference(unasId, MAX_ROUNDS).length > REFERENCE_MAX) return void problems.push({ index, problem: "unas_id is too long for a key" })
     if (!email.includes("@")) return void problems.push({ index, problem: "email is missing or not an address" })
     if (typeof balance !== "number" || !Number.isFinite(balance)) return void problems.push({ index, problem: "balance is not a number" })
     rows.push({ unas_id: unasId, email, email_as_written: written, balance })
@@ -126,6 +125,8 @@ export type PlanItem = {
   points: number
   status: PlanStatus
   customer_id: string | null
+  /** the round the credit is written in: above 1 only when every earlier opening was taken back (`unas-opening-rounds.ts`) */
+  round: number
 }
 
 export type OpeningPlan = {
@@ -134,6 +135,8 @@ export type OpeningPlan = {
   /** what an apply would credit: the items `to_credit` */
   credits: number
   credit_points: number
+  /** how many of `credits` were credited before and taken back since: 0 on a first switchover */
+  repeat_credits: number
 }
 
 const STATUSES: PlanStatus[] = [
@@ -167,7 +170,8 @@ const pairWith = (candidates: OpeningCustomer[] | undefined): OpeningCustomer | 
  * THE PLAN: nothing is written. Every row gets exactly one status, so the counts add up to the file's rows (the caller checks it).
  * Two UNAS accounts with a balance on ONE address cannot be told apart (the OS refuses them the same way): both are listed, neither
  * is credited. A key already stored with the same points is `already_applied`; with other points the UNAS balance moved since
- * (`changed_since`), and the stored row is left alone: a second credit would double what was moved.
+ * (`changed_since`), and the stored row is left alone: a second credit would double what was moved. A stored key that was TAKEN BACK since
+ * is not a credit any more: the customer is `to_credit` again, in the next round, with today's balance.
  */
 export const planOpening = async (rows: UnasBalanceRow[], ops: OpeningOperations): Promise<OpeningPlan> => {
   const nonzero = rows.filter((row) => row.balance !== 0)
@@ -182,7 +186,7 @@ export const planOpening = async (rows: UnasBalanceRow[], ops: OpeningOperations
 
   const items: PlanItem[] = []
   for (const row of rows) {
-    const base = { unas_id: row.unas_id, email_masked: maskedEmail(row.email), balance: row.balance, points: 0, customer_id: null }
+    const base = { unas_id: row.unas_id, email_masked: maskedEmail(row.email), balance: row.balance, points: 0, customer_id: null, round: 1 }
     if (row.balance === 0) {
       items.push({ ...base, status: "zero" })
       continue
@@ -212,15 +216,22 @@ export const planOpening = async (rows: UnasBalanceRow[], ops: OpeningOperations
       continue
     }
     const points = pointsOf(row.balance)
-    const stored = await ops.findByReference(openingReference(row.unas_id))
-    const status: PlanStatus = !stored ? "to_credit" : stored.points === points ? "already_applied" : "changed_since"
-    items.push({ ...base, points: status === "to_credit" ? points : 0, customer_id: customer.id, status })
+    const { standing, reversed } = await openingRoundOf((reference) => ops.findByReference(reference), row.unas_id)
+    const status: PlanStatus = !standing ? "to_credit" : standing.entry.points === points ? "already_applied" : "changed_since"
+    const round = standing?.round ?? (reversed?.round ?? 0) + 1
+    items.push({ ...base, points: status === "to_credit" ? points : 0, customer_id: customer.id, status, round })
   }
 
   const counts = Object.fromEntries(STATUSES.map((s) => [s, 0])) as Record<PlanStatus, number>
   for (const item of items) counts[item.status]++
   const credited = items.filter((item) => item.status === "to_credit")
-  return { items, counts, credits: credited.length, credit_points: credited.reduce((sum, item) => sum + item.points, 0) }
+  return {
+    items,
+    counts,
+    credits: credited.length,
+    credit_points: credited.reduce((sum, item) => sum + item.points, 0),
+    repeat_credits: credited.filter((item) => item.round > 1).length,
+  }
 }
 
 export type ApplyOutcome = {
@@ -241,7 +252,12 @@ export const applyOpening = async (plan: OpeningPlan, ops: LoyaltyOperations): P
     try {
       const result = await adjustLoyalty(
         ops,
-        { customer_id: item.customer_id as string, points: item.points, reason: openingReason(item.unas_id), reference: openingReference(item.unas_id) },
+        {
+          customer_id: item.customer_id as string,
+          points: item.points,
+          reason: openingReason(item.unas_id, item.round),
+          reference: openingReference(item.unas_id, item.round),
+        },
         OPENING_ACTOR,
       )
       if (result.status === "created") outcome.created++
@@ -256,10 +272,21 @@ export const applyOpening = async (plan: OpeningPlan, ops: LoyaltyOperations): P
 
 export type OpeningInput =
   | { mode: "plan"; file: string }
-  | { mode: "apply"; file: string; confirm_credits: number; confirm_points: number }
+  // `confirm_live_shop`: the live shop's host name, only for a live run (`unas-opening-write-guard.ts`)
+  | { mode: "apply"; file: string; confirm_credits: number; confirm_points: number; confirm_live_shop?: string }
   // the way back (the switchover plan's T3; `unas-opening-reversal.ts`): a plan, then a reverse that repeats it
   | { mode: "reverse-plan"; file: string }
-  | { mode: "reverse"; file: string; confirm_reversals: number; confirm_points: number }
+  | { mode: "reverse"; file: string; confirm_reversals: number; confirm_points: number; confirm_live_shop?: string }
+
+/**
+ * The live confirmation of a write, when given. A given but unusable one is an ERROR, never read as absent: the caller meant the live shop.
+ */
+const liveShopOf = (obj: Record<string, unknown>): { confirm_live_shop?: string } => {
+  if (obj.confirm_live_shop === undefined) return {}
+  const host = typeof obj.confirm_live_shop === "string" ? obj.confirm_live_shop.trim().toLowerCase() : ""
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host)) throw new Error("confirm_live_shop must be the live storefront's host name (no https://, no path)")
+  return { confirm_live_shop: host }
+}
 
 /**
  * THE COMMAND'S INPUT: the base64 of a JSON object, the one word after the script path (the Medusa CLI takes no options, see
@@ -287,13 +314,13 @@ export const decodeOpeningInput = (raw: string | null): OpeningInput => {
     const reversalPoints = obj.confirm_points
     if (!Number.isInteger(reversals) || !Number.isInteger(reversalPoints))
       throw new Error("reverse needs confirm_reversals and confirm_points: the reversal plan's count and point sum")
-    return { mode, file, confirm_reversals: reversals as number, confirm_points: reversalPoints as number }
+    return { mode, file, confirm_reversals: reversals as number, confirm_points: reversalPoints as number, ...liveShopOf(obj) }
   }
   const count = obj.confirm_credits
   const points = obj.confirm_points
   if (!Number.isInteger(count) || !Number.isInteger(points))
     throw new Error("apply needs confirm_credits and confirm_points: the plan's credit count and point sum")
-  return { mode, file, confirm_credits: count as number, confirm_points: points as number }
+  return { mode, file, confirm_credits: count as number, confirm_points: points as number, ...liveShopOf(obj) }
 }
 
 /** May an apply run on this plan? Only when the caller confirmed exactly what the plan says it would credit. */

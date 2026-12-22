@@ -2,7 +2,8 @@
 
 The old shop keeps a point balance per customer (UNAS `getCustomer`, `PointsAccount/Balance`). The new shop's loyalty ledger starts from it: ONE `adjustment`
 row per customer with a non-zero balance, key `unas-nyito:<UNAS customer id>`, a fractional balance rounded UP. Only the balance moves; history does not.
-The scripts talk to no other system: **nothing is ever written to the UNAS**, and the live shop is not touched by anything below.
+The scripts talk to no other system: **nothing is ever written to the UNAS**. Steps 2 to 6 run on the test shop; the live shop is written
+only with the extra confirmation of "The live run" below, by the owner's word.
 
 ## Who does what
 
@@ -71,11 +72,51 @@ Only after the plan's numbers are approved:
 python3 scripts/unas-points-run.py args apply /path/rows.json <credits> <points>
 ```
 
-`apply` REFUSES unless `STRIPE_API_KEY` is a Stripe TEST key (proof that this is the test shop) and the two numbers repeat the plan exactly. A second
+`apply` REFUSES unless `STRIPE_API_KEY` is a Stripe TEST key (proof that this is the test shop; the live shop has its own way in,
+below) and the two numbers repeat the plan exactly. A second
 `apply` on the same file credits nothing: the keys `unas-nyito:<id>` already exist with the same points (`already_applied`), so the plan's credit count is 0 and the confirmation must be 0 and 0.
+
+## The way back
+
+```bash
+python3 scripts/unas-points-run.py args reverse-plan /path/rows.json                      # writes nothing
+python3 scripts/unas-points-run.py args reverse /path/rows.json <reversals> <points>      # the two numbers of the `reversal-plan` line
+```
+
+From the SAME rows file the import ran from. One opposite row per opening row, key `unas-nyito-vissza:<id>`. A customer who spent since is listed
+(`overdraw`) and not written.
+
+**A second switchover after a reversed one works with the same commands.** A customer whose opening was taken back is credited again by a later `apply`,
+with the balance of the NEW rows file, in a new round: `unas-nyito:<id>:2`, and its way back is `unas-nyito-vissza:<id>:2`. The plan's `repeat_credits`
+(and the summary) says how many credits are such; on a first switchover it is 0. While an opening stands, nothing is written for the customer in any
+round. A customer the reverse could not take back (`overdraw`) keeps the opening, so the next plan shows them as `already_applied` or `changed_since`:
+their difference is a person's decision.
+
+`summary` reads a plan or an apply log only; of a reverse run read the `reversal-plan`, `overdraw` and `reverse` lines themselves.
+
+## The live run
+
+Only by the owner's word, once, in the switchover's break, after the last UNAS sync. `apply` and `reverse` take one more thing, the live storefront's host name:
+
+```bash
+python3 scripts/unas-points-run.py args apply   /path/rows.json <credits> <points>   --live-shop <the live storefront's host>
+python3 scripts/unas-points-run.py args reverse /path/rows.json <reversals> <points> --live-shop <the live storefront's host>
+```
+
+With it the script writes only if the backend it runs in proves to be that shop, by all three at once: `STRIPE_API_KEY` is a Stripe LIVE key,
+`ACROPORA_SHOP_ENV` is `production`, and `ACROPORA_STOREFRONT_URL` is an https address with the named host. The plan's two numbers are needed as on the test shop.
+
+Every run, a plan too, prints what the backend is: `MEASURE-RESULT shop {"stripe_key":"live","production":true,"storefront_host":"..."}`. Read this line
+in the plan run BEFORE the break: if one of the three is not right there, the write would be refused in the break.
+
+| the backend | without `--live-shop` | with `--live-shop` |
+| --- | --- | --- |
+| test key, not production (the test shop) | writes | refused |
+| test key, production (the live shop before its live key) | refused | refused |
+| live key, not production | refused | refused |
+| live key, production, another host or no https address | refused | refused |
+| live key, production, the named host (the live shop) | refused | writes |
 
 ## What this does NOT do
 
-- **The live shop.** The TEST-key guard is deliberate: the same script cannot credit the live ledger. Opening the live ledger needs a separate decision (the owner's
-  word) and a change of that guard in its own reviewed PR, together with a plan run on the live data, read from the live UNAS the day of the cutover.
 - **Write to the UNAS**, send mail, or change a customer. Only ledger rows are written.
