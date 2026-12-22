@@ -9,8 +9,8 @@ import { readLegalConfig } from "../../../workflows/utils/legal-documents";
  * Same footing as `/health/release`: outside `/admin` and `/store`, so no auth; it names version ids and a reason in words, never a token or an address.
  *
  * `recorded_now` is the id a new acceptance would carry: the OS's when `source` is "os" or "os-stale", `fallback_version` when it is "fallback"; in test mode
- * or with the Fogyasztóbarát switch off the record does not use it at all (`record_uses_os: false`). The read is the cached one (at most one request a minute),
- * so this endpoint cannot be used to make the shop call the OS.
+ * or with the Fogyasztóbarát switch off the record does not use it at all (`record_uses_os: false`). The read is the cached one: a good answer is kept a minute and a FAILED read twenty seconds (legal-active-version.ts),
+ * so at most one request goes to the OS in that time, and this endpoint cannot be used to make the shop call it (barracuda, #1200: the failed read used to be forgotten at once).
  */
 export const GET = async (_req: MedusaRequest, res: MedusaResponse) => {
   const config = readLegalConfig();
