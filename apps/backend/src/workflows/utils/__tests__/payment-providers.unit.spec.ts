@@ -1,10 +1,12 @@
 import {
   allowedPaymentProvidersFor,
   buildProviderRoleMap,
+  mixedCartOffersCard,
   onlineCardProviderIds,
+  paymentRolesWithProvider,
   providersForMixedCart,
 } from "../payment-providers"
-import { allowedPaymentRolesFor } from "../payment-eligibility"
+import { allowedPaymentRolesFor, type PaymentRole } from "../payment-eligibility"
 import {
   SHIPPING_PAYMENT_RULE_SEED,
   toShippingRolePayments,
@@ -161,5 +163,73 @@ describe("the card provider", () => {
       { id: "pp_system_default", role: "PAY_AT_STORE" },
     ])
     expect(providersForMixedCart(offer, false, KARTYA)).toEqual(offer)
+  })
+})
+
+/**
+ * THE MATRIX THE FIZETES PAGE DRAWS (acrobot 77613). WHAT TURNS THIS RED: a role no provider stands for left on the list (the page promises what the checkout does not offer); a role that
+ * HAS a provider dropped; the order of a list changed; a shipping method that loses every role removed instead of left empty; the input matrix mutated.
+ */
+describe("which roles of the rule table the page may name", () => {
+  const MATRIX = {
+    PICKUP: ["ONLINE_CARD", "PAY_AT_STORE", "BANK_TRANSFER"],
+    GLS_NORMAL: ["ONLINE_CARD", "COD"],
+    FOXPOST: ["COD"],
+  } as Record<"PICKUP" | "GLS_NORMAL" | "FOXPOST", PaymentRole[]>
+
+  it("keeps the roles a provider stands for, in the table's order", () => {
+    const all = buildProviderRoleMap({
+      ACROPORA_PP_ONLINE_CARD: "pp_stripe_stripe",
+      ACROPORA_PP_COD: "pp_acropora_cod",
+      ACROPORA_PP_PAY_AT_STORE: "pp_system_default",
+      ACROPORA_PP_BANK_TRANSFER: "pp_acropora_transfer",
+    } as NodeJS.ProcessEnv)
+    expect(paymentRolesWithProvider(MATRIX, all)).toEqual(MATRIX)
+  })
+
+  it("drops a role without a provider, leaves an emptied shipping method empty, and does not touch the input", () => {
+    const copy = JSON.parse(JSON.stringify(MATRIX))
+    const some = buildProviderRoleMap({
+      ACROPORA_PP_ONLINE_CARD: "pp_stripe_stripe",
+      ACROPORA_PP_PAY_AT_STORE: "pp_system_default",
+    } as NodeJS.ProcessEnv)
+    expect(paymentRolesWithProvider(MATRIX, some)).toEqual({
+      PICKUP: ["ONLINE_CARD", "PAY_AT_STORE"],
+      GLS_NORMAL: ["ONLINE_CARD"],
+      FOXPOST: [],
+    })
+    expect(MATRIX).toEqual(copy)
+    expect(paymentRolesWithProvider(MATRIX, new Map())).toEqual({
+      PICKUP: [],
+      GLS_NORMAL: [],
+      FOXPOST: [],
+    })
+  })
+})
+
+/**
+ * DOES THE CHECKOUT OFFER CARD TO A MIXED CART (acrobot 77636)? WHAT TURNS THIS RED: an answer that ignores the mixed-cart switch (true with the switch off); the switch ignored the other way (false with the
+ * switch on and Stripe mapped); any other card provider counting (only Stripe pays a mixed cart); an installation with no card provider saying true; a cash-on-delivery-only mapping saying true.
+ */
+describe("whether a mixed cart is offered the card", () => {
+  const STRIPE = { ACROPORA_PP_ONLINE_CARD: "pp_stripe_stripe" }
+  const env = (extra: Record<string, string>) => extra as NodeJS.ProcessEnv
+
+  it("is true only for Stripe with the mixed-cart switch exactly on", () => {
+    const termek = env({ ...STRIPE, ACROPORA_STRIPE_MIXED_CART: "true" })
+    expect(mixedCartOffersCard(buildProviderRoleMap(termek), termek)).toBe(true)
+    const ki = env({ ...STRIPE })
+    expect(mixedCartOffersCard(buildProviderRoleMap(ki), ki)).toBe(false)
+    const nem = env({ ...STRIPE, ACROPORA_STRIPE_MIXED_CART: "false" })
+    expect(mixedCartOffersCard(buildProviderRoleMap(nem), nem)).toBe(false)
+  })
+
+  it("is false for a card provider other than Stripe, for no card provider at all, and for a cash-only mapping", () => {
+    const masik = env({ ACROPORA_PP_ONLINE_CARD: "pp_simplepay_simplepay", ACROPORA_STRIPE_MIXED_CART: "true" })
+    expect(mixedCartOffersCard(buildProviderRoleMap(masik), masik)).toBe(false)
+    const nincs = env({ ACROPORA_STRIPE_MIXED_CART: "true" })
+    expect(mixedCartOffersCard(buildProviderRoleMap(nincs), nincs)).toBe(false)
+    const utanvet = env({ ACROPORA_PP_COD: "pp_acropora_cod", ACROPORA_STRIPE_MIXED_CART: "true" })
+    expect(mixedCartOffersCard(buildProviderRoleMap(utanvet), utanvet)).toBe(false)
   })
 })

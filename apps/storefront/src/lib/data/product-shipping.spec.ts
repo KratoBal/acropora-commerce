@@ -161,6 +161,7 @@ describe("szallitasiOsztalyValasz", () => {
       sorok: [{ role: "FOXPOST", amount_huf: 1150, free_from_huf: 30000 }],
       utanvetDijHuf: 450,
       fizetesiSzabalyok: null,
+      vegyesKosarKartya: null,
     })
     for (const rossz of [null, undefined, "450", 4.5, -450]) {
       sdkMock.fetch.mockResolvedValue({
@@ -204,6 +205,27 @@ describe("szallitasiOsztalyValasz: a szabalytabla", () => {
       expect(
         (await szallitasiOsztalyValasz("NORMAL"))?.fizetesiSzabalyok,
       ).toBeNull()
+    }
+  })
+})
+
+/**
+ * A VEGYES KOSAR KARTYAJA (acrobot 77636): a valasz `mixed_cart_card` mezoje. MI PIROSIT: ha nem logikai ertek is igennek/nemnek szamitana; ha a hianyzo mezo `false` helyett `null` helyett `true` lenne; ha a hamis igenne valna.
+ */
+describe("szallitasiOsztalyValasz: a vegyes kosar kartyaja", () => {
+  it("passes a boolean through; absent or not a boolean is null (the page then promises nothing)", async () => {
+    for (const [nyers, vart] of [
+      [true, true],
+      [false, false],
+      [undefined, null],
+      [null, null],
+      ["true", null],
+      [1, null],
+    ] as const) {
+      sdkMock.fetch.mockResolvedValue({ lines: [], mixed_cart_card: nyers })
+      expect((await szallitasiOsztalyValasz("NORMAL"))?.vegyesKosarKartya).toBe(
+        vart,
+      )
     }
   })
 })

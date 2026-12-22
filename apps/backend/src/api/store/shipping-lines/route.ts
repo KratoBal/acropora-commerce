@@ -6,6 +6,11 @@ import { getShippingPricingSettings } from "../../../modules/commerce-settings/a
 import type { ShippingClass } from "../../../workflows/utils/compute-shipping-class"
 import { getCashOnDeliveryFee } from "../../../workflows/utils/cod-fee"
 import { calculateGoodsTotal, type GoodsTotalLineItem } from "../../../workflows/utils/goods-total"
+import {
+  buildProviderRoleMap,
+  mixedCartOffersCard,
+  paymentRolesWithProvider,
+} from "../../../workflows/utils/payment-providers"
 import { loadShippingRolePayments } from "../../../workflows/utils/shipping-payment-rules"
 import { productShippingLines } from "../../../workflows/utils/product-shipping-summary"
 import { resolveCartShippingClass } from "../../../workflows/utils/resolve-cart-shipping-class"
@@ -50,11 +55,20 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
 
   /*
     THE PAYMENT METHODS PER SHIPPING METHOD, as the `shipping_payment_rule` table holds them NOW (the Admin changes it; barracuda 71866): the Fizetes page draws its lists from this answer, so a method taken out in the
-    Admin leaves the page too. `null` when the rows cannot be read: the page then names no payment methods, it never repeats a remembered list.
+    Admin leaves the page too. `null` when the rows cannot be read: the page then names no payment methods, it never repeats a remembered list. A role no provider stands for is dropped (see `paymentRolesWithProvider`).
   */
   const paymentRoles = await loadShippingRolePayments(
     req.scope.resolve(COMMERCE_SETTINGS_MODULE)
-  ).catch(() => null)
+  )
+    // only the roles a provider stands for: the checkout offers no other (`allowed_payment_providers`), so the page must not name one
+    .then((matrix) => paymentRolesWithProvider(matrix, buildProviderRoleMap()))
+    .catch(() => null)
+
+  /*
+    THE MIXED CART'S CARD (acrobot 77636): the Fizetes page's mixed-cart paragraph promises one card payment for both orders; the checkout offers card to a mixed cart only for Stripe with the
+    mixed-cart switch on (`providersForMixedCart`). The same function answers here, so the page names the card sentence only where the checkout will offer it.
+  */
+  const mixedCartCard = mixedCartOffersCard(buildProviderRoleMap())
 
   if (!cart_id) {
     res.json({
@@ -62,6 +76,7 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
       lines,
       cash_on_delivery_fee_huf: cashOnDeliveryFeeHuf,
       payment_roles: paymentRoles,
+      mixed_cart_card: mixedCartCard,
     })
     return
   }
@@ -125,6 +140,7 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
     lines,
     cash_on_delivery_fee_huf: cashOnDeliveryFeeHuf,
     payment_roles: paymentRoles,
+    mixed_cart_card: mixedCartCard,
     goods_total_huf: goodsTotalHuf,
   })
 }
