@@ -1,6 +1,6 @@
 import { Modules } from "@medusajs/framework/utils"
 
-import { createdByUnasImport } from "../../workflows/utils/customer-import/created-by-import"
+import { customerOrigin } from "../../workflows/utils/customer-import/created-by-import"
 import { UNAS_IMPORT_MARK } from "../../workflows/utils/customer-import/unas-customers"
 import { grantLoyaltyBonuses } from "../../workflows/utils/loyalty/grant-bonuses"
 import { transferGuestPoints } from "../../workflows/utils/loyalty/transfer-guest-points"
@@ -17,11 +17,14 @@ jest.mock("../../workflows/utils/loyalty/transfer-guest-points", () => ({ transf
 /*
   WHAT TURNS THIS RED (K6, nautilus 2026-12-22): a customer the UNAS import CREATED getting the welcome mail, the sign-up bonus or the guest
   points transfer (the import creates them through the customer module, whose ORM hook raises `customer.created`, an internal event the
-  Redis bus still hands to every subscriber); a real registration (no mark) losing any of the three; another mark value or a failed
-  read counting as an import.
+  Redis bus still hands to every subscriber); a real registration (no mark) losing any of the three; another mark value counting as an
+  import; A FAILED READ sending the mail, crediting the bonus or moving guest points (barracuda on #1197: a mail to an imported customer
+  cannot be taken back, a registration left out can be made good), or not leaving a line with the customer id.
 */
+const warn = jest.fn()
 const containerFor = (customer: { metadata?: Record<string, unknown> | null } | Error) => ({
   resolve: (key: string) => {
+    if (key === "logger") return { warn }
     if (key === Modules.CUSTOMER)
       return {
         retrieveCustomer: async () => {
@@ -58,11 +61,19 @@ describe("customer.created by the UNAS import", () => {
     expect(transferGuestPoints).toHaveBeenCalledTimes(1)
   })
 
-  it("only the import's own mark counts: another value, no metadata or a failed read is a registration", async () => {
-    const container = (c: { metadata?: Record<string, unknown> | null } | Error) => containerFor(c)
-    await expect(createdByUnasImport(container({ metadata: { unas_import: "valami-mas" } }), "cus_1")).resolves.toBe(false)
-    await expect(createdByUnasImport(container({ metadata: null }), "cus_1")).resolves.toBe(false)
-    await expect(createdByUnasImport(container(new Error("db down")), "cus_1")).resolves.toBe(false)
-    await expect(createdByUnasImport(container(imported), "cus_1")).resolves.toBe(true)
+  it("a failed read sends nothing, credits nothing, moves nothing, and leaves a line with the customer id for each subscriber", async () => {
+    await runBoth(new Error("db down"))
+    expect(grantLoyaltyBonuses).not.toHaveBeenCalled()
+    expect(notifyCustomerRegistered).not.toHaveBeenCalled()
+    expect(transferGuestPoints).not.toHaveBeenCalled()
+    expect(warn).toHaveBeenCalledTimes(2)
+    for (const [line] of warn.mock.calls) expect(line).toMatch(/could not tell an import from a registration for cus_1 \(Error\)/)
+  })
+
+  it("only the import's own mark is an import; another value or no metadata is a registration; a failed read is unknown", async () => {
+    await expect(customerOrigin(containerFor({ metadata: { unas_import: "valami-mas" } }), "cus_1")).resolves.toEqual({ origin: "registration" })
+    await expect(customerOrigin(containerFor({ metadata: null }), "cus_1")).resolves.toEqual({ origin: "registration" })
+    await expect(customerOrigin(containerFor(new Error("db down")), "cus_1")).resolves.toEqual({ origin: "unknown", error: "Error" })
+    await expect(customerOrigin(containerFor(imported), "cus_1")).resolves.toEqual({ origin: "import" })
   })
 })
