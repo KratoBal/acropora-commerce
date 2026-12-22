@@ -163,6 +163,50 @@ describe("MarkaSablon", () => {
     }
   })
 
+  /*
+    A VILAGOS LOGO CHIPJE (kartya d42025e2, acrobot 77558): a fehér logo (Ecotech) a fehér chipen láthatatlan lenne. A `#logo-vilagos` jelző mellett a chip hátterét a MÁRKA
+    SZÍNE adja (a logó változatlanul rajta), a jelző nélkül a chip fehér marad. MI PIROSIT: ha a jelzős logó fehér chipen áll; ha a jelző az `<img src>`-be kerül; ha a
+    chip hátterét a márkaszín helyett semmi nem adná (nincs színe a márkának: a tartalék sötét); ha a jelző nélküli logó chipje megváltozna.
+  */
+  it("a light logo (#logo-vilagos) sits on a chip in the brand's colour, the flag stays out of the picture's address; every other logo keeps the white chip", () => {
+    rajzol(
+      marka({
+        logo_url: "https://x.y/static/logo.png#logo-vilagos",
+        accent_color: "#2d3742",
+        tagline: "x",
+      }),
+    )
+    const chip = screen.getByTestId("marka-logo")
+    expect(chip.getAttribute("data-vilagos-logo")).toBe("true")
+    expect(chip.className).toContain("bg-[color:var(--brand,#2d3742)]")
+    expect(chip.className).not.toContain("bg-white")
+    expect(screen.getByAltText("Aquaforest").getAttribute("src")).toBe(
+      "https://x.y/static/logo.png",
+    )
+    cleanup()
+    for (const logo of [
+      "https://x.y/static/logo.png",
+      "https://x.y/static/logo.png#masik",
+    ]) {
+      rajzol(marka({ logo_url: logo, accent_color: "#2d3742", tagline: "x" }))
+      const normal = screen.getByTestId("marka-logo")
+      expect(normal.className).toContain("bg-white")
+      expect(normal.hasAttribute("data-vilagos-logo")).toBe(false)
+      expect(screen.getByAltText("Aquaforest").getAttribute("src")).toBe(
+        "https://x.y/static/logo.png",
+      )
+      cleanup()
+    }
+    // a jelzo egy idegen cimen nem nyit kaput
+    rajzol(
+      marka({
+        logo_url: "https://evil.example/static/logo.png#logo-vilagos",
+        tagline: "x",
+      }),
+    )
+    expect(screen.queryByTestId("marka-logo")).toBeNull()
+  })
+
   it("a picture that is not one of the shop's own is not drawn, and a srcset-shaped value never reaches the markup (barracuda on #1084)", () => {
     rajzol(
       marka({

@@ -3,6 +3,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import Konteiner from "@modules/kezdolap/components/konteiner"
 import CimLink from "@modules/kezdolap/components/cim-link"
 import MintaJelzo from "@modules/kezdolap/components/minta-jelzo"
+import { logoJelzovel } from "@lib/util/marka-kep"
 import { biztonsagosCim, type Szovegek } from "@modules/kezdolap/szovegek"
 
 const MARKAK = [1, 2, 3, 4]
@@ -45,7 +46,10 @@ const MP_LOGONKENT = 4
  * kezdolap tobbi kepe: csak `http(s)` vagy bolti ut.
  */
 const Logo = ({ marka, rejtett }: { marka: SavMarka; rejtett: boolean }) => {
-  const kep = marka.logo_url ? biztonsagosCim(marka.logo_url)?.href : null
+  const jelzovel = marka.logo_url ? logoJelzovel(marka.logo_url) : null
+  const kep = jelzovel ? biztonsagosCim(jelzovel.cim)?.href : null
+  // FEHER logo (jelzo: `#logo-vilagos`): a sav vilagos hatterenek sotet sziluettje, nem lathatatlan feher folt
+  const vilagos = jelzovel?.vilagos === true
   return (
     <LocalizedClientLink
       href={`/marka/${encodeURIComponent(marka.handle)}`}
@@ -60,7 +64,7 @@ const Logo = ({ marka, rejtett }: { marka: SavMarka; rejtett: boolean }) => {
           src={kep}
           alt=""
           loading="lazy"
-          className="max-h-12 w-auto max-w-[160px] object-contain opacity-70 grayscale transition duration-300 group-hover/logo:opacity-100 group-hover/logo:grayscale-0 group-focus-visible/logo:opacity-100 group-focus-visible/logo:grayscale-0 motion-reduce:transition-none"
+          className={`max-h-12 w-auto max-w-[160px] object-contain opacity-70 grayscale transition duration-300 group-hover/logo:opacity-100 group-hover/logo:grayscale-0 group-focus-visible/logo:opacity-100 group-focus-visible/logo:grayscale-0 motion-reduce:transition-none${vilagos ? " brightness-0" : ""}`}
         />
       ) : (
         <span

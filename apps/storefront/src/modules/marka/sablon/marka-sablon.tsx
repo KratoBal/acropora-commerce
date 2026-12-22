@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react"
 
 import type { Marka } from "@lib/data/brands"
 import type { Translate } from "@lib/i18n/dictionary"
-import { markaKepCim } from "@lib/util/marka-kep"
+import { markaKepCim, markaLogo } from "@lib/util/marka-kep"
 import { markaSzin } from "@lib/util/marka-szin"
 import KategoriaCsempek from "@modules/categories/templates/commerce/kategoria-csempek"
 import TeljesBetoltesLink from "@modules/common/components/teljes-betoltes-link"
@@ -47,7 +47,7 @@ export default function MarkaSablon({
   const heroKep = markaKepCim(marka.hero_image_url)
   const heroTelefon = markaKepCim(marka.hero_image_mobile_url)
   // A LOGO-CHIP CSAK A LOGO KEPE (Picasso 74205): szoveges chip a h1-gyel egyutt ketszer mondana a nevet; logo kep nelkul a chip kimarad
-  const logo = markaKepCim(marka.logo_url)
+  const logo = markaLogo(marka.logo_url)
   const bemutato = (marka.intro ?? "")
     .split(/\n\s*\n/)
     .map((s) => s.trim())
@@ -110,11 +110,20 @@ export default function MarkaSablon({
           <div className="relative grid max-w-[640px] gap-3 px-4 py-8 small:px-16 small:py-16">
             {logo ? (
               <span
-                className="inline-flex h-14 items-center justify-center justify-self-start rounded-[var(--r-btn)] bg-white px-5"
+                className={`inline-flex h-14 items-center justify-center justify-self-start rounded-[var(--r-btn)] px-5 ${
+                  logo.vilagos
+                    ? "bg-[color:var(--brand,#2d3742)] ring-1 ring-white/25"
+                    : "bg-white"
+                }`}
                 data-testid="marka-logo"
+                data-vilagos-logo={logo.vilagos ? "true" : undefined}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={logo} alt={marka.name} className="max-h-10 w-auto" />
+                <img
+                  src={logo.src}
+                  alt={marka.name}
+                  className="max-h-10 w-auto"
+                />
               </span>
             ) : null}
             <span className="text-label font-semibold text-[#cfe3ee]">
