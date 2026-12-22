@@ -172,18 +172,18 @@ describe("applyCustomerImport", () => {
       {
         op: "update",
         id: "ver",
-        data: { metadata: { y: 2, unas_customer_id: "103", unas_username: "anna@example.test", unas_import: "unas-import-2026-12-15", unas_identity: "verified" } },
+        data: { metadata: { y: 2, unas_customer_id: "103", unas_username: "anna@example.test", unas_import: "unas-import-2026-12-15", unas_identity: "verified", unas_import_action: "annotated" } },
       },
     ])
     const guest = s.writes.find((w) => w.id === "guest")!.data as Record<string, unknown>
-    expect(guest).toMatchObject({ has_account: true, first_name: "Már", metadata: { x: 1, unas_customer_id: "102", unas_identity: "imported" } })
+    expect(guest).toMatchObject({ has_account: true, first_name: "Már", metadata: { x: 1, unas_customer_id: "102", unas_identity: "imported", unas_import_action: "promoted" } })
     const created = s.writes.find((w) => w.op === "create")!.data as Record<string, unknown>
     expect(created).toMatchObject({
       email: "anna@example.test",
       has_account: true,
       last_name: "Teszt",
       first_name: "Anna Mária",
-      metadata: { unas_customer_id: "101", unas_identity: "imported" },
+      metadata: { unas_customer_id: "101", unas_identity: "imported", unas_import_action: "created" },
     })
     expect((created.addresses as unknown[]).length).toBe(1)
 
