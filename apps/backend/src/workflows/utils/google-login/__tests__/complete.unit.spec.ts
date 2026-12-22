@@ -44,7 +44,7 @@ const PASSWORD = (over: Partial<AI> = {}): AI => ({
 const fixture = (
   o: {
     identity?: AI
-    customers?: { id: string; email: string; has_account: boolean; first_name?: string; last_name?: string }[]
+    customers?: { id: string; email: string; has_account: boolean; first_name?: string; last_name?: string; metadata?: Record<string, unknown> }[]
     passwords?: AI[]
     verified?: string[]
     mailGoes?: boolean
@@ -314,6 +314,15 @@ describe("confirmGoogleLink (the link of the mail was opened)", () => {
       ...over,
     })
 
+  it("a blocked customer gets neither the confirmation mail nor, through an older link, the tie", async () => {
+    const customers = [{ ...CORP_ACCOUNT, metadata: { unas_blocked: true } }]
+    const asked = corpFixture({ customers })
+    await expect(completeGoogleLogin(asked.deps, { authIdentityId: "x", create: false })).rejects.toMatchObject({ code: "no_account" })
+    const clicked = corpFixture({ customers })
+    await expect(confirmGoogleLink(clicked.deps, PAYLOAD)).rejects.toMatchObject({ code: "no_account" })
+    for (const f of [asked, clicked]) expect([f.calls.confirmations, f.calls.updated, f.calls.deleted, f.calls.notified]).toEqual([[], [], [], []])
+  })
+
   it("ties, removes the never-verified password identity, and notifies, exactly as the gmail path does", async () => {
     const { deps, calls } = corpFixture()
     const r = await confirmGoogleLink(deps, PAYLOAD, "en")
@@ -366,5 +375,30 @@ describe("confirmGoogleLink (the link of the mail was opened)", () => {
       expect(f.calls.updated).toEqual([])
       expect(f.calls.deleted).toEqual([])
     }
+  })
+})
+
+/*
+  MI PIROSÍT: ha a régi boltban letiltott (átvett, `metadata.unas_blocked`) vevőhöz Google-azonosság kötődik (bármelyik úton), ha neki
+  megerősítő levél megy, ha bármi íródik vagy törlődik, vagy ha a jelölés nélküli átvett vevő is kiesik.
+*/
+describe("a customer the old shop blocked", () => {
+  const blocked = { id: "cus_1", email: "vevo@gmail.com", has_account: true, metadata: { unas_blocked: true } }
+  const wrote = (f: ReturnType<typeof fixture>) => [f.calls.updated, f.calls.created, f.calls.deleted, f.calls.confirmations, f.calls.notified]
+
+  it("gets no Google identity: not linked, not created, no mail, nothing written", async () => {
+    for (const create of [false, true]) {
+      const f = fixture({ customers: [blocked] })
+      await expect(completeGoogleLogin(f.deps, { authIdentityId: "authid_google", create })).rejects.toMatchObject({ code: "no_account" })
+      expect(wrote(f)).toEqual([[], [], [], [], []])
+    }
+  })
+
+  it("is refused also when only one of the address's rows carries the mark; an unmarked customer is linked", async () => {
+    const guest = { id: "cus_g", email: "vevo@gmail.com", has_account: false }
+    const mixed = fixture({ customers: [guest, blocked] })
+    await expect(completeGoogleLogin(mixed.deps, { authIdentityId: "x", create: false })).rejects.toBeInstanceOf(GoogleLoginError)
+    const ok = fixture({ customers: [{ ...blocked, metadata: { unas_customer_id: "1" } }] })
+    expect((await completeGoogleLogin(ok.deps, { authIdentityId: "x", create: false })).status).toBe("linked")
   })
 })
