@@ -8,6 +8,7 @@ import { getCashOnDeliveryFee } from "../../../workflows/utils/cod-fee"
 import { calculateGoodsTotal, type GoodsTotalLineItem } from "../../../workflows/utils/goods-total"
 import {
   buildProviderRoleMap,
+  mixedCartOffersCard,
   paymentRolesWithProvider,
 } from "../../../workflows/utils/payment-providers"
 import { loadShippingRolePayments } from "../../../workflows/utils/shipping-payment-rules"
@@ -63,12 +64,19 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
     .then((matrix) => paymentRolesWithProvider(matrix, buildProviderRoleMap()))
     .catch(() => null)
 
+  /*
+    THE MIXED CART'S CARD (acrobot 77636): the Fizetes page's mixed-cart paragraph promises one card payment for both orders; the checkout offers card to a mixed cart only for Stripe with the
+    mixed-cart switch on (`providersForMixedCart`). The same function answers here, so the page names the card sentence only where the checkout will offer it.
+  */
+  const mixedCartCard = mixedCartOffersCard(buildProviderRoleMap())
+
   if (!cart_id) {
     res.json({
       shipping_class,
       lines,
       cash_on_delivery_fee_huf: cashOnDeliveryFeeHuf,
       payment_roles: paymentRoles,
+      mixed_cart_card: mixedCartCard,
     })
     return
   }
@@ -132,6 +140,7 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
     lines,
     cash_on_delivery_fee_huf: cashOnDeliveryFeeHuf,
     payment_roles: paymentRoles,
+    mixed_cart_card: mixedCartCard,
     goods_total_huf: goodsTotalHuf,
   })
 }

@@ -51,6 +51,8 @@ export default async function FizetesOldal() {
                 normal?.utanvetDijHuf ?? nehez?.utanvetDijHuf ?? null,
               fizetes:
                 normal?.fizetesiSzabalyok ?? nehez?.fizetesiSzabalyok ?? null,
+              vegyesKosarKartya:
+                normal?.vegyesKosarKartya ?? nehez?.vegyesKosarKartya ?? null,
             }
           : null
       }

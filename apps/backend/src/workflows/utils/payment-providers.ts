@@ -115,6 +115,21 @@ export const paymentRolesWithProvider = <K extends string>(
 }
 
 /**
+ * DOES THE CHECKOUT OFFER CARD TO A MIXED CART (live animal plus shipped goods)? (Fizetes page, V1 K1, acrobot 77636): the page's mixed-cart paragraph says "by card you settle the two orders with ONE
+ * payment", which is true only where the card is offered to a mixed cart at all: `providersForMixedCart` keeps ONLINE_CARD for a mixed cart only for Stripe with `ACROPORA_STRIPE_MIXED_CART=true`.
+ * This is that same function over the card providers of the provider map, so the page cannot say what the checkout will not offer. Same limit as `paymentRolesWithProvider`: the environment only.
+ */
+export const mixedCartOffersCard = (
+  providerRoles: Map<string, PaymentRole>,
+  env: NodeJS.ProcessEnv = process.env
+): boolean =>
+  providersForMixedCart(
+    allowedPaymentProvidersFor(["ONLINE_CARD"], providerRoles),
+    true,
+    env
+  ).some((provider) => provider.role === "ONLINE_CARD")
+
+/**
  * An unmapped provider is NOT treated as any role. Guessing here would mean
  * charging a cash-on-delivery fee to a card payment.
  */

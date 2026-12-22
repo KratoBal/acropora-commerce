@@ -79,5 +79,18 @@ export const FIZETESI_MODOK_LEIRAS: Record<
 }
 
 export const VEGYES_KOSAR_CIM = "Élő állat és szállítandó termék egy kosárban"
-export const VEGYES_KOSAR_SZOVEG =
-  "Ha a kosarad élő állatot és szállítandó terméket is tartalmaz, két rendelés lesz belőle. Kártyával a két rendelést egy fizetéssel rendezed; utánvétnél a kiszállított rendelést átvételkor, az élő állatot a boltban fizeted."
+const VEGYES_KOSAR_ELEJE =
+  "Ha a kosarad élő állatot és szállítandó terméket is tartalmaz, két rendelés lesz belőle."
+const VEGYES_KOSAR_KARTYA = "Kártyával a két rendelést egy fizetéssel rendezed;"
+const VEGYES_KOSAR_UTANVET =
+  "utánvétnél a kiszállított rendelést átvételkor, az élő állatot a boltban fizeted."
+
+/**
+ * THE MIXED-CART PARAGRAPH (acrobot 77636): the card sentence is true only where the checkout offers card to a mixed cart (`mixed_cart_card` of `/store/shipping-lines`: Stripe with the
+ * mixed-cart switch on). Without it the paragraph keeps the approved wording of the rest (the two orders, the cash-on-delivery sentence), only the card sentence is left out; no new wording.
+ * `kartya` is `true` only on the backend's yes: absent or false never promises the single card payment.
+ */
+export const vegyesKosarSzoveg = (kartya: boolean): string =>
+  kartya
+    ? `${VEGYES_KOSAR_ELEJE} ${VEGYES_KOSAR_KARTYA} ${VEGYES_KOSAR_UTANVET}`
+    : `${VEGYES_KOSAR_ELEJE} ${VEGYES_KOSAR_UTANVET.charAt(0).toUpperCase()}${VEGYES_KOSAR_UTANVET.slice(1)}`

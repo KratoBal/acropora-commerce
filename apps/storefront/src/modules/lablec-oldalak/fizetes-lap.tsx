@@ -9,7 +9,7 @@ import {
   FIZETES_CIM_ATVETELI_MODOK,
   FIZETESI_MODOK_LEIRAS,
   VEGYES_KOSAR_CIM,
-  VEGYES_KOSAR_SZOVEG,
+  vegyesKosarSzoveg,
   type AtvetelFizetes,
   type FizetesKulcs,
 } from "./fizetesi-tajekoztato"
@@ -22,6 +22,8 @@ export type FizetesAdatok = {
   utanvetDijHuf: number | null
   /** The payment roles per shipping role from the shop's rule table, narrowed by the backend to the roles a payment provider stands for (the checkout's own answer); missing: the page names no payment method (it never repeats a remembered list). */
   fizetes?: Readonly<Record<string, readonly string[]>> | null
+  /** Whether the checkout offers card to a mixed cart (the backend's `mixed_cart_card`); only `true` lets the mixed-cart paragraph promise one card payment. */
+  vegyesKosarKartya?: boolean | null
 }
 
 const KULCS_SORREND: readonly FizetesKulcs[] = [
@@ -181,7 +183,7 @@ export function FizetesLap({
           {VEGYES_KOSAR_CIM}
         </h2>
         <p className="text-[15px] text-acr-ink" data-testid="vegyes-kosar">
-          {VEGYES_KOSAR_SZOVEG}
+          {vegyesKosarSzoveg(adatok?.vegyesKosarKartya === true)}
         </p>
       </div>
     </div>

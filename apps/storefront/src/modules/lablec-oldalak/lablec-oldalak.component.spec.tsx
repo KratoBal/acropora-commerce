@@ -407,3 +407,40 @@ describe("a Képes vásárlói tájékoztató beágyazása", () => {
     )
   })
 })
+
+/**
+ * A VEGYES KOSAR BEKEZDESE A KAPCSOLOTOL FUGG (acrobot 77636): a "kartyaval egy fizetes" mondat csak a hatter igenjere latszik (`vegyesKosarKartya === true`: Stripe, bekapcsolt vegyes-kosar kapcsolo). MI PIROSIT: ha a kartyas mondat
+ * hianyzo vagy hamis ertekre is kiirodna; ha igaz ertekre eltunne; ha a kartyas mondat nelkul a bekezdes maradeka (a ket rendeles, az utanvetes mondat) is elvesznene vagy kisbetuvel kezdodne.
+ */
+describe("a vegyes kosar bekezdese", () => {
+  const szoveg = (extra: Record<string, unknown>) => {
+    cleanup()
+    render(
+      <FizetesLap
+        cim="Fizetés"
+        adatok={{ ...(ADATOK as object), ...extra } as never}
+      />,
+    )
+    return screen.getByTestId("vegyes-kosar").textContent ?? ""
+  }
+
+  it("names the one card payment only on the backend's yes", () => {
+    expect(szoveg({ vegyesKosarKartya: true })).toBe(
+      "Ha a kosarad élő állatot és szállítandó terméket is tartalmaz, két rendelés lesz belőle. Kártyával a két rendelést egy fizetéssel rendezed; utánvétnél a kiszállított rendelést átvételkor, az élő állatot a boltban fizeted.",
+    )
+  })
+
+  it("without the yes (false, null, absent) it keeps the rest of the approved wording and drops only the card sentence", () => {
+    const vart =
+      "Ha a kosarad élő állatot és szállítandó terméket is tartalmaz, két rendelés lesz belőle. Utánvétnél a kiszállított rendelést átvételkor, az élő állatot a boltban fizeted."
+    for (const extra of [
+      { vegyesKosarKartya: false },
+      { vegyesKosarKartya: null },
+      {},
+    ]) {
+      const t = szoveg(extra)
+      expect(t).toBe(vart)
+      expect(t).not.toContain("Kártyával")
+    }
+  })
+})

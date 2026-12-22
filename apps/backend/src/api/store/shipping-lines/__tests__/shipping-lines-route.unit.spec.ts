@@ -271,6 +271,26 @@ describe("GET /store/shipping-lines: the payment rules", () => {
     })
   })
 
+  it("says whether the checkout offers card to a mixed cart: only for Stripe with the switch on, with and without a cart", async () => {
+    szabalyok.mockResolvedValue({ PICKUP: ["ONLINE_CARD"] })
+    const eredetiKapcsolo = process.env.ACROPORA_STRIPE_MIXED_CART
+    try {
+      for (const [kapcsolo, vart] of [["true", true], [undefined, false], ["false", false]] as const) {
+        if (kapcsolo === undefined) delete process.env.ACROPORA_STRIPE_MIXED_CART
+        else process.env.ACROPORA_STRIPE_MIXED_CART = kapcsolo
+        const nelkul = keres("NORMAL")
+        await GET(nelkul.req as never, nelkul.res as never)
+        expect(nelkul.res.json.mock.calls[0][0].mixed_cart_card).toBe(vart)
+        const kosarral = kosarKeres({ items: [sor("a", 3000)] })
+        await GET(kosarral.req as never, kosarral.res as never)
+        expect(kosarral.res.json.mock.calls[0][0].mixed_cart_card).toBe(vart)
+      }
+    } finally {
+      if (eredetiKapcsolo === undefined) delete process.env.ACROPORA_STRIPE_MIXED_CART
+      else process.env.ACROPORA_STRIPE_MIXED_CART = eredetiKapcsolo
+    }
+  })
+
   it("an installation with no provider mapped at all names no method (empty lists, not the table's lists)", async () => {
     szabalyok.mockResolvedValue({ PICKUP: ["ONLINE_CARD", "PAY_AT_STORE"] })
     for (const k of PP) delete process.env[k]

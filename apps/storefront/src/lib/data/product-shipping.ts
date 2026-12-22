@@ -105,6 +105,8 @@ export async function szallitasiOsztalyValasz(shippingClass: string): Promise<{
   utanvetDijHuf: number | null
   /** The payment roles per shipping role, as the shop's rule table holds them now (`payment_roles`); `null` when absent or malformed. */
   fizetesiSzabalyok: Record<string, string[]> | null
+  /** Whether the checkout offers card to a mixed cart (`mixed_cart_card`); `null` when absent or not a boolean (the page then says nothing about it). */
+  vegyesKosarKartya: boolean | null
 } | null> {
   if (!shippingClass) return null
   try {
@@ -122,6 +124,11 @@ export async function szallitasiOsztalyValasz(shippingClass: string): Promise<{
       fizetesiSzabalyok: fizetesiSzabalyokOf(
         (answer as { payment_roles?: unknown }).payment_roles,
       ),
+      vegyesKosarKartya:
+        typeof (answer as { mixed_cart_card?: unknown }).mixed_cart_card ===
+        "boolean"
+          ? (answer as { mixed_cart_card: boolean }).mixed_cart_card
+          : null,
     }
   } catch {
     return null

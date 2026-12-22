@@ -1,6 +1,7 @@
 import {
   allowedPaymentProvidersFor,
   buildProviderRoleMap,
+  mixedCartOffersCard,
   onlineCardProviderIds,
   paymentRolesWithProvider,
   providersForMixedCart,
@@ -203,5 +204,32 @@ describe("which roles of the rule table the page may name", () => {
       GLS_NORMAL: [],
       FOXPOST: [],
     })
+  })
+})
+
+/**
+ * DOES THE CHECKOUT OFFER CARD TO A MIXED CART (acrobot 77636)? WHAT TURNS THIS RED: an answer that ignores the mixed-cart switch (true with the switch off); the switch ignored the other way (false with the
+ * switch on and Stripe mapped); any other card provider counting (only Stripe pays a mixed cart); an installation with no card provider saying true; a cash-on-delivery-only mapping saying true.
+ */
+describe("whether a mixed cart is offered the card", () => {
+  const STRIPE = { ACROPORA_PP_ONLINE_CARD: "pp_stripe_stripe" }
+  const env = (extra: Record<string, string>) => extra as NodeJS.ProcessEnv
+
+  it("is true only for Stripe with the mixed-cart switch exactly on", () => {
+    const termek = env({ ...STRIPE, ACROPORA_STRIPE_MIXED_CART: "true" })
+    expect(mixedCartOffersCard(buildProviderRoleMap(termek), termek)).toBe(true)
+    const ki = env({ ...STRIPE })
+    expect(mixedCartOffersCard(buildProviderRoleMap(ki), ki)).toBe(false)
+    const nem = env({ ...STRIPE, ACROPORA_STRIPE_MIXED_CART: "false" })
+    expect(mixedCartOffersCard(buildProviderRoleMap(nem), nem)).toBe(false)
+  })
+
+  it("is false for a card provider other than Stripe, for no card provider at all, and for a cash-only mapping", () => {
+    const masik = env({ ACROPORA_PP_ONLINE_CARD: "pp_simplepay_simplepay", ACROPORA_STRIPE_MIXED_CART: "true" })
+    expect(mixedCartOffersCard(buildProviderRoleMap(masik), masik)).toBe(false)
+    const nincs = env({ ACROPORA_STRIPE_MIXED_CART: "true" })
+    expect(mixedCartOffersCard(buildProviderRoleMap(nincs), nincs)).toBe(false)
+    const utanvet = env({ ACROPORA_PP_COD: "pp_acropora_cod", ACROPORA_STRIPE_MIXED_CART: "true" })
+    expect(mixedCartOffersCard(buildProviderRoleMap(utanvet), utanvet)).toBe(false)
   })
 })
