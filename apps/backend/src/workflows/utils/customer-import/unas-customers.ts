@@ -28,6 +28,14 @@ export const UNAS_IMPORT_MARK = "unas-import-2026-12-15"
  */
 export const UNAS_IDENTITY = { imported: "imported", verified: "verified" } as const
 
+/**
+ * WHICH BRANCH WROTE THE CUSTOMER (`metadata.unas_import_action`; acrobot 77856, the T2 rollback): `created` and `promoted` both carry
+ * `unas_identity: imported`, and only a created customer may ever be deleted by the rollback (a promoted guest is an existing shop
+ * customer, maybe a store customer with points). The rollback reads this mark; a customer written before it existed has none and is
+ * named, never deleted, unless a person names its id.
+ */
+export const UNAS_IMPORT_ACTION = { created: "created", promoted: "promoted", annotated: "annotated" } as const
+
 export type UnasAddress = {
   name: string | null
   zip: string | null
@@ -343,7 +351,7 @@ export const applyCustomerImport = async (
           last_name: names.last_name || null,
           phone: item.row.phone,
           has_account: true,
-          metadata: { ...unasMetadata(item.row), unas_identity: UNAS_IDENTITY.imported },
+          metadata: { ...unasMetadata(item.row), unas_identity: UNAS_IDENTITY.imported, unas_import_action: UNAS_IMPORT_ACTION.created },
           addresses: addressesOf(item.row),
         })
         continue
@@ -355,7 +363,12 @@ export const applyCustomerImport = async (
           first_name: current.first_name || names.first_name || null,
           last_name: current.last_name || names.last_name || null,
           phone: current.phone || item.row.phone,
-          metadata: { ...(current.metadata ?? {}), ...unasMetadata(item.row), unas_identity: UNAS_IDENTITY.imported },
+          metadata: {
+            ...(current.metadata ?? {}),
+            ...unasMetadata(item.row),
+            unas_identity: UNAS_IDENTITY.imported,
+            unas_import_action: UNAS_IMPORT_ACTION.promoted,
+          },
         })
         const addresses = addressesOf(item.row).map((a) => ({ ...a, customer_id: current.id }))
         if (addresses.length) await service.createCustomerAddresses(addresses)
@@ -370,6 +383,7 @@ export const applyCustomerImport = async (
           unas_username: item.row.username,
           unas_import: UNAS_IMPORT_MARK,
           unas_identity: UNAS_IDENTITY.verified,
+          unas_import_action: UNAS_IMPORT_ACTION.annotated,
         },
       })
       done.annotated++
