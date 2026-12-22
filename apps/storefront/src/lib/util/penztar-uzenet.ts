@@ -131,8 +131,8 @@ export const RENDELES_KEDVEZMENY_BONTAS =
 
 /**
  * A JOGI KAPU KODJA (kartya f6cb0a51): a hatter nem fogad rendelest, amig a
- * Fogyasztobarat ASZF- es adatkezelesi forrasa nincs beallitva magyarul ES
- * angolul. A vevonek ez nem a kosarrol szol, ezert nem „nezd at a kosarat”.
+ * Fogyasztobarat ASZF- es adatkezelesi forrasa nincs beallitva az elfogadas
+ * nyelven (magyar rendeleshez a magyar eleg). A vevonek ez nem a kosarrol szol, ezert nem „nezd at a kosarat”.
  * A kod a hatter `legal-documents.ts` fajljaban all; a ketto egyezeset a
  * `penztar-uzenet.spec.ts` rogziti.
  */

@@ -3,7 +3,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { updateCartWorkflow } from "@medusajs/medusa/core-flows"
 
 import { activeLegalVersion, type ActiveLegalVersion } from "./legal-active-version"
-import { LEGAL_DOCUMENT_KEYS, LEGAL_TEST_MODE_VERSION, legalSource, readLegalConfig } from "./legal-documents"
+import { LEGAL_DOCUMENT_KEYS, LEGAL_RECORD_LANGUAGES, LEGAL_TEST_MODE_VERSION, legalSource, readLegalConfig } from "./legal-documents"
 import { ASZF_METADATA_KEY } from "./split-completion"
 import { createHash } from "node:crypto"
 
@@ -36,8 +36,9 @@ import { createHash } from "node:crypto"
  * (`version_mismatch`), so the two switches cannot drift apart unnoticed. The
  * record names the HUNGARIAN document and carries `nyelv`; an English
  * acceptance is refused (`language_unsupported`) until the English source's
- * shape is known and the record can name it (legal-documents.ts). Filling
- * `FOGYASZTOBARAT_ID_EN` opens the gate, not the English record.
+ * shape is known and the record can name it (`LEGAL_RECORD_LANGUAGES`,
+ * legal-documents.ts). Filling `FOGYASZTOBARAT_ID_EN` alone does not change that,
+ * and leaving it empty does not touch the Hungarian acceptance.
  */
 export const ASZF_VERZIO_MAI_BOLT = "unas-shop-2026-09-29"
 export const ASZF_FORRAS_MAI_BOLT = "https://shop.acropora.hu/shop_help.php?tab=terms"
@@ -153,7 +154,7 @@ export const checkAszfClaim = (claim: AszfClaim): AszfClaimCheck => {
   const version = currentAszfVersion()
   if (!version) return "not_configured"
   if (claim.verzio !== version) return "version_mismatch"
-  if (claim.nyelv !== "hu") return "language_unsupported"
+  if (!LEGAL_RECORD_LANGUAGES.includes(claim.nyelv)) return "language_unsupported"
   return "ok"
 }
 

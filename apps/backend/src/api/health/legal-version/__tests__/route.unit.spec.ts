@@ -8,7 +8,7 @@ import { GET } from "../route";
 /**
  * WHICH LEGAL VERSION THE CHECKOUT RECORDS, FROM OUTSIDE (acrobot 77796). WHAT TURNS IT RED: a fallback that does not show (the shop recording today's id
  * while the page says the OS's); the OS being asked in a mode where the record does not use it (test mode, the switch off); a token, an address or a stack in the
- * body; the cached reader bypassed.
+ * body; the cached reader bypassed; a shop with only the Hungarian source called broken for Hungarian, or ready for English (`legal_gate`).
  */
 const call = async () => {
   let body: any;
@@ -19,6 +19,8 @@ const call = async () => {
 afterEach(() => {
   activeLegalVersion.mockReset();
   delete process.env.FOGYASZTOBARAT_ENABLED;
+  delete process.env.FOGYASZTOBARAT_ID_HU;
+  delete process.env.FOGYASZTOBARAT_ID_EN;
   delete process.env.LEGAL_GATE_MODE;
   delete process.env.ACROPORA_STOREFRONT_URL;
 });
@@ -45,6 +47,13 @@ describe("GET /health/legal-version", () => {
         os_locked: false,
         read_at: "2026-12-23T07:00:00.000Z",
         problem: null,
+      },
+      legal_gate: {
+        hu: { ready: true, missing: [] },
+        en: {
+          ready: false,
+          missing: ["FOGYASZTOBARAT_ID_EN", "ENGLISH_ACCEPTANCE_RECORD"],
+        },
       },
     });
     expect(activeLegalVersion).toHaveBeenCalledWith("fogyasztobarat-JPNFMVH0");
@@ -75,6 +84,17 @@ describe("GET /health/legal-version", () => {
         mode: "enforce",
         fogyasztobarat_enabled: false,
       },
+      legal_gate: {
+        hu: { ready: false, missing: ["FOGYASZTOBARAT_ENABLED"] },
+        en: {
+          ready: false,
+          missing: [
+            "FOGYASZTOBARAT_ENABLED",
+            "FOGYASZTOBARAT_ID_EN",
+            "ENGLISH_ACCEPTANCE_RECORD",
+          ],
+        },
+      },
     });
     process.env.FOGYASZTOBARAT_ENABLED = "true";
     process.env.LEGAL_GATE_MODE = "test";
@@ -83,6 +103,23 @@ describe("GET /health/legal-version", () => {
       record_uses_os: false,
       mode: "test",
     });
+    expect((await call()).legal_gate).toEqual({
+      hu: { ready: true, missing: [] },
+      en: { ready: false, missing: ["ENGLISH_ACCEPTANCE_RECORD"] },
+    });
     expect(activeLegalVersion).not.toHaveBeenCalled();
+  });
+
+  it("the switch on and the Hungarian id cleared: the gate is closed in both languages, and says why", async () => {
+    process.env.FOGYASZTOBARAT_ENABLED = "true";
+    process.env.FOGYASZTOBARAT_ID_HU = "";
+    process.env.FOGYASZTOBARAT_ID_EN = "ENSHOP01";
+    expect((await call()).legal_gate).toEqual({
+      hu: { ready: false, missing: ["FOGYASZTOBARAT_ID_HU"] },
+      en: {
+        ready: false,
+        missing: ["FOGYASZTOBARAT_ID_HU", "ENGLISH_ACCEPTANCE_RECORD"],
+      },
+    });
   });
 });
