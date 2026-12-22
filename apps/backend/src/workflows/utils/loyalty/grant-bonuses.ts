@@ -20,8 +20,10 @@ export type BonusOutcome =
 export type BonusOutcomes = { signup: BonusOutcome; newsletter: BonusOutcome }
 
 /**
- * `on`: an address taken over from the old list (`source` mailchimp-import) earns NO newsletter bonus here: the old shop already
- * paid 500 points for confirming. Off (unset) until Balázs decides. KNOWN LIMIT: somebody who leaves and signs up again in this
+ * `on`: an address taken over from the old list (`source` mailchimp-import) earns NO newsletter bonus on registering here. Off
+ * (unset) until Balázs decides. WHOM IT REACHES: an imported old customer never gets here (their address cannot be registered
+ * again, and the import's own records are no registrations), so after the customer import it is the listed address that was no
+ * customer of the old shop; before the import, anybody on the list. KNOWN LIMIT: somebody who leaves and signs up again in this
  * shop gets the new source, and with it the bonus.
  */
 export const IMPORTED_NO_NEWSLETTER_BONUS_ENV = "ACROPORA_NEWSLETTER_IMPORTED_NO_BONUS"
