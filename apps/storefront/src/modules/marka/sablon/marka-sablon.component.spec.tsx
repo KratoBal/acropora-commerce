@@ -207,6 +207,60 @@ describe("MarkaSablon", () => {
     expect(screen.queryByTestId("marka-logo")).toBeNull()
   })
 
+  it("the hero focus (#fokusz-NN on the desktop picture) sets where the crop sits; the address in the markup carries no flag", () => {
+    rajzol(
+      marka({
+        hero_image_url: "https://x.y/static/h.jpg#fokusz-70",
+        hero_image_mobile_url: "https://x.y/static/m.jpg",
+      }),
+    )
+    const kep = screen.getByTestId("marka-hero-kep") as HTMLImageElement
+    expect(kep.getAttribute("src")).toBe("https://x.y/static/h.jpg")
+    // a fokusz a keret kepe-sajat valtozoja, es a telefonos kep melle CSAK a 820 px feletti nezetben hat (a <source> 819 px alatt a telefonos kepet adja, annak a vagasa a sajatja; barracuda, #1202)
+    expect(kep.style.getPropertyValue("--hero-fokusz")).toBe("70% 50%")
+    expect(kep.className).toContain(
+      "min-[820px]:[object-position:var(--hero-fokusz)]",
+    )
+    expect(kep.className).not.toMatch(/(^|\s)\[object-position/)
+    expect(document.body.innerHTML).not.toContain("#fokusz")
+  })
+
+  it("without a phone picture the desktop picture is on the phone too: the focus holds at every width", () => {
+    rajzol(marka({ hero_image_url: "https://x.y/static/h.jpg#fokusz-70" }))
+    const kep = screen.getByTestId("marka-hero-kep") as HTMLImageElement
+    expect(kep.style.getPropertyValue("--hero-fokusz")).toBe("70% 50%")
+    expect(kep.className).toMatch(
+      /(^|\s)\[object-position:var\(--hero-fokusz\)\]/,
+    )
+    expect(kep.className).not.toContain("min-[820px]")
+  })
+
+  it.each([
+    ["no flag", "https://x.y/static/h.jpg"],
+    ["the default (50)", "https://x.y/static/h.jpg#fokusz-50"],
+    ["an out-of-range flag", "https://x.y/static/h.jpg#fokusz-101"],
+    ["a typo flag", "https://x.y/static/h.jpg#fokus-70"],
+    ["another flag", "https://x.y/static/h.jpg#logo-vilagos"],
+  ])("%s: the crop stays in the middle (no inline position)", (_nev, cim) => {
+    rajzol(marka({ hero_image_url: cim }))
+    const kep = screen.getByTestId("marka-hero-kep") as HTMLImageElement
+    expect(kep.style.getPropertyValue("--hero-fokusz")).toBe("")
+    expect(kep.className).not.toContain("object-position")
+    expect(kep.getAttribute("src")).toBe("https://x.y/static/h.jpg")
+  })
+
+  it("a phone picture alone takes no focus (only the desktop address carries one)", () => {
+    rajzol(
+      marka({ hero_image_mobile_url: "https://x.y/static/m.jpg#fokusz-70" }),
+    )
+    const kep = screen.getByTestId("marka-hero-kep") as HTMLImageElement
+    // a phone picture takes no focus: neither the variable nor a position class (barracuda, #1202: the old check looked at an inline style the code no longer sets)
+    expect(kep.style.getPropertyValue("--hero-fokusz")).toBe("")
+    expect(kep.className).not.toContain("object-position")
+    // and the address in the markup carries no flag either
+    expect(kep.getAttribute("src")).toBe("https://x.y/static/m.jpg")
+  })
+
   it("a picture that is not one of the shop's own is not drawn, and a srcset-shaped value never reaches the markup (barracuda on #1084)", () => {
     rajzol(
       marka({
