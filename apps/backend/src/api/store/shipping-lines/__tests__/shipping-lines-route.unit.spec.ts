@@ -227,6 +227,58 @@ describe("GET /store/shipping-lines: the payment rules", () => {
     feloldo.mockResolvedValue({ shipping_class: "NORMAL", shipping_class_source: null, split_line_ids: [] })
   })
 
+  /*
+    THE PROVIDER ENVIRONMENT (acrobot 77613): the page names a role only where a provider stands for it, the same map the checkout resolves with. These tests set it, and put the real environment back.
+  */
+  const PP = ["ACROPORA_PP_ONLINE_CARD", "ACROPORA_PP_COD", "ACROPORA_PP_PAY_AT_STORE", "ACROPORA_PP_BANK_TRANSFER"]
+  const eredeti: Record<string, string | undefined> = {}
+  beforeEach(() => {
+    for (const k of PP) eredeti[k] = process.env[k]
+    process.env.ACROPORA_PP_ONLINE_CARD = "pp_stripe_stripe"
+    process.env.ACROPORA_PP_COD = "pp_acropora_cod"
+    process.env.ACROPORA_PP_PAY_AT_STORE = "pp_system_default"
+    process.env.ACROPORA_PP_BANK_TRANSFER = "pp_acropora_transfer"
+  })
+  afterEach(() => {
+    for (const k of PP) {
+      if (eredeti[k] === undefined) delete process.env[k]
+      else process.env[k] = eredeti[k]
+    }
+  })
+
+  it("names only the roles a provider stands for: a role of the table without a provider is not on the page", async () => {
+    szabalyok.mockResolvedValue({
+      PICKUP: ["ONLINE_CARD", "PAY_AT_STORE", "BANK_TRANSFER"],
+      GLS_NORMAL: ["ONLINE_CARD", "COD"],
+      FOXPOST: ["COD"],
+    })
+    delete process.env.ACROPORA_PP_COD
+    delete process.env.ACROPORA_PP_BANK_TRANSFER
+    const { req, res } = keres("NORMAL")
+    await GET(req as never, res as never)
+    expect(res.json.mock.calls[0][0].payment_roles).toEqual({
+      PICKUP: ["ONLINE_CARD", "PAY_AT_STORE"],
+      GLS_NORMAL: ["ONLINE_CARD"],
+      FOXPOST: [],
+    })
+    // with a cart the same answer
+    const kosarral = kosarKeres({ items: [sor("a", 3000)] })
+    await GET(kosarral.req as never, kosarral.res as never)
+    expect(kosarral.res.json.mock.calls[0][0].payment_roles).toEqual({
+      PICKUP: ["ONLINE_CARD", "PAY_AT_STORE"],
+      GLS_NORMAL: ["ONLINE_CARD"],
+      FOXPOST: [],
+    })
+  })
+
+  it("an installation with no provider mapped at all names no method (empty lists, not the table's lists)", async () => {
+    szabalyok.mockResolvedValue({ PICKUP: ["ONLINE_CARD", "PAY_AT_STORE"] })
+    for (const k of PP) delete process.env[k]
+    const { req, res } = keres("NORMAL")
+    await GET(req as never, res as never)
+    expect(res.json.mock.calls[0][0].payment_roles).toEqual({ PICKUP: [] })
+  })
+
   it("carries the table's current rows, with and without a cart", async () => {
     const tabla = { PICKUP: ["ONLINE_CARD", "PAY_AT_STORE"], GLS_NORMAL: ["ONLINE_CARD"] }
     szabalyok.mockResolvedValue(tabla)

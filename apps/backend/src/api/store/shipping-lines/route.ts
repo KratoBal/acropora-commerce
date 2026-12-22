@@ -6,6 +6,10 @@ import { getShippingPricingSettings } from "../../../modules/commerce-settings/a
 import type { ShippingClass } from "../../../workflows/utils/compute-shipping-class"
 import { getCashOnDeliveryFee } from "../../../workflows/utils/cod-fee"
 import { calculateGoodsTotal, type GoodsTotalLineItem } from "../../../workflows/utils/goods-total"
+import {
+  buildProviderRoleMap,
+  paymentRolesWithProvider,
+} from "../../../workflows/utils/payment-providers"
 import { loadShippingRolePayments } from "../../../workflows/utils/shipping-payment-rules"
 import { productShippingLines } from "../../../workflows/utils/product-shipping-summary"
 import { resolveCartShippingClass } from "../../../workflows/utils/resolve-cart-shipping-class"
@@ -50,11 +54,14 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
 
   /*
     THE PAYMENT METHODS PER SHIPPING METHOD, as the `shipping_payment_rule` table holds them NOW (the Admin changes it; barracuda 71866): the Fizetes page draws its lists from this answer, so a method taken out in the
-    Admin leaves the page too. `null` when the rows cannot be read: the page then names no payment methods, it never repeats a remembered list.
+    Admin leaves the page too. `null` when the rows cannot be read: the page then names no payment methods, it never repeats a remembered list. A role no provider stands for is dropped (see `paymentRolesWithProvider`).
   */
   const paymentRoles = await loadShippingRolePayments(
     req.scope.resolve(COMMERCE_SETTINGS_MODULE)
-  ).catch(() => null)
+  )
+    // only the roles a provider stands for: the checkout offers no other (`allowed_payment_providers`), so the page must not name one
+    .then((matrix) => paymentRolesWithProvider(matrix, buildProviderRoleMap()))
+    .catch(() => null)
 
   if (!cart_id) {
     res.json({

@@ -20,7 +20,7 @@ export type FizetesAdatok = {
   normal: readonly ProductShippingLine[] | null
   nehez: readonly ProductShippingLine[] | null
   utanvetDijHuf: number | null
-  /** The payment roles per shipping role from the shop's rule table (the backend answer); missing: the page names no payment method (it never repeats a remembered list). */
+  /** The payment roles per shipping role from the shop's rule table, narrowed by the backend to the roles a payment provider stands for (the checkout's own answer); missing: the page names no payment method (it never repeats a remembered list). */
   fizetes?: Readonly<Record<string, readonly string[]>> | null
 }
 

@@ -96,6 +96,25 @@ export const allowedPaymentProvidersFor = (
   )
 
 /**
+ * THE PAYMENT METHODS A PAGE MAY NAME (Fizetes page, V1 K1, acrobot 77613): the `shipping_payment_rule` table says which role a shipping method MAY use, but the checkout offers a role only
+ * when a provider stands for it (`allowedPaymentProvidersFor`: "a role with no provider yields nothing"). A page drawn from the table alone would promise a method the checkout then does
+ * not offer (a role whose provider variable is unset, or whose provider is not registered, e.g. ONLINE_CARD without STRIPE_API_KEY). Same function, same map: the page and the checkout
+ * cannot drift. The order of each list is kept; a shipping method left with no role gets an empty list (the page then names no payment method for it).
+ */
+export const paymentRolesWithProvider = <K extends string>(
+  matrix: Record<K, PaymentRole[]>,
+  providerRoles: Map<string, PaymentRole>
+): Record<K, PaymentRole[]> => {
+  const served = new Set(providerRoles.values())
+  return Object.fromEntries(
+    Object.entries<PaymentRole[]>(matrix).map(([shippingRole, roles]) => [
+      shippingRole,
+      roles.filter((role) => served.has(role)),
+    ])
+  ) as Record<K, PaymentRole[]>
+}
+
+/**
  * An unmapped provider is NOT treated as any role. Guessing here would mean
  * charging a cash-on-delivery fee to a card payment.
  */
