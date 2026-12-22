@@ -270,8 +270,18 @@ describe("completing a cart", () => {
       ).rejects.toThrow("nincs közzétéve")
     })
 
-    it("the legal documents gate: no English source, no order, even with the record and on the card path", async () => {
+    it("the legal documents gate: no English source does not stop a Hungarian acceptance, it stops an English one", async () => {
       process.env.FOGYASZTOBARAT_ID_EN = ""
+      await expect(
+        handlers.completeValidate!({ cart: kosar({ aszf_elfogadas: AszfRekord }) }, { container })
+      ).resolves.not.toThrow()
+      await expect(
+        handlers.completeValidate!({ cart: kosar({ aszf_elfogadas: { ...AszfRekord, nyelv: "en" } }) }, { container })
+      ).rejects.toThrow("the English terms and privacy notice are not published yet")
+    })
+
+    it("the legal documents gate: no Hungarian source, no order, even with the record and on the card path", async () => {
+      process.env.FOGYASZTOBARAT_ID_HU = ""
       for (const sessions of [[], [{ provider_id: "pp_stripe_stripe", status: "pending" }]]) {
         await expect(
           handlers.completeValidate!({ cart: kosar({ aszf_elfogadas: AszfRekord }, sessions) }, { container })

@@ -280,6 +280,16 @@ describe("saveAszfAcceptance", () => {
     expect(updateCart).not.toHaveBeenCalled()
   })
 
+  it("without the English source a Hungarian acceptance is recorded and an English one is refused", async () => {
+    process.env.FOGYASZTOBARAT_ENABLED = "true"
+    delete process.env.FOGYASZTOBARAT_ID_EN
+    const save = (nyelv: "hu" | "en") =>
+      saveAszfAcceptance(scopeWith({ id: "cart_1", metadata: {} }), "cart_1", { ...FB_CLAIM, nyelv }, NOW, answering(DOC))
+    expect(await save("en")).toEqual({ status: "language_unsupported" })
+    expect(updateCart).not.toHaveBeenCalled()
+    expect(await save("hu")).toMatchObject({ status: "saved", record: { nyelv: "hu" } })
+  })
+
   it("an English acceptance is refused even with the English source filled in: the record would name the Hungarian text", async () => {
     process.env.FOGYASZTOBARAT_ENABLED = "true"
     process.env.FOGYASZTOBARAT_ID_EN = "ENSHOP01"
@@ -366,6 +376,8 @@ describe("the route", () => {
     const language = await call("cart_1", { id: "cart_1", metadata: {} }, { ...CLAIM, nyelv: "en" })
     expect(language.statusCode).toBe(409)
     expect((language.sent as { code: string }).code).toBe("aszf_language_unsupported")
+    expect((language.sent as { message: string }).message).toContain("jelenleg csak magyar nyelven lehet elfogadni")
+    expect((language.sent as { message: string }).message).toContain("can only be accepted in Hungarian right now")
   })
 })
 

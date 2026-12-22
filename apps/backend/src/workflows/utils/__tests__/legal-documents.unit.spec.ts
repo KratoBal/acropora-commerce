@@ -9,8 +9,9 @@ import {
 
 /**
  * THE GATE'S CONFIGURATION (card f6cb0a51). What must fail: a shop that takes
- * orders with the switch off, with the English source empty or malformed, or
- * with the Hungarian id cleared; a refusal that does not name what is missing.
+ * orders with the switch off or with the Hungarian id cleared; a Hungarian order
+ * stopped by the missing English source; English called ready while its
+ * acceptance cannot be recorded; a refusal that does not name what is missing.
  */
 const full = { FOGYASZTOBARAT_ENABLED: "true", FOGYASZTOBARAT_ID_HU: "JPNFMVH0", FOGYASZTOBARAT_ID_EN: "ENSHOP01" }
 
@@ -35,26 +36,43 @@ describe("readLegalConfig", () => {
 })
 
 describe("legalReadiness", () => {
-  it("complete only with the switch on and both languages configured", () => {
-    expect(legalReadiness(readLegalConfig(full))).toEqual({ complete: true })
+  const EN_RECORD = "ENGLISH_ACCEPTANCE_RECORD"
+  const both = (env: Record<string, string | undefined>) => {
+    const config = readLegalConfig(env)
+    return { hu: legalReadiness("hu", config), en: legalReadiness("en", config) }
+  }
+
+  it("the switch and the Hungarian id are enough for Hungarian; the missing English id is English's own", () => {
+    for (const FOGYASZTOBARAT_ID_EN of [undefined, "", "a b"])
+      expect(both({ ...full, FOGYASZTOBARAT_ID_EN })).toEqual({
+        hu: { complete: true },
+        en: { complete: false, missing: ["FOGYASZTOBARAT_ID_EN", EN_RECORD] },
+      })
   })
 
-  it("names every missing setting", () => {
-    expect(legalReadiness(readLegalConfig({}))).toEqual({
-      complete: false,
-      missing: ["FOGYASZTOBARAT_ENABLED", "FOGYASZTOBARAT_ID_EN"],
+  it("the English id filled in does not make English ready: its acceptance cannot be recorded yet", () => {
+    expect(both(full)).toEqual({ hu: { complete: true }, en: { complete: false, missing: [EN_RECORD] } })
+  })
+
+  it("the Hungarian id cleared or malformed: neither language", () => {
+    for (const FOGYASZTOBARAT_ID_HU of ["", "x&y=1"])
+      expect(both({ ...full, FOGYASZTOBARAT_ID_HU })).toEqual({
+        hu: { complete: false, missing: ["FOGYASZTOBARAT_ID_HU"] },
+        en: { complete: false, missing: ["FOGYASZTOBARAT_ID_HU", EN_RECORD] },
+      })
+  })
+
+  it("the switch off: neither language, and every missing setting is named", () => {
+    expect(both({ ...full, FOGYASZTOBARAT_ENABLED: "false" })).toEqual({
+      hu: { complete: false, missing: ["FOGYASZTOBARAT_ENABLED"] },
+      en: { complete: false, missing: ["FOGYASZTOBARAT_ENABLED", EN_RECORD] },
     })
-    expect(legalReadiness(readLegalConfig({ ...full, FOGYASZTOBARAT_ID_EN: "" }))).toEqual({
-      complete: false,
-      missing: ["FOGYASZTOBARAT_ID_EN"],
-    })
-    expect(legalReadiness(readLegalConfig({ ...full, FOGYASZTOBARAT_ID_HU: "" }))).toEqual({
-      complete: false,
-      missing: ["FOGYASZTOBARAT_ID_HU"],
-    })
-    expect(legalReadiness(readLegalConfig({ ...full, FOGYASZTOBARAT_ENABLED: "false" }))).toEqual({
-      complete: false,
-      missing: ["FOGYASZTOBARAT_ENABLED"],
+    expect(both({ FOGYASZTOBARAT_ID_HU: "" })).toEqual({
+      hu: { complete: false, missing: ["FOGYASZTOBARAT_ENABLED", "FOGYASZTOBARAT_ID_HU"] },
+      en: {
+        complete: false,
+        missing: ["FOGYASZTOBARAT_ENABLED", "FOGYASZTOBARAT_ID_HU", "FOGYASZTOBARAT_ID_EN", EN_RECORD],
+      },
     })
   })
 })
@@ -146,21 +164,25 @@ describe("resolveLegalGateMode", () => {
 describe("legalReadiness in test mode", () => {
   const bare = { LEGAL_GATE_MODE: "test", ACROPORA_STOREFRONT_URL: TEST_SHOP }
 
-  it("test on a test shop is complete with nothing else set", () => {
-    expect(legalReadiness(readLegalConfig(bare))).toEqual({ complete: true })
-  })
-
-  it("test on the live shop is not: the Fogyasztóbarát settings are required again", () => {
-    expect(legalReadiness(readLegalConfig({ ...bare, ACROPORA_STOREFRONT_URL: "https://shop.acropora.hu" }))).toEqual({
+  it("test on a test shop takes Hungarian acceptances with nothing else set; English has no record there either", () => {
+    expect(legalReadiness("hu", readLegalConfig(bare))).toEqual({ complete: true })
+    expect(legalReadiness("en", readLegalConfig(bare))).toEqual({
       complete: false,
-      missing: ["FOGYASZTOBARAT_ENABLED", "FOGYASZTOBARAT_ID_EN"],
+      missing: ["ENGLISH_ACCEPTANCE_RECORD"],
     })
   })
 
-  it("the variable missing is enforce, exactly as before", () => {
-    expect(legalReadiness(readLegalConfig({ ACROPORA_STOREFRONT_URL: TEST_SHOP }))).toEqual({
+  it("test on the live shop is not: the Fogyasztóbarát switch is required again", () => {
+    expect(legalReadiness("hu", readLegalConfig({ ...bare, ACROPORA_STOREFRONT_URL: "https://shop.acropora.hu" }))).toEqual({
       complete: false,
-      missing: ["FOGYASZTOBARAT_ENABLED", "FOGYASZTOBARAT_ID_EN"],
+      missing: ["FOGYASZTOBARAT_ENABLED"],
+    })
+  })
+
+  it("the variable missing is enforce", () => {
+    expect(legalReadiness("hu", readLegalConfig({ ACROPORA_STOREFRONT_URL: TEST_SHOP }))).toEqual({
+      complete: false,
+      missing: ["FOGYASZTOBARAT_ENABLED"],
     })
   })
 })

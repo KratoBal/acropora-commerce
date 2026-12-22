@@ -1,4 +1,4 @@
-import { LEGAL_NOT_READY, legalReadiness, type LegalReadiness } from "./legal-documents"
+import { LEGAL_NOT_READY, LEGAL_NOT_READY_EN, legalReadiness, type LegalLanguage, type LegalReadiness } from "./legal-documents"
 import { STRIPE_PROVIDER_ID } from "./stripe-config"
 import { ASZF_METADATA_KEY } from "./split-completion"
 
@@ -21,10 +21,13 @@ import { ASZF_METADATA_KEY } from "./split-completion"
  *
  * THE LEGAL DOCUMENTS COME FIRST (card f6cb0a51, item 2). Before the record is
  * looked at, the Fogyasztóbarát terms and privacy sources must be configured
- * for Hungarian and English (legal-documents.ts). Unlike the record this holds
+ * for the language of the acceptance (legal-documents.ts): the record's `nyelv`,
+ * Hungarian when it names none. A shop with only the Hungarian source takes
+ * Hungarian orders and refuses an English one. Unlike the record this holds
  * on the card path at placing too: the card path's own net is the intent, and
  * the intent is refused here at its start, so a card is never held under
- * documents nobody could read. A shop that is not ready takes no order.
+ * documents nobody could read. A shop whose Hungarian source is not configured
+ * takes no order at all.
  */
 export const ASZF_HIANYZIK = "Az ÁSZF elfogadása nélkül a rendelés nem adható le."
 
@@ -38,6 +41,16 @@ const hasRecord = (metadata: Record<string, unknown> | null) => {
   return !!record && typeof record === "object" && typeof record.idopont === "string"
 }
 
+/**
+ * The language of the acceptance on the cart. Hungarian when there is no record
+ * or it names none (records older than the field, and only the Hungarian document
+ * was ever recorded); anything that is not Hungarian meets the stricter gate.
+ */
+const acceptanceLanguage = (metadata: Record<string, unknown> | null): LegalLanguage => {
+  const record = metadata?.[ASZF_METADATA_KEY] as { nyelv?: unknown } | null | undefined
+  return record?.nyelv === undefined || record.nyelv === "hu" ? "hu" : "en"
+}
+
 /** The cart pays by card (a Stripe session, held or not: see above). */
 const cardPath = (cart: AszfGuardCart) =>
   cart.sessions.some((session) => session.provider_id === STRIPE_PROVIDER_ID)
@@ -47,11 +60,12 @@ export type AszfGuardResult = { action: "pass" } | { action: "refuse"; message: 
 export const guardAszf = (
   cart: AszfGuardCart | null,
   when: "start_card_payment" | "place_order",
-  readiness: LegalReadiness = legalReadiness()
+  readiness: (language: LegalLanguage) => LegalReadiness = legalReadiness
 ): AszfGuardResult => {
   // an unknown cart is the route's to answer (404), not this guard's
   if (!cart) return { action: "pass" }
-  if (!readiness.complete) return { action: "refuse", message: LEGAL_NOT_READY }
+  if (!readiness("hu").complete) return { action: "refuse", message: LEGAL_NOT_READY }
+  if (!readiness(acceptanceLanguage(cart.metadata)).complete) return { action: "refuse", message: LEGAL_NOT_READY_EN }
   if (hasRecord(cart.metadata)) return { action: "pass" }
   if (when === "place_order" && cardPath(cart)) return { action: "pass" }
   return { action: "refuse", message: ASZF_HIANYZIK }

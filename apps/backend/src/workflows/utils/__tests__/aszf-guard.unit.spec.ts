@@ -1,5 +1,5 @@
 import { ASZF_HIANYZIK, guardAszf } from "../aszf-guard"
-import { LEGAL_NOT_READY } from "../legal-documents"
+import { LEGAL_NOT_READY, LEGAL_NOT_READY_CODE, LEGAL_NOT_READY_EN } from "../legal-documents"
 
 /**
  * THE ÁSZF NET WHERE THERE IS NO MONEY YET (acrobot 26330). MI PIROSÍT: ha egy
@@ -8,7 +8,7 @@ import { LEGAL_NOT_READY } from "../legal-documents"
  * út (ahol a kártya már zárolva lehet) a leadásnál elakadna.
  */
 /** The record logic is tested with the legal documents ready; the gate has its own describe below. */
-const READY = { complete: true as const }
+const READY = () => ({ complete: true as const })
 const rekord = { idopont: "2026-10-05T13:30:00.000Z", verzio: "v", dokumentum: "d" }
 const kosar = (metadata: Record<string, unknown> | null, sessions: { provider_id: string; status: string }[] = []) => ({
   metadata,
@@ -45,7 +45,7 @@ describe("the ÁSZF guard", () => {
   })
 
   describe("the legal documents come first (card f6cb0a51)", () => {
-    const notReady = { complete: false as const, missing: ["FOGYASZTOBARAT_ID_EN"] }
+    const notReady = () => ({ complete: false as const, missing: ["FOGYASZTOBARAT_ID_HU"] })
     const refused = { action: "refuse", message: LEGAL_NOT_READY }
 
     it("not ready: a cart WITH the record is still refused, at both points", () => {
@@ -83,17 +83,69 @@ describe("the ÁSZF guard", () => {
       }
     })
 
-    it("by default it reads the environment: the English source empty means refused", () => {
+    /**
+     * THE GATE IS PER LANGUAGE (2026-12-22), read from the environment. MI PIROSÍT:
+     * ha a hiányzó angol azonosító megállítana egy magyar rendelést; ha egy angol
+     * elfogadás átmenne nélküle; ha a hiányzó magyar azonosító bármelyiket átengedné.
+     */
+    describe("by the language of the acceptance", () => {
       const before = { ...process.env }
-      try {
+      const points = ["start_card_payment", "place_order"] as const
+      const hu = kosar({ aszf_elfogadas: { ...rekord, nyelv: "hu" } })
+      const en = kosar({ aszf_elfogadas: { ...rekord, nyelv: "en" } })
+      beforeEach(() => {
+        delete process.env.LEGAL_GATE_MODE
         process.env.FOGYASZTOBARAT_ENABLED = "true"
+        process.env.FOGYASZTOBARAT_ID_HU = "JPNFMVH0"
         delete process.env.FOGYASZTOBARAT_ID_EN
-        expect(guardAszf(kosar({ aszf_elfogadas: rekord }), "place_order")).toEqual(refused)
+      })
+      afterEach(() => {
+        process.env = { ...before }
+      })
+
+      it("no English id: a Hungarian acceptance passes, and so does a record from before the field", () => {
+        for (const when of points) {
+          expect(guardAszf(hu, when)).toEqual({ action: "pass" })
+          expect(guardAszf(kosar({ aszf_elfogadas: rekord }), when)).toEqual({ action: "pass" })
+        }
+      })
+
+      it("no English id, no record: the missing acceptance is what is refused, not the documents", () => {
+        for (const when of points)
+          expect(guardAszf(kosar(null), when)).toEqual({ action: "refuse", message: ASZF_HIANYZIK })
+      })
+
+      it("no English id: an English acceptance is refused, on the card path too, with its own sentence", () => {
+        const card = kosar(en.metadata, [{ provider_id: "pp_stripe_stripe", status: "pending" }])
+        for (const when of points)
+          for (const cart of [en, card])
+            expect(guardAszf(cart, when)).toEqual({ action: "refuse", message: LEGAL_NOT_READY_EN })
+      })
+
+      it("a language nobody records does not slip through as Hungarian", () => {
+        for (const nyelv of ["de", "", null, 1])
+          expect(guardAszf(kosar({ aszf_elfogadas: { ...rekord, nyelv } }), "place_order").action).toBe("refuse")
+      })
+
+      it("the English sentence: the storefront's code, both languages, and the way out", () => {
+        expect(LEGAL_NOT_READY_EN.startsWith(`${LEGAL_NOT_READY_CODE}: `)).toBe(true)
+        expect(LEGAL_NOT_READY_EN).toContain("A magyar nyelvű dokumentumok elfogadásával a rendelés leadható.")
+        expect(LEGAL_NOT_READY_EN).toContain("You can place the order by accepting the Hungarian ones.")
+      })
+
+      it("the Hungarian id missing, or the switch off: both languages are refused, even with the English id", () => {
         process.env.FOGYASZTOBARAT_ID_EN = "ENSHOP01"
-        expect(guardAszf(kosar({ aszf_elfogadas: rekord }), "place_order")).toEqual({ action: "pass" })
-      } finally {
-        process.env = before
-      }
+        const broken: [string, string][] = [
+          ["FOGYASZTOBARAT_ID_HU", ""],
+          ["FOGYASZTOBARAT_ENABLED", "false"],
+        ]
+        for (const [name, value] of broken) {
+          const good = process.env[name]
+          process.env[name] = value
+          for (const when of points) for (const cart of [hu, en]) expect(guardAszf(cart, when)).toEqual(refused)
+          process.env[name] = good
+        }
+      })
     })
   })
 })
