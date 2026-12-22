@@ -109,10 +109,21 @@ export default function MarkaSablon({
               <img
                 src={heroKep ?? heroTelefon ?? ""}
                 alt=""
-                className="absolute inset-0 h-full w-full object-cover"
+                // A FOKUSZ AZ ASZTALI KEPE (barracuda, #1202): a stilus az <img>-en all, a <source> pedig 819 px alatt a TELEFONOS kepet adja, ezert a fokusz csak 820 px fole hat, ha van telefonos
+                // kep (az a telefonra van vagva, es a szerkesztonek nincs ra hatasa); telefonos kep nelkul az asztali kep van a telefonon is, ott a fokusz mindket szelessegen igaz. Mindket
+                // osztaly TELJES, allando szoveg (a Tailwind nem kepez osztalyt osszefuzesbol)
+                className={`absolute inset-0 h-full w-full object-cover ${
+                  heroFokusz !== null && heroKep
+                    ? heroTelefon
+                      ? "min-[820px]:[object-position:var(--hero-fokusz)]"
+                      : "[object-position:var(--hero-fokusz)]"
+                    : ""
+                }`}
                 style={
                   heroFokusz !== null && heroKep
-                    ? { objectPosition: `${heroFokusz}% 50%` }
+                    ? ({
+                        "--hero-fokusz": `${heroFokusz}% 50%`,
+                      } as CSSProperties)
                     : undefined
                 }
                 data-testid="marka-hero-kep"

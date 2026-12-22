@@ -216,8 +216,24 @@ describe("MarkaSablon", () => {
     )
     const kep = screen.getByTestId("marka-hero-kep") as HTMLImageElement
     expect(kep.getAttribute("src")).toBe("https://x.y/static/h.jpg")
-    expect(kep.style.objectPosition).toBe("70% 50%")
-    expect(document.body.innerHTML).not.toContain("fokusz")
+    // a fokusz a keret kepe-sajat valtozoja, es a telefonos kep melle CSAK a 820 px feletti nezetben hat (a <source> 819 px alatt a telefonos kepet adja, annak a vagasa a sajatja; barracuda, #1202)
+    expect(kep.style.getPropertyValue("--hero-fokusz")).toBe("70% 50%")
+    expect(kep.className).toContain(
+      "min-[820px]:[object-position:var(--hero-fokusz)]",
+    )
+    expect(kep.className).not.toMatch(/(^|\s)\[object-position/)
+    expect(kep.style.objectPosition).toBe("")
+    expect(document.body.innerHTML).not.toContain("#fokusz")
+  })
+
+  it("without a phone picture the desktop picture is on the phone too: the focus holds at every width", () => {
+    rajzol(marka({ hero_image_url: "https://x.y/static/h.jpg#fokusz-70" }))
+    const kep = screen.getByTestId("marka-hero-kep") as HTMLImageElement
+    expect(kep.style.getPropertyValue("--hero-fokusz")).toBe("70% 50%")
+    expect(kep.className).toMatch(
+      /(^|\s)\[object-position:var\(--hero-fokusz\)\]/,
+    )
+    expect(kep.className).not.toContain("min-[820px]")
   })
 
   it.each([
@@ -229,7 +245,8 @@ describe("MarkaSablon", () => {
   ])("%s: the crop stays in the middle (no inline position)", (_nev, cim) => {
     rajzol(marka({ hero_image_url: cim }))
     const kep = screen.getByTestId("marka-hero-kep") as HTMLImageElement
-    expect(kep.style.objectPosition).toBe("")
+    expect(kep.style.getPropertyValue("--hero-fokusz")).toBe("")
+    expect(kep.className).not.toContain("object-position")
     expect(kep.getAttribute("src")).toBe("https://x.y/static/h.jpg")
   })
 
