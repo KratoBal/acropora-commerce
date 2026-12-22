@@ -6,7 +6,7 @@ import { MedusaError, Modules } from "@medusajs/framework/utils"
 import type { ImportedCustomer, LazyPasswordDeps } from "./lazy-password"
 import { checkUnasPassword, osUnasLoginConfig } from "./os-check"
 
-type ProviderIdentity = {
+export type ProviderIdentity = {
   provider_metadata?: Record<string, unknown> | null
   auth_identity?: { id: string; app_metadata?: Record<string, unknown> | null } | null
 }
@@ -20,6 +20,13 @@ type ProviderIdentity = {
 const hashFingerprint = (identity: ProviderIdentity | null): string | null => {
   const hash = identity?.provider_metadata?.password
   return typeof hash === "string" && hash ? createHash("sha256").update(hash).digest("hex") : null
+}
+
+/** A placeholder is an identity whose password is still the unusable one the shop made it with: nobody can sign in with it. */
+export const isPlaceholderIdentity = (identity: ProviderIdentity): boolean => {
+  const mark = identity.auth_identity?.app_metadata?.unas_placeholder
+  const fingerprint = hashFingerprint(identity)
+  return typeof mark === "string" && !!fingerprint && mark === fingerprint
 }
 
 /**
@@ -56,9 +63,7 @@ export const lazyPasswordDeps = (scope: MedusaContainer, env: NodeJS.ProcessEnv 
     passwordIdentity: async (entityId) => {
       const identity = await providerIdentityOf(entityId)
       if (!identity?.auth_identity) return null
-      const mark = identity.auth_identity.app_metadata?.unas_placeholder
-      const fingerprint = hashFingerprint(identity)
-      return { placeholder: typeof mark === "string" && !!fingerprint && mark === fingerprint }
+      return { placeholder: isPlaceholderIdentity(identity) }
     },
     checkUnas: (username, password) => checkUnasPassword(osUnasLoginConfig(env), username, password),
     createIdentity: async (entityId, password, customerId, placeholder) => {

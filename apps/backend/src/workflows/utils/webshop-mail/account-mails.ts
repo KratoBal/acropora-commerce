@@ -65,7 +65,7 @@ const CUSTOMER_SELECT = ["id", "email", "first_name", "last_name", "phone", "has
 const ADDRESS_RELATION = ["addresses"]
 
 /** The customer's name as the invoice writes it: family name first (`customerNameOf`). Null with neither part. */
-const nameOf = (row: { first_name?: string | null; last_name?: string | null }): string | null =>
+export const nameOf = (row: { first_name?: string | null; last_name?: string | null }): string | null =>
   [row.last_name, row.first_name]
     .map((part) => part?.trim())
     .filter(Boolean)
