@@ -2,6 +2,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { updateCartWorkflow } from "@medusajs/medusa/core-flows"
 
+import { activeLegalVersion, type ActiveLegalVersion } from "./legal-active-version"
 import { LEGAL_DOCUMENT_KEYS, LEGAL_TEST_MODE_VERSION, legalSource, readLegalConfig } from "./legal-documents"
 import { ASZF_METADATA_KEY } from "./split-completion"
 import { createHash } from "node:crypto"
@@ -87,10 +88,12 @@ export const aszfEffectiveDate = (html: string): string | null => {
 export const buildFogyasztobaratRecord = async (
   now: Date,
   shopId: string,
-  fetcher: typeof fetch = fetch
+  fetcher: typeof fetch = fetch,
+  /** The version the OS holds as active (legal-active-version.ts); without it, today's id built from the shop id. */
+  version: string = `fogyasztobarat-${shopId}`
 ): Promise<AszfRecord> => {
   const source = legalSource(LEGAL_DOCUMENT_KEYS.aszf, shopId)
-  const base = { idopont: now.toISOString(), verzio: `fogyasztobarat-${shopId}`, dokumentum: source, nyelv: "hu" as const }
+  const base = { idopont: now.toISOString(), verzio: version, dokumentum: source, nyelv: "hu" as const }
   try {
     const response = await fetcher(source, {
       headers: { Referer: referer() },
@@ -117,14 +120,25 @@ export const buildFogyasztobaratRecord = async (
  * the switch is on, the shop's current ÁSZF when it is off. `null`: the switch
  * is on and the Hungarian shop id is not set, so there is no document to name.
  */
-export const currentAszfRecord = async (now: Date, fetcher: typeof fetch = fetch): Promise<AszfRecord | null> => {
+export const currentAszfRecord = async (
+  now: Date,
+  fetcher: typeof fetch = fetch,
+  activeVersion: (fallback: string) => Promise<ActiveLegalVersion> = activeLegalVersion
+): Promise<AszfRecord | null> => {
   const config = readLegalConfig()
   if (config.mode === "test") return buildTestModeRecord(now)
   if (!config.enabled) return buildAszfRecord(now)
-  return config.hu ? buildFogyasztobaratRecord(now, config.hu, fetcher) : null
+  if (!config.hu) return null
+  // THE ID THE RECORD CARRIES IS THE OS'S (the active version), with today's id as the fallback when the OS cannot be asked
+  const version = await activeVersion(`fogyasztobarat-${config.hu}`)
+  return buildFogyasztobaratRecord(now, config.hu, fetcher, version.version)
 }
 
-/** The version the server would record now; `null`: no document to name. */
+/**
+ * The version the STOREFRONT is expected to name in its claim, and the fallback of the recorded one: the source it shows (`fogyasztobarat-<id>`), built from the
+ * environment. NOT the version the record carries when the OS holds an active one (`currentAszfRecord`): the claim says which document was shown, the record
+ * says which version of the legal texts the customer accepted.
+ */
 export const currentAszfVersion = (): string | null => {
   const config = readLegalConfig()
   if (config.mode === "test") return LEGAL_TEST_MODE_VERSION
@@ -164,7 +178,8 @@ export const saveAszfAcceptance = async (
   cartId: string,
   claim: AszfClaim,
   now: Date = new Date(),
-  fetcher: typeof fetch = fetch
+  fetcher: typeof fetch = fetch,
+  activeVersion?: (fallback: string) => Promise<ActiveLegalVersion>
 ): Promise<SaveAszfResult> => {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({
@@ -180,7 +195,7 @@ export const saveAszfAcceptance = async (
 
   const check = checkAszfClaim(claim)
   if (check !== "ok") return { status: check }
-  const record = await currentAszfRecord(now, fetcher)
+  const record = await currentAszfRecord(now, fetcher, activeVersion)
   if (!record) return { status: "not_configured" }
   // only this one key is sent: Medusa merges it into the cart's metadata itself (2.20.1 `mergeMetadata`, see `notesPatch`
   // in order-notes.ts), so the cart's other keys stay and a concurrent write is no longer undone by OUR stale copy. The window
