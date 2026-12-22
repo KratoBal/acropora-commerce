@@ -257,6 +257,9 @@ export const applyOpening = async (plan: OpeningPlan, ops: LoyaltyOperations): P
 export type OpeningInput =
   | { mode: "plan"; file: string }
   | { mode: "apply"; file: string; confirm_credits: number; confirm_points: number }
+  // the way back (the switchover plan's T3; `unas-opening-reversal.ts`): a plan, then a reverse that repeats it
+  | { mode: "reverse-plan"; file: string }
+  | { mode: "reverse"; file: string; confirm_reversals: number; confirm_points: number }
 
 /**
  * THE COMMAND'S INPUT: the base64 of a JSON object, the one word after the script path (the Medusa CLI takes no options, see
@@ -274,10 +277,18 @@ export const decodeOpeningInput = (raw: string | null): OpeningInput => {
   if (!json || typeof json !== "object" || Array.isArray(json)) throw new Error("the input must be a JSON object")
   const obj = json as Record<string, unknown>
   const mode = obj.mode ?? "plan"
-  if (mode !== "plan" && mode !== "apply") throw new Error("mode must be plan or apply")
+  if (mode !== "plan" && mode !== "apply" && mode !== "reverse-plan" && mode !== "reverse")
+    throw new Error("mode must be plan, apply, reverse-plan or reverse")
   if (typeof obj.file !== "string" || !obj.file.trim()) throw new Error("file must be the path of the rows file")
   const file = obj.file.trim()
-  if (mode === "plan") return { mode, file }
+  if (mode === "plan" || mode === "reverse-plan") return { mode, file }
+  if (mode === "reverse") {
+    const reversals = obj.confirm_reversals
+    const reversalPoints = obj.confirm_points
+    if (!Number.isInteger(reversals) || !Number.isInteger(reversalPoints))
+      throw new Error("reverse needs confirm_reversals and confirm_points: the reversal plan's count and point sum")
+    return { mode, file, confirm_reversals: reversals as number, confirm_points: reversalPoints as number }
+  }
   const count = obj.confirm_credits
   const points = obj.confirm_points
   if (!Number.isInteger(count) || !Number.isInteger(points))
