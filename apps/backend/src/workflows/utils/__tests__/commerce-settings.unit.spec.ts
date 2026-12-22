@@ -93,6 +93,7 @@ describe("commerce setting definitions", () => {
         "mail_event_password_reset",
         "mail_event_newsletter_subscribe",
         "mail_event_form_received",
+        "mail_event_order_stocking",
       ].sort(),
     )
   })
