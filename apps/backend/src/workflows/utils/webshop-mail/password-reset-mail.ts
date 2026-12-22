@@ -50,6 +50,20 @@ export type PasswordResetResult =
   | { sent: true }
   | { sent: false; reason: "switch_off" | "mail_off" | "os_renderer_off" | "no_storefront_url" | "queued" | "failed" }
 
+export type PasswordResetBlock = "switch_off" | "mail_off" | "os_renderer_off" | "no_storefront_url"
+
+/** Why a reset mail would not go now, or null. The send asks this, and so does the password setup run, whose letter sends the customer to it. */
+export const passwordResetMailBlock = async (
+  container: MedusaContainer,
+  env: NodeJS.ProcessEnv = process.env
+): Promise<PasswordResetBlock | null> => {
+  if (!(await mailEventEnabledForTemplate(container, "password-reset", env))) return "switch_off"
+  if (!operationsOrSkip(env)) return "mail_off"
+  if (webshopMailRenderer(env) !== "os") return "os_renderer_off"
+  if (!storefrontPageUrl(env, "hu", PASSWORD_RESET_PATH)) return "no_storefront_url"
+  return null
+}
+
 const tokenKey = (token: string) => createHash("sha256").update(token).digest("hex").slice(0, 16)
 
 /**
@@ -64,9 +78,8 @@ export const notifyPasswordReset = async (
 ): Promise<PasswordResetResult> => {
   const logger = container.resolve<Logger>(ContainerRegistrationKeys.LOGGER)
   try {
-    if (!(await mailEventEnabledForTemplate(container, "password-reset", env))) return { sent: false, reason: "switch_off" }
-    if (!operationsOrSkip(env)) return { sent: false, reason: "mail_off" }
-    if (webshopMailRenderer(env) !== "os") return { sent: false, reason: "os_renderer_off" }
+    const blocked = await passwordResetMailBlock(container, env)
+    if (blocked) return { sent: false, reason: blocked }
     // the language of the request; with the English mails off every mail is asked for in Hungarian, like an order's
     const locale = (webshopMailEnglish(env) && parseOrderLocale(input.language)) || "hu"
     const page = storefrontPageUrl(env, locale, PASSWORD_RESET_PATH)

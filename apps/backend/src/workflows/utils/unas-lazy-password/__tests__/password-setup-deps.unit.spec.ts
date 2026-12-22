@@ -35,3 +35,13 @@ it("reads every page, and says which identity is a placeholder and whose it is",
     { provider: "google", entity_id: "sub", customer_id: "cus_7", placeholder: false },
   ])
 })
+
+it("stops on an identity that came without its auth identity, rather than count who got in wrongly", async () => {
+  const identities = [
+    { provider: "google", entity_id: "sub", auth_identity: { app_metadata: { customer_id: "cus_1" } } },
+    { provider: "google", entity_id: "other" },
+  ]
+  const scope = { resolve: (key: string) => (key === Modules.CUSTOMER ? { listCustomers: paged([]) } : { listProviderIdentities: paged(identities) }) }
+
+  await expect(readSetupWorld(scope as never)).rejects.toThrow("without its auth identity")
+})

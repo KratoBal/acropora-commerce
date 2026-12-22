@@ -106,16 +106,19 @@ export const decodeSetupInput = (raw: string | null): SetupInput => {
 
 /**
  * Why `apply` must not send, or null. While the lazy transfer is on, the old password still works and there is nothing to set up
- * (the plan's condition: the mail goes after the switch is off).
+ * (the plan's condition: the mail goes after the switch is off). And the letter is worth nothing if the reset mail it sends the
+ * customer to does not go.
  */
 export const setupRefusal = (
   input: Extract<SetupInput, { mode: "apply" }>,
   plan: SetupPlan,
   notReady: string | null,
-  lazyTransferOn: boolean
+  lazyTransferOn: boolean,
+  resetMailBlock: string | null
 ): string | null => {
   if (lazyTransferOn) return "the lazy password transfer is still on (ACROPORA_UNAS_LAZY_PASSWORD): nothing is sent"
   if (notReady) return `the mail cannot go now (${notReady}): nothing is sent`
+  if (resetMailBlock) return `the password-reset mail would not go (${resetMailBlock}): nothing is sent`
   if (input.confirm_count !== plan.counts.eligible)
     return `the confirmation does not repeat the plan (eligible ${plan.counts.eligible})`
   return null

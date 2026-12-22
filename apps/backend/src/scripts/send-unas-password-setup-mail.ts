@@ -11,6 +11,7 @@ import { decodeSetupInput, planPasswordSetup, setupKeyOf, setupRefusal } from ".
 import { readSetupWorld } from "../workflows/utils/unas-lazy-password/password-setup-deps"
 import { sendBrevoMail } from "../workflows/utils/webshop-mail/brevo-transactional"
 import { renderWithOs } from "../workflows/utils/webshop-mail/os-mail-render"
+import { passwordResetMailBlock } from "../workflows/utils/webshop-mail/password-reset-mail"
 import { notifyUnasPasswordSetup, unasPasswordSetupReady } from "../workflows/utils/webshop-mail/unas-password-setup-mail"
 
 /**
@@ -20,7 +21,8 @@ import { notifyUnasPasswordSetup, unasPasswordSetupReady } from "../workflows/ut
  *   medusa exec ./src/scripts/send-unas-password-setup-mail.ts <base64 of {"mode":"plan"}>                        counts only
  *   medusa exec ./src/scripts/send-unas-password-setup-mail.ts <base64 of {"mode":"apply","confirm_count":N}>
  *
- * `apply` refuses while the lazy password transfer is on, when the mail cannot go, or when the count is not the plan's. The count and
+ * `apply` refuses while the lazy password transfer is on, when the mail cannot go, when the password-reset mail it sends the
+ * customer to would not go, or when the count is not the plan's. The count and
  * the text are approved by a person before it runs. Each customer is RESERVED before the send (`unas_closing_send`, its own key), so
  * a run that stopped is run again with the new plan's count: whoever got it does not get it again. Output: `MEASURE-RESULT` lines,
  * counts only; no address, no name.
@@ -40,10 +42,11 @@ export default async function sendUnasPasswordSetupMail({ container, args }: Exe
   const plan = planPasswordSetup(accounts, identities, await outbox.unasClosingStates())
   const ready = unasPasswordSetupReady(process.env)
   const lazyOn = unasLazyPasswordOn(process.env)
-  out("plan", { ...plan.counts, lazy_transfer: lazyOn ? "on" : "off", ready: ready.sent ? "yes" : ready.reason })
+  const resetBlock = await passwordResetMailBlock(container, process.env)
+  out("plan", { ...plan.counts, lazy_transfer: lazyOn ? "on" : "off", ready: ready.sent ? "yes" : ready.reason, reset_mail: resetBlock ?? "yes" })
   if (input.mode === "plan") return
 
-  const refusal = setupRefusal(input, plan, ready.sent ? null : ready.reason, lazyOn)
+  const refusal = setupRefusal(input, plan, ready.sent ? null : ready.reason, lazyOn, resetBlock)
   if (refusal) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, refusal)
   const deps = {
     logger: container.resolve<Logger>(ContainerRegistrationKeys.LOGGER),

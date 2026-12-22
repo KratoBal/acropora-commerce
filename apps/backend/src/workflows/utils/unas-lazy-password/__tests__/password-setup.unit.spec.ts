@@ -107,9 +107,10 @@ describe("setupRefusal", () => {
   const apply = (confirm_count: number) => ({ mode: "apply" as const, confirm_count })
 
   it("lets exactly the planned count through, and nothing else", () => {
-    expect(setupRefusal(apply(1), plan, null, false)).toBeNull()
-    expect(setupRefusal(apply(2), plan, null, false)).toContain("eligible 1")
-    expect(setupRefusal(apply(1), plan, "switch_off", false)).toContain("switch_off")
-    expect(setupRefusal(apply(1), plan, null, true)).toContain("ACROPORA_UNAS_LAZY_PASSWORD")
+    expect(setupRefusal(apply(1), plan, null, false, null)).toBeNull()
+    expect(setupRefusal(apply(2), plan, null, false, null)).toContain("eligible 1")
+    expect(setupRefusal(apply(1), plan, "switch_off", false, null)).toContain("switch_off")
+    expect(setupRefusal(apply(1), plan, null, true, null)).toContain("ACROPORA_UNAS_LAZY_PASSWORD")
+    expect(setupRefusal(apply(1), plan, null, false, "switch_off")).toContain("password-reset")
   })
 })

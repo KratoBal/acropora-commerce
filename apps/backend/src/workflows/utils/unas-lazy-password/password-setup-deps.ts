@@ -1,5 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { Modules } from "@medusajs/framework/utils"
+import { MedusaError, Modules } from "@medusajs/framework/utils"
 
 import { isPlaceholderIdentity, type ProviderIdentity } from "./deps"
 import type { SetupAccount, SetupIdentity } from "./password-setup"
@@ -39,7 +39,10 @@ export const readSetupWorld = async (
   return {
     accounts,
     identities: identities.map((i) => {
-      const customerId = i.auth_identity?.app_metadata?.customer_id
+      // without it a Google sign-in cannot be tied to its account and a placeholder reads as a password: no count is better than a wrong one
+      if (!i.auth_identity)
+        throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "a sign-in identity was read without its auth identity: who has got in cannot be told")
+      const customerId = i.auth_identity.app_metadata?.customer_id
       return {
         provider: i.provider,
         entity_id: i.entity_id,
