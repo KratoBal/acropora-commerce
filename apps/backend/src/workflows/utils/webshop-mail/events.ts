@@ -8,6 +8,7 @@ import {
   MAIL_EVENT_NEWSLETTER_SUBSCRIBE_SETTING_KEY,
   MAIL_EVENT_ORDER_PLACED_SETTING_KEY,
   MAIL_EVENT_ORDER_STATUS_SETTING_KEY,
+  MAIL_EVENT_ORDER_STOCKING_SETTING_KEY,
   MAIL_EVENT_PASSWORD_RESET_SETTING_KEY,
   MAIL_EVENT_PAYMENT_REFUNDED_SETTING_KEY,
   MAIL_EVENT_PAYMENT_SUCCEEDED_SETTING_KEY,
@@ -37,6 +38,7 @@ import type { MailToSend } from "./prepare"
 export type MailEventId =
   | "order_placed"
   | "order_status"
+  | "order_stocking"
   | "payment_refunded"
   | "payment_succeeded"
   | "customer_registered"
@@ -73,12 +75,19 @@ export const MAIL_EVENTS: readonly MailEventDefinition[] = [
       "order-status-out_for_delivery",
       "order-status-ready_for_pickup",
       "order-status-closed",
-      "order-status-stocking",
       "order-status-closed_unsuccessfully",
       "order-shipped",
       "order-split",
       "order-payment-delayed",
     ],
+    envSwitch: null,
+  },
+  // its own row, not in "Státusz módosítás" (Balázs 2026-12-22 #18: the stocking mail off at launch, the other status mails on; acrobot 77892)
+  {
+    id: "order_stocking",
+    label: "Státusz módosítás: Készletezés",
+    settingKey: MAIL_EVENT_ORDER_STOCKING_SETTING_KEY,
+    templates: ["order-status-stocking"],
     envSwitch: null,
   },
   {

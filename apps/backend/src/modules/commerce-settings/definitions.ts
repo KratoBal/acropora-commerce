@@ -124,6 +124,8 @@ export const MAIL_EVENT_STOCK_ALERT_SETTING_KEY = "mail_event_stock_alert" as co
 export const MAIL_EVENT_GOOGLE_LINKED_SETTING_KEY = "mail_event_google_linked" as const
 export const MAIL_EVENT_NEWSLETTER_SUBSCRIBE_SETTING_KEY = "mail_event_newsletter_subscribe" as const
 export const MAIL_EVENT_FORM_RECEIVED_SETTING_KEY = "mail_event_form_received" as const
+// the "Készletezés" status mail on its own switch (Balázs 2026-12-22 #18: off at launch, the other status mails on; acrobot 77892)
+export const MAIL_EVENT_ORDER_STOCKING_SETTING_KEY = "mail_event_order_stocking" as const
 
 /**
  * KEYS THAT NO LONGER EXIST IN THE CODE. A row under one of them is ignored by
@@ -178,6 +180,7 @@ export const COMMERCE_SETTING_KEYS = [
   MAIL_EVENT_PASSWORD_RESET_SETTING_KEY,
   MAIL_EVENT_NEWSLETTER_SUBSCRIBE_SETTING_KEY,
   MAIL_EVENT_FORM_RECEIVED_SETTING_KEY,
+  MAIL_EVENT_ORDER_STOCKING_SETTING_KEY,
 ] as const
 
 export type CommerceSettingKey = (typeof COMMERCE_SETTING_KEYS)[number]
@@ -529,6 +532,11 @@ export const COMMERCE_SETTING_DEFINITIONS: Record<
     key: MAIL_EVENT_FORM_RECEIVED_SETTING_KEY,
     description: "Az űrlap-beküldések visszaigazoló levelei a vevőnek (hibabejelentés, elállás): 1 megy, 0 nem megy. Nincs érték: a levelek a korábbi módon mennek.",
     normalize: (raw) => normalizeSwitch(raw, MAIL_EVENT_FORM_RECEIVED_SETTING_KEY),
+  },
+  [MAIL_EVENT_ORDER_STOCKING_SETTING_KEY]: {
+    key: MAIL_EVENT_ORDER_STOCKING_SETTING_KEY,
+    description: "A „Készletezés” állapot levele a vevőnek: 1 megy, 0 nem megy. Nincs érték: a levél a korábbi módon megy.",
+    normalize: (raw) => normalizeSwitch(raw, MAIL_EVENT_ORDER_STOCKING_SETTING_KEY),
   },
 }
 
