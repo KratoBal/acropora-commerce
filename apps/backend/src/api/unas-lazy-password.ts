@@ -3,7 +3,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { lazyPasswordDeps } from "../workflows/utils/unas-lazy-password/deps"
 import {
-  IMPORTED_SIGN_UP_REFUSAL,
+  importedSignUpRefusal,
   type LazyPasswordDeps,
   lazySignIn,
   preparePasswordReset,
@@ -45,13 +45,13 @@ export const unasLazySignInFor =
   }
 
 export const unasImportedSignUpFor =
-  (depsOf: (req: MedusaRequest) => LazyPasswordDeps) =>
+  (depsOf: (req: MedusaRequest) => LazyPasswordDeps, env: NodeJS.ProcessEnv = process.env) =>
   async (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => {
     const body = req.body as Body
     if (typeof body?.email !== "string") return next()
     try {
       if (await signUpRefused(depsOf(req), body.email)) {
-        res.status(409).json({ type: "conflict", message: IMPORTED_SIGN_UP_REFUSAL })
+        res.status(409).json({ type: "conflict", message: importedSignUpRefusal(env) })
         return
       }
     } catch (error) {

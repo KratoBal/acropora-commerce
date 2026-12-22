@@ -466,6 +466,10 @@ export const hu = {
       emailTaken: "Ezzel az e-mail-címmel már van fiók. Jelentkezz be.",
       generic: "Nem sikerült, próbáld újra. Ha újra előjön, írj nekünk.",
       emailInvalid: "Adj meg érvényes e-mail-címet.",
+      importedAccount:
+        "Ezzel a címmel már van fiókod a régi webáruházunkból. Lépj be a régi jelszavaddal, vagy kérj új jelszót az „Elfelejtett jelszó” linkkel.",
+      importedAccountReset:
+        "Ezzel a címmel már van fiókod a régi webáruházunkból. Kérj új jelszót az „Elfelejtett jelszó” oldalon.",
       resetLinkInvalid:
         "Ez a link már nem érvényes (lejárt, vagy már felhasználták). Kérj újat az „Elfelejtett jelszó” oldalon.",
       resetFieldsRequired: "Mindkét jelszó mezőt ki kell töltened.",

@@ -52,6 +52,8 @@ export type LazyOutcome =
   | "transferred"
 
 export const unasLazyPasswordOn = (env: NodeJS.ProcessEnv): boolean => (env.ACROPORA_UNAS_LAZY_PASSWORD ?? "").trim() === "on"
+export const importedSignUpRefusal = (env: NodeJS.ProcessEnv): string =>
+  unasLazyPasswordOn(env) ? IMPORTED_SIGN_UP_REFUSAL : IMPORTED_SIGN_UP_REFUSAL_SWITCHED_OFF
 
 /**
  * Before the stock sign-in: the address to hand on (lowercase for an imported customer) and what happened. Never throws on the OS's
@@ -86,6 +88,9 @@ export const lazySignIn = async (
 /** The sign-up: refused for an imported customer's address (whatever its letter case), with the sentence that says what to do. */
 export const IMPORTED_SIGN_UP_REFUSAL =
   "Ezzel a címmel már van fiókod a régi webáruházunkból. Lépj be a régi jelszavaddal, vagy kérj új jelszót az „Elfelejtett jelszó” linkkel."
+/** The same with the transfer switched off: the old password no longer signs in, so only the new-password way is named. */
+export const IMPORTED_SIGN_UP_REFUSAL_SWITCHED_OFF =
+  "Ezzel a címmel már van fiókod a régi webáruházunkból. Kérj új jelszót az „Elfelejtett jelszó” oldalon."
 
 export const signUpRefused = async (deps: Pick<LazyPasswordDeps, "importedCustomer">, email: string): Promise<boolean> =>
   !!(await deps.importedCustomer(email.trim().toLowerCase()))

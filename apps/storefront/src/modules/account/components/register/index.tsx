@@ -9,6 +9,9 @@ import { LOGIN_VIEW } from "@modules/account/templates/login-template"
 import GoogleGomb from "@modules/account/components/google-belepes"
 import GoogleElotoltUrlap from "@modules/account/components/google-elotoltott"
 import type { GoogleElotolt } from "@lib/util/google-login"
+import { useA2 } from "@modules/common/a2-context"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { LINK } from "@modules/common/megjelenes"
 
 import { AuthGomb, AuthHiba, AuthKartya, AuthMezo, AuthValto } from "../auth"
 import AszfPipa from "../auth/aszf-pipa"
@@ -41,10 +44,16 @@ const Register = ({
   googleElotolt = null,
 }: Props) => {
   const t = useTranslate()
+  const a2 = useA2()
   const [message, formAction] = useActionState(signup, null)
   // After a failed submit the fields refill from the submitted values: React 19
   // resets the form after the action. The passwords are typed again.
   const beirt = message?.state === "error" ? message.ertekek : undefined
+  // An address taken over from the old shop: the way on is a new password.
+  const regiFiok =
+    message?.state === "error" &&
+    (message.error === "imported_account" ||
+      message.error === "imported_account_reset")
 
   return (
     <AuthKartya
@@ -145,6 +154,21 @@ const Register = ({
               }
               data-testid="register-error"
             />
+            {regiFiok && (
+              <p className={a2 ? "font-text text-body" : "text-[12.5px]"}>
+                <LocalizedClientLink
+                  href="/elfelejtett-jelszo"
+                  className={
+                    a2
+                      ? `${LINK} inline-flex min-h-[var(--touch)] items-center`
+                      : "font-semibold text-acr-heritage underline underline-offset-2"
+                  }
+                  data-testid="register-forgot-password-link"
+                >
+                  {t("account.auth.login.forgot")}
+                </LocalizedClientLink>
+              </p>
+            )}
             <AuthGomb data-testid="register-button">
               {t("account.auth.register.submit")}
             </AuthGomb>
