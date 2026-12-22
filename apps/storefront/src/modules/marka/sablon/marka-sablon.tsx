@@ -4,6 +4,7 @@ import type { Marka } from "@lib/data/brands"
 import type { Translate } from "@lib/i18n/dictionary"
 import {
   HERO_FOKUSZ_ALAP,
+  heroFokuszJelzovel,
   markaHero,
   markaKepCim,
   markaLogo,
@@ -52,7 +53,12 @@ export default function MarkaSablon({
   // az asztali hero-kep cimenek vegen allo `#fokusz-NN` jelzo a vagas vizszintes helye (marka-kep.ts); a jelzo nelkul a cim, kozepre vagas
   const hero = markaHero(marka.hero_image_url)
   const heroKep = hero?.src ?? null
-  const heroTelefon = markaKepCim(marka.hero_image_mobile_url)
+  // a telefonos kep nem kaphat jelzot (az OS elutasitja): ha mégis jelzovel erkezne, a jelzo itt is leesik, hogy se az <img src>, se a <source srcset> ne hordozza
+  const heroTelefon = markaKepCim(
+    typeof marka.hero_image_mobile_url === "string"
+      ? heroFokuszJelzovel(marka.hero_image_mobile_url).cim
+      : null,
+  )
   const heroFokusz =
     hero?.fokusz != null && hero.fokusz !== HERO_FOKUSZ_ALAP
       ? hero.fokusz

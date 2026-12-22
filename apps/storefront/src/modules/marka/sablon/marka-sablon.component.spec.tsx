@@ -222,7 +222,6 @@ describe("MarkaSablon", () => {
       "min-[820px]:[object-position:var(--hero-fokusz)]",
     )
     expect(kep.className).not.toMatch(/(^|\s)\[object-position/)
-    expect(kep.style.objectPosition).toBe("")
     expect(document.body.innerHTML).not.toContain("#fokusz")
   })
 
@@ -254,10 +253,12 @@ describe("MarkaSablon", () => {
     rajzol(
       marka({ hero_image_mobile_url: "https://x.y/static/m.jpg#fokusz-70" }),
     )
-    expect(
-      (screen.getByTestId("marka-hero-kep") as HTMLImageElement).style
-        .objectPosition,
-    ).toBe("")
+    const kep = screen.getByTestId("marka-hero-kep") as HTMLImageElement
+    // a phone picture takes no focus: neither the variable nor a position class (barracuda, #1202: the old check looked at an inline style the code no longer sets)
+    expect(kep.style.getPropertyValue("--hero-fokusz")).toBe("")
+    expect(kep.className).not.toContain("object-position")
+    // and the address in the markup carries no flag either
+    expect(kep.getAttribute("src")).toBe("https://x.y/static/m.jpg")
   })
 
   it("a picture that is not one of the shop's own is not drawn, and a srcset-shaped value never reaches the markup (barracuda on #1084)", () => {
