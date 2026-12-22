@@ -137,7 +137,7 @@ export const readMailchimpFile = (
         consented_at: confirm,
         confirmed_at: confirm,
         unsubscribed_at: null,
-        consent_text: `Mailchimp-feliratkozás (${source}), megerősítve ${confirm.toISOString()}; átvéve a 2026-12-15-i Mailchimp-exportból (K14).`,
+        consent_text: `Mailchimp-feliratkozás (${source}), megerősítve ${confirm.toISOString()}; átvéve a Mailchimp-exportból (K14).`,
         file,
       })
       return
@@ -155,7 +155,7 @@ export const readMailchimpFile = (
       consented_at: consented,
       confirmed_at: confirm,
       unsubscribed_at: left,
-      consent_text: `Mailchimp-feliratkozás (${source}), ${file === "cleaned.csv" ? "visszapattanó cím" : "leiratkozott"} ${left.toISOString()}; átvéve a 2026-12-15-i Mailchimp-exportból (K14), tiltólistára.`,
+      consent_text: `Mailchimp-feliratkozás (${source}), ${file === "cleaned.csv" ? "visszapattanó cím" : "leiratkozott"} ${left.toISOString()}; átvéve a Mailchimp-exportból (K14), tiltólistára.`,
       file,
     })
   })
