@@ -38,7 +38,7 @@ export const googleLoginDeps = (scope: MedusaContainer): GoogleLoginDeps => {
     listCustomersByEmail: async (email) =>
       (await customerModule.listCustomers(
         { email },
-        { select: ["id", "email", "has_account", "first_name", "last_name"] }
+        { select: ["id", "email", "has_account", "first_name", "last_name", "metadata"] }
       )) as never,
     // the module's update types are narrow, but its service hands `data` to the entity as it is (measured in customer-module.js), and `has_account` is a model field
     markHasAccount: (id) =>
