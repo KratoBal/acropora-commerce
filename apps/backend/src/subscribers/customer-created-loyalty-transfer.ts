@@ -1,5 +1,6 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 
+import { createdByUnasImport } from "../workflows/utils/customer-import/created-by-import"
 import { transferGuestPoints } from "../workflows/utils/loyalty/transfer-guest-points"
 
 /**
@@ -15,6 +16,8 @@ import { transferGuestPoints } from "../workflows/utils/loyalty/transfer-guest-p
 export default async function customerCreatedLoyaltyTransfer({ event, container }: SubscriberArgs<{ id: string }>) {
   const customerId = event.data?.id
   if (!customerId) return
+  // a customer the UNAS import made is no registration (K6): the import itself decides about an existing guest (it promotes it)
+  if (await createdByUnasImport(container, customerId)) return
   await transferGuestPoints(container, customerId)
 }
 
