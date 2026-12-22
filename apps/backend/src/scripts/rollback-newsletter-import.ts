@@ -4,7 +4,7 @@ import { MedusaError } from "@medusajs/framework/utils"
 import { NEWSLETTER_MODULE } from "../modules/newsletter"
 import { BrevoClient, brevoClientConfig } from "../modules/newsletter/brevo-client"
 import type NewsletterModuleService from "../modules/newsletter/service"
-import { IMPORT_SOURCE } from "../workflows/utils/newsletter-import/mailchimp-export"
+import { IMPORT_CONSENT_VERSION, IMPORT_SOURCE } from "../workflows/utils/newsletter-import/mailchimp-export"
 import {
   type TakebackDeps,
   type TakebackRow,
@@ -60,9 +60,11 @@ export default async function rollbackNewsletterImport({ container, args }: Exec
     },
     removeFromList: client ? (email) => client.removeFromList(email) : null,
     async remove(subscriberId, syncId) {
-      await newsletter.softDeleteNewsletterSubscribers([subscriberId])
-      if (syncId) await newsletter.softDeleteNewsletterBrevoSyncs([syncId])
+      const gone = await newsletter.softDeleteIfStillConfirmed(subscriberId, { source: IMPORT_SOURCE, consent_version: IMPORT_CONSENT_VERSION })
+      if (gone && syncId) await newsletter.softDeleteNewsletterBrevoSyncs([syncId])
+      return gone
     },
+    mark: (subscriberId) => newsletter.markForBrevoSync(subscriberId),
   }
 
   out("brevo", { configured: client !== null })

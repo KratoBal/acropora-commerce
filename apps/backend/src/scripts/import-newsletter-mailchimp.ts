@@ -10,6 +10,7 @@ import type NewsletterModuleService from "../modules/newsletter/service"
 import {
   MAILCHIMP_FILES,
   type ExistingRow,
+  IMPORT_SOURCE,
   type MailchimpFile,
   applyNewsletterImport,
   applyRefusal,
@@ -47,10 +48,12 @@ const BATCH = 100
 export default async function importNewsletterMailchimp({ container, args }: ExecArgs) {
   const input = decodeImportInput(inputArgument(args ?? []))
   const files: Partial<Record<MailchimpFile, string>> = {}
+  const missing: string[] = []
   for (const name of Object.keys(MAILCHIMP_FILES) as MailchimpFile[]) {
     try {
       files[name] = readFileSync(join(input.dir, name), "utf8")
     } catch {
+      missing.push(name)
       out("file-missing", { file: name })
     }
   }
@@ -71,11 +74,21 @@ export default async function importNewsletterMailchimp({ container, args }: Exe
   }
   const plan = planNewsletterImport(files, existing)
   const syncOn = (process.env.ACROPORA_BREVO_SYNC ?? "").trim() === "on"
-  out("plan", { ...plan.counts, brevo_sync_on: syncOn })
+  // loaded earlier and still confirmed, but in none of this export's files: nothing is done with them, the operator is told
+  let notInExport = 0
+  for (let skip = 0; ; skip += BATCH) {
+    const loaded = (await newsletter.listNewsletterSubscribers(
+      { source: IMPORT_SOURCE, status: "confirmed" },
+      { take: BATCH, skip, order: { id: "ASC" } }
+    )) as unknown as { email: string }[]
+    notInExport += loaded.filter((row) => !emails.has(row.email)).length
+    if (loaded.length < BATCH) break
+  }
+  out("plan", { ...plan.counts, not_in_export: notInExport, brevo_sync_on: syncOn })
   out("problems", plan.problems)
   if (input.mode === "plan") return
 
-  const refusal = applyRefusal(input, plan, syncOn)
+  const refusal = applyRefusal(input, plan, syncOn, missing)
   if (refusal) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, refusal)
   const done = await applyNewsletterImport(newsletter as never, plan.create, newNewsletterToken, plan.leave)
   out("applied", done)

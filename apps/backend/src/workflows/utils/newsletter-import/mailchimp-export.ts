@@ -26,6 +26,7 @@ export const MAILCHIMP_FILES = {
 export type MailchimpFile = keyof typeof MAILCHIMP_FILES
 
 export const IMPORT_SOURCE = "mailchimp-import"
+/** The first load's name, kept for every later run of the same list: the take-back recognises the load's rows by it. */
 export const IMPORT_CONSENT_VERSION = "mailchimp-export-2026-12-15"
 
 /** RFC 4180 CSV: quoted fields with commas, doubled quotes and line breaks; a UTF-8 BOM at the start is dropped. */
@@ -282,12 +283,18 @@ export const decodeImportInput = (raw: string | null): ImportInput => {
   }
 }
 
-/** Why `apply` must not write this plan, or null: the counts must repeat the plan's, and a running Brevo sync must be acknowledged. */
+/**
+ * Why `apply` must not write this plan, or null: the counts must repeat the plan's, both files of the leavings must be there (without
+ * them a later run would report nobody left), and a running Brevo sync must be acknowledged.
+ */
 export const applyRefusal = (
   input: Extract<ImportInput, { mode: "apply" }>,
   plan: ImportPlan,
-  syncOn: boolean
+  syncOn: boolean,
+  missingFiles: string[] = []
 ): string | null => {
+  const missing = missingFiles.filter((f) => f === "unsubscribed.csv" || f === "cleaned.csv")
+  if (missing.length) return `the export lacks ${missing.join(" and ")}: without the leavings nothing is written`
   if (input.confirm_confirmed !== plan.counts.confirmed || input.confirm_unsubscribed !== plan.counts.unsubscribed)
     return `the confirmation does not repeat the plan (confirmed ${plan.counts.confirmed}, unsubscribed ${plan.counts.unsubscribed})`
   if (input.confirm_left !== plan.counts.left_since)

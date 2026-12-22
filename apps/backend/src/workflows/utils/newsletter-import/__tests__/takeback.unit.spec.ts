@@ -2,9 +2,10 @@ import { IMPORT_CONSENT_VERSION } from "../mailchimp-export"
 import { type TakebackRow, type TakebackSync, applyTakeback, decodeTakebackInput, planTakeback } from "../takeback"
 
 /*
-  WHAT TURNS THIS RED: any leaving deleted (a later load from an older export would sign the person up again), a row with another
+  WHAT TURNS THIS RED: any leaving deleted, also one that arrives during the run (a later load from an older export would sign the person up again), a row with another
   consent deleted, an apply whose count does not repeat the plan, a delete while the Brevo copy still has work, an address left on
-  the list while its row is deleted, or a row deleted although its removal from the list failed.
+  the list while its row is deleted, a row deleted although its removal from the list failed, or a row whose send was
+  only tried (timed out, dead) deleted with its address left on the list.
 */
 const row = (id: string, o: Partial<TakebackRow> = {}): TakebackRow => ({
   id,
@@ -18,6 +19,7 @@ const sync = (subscriber_id: string, o: Partial<TakebackSync> = {}): TakebackSyn
   subscriber_id,
   dirty_at: null,
   dead_at: null,
+  attempts: 0,
   synced_action: "upsert",
   ...o,
 })
@@ -30,9 +32,12 @@ const ROWS = [
   row("other", { consent_version: "footer-v2" }),
 ]
 
-const shop = (syncs: TakebackSync[], o: { client?: boolean; failing?: string[] } = {}) => {
+const shop = (syncs: TakebackSync[], o: { client?: boolean; failing?: string[]; leavesMeanwhile?: string[] } = {}) => {
   const removed: [string, string | null][] = []
   const offList: string[] = []
+  const marked: string[] = []
+  // the shop's state as the conditional delete sees it: who is still confirmed and the import's
+  const changed = new Set<string>()
   const deps = {
     imported: async () => ROWS,
     syncs: async (ids: string[]) => syncs.filter((s) => ids.includes(s.subscriber_id)),
@@ -42,12 +47,16 @@ const shop = (syncs: TakebackSync[], o: { client?: boolean; failing?: string[] }
         : async (email: string) => {
             if (o.failing?.includes(email)) throw new Error("brevo")
             offList.push(email)
+            for (const id of o.leavesMeanwhile ?? []) changed.add(id)
           },
     remove: async (id: string, syncId: string | null) => {
+      if (changed.has(id)) return false
       removed.push([id, syncId])
+      return true
     },
+    mark: async (id: string) => marked.push(id),
   }
-  return { deps, removed, offList }
+  return { deps, removed, offList, marked }
 }
 
 const apply = (n: number) => ({ mode: "apply" as const, confirm_delete: n })
@@ -67,6 +76,7 @@ describe("applyTakeback", () => {
       deleted: 2,
       removed_from_list: 1,
       brevo_failed: 0,
+      kept_changed: 0,
       counts: { to_delete: 2, left: 2, changed: 1 },
     })
     expect(offList).toEqual(["sent@example.test"])
@@ -96,6 +106,36 @@ describe("applyTakeback", () => {
     const { deps, removed } = shop([sync("sent")], { failing: ["sent@example.test"] })
     expect(await applyTakeback(apply(2), deps)).toMatchObject({ deleted: 1, removed_from_list: 0, brevo_failed: 1 })
     expect(removed).toEqual([["fresh", null]])
+  })
+})
+
+describe("applyTakeback, what happens during and before the run", () => {
+  it("keeps a row that left while another was being taken off the list", async () => {
+    const { deps, removed, marked } = shop([sync("sent")], { leavesMeanwhile: ["fresh"] })
+    expect(await applyTakeback(apply(2), deps)).toMatchObject({ deleted: 1, kept_changed: 1 })
+    expect(removed).toEqual([["sent", "sync_sent"]])
+    expect(marked).toEqual([])
+  })
+
+  it("marks a row again that stayed although its address was taken off the list", async () => {
+    const { deps, removed, offList, marked } = shop([sync("sent")], { leavesMeanwhile: ["sent"] })
+    expect(await applyTakeback(apply(2), deps)).toMatchObject({ deleted: 1, removed_from_list: 1, kept_changed: 1 })
+    expect(offList).toEqual(["sent@example.test"])
+    expect(marked).toEqual(["sent"])
+    expect(removed).toEqual([["fresh", null]])
+  })
+
+  it("takes a tried or dead send off the list too, and without Brevo does not call it unsent", async () => {
+    const tried = [
+      sync("sent", { synced_action: null, attempts: 8, dead_at: "2026-12-23T00:00:00Z", dirty_at: "2026-12-23T00:00:00Z" }),
+      sync("fresh", { synced_action: null, attempts: 1 }),
+    ]
+    const on = shop(tried)
+    expect(await applyTakeback(apply(2), on.deps)).toMatchObject({ deleted: 2, removed_from_list: 2 })
+    expect(on.offList).toEqual(["sent@example.test", "fresh@example.test"])
+    const off = shop(tried, { client: false })
+    expect(await applyTakeback(apply(2), off.deps)).toEqual({ refused: expect.stringContaining("2 addresses may be on the Brevo list") })
+    expect(off.removed).toEqual([])
   })
 })
 

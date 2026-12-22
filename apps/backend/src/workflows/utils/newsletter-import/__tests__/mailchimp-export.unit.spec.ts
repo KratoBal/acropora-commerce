@@ -147,6 +147,8 @@ describe("decodeImportInput and applyRefusal", () => {
     const leaving = { ...plan, counts: { ...plan.counts, left_since: 2 } }
     expect(applyRefusal(ok, leaving, false)).toContain("confirm_left 2")
     expect(applyRefusal({ ...ok, confirm_left: 2 }, leaving, false)).toBeNull()
+    expect(applyRefusal(ok, plan, false, ["cleaned.csv", "unsubscribed.csv"])).toContain("cleaned.csv and unsubscribed.csv")
+    expect(applyRefusal(ok, plan, false, ["nonsubscribed.csv"])).toBeNull()
     const dirty = { ...plan, counts: { ...plan.counts, problems: 1 } }
     expect(applyRefusal(ok, dirty, false)).toContain("problems")
   })

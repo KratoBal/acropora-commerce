@@ -10,8 +10,10 @@ import { IMPORT_CONSENT_VERSION } from "./mailchimp-export"
  *                 later load from an older export would sign the person up again
  *   changed       anything else (another consent on the row): not the import's any more
  *
- * A row that signed up again carries another source, so it is not read at all. An address the Brevo copy sent is taken off the
- * list before its row is deleted: a deleted row is never synced again. The Brevo contact itself stays, outside the list.
+ * A row that signed up again carries another source, so it is not read at all. The delete itself asks again, in one statement,
+ * whether the row is still confirmed and the import's: a run takes minutes, and somebody may leave meanwhile. Every row the Brevo
+ * copy ever marked is taken off the list before it is deleted (a send that timed out may still have arrived, and a deleted row is
+ * never synced again). The Brevo contact itself stays, outside the list.
  */
 export type TakebackRow = {
   id: string
@@ -25,8 +27,12 @@ export type TakebackSync = {
   subscriber_id: string
   dirty_at: Date | string | null
   dead_at: Date | string | null
+  attempts: number
   synced_action: string | null
 }
+
+/** May this address be on the Brevo list? Sent, or tried: a failed or timed-out attempt does not say it did not arrive. */
+export const mayBeOnList = (sync: TakebackSync): boolean => sync.synced_action === "upsert" || sync.attempts > 0 || !!sync.dead_at
 
 export type TakebackStatus = "to_delete" | "left" | "changed"
 
@@ -72,17 +78,20 @@ export type TakebackDeps = {
   syncs(subscriberIds: string[]): Promise<TakebackSync[]>
   /** takes the address off the Brevo list; `null` when the Brevo copy is not configured here */
   removeFromList: ((email: string) => Promise<void>) | null
-  remove(subscriberId: string, syncId: string | null): Promise<void>
+  /** deletes the row only if it is STILL confirmed and the import's (one statement); `false` leaves it */
+  remove(subscriberId: string, syncId: string | null): Promise<boolean>
+  /** the Brevo copy gets the current state of a row that stayed although its address was taken off the list */
+  mark(subscriberId: string): Promise<unknown>
 }
 
 export type TakebackResult =
   | { refused: string }
-  | { deleted: number; removed_from_list: number; brevo_failed: number; counts: Record<TakebackStatus, number> }
+  | { deleted: number; removed_from_list: number; brevo_failed: number; kept_changed: number; counts: Record<TakebackStatus, number> }
 
 /**
  * Plans AGAIN, refuses unless the confirmation is that plan's count, and refuses while the Brevo copy still has work on one of the
  * rows (a claimed one could put the address back after the removal). A row whose removal from the list fails is kept, counted, and
- * taken by the next run.
+ * taken by the next run; a row that changed during the run is kept and counted too.
  */
 export const applyTakeback = async (input: Extract<TakebackInput, { mode: "apply" }>, deps: TakebackDeps): Promise<TakebackResult> => {
   const plan = planTakeback(await deps.imported())
@@ -91,25 +100,32 @@ export const applyTakeback = async (input: Extract<TakebackInput, { mode: "apply
   const syncs = new Map((await deps.syncs(plan.toDelete.map((r) => r.id))).map((s) => [s.subscriber_id, s]))
   const pending = [...syncs.values()].filter((s) => s.dirty_at && !s.dead_at).length
   if (deps.removeFromList && pending) return { refused: `${pending} rows still wait for the Brevo copy: run again when it has caught up` }
-  const sent = [...syncs.values()].filter((s) => s.synced_action === "upsert").length
-  if (!deps.removeFromList && sent) return { refused: `${sent} addresses were sent to Brevo, and the Brevo copy is not configured here` }
+  const sent = [...syncs.values()].filter(mayBeOnList).length
+  if (!deps.removeFromList && sent) return { refused: `${sent} addresses may be on the Brevo list, and the Brevo copy is not configured here` }
 
   let deleted = 0
   let removed = 0
   let failed = 0
+  let kept = 0
   for (const row of plan.toDelete) {
     const sync = syncs.get(row.id)
-    if (deps.removeFromList && sync?.synced_action === "upsert") {
+    let offList = false
+    if (deps.removeFromList && sync) {
       try {
         await deps.removeFromList(row.email)
         removed++
+        offList = true
       } catch {
         failed++
         continue
       }
     }
-    await deps.remove(row.id, sync?.id ?? null)
-    deleted++
+    if (await deps.remove(row.id, sync?.id ?? null)) {
+      deleted++
+      continue
+    }
+    kept++
+    if (offList) await deps.mark(row.id)
   }
-  return { deleted, removed_from_list: removed, brevo_failed: failed, counts: plan.counts }
+  return { deleted, removed_from_list: removed, brevo_failed: failed, kept_changed: kept, counts: plan.counts }
 }

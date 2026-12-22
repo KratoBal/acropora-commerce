@@ -312,6 +312,34 @@ class NewsletterModuleService extends MedusaService({ NewsletterSubscriber, News
     return true
   }
 
+  /**
+   * The take-back's delete (`newsletter-import/takeback`): only a row that is STILL confirmed, from that source and with that consent
+   * version, asked and written in one statement, so a leaving that arrives during a run is never deleted.
+   */
+  @InjectManager()
+  async softDeleteIfStillConfirmed(
+    id: string,
+    from: { source: string; consent_version: string },
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<boolean> {
+    return await this.softDeleteIfStillConfirmed_(id, from, sharedContext)
+  }
+
+  @InjectTransactionManager()
+  protected async softDeleteIfStillConfirmed_(
+    id: string,
+    from: { source: string; consent_version: string },
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<boolean> {
+    const deleted = await syncKnex(sharedContext).raw(
+      `update newsletter_subscriber set deleted_at = now(), updated_at = now()
+        where id = ? and status = 'confirmed' and source = ? and consent_version = ? and deleted_at is null
+        returning id`,
+      [id, from.source, from.consent_version]
+    )
+    return deleted.rows.length > 0
+  }
+
   /** The subscriber changed: Brevo must get its current state (`markSubscriberForSync`, one statement). */
   @InjectManager()
   async markForBrevoSync(subscriberId: string, @MedusaContext() sharedContext: Context = {}): Promise<void> {
