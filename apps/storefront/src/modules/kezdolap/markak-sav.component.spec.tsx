@@ -107,6 +107,33 @@ describe("a márkák logósávja", () => {
     expect(triton!.textContent).toBe("Név triton")
   })
 
+  /*
+    A FEHER LOGO A SAVON (kartya d42025e2): az Ecotech logoja fehér, átlátszó alapon; a sáv világos hátterén láthatatlan lenne. A cím végén a
+    `#logo-vilagos` jelző: a kép címe a jelző NÉLKÜL megy az `<img>`-be, és a logó sötét sziluettként (`brightness-0`) rajzolódik. MI PIROSIT: ha a jelző
+    az `<img src>`-ben marad; ha a jelzős logó nem kapna sziluett-osztályt; ha egy jelző nélküli (vagy más fragmensű) logó kapna.
+  */
+  it("a #logo-vilagos jelzős logó sötét sziluett, a jelző nélkül megy a képre; a többi logó változatlan", () => {
+    const markak = [
+      marka("ecotech-marine", "https://cdn.example/ecotech.png#logo-vilagos"),
+      marka("aquaforest", "https://cdn.example/aquaforest.png"),
+      marka("fauna-marin", "https://cdn.example/fauna.png#valami-mas"),
+    ]
+    render(<Markak s={szovegek(null)} markak={markak} />)
+    const [eco, aqua, fauna] = screen
+      .getAllByRole("link")
+      .filter((a) => a.dataset.testid === "marka-logo")
+    const kep = (a: HTMLElement) => a.querySelector("img")!
+    expect(kep(eco!).getAttribute("src")).toBe(
+      "https://cdn.example/ecotech.png",
+    )
+    expect(kep(eco!).className).toContain("brightness-0")
+    expect(kep(aqua!).className).not.toContain("brightness-0")
+    expect(kep(fauna!).className).not.toContain("brightness-0")
+    expect(kep(fauna!).getAttribute("src")).toBe(
+      "https://cdn.example/fauna.png",
+    )
+  })
+
   it("a sáv lassan gördül, kurzor alatt megáll, mozgás-csökkentésnél áll", () => {
     render(<Markak s={szovegek(null)} markak={KINALAT} />)
     const lista = within(screen.getByTestId("marka-sav")).getByRole("list", {

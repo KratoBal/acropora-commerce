@@ -10,6 +10,7 @@ import {
   openGraph,
 } from "@lib/seo/oldal-metaadat"
 import { decodeHandleParam } from "@lib/util/decode-handle-param"
+import { markaLogo } from "@lib/util/marka-kep"
 import { markaCanonical } from "@lib/util/lap-canonical"
 import { markaLapTorzs } from "@modules/collections/templates/marka-lap-torzs"
 
@@ -35,6 +36,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const leiras =
     marka.meta_description ?? markaLeiras(marka.name, marka.description, locale)
   const canonical = markaCanonical(params.countryCode, params.handle)
+  const logo = markaLogo(marka.logo_url)
   return {
     title: cim,
     description: leiras,
@@ -45,7 +47,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       leiras,
       url: canonical,
       locale,
-      kepek: marka.logo_url ? [marka.logo_url] : [],
+      // a logo cime a vilagos-logo jelzo (fragmens) nelkul: a kozossegi kep cime tiszta marad
+      kepek: logo ? [logo.src] : [],
     }),
   }
 }

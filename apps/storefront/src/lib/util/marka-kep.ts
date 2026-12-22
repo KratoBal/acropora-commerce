@@ -22,3 +22,35 @@ export function markaKepCim(
     return null
   }
 }
+
+/**
+ * A VILAGOS LOGO JELZOJE (kartya d42025e2, acrobot 77558). Van gyarto, akinek a logoja FEHER, atlatszo alapon (az Ecotech): a logo-chip feher hattereben
+ * lathatatlan, a gyarto oldala sotet valtozatot nem ad, a logot pedig nem szinezzuk at. Ezert a logo cime vegere kerulhet a jelzo (`#logo-vilagos`): a
+ * kirakat ilyenkor a marka SZINEVEL hatterezi a chipet (a logo valtozatlanul rajta marad), a kezdolapi logosavon pedig sotet sziluettkent rajzolja.
+ * A jelzo a cim FRAGMENSE: a bolt kepcimenek maga nem resze, a bongeszo nem kuldi el, az OS es a hatter `logoUrl` mezoje valtoztatas nelkul tarolja
+ * (egy ures vagy mas fragmens semmit nem jelent). A jelzot ITT vesszuk le, hogy se az `<img src>`, se a kozossegi kep cime ne hordozza.
+ */
+export const VILAGOS_LOGO_JEL = "logo-vilagos"
+
+/** A logo cime a jelzo (a fragmens) nelkul, es hogy a jelzo `#logo-vilagos` volt-e. */
+export function logoJelzovel(ertek: string): { cim: string; vilagos: boolean } {
+  const i = ertek.indexOf("#")
+  if (i < 0) return { cim: ertek, vilagos: false }
+  return {
+    cim: ertek.slice(0, i),
+    vilagos: ertek.slice(i + 1) === VILAGOS_LOGO_JEL,
+  }
+}
+
+/**
+ * A MARKA LOGOJA A MARKAOLDALRA: a bolt sajat, normalizalt kepcime (`markaKepCim`, a jelzo nelkul) es a jelzo; `null`, ha nincs hasznalhato logo.
+ */
+export function markaLogo(
+  ertek: unknown,
+  hatter: string | undefined = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL,
+): { src: string; vilagos: boolean } | null {
+  if (typeof ertek !== "string") return null
+  const { cim, vilagos } = logoJelzovel(ertek)
+  const src = markaKepCim(cim, hatter)
+  return src ? { src, vilagos } : null
+}

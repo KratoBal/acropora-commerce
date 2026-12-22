@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { markaKepCim } from "./marka-kep"
+import { logoJelzovel, markaKepCim, markaLogo } from "./marka-kep"
 
 const HATTER = "https://commerce.example"
 
@@ -70,5 +70,47 @@ describe("markaKepCim", () => {
         "http://commerce.example",
       ),
     ).toBeNull()
+  })
+})
+
+/**
+ * A VILAGOS LOGO JELZOJE (kartya d42025e2). MI PIROSIT: ha a `#logo-vilagos` jelzo a kepcimben maradna; ha mas vagy ures fragmens vilagosnak szamitana; ha a jelzo egy
+ * idegen cimen vagy /static/ kivuli uton kaput nyitna (a jelzo a normalizalas UTAN sem enged at semmit); ha a jelzo nelkuli logo valtozna.
+ */
+describe("markaLogo", () => {
+  it("separates the flag from the address", () => {
+    expect(logoJelzovel("https://a/static/x.png#logo-vilagos")).toEqual({
+      cim: "https://a/static/x.png",
+      vilagos: true,
+    })
+    expect(logoJelzovel("https://a/static/x.png#masik")).toEqual({
+      cim: "https://a/static/x.png",
+      vilagos: false,
+    })
+    expect(logoJelzovel("https://a/static/x.png#")).toEqual({
+      cim: "https://a/static/x.png",
+      vilagos: false,
+    })
+    expect(logoJelzovel("https://a/static/x.png")).toEqual({
+      cim: "https://a/static/x.png",
+      vilagos: false,
+    })
+  })
+
+  it("gives the shop's own, flag-free address and the flag; a foreign or non-static address is refused whatever the flag says", () => {
+    expect(markaLogo(`${HATTER}/static/x.png#logo-vilagos`, HATTER)).toEqual({
+      src: `${HATTER}/static/x.png`,
+      vilagos: true,
+    })
+    expect(markaLogo(`${HATTER}/static/x.png`, HATTER)).toEqual({
+      src: `${HATTER}/static/x.png`,
+      vilagos: false,
+    })
+    expect(
+      markaLogo("https://evil.example/static/x.png#logo-vilagos", HATTER),
+    ).toBeNull()
+    expect(markaLogo(`${HATTER}/other/x.png#logo-vilagos`, HATTER)).toBeNull()
+    expect(markaLogo(null, HATTER)).toBeNull()
+    expect(markaLogo(undefined, HATTER)).toBeNull()
   })
 })
