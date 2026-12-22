@@ -134,7 +134,7 @@ services:
       test:
         [
           "CMD-SHELL",
-          "node -e \"fetch('http://127.0.0.1:8000/hu').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""
+          "node -e \"const e=process.env,h={};if(e.KIRAKAT_VEDELEM==='jelszo')h.authorization='Basic '+Buffer.from(e.KIRAKAT_VEDELEM_HOZZAFERES||'').toString('base64');fetch('http://127.0.0.1:8000/hu',{headers:h}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""
         ]
       interval: 10s
       timeout: 10s
