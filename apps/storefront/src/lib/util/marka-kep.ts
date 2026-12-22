@@ -54,3 +54,39 @@ export function markaLogo(
   const src = markaKepCim(cim, hatter)
   return src ? { src, vilagos } : null
 }
+
+/**
+ * A HERO-KEP FOKUSZA (acrobot 77940, 2026-12-22; OS #3637). A gyarto bannere nem mindig a mi hero-nkhoz van komponalva (a Red Sea kepen harom szekreny all pont ott, ahol a szoveg), a fajlt pedig nem
+ * szerkesztjuk. A hero a kepet a keretehez vagja (`object-fit: cover`), ezert egy dolgot lehet allitani: a vagas vizszintes helyet. A beallitas az ASZTALI hero-kep cimenek VEGEN all, `#fokusz-70` alakban
+ * (0: a kep bal szele marad latszik, 50: kozep, az alapertelmezes, 100: a jobb szele), ugyanugy, mint a vilagos logo `#logo-vilagos` jelzoje: a fragmens a kep cimenek nem resze, a bongeszo nem kuldi el,
+ * az OS es a hatter brand-modulja valtoztatas nelkul tarolja. A jelzot ITT vesszuk le, hogy se az `<img src>`, se mas ne hordozza. Ami nem ervenyes jelzo (nem szam, 100 fole, mas fragmens): nincs fokusz, a
+ * kozepre vagas marad (az OS a rossz jelzot mentesnel elutasitja, ez a masodik zar).
+ */
+export const HERO_FOKUSZ_ALAP = 50
+const HERO_FOKUSZ_JEL = /^fokusz-(\d{1,3})$/
+
+export function heroFokuszJelzovel(ertek: string): {
+  cim: string
+  fokusz: number | null
+} {
+  const i = ertek.indexOf("#")
+  if (i < 0) return { cim: ertek, fokusz: null }
+  const jel = HERO_FOKUSZ_JEL.exec(ertek.slice(i + 1))
+  const fokusz = jel ? Number(jel[1]) : NaN
+  return {
+    cim: ertek.slice(0, i),
+    fokusz:
+      Number.isInteger(fokusz) && fokusz >= 0 && fokusz <= 100 ? fokusz : null,
+  }
+}
+
+/** Az asztali hero-kep: a bolt sajat, normalizalt kepcime (a jelzo nelkul) es a fokusz (`null`: nincs, kozep); `null`, ha nincs hasznalhato kep. */
+export function markaHero(
+  ertek: unknown,
+  hatter: string | undefined = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL,
+): { src: string; fokusz: number | null } | null {
+  if (typeof ertek !== "string") return null
+  const { cim, fokusz } = heroFokuszJelzovel(ertek)
+  const src = markaKepCim(cim, hatter)
+  return src ? { src, fokusz } : null
+}
