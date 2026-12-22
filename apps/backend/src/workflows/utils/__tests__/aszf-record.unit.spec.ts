@@ -94,6 +94,115 @@ describe("the Fogyasztóbarát record", () => {
   })
 })
 
+/**
+ * THE ID THE RECORD CARRIES IS THE OS'S ACTIVE VERSION (acrobot 77796; OS #3634). MI PIROSÍT: the record still built from the environment when the OS names a version;
+ * the OS's answer reaching a record it does not belong to (the test mode, the switched-off shop); the claim check following the OS (the storefront still claims the
+ * SOURCE it shows, `fogyasztobarat-<id>`, so a new OS version must not turn every acceptance into a 409); an OS that is down stopping the acceptance.
+ */
+describe("the version the record carries", () => {
+  const os = (version: string, source: "os" | "os-stale" | "fallback" = "os") =>
+    jest.fn(async (fallback: string) => ({
+      version: source === "fallback" ? fallback : version,
+      source,
+      complete: true,
+      locked: false,
+      reason: null,
+      readAt: null,
+    }));
+
+  it("with the Fogyasztóbarát switch on, the record carries the OS's active version, and the document stays the Fogyasztóbarát source", async () => {
+    process.env.FOGYASZTOBARAT_ENABLED = "true";
+    const active = os("fogyasztobarat-JPNFMVH0-r2");
+    const result = await saveAszfAcceptance(
+      scopeWith({ id: "cart_1", metadata: {} }),
+      "cart_1",
+      FB_CLAIM,
+      NOW,
+      answering(DOC),
+      active,
+    );
+    expect(result).toMatchObject({
+      status: "saved",
+      record: {
+        verzio: "fogyasztobarat-JPNFMVH0-r2",
+        dokumentum: "https://admin.fogyasztobarat.hu/api.php?aszf=JPNFMVH0",
+      },
+    });
+    // the reader is asked with today's id as the fallback
+    expect(active).toHaveBeenCalledWith("fogyasztobarat-JPNFMVH0");
+  });
+
+  it("the claim is still the source: the storefront naming fogyasztobarat-<id> is accepted whatever version the OS holds, and the OS's id as the claim is not", async () => {
+    process.env.FOGYASZTOBARAT_ENABLED = "true";
+    const active = os("fogyasztobarat-JPNFMVH0-r2");
+    expect(
+      await saveAszfAcceptance(
+        scopeWith({ id: "cart_1", metadata: {} }),
+        "cart_1",
+        FB_CLAIM,
+        NOW,
+        answering(DOC),
+        active,
+      ),
+    ).toMatchObject({ status: "saved" });
+    expect(
+      await saveAszfAcceptance(
+        scopeWith({ id: "cart_1", metadata: {} }),
+        "cart_1",
+        { verzio: "fogyasztobarat-JPNFMVH0-r2", nyelv: "hu" },
+        NOW,
+        answering(DOC),
+        active,
+      ),
+    ).toEqual({ status: "version_mismatch" });
+  });
+
+  it("the OS cannot be asked: today's id, and the acceptance goes through", async () => {
+    process.env.FOGYASZTOBARAT_ENABLED = "true";
+    const result = await saveAszfAcceptance(
+      scopeWith({ id: "cart_1", metadata: {} }),
+      "cart_1",
+      FB_CLAIM,
+      NOW,
+      answering(DOC),
+      os("ignored", "fallback"),
+    );
+    expect(result).toMatchObject({
+      status: "saved",
+      record: { verzio: "fogyasztobarat-JPNFMVH0" },
+    });
+  });
+
+  it("the test mode and the switched-off shop never ask the OS", async () => {
+    const active = os("fogyasztobarat-JPNFMVH0-r2");
+    await saveAszfAcceptance(
+      scopeWith({ id: "cart_1", metadata: {} }),
+      "cart_1",
+      CLAIM,
+      NOW,
+      undefined,
+      active,
+    );
+    expect(updateCart.mock.calls[0][0]).toMatchObject({
+      input: { metadata: { aszf_elfogadas: { verzio: ASZF_VERZIO_MAI_BOLT } } },
+    });
+    process.env.LEGAL_GATE_MODE = "test";
+    process.env.ACROPORA_STOREFRONT_URL = "https://shop-staging.acropora.hu";
+    await saveAszfAcceptance(
+      scopeWith({ id: "cart_1", metadata: {} }),
+      "cart_1",
+      { verzio: "teszt-mod", nyelv: "hu" },
+      NOW,
+      undefined,
+      active,
+    );
+    expect(updateCart.mock.calls[1][0]).toMatchObject({
+      input: { metadata: { aszf_elfogadas: { verzio: "teszt-mod" } } },
+    });
+    expect(active).not.toHaveBeenCalled();
+  });
+});
+
 describe("saveAszfAcceptance", () => {
   // WHAT TURNS THIS RED (a0f8668e, barracuda #644): the write sending the cart's other keys back (a full-picture write can undo a
   // key another writer set in between); the record not under its own key. Medusa merges the one key into the cart's metadata.
