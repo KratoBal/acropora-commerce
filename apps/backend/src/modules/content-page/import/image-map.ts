@@ -6,8 +6,8 @@ import type { ImageMap } from "./plan"
  * (`blog-images/run.js @eles`) stored as a public file. A new extraction or a new run is a new generation; the unit test
  * (`__tests__/image-map.unit.spec.ts`) holds it to the img sources of `data.ts`.
  *
- * The addresses are the TEST backend's (commerce-stage): at the production switch the bodies get a new host, so this map is generated again
- * against the production file module, not carried over (murena, 66789).
+ * The addresses are the TEST backend's (commerce-stage). The production backend serves its own copies: `image-map.production.ts`, and
+ * `image-set.ts` picks between the two by the backend's own file address.
  */
 export const IMAGE_MAP: ImageMap = {
   "https://shop.acropora.hu/shop_ordered/47679/pic/480740992_1147364757403118_4062286900956256054_n.jpg": "https://commerce-stage.acropora.hu/static/1796499135939-blog-f4edace0e37e6a549be1128241612869.jpg",

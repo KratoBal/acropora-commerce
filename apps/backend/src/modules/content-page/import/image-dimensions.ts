@@ -4,8 +4,8 @@ import type { ImageDimensions } from "./plan"
  * The width and height of every stored blog image, by the address the file module serves it from (d99794b8, murena 2026-12-05). GENERATED, do not edit
  * by hand: from the mapping the stage image run stored (nautilus, `kep-lekepezes.json`: the size of the FILE that is served, after the re-encode and the
  * 1600 pixel limit), by `dim-gen.mjs` next to the extractor. The import writes them as the `width` and `height` of every body image, so the page keeps the
- * image's room while it loads and the browser can pick a variant by the ratio. The addresses are the TEST backend's (commerce-stage): at the production
- * switch this file is generated again together with the image map.
+ * image's room while it loads and the browser can pick a variant by the ratio. The addresses are the TEST backend's (commerce-stage); the production set is
+ * `image-dimensions.production.ts`.
  */
 export const IMAGE_DIMENSIONS: ImageDimensions = {
   "https://commerce-stage.acropora.hu/static/1796499127302-blog-79e2ba9fc90db271f1de6e7eb9a8ac25.png":
