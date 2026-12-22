@@ -32,6 +32,42 @@ export type RollbackDeps = {
   withPoints(ids: string[]): Promise<Set<string>>
 }
 
+/** The two auth reads the account check needs (the auth module's own methods, narrowed). */
+export type RollbackAuth = {
+  listAuthIdentities(filters: object, config: { select: string[]; take: number; skip: number; order: object }): Promise<unknown[]>
+  listProviderIdentities(filters: { provider: string; entity_id: string }, config: { select: string[]; take: number }): Promise<unknown[]>
+}
+
+/**
+ * WHICH CANDIDATES HAVE AN ACCOUNT: an auth identity tied to the customer (`app_metadata.customer_id`: the lazy password transfer and a
+ * Google sign-in both do it), OR an emailpass identity on the customer's address, even before it is tied (barracuda on #1199): a sign-up
+ * started after the import has its identity already, and deleting the customer would leave that account without an owner.
+ */
+export const customersWithAccount = async (auth: RollbackAuth, candidates: RollbackCandidate[], page = 500): Promise<Set<string>> => {
+  const wanted = new Set(candidates.map((c) => c.id))
+  const hit = new Set<string>()
+  for (let skip = 0; ; skip += page) {
+    const rows = (await auth.listAuthIdentities({}, { select: ["id", "app_metadata"], take: page, skip, order: { id: "ASC" } })) as {
+      app_metadata?: Record<string, unknown> | null
+    }[]
+    for (const a of rows) {
+      const id = a.app_metadata?.customer_id
+      if (typeof id === "string" && wanted.has(id)) hit.add(id)
+    }
+    if (rows.length < page) break
+  }
+  for (const c of candidates) {
+    if (hit.has(c.id) || !c.email) continue
+    for (const spelling of new Set([c.email, c.email.toLowerCase()])) {
+      if ((await auth.listProviderIdentities({ provider: "emailpass", entity_id: spelling }, { select: ["id"], take: 1 })).length) {
+        hit.add(c.id)
+        break
+      }
+    }
+  }
+  return hit
+}
+
 export type RollbackStatus = "to_delete" | "has_orders" | "has_account" | "has_points" | "not_created"
 export const ROLLBACK_STATUSES: readonly RollbackStatus[] = ["to_delete", "has_orders", "has_account", "has_points", "not_created"]
 

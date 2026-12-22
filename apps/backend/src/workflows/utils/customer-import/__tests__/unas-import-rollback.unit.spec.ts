@@ -1,5 +1,13 @@
 import { UNAS_IMPORT_MARK } from "../unas-customers"
-import { applyRollback, decodeRollbackInput, planRollback, type RollbackCandidate, type RollbackDeps } from "../unas-import-rollback"
+import {
+  applyRollback,
+  customersWithAccount,
+  decodeRollbackInput,
+  planRollback,
+  type RollbackAuth,
+  type RollbackCandidate,
+  type RollbackDeps,
+} from "../unas-import-rollback"
 
 /*
   WHAT TURNS THIS RED (the switchover plan's T2 rollback; acrobot 77856): a promoted guest or an annotated account (an existing shop
@@ -89,6 +97,23 @@ describe("applyRollback", () => {
     const result = await applyRollback({ mode: "apply", confirm_delete: 2, named_ids: [] }, deps, async (ids) => void deleted.push(ids))
     expect(result).toEqual({ refused: "the confirmation (2) does not repeat the plan (1 to delete)" })
     expect(deleted).toEqual([])
+  })
+})
+
+describe("customersWithAccount", () => {
+  it("an identity tied to the customer, OR an emailpass identity on its address (in either spelling) before it is tied, is an account", async () => {
+    const auth: RollbackAuth = {
+      listAuthIdentities: async (_f, config) => (config.skip === 0 ? [{ app_metadata: { customer_id: "cus_tied" } }, { app_metadata: null }] : []),
+      listProviderIdentities: async (filters) => (["Started@Example.test", "lower@example.test"].includes(filters.entity_id) ? [{ id: "pi" }] : []),
+    }
+    const hit = await customersWithAccount(auth, [
+      { id: "cus_tied", email: "tied@example.test", metadata: null },
+      { id: "cus_started", email: "Started@Example.test", metadata: null },
+      { id: "cus_lower", email: "LOWER@example.test", metadata: null },
+      { id: "cus_none", email: "none@example.test", metadata: null },
+      { id: "cus_noemail", email: null, metadata: null },
+    ])
+    expect([...hit].sort()).toEqual(["cus_lower", "cus_started", "cus_tied"])
   })
 })
 

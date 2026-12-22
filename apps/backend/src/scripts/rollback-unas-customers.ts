@@ -3,9 +3,11 @@ import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/frame
 
 import { UNAS_IMPORT_MARK } from "../workflows/utils/customer-import/unas-customers"
 import {
+  type RollbackAuth,
   type RollbackCandidate,
   type RollbackDeps,
   applyRollback,
+  customersWithAccount,
   decodeRollbackInput,
   planRollback,
 } from "../workflows/utils/customer-import/unas-import-rollback"
@@ -61,22 +63,7 @@ export default async function rollbackUnasCustomers({ container, args }: ExecArg
       }
       return hit
     },
-    async withAccount(candidates) {
-      // an auth identity is tied to a customer by `app_metadata.customer_id` (the lazy password transfer and a Google sign-in both do it)
-      const wanted = new Set(candidates.map((c) => c.id))
-      const hit = new Set<string>()
-      for (let skip = 0; ; skip += PAGE) {
-        const page = (await auth.listAuthIdentities({}, { select: ["id", "app_metadata"], take: PAGE, skip, order: { id: "ASC" } })) as unknown as {
-          app_metadata?: Record<string, unknown> | null
-        }[]
-        for (const a of page) {
-          const id = a.app_metadata?.customer_id
-          if (typeof id === "string" && wanted.has(id)) hit.add(id)
-        }
-        if (page.length < PAGE) break
-      }
-      return hit
-    },
+    withAccount: (candidates) => customersWithAccount(auth as unknown as RollbackAuth, candidates, PAGE),
     async withPoints(ids) {
       const hit = new Set<string>()
       for (const id of ids) if ((await loyalty.balanceOf(id)) !== 0) hit.add(id)
