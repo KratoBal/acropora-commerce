@@ -12,8 +12,8 @@ import {
 /*
   WHAT TURNS THIS RED (card 33d257e5, task commerce-brevo-s3): a never-confirmed address imported, a cleaned or left address put on
   the list, a confirmation winning over a leaving in another file, an existing shop row overwritten, an unsubscribed row sent to
-  Brevo, an apply whose counts do not repeat the plan, an apply with problems, or with the Brevo sync on and not acknowledged, or a
-  full address in a problem. The header is the measured one (acrobot 74617); the addresses are made up.
+  Brevo, an apply whose counts do not repeat the plan, an apply with problems, or with the Brevo sync on and not acknowledged, a
+  full address in a problem, or somebody who left the old list after the load still confirmed after a fresh export. The header is the measured one (acrobot 74617); the addresses are made up.
 */
 const HEADER =
   '"E-mail cím",Keresztnév,Vezetéknév,Cím,Telefonszám,Születésnap,MEMBER_RATING,OPTIN_TIME,OPTIN_IP,CONFIRM_TIME,CONFIRM_IP,DATE_ADDED,GMTOFF,DSTOFF,TIMEZONE,CC,REGION,LEID,EUID,NOTES,TAGS,SOURCE'
@@ -68,6 +68,7 @@ describe("planNewsletterImport", () => {
       "unsubscribed",
     ])
     expect(plan.counts).toEqual({
+      left_since: 0,
       confirmed: 2,
       unsubscribed: 2,
       already_in_shop: {},
@@ -84,9 +85,30 @@ describe("planNewsletterImport", () => {
   })
 
   it("an address already in the shop is not created, only counted with both statuses", () => {
-    const plan = planNewsletterImport(FILES, new Map([["anna@example.test", "unsubscribed"], ["bounce@example.test", "pending"]]))
+    const shop = (status: string) => ({ id: status, status, confirmed_at: null })
+    const plan = planNewsletterImport(FILES, new Map([["anna@example.test", shop("unsubscribed")], ["bounce@example.test", shop("pending")]]))
     expect(plan.create.map((r) => r.email).sort()).toEqual(["bela@example.test", "both@example.test"])
     expect(plan.counts.already_in_shop).toEqual({ "confirmed->unsubscribed": 1, "unsubscribed->pending": 1 })
+    expect(plan.leave).toEqual([])
+  })
+
+  it("a confirmed row whose leaving is later than its confirmation is to be left; an earlier one, or another state, is not", () => {
+    const confirmed = (id: string, at: string | null) => ({ id, status: "confirmed", confirmed_at: at })
+    const plan = planNewsletterImport(
+      FILES,
+      new Map([
+        // left 2025-02-02, confirmed before it
+        ["both@example.test", confirmed("nlsub_left", "2024-03-04T12:34:56Z")],
+        // bounced 2025-01-01, but confirmed in the shop since
+        ["bounce@example.test", confirmed("nlsub_again", "2026-01-01T00:00:00Z")],
+        // still on the list in the export
+        ["anna@example.test", confirmed("nlsub_stays", "2024-03-04T12:34:56Z")],
+      ])
+    )
+    expect(plan.leave).toEqual([{ id: "nlsub_left", left_at: new Date("2025-02-02T00:00:00Z") }])
+    expect(plan.counts.left_since).toBe(1)
+    const pending = planNewsletterImport(FILES, new Map([["both@example.test", { id: "p", status: "pending", confirmed_at: null }]]))
+    expect(pending.leave).toEqual([])
   })
 
   it("a row it cannot take is a problem with a masked address, never a guess", () => {
@@ -122,6 +144,9 @@ describe("decodeImportInput and applyRefusal", () => {
     expect(applyRefusal({ ...ok, confirm_confirmed: 3 }, plan, false)).toContain("does not repeat the plan")
     expect(applyRefusal(ok, plan, true)).toContain("sync_on_ack")
     expect(applyRefusal({ ...ok, sync_on_ack: true }, plan, true)).toBeNull()
+    const leaving = { ...plan, counts: { ...plan.counts, left_since: 2 } }
+    expect(applyRefusal(ok, leaving, false)).toContain("confirm_left 2")
+    expect(applyRefusal({ ...ok, confirm_left: 2 }, leaving, false)).toBeNull()
     const dirty = { ...plan, counts: { ...plan.counts, problems: 1 } }
     expect(applyRefusal(ok, dirty, false)).toContain("problems")
   })
@@ -140,10 +165,16 @@ describe("applyNewsletterImport", () => {
         })
       ),
       markForBrevoSync: jest.fn(async (id: string) => marked.push(id)),
+      unsubscribeViaImport: jest.fn(async (id: string) => id === "nlsub_left"),
     }
     const plan = planNewsletterImport(FILES, new Map())
-    const done = await applyNewsletterImport(service, plan.create, () => "tok")
-    expect(done).toEqual({ created: 3, marked: 1, appeared_meanwhile: 1 })
+    const at = new Date("2026-12-23T00:00:00Z")
+    const done = await applyNewsletterImport(service, plan.create, () => "tok", [
+      { id: "nlsub_left", left_at: at },
+      { id: "nlsub_changed", left_at: at },
+    ])
+    expect(done).toEqual({ created: 3, marked: 1, appeared_meanwhile: 1, left: 1 })
+    expect(service.unsubscribeViaImport.mock.calls.map((c) => c[0])).toEqual(["nlsub_left", "nlsub_changed"])
     expect(rows.map((r) => [r.email, r.status, r.source, r.consent_version, r.unsubscribed_via, r.unsubscribe_token]).sort()).toEqual([
       ["anna@example.test", "confirmed", IMPORT_SOURCE, IMPORT_CONSENT_VERSION, null, "tok"],
       ["both@example.test", "unsubscribed", IMPORT_SOURCE, IMPORT_CONSENT_VERSION, "import", "tok"],

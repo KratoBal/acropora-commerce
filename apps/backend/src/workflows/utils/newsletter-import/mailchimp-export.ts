@@ -12,8 +12,9 @@ import { MedusaError } from "@medusajs/framework/utils"
  *                           and a later double opt-in of their own is still possible. They are NOT sent to Brevo: there is no need
  *                           for Brevo to know them.
  *   nonsubscribed.csv  567  added through the API and never confirmed: NOT imported (Balázs: "a 567 nem kap").
- * An address in more than one file: the leaving wins. An address already in the table: its row is LEFT AS IT IS (a sign-up or a
- * leaving in the shop is newer information than the export), and only counted.
+ * An address in more than one file: the leaving wins. An address already in the table is not created again, and its row is left as
+ * it is, with ONE exception: it is confirmed here and the export says it left AFTER that confirmation (somebody who left the old
+ * list between the load and the opening). That leaving is applied, so a fresh export run again brings the shop up to date.
  */
 export const MAILCHIMP_FILES = {
   "subscribed.csv": "confirmed",
@@ -161,9 +162,15 @@ export const readMailchimpFile = (
   return { rows, skipped: 0, problems }
 }
 
+/** What the shop already holds for an address of the export. */
+export type ExistingRow = { id: string; status: string; confirmed_at: Date | string | null }
+
 export type ImportPlan = {
   create: ImportRow[]
+  /** confirmed rows of the shop that the export says left after their confirmation */
+  leave: { id: string; left_at: Date }[]
   counts: {
+    left_since: number
     confirmed: number
     unsubscribed: number
     already_in_shop: Record<string, number>
@@ -175,13 +182,20 @@ export type ImportPlan = {
   problems: RowProblem[]
 }
 
+/** Is this leaving newer than what the shop holds? Only a confirmed row can be left, and only by a later leaving. */
+export const leftSince = (leftAt: Date | null, existing: Pick<ExistingRow, "status" | "confirmed_at">): boolean =>
+  leftAt !== null &&
+  existing.status === "confirmed" &&
+  existing.confirmed_at !== null &&
+  new Date(existing.confirmed_at).getTime() < leftAt.getTime()
+
 /**
  * THE PLAN: one row per address. The leaving wins over a confirmation in another file; an address already in the shop is not
  * created (its status is counted); a duplicate within the same status is counted once.
  */
 export const planNewsletterImport = (
   files: Partial<Record<MailchimpFile, string>>,
-  existingStatusByEmail: Map<string, string>
+  existingByEmail: Map<string, ExistingRow>
 ): ImportPlan => {
   const byEmail = new Map<string, ImportRow>()
   const problems: RowProblem[] = []
@@ -206,14 +220,22 @@ export const planNewsletterImport = (
   }
   const already: Record<string, number> = {}
   const create: ImportRow[] = []
+  const leave: ImportPlan["leave"] = []
   for (const row of byEmail.values()) {
-    const status = existingStatusByEmail.get(row.email)
-    if (status) already[`${row.status}->${status}`] = (already[`${row.status}->${status}`] ?? 0) + 1
-    else create.push(row)
+    const existing = existingByEmail.get(row.email)
+    if (!existing) {
+      create.push(row)
+      continue
+    }
+    const key = `${row.status}->${existing.status}`
+    already[key] = (already[key] ?? 0) + 1
+    if (leftSince(row.unsubscribed_at, existing)) leave.push({ id: existing.id, left_at: row.unsubscribed_at! })
   }
   return {
     create,
+    leave,
     counts: {
+      left_since: leave.length,
       confirmed: create.filter((r) => r.status === "confirmed").length,
       unsubscribed: create.filter((r) => r.status === "unsubscribed").length,
       already_in_shop: already,
@@ -228,7 +250,7 @@ export const planNewsletterImport = (
 
 export type ImportInput =
   | { mode: "plan"; dir: string }
-  | { mode: "apply"; dir: string; confirm_confirmed: number; confirm_unsubscribed: number; sync_on_ack: boolean }
+  | { mode: "apply"; dir: string; confirm_confirmed: number; confirm_unsubscribed: number; confirm_left: number; sync_on_ack: boolean }
 
 /** The script's one argument: base64 of `{"mode":"plan"|"apply","dir":...,...}`; errors name the field, never echo the input. */
 export const decodeImportInput = (raw: string | null): ImportInput => {
@@ -248,11 +270,14 @@ export const decodeImportInput = (raw: string | null): ImportInput => {
   if (mode === "plan") return { mode, dir }
   if (!Number.isInteger(obj.confirm_confirmed) || !Number.isInteger(obj.confirm_unsubscribed))
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "apply needs confirm_confirmed and confirm_unsubscribed: the plan's two counts")
+  const left = obj.confirm_left ?? 0
+  if (!Number.isInteger(left)) throw new MedusaError(MedusaError.Types.INVALID_DATA, "confirm_left must be the plan's left_since count")
   return {
     mode,
     dir,
     confirm_confirmed: obj.confirm_confirmed as number,
     confirm_unsubscribed: obj.confirm_unsubscribed as number,
+    confirm_left: left as number,
     sync_on_ack: obj.sync_on_ack === true,
   }
 }
@@ -265,6 +290,8 @@ export const applyRefusal = (
 ): string | null => {
   if (input.confirm_confirmed !== plan.counts.confirmed || input.confirm_unsubscribed !== plan.counts.unsubscribed)
     return `the confirmation does not repeat the plan (confirmed ${plan.counts.confirmed}, unsubscribed ${plan.counts.unsubscribed})`
+  if (input.confirm_left !== plan.counts.left_since)
+    return `the confirmation does not repeat the plan's leavings (confirm_left ${plan.counts.left_since})`
   if (plan.counts.problems > 0) return "the plan has problems: nothing is written until the export is clean"
   if (syncOn && !input.sync_on_ack)
     return "ACROPORA_BREVO_SYNC is on: the confirmed rows go to Brevo within a minute; repeat with sync_on_ack true if that is meant"
@@ -275,6 +302,7 @@ export type ImportService = {
   listNewsletterSubscribers(filters: { email: string[] }, config: { take: number }): Promise<unknown[]>
   createNewsletterSubscribers(rows: Record<string, unknown>[]): Promise<unknown[]>
   markForBrevoSync(subscriberId: string): Promise<unknown>
+  unsubscribeViaImport(subscriberId: string, leftAt: Date): Promise<boolean>
 }
 
 const BATCH = 100
@@ -288,8 +316,9 @@ const BATCH = 100
 export const applyNewsletterImport = async (
   service: ImportService,
   rows: ImportRow[],
-  newToken: () => string
-): Promise<{ created: number; marked: number; appeared_meanwhile: number }> => {
+  newToken: () => string,
+  leave: ImportPlan["leave"] = []
+): Promise<{ created: number; marked: number; appeared_meanwhile: number; left: number }> => {
   let created = 0
   let marked = 0
   let appeared = 0
@@ -325,5 +354,7 @@ export const applyNewsletterImport = async (
       marked++
     }
   }
-  return { created, marked, appeared_meanwhile: appeared }
+  let left = 0
+  for (const row of leave) if (await service.unsubscribeViaImport(row.id, row.left_at)) left++
+  return { created, marked, appeared_meanwhile: appeared, left }
 }

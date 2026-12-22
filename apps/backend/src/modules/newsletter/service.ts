@@ -29,6 +29,7 @@ import {
 } from "./double-opt-in"
 import NewsletterBrevoSync from "./models/newsletter-brevo-sync"
 import NewsletterSubscriber from "./models/newsletter-subscriber"
+import { leftSince } from "../../workflows/utils/newsletter-import/mailchimp-export"
 
 export type NewsletterSignUp = {
   /** Already trimmed and lowercased by the route's validator. */
@@ -291,6 +292,21 @@ class NewsletterModuleService extends MedusaService({ NewsletterSubscriber, News
     await this.markForBrevoSync(row.id)
     await this.updateNewsletterSubscribers([
       { id: row.id, status: "unsubscribed", unsubscribed_at: now, confirmation_token_hash: null, unsubscribed_via: "brevo" },
+    ])
+    await this.markForBrevoSync(row.id)
+    return true
+  }
+
+  /**
+   * A leaving the old list's export reports after the load (`newsletter-import`): only a row still confirmed, and only when the
+   * leaving is later than its confirmation.
+   */
+  async unsubscribeViaImport(id: string, leftAt: Date): Promise<boolean> {
+    const [row] = (await this.listNewsletterSubscribers({ id }, { take: 1 })) as unknown as SubscriberRow[]
+    if (!row || !leftSince(leftAt, row as never)) return false
+    await this.markForBrevoSync(row.id)
+    await this.updateNewsletterSubscribers([
+      { id: row.id, status: "unsubscribed", unsubscribed_at: leftAt, confirmation_token_hash: null, unsubscribed_via: "import" },
     ])
     await this.markForBrevoSync(row.id)
     return true
