@@ -84,7 +84,14 @@ python3 scripts/unas-points-run.py args reverse /path/rows.json <reversals> <poi
 ```
 
 From the SAME rows file the import ran from. One opposite row per opening row, key `unas-nyito-vissza:<id>`. A customer who spent since is listed
-(`overdraw`) and not written. A customer whose opening was taken back is NOT credited again by a later `apply`: the opening key is still stored.
+(`overdraw`) and not written.
+
+**A second switchover after a reversed one works with the same commands.** A customer whose opening was taken back is credited again by a later `apply`,
+with the balance of the NEW rows file, in a new round: `unas-nyito:<id>:2`, and its way back is `unas-nyito-vissza:<id>:2`. The plan's `repeat_credits`
+(and the summary) says how many credits are such; on a first switchover it is 0. While an opening stands, nothing is written for the customer in any
+round. A customer the reverse could not take back (`overdraw`) keeps the opening, so the next plan shows them as `already_applied` or `changed_since`:
+their difference is a person's decision.
+
 `summary` reads a plan or an apply log only; of a reverse run read the `reversal-plan`, `overdraw` and `reverse` lines themselves.
 
 ## The live run

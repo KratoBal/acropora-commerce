@@ -101,6 +101,8 @@ def summarize(log):
         f"The apply would write {plan['credits']} credits, {plan['credit_points']} points in all.",
         f"apply confirmation: confirm_credits={plan['credits']} confirm_points={plan['credit_points']}",
     ]
+    if plan.get("repeat_credits"):
+        lines.append(f"Of these, {plan['repeat_credits']} were credited before and taken back since (a repeated switchover).")
     for status in PROBLEM_STATUSES:
         items = sections.get(status, [[]])[-1]
         if items:

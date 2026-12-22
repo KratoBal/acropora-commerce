@@ -100,6 +100,22 @@ describe.each([
   })
 })
 
+it("after a reverse the same file is credited again, in a new round, and the plan line says it is a repeat", async () => {
+  setEnv(TEST_SHOP)
+  const { run, entries } = shop()
+  await run(APPLY)
+  await run(REVERSE)
+  await run(APPLY)
+  expect(entries.map((e) => [e.reference, e.points])).toEqual([
+    ["unas-nyito:7", 120],
+    ["unas-nyito-vissza:7", -120],
+    ["unas-nyito:7:2", 120],
+  ])
+  const plans = log.mock.calls.map(([line]) => String(line)).filter((line) => line.startsWith("MEASURE-RESULT plan "))
+  expect(plans.map((line) => JSON.parse(line.slice("MEASURE-RESULT plan ".length)).repeat_credits)).toEqual([0, 1])
+  await expect(run(APPLY)).rejects.toThrow(/does not repeat the plan \(0 credits/)
+})
+
 it("a plan and a reverse-plan run on any shop, write nothing, and say what the shop is", async () => {
   for (const env of [TEST_SHOP, LIVE_SHOP]) {
     setEnv(env)

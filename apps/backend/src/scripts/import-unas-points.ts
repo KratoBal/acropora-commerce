@@ -32,6 +32,9 @@ import { inputArgument } from "../workflows/utils/order-payment/refund-measure"
  *   {"mode":"reverse","file":"...","confirm_reversals":N,"confirm_points":M}  one opposite row per opening row, `unas-nyito-vissza:<id>`;
  *                                                                              a customer who spent since is LISTED (overdraw), not written
  *
+ * AFTER A REVERSE a later `apply` credits the customer again, in a new round (`unas-nyito:<id>:2`), with that day's balance; while an opening
+ * stands, nothing is written for the customer (`unas-opening-rounds.ts`). `repeat_credits` in the plan says how many of the credits are such.
+ *
  * `apply` and `reverse` REFUSE unless STRIPE_API_KEY is a Stripe TEST key (the same proof of "this is the test shop" the refund measurement
  * uses) and the confirmation repeats the plan. THE LIVE SHOP: both take one more field, `"confirm_live_shop":"<the storefront's host name>"`,
  * and then write only where the running backend proves to be that shop (`unas-opening-write-guard.ts`: a live key, the production mark and the
@@ -123,7 +126,13 @@ export default async function importUnasPoints({ container, args }: ExecArgs) {
     },
   })
 
-  out("plan", { counts: plan.counts, credits: plan.credits, credit_points: plan.credit_points, rows: rows.length })
+  out("plan", {
+    counts: plan.counts,
+    credits: plan.credits,
+    credit_points: plan.credit_points,
+    repeat_credits: plan.repeat_credits,
+    rows: rows.length,
+  })
   out(
     "unpaired",
     plan.items.filter((i) => i.status === "unpaired").map((i) => ({ unas_id: i.unas_id, email: i.email_masked, balance: i.balance })),

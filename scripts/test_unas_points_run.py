@@ -98,6 +98,11 @@ class Summary(unittest.TestCase):
         self.assertNotIn("example.test", text)
         self.assertNotIn("a***", text)
 
+    def test_repeat_credits_are_named_only_when_there_are_any(self):
+        plan = 'MEASURE-RESULT plan {"counts":{"to_credit":2},"credits":2,"credit_points":9,"repeat_credits":%d,"rows":2}'
+        self.assertIn("Of these, 1 were credited before", run.summarize(plan % 1))
+        self.assertNotIn("credited before", run.summarize(plan % 0))
+
     def test_a_non_digit_id_is_shown_as_a_question_mark_not_echoed(self):
         bad = LOG.replace('"1042"', '"Anna K."')
         text = run.summarize(bad)
