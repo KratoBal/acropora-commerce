@@ -12,6 +12,7 @@ import {
   parseBalanceRows,
   planOpening,
 } from "../workflows/utils/loyalty/unas-opening-balance"
+import { applyReversal, planReversal, reversalConfirmedBy } from "../workflows/utils/loyalty/unas-opening-reversal"
 import { inputArgument, isStripeTestKey } from "../workflows/utils/order-payment/refund-measure"
 
 /**
@@ -26,7 +27,11 @@ import { inputArgument, isStripeTestKey } from "../workflows/utils/order-payment
  * The rows file is `[{"unas_id":"123","email":"a@b.hu","balance":120}, ...]`, made by `scripts/unas-points-export.py` from the UNAS
  * `getCustomer` answer (read only). This script talks to NO other system: the UNAS is not called, and nothing goes to it.
  *
- * `apply` REFUSES unless STRIPE_API_KEY is a Stripe TEST key (the same proof of "this is the test shop" the refund measurement
+ *   {"mode":"reverse-plan","file":"/path/rows.json"}                          the way back: what a reverse would take back (nothing written)
+ *   {"mode":"reverse","file":"...","confirm_reversals":N,"confirm_points":M}  one opposite row per opening row, `unas-nyito-vissza:<id>`;
+ *                                                                              a customer who spent since is LISTED (overdraw), not written
+ *
+ * `apply` and `reverse` REFUSE unless STRIPE_API_KEY is a Stripe TEST key (the same proof of "this is the test shop" the refund measurement
  * uses) and the confirmation repeats the plan. The plan prints counts, sums and the unpaired customers by UNAS id and a MASKED
  * address (first letter and domain); a full address, a name or the file's content is never printed. Every section starts with
  * `MEASURE-RESULT`.
@@ -47,6 +52,26 @@ export default async function importUnasPoints({ container, args }: ExecArgs) {
   }
   const { rows, problems } = parseBalanceRows(json)
   out("file", { rows: rows.length, problems })
+
+  // THE WAY BACK (the switchover plan's T3): from the same file's keys, the rest from the ledger (`unas-opening-reversal.ts`)
+  if (input.mode === "reverse-plan" || input.mode === "reverse") {
+    const ops = loyaltyOperations(container)
+    const reversal = await planReversal(rows, ops)
+    out("reversal-plan", { counts: reversal.counts, reversals: reversal.reversals, reversal_points: reversal.reversal_points, rows: rows.length })
+    out("overdraw", reversal.items.filter((i) => i.status === "overdraw").map((i) => ({ unas_id: i.unas_id, points: i.points, balance: i.balance })))
+    if (input.mode === "reverse-plan") return
+    if (!isStripeTestKey(process.env.STRIPE_API_KEY)) {
+      throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "refused: STRIPE_API_KEY is not a Stripe TEST key, so this is not provably the test shop")
+    }
+    if (!reversalConfirmedBy(input, reversal)) {
+      throw new MedusaError(
+        MedusaError.Types.NOT_ALLOWED,
+        `refused: the confirmation does not repeat the reversal plan (${reversal.reversals} reversals, ${reversal.reversal_points} points)`
+      )
+    }
+    out("reverse", await applyReversal(reversal, ops))
+    return
+  }
 
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const plan = await planOpening(rows, {
