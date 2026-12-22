@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { LOYALTY_MODULE } from "../../../modules/loyalty"
 import type LoyaltyModuleService from "../../../modules/loyalty/service"
 import { NEWSLETTER_MODULE } from "../../../modules/newsletter"
+import { IMPORT_SOURCE } from "../newsletter-import/mailchimp-export"
 import { loadLoyaltyAccrualSettings } from "./loyalty-accrual"
 import type { BonusKind } from "./ledger-rules"
 
@@ -17,6 +18,13 @@ export type BonusOutcome =
   | { status: "failed"; message: string }
 
 export type BonusOutcomes = { signup: BonusOutcome; newsletter: BonusOutcome }
+
+/**
+ * `on`: an address taken over from the old list (`source` mailchimp-import) earns NO newsletter bonus here: the old shop already
+ * paid 500 points for confirming. Off (unset) until Balázs decides. KNOWN LIMIT: somebody who leaves and signs up again in this
+ * shop gets the new source, and with it the bonus.
+ */
+export const IMPORTED_NO_NEWSLETTER_BONUS_ENV = "ACROPORA_NEWSLETTER_IMPORTED_NO_BONUS"
 
 type CustomerRow = { id: string; email?: string | null; has_account?: boolean | null }
 
@@ -99,7 +107,9 @@ export async function grantLoyaltyBonuses(
     const subscribers = container.resolve<{
       listNewsletterSubscribers: (filters: { email: string; status: string }, config: { take: number }) => Promise<unknown[]>
     }>(NEWSLETTER_MODULE)
-    return (await subscribers.listNewsletterSubscribers({ email, status: "confirmed" }, { take: 1 })).length > 0
+    const [row] = (await subscribers.listNewsletterSubscribers({ email, status: "confirmed" }, { take: 1 })) as { source?: string }[]
+    if (!row) return false
+    return !((process.env[IMPORTED_NO_NEWSLETTER_BONUS_ENV] ?? "").trim() === "on" && row.source === IMPORT_SOURCE)
   })
   return { signup, newsletter }
 }
