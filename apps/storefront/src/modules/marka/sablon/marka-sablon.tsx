@@ -2,7 +2,12 @@ import type { CSSProperties, ReactNode } from "react"
 
 import type { Marka } from "@lib/data/brands"
 import type { Translate } from "@lib/i18n/dictionary"
-import { markaKepCim, markaLogo } from "@lib/util/marka-kep"
+import {
+  HERO_FOKUSZ_ALAP,
+  markaHero,
+  markaKepCim,
+  markaLogo,
+} from "@lib/util/marka-kep"
 import { markaSzin } from "@lib/util/marka-szin"
 import KategoriaCsempek from "@modules/categories/templates/commerce/kategoria-csempek"
 import TeljesBetoltesLink from "@modules/common/components/teljes-betoltes-link"
@@ -44,8 +49,14 @@ export default function MarkaSablon({
     const src = markaKepCim(kep.url)
     return src ? [{ src, alt: kep.alt }] : []
   })
-  const heroKep = markaKepCim(marka.hero_image_url)
+  // az asztali hero-kep cimenek vegen allo `#fokusz-NN` jelzo a vagas vizszintes helye (marka-kep.ts); a jelzo nelkul a cim, kozepre vagas
+  const hero = markaHero(marka.hero_image_url)
+  const heroKep = hero?.src ?? null
   const heroTelefon = markaKepCim(marka.hero_image_mobile_url)
+  const heroFokusz =
+    hero?.fokusz != null && hero.fokusz !== HERO_FOKUSZ_ALAP
+      ? hero.fokusz
+      : null
   // A LOGO-CHIP CSAK A LOGO KEPE (Picasso 74205): szoveges chip a h1-gyel egyutt ketszer mondana a nevet; logo kep nelkul a chip kimarad
   const logo = markaLogo(marka.logo_url)
   const bemutato = (marka.intro ?? "")
@@ -99,6 +110,11 @@ export default function MarkaSablon({
                 src={heroKep ?? heroTelefon ?? ""}
                 alt=""
                 className="absolute inset-0 h-full w-full object-cover"
+                style={
+                  heroFokusz !== null && heroKep
+                    ? { objectPosition: `${heroFokusz}% 50%` }
+                    : undefined
+                }
                 data-testid="marka-hero-kep"
               />
             </picture>

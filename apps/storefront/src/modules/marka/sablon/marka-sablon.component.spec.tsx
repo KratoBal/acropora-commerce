@@ -207,6 +207,42 @@ describe("MarkaSablon", () => {
     expect(screen.queryByTestId("marka-logo")).toBeNull()
   })
 
+  it("the hero focus (#fokusz-NN on the desktop picture) sets where the crop sits; the address in the markup carries no flag", () => {
+    rajzol(
+      marka({
+        hero_image_url: "https://x.y/static/h.jpg#fokusz-70",
+        hero_image_mobile_url: "https://x.y/static/m.jpg",
+      }),
+    )
+    const kep = screen.getByTestId("marka-hero-kep") as HTMLImageElement
+    expect(kep.getAttribute("src")).toBe("https://x.y/static/h.jpg")
+    expect(kep.style.objectPosition).toBe("70% 50%")
+    expect(document.body.innerHTML).not.toContain("fokusz")
+  })
+
+  it.each([
+    ["no flag", "https://x.y/static/h.jpg"],
+    ["the default (50)", "https://x.y/static/h.jpg#fokusz-50"],
+    ["an out-of-range flag", "https://x.y/static/h.jpg#fokusz-101"],
+    ["a typo flag", "https://x.y/static/h.jpg#fokus-70"],
+    ["another flag", "https://x.y/static/h.jpg#logo-vilagos"],
+  ])("%s: the crop stays in the middle (no inline position)", (_nev, cim) => {
+    rajzol(marka({ hero_image_url: cim }))
+    const kep = screen.getByTestId("marka-hero-kep") as HTMLImageElement
+    expect(kep.style.objectPosition).toBe("")
+    expect(kep.getAttribute("src")).toBe("https://x.y/static/h.jpg")
+  })
+
+  it("a phone picture alone takes no focus (only the desktop address carries one)", () => {
+    rajzol(
+      marka({ hero_image_mobile_url: "https://x.y/static/m.jpg#fokusz-70" }),
+    )
+    expect(
+      (screen.getByTestId("marka-hero-kep") as HTMLImageElement).style
+        .objectPosition,
+    ).toBe("")
+  })
+
   it("a picture that is not one of the shop's own is not drawn, and a srcset-shaped value never reaches the markup (barracuda on #1084)", () => {
     rajzol(
       marka({
