@@ -29,6 +29,7 @@ import {
 } from "./double-opt-in"
 import NewsletterBrevoSync from "./models/newsletter-brevo-sync"
 import NewsletterSubscriber from "./models/newsletter-subscriber"
+import { leftSince } from "../../workflows/utils/newsletter-import/mailchimp-export"
 
 export type NewsletterSignUp = {
   /** Already trimmed and lowercased by the route's validator. */
@@ -294,6 +295,49 @@ class NewsletterModuleService extends MedusaService({ NewsletterSubscriber, News
     ])
     await this.markForBrevoSync(row.id)
     return true
+  }
+
+  /**
+   * A leaving the old list's export reports after the load (`newsletter-import`): only a row still confirmed, and only when the
+   * leaving is later than its confirmation.
+   */
+  async unsubscribeViaImport(id: string, leftAt: Date): Promise<boolean> {
+    const [row] = (await this.listNewsletterSubscribers({ id }, { take: 1 })) as unknown as SubscriberRow[]
+    if (!row || !leftSince(leftAt, row as never)) return false
+    await this.markForBrevoSync(row.id)
+    await this.updateNewsletterSubscribers([
+      { id: row.id, status: "unsubscribed", unsubscribed_at: leftAt, confirmation_token_hash: null, unsubscribed_via: "import" },
+    ])
+    await this.markForBrevoSync(row.id)
+    return true
+  }
+
+  /**
+   * The take-back's delete (`newsletter-import/takeback`): only a row that is STILL confirmed, from that source and with that consent
+   * version, asked and written in one statement, so a leaving that arrives during a run is never deleted.
+   */
+  @InjectManager()
+  async softDeleteIfStillConfirmed(
+    id: string,
+    from: { source: string; consent_version: string },
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<boolean> {
+    return await this.softDeleteIfStillConfirmed_(id, from, sharedContext)
+  }
+
+  @InjectTransactionManager()
+  protected async softDeleteIfStillConfirmed_(
+    id: string,
+    from: { source: string; consent_version: string },
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<boolean> {
+    const deleted = await syncKnex(sharedContext).raw(
+      `update newsletter_subscriber set deleted_at = now(), updated_at = now()
+        where id = ? and status = 'confirmed' and source = ? and consent_version = ? and deleted_at is null
+        returning id`,
+      [id, from.source, from.consent_version]
+    )
+    return deleted.rows.length > 0
   }
 
   /** The subscriber changed: Brevo must get its current state (`markSubscriberForSync`, one statement). */
