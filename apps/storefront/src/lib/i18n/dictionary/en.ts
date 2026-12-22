@@ -455,6 +455,10 @@ export const en: Dictionary = {
       emailTaken:
         "There is already an account with this e-mail address. Sign in.",
       emailInvalid: "Enter a valid e-mail address.",
+      importedAccount:
+        'You already have an account with this address from our old shop. Sign in with your old password, or ask for a new one with the "Forgot your password" link.',
+      importedAccountReset:
+        'You already have an account with this address from our old shop. Ask for a new password on the "Forgot your password" page.',
       resetLinkInvalid:
         'This link is no longer valid (it has expired or was already used). Ask for a new one on the "Forgot your password" page.',
       resetFieldsRequired: "You have to fill in both password fields.",

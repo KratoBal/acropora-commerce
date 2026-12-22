@@ -1106,6 +1106,18 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Enter a valid e-mail address."
   },
   {
+    "key": "account.error.importedAccount",
+    "group": "fiok",
+    "hu": "Ezzel a címmel már van fiókod a régi webáruházunkból. Lépj be a régi jelszavaddal, vagy kérj új jelszót az „Elfelejtett jelszó” linkkel.",
+    "en": "You already have an account with this address from our old shop. Sign in with your old password, or ask for a new one with the \"Forgot your password\" link."
+  },
+  {
+    "key": "account.error.importedAccountReset",
+    "group": "fiok",
+    "hu": "Ezzel a címmel már van fiókod a régi webáruházunkból. Kérj új jelszót az „Elfelejtett jelszó” oldalon.",
+    "en": "You already have an account with this address from our old shop. Ask for a new password on the \"Forgot your password\" page."
+  },
+  {
     "key": "account.error.resetLinkInvalid",
     "group": "fiok",
     "hu": "Ez a link már nem érvényes (lejárt, vagy már felhasználták). Kérj újat az „Elfelejtett jelszó” oldalon.",

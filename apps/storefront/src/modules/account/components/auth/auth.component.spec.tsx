@@ -21,6 +21,7 @@ vi.mock("@lib/data/customer", () => ({
 
 vi.mock("@lib/data/google-login", () => ({ googleKezdes: vi.fn() }))
 
+import { signup } from "@lib/data/customer"
 import { ADATKEZELES_CIM, ASZF_CIM } from "@lib/util/aszf"
 import LoginTemplate from "@modules/account/templates/login-template"
 
@@ -100,5 +101,34 @@ describe("a belépés és a regisztráció", () => {
         .getByRole("link", { name: "adatkezelési tájékoztatót" })
         .getAttribute("href"),
     ).toBe(ADATKEZELES_CIM)
+  })
+})
+
+describe("a regisztráció az átvett címmel", () => {
+  it("a mondat mellett az elfelejtett jelszó lapra visz", async () => {
+    vi.mocked(signup).mockResolvedValueOnce({
+      state: "error",
+      error: "imported_account_reset",
+    })
+    render(<LoginTemplate />)
+    fireEvent.click(screen.getByTestId("register-button"))
+    fireEvent.submit(screen.getByTestId("register-button").closest("form")!)
+    const link = await screen.findByTestId("register-forgot-password-link")
+    expect(link.getAttribute("href")).toBe("/hu/elfelejtett-jelszo")
+    expect(screen.getByTestId("register-error").textContent).toContain(
+      "régi webáruházunkból",
+    )
+  })
+
+  it("más hibánál nincs ilyen link", async () => {
+    vi.mocked(signup).mockResolvedValueOnce({
+      state: "error",
+      error: "generic",
+    })
+    render(<LoginTemplate />)
+    fireEvent.click(screen.getByTestId("register-button"))
+    fireEvent.submit(screen.getByTestId("register-button").closest("form")!)
+    await screen.findByTestId("register-error")
+    expect(screen.queryByTestId("register-forgot-password-link")).toBeNull()
   })
 })

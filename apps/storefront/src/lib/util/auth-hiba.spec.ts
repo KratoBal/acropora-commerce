@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
+
 import { describe, expect, it } from "vitest"
 
 import { translator } from "@lib/i18n/dictionary"
@@ -104,5 +107,31 @@ describe("a belépési hiba kódja", () => {
     expect(authHibaFelirat("password_short", en)).toBe(
       "The password must be at least 10 characters long.",
     )
+  })
+})
+
+/**
+ * A REGI BOLTBOL ATVETT CIM. MI PIROSIT: ha a hatter regisztraciot elutasito
+ * mondata (a kapcsolo mindket allasaban) az altalanos hibara cserelodik, vagy
+ * a kirakat magyar szovege elter a hattertol.
+ */
+describe("az átvett cím elutasítása", () => {
+  const hatter = readFileSync(
+    join(
+      __dirname,
+      "../../../../backend/src/workflows/utils/unas-lazy-password/lazy-password.ts",
+    ),
+    "utf8",
+  )
+  const mondat = (nev: string) =>
+    new RegExp(`export const ${nev} =\\s*"([^"]+)"`).exec(hatter)?.[1] ?? ""
+
+  it.each([
+    ["IMPORTED_SIGN_UP_REFUSAL", "imported_account"],
+    ["IMPORTED_SIGN_UP_REFUSAL_SWITCHED_OFF", "imported_account_reset"],
+  ] as const)("%s: saját kód, ugyanaz a magyar mondat", (nev, kod) => {
+    expect(mondat(nev)).not.toBe("")
+    expect(authHibaKod(new Error(mondat(nev)))).toBe(kod)
+    expect(authHibaFelirat(kod, translator("hu"))).toBe(mondat(nev))
   })
 })
