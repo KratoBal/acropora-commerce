@@ -29,6 +29,7 @@ const SzandekLink = ({
   onTouchCancel,
   onFocus,
   onBlur,
+  onClick,
   ...props
 }: Props) => {
   const [szandek, setSzandek] = useState(false)
@@ -60,6 +61,11 @@ const SzandekLink = ({
       onMouseEnter={(e) => {
         indul()
         onMouseEnter?.(e)
+      }}
+      onClick={(e) => {
+        // the click asks for the page itself; the pending request would ask for it a second time
+        megse()
+        onClick?.(e)
       }}
       onMouseLeave={(e) => {
         megse()

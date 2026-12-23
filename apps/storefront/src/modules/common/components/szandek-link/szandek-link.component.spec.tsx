@@ -63,6 +63,11 @@ describe("SzandekLink", () => {
     ["a scroll that began on it", fireEvent.touchStart, fireEvent.touchMove],
     ["a cancelled touch", fireEvent.touchStart, fireEvent.touchCancel],
     ["tabbing past it", fireEvent.focus, fireEvent.blur],
+    [
+      "a tap, which asks for the page itself,",
+      fireEvent.touchStart,
+      fireEvent.click,
+    ],
   ])("%s asks for nothing", (_nev, kezd, elmegy) => {
     render(<SzandekLink href="/hu/store">x</SzandekLink>)
     kezd(link())
@@ -73,7 +78,11 @@ describe("SzandekLink", () => {
   })
 
   it("the caller's own handlers run too", () => {
-    const kezelok = { onMouseEnter: vi.fn(), onFocus: vi.fn() }
+    const kezelok = {
+      onMouseEnter: vi.fn(),
+      onFocus: vi.fn(),
+      onClick: vi.fn(),
+    }
     render(
       <SzandekLink href="/hu/store" {...kezelok}>
         x
@@ -81,6 +90,8 @@ describe("SzandekLink", () => {
     )
     fireEvent.mouseEnter(link())
     fireEvent.focus(link())
+    fireEvent.click(link())
+    expect(kezelok.onClick).toHaveBeenCalledTimes(1)
     expect(kezelok.onMouseEnter).toHaveBeenCalledTimes(1)
     expect(kezelok.onFocus).toHaveBeenCalledTimes(1)
   })

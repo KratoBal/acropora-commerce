@@ -33,6 +33,8 @@ export type KatalogusSzerkezet = {
   markak(kategoriaId?: string): MarkaSor[]
   /** Photo candidates for a tile: of the first thirty products the purchasable ones with a photo, the most expensive first. */
   kepJeloltek(kategoriaIdk: readonly string[]): string[]
+  /** The products (ids) in any of the categories. */
+  termekIdk(kategoriaIdk: readonly string[]): Set<string>
   /** The first photo in the categories, or `null`. */
   elsoKep(kategoriaIdk: readonly string[]): string | null
 }
@@ -41,6 +43,7 @@ export type KatalogusSzerkezet = {
 const KEP_MINTA = 30
 
 type Tetel = {
+  id: string
   kep: string | null
   marka: SzerkezetTermek["collection"]
   veheto: boolean
@@ -59,6 +62,7 @@ export function szerkezetEpit(
     latott.add(termek.id)
     const hely = tetelek.length
     tetelek.push({
+      id: termek.id,
       kep: termek.thumbnail ?? null,
       marka: termek.collection,
       veheto: anyVariantPurchasable(termek),
@@ -100,6 +104,7 @@ export function szerkezetEpit(
         .filter(({ kep, veheto }) => kep && veheto)
         .sort((a, b) => b.rang - a.rang)
         .map(({ kep }) => kep as string),
+    termekIdk: (idk) => new Set(tagok(idk).map(({ id }) => id)),
     elsoKep: (idk) => tagok(idk).find(({ kep }) => kep)?.kep ?? null,
   }
 }

@@ -55,7 +55,7 @@ type Sor = {
   metadata?: Record<string, unknown> | null
 }
 type KategoriaSor = Sor & { id?: string; parent_category_id?: string | null }
-export type TermekSor = Sor & { categories?: { id?: string }[] | null }
+export type TermekSor = Sor
 
 /**
  * A SITEMAP RESZEI TIPUSONKENT (FE-5, Balazs 6. dontese, 2026-10-07: "tipusonkent
@@ -292,22 +292,4 @@ export function sitemapBejegyzesek(
 ): SitemapBejegyzes[] {
   const reszek = sitemapReszek(bemenet)
   return SITEMAP_TIPUSOK.flatMap((tipus) => reszek[tipus])
-}
-
-/**
- * A termekes kategoriak halmaza. Ha EGYETLEN termeken sem jott `categories`
- * mezo, a valasz nem hordozta az adatot: `undefined`, es a kategoriak
- * szures nelkul mennek ki (egy hianyzo mezo nem uritheti ki a listat).
- */
-export function termekesKategoriakBol(
-  sorok: readonly TermekSor[],
-): Set<string> | undefined {
-  if (!sorok.some((s) => Array.isArray(s.categories))) return undefined
-  return new Set(
-    sorok.flatMap((s) =>
-      (s.categories ?? [])
-        .map((c) => c.id)
-        .filter((id): id is string => Boolean(id)),
-    ),
-  )
 }

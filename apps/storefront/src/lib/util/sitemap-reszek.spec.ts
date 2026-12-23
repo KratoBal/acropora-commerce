@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { valogatasCanonical } from "./lap-canonical"
-import {
-  SITEMAP_TIPUSOK,
-  sitemapReszek,
-  termekesKategoriakBol,
-} from "./sitemap-bejegyzesek"
+import { SITEMAP_TIPUSOK, sitemapReszek } from "./sitemap-bejegyzesek"
 import { sitemapIndexXml, urlsetXml } from "./sitemap-xml"
 
 /**
@@ -66,15 +62,6 @@ describe("a sitemap részei típusonként", () => {
 
   it("termékadat nélkül nem szűr: egy hiányzó mező nem üríti ki a listát", () => {
     expect(reszek(undefined).kategoriak).toHaveLength(3)
-    expect(
-      termekesKategoriakBol([{ handle: "a" }, { handle: "b" }]),
-    ).toBeUndefined()
-    expect(
-      termekesKategoriakBol([
-        { handle: "a", categories: [{ id: "c_sps" }] },
-        { handle: "b", categories: [] },
-      ]),
-    ).toEqual(new Set(["c_sps"]))
   })
 
   it("a saját robots-tiltású termék kimarad a termék-sitemapből (t13)", () => {

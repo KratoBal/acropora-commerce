@@ -5,6 +5,7 @@ const adat = vi.hoisted(() => ({
   kezdolapTartalom: vi.fn(),
   kategoriaOszlop: vi.fn(),
   veletlenValogatas: vi.fn(),
+  mostErkezett: vi.fn(),
   regiMetaadat: vi.fn(),
 }))
 vi.mock("@lib/data/kezdolap-tartalom", () => ({
@@ -13,6 +14,7 @@ vi.mock("@lib/data/kezdolap-tartalom", () => ({
 vi.mock("@lib/data/uj-kezdolap", () => ({
   kategoriaOszlop: adat.kategoriaOszlop,
   veletlenValogatas: adat.veletlenValogatas,
+  mostErkezett: adat.mostErkezett,
 }))
 vi.mock("@modules/uj-kezdolap/carousel", () => ({
   default: ({ diak }: { diak: unknown[] }) => (
@@ -31,7 +33,11 @@ vi.mock("@modules/uj-kezdolap/mert-ezt-nezted", () => ({
 vi.mock("@modules/uj-kezdolap/vasarlasi-cel", () => ({
   default: () => <div data-testid="x-cel" />,
 }))
-vi.mock("@modules/uj-kezdolap/most-erkezett", () => ({ default: () => null }))
+vi.mock("@modules/uj-kezdolap/most-erkezett", () => ({
+  default: ({ termekek }: { termekek: unknown[] }) => (
+    <div data-testid="x-erkezett" data-darab={termekek.length} />
+  ),
+}))
 vi.mock("@modules/uj-kezdolap/youtube", () => ({
   default: () => <div data-testid="x-youtube" />,
 }))
@@ -55,6 +61,7 @@ beforeEach(() => {
   adat.veletlenValogatas
     .mockReset()
     .mockResolvedValue([{ id: "p1" }, { id: "p2" }])
+  adat.mostErkezett.mockReset().mockResolvedValue([{ termek: { id: "p9" } }])
   adat.kezdolapTartalom.mockReset()
 })
 afterEach(cleanup)
@@ -68,6 +75,27 @@ const lap = async (tartalom: unknown) => {
   render(await UjKezdolap({ params: Promise.resolve({ countryCode: "hu" }) }))
   return Number(screen.getByTestId("carousel-diak").getAttribute("data-darab"))
 }
+
+/**
+ * WHAT TURNS IT RED: the arrivals row asking for its products only after the others answered (at the shop it would queue once more, and the
+ * homepage was the slowest page after an emptying); its products not reaching the row.
+ */
+describe("the homepage's product data", () => {
+  it("is asked for all at once, and the arrivals reach their row", async () => {
+    adat.kezdolapTartalom.mockResolvedValue(null)
+    let kesz = (_: unknown[]) => {}
+    adat.veletlenValogatas.mockReturnValue(
+      new Promise((resolve) => (kesz = resolve)),
+    )
+    const oldal = UjKezdolap({ params: Promise.resolve({ countryCode: "hu" }) })
+    await vi.waitFor(() => expect(adat.mostErkezett).toHaveBeenCalledWith("hu"))
+    kesz([])
+    render(await oldal)
+    expect(screen.getByTestId("x-erkezett").getAttribute("data-darab")).toBe(
+      "1",
+    )
+  })
+})
 
 describe("az uj kezdolap carousel-adata", () => {
   it("no record, or slides not set: no slides at all (never the starting samples)", async () => {

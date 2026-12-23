@@ -44,6 +44,7 @@ beforeEach(() => {
     { id: "c-fiu", handle: "klownhalak", parent_category_id: "c-halak" },
   ])
   adat.listProducts.mockReset()
+  adat.katalogusSzerkezet.mockReset().mockResolvedValue(szerkezetEpit([]))
 })
 
 /**
@@ -124,6 +125,42 @@ describe("mostErkezett", () => {
       (c) => c[0].queryParams.fields === SZUK_MEZOK,
     )
     expect(szukHivasok.map((c) => c[0].pageParam)).toEqual([1, 2, 3])
+  })
+
+  it("the pages the structure knows of are asked for together; one it did not know of still comes", async () => {
+    adat.katalogusSzerkezet.mockResolvedValue(
+      szerkezetEpit(
+        Array.from({ length: 150 }, (_, i) => ({
+          id: `p${i}`,
+          categories: [{ id: "c-fiu" }],
+        })),
+      ),
+    )
+    const kint: number[] = []
+    const egyutt: number[][] = []
+    adat.listProducts.mockImplementation(
+      async (arg: {
+        pageParam?: number
+        queryParams: Record<string, unknown>
+      }) => {
+        if (arg.queryParams.fields !== SZUK_MEZOK)
+          return { response: { products: [], count: 0 } }
+        const n = arg.pageParam ?? 1
+        kint.push(n)
+        await new Promise((resolve) => setTimeout(resolve, 5))
+        if (kint.length) egyutt.push(kint.splice(0))
+        return {
+          response: {
+            products: Array.from({ length: n <= 2 ? 100 : 20 }, (_, i) =>
+              jelolt(`p${n}-${i}`, null),
+            ),
+            count: 220,
+          },
+        }
+      },
+    )
+    await mostErkezett("hu", "2026-12-13")
+    expect(egyutt).toEqual([[1, 2], [3]])
   })
 
   it("the lean request asks for the stock fields the buyable filter needs, and nothing heavier", () => {
@@ -278,24 +315,29 @@ describe("veletlenValogatas", () => {
     expect(new Set(lista.map((k) => k.id)).size).toBe(18)
   })
 
-  /** AZ ELO ALLAT JELZO (Picasso 72215): a kartya a fotot kitoltve mutatja, a csomagolast egeszben. MI PIROSIT: ha egy elo allat kategoria LESZARMAZOTTJABAN allo termek (a klownhal a halak alatt) nem kapna jelzot; ha egy csomagolt termek kapna; ha a lekeres nem kerne a kategoriakat (a mezok nem tartalmaznak categories.id-t). */
-  it("a product in the livestock subtree is flagged, a packaged one is not, and the request asks for the categories", async () => {
+  /**
+   * THE LIVESTOCK MARK (Picasso 72215): a livestock photo fills its card, a packshot shows whole. WHAT TURNS IT RED: a product in a
+   * DESCENDANT of a livestock category (a clownfish under the fish) without the mark; a packshot with it; the mark read from the listing,
+   * whose narrow `categories.id` form the Store API answers with nothing; the row lost when the structure is not there.
+   */
+  it("a product in the livestock subtree is flagged, a packaged one is not", async () => {
+    adat.katalogusSzerkezet.mockResolvedValue(
+      szerkezetEpit([
+        { id: "p1", categories: [{ id: "c-fiu" }] },
+        { id: "p2", categories: [{ id: "c-egyeb" }] },
+      ]),
+    )
     adat.listProducts.mockResolvedValue({
-      response: {
-        products: [
-          termek(1, { categories: [{ id: "c-fiu" }] }),
-          termek(2, { categories: [{ id: "c-egyeb" }] }),
-          termek(3),
-        ],
-      },
+      response: { products: [termek(1), termek(2), termek(3)] },
     })
-    const lista = await veletlenValogatas("hu")
-    const jelzo = Object.fromEntries(lista.map((k) => [k.id, k.eloAllat]))
-    expect(jelzo).toEqual({ p1: true, p2: false, p3: false })
-    const kerdes = adat.listProducts.mock.calls[0]![0] as {
-      queryParams: { fields: string }
-    }
-    expect(kerdes.queryParams.fields).toContain("+categories.id")
+    const jelzok = async () =>
+      Object.fromEntries(
+        (await veletlenValogatas("hu")).map((k) => [k.id, k.eloAllat]),
+      )
+    expect(await jelzok()).toEqual({ p1: true, p2: false, p3: false })
+
+    adat.katalogusSzerkezet.mockRejectedValue(new Error("502"))
+    expect(await jelzok()).toEqual({ p1: false, p2: false, p3: false })
   })
 
   it("the order is random, not the list's own", async () => {
