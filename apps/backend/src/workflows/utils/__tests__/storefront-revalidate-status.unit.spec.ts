@@ -3,7 +3,9 @@ import priceChangedRevalidate from "../../../subscribers/price-changed-revalidat
 import productChangedRevalidate from "../../../subscribers/product-changed-revalidate"
 import {
   noteRevalidateRequest,
+  resetRevalidateBurst,
   resetRevalidateMemory,
+  REVALIDATE_QUIET_MS,
   sendStorefrontRevalidate,
   storefrontRevalidateStatus,
 } from "../storefront-revalidate"
@@ -179,7 +181,7 @@ describe("the requests", () => {
       const args = { container: { resolve: () => logger() }, event: { data: { id: "x" } } } as never
       await priceChangedRevalidate(args)
       await priceChangedRevalidate(args)
-      await jest.advanceTimersByTimeAsync(3_000)
+      await jest.advanceTimersByTimeAsync(REVALIDATE_QUIET_MS)
       expect(fetchSpy).toHaveBeenCalledTimes(1)
       expect(storefrontRevalidateStatus({} as never).last_attempt).toMatchObject({
         trigger: "price-changed",
@@ -189,6 +191,7 @@ describe("the requests", () => {
       })
     } finally {
       fetchSpy.mockRestore()
+      resetRevalidateBurst()
       jest.useRealTimers()
       process.env = saved
     }

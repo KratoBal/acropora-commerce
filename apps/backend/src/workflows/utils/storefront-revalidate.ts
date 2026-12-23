@@ -11,8 +11,8 @@
  * whatever path wrote the price.
  *
  * One price write is one event, and a projection run writes hundreds. The
- * calls are coalesced: the first event starts a short window, and the window
- * ends in ONE call. A failed call is logged and never thrown: a cache that
+ * calls are coalesced over price, stock and product events together: ONE call
+ * when the burst has ended (`revalidateBurst`). A failed call is logged and never thrown: a cache that
  * stays stale until the next change is better than a price write that fails.
  */
 export const PRICE_CHANGE_EVENTS = [
@@ -209,7 +209,7 @@ export async function sendStorefrontRevalidate(
 }
 
 /**
- * One call per window. `request()` is cheap and synchronous: the subscriber
+ * One call per window, for the brands' own tag. `request()` is cheap and synchronous: the caller
  * calls it for every event, and only the first in a window starts a timer.
  */
 export function revalidateCoalescer(
@@ -229,4 +229,80 @@ export function revalidateCoalescer(
       }, windowMs);
     },
   };
+}
+
+/** How long it has to be quiet before the call: a projection writes its next row within this time. */
+export const REVALIDATE_QUIET_MS = 10_000
+/** The longest a change waits, however long the burst is. A sold-out product must not stay "in stock" for longer. */
+export const REVALIDATE_MAX_WAIT_MS = 30_000
+
+type Clock = {
+  now: () => number
+  /** Starts a timer and gives back what cancels it. */
+  after: (run: () => void, ms: number) => () => void
+}
+const systemClock: Clock = {
+  now: () => Date.now(),
+  after: (run, ms) => {
+    const timer = setTimeout(run, ms)
+    return () => clearTimeout(timer)
+  },
+}
+
+/**
+ * ONE CALL PER BURST (card bcc3abed). Every call empties ALL the storefront's pages, and every page is then made again. Price, stock
+ * and product events each had a window of their own, starting at the FIRST event: a projection run of minutes emptied the shop up to
+ * three times every three seconds, and no page stayed ready. Now the three share one: the call goes out when nothing has changed for
+ * `quietMs`, and at the latest `maxWaitMs` after the first change it has not carried yet. A change that arrives after a call starts a
+ * new wait, so the last change of a burst is always followed by a call.
+ *
+ * `send` gets the sources that asked, for the diagnostic row.
+ */
+export function revalidateBurst(
+  send: (sources: string[]) => Promise<unknown>,
+  { quietMs, maxWaitMs, clock = systemClock }: { quietMs: number; maxWaitMs: number; clock?: Clock },
+) {
+  const sources = new Set<string>()
+  let first = 0
+  let cancel: (() => void) | null = null
+  const fire = () => {
+    cancel = null
+    const asked = [...sources].sort()
+    sources.clear()
+    void send(asked)
+  }
+  return {
+    request(source: string): void {
+      const now = clock.now()
+      if (cancel) cancel()
+      else first = now
+      sources.add(source)
+      cancel = clock.after(fire, Math.max(Math.min(quietMs, first + maxWaitMs - now), 0))
+    },
+  }
+}
+
+let burst: ReturnType<typeof revalidateBurst> | null = null
+
+/** Test seam: the burst is the process's. */
+export const resetRevalidateBurst = (): void => {
+  burst = null
+}
+
+/**
+ * What the price, stock and product subscribers do with an event. Without the address and the secret it does nothing.
+ */
+export function requestProductsRevalidate(source: string, logger: () => Logger): void {
+  noteRevalidateRequest(source)
+  if (!storefrontRevalidateConfig(process.env)) return
+  burst ??= revalidateBurst(
+    (sources) => {
+      const config = storefrontRevalidateConfig(process.env)
+      return config
+        ? sendStorefrontRevalidate(config, logger(), undefined, undefined, sources.join("+"))
+        : Promise.resolve(false)
+    },
+    { quietMs: REVALIDATE_QUIET_MS, maxWaitMs: REVALIDATE_MAX_WAIT_MS },
+  )
+  burst.request(source)
 }
