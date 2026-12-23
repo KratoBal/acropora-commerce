@@ -3416,6 +3416,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "FOXPOST locker or pickup point · 1–2 working days"
   },
   {
+    "key": "checkoutShipping.modeFoxpostWaitingText",
+    "group": "penztar",
+    "hu": "FOXPOST automata vagy átvételi pont · az érkezésről értesítünk",
+    "en": "FOXPOST locker or pickup point · we will let you know when it arrives"
+  },
+  {
     "key": "checkoutShipping.modeGlsPoint",
     "group": "penztar",
     "hu": "GLS csomagpont",
@@ -3426,6 +3432,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "penztar",
     "hu": "GLS ParcelShop vagy automata · 1–2 munkanap",
     "en": "GLS ParcelShop or locker · 1–2 working days"
+  },
+  {
+    "key": "checkoutShipping.modeGlsPointWaitingText",
+    "group": "penztar",
+    "hu": "GLS ParcelShop vagy automata · az érkezésről értesítünk",
+    "en": "GLS ParcelShop or locker · we will let you know when it arrives"
   },
   {
     "key": "checkoutShipping.modeGlsPointHeavy",
@@ -3440,6 +3452,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "GLS ParcelShop · 1–2 working days"
   },
   {
+    "key": "checkoutShipping.modeGlsPointHeavyWaitingText",
+    "group": "penztar",
+    "hu": "GLS ParcelShop · az érkezésről értesítünk",
+    "en": "GLS ParcelShop · we will let you know when it arrives"
+  },
+  {
     "key": "checkoutShipping.modeGlsHome",
     "group": "penztar",
     "hu": "GLS házhozszállítás",
@@ -3452,6 +3470,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Delivery to the address you gave · 1–2 working days"
   },
   {
+    "key": "checkoutShipping.modeGlsHomeWaitingText",
+    "group": "penztar",
+    "hu": "Kézbesítés a megadott címre · az érkezésről értesítünk",
+    "en": "Delivery to the address you gave · we will let you know when it arrives"
+  },
+  {
     "key": "checkoutShipping.modeGlsHomeHeavy",
     "group": "penztar",
     "hu": "GLS nehézáru házhozszállítás",
@@ -3462,6 +3486,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "penztar",
     "hu": "Kézbesítés a megadott címre · 1–2 munkanap",
     "en": "Delivery to the address you gave · 1–2 working days"
+  },
+  {
+    "key": "checkoutShipping.modeGlsHomeHeavyWaitingText",
+    "group": "penztar",
+    "hu": "Kézbesítés a megadott címre · az érkezésről értesítünk",
+    "en": "Delivery to the address you gave · we will let you know when it arrives"
   },
   {
     "key": "checkoutShipping.modeMplHome",

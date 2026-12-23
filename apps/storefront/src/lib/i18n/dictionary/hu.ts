@@ -1465,14 +1465,23 @@ export const hu = {
     pickupBlockedUnknown:
       "Az üzletben most nincs készleten a kosarad egyik tétele, ezért bolti átvétellel nem kérheted.",
     modeFoxpostText: "FOXPOST automata vagy átvételi pont · 1–2 munkanap",
+    modeFoxpostWaitingText:
+      "FOXPOST automata vagy átvételi pont · az érkezésről értesítünk",
     modeGlsPoint: "GLS csomagpont",
     modeGlsPointText: "GLS ParcelShop vagy automata · 1–2 munkanap",
+    modeGlsPointWaitingText:
+      "GLS ParcelShop vagy automata · az érkezésről értesítünk",
     modeGlsPointHeavy: "GLS nehézáru csomagpont",
     modeGlsPointHeavyText: "GLS ParcelShop · 1–2 munkanap",
+    modeGlsPointHeavyWaitingText: "GLS ParcelShop · az érkezésről értesítünk",
     modeGlsHome: "GLS házhozszállítás",
     modeGlsHomeText: "Kézbesítés a megadott címre · 1–2 munkanap",
+    modeGlsHomeWaitingText:
+      "Kézbesítés a megadott címre · az érkezésről értesítünk",
     modeGlsHomeHeavy: "GLS nehézáru házhozszállítás",
     modeGlsHomeHeavyText: "Kézbesítés a megadott címre · 1–2 munkanap",
+    modeGlsHomeHeavyWaitingText:
+      "Kézbesítés a megadott címre · az érkezésről értesítünk",
     modeMplHome: "MPL házhozszállítás",
     modeMplHomeText: "Kézbesítés a megadott címre",
     modeMplPostapont: "MPL Postapont",

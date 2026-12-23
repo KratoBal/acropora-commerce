@@ -176,24 +176,29 @@ export type SzallitasiSorFajta =
 
 const SZALLITASI_SOR_KULCS: Record<
   Exclude<SzallitasiSorFajta, "foxpost">,
-  { nev: Key; leiras: Key }
+  // `varo`: rendelesre jovo tetel mellett (nincs napszam); az MPL-leirasok eleve nem igernek napot
+  { nev: Key; leiras: Key; varo?: Key }
 > = {
   glsPont: {
     nev: "checkoutShipping.modeGlsPoint",
     leiras: "checkoutShipping.modeGlsPointText",
+    varo: "checkoutShipping.modeGlsPointWaitingText",
   },
   // a nehezaru csak ParcelShopba mehet (a hatter szabalya)
   glsPontNehez: {
     nev: "checkoutShipping.modeGlsPointHeavy",
     leiras: "checkoutShipping.modeGlsPointHeavyText",
+    varo: "checkoutShipping.modeGlsPointHeavyWaitingText",
   },
   glsHaz: {
     nev: "checkoutShipping.modeGlsHome",
     leiras: "checkoutShipping.modeGlsHomeText",
+    varo: "checkoutShipping.modeGlsHomeWaitingText",
   },
   glsHazNehez: {
     nev: "checkoutShipping.modeGlsHomeHeavy",
     leiras: "checkoutShipping.modeGlsHomeHeavyText",
+    varo: "checkoutShipping.modeGlsHomeHeavyWaitingText",
   },
   mplHaz: {
     nev: "checkoutShipping.modeMplHome",
@@ -213,9 +218,21 @@ const SZALLITASI_SOR_KULCS: Record<
 export function szallitasiSor(
   fajta: SzallitasiSorFajta,
   t: Translate = translator("hu"),
+  /** Van a kosarban csak rendelesre jovo tetel (4941322a): a napszam helyett az erkezesrol szolunk. */
+  rendelesre = false,
 ): { nev: string; leiras: string } {
   if (fajta === "foxpost")
-    return { nev: "FOXPOST", leiras: t("checkoutShipping.modeFoxpostText") }
+    return {
+      nev: "FOXPOST",
+      leiras: t(
+        rendelesre
+          ? "checkoutShipping.modeFoxpostWaitingText"
+          : "checkoutShipping.modeFoxpostText",
+      ),
+    }
   const kulcs = SZALLITASI_SOR_KULCS[fajta]
-  return { nev: t(kulcs.nev), leiras: t(kulcs.leiras) }
+  return {
+    nev: t(kulcs.nev),
+    leiras: t((rendelesre && kulcs.varo) || kulcs.leiras),
+  }
 }
