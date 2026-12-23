@@ -201,3 +201,29 @@ describe("a bolti atvetel sorának alcíme", () => {
     expect(alcim).not.toMatch(/zárva/i)
   })
 })
+
+/*
+  RENDELESRE JOVO TETEL ES BOLTI ATVETEL (acrobot 79344). MI PIROSIT: ha a vevo a bolti atvetel soran nem olvassa, hogy
+  meg nincs mit atvenni; ha a keszleten levo kosarnal vagy a letiltott atvetelnel is ott all a mondat.
+*/
+describe("bolti atvetel rendelesre jovo tetellel", () => {
+  const sor = (rendelesre: boolean, letiltva = false) => {
+    cleanup()
+    render(
+      <A2Provider ertek>
+        <Shipping
+          cart={kosar()}
+          availableShippingMethods={[haz(), atvetel("so-bolt", letiltva)]}
+          rendelesre={rendelesre}
+        />
+      </A2Provider>,
+    )
+    return screen.getByTestId("bolti-atvetel-alcim").textContent ?? ""
+  }
+
+  it("a sor alcime az erkezesrol szol, keszletnel es letiltott atvetelnel nem", () => {
+    expect(sor(true)).toMatch(/ · az érkezésről értesítünk$/)
+    expect(sor(false)).not.toContain("értesítünk")
+    expect(sor(true, true)).not.toContain("értesítünk")
+  })
+})
