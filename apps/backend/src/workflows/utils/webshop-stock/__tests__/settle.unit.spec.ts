@@ -171,6 +171,9 @@ describe("settleStock", () => {
     await expect(settleStock("order_1", invoice([["i1", 1]]), s.ops)).rejects.toThrow("done")
     await settleStock("order_1", invoice([["i1", 1]]), s.ops)
     expect([s.state.stocked.a, s.reserved("a")]).toEqual([4, 2])
+    // the repeat found the settled number: the row kept what it took, so the storno brings it back
+    await restoreStock("order_1", invoice([["i1", 1]]), s.ops)
+    expect([s.state.stocked.a, s.reserved("a")]).toEqual([5, 3])
   })
 
   it("stopped between the stock and the release: the repeat errs towards fewer pieces, never more", async () => {
