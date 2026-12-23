@@ -2,7 +2,19 @@ import { HttpTypes } from "@medusajs/types"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 
 interface MinPricedProduct extends HttpTypes.StoreProduct {
-  _minPrice?: number
+  _minPrice?: number | null
+}
+
+/**
+ * The lowest price among the variants that have one, or null when none has: a missing price is not 0, so such a product
+ * goes to the END in both price orders (card 6368dccd, acrobot 79425). A real 0 amount stays a price.
+ */
+const minPrice = (product: HttpTypes.StoreProduct): number | null => {
+  const amounts = (product.variants ?? []).flatMap((variant) => {
+    const amount = variant?.calculated_price?.calculated_amount
+    return typeof amount === "number" ? [amount] : []
+  })
+  return amounts.length ? Math.min(...amounts) : null
 }
 
 /**
@@ -20,21 +32,16 @@ export function sortProducts(
   if (["price_asc", "price_desc"].includes(sortBy)) {
     // Precompute the minimum price for each product
     sortedProducts.forEach((product) => {
-      if (product.variants && product.variants.length > 0) {
-        product._minPrice = Math.min(
-          ...product.variants.map(
-            (variant) => variant?.calculated_price?.calculated_amount || 0,
-          ),
-        )
-      } else {
-        product._minPrice = Infinity
-      }
+      product._minPrice = minPrice(product)
     })
 
-    // Sort products based on the precomputed minimum prices
+    // The sort is stable: products without a price keep their order among themselves
     sortedProducts.sort((a, b) => {
-      const diff = a._minPrice! - b._minPrice!
-      return sortBy === "price_asc" ? diff : -diff
+      const left = a._minPrice ?? null
+      const right = b._minPrice ?? null
+      if (left === null || right === null)
+        return left === right ? 0 : left === null ? 1 : -1
+      return sortBy === "price_asc" ? left - right : right - left
     })
   }
 

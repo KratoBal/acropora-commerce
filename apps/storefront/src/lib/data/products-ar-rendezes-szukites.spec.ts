@@ -194,10 +194,16 @@ describe("listProductsWithSort, ar szerinti rendezes szuk rendezo korrel", () =>
       sortBy: "price_desc",
       countryCode: "hu",
     })
-    // csokkenoen az ar nelkuli (Infinity) termek elol van
+    // az ar nelkuli csokkenoen is a vegen (acrobot 79425): a masodik lapot ez mar nem tolja el
+    const hianyzik = (i: number) => i % 97 === 0
     const ELVART_CSOKKENO = KATALOGUS.map((_, i) => i)
-      .sort((a, b) => (kulcs(a) === kulcs(b) ? 0 : kulcs(b) - kulcs(a)))
+      .sort((a, b) => {
+        if (hianyzik(a) || hianyzik(b))
+          return hianyzik(a) === hianyzik(b) ? 0 : hianyzik(a) ? 1 : -1
+        return kulcs(b) - kulcs(a)
+      })
       .map((i) => `p${i}`)
+    expect(ELVART_CSOKKENO.slice(-3)).toEqual(["p0", "p97", "p194"])
     expect(masodik.response.products.map((p) => p.id)).toEqual(
       ELVART_CSOKKENO.slice(12, 24),
     )
