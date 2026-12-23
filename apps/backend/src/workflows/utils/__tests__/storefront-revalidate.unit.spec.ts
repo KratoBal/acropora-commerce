@@ -15,6 +15,10 @@ import {
   INVENTORY_CHANGE_EVENTS,
   PRICE_CHANGE_EVENTS,
   PRODUCT_CHANGE_EVENTS,
+  resetRevalidateBurst,
+  REVALIDATE_MAX_WAIT_MS,
+  REVALIDATE_QUIET_MS,
+  revalidateBurst,
   revalidateCoalescer,
   sendStorefrontRevalidate,
   storefrontRevalidateConfig,
@@ -102,7 +106,7 @@ describe("sending the revalidate", () => {
   })
 })
 
-describe("one call per window", () => {
+describe("one call per window (the brands)", () => {
   it("many events in a window make one call, and the next window another", () => {
     const timers: (() => void)[] = []
     const send = jest.fn(async () => true)
@@ -113,6 +117,80 @@ describe("one call per window", () => {
     expect(send).toHaveBeenCalledTimes(1)
     coalescer.request()
     expect(timers).toHaveLength(2)
+  })
+})
+
+/*
+  ONE EMPTYING PER BURST (card bcc3abed). WHAT TURNS THIS RED: a call for every few seconds of a projection run; the three kinds of
+  event each with a call of their own; the last change of a burst left without a call (an old price until the next change); a burst
+  that never goes quiet holding a sold-out product "in stock" beyond the limit.
+*/
+describe("one call per burst", () => {
+  const settings = { quietMs: 10_000, maxWaitMs: 30_000 }
+  beforeEach(() => jest.useFakeTimers())
+  afterEach(() => jest.useRealTimers())
+
+  it("goes out when the burst has ended, once, whatever the changes were", () => {
+    const send = jest.fn(async () => true)
+    const burst = revalidateBurst(send, settings)
+    for (const source of ["price-changed", "inventory-changed", "price-changed"]) {
+      burst.request(source)
+      jest.advanceTimersByTime(4_000)
+    }
+    // 12 s after the first change, 4 s after the last
+    expect(send).not.toHaveBeenCalled()
+    jest.advanceTimersByTime(5_999)
+    expect(send).not.toHaveBeenCalled()
+    jest.advanceTimersByTime(1)
+    expect(send.mock.calls).toEqual([[["inventory-changed", "price-changed"]]])
+    jest.advanceTimersByTime(600_000)
+    expect(send).toHaveBeenCalledTimes(1)
+    // the next burst names its own source only
+    burst.request("product-changed")
+    jest.advanceTimersByTime(10_000)
+    expect(send.mock.calls.slice(1)).toEqual([[["product-changed"]]])
+  })
+
+  it("a run of five minutes: a call every thirty seconds, and one after its last change", () => {
+    const at: number[] = []
+    const burst = revalidateBurst(async () => at.push(Date.now()), settings)
+    const start = Date.now()
+    let last = 0
+    for (let i = 0; i < 300; i++) {
+      burst.request("price-changed")
+      last = Date.now()
+      jest.advanceTimersByTime(1_000)
+    }
+    jest.advanceTimersByTime(60_000)
+    expect(at[0]! - start).toBe(30_000)
+    expect(at.length).toBeLessThanOrEqual(11)
+    for (let i = 1; i < at.length; i++) expect(at[i]! - at[i - 1]!).toBeLessThanOrEqual(31_000)
+    // the last change is never left without a call
+    expect(at.at(-1)!).toBeGreaterThan(last)
+    expect(at.at(-1)!).toBeLessThanOrEqual(last + 10_000)
+  })
+
+  it("the three subscribers share one call, and the limits are the agreed ones", async () => {
+    expect([REVALIDATE_QUIET_MS, REVALIDATE_MAX_WAIT_MS]).toEqual([10_000, 30_000])
+    const saved = { ...process.env }
+    const fetchSpy = jest.spyOn(globalThis, "fetch").mockResolvedValue({ ok: true, status: 200 } as never)
+    process.env.ACROPORA_STOREFRONT_URL = "https://shop.example.test"
+    process.env.STOREFRONT_REVALIDATE_SECRET = "titok"
+    resetRevalidateBurst()
+    try {
+      const args = { container: { resolve: () => logger() }, event: { data: { id: "x" } } } as never
+      await productChangedRevalidate(args)
+      await jest.advanceTimersByTimeAsync(5_000)
+      await priceChangedRevalidate(args)
+      await inventoryChangedRevalidate(args)
+      await jest.advanceTimersByTimeAsync(REVALIDATE_QUIET_MS)
+      expect(fetchSpy).toHaveBeenCalledTimes(1)
+      expect(JSON.parse(String(fetchSpy.mock.calls[0]![1]!.body))).toEqual({ tags: ["products"] })
+    } finally {
+      process.env = saved
+      fetchSpy.mockRestore()
+      resetRevalidateBurst()
+    }
   })
 })
 
