@@ -21,3 +21,17 @@ export function helyorzoNelkul(
   const tiszta = szoveg.replace(HELYORZO_RESZ, "").trim()
   return tiszta.length > 0 ? tiszta : null
 }
+
+/**
+ * A NYITOTT JELOLO (KITOLTENDO) A SZOTAR MELYIK KULCSAIN ALL (E6 orzo, acrobot 77687): a kulcs-utak (`guestOrder.privacyNote`), a szotar sorrendjeben, egyszer-egyszer. Az orzo (`helyorzo-hivok.spec.ts`) ebbol tudja, melyik kulcsot
+ * szabad csak a `helyorzoNelkul`-on at kirajzolni, a kiadasi kapu (`/api/health/lablec-szovegek`) pedig ebbol adja, hany jogi szoveg var meg kitoltesre (a vevo ezeket nem latja, de a lista csak akkor zold, ha elfogytak).
+ */
+export function helyorzosKulcsok(szotar: unknown, elotag = ""): string[] {
+  if (typeof szotar === "string")
+    return /KITÖLTENDŐ|TO BE FILLED IN/.test(szotar) && elotag ? [elotag] : []
+  if (szotar && typeof szotar === "object")
+    return Object.entries(szotar).flatMap(([k, v]) =>
+      helyorzosKulcsok(v, elotag ? `${elotag}.${k}` : k),
+    )
+  return []
+}
