@@ -7,6 +7,7 @@ const valtozat = (over: Record<string, unknown> = {}) => ({
   manage_inventory: true,
   allow_backorder: false,
   inventory_quantity: 3,
+  calculated_price: { calculated_amount: 1990, currency_code: "huf" },
   ...over,
 })
 const termek = (
@@ -58,6 +59,18 @@ describe("gyorsKosarFeltetel", () => {
         termek([valtozat()], { unas_order_quantity_step: "3" }),
       ),
     ).toBeNull()
+  })
+
+  it("no: a variant without a price, however it is stocked (the shop refuses it in the cart)", () => {
+    for (const calculated_price of [
+      undefined,
+      null,
+      { calculated_amount: null },
+      { calculated_amount: 0 },
+    ])
+      expect(
+        gyorsKosarFeltetel(termek([valtozat({ calculated_price })])),
+      ).toBeNull()
   })
 
   it("a backorderable or an unmanaged variant is buyable", () => {

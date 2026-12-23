@@ -29,7 +29,13 @@ const termek = (egyedi: boolean) =>
     metadata: egyedi ? { unique_piece: true } : {},
     options: [],
     variants: [
-      { id: "var_1", title: "Alap", options: [], manage_inventory: false },
+      {
+        id: "var_1",
+        title: "Alap",
+        options: [],
+        manage_inventory: false,
+        calculated_price: { calculated_amount: 1990, currency_code: "huf" },
+      },
     ],
   }) as never
 

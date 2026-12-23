@@ -7,6 +7,7 @@ import {
 } from "@modules/products/components/product-actions/minimum-order-quantity"
 import {
   uniquePieceOf,
+  variantPriced,
   variantPurchasable,
 } from "@modules/products/components/stock-state/availability"
 
@@ -27,6 +28,8 @@ export function gyorsKosarFeltetel(
   if (valtozatok.length !== 1) return null
   const valtozat = valtozatok[0]
   if (!valtozat?.id || !variantPurchasable(valtozat)) return null
+  // ar nelkul a bolt elutasitana
+  if (!variantPriced(valtozat)) return null
   if (uniquePieceOf(termek.metadata)) return null
   if (minimumOrderQuantity(termek) !== 1 || orderQuantityStep(termek) !== 1)
     return null

@@ -418,6 +418,20 @@ export function inventoryKnownOf(product: {
   )
 }
 
+/**
+ * VAN-E A VALTOZATNAK ARA A BOLTBAN. Ar nelkuli valtozatot a Medusa nem enged a kosarba ("do not have a price"), tehat a
+ * lap sem kinalhatja. Ugyanaz a feltetel, mint az ar kiirasae (`getPricesForVariant`): a hianyzo, a `null` es a nulla osszeg
+ * egyarant "nincs ar". A keszlettol fuggetlen, ezert kulon kerdes, nem az `Availability` egyik erteke.
+ */
+export function variantPriced(
+  variant:
+    | { calculated_price?: { calculated_amount?: number | null } | null }
+    | null
+    | undefined,
+): boolean {
+  return !!variant?.calculated_price?.calculated_amount
+}
+
 export type KeszletSor = { szoveg: string; kaphato: boolean }
 
 /**
@@ -427,8 +441,11 @@ export type KeszletSor = { szoveg: string; kaphato: boolean }
  */
 export function keszletSor(
   product: {
-    variants?: Parameters<typeof anyVariantPurchasable>[0]["variants"] &
-      Parameters<typeof inventoryKnownOf>[0]["variants"]
+    /** a keszlet mezoi es az ar (`variantPriced`) egyutt */
+    variants?:
+      | (ElerhetosegValtozat &
+          NonNullable<Parameters<typeof variantPriced>[0]>)[]
+      | null
   },
   /** The page's translator; Hungarian when the caller has none. */
   t: Translate = translator("hu"),
@@ -440,6 +457,8 @@ export function keszletSor(
   })
   if (allapot !== "KAPHATO")
     return { szoveg: t("stock.outOfStock"), kaphato: false }
+  if (!(product.variants ?? []).some((v) => variantPriced(v)))
+    return { szoveg: t("stock.notOrderable"), kaphato: false }
   const db =
     (product.variants?.length ?? 0) === 1
       ? scarcityCountOf(product.variants?.[0])

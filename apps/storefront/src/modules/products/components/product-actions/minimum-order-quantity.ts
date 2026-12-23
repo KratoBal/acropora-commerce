@@ -201,10 +201,12 @@ export function orderQuantityHint(
     minimum: number
     step: number
     orderMaximum: number | null
+    /** a termek mertekegysege, ha nem darab (`orderUnitOf`) */
+    unit?: string | null
   },
   t: Translate = translator("hu"),
 ): string | null {
-  const { minimum, step, orderMaximum } = input
+  const { minimum, step, orderMaximum, unit } = input
 
   /**
    * A NÉGY ESET KÜLÖN ÁLL, MERT A MONDAT NEM FŰZHETŐ ÖSSZE DARABOKBÓL.
@@ -217,16 +219,24 @@ export function orderQuantityHint(
    */
   const also =
     minimum > 1 && step > 1
-      ? t("product.hintMinStep", { minimum, step })
+      ? unit
+        ? t("product.hintMinStepUnit", { minimum, step, unit })
+        : t("product.hintMinStep", { minimum, step })
       : minimum > 1
-        ? t("product.hintMin", { minimum })
+        ? unit
+          ? t("product.hintMinUnit", { minimum, unit })
+          : t("product.hintMin", { minimum })
         : step > 1
-          ? t("product.hintStep", { step })
+          ? unit
+            ? t("product.hintStepUnit", { step, unit })
+            : t("product.hintStep", { step })
           : null
 
   const felso =
     typeof orderMaximum === "number"
-      ? t("product.hintMax", { max: orderMaximum })
+      ? unit
+        ? t("product.hintMaxUnit", { max: orderMaximum, unit })
+        : t("product.hintMax", { max: orderMaximum })
       : null
 
   if (!also && !felso) return null
@@ -234,6 +244,21 @@ export function orderQuantityHint(
   if (also && felso) return t("product.hintBoth", { low: also, high: felso })
 
   return t("product.hintOne", { part: (also ?? felso)! })
+}
+
+/**
+ * A RENDELESI MONDAT MERTEKEGYSEGE, ha a termek nem darabra megy (`unas_unit`, pl. "ml": a Triton kimert oldatoknal a 10 az 10 ml, nem
+ * 10 darab). `null` = darab: a hianyzo es a "db" egyseg, es a SZAMOT TARTALMAZO ("100 ml") is, mert abbol "legalabb 100 100 ml" lenne.
+ */
+export function orderUnitOf(product: {
+  metadata?: Record<string, unknown> | null
+}): string | null {
+  const unit = product.metadata?.unas_unit
+  if (typeof unit !== "string") return null
+  const szo = unit.trim()
+  return /^[a-záéíóöőúüű]{1,10}$/i.test(szo) && szo.toLowerCase() !== "db"
+    ? szo
+    : null
 }
 
 /**

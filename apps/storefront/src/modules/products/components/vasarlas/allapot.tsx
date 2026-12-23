@@ -18,6 +18,7 @@ import {
   minimumOrderQuantity,
   normaliseOrderQuantity,
   orderQuantityHint,
+  orderUnitOf,
   orderQuantityStep,
 } from "../product-actions/minimum-order-quantity"
 import { VasarlasKontextus, type VasarlasAllapot } from "./kontextus"
@@ -355,6 +356,7 @@ export function VasarlasProvider({
       minimum: minimumQuantity,
       step: quantityStep,
       orderMaximum,
+      unit: orderUnitOf(product),
     },
     translator(localeOf(countryCode)),
   )

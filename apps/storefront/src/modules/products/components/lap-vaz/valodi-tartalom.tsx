@@ -28,6 +28,7 @@ import {
   maximumOrderQuantity,
   minimumOrderQuantity,
   orderQuantityHint,
+  orderUnitOf,
   orderQuantityStep,
 } from "../product-actions/minimum-order-quantity"
 import {
@@ -824,6 +825,7 @@ export function vazTartalom(
           minimum: minimumOrderQuantity(termek),
           step: orderQuantityStep(termek),
           orderMaximum: maximumOrderQuantity(termek),
+          unit: orderUnitOf(termek),
         },
         translator(locale),
       )

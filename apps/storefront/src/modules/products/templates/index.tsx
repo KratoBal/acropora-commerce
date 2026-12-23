@@ -25,6 +25,7 @@ import {
   inventoryKnownOf,
   keszletSor,
   similarItemsHref,
+  variantPriced,
   termekCsakUtanrendelesre,
   uniquePieceOf,
 } from "@modules/products/components/stock-state/availability"
@@ -37,6 +38,7 @@ import MuszakiLap, { galeriatAdunkAt, hasznaljaVazat } from "./muszaki-lap"
 import type { TermekTudas } from "@lib/data/product-knowledge"
 import VasarlasKeret from "./vasarlas-keret"
 import { localeOf } from "@lib/i18n/locale"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import ProductPrice from "@modules/products/components/product-price"
 import RagadosSav from "@modules/products/components/lap-vaz/ragados-sav"
 import ZaroSor from "@modules/products/components/lap-vaz/zarosor"
@@ -141,8 +143,11 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
     "Hasonlo" a masodlagos. A regi oldal valtozatlan (kapcsolo nelkul a regi osztalyok es szinek).
   */
   const a2 = a2Aktiv(process.env)
+  // ar nelkul a bolt nem enged kosarba: a sav sem kinalhatja (`variantPriced`)
+  const vanAr = !!product.variants?.some((v) => variantPriced(v))
+  const kosarbaTeheto = ragadosSavAllapota === "KAPHATO" && vanAr
   const alsoCselekves = (elotag: string) =>
-    ragadosSavAllapota === "KAPHATO" ? (
+    kosarbaTeheto ? (
       <a
         href="#vaz-mennyiseg"
         data-testid={`${elotag}-ugras`}
@@ -163,7 +168,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
         {t("cart.add")}
       </a>
     ) : ragadosSavAllapota === "ELADVA" ? (
-      <a
+      <LocalizedClientLink
         href={similarItemsHref(product)}
         data-testid={`${elotag}-hasonlo`}
         className={
@@ -181,14 +186,16 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
         }
       >
         {t("product.similarItems")}
-      </a>
+      </LocalizedClientLink>
     ) : (
       <span
         data-testid={`${elotag}-elfogyott`}
         className="flex h-[50px] items-center px-6 text-[15px] font-semibold lg:px-[26px]"
         style={{ color: "var(--terv-szoveg-halvany)" }}
       >
-        {t("stock.outOfStock")}
+        {ragadosSavAllapota === "KAPHATO"
+          ? t("stock.notOrderable")
+          : t("stock.outOfStock")}
       </span>
     )
 
@@ -462,7 +469,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
               ragadosResz={
                 <>
                   {/* A v2, kaphato allapotban: az IGAZMONDO sav (a termek neve, a mennyisegre szamolt ar, valodi "Kosarba" a savban latszo visszajelzessel); egyebkent a regi / a mai sav */}
-                  {a2 && ragadosSavAllapota === "KAPHATO" ? (
+                  {a2 && kosarbaTeheto ? (
                     <SavVasarlas
                       nev={product.title ?? ""}
                       egysegAr={
