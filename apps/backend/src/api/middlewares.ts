@@ -49,6 +49,7 @@ import {
 } from "./admin/order-business-status/validators";
 import { AdminOrderShippingNotice } from "./admin/order-shipping-notice/validators";
 import { AdminPostOrderSplit } from "./admin/order-split/validators";
+import { AdminPostOrderStockSettlement } from "./admin/order-stock-settlement/validators";
 import { StorePostCartNotes } from "./store/cart-notes/validators";
 import { StorePostCartLocale } from "./store/cart-locale/validators";
 import { StorePostNewsletterSubscription, StorePostNewsletterToken } from "./store/newsletter-subscriptions/validators";
@@ -602,6 +603,17 @@ export default defineMiddlewares({
       matcher: "/admin/order-split/:order_id",
       method: "POST",
       middlewares: [validateAndTransformBody(AdminPostOrderSplit)],
+    },
+    {
+      // the invoiced lines' reservations leave the stock, and come back on a storno (card 24a40d20)
+      matcher: "/admin/order-stock-settlement/:order_id",
+      method: "POST",
+      middlewares: [validateAndTransformBody(AdminPostOrderStockSettlement)],
+    },
+    {
+      matcher: "/admin/order-stock-settlement/:order_id/restore",
+      method: "POST",
+      middlewares: [validateAndTransformBody(AdminPostOrderStockSettlement)],
     },
     {
       // a placed order's shipping method changed from the OS (card 0a14f739, C/2)
