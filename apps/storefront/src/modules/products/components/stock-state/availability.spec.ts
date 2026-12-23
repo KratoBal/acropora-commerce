@@ -6,6 +6,8 @@ import {
   scarcityCountOf,
   availabilityOf,
   inventoryKnownOf,
+  keszletSor,
+  variantPriced,
   SIMILAR_ITEMS_LABEL,
   similarItemsHref,
   SOLD_OUT_EXPLANATION,
@@ -104,6 +106,40 @@ describe("a mért nulla és a hiányzó szám", () => {
    */
   it("a mező elhagyása a mért nullával egyenértékű", () => {
     expect(availabilityOf({ inStock: false, uniquePiece: true })).toBe("ELADVA")
+  })
+})
+
+describe("az ár nélküli termék nem rendelhető", () => {
+  const rendelheto = { manage_inventory: false }
+  const arral = {
+    ...rendelheto,
+    calculated_price: { calculated_amount: 1990 },
+  }
+
+  it("ár csak a nullánál nagyobb kiszámolt összeg", () => {
+    expect(variantPriced(arral)).toBe(true)
+    for (const nincs of [
+      rendelheto,
+      { calculated_price: null },
+      { calculated_price: { calculated_amount: null } },
+      { calculated_price: { calculated_amount: 0 } },
+      null,
+      undefined,
+    ])
+      expect(variantPriced(nincs as never)).toBe(false)
+  })
+
+  it("a kártya sora: ár nélkül nem kosárba tehető, és nem is 'nincs raktáron'", () => {
+    expect(keszletSor({ variants: [rendelheto] })).toEqual({
+      szoveg: "Jelenleg nem rendelhető",
+      kaphato: false,
+    })
+    expect(keszletSor({ variants: [arral] })).toEqual({
+      szoveg: "Rendelhető",
+      kaphato: true,
+    })
+    // több változatból elég egy áras
+    expect(keszletSor({ variants: [rendelheto, arral] }).kaphato).toBe(true)
   })
 })
 

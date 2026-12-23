@@ -36,13 +36,14 @@ const KORLATOS = {
       title: "Alap",
       options: [{ option_id: "opt_1", value: "Alap" }],
       manage_inventory: false,
+      calculated_price: { calculated_amount: 1990, currency_code: "huf" },
     },
   ],
 } as never
 
-const lap = () =>
+const lap = (product: unknown = KORLATOS) =>
   render(
-    <VasarlasProvider product={KORLATOS}>
+    <VasarlasProvider product={product as never}>
       <MennyisegDoboz />
     </VasarlasProvider>,
   )
@@ -52,6 +53,40 @@ const lap = () =>
   PIROSIT: a lap nem adja at a maximumot; a vagas megjegyzese vagy a tele kosar
   oka nem latszik a gomb alatt; a hiba nem „alert”, a megjegyzes nem „status”.
 */
+/** Ugyanaz a termek, ar nelkul: a bolt a kosarba tetelet elutasitana ("do not have a price"). */
+const AR_NELKULI = {
+  ...(KORLATOS as object),
+  variants: [
+    {
+      id: "var_1",
+      title: "Alap",
+      options: [{ option_id: "opt_1", value: "Alap" }],
+      manage_inventory: false,
+    },
+  ],
+}
+
+describe("ár nélküli változat a terméklapon", () => {
+  it("a kosár gomb tiltott és megmondja, hogy nem rendelhető; kattintásra nem megy semmi a boltnak", () => {
+    lap(AR_NELKULI)
+
+    const gomb = screen.getByTestId("add-product-button")
+    expect(gomb).toBeDisabled()
+    expect(gomb.textContent).toBe("Jelenleg nem rendelhető")
+    expect(gomb.getAttribute("data-elerhetoseg")).toBe("NINCS_AR")
+    fireEvent.click(gomb)
+    expect(kosar.addToCart).not.toHaveBeenCalled()
+  })
+
+  it("árral ugyanaz a lap kosárba tehető", () => {
+    lap()
+
+    const gomb = screen.getByTestId("add-product-button")
+    expect(gomb).not.toBeDisabled()
+    expect(gomb.getAttribute("data-elerhetoseg")).toBe("KAPHATO")
+  })
+})
+
 describe("a terméklap kosárba tétele a rendelési maximumig", () => {
   it("átadja a maximumot, és a vágás okát státuszként kiírja", async () => {
     kosar.addToCart.mockResolvedValueOnce({

@@ -54,6 +54,10 @@ export default function ProductPrice({
   const tolAlak = !variant && (product.variants?.length ?? 0) > 1
 
   if (!selectedPrice) {
+    // Van valtozat, de nincs ara: ez nem toltes, nincs mire varni. A villogo helykitolto orokke kint allt volna; a gomb mondja
+    // meg, hogy a termek most nem rendelheto.
+    if (product.variants?.length) return null
+
     /**
      * A HELYKITOLTO SZINE TOKENBOL JON, MERT A SOTET LAPON IS MEGJELENIK.
      *

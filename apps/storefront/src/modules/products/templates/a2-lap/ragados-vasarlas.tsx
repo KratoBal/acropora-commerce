@@ -7,6 +7,8 @@ import { convertToLocale } from "@lib/util/money"
 import { A2Button } from "@modules/common/components/a2-button"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { BTN_PRIMARY, LINK } from "@modules/common/megjelenes"
+import { orderUnitOf } from "@modules/products/components/product-actions/minimum-order-quantity"
+import { variantPriced } from "@modules/products/components/stock-state/availability"
 import { useVasarlas } from "@modules/products/components/vasarlas/kontextus"
 
 /**
@@ -60,6 +62,9 @@ export default function SavVasarlas({
         })
       : null
   const valasztani = !!a && (!a.selectedVariant || !a.isValidVariant)
+  // a kivalasztott, ar nelkuli valtozatot a bolt nem engedi kosarba (tobbvaltozatu termeken a masiknak lehet ara)
+  const arNelkul = !!a && !valasztani && !variantPriced(a.selectedVariant)
+  const mertek = a ? orderUnitOf(a.product) : null
   const hiba = a?.kosarVisszajelzes?.hiba ? a.kosarVisszajelzes : null
 
   const kattintas = async () => {
@@ -119,7 +124,10 @@ export default function SavVasarlas({
         >
           {osszeg && a ? (
             <span className="font-num" data-testid="ragados-sav-osszeg">
-              {t("product.pieces", { count: a.quantity })} · {osszeg}
+              {mertek
+                ? `${a.quantity} ${mertek}`
+                : t("product.pieces", { count: a.quantity })}{" "}
+              · {osszeg}
             </span>
           ) : (
             egysegAr
@@ -152,7 +160,7 @@ export default function SavVasarlas({
             type="button"
             className={`w-full ${kesz ? "!bg-tk-ok" : ""}`}
             isLoading={a.isAdding}
-            disabled={a.disabled && !valasztani}
+            disabled={arNelkul || (a.disabled && !valasztani)}
             onClick={() => void kattintas()}
             data-testid="ragados-sav-ugras"
           >
@@ -160,7 +168,9 @@ export default function SavVasarlas({
               ? t("ujKezdolap.inCart")
               : valasztani
                 ? t("product.chooseVariant")
-                : t("cart.add")}
+                : arNelkul
+                  ? t("stock.notOrderable")
+                  : t("cart.add")}
           </A2Button>
         ) : (
           <a

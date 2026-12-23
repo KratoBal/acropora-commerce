@@ -21,6 +21,7 @@ import StockState from "../stock-state"
 import {
   availabilityOf,
   similarItemsHref,
+  variantPriced,
   uniquePieceOf,
 } from "../stock-state/availability"
 import {
@@ -29,6 +30,7 @@ import {
   minimumOrderQuantity,
   normaliseOrderQuantity,
   orderQuantityHint,
+  orderUnitOf,
   orderQuantityStep,
 } from "./minimum-order-quantity"
 import MobileActions from "./mobile-actions"
@@ -217,6 +219,7 @@ export default function ProductActions({
       minimum: minimumQuantity,
       step: quantityStep,
       orderMaximum,
+      unit: orderUnitOf(product),
     },
     t,
   )
@@ -445,6 +448,7 @@ export default function ProductActions({
               onAddToCart={handleAddToCart}
               isAdding={isAdding}
               disabled={!!disabled || isAdding}
+              arNelkul={!!selectedVariant && !variantPriced(selectedVariant)}
               locale={locale}
             />
           </div>

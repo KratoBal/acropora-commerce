@@ -132,6 +132,7 @@ export const en: Dictionary = {
     inStock: "In stock",
     inStockCount: "In stock – {count} pcs",
     orderable: "Available to order",
+    notOrderable: "Currently not orderable",
   },
   meta: {
     storeDescription:
@@ -1080,6 +1081,11 @@ export const en: Dictionary = {
     hintMin: "at least {minimum} pieces can be ordered",
     hintStep: "can be ordered in steps of {step}",
     hintMax: "at most {max} pieces can be ordered",
+    hintMinStepUnit:
+      "at least {minimum} {unit} can be ordered, in steps of {step} {unit}",
+    hintMinUnit: "at least {minimum} {unit} can be ordered",
+    hintStepUnit: "can be ordered in steps of {step} {unit}",
+    hintMaxUnit: "at most {max} {unit} can be ordered",
     hintBoth: "Of this product, {low}, but {high}.",
     hintOne: "Of this product, {part}.",
     cartFull:

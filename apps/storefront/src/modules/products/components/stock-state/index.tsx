@@ -44,6 +44,7 @@ export default function StockState({
   onAddToCart,
   isAdding = false,
   disabled = false,
+  arNelkul = false,
   testId = "add-product-button",
   locale = DEFAULT_LOCALE,
 }: {
@@ -53,6 +54,8 @@ export default function StockState({
   onAddToCart: () => void
   isAdding?: boolean
   disabled?: boolean
+  /** A valasztott valtozatnak nincs ara a boltban: a gomb tiltott, mert a bolt ugyis elutasitana (`variantPriced`). */
+  arNelkul?: boolean
   /**
    * A KOSÁR-GOMB AZONOSÍTÓJA.
    *
@@ -255,7 +258,7 @@ export default function StockState({
    * 0 24px) -- vagyis ha a regi ag valaha visszaterne, ez a magassag ott
    * ROSSZ lenne. Ezert all itt a szam mellett, hogy melyik uthoz tartozik.
    */
-  const letiltva = disabled || availability === "ELFOGYOTT"
+  const letiltva = disabled || arNelkul || availability === "ELFOGYOTT"
   // A v2: a "Kosarba" a KOZOS elsodleges szint (`A2Button`: #e8672a, hover #d4561a, lenyomva #c94f14, 52 px, 19/700), egy forras; a `--terv-kiemel` inline szin es a `FO_GOMB_MERET` csak a regi oldalon (Picasso 73165)
 
   return (
@@ -266,8 +269,8 @@ export default function StockState({
       className={a2 ? "flex-1" : FO_GOMB_MERET}
       isLoading={isAdding}
       data-testid={testId}
-      // a lapon latszo allapot a strukturalt adat ellenorzesehez (FE-2a, FE-8)
-      data-elerhetoseg={availability}
+      // a lapon latszo allapot a strukturalt adat ellenorzesehez (FE-2a, FE-8); ar nelkul nincs ajanlat a JSON-LD-ben sem
+      data-elerhetoseg={arNelkul ? "NINCS_AR" : availability}
       style={
         letiltva || a2
           ? undefined
@@ -277,7 +280,7 @@ export default function StockState({
             }
       }
     >
-      {felirat[availability]}
+      {arNelkul ? t("stock.notOrderable") : felirat[availability]}
     </Button>
   )
 }

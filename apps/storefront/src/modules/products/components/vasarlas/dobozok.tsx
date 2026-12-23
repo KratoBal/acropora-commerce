@@ -14,6 +14,7 @@ import { percMulva } from "@lib/util/kosar-foglalas"
 
 import ProductPrice from "../product-price"
 import StockState from "../stock-state"
+import { variantPriced } from "../stock-state/availability"
 import { useVasarlas } from "./kontextus"
 
 /**
@@ -522,6 +523,7 @@ export function MennyisegDoboz() {
         isAdding={a.isAdding}
         // V2.3 S2b: a mas kosaraban allo darab nem teheto kosarba (a bolt is elutasitana)
         disabled={a.disabled || a.isAdding || !!a.masKosaraban}
+        arNelkul={!variantPriced(a.selectedVariant)}
         locale={locale}
       />
       {a.kosarVisszajelzes ? (

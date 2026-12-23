@@ -7,6 +7,7 @@ import {
   minimumOrderQuantity,
   normaliseOrderQuantity,
   orderQuantityHint,
+  orderUnitOf,
   orderQuantityStep,
 } from "./minimum-order-quantity"
 
@@ -345,5 +346,51 @@ describe("kosarbaTehetoMennyiseg", () => {
       kosarbaTehetoMennyiseg({ kert: 1, rendelesiMaximum: 100, kosarban: 100 })
         .kind,
     ).toBe("tele")
+  })
+})
+
+/*
+  A MERTEKEGYSEG A RENDELESI MONDATBAN: a kimert Triton oldatnal a 10 az 10 ml, a "10 darab" mas igeret a vevonek. MI PIROSIT: ha a mondat
+  megint "darab"-ot mond egy ml-es termeken; ha a "db" vagy a szamot tartalmazo egyseg ("100 ml") a mondatba kerul.
+*/
+describe("orderUnitOf és a mértékegység a mondatban", () => {
+  const egyseg = (unas_unit: unknown) =>
+    orderUnitOf({ metadata: { unas_unit } })
+
+  it("a nem darabos, szám nélküli egység megy ki", () => {
+    for (const u of ["ml", " kg ", "m", "pár", "fej", "liter"])
+      expect(egyseg(u)).toBe(u.trim())
+  })
+
+  it("db, hiányzó, üres, számot tartalmazó egység: marad a darab", () => {
+    for (const u of [
+      "db",
+      "DB",
+      "",
+      "  ",
+      "100 ml",
+      "10ml",
+      5,
+      null,
+      undefined,
+    ])
+      expect(egyseg(u)).toBeNull()
+    expect(orderUnitOf({ metadata: null })).toBeNull()
+  })
+
+  it("mind a négy alak az egységet mondja, darab helyett", () => {
+    const mondat = (minimum: number, step: number, max: number | null) =>
+      orderQuantityHint({ minimum, step, orderMaximum: max, unit: "ml" })
+    for (const [m, s, x] of [
+      [10, 1, null],
+      [10, 10, null],
+      [1, 10, null],
+      [1, 1, 100],
+    ] as const) {
+      const szoveg = mondat(m, s, x)!
+      expect(szoveg).toContain("ml")
+      expect(szoveg).not.toContain("darab")
+    }
+    expect(mondat(5, 1, null)).toContain("legalább 5 ml rendelhető")
   })
 })

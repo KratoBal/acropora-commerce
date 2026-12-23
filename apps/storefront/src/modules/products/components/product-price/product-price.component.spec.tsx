@@ -125,6 +125,17 @@ describe("az ár helykitöltője", () => {
     expect(screen.queryByTestId("product-price-tol")).toBeNull()
   })
 
+  /** Van valtozat, ar nincs: nem toltes, hanem vegallapot, tehat nem villoghat orokke. */
+  it("ár nélküli változatnál nincs sem helykitöltő, sem ár", () => {
+    const arNelkul = {
+      id: "p1",
+      variants: [{ id: "v1" }],
+    } as never
+    const { container } = render(<ProductPrice product={arNelkul} />)
+
+    expect(container.innerHTML).toBe("")
+  })
+
   it("az ár-helykitöltő a halvány felület tokenjét viseli", () => {
     render(<ProductPrice product={termek(0)} />)
     const elem = screen.getByTestId("product-price-helykitolto")

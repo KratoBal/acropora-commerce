@@ -138,6 +138,7 @@ export const hu = {
     inStock: "Raktáron",
     inStockCount: "Raktáron – {count} db",
     orderable: "Rendelhető",
+    notOrderable: "Jelenleg nem rendelhető",
   },
   meta: {
     storeDescription: STORE_DESCRIPTION,
@@ -1117,6 +1118,11 @@ export const hu = {
     hintMin: "legalább {minimum} darab rendelhető",
     hintStep: "{step} darabonként rendelhető",
     hintMax: "legfeljebb {max} darab rendelhető",
+    hintMinStepUnit:
+      "legalább {minimum} {unit} rendelhető, és {step} {unit} lépésközzel növelhető",
+    hintMinUnit: "legalább {minimum} {unit} rendelhető",
+    hintStepUnit: "{step} {unit} lépésközzel rendelhető",
+    hintMaxUnit: "legfeljebb {max} {unit} rendelhető",
     hintBoth: "Ebből a termékből {low}, de {high}.",
     hintOne: "Ebből a termékből {part}.",
     cartFull:

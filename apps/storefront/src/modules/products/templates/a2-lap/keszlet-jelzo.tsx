@@ -3,6 +3,7 @@
 import { useTranslate } from "@lib/i18n/use-translate"
 import {
   scarcityCountOf,
+  variantPriced,
   variantPurchasable,
 } from "@modules/products/components/stock-state/availability"
 import { useVasarlas } from "@modules/products/components/vasarlas/kontextus"
@@ -14,6 +15,7 @@ import { useVasarlas } from "@modules/products/components/vasarlas/kontextus"
  * It reads the page's own purchase state: the SELECTED variant once the options pick one, and until then the product's variants as a whole (any variant with stock). It decides nothing of its own: the stock numbers are the
  * storefront's inventory data, the "can be bought" rule is `variantPurchasable` (the one the buy button and the structured data use), and the count rule is `scarcityCountOf`.
  * A product the shop does not track (no managed inventory) is never "Raktaron": there is no number to say it from, so it is "Rendelheto".
+ * Without a price the shop refuses the cart, so the line says what the button says ("Jelenleg nem rendelheto"), never "Rendelheto" above it.
  */
 export default function KeszletJelzo() {
   const t = useTranslate()
@@ -34,11 +36,15 @@ export default function KeszletJelzo() {
 
   let szoveg: string
   let pont: string
-  let jel: "raktaron" | "rendelheto" | "nincs"
+  let jel: "raktaron" | "rendelheto" | "nincs" | "nincs-ar"
   if (!vehetoe) {
     szoveg = t("stock.outOfStock")
     pont = "bg-tk-muted"
     jel = "nincs"
+  } else if (!valtozatok.some(variantPriced)) {
+    szoveg = t("stock.notOrderable")
+    pont = "bg-tk-muted"
+    jel = "nincs-ar"
   } else if (raktaron) {
     szoveg = db ? t("stock.inStockCount", { count: db }) : t("stock.inStock")
     pont = "bg-tk-ok"
