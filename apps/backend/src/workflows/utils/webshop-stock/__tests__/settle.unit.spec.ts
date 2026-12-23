@@ -221,6 +221,17 @@ describe("the inventory item's lock", () => {
     expect(await restoreStock("order_1", invoice([["i1", 2]]), s.ops)).toMatchObject({ status: "closed", restored: 0 })
     expect([s.state.stocked.a, s.reserved("a")]).toEqual([5, 1])
   })
+
+  it("a reservation replaced before the lock (an order edit) takes nothing, and a storno gives nothing back", async () => {
+    const s = shop({ stocked: { a: 5 }, reservations: [["i1", "a", 2]] })
+    s.state.beforeItemLock = () => {
+      s.state.reservations = [{ ...s.state.reservations[0], id: "res_new", quantity: 1 }]
+    }
+    await settleStock("order_1", invoice([["i1", 2]]), s.ops)
+    expect(journalOf(s.state.metadata).inv_1.rows[0]).toMatchObject({ taken: 0, stock_taken: 0 })
+    await restoreStock("order_1", invoice([["i1", 2]]), s.ops)
+    expect([s.state.stocked.a, s.reserved("a")]).toEqual([5, 1])
+  })
 })
 
 describe("restoreStock", () => {
