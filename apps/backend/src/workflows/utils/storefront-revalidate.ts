@@ -235,6 +235,8 @@ export function revalidateCoalescer(
 export const REVALIDATE_QUIET_MS = 10_000
 /** The longest a change waits, however long the burst is. A sold-out product must not stay "in stock" for longer. */
 export const REVALIDATE_MAX_WAIT_MS = 30_000
+/** A failed call is asked once more this much later: a storefront that was just restarting is back by then. */
+export const REVALIDATE_RETRY_MS = 30_000
 
 type Clock = {
   now: () => number
@@ -256,26 +258,43 @@ const systemClock: Clock = {
  * `quietMs`, and at the latest `maxWaitMs` after the first change it has not carried yet. A change that arrives after a call starts a
  * new wait, so the last change of a burst is always followed by a call.
  *
+ * A short burst has ONE call, so a failed one (`send` gives false) is made once more after `retryMs`; otherwise the old price would stay
+ * out until the next change. A change that arrives meanwhile carries it along, within its own limits.
+ *
  * `send` gets the sources that asked, for the diagnostic row.
  */
 export function revalidateBurst(
-  send: (sources: string[]) => Promise<unknown>,
-  { quietMs, maxWaitMs, clock = systemClock }: { quietMs: number; maxWaitMs: number; clock?: Clock },
+  send: (sources: string[]) => Promise<boolean>,
+  {
+    quietMs,
+    maxWaitMs,
+    retryMs,
+    clock = systemClock,
+  }: { quietMs: number; maxWaitMs: number; retryMs: number; clock?: Clock },
 ) {
   const sources = new Set<string>()
   let first = 0
   let cancel: (() => void) | null = null
-  const fire = () => {
+  let retrying = false
+  const fire = async () => {
+    const wasRetry = retrying
     cancel = null
     const asked = [...sources].sort()
     sources.clear()
-    void send(asked)
+    const ok = await send(asked).catch(() => false)
+    // `cancel`: a change arrived while the call was out, so its own call is already on the way
+    if (ok || wasRetry || cancel) return
+    retrying = true
+    first = clock.now()
+    for (const source of asked) sources.add(source)
+    cancel = clock.after(fire, retryMs)
   }
   return {
     request(source: string): void {
       const now = clock.now()
       if (cancel) cancel()
       else first = now
+      retrying = false
       sources.add(source)
       cancel = clock.after(fire, Math.max(Math.min(quietMs, first + maxWaitMs - now), 0))
     },
@@ -302,7 +321,7 @@ export function requestProductsRevalidate(source: string, logger: () => Logger):
         ? sendStorefrontRevalidate(config, logger(), undefined, undefined, sources.join("+"))
         : Promise.resolve(false)
     },
-    { quietMs: REVALIDATE_QUIET_MS, maxWaitMs: REVALIDATE_MAX_WAIT_MS },
+    { quietMs: REVALIDATE_QUIET_MS, maxWaitMs: REVALIDATE_MAX_WAIT_MS, retryMs: REVALIDATE_RETRY_MS },
   )
   burst.request(source)
 }
