@@ -12,8 +12,8 @@
  *
  * One price write is one event, and a projection run writes hundreds. The
  * calls are coalesced over price, stock and product events together: ONE call
- * when the burst has ended (`revalidateBurst`). A failed call is logged and never thrown: a cache that
- * stays stale until the next change is better than a price write that fails.
+ * when the burst has ended (`revalidateBurst`). A failed call is logged, made once more, and never thrown: a cache
+ * that stays stale until the next change is better than a price write that fails.
  */
 export const PRICE_CHANGE_EVENTS = [
   "pricing.price.created",
