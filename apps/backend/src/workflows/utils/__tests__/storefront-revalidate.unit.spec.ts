@@ -18,6 +18,7 @@ import {
   resetRevalidateBurst,
   REVALIDATE_MAX_WAIT_MS,
   REVALIDATE_QUIET_MS,
+  REVALIDATE_RETRY_MS,
   revalidateBurst,
   revalidateCoalescer,
   sendStorefrontRevalidate,
@@ -123,10 +124,11 @@ describe("one call per window (the brands)", () => {
 /*
   ONE EMPTYING PER BURST (card bcc3abed). WHAT TURNS THIS RED: a call for every few seconds of a projection run; the three kinds of
   event each with a call of their own; the last change of a burst left without a call (an old price until the next change); a burst
-  that never goes quiet holding a sold-out product "in stock" beyond the limit.
+  that never goes quiet holding a sold-out product "in stock" beyond the limit; a failed call of a short burst never made again, or
+  made again and again.
 */
 describe("one call per burst", () => {
-  const settings = { quietMs: 10_000, maxWaitMs: 30_000 }
+  const settings = { quietMs: 10_000, maxWaitMs: 30_000, retryMs: 30_000 }
   beforeEach(() => jest.useFakeTimers())
   afterEach(() => jest.useRealTimers())
 
@@ -153,7 +155,7 @@ describe("one call per burst", () => {
 
   it("a run of five minutes: a call every thirty seconds, and one after its last change", () => {
     const at: number[] = []
-    const burst = revalidateBurst(async () => at.push(Date.now()), settings)
+    const burst = revalidateBurst(async () => at.push(Date.now()) > 0, settings)
     const start = Date.now()
     let last = 0
     for (let i = 0; i < 300; i++) {
@@ -170,8 +172,72 @@ describe("one call per burst", () => {
     expect(at.at(-1)!).toBeLessThanOrEqual(last + 10_000)
   })
 
+  it("a failed call is made once more, thirty seconds later, and only once", async () => {
+    const send = jest.fn(async (_sources: string[]) => false)
+    const burst = revalidateBurst(send, settings)
+    burst.request("price-changed")
+    await jest.advanceTimersByTimeAsync(10_000 + 29_999)
+    expect(send).toHaveBeenCalledTimes(1)
+    await jest.advanceTimersByTimeAsync(1)
+    expect(send.mock.calls).toEqual([[["price-changed"]], [["price-changed"]]])
+    await jest.advanceTimersByTimeAsync(600_000)
+    expect(send).toHaveBeenCalledTimes(2)
+    // the next burst has its own second try
+    burst.request("inventory-changed")
+    await jest.advanceTimersByTimeAsync(600_000)
+    expect(send.mock.calls.slice(2)).toEqual([[["inventory-changed"]], [["inventory-changed"]]])
+  })
+
+  it("a call that throws is a failed one too", async () => {
+    const send = jest.fn(async (_sources: string[]) => true).mockRejectedValueOnce(new Error("x"))
+    revalidateBurst(send, settings).request("price-changed")
+    await jest.advanceTimersByTimeAsync(600_000)
+    expect(send).toHaveBeenCalledTimes(2)
+  })
+
+  it("a change before the second try carries it along: one call, naming both, after the change's own quiet time", async () => {
+    const send = jest.fn(async (_sources: string[]) => true).mockResolvedValueOnce(false)
+    const burst = revalidateBurst(send, settings)
+    burst.request("price-changed")
+    await jest.advanceTimersByTimeAsync(10_000 + 5_000)
+    burst.request("product-changed")
+    await jest.advanceTimersByTimeAsync(9_999)
+    expect(send).toHaveBeenCalledTimes(1)
+    await jest.advanceTimersByTimeAsync(1)
+    expect(send.mock.calls.slice(1)).toEqual([[["price-changed", "product-changed"]]])
+    await jest.advanceTimersByTimeAsync(600_000)
+    expect(send).toHaveBeenCalledTimes(2)
+  })
+
+  it("changes cannot put the second try off", async () => {
+    const send = jest.fn(async (_sources: string[]) => true).mockResolvedValueOnce(false)
+    const burst = revalidateBurst(send, settings)
+    burst.request("price-changed")
+    await jest.advanceTimersByTimeAsync(35_000)
+    // the call failed at 10 s, so its second try is due at 40 s at the latest, and not earlier
+    burst.request("price-changed")
+    await jest.advanceTimersByTimeAsync(4_999)
+    expect(send).toHaveBeenCalledTimes(1)
+    await jest.advanceTimersByTimeAsync(1)
+    expect(send).toHaveBeenCalledTimes(2)
+  })
+
+  it("a change that arrives while the failing call is out needs no second try of its own", async () => {
+    let answer = (_ok: boolean) => {}
+    const send = jest
+      .fn(async (_sources: string[]) => true)
+      .mockImplementationOnce(() => new Promise<boolean>((resolve) => (answer = resolve)))
+    const burst = revalidateBurst(send, settings)
+    burst.request("price-changed")
+    await jest.advanceTimersByTimeAsync(10_000)
+    burst.request("inventory-changed")
+    answer(false)
+    await jest.advanceTimersByTimeAsync(600_000)
+    expect(send).toHaveBeenCalledTimes(2)
+  })
+
   it("the three subscribers share one call, and the limits are the agreed ones", async () => {
-    expect([REVALIDATE_QUIET_MS, REVALIDATE_MAX_WAIT_MS]).toEqual([10_000, 30_000])
+    expect([REVALIDATE_QUIET_MS, REVALIDATE_MAX_WAIT_MS, REVALIDATE_RETRY_MS]).toEqual([10_000, 30_000, 30_000])
     const saved = { ...process.env }
     const fetchSpy = jest.spyOn(globalThis, "fetch").mockResolvedValue({ ok: true, status: 200 } as never)
     process.env.ACROPORA_STOREFRONT_URL = "https://shop.example.test"
