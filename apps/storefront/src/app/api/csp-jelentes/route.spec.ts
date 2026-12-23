@@ -2,7 +2,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { NextRequest } from "next/server"
 
-import { POST } from "./route"
+import { cspOsszesito, cspSzamol, ujCspSzamlalo } from "@lib/util/csp-jelentes"
+
+import { GET, POST } from "./route"
 
 /**
  * A CSP-JELENTES VEGPONT (barracuda eles elotti lista 4.2). MI PIROSIT: ha egy sertes nem kerulne a naploba (a Report-Only tovabbra is adat nelkul menne); ha a sor URL-t, lekerdezest, tokent
@@ -149,5 +151,79 @@ describe("POST /api/csp-jelentes", () => {
       statuszok.add((await POST(keres(JSON.stringify(REGI)))).status)
     expect(Array.from(statuszok)).toEqual([204])
     expect(naplo.mock.calls.length).toBeLessThanOrEqual(CSP_PERCENKENT)
+  })
+})
+
+/**
+ * THE COUNTS (acrobot 78759). WHAT TURNS RED: a received report that is not counted (also one over the log limit); an enforced one counted as report-only; an origin, page or sender-chosen
+ * text in the public answer; a start time that is the module's and not the process's.
+ */
+describe("GET /api/csp-jelentes", () => {
+  const jelentes = (d: string, disposition = "report") =>
+    JSON.stringify({
+      "csp-report": {
+        ...REGI["csp-report"],
+        "effective-directive": d,
+        disposition,
+      },
+    })
+  const allas = async () => (await GET()).json()
+
+  it("counts what the POST received, by mode and directive, and says nothing of where it came from", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {})
+    const elotte = await allas()
+    await POST(keres(jelentes("font-src")))
+    await POST(keres(jelentes("font-src")))
+    await POST(keres(jelentes("frame-src", "enforce")))
+    await POST(keres("nem json"))
+    const utana = await allas()
+    expect(utana.report_only.total - elotte.report_only.total).toBe(2)
+    expect(utana.report_only.by_directive["font-src"]).toBe(2)
+    expect(utana.enforced.total - elotte.enforced.total).toBe(1)
+    expect(utana.enforced.by_directive["frame-src"]).toBe(1)
+    expect(utana.report_only.by_directive["frame-src"]).toBeUndefined()
+    expect(Object.keys(utana).sort()).toEqual([
+      "enforced",
+      "not_logged",
+      "report_only",
+      "since",
+    ])
+    expect(JSON.stringify(utana)).not.toMatch(/example|rendeles|TITKOS|http/)
+  })
+
+  it("the answer is not cached", async () => {
+    expect((await GET()).headers.get("cache-control")).toBe("no-store")
+  })
+
+  it("a report the log limit dropped is counted, and said", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {})
+    const { CSP_PERCENKENT } = await import("@lib/util/csp-jelentes")
+    const elotte = await allas()
+    // twice the limit and more: the test may straddle a minute, and still some are dropped
+    const n = 2 * CSP_PERCENKENT + 10
+    for (let i = 0; i < n; i++) await POST(keres(jelentes("media-src")))
+    const utana = await allas()
+    expect(utana.report_only.by_directive["media-src"]).toBe(n)
+    expect(utana.not_logged).toBeGreaterThan(elotte.not_logged)
+  })
+
+  it("a directive name the sender made up is counted as `egyeb`: it neither grows the memory nor reaches the answer", () => {
+    const szamlalo = ujCspSzamlalo()
+    for (const d of ["valami-kitalalt", "masik-kitalalt", "img-src"])
+      cspSzamol(
+        { d, b: "inline", f: null, t: "kosar", m: "report" },
+        true,
+        szamlalo,
+      )
+    expect(cspOsszesito(szamlalo).report_only).toEqual({
+      total: 3,
+      by_directive: { egyeb: 2, "img-src": 1 },
+    })
+  })
+
+  it("`since` is the process start, not the first request", () => {
+    vi.spyOn(process, "uptime").mockReturnValue(3600)
+    const since = Date.parse(cspOsszesito().since)
+    expect(Math.abs(Date.now() - 3_600_000 - since)).toBeLessThan(1000)
   })
 })

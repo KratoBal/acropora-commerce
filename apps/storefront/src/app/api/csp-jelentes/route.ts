@@ -3,6 +3,8 @@ import { NextResponse, type NextRequest } from "next/server"
 import {
   CSP_MAX_BAJT,
   cspKeret,
+  cspOsszesito,
+  cspSzamol,
   ervenyesCspJelentes,
 } from "@lib/util/csp-jelentes"
 import { korlatosTorzs } from "@lib/util/korlatos-torzs"
@@ -32,10 +34,20 @@ export async function POST(request: NextRequest) {
   if (sorok.length === 0) return new NextResponse(null, { status: 400 })
 
   // a naplo-keret: percenkent legfeljebb CSP_PERCENKENT sor, fole csendben eldobva (204), hogy a nyilvanos vegpont ne toltse a naplot
-  for (const s of sorok)
-    if (cspKeret()) console.log(JSON.stringify({ csp: 1, ...s }))
+  for (const s of sorok) {
+    const naplozva = cspKeret()
+    if (naplozva) console.log(JSON.stringify({ csp: 1, ...s }))
+    cspSzamol(s, naplozva)
+  }
   return new NextResponse(null, {
     status: 204,
+    headers: { "Cache-Control": "no-store" },
+  })
+}
+
+/** How many reports came in since the instance started (counts only, see `cspOsszesito`). In this file, because the counts are this module's own state. */
+export async function GET() {
+  return NextResponse.json(cspOsszesito(), {
     headers: { "Cache-Control": "no-store" },
   })
 }
