@@ -54,11 +54,12 @@ const kosar = (modok: unknown[] = []) =>
     currency_code: "huf",
   }) as unknown as HttpTypes.StoreCart
 
-const rajzol = (k = kosar(), csakCsomagbolt = false) =>
+const rajzol = (k = kosar(), csakCsomagbolt = false, rendelesre = false) =>
   render(
     <Shipping
       cart={k}
       csakCsomagbolt={csakCsomagbolt}
+      rendelesre={rendelesre}
       availableShippingMethods={[
         mod("so-home", "GLS házhozszállítás"),
         mod("so-gls", "GLS csomagpont"),
@@ -115,6 +116,24 @@ describe("a GLS a szállítási lépésben", () => {
       "FOXPOST automata vagy átvételi pont · 1–2 munkanap",
     )
     for (const sor of sorok) expect(sor.textContent).not.toMatch(/Packeta/)
+  })
+
+  // 4941322a. MI PIROSÍT: ha rendelésre jövő tétel mellett bármelyik mód napszámot ígérne.
+  it("rendelésre jövő tétel mellett egyik mód sem ír napszámot, hanem hogy értesítünk", () => {
+    rajzol(kosar(), false, true)
+    const sorok = screen.getAllByTestId("delivery-option-radio")
+    const alapok = [
+      "Kézbesítés a megadott címre",
+      "GLS ParcelShop vagy automata",
+      "GLS ParcelShop",
+      "FOXPOST automata vagy átvételi pont",
+    ]
+    alapok.forEach((alap, i) => {
+      expect(sorok[i].textContent).toContain(
+        `${alap} · az érkezésről értesítünk`,
+      )
+      expect(sorok[i].textContent).not.toMatch(/munkanap/)
+    })
   })
 
   it("a GLS csomagpont a hivatalos keresőt nyitja magyarul, szűrve; a házhozszállítás semmit", () => {

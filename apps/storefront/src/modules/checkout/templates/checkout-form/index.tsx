@@ -23,6 +23,7 @@ import Payment from "@modules/checkout/components/payment"
 import Review from "@modules/checkout/components/review"
 import Shipping from "@modules/checkout/components/shipping"
 import { digitalisKosar } from "@lib/util/ajandekkartya-vasarlas"
+import { kosarVarRendelesreTetelt } from "@lib/data/rendelesre-tetel"
 
 export default async function CheckoutForm({
   cart,
@@ -69,6 +70,9 @@ export default async function CheckoutForm({
     ? await boltiHianyLekerdezes(cart.id, letiltottRaktar)
     : null
 
+  // 4941322a: rendelesre jovo tetel mellett a modok nem irnak napszamot
+  const rendelesre = await kosarVarRendelesreTetelt(cart)
+
   // csak ajandekkartya (fc2b3d19, S4): nincs mit szallitani, a cim a szamlazasi cim
   const digitalis = digitalisKosar(cart)
 
@@ -91,6 +95,7 @@ export default async function CheckoutForm({
           )}
           csakCsomagbolt={csakCsomagboltOsztaly(szallitasiOsztaly)}
           boltiHiany={boltiHiany}
+          rendelesre={rendelesre}
         />
       )}
 

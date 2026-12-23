@@ -1427,14 +1427,24 @@ export const en: Dictionary = {
     pickupBlockedUnknown:
       "One item in your cart is not in stock at the shop right now, so it can't be picked up there.",
     modeFoxpostText: "FOXPOST locker or pickup point · 1–2 working days",
+    modeFoxpostWaitingText:
+      "FOXPOST locker or pickup point · we will let you know when it arrives",
     modeGlsPoint: "GLS pickup point",
     modeGlsPointText: "GLS ParcelShop or locker · 1–2 working days",
+    modeGlsPointWaitingText:
+      "GLS ParcelShop or locker · we will let you know when it arrives",
     modeGlsPointHeavy: "GLS heavy-goods pickup point",
     modeGlsPointHeavyText: "GLS ParcelShop · 1–2 working days",
+    modeGlsPointHeavyWaitingText:
+      "GLS ParcelShop · we will let you know when it arrives",
     modeGlsHome: "GLS home delivery",
     modeGlsHomeText: "Delivery to the address you gave · 1–2 working days",
+    modeGlsHomeWaitingText:
+      "Delivery to the address you gave · we will let you know when it arrives",
     modeGlsHomeHeavy: "GLS heavy-goods home delivery",
     modeGlsHomeHeavyText: "Delivery to the address you gave · 1–2 working days",
+    modeGlsHomeHeavyWaitingText:
+      "Delivery to the address you gave · we will let you know when it arrives",
     modeMplHome: "MPL home delivery",
     modeMplHomeText: "Delivery to the address you gave",
     modeMplPostapont: "MPL Postapont pickup point",

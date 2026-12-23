@@ -97,6 +97,8 @@ type ShippingProps = {
    * `foxpostTiltottTetel`); `null`, ha jar, vagy nem tudjuk megnevezni.
    */
   foxpostTiltottTetel?: string | null
+  /** Van a kosarban csak rendelesre jovo tetel (`varRendelesreTetel`): a modok napszam helyett azt irjak, hogy ertesitunk. */
+  rendelesre?: boolean
   /**
    * A kosar csak csomagboltba mehet GLS csomagponton (a82ed229,
    * `csakCsomagboltOsztaly`): egy tetele nem fer automataba.
@@ -143,6 +145,7 @@ const Shipping: React.FC<ShippingProps> = ({
   mplOptions = [],
   mplHomeOptions = [],
   foxpostTiltottTetel = null,
+  rendelesre = false,
   csakCsomagbolt = false,
   boltiHiany = null,
 }) => {
@@ -529,17 +532,24 @@ const Shipping: React.FC<ShippingProps> = ({
    */
   const sorOf = (optionId: string) => {
     if (optionId === foxpostOptionId)
-      return { ...szallitasiSor("foxpost", t), logo: "foxpost" as const }
+      return {
+        ...szallitasiSor("foxpost", t, rendelesre),
+        logo: "foxpost" as const,
+      }
     const pont = glsOptions.find((o) => o.option_id === optionId)
     if (pont)
       return {
-        ...szallitasiSor(pont.heavy ? "glsPontNehez" : "glsPont", t),
+        ...szallitasiSor(
+          pont.heavy ? "glsPontNehez" : "glsPont",
+          t,
+          rendelesre,
+        ),
         logo: GLS_LOGO.csomagpont,
       }
     const haz = glsHomeOptions.find((o) => o.option_id === optionId)
     if (haz)
       return {
-        ...szallitasiSor(haz.heavy ? "glsHazNehez" : "glsHaz", t),
+        ...szallitasiSor(haz.heavy ? "glsHazNehez" : "glsHaz", t, rendelesre),
         logo: GLS_LOGO.altalanos,
       }
     // MPL (0588e52b): a nev es a leiras a szotarbol; hivatalos MPL-logo meg nincs a kirakatban, tehat nincs logo
@@ -794,7 +804,7 @@ const Shipping: React.FC<ShippingProps> = ({
                               : "text-[12px] leading-[18px] text-acr-slate"
                           }
                         >
-                          {szallitasiSor("foxpost", t).leiras}
+                          {szallitasiSor("foxpost", t, rendelesre).leiras}
                         </span>
                         <span
                           className="mt-1 text-[13px] leading-[18px] text-acr-ink"
