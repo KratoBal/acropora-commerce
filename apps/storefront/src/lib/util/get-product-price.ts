@@ -183,8 +183,9 @@ export function getProductPrice({
       return null
     }
 
+    // a variant whose price object has no amount is not a price: it would sort first (as 0) and hide the others' (card 6368dccd)
     const cheapestVariant = (product.variants as VariantWithPrice[])
-      .filter((v) => !!v.calculated_price)
+      .filter((v) => !!v.calculated_price?.calculated_amount)
       .sort((a, b) => {
         return (
           (a.calculated_price?.calculated_amount ?? 0) -
