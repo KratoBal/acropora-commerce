@@ -19,7 +19,7 @@ const order = (extra: Partial<SplitSource> = {}): SplitSource => ({
   status: "pending",
   display_id: 101,
   business_status: "stocking",
-  metadata: { aszf_elfogadas: { verzio: "1" }, acropora_customer_note: "Délután", egyeb: 1 },
+  metadata: { aszf_elfogadas: { verzio: "1" }, acropora_customer_note: "Délután", egyeb: 1, acropora_stock_settlements: {} },
   fulfillments: [],
   items: [line("i1", 3, 3000), line("i2", 1, 5000)],
   payment_role: "COD",
@@ -178,6 +178,7 @@ describe("splitOrder", () => {
           allow_backorder: false,
         },
       ],
+      // not the stock settlement's journal (`acropora_stock_settlements`): B's invoices settle B's reservations
       metadata: { aszf_elfogadas: { verzio: "1" }, acropora_customer_note: "Délután", acropora_split_from_order_id: "order_A" },
     })
     const meta = w.orders.get("order_A")!.metadata!
