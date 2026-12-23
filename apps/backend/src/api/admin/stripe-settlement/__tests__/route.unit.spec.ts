@@ -1,5 +1,7 @@
 import { GET as PAYOUTS } from "../payouts/route"
 import { GET as TRANSACTIONS } from "../payouts/[payout_id]/transactions/route"
+import { GET as UNMATCHED } from "../unmatched-payments/route"
+import * as unmatchedModule from "../unmatched-payments/route"
 import * as payoutsModule from "../payouts/route"
 import * as transactionsModule from "../payouts/[payout_id]/transactions/route"
 
@@ -23,7 +25,7 @@ describe("the settlement feed routes", () => {
   })
 
   it("exports a GET and no other verb (the read-only condition)", () => {
-    for (const mod of [payoutsModule, transactionsModule]) {
+    for (const mod of [payoutsModule, transactionsModule, unmatchedModule]) {
       const verbs = Object.keys(mod).filter((name) => /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/.test(name))
       expect(verbs).toEqual(["GET"])
     }
@@ -65,6 +67,24 @@ describe("the settlement feed routes", () => {
     expect(sent[0].orders_truncated).toBe(false)
   })
 
+  it("unmatched payments: reads the sessions and the orders, and answers the held payment no order carries", async () => {
+    const fetchMock = stripeAnswer({ id: "pi_1", status: "requires_capture", currency: "huf", amount_capturable: 470000 })
+    const { sent, res } = respond()
+    const listPaymentSessions = jest.fn(async () => [{ provider_id: "pp_stripe_stripe", data: { id: "pi_1" }, created_at: "2026-12-23T10:00:00.000Z" }])
+    const scope = { resolve: (key: string) => (key === "query" ? { graph: async () => ({ data: [] }) } : { listPaymentSessions }) }
+    await UNMATCHED({ query: { hours: "6" }, scope } as any, res)
+    expect(listPaymentSessions).toHaveBeenCalledTimes(1)
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe("https://api.stripe.com/v1/payment_intents/pi_1")
+    expect(init.method).toBe("GET")
+    expect(sent[0]).toMatchObject({ hours: 6, grace_minutes: 30, unmatched: [{ payment_intent: "pi_1", amount: 4700 }] })
+  })
+
+  it("unmatched payments: a window out of range or an unknown parameter is refused", async () => {
+    for (const query of [{ hours: "0" }, { hours: "169" }, { grace_minutes: "-1" }, { surprise: "x" }])
+      await expect(UNMATCHED({ query, scope: {} } as any, respond().res)).rejects.toThrow(/Invalid unmatched payments query/)
+  })
+
   it("a query that is not in the list is refused (strict)", async () => {
     stripeAnswer({ data: [] })
     await expect(PAYOUTS({ query: { created_gte: "1", surprise: "x" }, scope: {} } as any, respond().res)).rejects.toThrow(/Invalid stripe payouts query/)
@@ -77,6 +97,7 @@ describe("the settlement feed routes", () => {
     const fetchMock = stripeAnswer({ data: [] })
     await expect(PAYOUTS({ query: {}, scope: {} } as any, respond().res)).rejects.toThrow(/STRIPE_API_KEY is not set/)
     await expect(TRANSACTIONS({ params: { payout_id: "po_1" }, query: {}, scope: {} } as any, respond().res)).rejects.toThrow(/STRIPE_API_KEY is not set/)
+    await expect(UNMATCHED({ query: {}, scope: {} } as any, respond().res)).rejects.toThrow(/STRIPE_API_KEY is not set/)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })
