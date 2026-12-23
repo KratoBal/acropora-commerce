@@ -1464,6 +1464,7 @@ export const hu = {
       "Az üzletben most nincs készleten, ezért bolti átvétellel nem kérheted: {item}.",
     pickupBlockedUnknown:
       "Az üzletben most nincs készleten a kosarad egyik tétele, ezért bolti átvétellel nem kérheted.",
+    modePickupWaiting: "az érkezésről értesítünk",
     modeFoxpostText: "FOXPOST automata vagy átvételi pont · 1–2 munkanap",
     modeFoxpostWaitingText:
       "FOXPOST automata vagy átvételi pont · az érkezésről értesítünk",

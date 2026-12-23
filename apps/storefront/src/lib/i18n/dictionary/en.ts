@@ -1426,6 +1426,7 @@ export const en: Dictionary = {
       "Not in stock at the shop right now, so it can't be picked up there: {item}.",
     pickupBlockedUnknown:
       "One item in your cart is not in stock at the shop right now, so it can't be picked up there.",
+    modePickupWaiting: "we will let you know when it arrives",
     modeFoxpostText: "FOXPOST locker or pickup point · 1–2 working days",
     modeFoxpostWaitingText:
       "FOXPOST locker or pickup point · we will let you know when it arrives",

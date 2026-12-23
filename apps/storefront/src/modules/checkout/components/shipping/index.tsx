@@ -571,6 +571,12 @@ const Shipping: React.FC<ShippingProps> = ({
     setError(null)
   }, [isOpen])
 
+  // a bolti atvetel soran is (acrobot 79344): a vevo ne jojjon be, amig az aru nincs meg
+  const atvetelErkezesre =
+    rendelesre && !atvetelLetiltva
+      ? ` · ${t("checkoutShipping.modePickupWaiting")}`
+      : null
+
   const lezart = !isOpen && (cart.shipping_methods?.length ?? 0) === 0
   const arSzovegIde = (amount: number) =>
     arSzoveg(amount, cart?.currency_code, t)
@@ -661,11 +667,13 @@ const Shipping: React.FC<ShippingProps> = ({
                               data-testid="bolti-atvetel-alcim"
                             >
                               {boltiAtvetelAlcim(locale)}
+                              {atvetelErkezesre}
                             </span>
                           </span>
                         ) : (
                           <span className="text-[14px] leading-[22px] text-acr-ink">
                             {t("checkoutShipping.storePickup")}
+                            {atvetelErkezesre}
                           </span>
                         )}
                       </div>

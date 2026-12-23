@@ -3410,6 +3410,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "One item in your cart is not in stock at the shop right now, so it can't be picked up there."
   },
   {
+    "key": "checkoutShipping.modePickupWaiting",
+    "group": "penztar",
+    "hu": "az érkezésről értesítünk",
+    "en": "we will let you know when it arrives"
+  },
+  {
     "key": "checkoutShipping.modeFoxpostText",
     "group": "penztar",
     "hu": "FOXPOST automata vagy átvételi pont · 1–2 munkanap",
