@@ -1,5 +1,9 @@
 import { kezdolapTartalom } from "@lib/data/kezdolap-tartalom"
-import { kategoriaOszlop, veletlenValogatas } from "@lib/data/uj-kezdolap"
+import {
+  kategoriaOszlop,
+  mostErkezett,
+  veletlenValogatas,
+} from "@lib/data/uj-kezdolap"
 import { STORE_NAME } from "@lib/store"
 import Beuszo from "@modules/common/components/beuszo"
 import Blog from "@modules/uj-kezdolap/blog"
@@ -36,10 +40,12 @@ export default async function UjKezdolap(props: {
   params: Promise<{ countryCode: string }>
 }) {
   const { countryCode } = await props.params
-  const [sorok, tartalom, valogatas] = await Promise.all([
+  // all the page's product data starts together: a row that asked for its own while rendering would queue at the shop after the others
+  const [sorok, tartalom, valogatas, erkezett] = await Promise.all([
     kategoriaOszlop(countryCode),
     kezdolapTartalom(),
     veletlenValogatas(countryCode),
+    mostErkezett(countryCode),
   ])
   // CSAK az OS-ben szerkesztett diak: a kezdoertek-diak (minta) soha nem kerul erre a lapra
   const diak = tartalom?.slides ?? []
@@ -59,7 +65,7 @@ export default async function UjKezdolap(props: {
         <SzolgaltatasSav countryCode={countryCode} />
       </Beuszo>
       <Beuszo>
-        <MostErkezett countryCode={countryCode} />
+        <MostErkezett countryCode={countryCode} termekek={erkezett} />
       </Beuszo>
       <Beuszo>
         <MertEztNezted countryCode={countryCode} valogatas={valogatas} />

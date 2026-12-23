@@ -3,6 +3,7 @@ import { listProducts, listProductsWithSort } from "@lib/data/products"
 import { keresesTalalatok } from "@lib/data/termek-kereses"
 import { translator } from "@lib/i18n/dictionary"
 import { localeOf } from "@lib/i18n/locale"
+import { katalogusSzerkezet } from "@lib/szerver/katalogus-szerkezet"
 import {
   gyokerSorok,
   keresesCim,
@@ -39,19 +40,26 @@ import type { SortOptions } from "@modules/store/components/refinement-list/sort
 export const TALALAT_LAP = 18
 const META_LAP = 100
 
-/** A talalatok besorolasa (gyoker, marka), legfeljebb ket lap. */
+/**
+ * The results' roots and brands. They come from the structure in memory: a search is never cached, and asking the shop for them, a hundred
+ * products at a time, was most of the page's work (measured 2026-12-23: six of eight requests for "hal"). Only what the structure does not
+ * know yet, a product published in the last minutes, is asked for.
+ */
 async function talalatAdatok(
   ids: string[],
   countryCode: string,
 ): Promise<TalalatTermek[]> {
-  if (ids.length === 0) return []
-  const lapok = Math.ceil(ids.length / META_LAP)
+  const ismert =
+    (await katalogusSzerkezet().catch(() => null))?.besorolas(ids) ?? []
+  const ismertIdk = new Set(ismert.map(({ id }) => id))
+  const ujak = ids.filter((id) => !ismertIdk.has(id))
+  const lapok = Math.ceil(ujak.length / META_LAP)
   const valaszok = await Promise.all(
     Array.from({ length: lapok }, (_, i) =>
       listProducts({
         pageParam: 1,
         queryParams: {
-          id: ids.slice(i * META_LAP, (i + 1) * META_LAP),
+          id: ujak.slice(i * META_LAP, (i + 1) * META_LAP),
           limit: META_LAP,
           fields: "id,collection.id,collection.title,*categories",
         },
@@ -59,9 +67,12 @@ async function talalatAdatok(
       }).catch(() => null),
     ),
   )
-  return valaszok.flatMap(
-    (v) => (v?.response.products ?? []) as unknown as TalalatTermek[],
-  )
+  return [
+    ...ismert,
+    ...valaszok.flatMap(
+      (v) => (v?.response.products ?? []) as unknown as TalalatTermek[],
+    ),
+  ]
 }
 
 export default async function KeresesLap({

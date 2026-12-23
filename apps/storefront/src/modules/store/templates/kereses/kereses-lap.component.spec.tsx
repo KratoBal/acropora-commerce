@@ -17,6 +17,8 @@ const adat = vi.hoisted(() => ({
 vi.mock("@lib/data/products", () => adat)
 const kereses = vi.hoisted(() => ({ keresesTalalatok: vi.fn() }))
 vi.mock("@lib/data/termek-kereses", () => kereses)
+const szerkezet = vi.hoisted(() => ({ katalogusSzerkezet: vi.fn() }))
+vi.mock("@lib/szerver/katalogus-szerkezet", () => szerkezet)
 // A nulla-talalat lap (4b) sajat adatot ker; a sajat spec meri, itt ures.
 vi.mock("@lib/data/regions", () => ({ getRegion: vi.fn(async () => null) }))
 const katAdat = vi.hoisted(() => ({ listCategories: vi.fn() }))
@@ -33,6 +35,8 @@ vi.mock("@lib/data/categories", () => ({
 }))
 // A kartya gombja a kosar szerver-muveletet importalja; itt nem hivodik.
 vi.mock("@lib/data/cart", () => ({ addToCart: vi.fn() }))
+
+import { szerkezetEpit } from "@lib/util/katalogus-szerkezet"
 
 import KeresesLap, { TALALAT_LAP } from "./kereses-lap"
 
@@ -56,7 +60,11 @@ const meta = (id: string) => {
           i % 2 === 0
             ? { id: "ati", title: "ATI" }
             : { id: "dd", title: "D-D" },
-        categories: [gyoker("tech", "Technika")],
+        // the child category too: only the root becomes a tab
+        categories: [
+          { id: "lampa", name: "Lámpa", parent_category_id: "tech" },
+          gyoker("tech", "Technika"),
+        ],
       }
     : { id, collection: null, categories: [gyoker("korall", "Korallok")] }
 }
@@ -76,6 +84,8 @@ const lap = async (props: Record<string, unknown> = {}) =>
 
 beforeEach(() => {
   katAdat.listCategories.mockResolvedValue([])
+  // by default nothing is known in memory: the shop is asked for every result
+  szerkezet.katalogusSzerkezet.mockRejectedValue(new Error("502"))
   kereses.keresesTalalatok.mockResolvedValue({
     ids: IDS,
     count: 150,
@@ -187,6 +197,35 @@ describe("a keresési találatok lapja", () => {
     expect(hivasok[0].fields).toBe(
       "id,collection.id,collection.title,*categories",
     )
+  })
+
+  /**
+   * WHAT TURNS IT RED: the search asking the shop for what the memory holds (it was most of the page's work, at every search); the tabs or
+   * the brands counting otherwise from the memory than from the shop; a product published since the last read left out of them.
+   */
+  it("from memory: only the results it does not know are asked for, and the tabs and brands are the same", async () => {
+    const szamok = () => [
+      screen.getByTestId("kereses-gyokerek").textContent,
+      screen.getByTestId("kereses-markak").textContent,
+    ]
+    await lap()
+    const boltbol = szamok()
+    cleanup()
+    adat.listProducts.mockClear()
+    szerkezet.katalogusSzerkezet.mockResolvedValue(
+      szerkezetEpit(IDS.slice(0, 148).map(meta)),
+    )
+    await lap()
+    expect(adat.listProducts.mock.calls.map(([h]) => h.queryParams.id)).toEqual(
+      [["p148", "p149"]],
+    )
+    expect(szamok()).toEqual(boltbol)
+    cleanup()
+    adat.listProducts.mockClear()
+    szerkezet.katalogusSzerkezet.mockResolvedValue(szerkezetEpit(IDS.map(meta)))
+    await lap()
+    expect(adat.listProducts).not.toHaveBeenCalled()
+    expect(szamok()).toEqual(boltbol)
   })
 
   // kártya 30b376de: a 200-as vágás megszűnt, a lista a TELJES találathalmazon fut (a 201. találatot is látja).

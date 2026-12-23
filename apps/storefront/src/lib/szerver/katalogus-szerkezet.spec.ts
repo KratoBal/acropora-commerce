@@ -15,16 +15,25 @@ import {
 } from "./katalogus-szerkezet"
 
 const KULCS = Symbol.for("acropora.katalogus-szerkezet")
-type Opciok = { query: { offset: number }; cache: string; next?: unknown }
+type Opciok = {
+  query: { offset: number; fields: string }
+  cache: string
+  next?: unknown
+}
 
-/** A shop with `n` products, all in category `k`. */
+/**
+ * A shop with `n` products, all in category `k`. It answers like the real Store API (measured 2026-12-23 on the test shop): only
+ * `*categories` brings the categories, `categories.id` brings the products with none.
+ */
 const bolt =
   (n: number) =>
   async (_ut: string, { query }: Opciok) => ({
     count: n,
     products: Array.from({ length: n }, (_, i) => ({
       id: `p${i}`,
-      categories: [{ id: "k" }],
+      categories: query.fields.split(",").includes("*categories")
+        ? [{ id: "k" }]
+        : [],
     })).slice(query.offset, query.offset + 100),
   })
 const opciok = () =>

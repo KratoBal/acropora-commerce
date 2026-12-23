@@ -1,4 +1,4 @@
-import { mostErkezett } from "@lib/data/uj-kezdolap"
+import type { ErkezettTermek } from "@lib/data/uj-kezdolap"
 import { getRegion } from "@lib/data/regions"
 import { translator } from "@lib/i18n/dictionary"
 import { localeOf } from "@lib/i18n/locale"
@@ -14,13 +14,12 @@ import { rovidNap } from "./valogatas"
  */
 export default async function MostErkezett({
   countryCode,
+  termekek,
 }: {
   countryCode: string
+  termekek: readonly ErkezettTermek[]
 }) {
-  const [region, termekek] = await Promise.all([
-    getRegion(countryCode),
-    mostErkezett(countryCode),
-  ])
+  const region = await getRegion(countryCode)
   if (!region || termekek.length === 0) return null
   const locale = localeOf(countryCode)
   const t = translator(locale)

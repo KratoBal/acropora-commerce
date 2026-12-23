@@ -6,7 +6,6 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/hu",
 }))
 const adat = vi.hoisted(() => ({ mostErkezett: vi.fn(), getRegion: vi.fn() }))
-vi.mock("@lib/data/uj-kezdolap", () => ({ mostErkezett: adat.mostErkezett }))
 vi.mock("@lib/data/regions", () => ({ getRegion: adat.getRegion }))
 vi.mock("@modules/uj-kezdolap/termek-kartya", () => ({
   default: ({ product }: { product: { title: string } }) => (
@@ -14,7 +13,11 @@ vi.mock("@modules/uj-kezdolap/termek-kartya", () => ({
   ),
 }))
 
-import MostErkezett from "./index"
+import MostErkezettSor from "./index"
+
+/** The row as the page renders it: with the products the page asked for. */
+const MostErkezett = async ({ countryCode }: { countryCode: string }) =>
+  MostErkezettSor({ countryCode, termekek: await adat.mostErkezett() })
 
 beforeEach(() => {
   adat.mostErkezett.mockReset()

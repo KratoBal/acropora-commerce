@@ -6,8 +6,8 @@ import { listProducts } from "@lib/data/products"
 import { listRegions } from "@lib/data/regions"
 import { tartalomLista } from "@lib/data/tartalom"
 import { valogatasLista } from "@lib/data/valogatas"
+import { katalogusSzerkezet } from "@lib/szerver/katalogus-szerkezet"
 import {
-  termekesKategoriakBol,
   type SitemapBemenet,
   type SitemapTipus,
   type TermekSor,
@@ -18,8 +18,8 @@ import {
  *
  * Az egyes `/sitemap/<tipus>.xml` cimek kulon keresek, ezert mindegyik csak a
  * sajat adatat kerdezi le: a lapok es a markak a termekek ~15 lapozasat nem
- * varjak meg. A kategoriak viszont igen, mert az ures kategoria kiszuresehez
- * tudni kell, melyik kategoriaban all termek.
+ * varjak meg. Az ures kategoria kiszuresehez a katalogus kesz szerkezete mondja
+ * meg, melyik kategoriaban all termek, tehat az sem lapoz.
  *
  * === MERET (merve 2026-09-15, a stage bolton) ===
  * 1 regio, 219 kategoria, 1492 termek: tipusonkent is joval 50 000 cim alatt.
@@ -58,7 +58,7 @@ async function termekek(countryCode: string): Promise<TermekSor[]> {
       countryCode,
       queryParams: {
         limit: LAP_MERET,
-        fields: "handle,updated_at,categories.id",
+        fields: "handle,updated_at",
       },
     })
     mind.push(...(response.products as TermekSor[]))
@@ -76,19 +76,24 @@ async function termekek(countryCode: string): Promise<TermekSor[]> {
 }
 
 /**
- * A szűrés nyomot hagy, ha nem futhat (barracuda #542 review): ha a termékek
- * nem hozták a kategóriájukat, a kategória-sitemap szűretlen, és ezt a napló
- * kimondja, ugyanúgy, mint a lapozási korlát betelését.
+ * WHICH CATEGORIES HOLD A PRODUCT OF THEIR OWN, so the sitemap leaves the empty ones out. A filter that cannot run says so in the log
+ * (barracuda, #542 review), and every category stays in: a missing answer must not empty the list.
  */
-function termekesKategoriak(
-  orszagok: readonly { termekek: TermekSor[] }[],
-): Set<string> | undefined {
-  const halmaz = termekesKategoriakBol(orszagok.flatMap((o) => o.termekek))
-  if (!halmaz)
-    console.warn(
-      "[sitemap] a termékek nem hozták a kategóriájukat, a kategória-sitemap szűretlen",
+async function termekesKategoriak(
+  kategoriak: readonly { id: string }[],
+): Promise<Set<string> | undefined> {
+  try {
+    const szerkezet = await katalogusSzerkezet()
+    return new Set(
+      kategoriak.map(({ id }) => id).filter((id) => szerkezet.darab([id]) > 0),
     )
-  return halmaz
+  } catch (hiba) {
+    console.warn(
+      "[sitemap] no catalogue structure, the category sitemap is unfiltered:",
+      hiba,
+    )
+    return undefined
+  }
 }
 
 /**
@@ -122,28 +127,25 @@ export async function sitemapBemenet(
   tipus: SitemapTipus,
 ): Promise<SitemapBemenet> {
   const kodok = await orszagKodok()
-  const kellTermek = tipus === "termekek" || tipus === "kategoriak"
   const orszagok = await Promise.all(
     kodok.map(async (countryCode) => ({
       countryCode,
-      termekek: kellTermek ? await termekek(countryCode) : [],
+      termekek: tipus === "termekek" ? await termekek(countryCode) : [],
     })),
   )
+  const kategoriak =
+    tipus === "kategoriak"
+      ? await listCategories({
+          fields: "id,handle,updated_at,parent_category_id",
+        })
+      : []
   return {
     origin,
-    orszagok:
-      tipus === "termekek"
-        ? orszagok
-        : orszagok.map((o) => ({ ...o, termekek: [] })),
-    kategoriak:
-      tipus === "kategoriak"
-        ? await listCategories({
-            fields: "id,handle,updated_at,parent_category_id",
-          })
-        : [],
+    orszagok,
+    kategoriak,
     noindexTermekek: tipus === "termekek" ? await noindexTermekek() : undefined,
     termekesKategoriak:
-      tipus === "kategoriak" ? termekesKategoriak(orszagok) : undefined,
+      tipus === "kategoriak" ? await termekesKategoriak(kategoriak) : undefined,
     markak:
       tipus === "markak"
         ? await markaLista().catch((hiba) => {

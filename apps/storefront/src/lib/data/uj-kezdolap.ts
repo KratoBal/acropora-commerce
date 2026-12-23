@@ -92,6 +92,10 @@ export type ErkezettTermek = {
  * A "MOST ERKEZETT" SOR (A v2): az elo allat kategoriak termekei kozul a legfrissebb hat. A valogatas a `valogatas.ts` tiszta szabalya (a beerkezes napjat az OS a `livestock_arrived`
  * metaadat-kulcsra irja; amig egyetlen termeken sincs, a letrehozasi datum). ELOSZOR SZUK LEKERES (csak azonosito, datum, metaadat), hogy a ~160 elo termek teljes adata ne lepje tul a
  * Next gyorsitotar-hatarat; CSAK a kivalasztott hat kapja meg a teljes mezoket.
+ *
+ * THE LEAN PAGES ARE ASKED FOR TOGETHER: the structure in memory already knows how many there are. After an emptying every request waits its
+ * turn at the shop, so each one that waits for the previous answer queues again; one after the other they made the homepage the slowest page
+ * (measured 2026-12-23: 6.5 s at 3 page views a second, 0.55 s alone). A stale count costs one more round, never a missing product.
  */
 export async function mostErkezett(
   countryCode: string,
@@ -105,27 +109,40 @@ export async function mostErkezett(
   const azonositok = Array.from(
     new Set(gyokerek.flatMap((g) => leszarmazottAzonositok(mind, g.id))),
   )
+  const lapotKer = async (lap: number) =>
+    (
+      await listProducts({
+        pageParam: lap,
+        countryCode,
+        queryParams: {
+          category_id: azonositok,
+          limit: KOR_LAP,
+          fields: SZUK_MEZOK,
+        },
+      })
+    ).response
+  const varhato =
+    (await katalogusSzerkezet().catch(() => null))?.darab(azonositok) ?? 0
   const szuk: Jelolt[] = []
-  for (let lap = 1; lap <= KOR_LAPOK_FELSO_HATARA; lap++) {
-    const {
-      response: { products, count },
-    } = await listProducts({
-      pageParam: lap,
-      countryCode,
-      queryParams: {
-        category_id: azonositok,
-        limit: KOR_LAP,
-        fields: SZUK_MEZOK,
-      },
-    })
-    szuk.push(...(products as unknown as Jelolt[]))
-    if (szuk.length >= count || products.length === 0) break
-    // a felso hatar elerese NEM csendes vagas: a fennmarado elo termekek rendezes nelkul kimaradnak, ezt a naplo megmondja
-    if (lap === KOR_LAPOK_FELSO_HATARA)
-      console.warn(
-        `[uj-kezdolap] a "Most érkezett" sor lekérése elérte a felső határt (${KOR_LAPOK_FELSO_HATARA * KOR_LAP} termék): a többi élő termék kimarad. Összesen ${count}.`,
-      )
+  let kesz = 0
+  let osszesen = Number.POSITIVE_INFINITY
+  let egyszerre = Math.max(Math.ceil(varhato / KOR_LAP), 1)
+  while (szuk.length < osszesen && kesz < KOR_LAPOK_FELSO_HATARA) {
+    const eddig = kesz
+    kesz = Math.min(eddig + egyszerre, KOR_LAPOK_FELSO_HATARA)
+    const valaszok = await Promise.all(
+      Array.from({ length: kesz - eddig }, (_, i) => lapotKer(eddig + i + 1)),
+    )
+    szuk.push(...valaszok.flatMap((v) => v.products as unknown as Jelolt[]))
+    const utolso = valaszok[valaszok.length - 1]!
+    osszesen = utolso.products.length === 0 ? szuk.length : utolso.count
+    egyszerre = 1
   }
+  // a felso hatar elerese NEM csendes vagas: a fennmarado elo termekek rendezes nelkul kimaradnak, ezt a naplo megmondja
+  if (szuk.length < osszesen)
+    console.warn(
+      `[uj-kezdolap] a "Most érkezett" sor lekérése elérte a felső határt (${KOR_LAPOK_FELSO_HATARA * KOR_LAP} termék): a többi élő termék kimarad. Összesen ${osszesen}.`,
+    )
   const kivalasztott = mostErkezettValogatas(szuk, ma)
   if (kivalasztott.length === 0) return []
   const {
@@ -189,23 +206,22 @@ const VALOGATAS_KOR = 60
 export async function veletlenValogatas(
   countryCode: string,
 ): Promise<MegnezettKartya[]> {
-  // az elo allat kategoriak azonositoi: a kartya az elo allat fotojat KITOLTVE (cover) mutatja, mint a "Most erkezett" sor (Picasso 72215), a csomagolast egeszben (contain)
+  // a livestock photo FILLS its card (cover), like the "Most erkezett" row (Picasso 72215); a packshot shows whole (contain)
   const mind = await listCategories({ fields: "id,handle,parent_category_id" })
-  const eloAzonositok = new Set(
-    mind
-      .filter((k) =>
-        (ELOALLAT_HANDLEK as readonly string[]).includes(k.handle ?? ""),
-      )
-      .flatMap((g) => leszarmazottAzonositok(mind, g.id)),
-  )
+  const eloKategoriak = mind
+    .filter((k) =>
+      (ELOALLAT_HANDLEK as readonly string[]).includes(k.handle ?? ""),
+    )
+    .flatMap((g) => leszarmazottAzonositok(mind, g.id))
+  // the row does not depend on it: without the structure every photo shows whole
+  const eloTermekek =
+    (await katalogusSzerkezet().catch(() => null))?.termekIdk(eloKategoriak) ??
+    new Set<string>()
   const {
     response: { products },
   } = await listProducts({
     countryCode,
-    queryParams: {
-      limit: VALOGATAS_KOR,
-      fields: `${TERMEKLISTA_MEZOK}+categories.id`,
-    },
+    queryParams: { limit: VALOGATAS_KOR, fields: TERMEKLISTA_MEZOK },
   })
   const jok = products.filter(
     (p) => !!p.handle && !!p.thumbnail && anyVariantPurchasable(p),
@@ -220,6 +236,6 @@ export async function veletlenValogatas(
     title: p.title ?? "",
     thumbnail: p.thumbnail ?? null,
     ar: getProductPrice({ product: p }).cheapestPrice?.calculated_price ?? null,
-    eloAllat: (p.categories ?? []).some((k) => eloAzonositok.has(k.id)),
+    eloAllat: eloTermekek.has(p.id),
   }))
 }
