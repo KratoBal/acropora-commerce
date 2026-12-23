@@ -156,7 +156,16 @@ const applyRows = async (rows: SettlementRow[], ops: StockSettlementOperations, 
   for (const row of rows) {
     await ops.withItemLock(row.inventory_item_id, async () => {
       const reservation = (await ops.reservations([row.item_id])).find((r) => r.id === row.reservation_id)
-      if (!reservation || reservation.quantity !== row.before) return
+      if (!reservation) return
+      if (reservation.quantity !== row.before) {
+        // neither the planned number nor the settled one: changed beside us, so the row took nothing and a storno gives nothing back
+        if (reservation.quantity !== row.before - row.taken) {
+          row.taken = 0
+          row.stock_taken = 0
+          await record()
+        }
+        return
+      }
       const stocked = await ops.stockedQuantity(row.inventory_item_id, row.location_id)
       const stockTaken = Math.min(row.taken, Math.max(0, stocked))
       if (stockTaken !== row.stock_taken) {
