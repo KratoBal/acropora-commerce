@@ -47,7 +47,7 @@ describe("osszesKategoriaCsoportok", () => {
     const mind = ["termekek", "vilagitas", "szuro", "led", "halak"].map((i) =>
       kat(i),
     )
-    const ki = await osszesKategoriaCsoportok(fa, mind, "hu")
+    const ki = await osszesKategoriaCsoportok(fa, mind)
     expect(ki.map((c) => c.gyoker.id)).toEqual(["termekek", "halak"])
     expect(ki[0]!.csempek.map((c: { id: string }) => c.id)).toEqual([
       "vilagitas",
@@ -59,23 +59,18 @@ describe("osszesKategoriaCsoportok", () => {
     ])
     expect(ki[1]!.csempek).toEqual([])
     expect(mock.csempek).toHaveBeenCalledTimes(2)
-    expect(mock.csempek.mock.calls[0]![1]).toBe("hu")
   })
 
   it("a category hidden from the menu gets no tile", async () => {
     const fa = [cs("termekek", "Termékek", [cs("a", "A"), cs("b", "B")])]
     const mind = [kat("termekek"), kat("a"), kat("b", { show_in_menu: false })]
-    const ki = await osszesKategoriaCsoportok(fa, mind, "hu")
+    const ki = await osszesKategoriaCsoportok(fa, mind)
     expect(ki[0]!.csempek.map((c: { id: string }) => c.id)).toEqual(["a"])
   })
 
   it("a child missing from the full list gets no tile (no metadata to judge it by)", async () => {
     const fa = [cs("termekek", "Termékek", [cs("a", "A"), cs("x", "X")])]
-    const ki = await osszesKategoriaCsoportok(
-      fa,
-      [kat("termekek"), kat("a")],
-      "hu",
-    )
+    const ki = await osszesKategoriaCsoportok(fa, [kat("termekek"), kat("a")])
     expect(ki[0]!.csempek.map((c: { id: string }) => c.id)).toEqual(["a"])
   })
 })

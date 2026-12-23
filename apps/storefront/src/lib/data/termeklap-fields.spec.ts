@@ -68,6 +68,36 @@ describe("a termeklap mezoi", () => {
 })
 
 /**
+ * EGY LAP, EGY TERMEK-LEKERDEZES (kartya bcc3abed). A meta-adat es a torzs azonos lekerdezese egyszer megy ki; ha a ket mezolista
+ * elter, a hatter ketszer dolgozik minden friss termeklapert. MI PIROSIT: a meta-adat mas listaval kerdez; a lista elejti azt, amit
+ * csak a regi masodik es harmadik lekerdezes kert; a vasarlasi keret ujra maga kerdez.
+ */
+describe("egy termékoldal egyszer kéri le a terméket", () => {
+  const olvas = (ut: string) => readFileSync(join(process.cwd(), ut), "utf-8")
+
+  it("a meta-adat ugyanazt a mezőlistát adja át, mint a törzs", () => {
+    const lap = olvas("src/app/[countryCode]/(main)/termek/[handle]/page.tsx")
+    expect(lap).toContain("queryParams: { handle, fields: TERMEKLAP_FIELDS }")
+  })
+
+  it.each([
+    "+variants.metadata",
+    "+variants.manage_inventory",
+    "+variants.allow_backorder",
+  ])("kéri a(z) %s mezőt is", (mezo) => {
+    expect(TERMEKLAP_FIELDS).toContain(mezo)
+  })
+
+  it("a vásárlási keret a lap termékét kapja, nem kérdez", () => {
+    const keret = olvas(
+      "src/modules/products/templates/vasarlas-keret/index.tsx",
+    )
+    expect(keret).toContain("<VasarlasProvider product={product}")
+    expect(keret).not.toContain("listProducts")
+  })
+})
+
+/**
  * ES HOGY A LAP TENYLEG EZT HASZNALJA.
  *
  * A lap szerver-komponens, jsdomban nem renderelheto, ezert a forrasat olvassuk

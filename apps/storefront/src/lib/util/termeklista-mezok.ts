@@ -3,6 +3,11 @@
  * KIEGESZITENI tudja: a `queryParams.fields` az egeszet felulirja. A Commerce
  * kategorialap a markat (`*collection`) fuzi hozza. Nem a `lib/data/products`
  * fajlban all, mert az `"use server"` modul, abbol csak async fuggveny mehet ki.
+ *
+ * A valtozat metaadata (`+variants.metadata`) 2026-11-19 ota van koztuk: az Omnibus hivatkozasi ar a valtozat
+ * `omnibus_lowest_price_30d` kulcsan all (az OS irja), es a LISTAK KARTYAIN is kell, mert az athuzott ar es a szazalek csak valodi
+ * arcsokkentesnel allhat (Omnibus 2/A., acrobot eles-kiadasi feltetel 2). Egy kihagyott mezo ugyanugy nez ki, mint egy ures, ezert a
+ * spec orzi. A teljes halmazt lehivo kor a sajat, szuk mezoit hasznalja (`RENDEZO_KOR_MEZOK`, `KATALOGUS_KOR_MEZOK`).
  */
 export const TERMEKLISTA_MEZOK =
   "*variants.calculated_price,+variants.inventory_quantity,*variants.images,*variants.options,+variants.metadata,+metadata,+tags,"
@@ -14,17 +19,6 @@ export const TERMEKLISTA_MEZOK =
  * lista-lapon all, ezt kerheti.
  */
 export const termeklistaMezok = `${TERMEKLISTA_MEZOK}*collection,*categories`
-
-/**
- * A VASARLASI KERET MEZOI: az alap mezok. A valtozat metaadata (`+variants.metadata`) az alap mezok KOZT van 2026-11-19 ota: az
- * Omnibus hivatkozasi ar a valtozat `omnibus_lowest_price_30d` kulcsan all (az OS irja), es nem csak a termeklapnak kell, hanem
- * a LISTAK KARTYAINAK is: az athuzott ar es a szazalek csak valodi arcsokkentesnel allhat (Omnibus 2/A., acrobot eles-kiadasi
- * feltetel 2), az pedig a referencia nelkul nem igazolhato. Egy kihagyott mezo ugyanugy nez ki, mint egy ures (a kartyak
- * akciojelzese csendben eltunne), ezert a spec orzi. A keszlet NEM hizlalodik: a lapozott lista egy oldala (a teszten 24
- * termek, a valaszmeret valtozatlan, mert a legtobb valtozatnak nincs metaadata); a teljes halmazt lehivo kor (rendezes,
- * kategoria-szamlalo) a sajat, szuk mezoit hasznalja (`RENDEZO_KOR_MEZOK`, `KATALOGUS_KOR_MEZOK`).
- */
-export const VASARLAS_KERET_MEZOK = TERMEKLISTA_MEZOK
 
 /**
  * A RENDEZO KOR MEZOI (task t-20261115-ar-rendezes-szukites). Az ar szerinti rendezes (a Store API nem tud arra rendezni)

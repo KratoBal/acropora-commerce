@@ -69,15 +69,18 @@
  * mert meret-kockazat (`*products` 19 sornal rendben, 1492-nel 4,1 MB) a
  * KOLLEKCIOS lekerdezesekre all, ahol sorszorzo van; itt nincs.
  *
- * ES AMI SZANDEKOSAN NEM VALTOZIK EBBEN A KORBEN: a masodik lekerdezes MARAD.
- * A mezok visszaadasaval elhagyhatova valik, de az mar viselkedes-valtozas,
- * sajat meressel -- ket dolog egy korben azt jelentene, hogy egy hiba eseten
- * nem tudjuk, melyiktol.
+ * === EGY LAP, EGY TERMEK-LEKERDEZES (2026-12-23, kartya bcc3abed) ===
+ *
+ * A lap haromszor kerte le ugyanazt a termeket: a meta-adathoz, a torzshoz es a vasarlasi kerethez, harom kulonbozo mezolistaval. Most
+ * mindharom EZT a listat kapja, tehat az elso ketto ugyanaz a keres (a Next egyszer kuldi ki), a keret pedig a kesz termeket. A lista
+ * ezert viszi azt is, amit csak a masik ketto kert: a valtozat metaadatat (az Omnibus hivatkozasi ar) es a kaphatosag ket mezojet.
+ * Merve a teszt Medusan: a harom regi lista minden mezoje benne van az uj valaszban.
  */
 export const TERMEKLAP_FIELDS =
   "*categories,+metadata,*collection," +
   "*variants.calculated_price,+variants.inventory_quantity," +
-  "*variants.images,*variants.options,+tags"
+  "*variants.images,*variants.options,+tags," +
+  "+variants.metadata,+variants.manage_inventory,+variants.allow_backorder"
 
 /**
  * A ket resz kulon is megnevezve, hogy az allitasok NE a teljes sztringet

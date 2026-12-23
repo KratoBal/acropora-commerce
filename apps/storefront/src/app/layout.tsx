@@ -3,6 +3,7 @@ import { a2Aktiv } from "@lib/util/a2-kapcsolo"
 import { A2Provider } from "@modules/common/a2-context"
 import { szervezetLd, webhelyLd } from "@lib/seo/strukturalt-adat"
 import JsonLd from "@modules/common/components/json-ld"
+import NavigaciosJelzo from "@modules/common/components/navigacios-jelzo"
 import RumJelento from "@modules/common/components/rum-jelento"
 import { merokodAzonositok } from "@lib/util/merokodok"
 import { consentAlapSzkript } from "@lib/util/suti-hozzajarulas"
@@ -176,6 +177,8 @@ export default function RootLayout(props: { children: React.ReactNode }) {
           {/* FE-2a: a bolt es a webhely minden lapon, az elso HTML-ben */}
           <JsonLd adat={szervezetLd(getBaseURL())} />
           <JsonLd adat={webhelyLd(getBaseURL())} />
+          {/* a kattintott link lapja uton van: sav a lap tetejen (`szandek-link`) */}
+          <NavigaciosJelzo />
           <main className="relative">{props.children}</main>
           {/* a Fogyasztobarat widgetje minden oldalon (Balazs kerese, 2026-10-05) */}
           <FogyasztobaratWidget />

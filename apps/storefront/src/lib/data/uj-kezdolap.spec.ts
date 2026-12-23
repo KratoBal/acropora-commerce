@@ -5,6 +5,7 @@ const adat = vi.hoisted(() => ({
   listNonEmptyRootCategories: vi.fn(),
   listProducts: vi.fn(),
   getRegion: vi.fn(),
+  katalogusSzerkezet: vi.fn(),
 }))
 vi.mock("./categories", () => ({
   listCategories: adat.listCategories,
@@ -12,6 +13,11 @@ vi.mock("./categories", () => ({
 }))
 vi.mock("./products", () => ({ listProducts: adat.listProducts }))
 vi.mock("./regions", () => ({ getRegion: adat.getRegion }))
+vi.mock("@lib/szerver/katalogus-szerkezet", () => ({
+  katalogusSzerkezet: adat.katalogusSzerkezet,
+}))
+
+import { szerkezetEpit } from "@lib/util/katalogus-szerkezet"
 
 import {
   kategoriaOszlop,
@@ -175,44 +181,39 @@ describe("vasarlasiCel", () => {
   })
 
   it("a tile per category found by name, with the photo of the first product that has one, searched in the whole subtree", async () => {
-    adat.listProducts.mockImplementation(
-      async ({ queryParams }: { queryParams: { category_id: string[] } }) => ({
-        response: {
-          products: queryParams.category_id.includes("c-bohoc")
-            ? [
-                { id: "a", thumbnail: null },
-                { id: "b", thumbnail: "https://x.test/hal.jpg" },
-              ]
-            : queryParams.category_id.includes("c-sps")
-              ? [{ id: "c", thumbnail: "https://x.test/sps.jpg" }]
-              : [],
+    // the fish photo stands on a product of the SUBcategory, after one without a photo
+    adat.katalogusSzerkezet.mockResolvedValue(
+      szerkezetEpit([
+        { id: "a", thumbnail: null, categories: [{ id: "c-bohoc" }] },
+        {
+          id: "b",
+          thumbnail: "https://x.test/hal.jpg",
+          categories: [{ id: "c-bohoc" }],
         },
-      }),
+        {
+          id: "c",
+          thumbnail: "https://x.test/sps.jpg",
+          categories: [{ id: "c-sps" }],
+        },
+      ]),
     )
-    const csempek = await vasarlasiCel("hu")
+    const csempek = await vasarlasiCel()
     expect(csempek.map((c) => [c.kulcs, c.handle, c.kep])).toEqual([
       ["sps", "sps", "https://x.test/sps.jpg"],
       ["halak", "halak", "https://x.test/hal.jpg"],
     ])
-    for (const hivas of adat.listProducts.mock.calls) {
-      expect(hivas[0].queryParams.fields).toBe("id,thumbnail")
-      expect(hivas[0].countryCode).toBe("hu")
-    }
-    const halak = adat.listProducts.mock.calls.find((h) =>
-      h[0].queryParams.category_id.includes("c-halak"),
-    )
-    expect(halak![0].queryParams.category_id).toEqual(
-      expect.arrayContaining(["c-halak", "c-bohoc"]),
-    )
+    expect(adat.listProducts).not.toHaveBeenCalled()
   })
 
   it("no categories, or categories without a photographed product: no tile", async () => {
-    adat.listProducts.mockResolvedValue({
-      response: { products: [{ id: "a", thumbnail: null }] },
-    })
-    expect(await vasarlasiCel("hu")).toEqual([])
+    adat.katalogusSzerkezet.mockResolvedValue(
+      szerkezetEpit([
+        { id: "a", thumbnail: null, categories: [{ id: "c-sps" }] },
+      ]),
+    )
+    expect(await vasarlasiCel()).toEqual([])
     adat.listCategories.mockResolvedValue([])
-    expect(await vasarlasiCel("hu")).toEqual([])
+    expect(await vasarlasiCel()).toEqual([])
   })
 })
 
@@ -320,11 +321,17 @@ describe("kategoriaOszlop", () => {
       szamok: new Map([["c-halak", 12]]),
       nevek: new Map(),
     })
-    adat.listProducts
-      .mockReset()
-      .mockImplementation(async ({ queryParams }) => ({
-        response: { count: (queryParams.category_id as string[]).length * 10 },
-      }))
+    // ten products in each category
+    adat.katalogusSzerkezet.mockReset().mockResolvedValue(
+      szerkezetEpit(
+        ["c-halak", "c-fiu", "c-unoka", "c-kor"].flatMap((id) =>
+          Array.from({ length: 10 }, (_, i) => ({
+            id: `${id}-${i}`,
+            categories: [{ id }],
+          })),
+        ),
+      ),
+    )
   })
 
   it("no category marked: the old rule (the non-empty roots), nothing else counted", async () => {
@@ -347,7 +354,7 @@ describe("kategoriaOszlop", () => {
     expect(await kategoriaOszlop("hu")).toEqual([
       { id: "c-halak", nev: "Halak", handle: "halak", darab: 12 },
     ])
-    expect(adat.listNonEmptyRootCategories).toHaveBeenCalledWith("reg")
+    expect(adat.listNonEmptyRootCategories).toHaveBeenCalled()
     expect(adat.listProducts).not.toHaveBeenCalled()
   })
 
@@ -391,9 +398,6 @@ describe("kategoriaOszlop", () => {
       { id: "c-fiu", nev: "Bohóchalak", handle: "bohoc", darab: 20 },
     ])
     expect(adat.listNonEmptyRootCategories).not.toHaveBeenCalled()
-    expect(adat.listProducts).toHaveBeenCalledWith({
-      regionId: "reg",
-      queryParams: { limit: 1, category_id: ["c-fiu", "c-unoka"] },
-    })
+    expect(adat.listProducts).not.toHaveBeenCalled()
   })
 })

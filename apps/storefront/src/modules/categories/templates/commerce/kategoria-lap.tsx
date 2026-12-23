@@ -3,11 +3,8 @@ import { HttpTypes } from "@medusajs/types"
 import { listCategories } from "@lib/data/categories"
 import { translator } from "@lib/i18n/dictionary"
 import { localeOf } from "@lib/i18n/locale"
-import {
-  katalogusKorLista,
-  listProducts,
-  listProductsWithSort,
-} from "@lib/data/products"
+import { katalogusKorLista, listProductsWithSort } from "@lib/data/products"
+import { katalogusSzerkezet } from "@lib/szerver/katalogus-szerkezet"
 import { HALMOZOTT_MAX } from "@lib/util/halmozott-lap"
 import { gyermekCimkek } from "@lib/util/kategoria-fa"
 import { korMegosztott } from "@lib/util/katalogus-kor-egyseru"
@@ -72,26 +69,21 @@ type Props = {
   kind?: CategoryPageKind
 }
 
-/** Egy lap a marka-szamlalashoz, es a vedelem felso hatara (3000 termek). */
-const MARKA_LAP = 100
-const MARKA_MAX_LAP = 30
-
 /**
  * A KATEGORIA MARKAI, DARABSZAMMAL (117:108). Kategoria nelkul: a bolt mind.
  *
  * A Medusa nem ad facet-szamot, tehat a kategoria MINDEN termekenek a
- * gyujtemenyet le kell kerni, szuk mezolistaval. Merve 2026-09-29, a
- * Termékek agon (1278 termek, 13 lap): egymas utan 1,98 mp a kontenerbol;
- * itt a lapok parhuzamosan mennek, es a lista-lekeres gyorsitotaraban
- * maradnak. Egy sikertelen lekeres nem torheti el a lapot: akkor nincs
- * Márka szakasz.
+ * gyujtemenye kell hozza. 2026-12-23 ota a katalogus memoriaban tartott
+ * szerkezetebol jon (`lib/szerver/katalogus-szerkezet`), nem laponkent
+ * tizenot lekeresbol. Egy hiba nem torheti el a lapot: akkor nincs Márka
+ * szakasz.
  */
 export async function kategoriaMarkai(
   categoryId: string | undefined,
   countryCode: string,
   /**
    * Igaz, ha a lista ugyanennek a halmaznak a rendezo korat is lehivja (ar szerinti rendezes, szuro nelkul): akkor egy kozos
-   * kor ad adatot mindkettonek (task t-20261116-gyoker-ar-rendezes). Egyebkent a marka-szamlalo a SAJAT szuk lapjait kerdezi.
+   * kor ad adatot mindkettonek (task t-20261116-gyoker-ar-rendezes). Egyebkent a katalogus szerkezete adja.
    */
   megosztott = false,
 ): Promise<MarkaSor[]> {
@@ -106,36 +98,15 @@ export async function kategoriaMarkai(
       return []
     }
   }
-  const lap = (pageParam: number) =>
-    listProducts({
-      pageParam,
-      queryParams: {
-        ...(categoryId ? { category_id: [categoryId] } : {}),
-        limit: MARKA_LAP,
-        fields: "id,collection.id,collection.title",
-      },
-      countryCode,
-    })
   try {
-    const elso = await lap(1)
-    const lapok = Math.min(
-      Math.ceil(elso.response.count / MARKA_LAP),
-      MARKA_MAX_LAP,
-    )
-    const tobbi = await Promise.all(
-      Array.from({ length: Math.max(lapok - 1, 0) }, (_, i) => lap(i + 2)),
-    )
-    return markaSorok([
-      ...elso.response.products,
-      ...tobbi.flatMap(({ response }) => response.products),
-    ])
+    return (await katalogusSzerkezet()).markak(categoryId)
   } catch {
     return []
   }
 }
 
 /**
- * AZ ALKATEGORIAK DARABSZAMA, gyerekenkent egy szamlalo lekeressel.
+ * AZ ALKATEGORIAK DARABSZAMA, a katalogus szerkezetebol.
  *
  * A bolt a termeket az OSEI kategoriaiba is besorolja (a Medusa a termek
  * kategoriai kozt az osoket is visszaadja), tehat egy gyerek kozvetlen
@@ -144,18 +115,9 @@ export async function kategoriaMarkai(
  */
 async function alkategoriaSzamok(
   gyerekek: HttpTypes.StoreProductCategory[],
-  countryCode: string,
 ): Promise<(number | null)[]> {
-  return Promise.all(
-    gyerekek.map((gyerek) =>
-      listProducts({
-        queryParams: { category_id: [gyerek.id], limit: 1, fields: "id" },
-        countryCode,
-      })
-        .then(({ response }) => response.count)
-        .catch(() => null),
-    ),
-  )
+  const szerkezet = await katalogusSzerkezet().catch(() => null)
+  return gyerekek.map(({ id }) => szerkezet?.darab([id]) ?? null)
 }
 
 /**
@@ -314,10 +276,7 @@ export default async function CommerceKategoriaLap({
         }),
     testverek(category).then(async (lista) => ({
       lista,
-      szamok: await alkategoriaSzamok(
-        gyerekek.length > 0 ? gyerekek : lista,
-        countryCode,
-      ),
+      szamok: await alkategoriaSzamok(gyerekek.length > 0 ? gyerekek : lista),
     })),
     kategoriaMarkai(
       category.id,
@@ -397,7 +356,6 @@ export default async function CommerceKategoriaLap({
             kategoria: gyerek,
             nev: cimke(gyerek),
           })),
-          countryCode,
         )
       : []
   /*

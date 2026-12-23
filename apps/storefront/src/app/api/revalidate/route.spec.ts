@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 const cache = vi.hoisted(() => ({ revalidateTag: vi.fn() }))
 vi.mock("next/cache", () => cache)
+const szerkezet = vi.hoisted(() => ({ szerkezetUjraolvasas: vi.fn() }))
+vi.mock("@lib/szerver/katalogus-szerkezet", () => szerkezet)
 
 import { POST } from "./route"
 
@@ -18,6 +20,8 @@ const keres = (titok: string | null, torzs: unknown) =>
 afterEach(() => {
   vi.unstubAllEnvs()
   cache.revalidateTag.mockReset()
+  szerkezet.szerkezetUjraolvasas.mockReset().mockResolvedValue(undefined)
+  vi.useRealTimers()
 })
 
 /*
@@ -113,6 +117,58 @@ describe("POST /api/revalidate", () => {
     expect(cache.revalidateTag.mock.calls).toEqual([
       ["categories", { expire: 0 }],
     ])
+  })
+
+  /*
+    THE CATALOGUE'S STRUCTURE (menu, counts, tiles). WHAT TURNS IT RED: the pages dropped before the structure was read again (a page
+    made in between keeps the old counts); a price or stock change reading it (that is the work this whole change removes); a failed or
+    stuck read keeping the old pages.
+  */
+  describe("a katalógus szerkezete", () => {
+    const urit = (tags: string[]) => {
+      vi.stubEnv("STOREFRONT_REVALIDATE_SECRET", "a-helyes-titok")
+      return POST(keres("a-helyes-titok", { tags }))
+    }
+
+    it("kategória-változásnál előbb újraolvassa, és csak utána ürít", async () => {
+      let kesz = () => {}
+      szerkezet.szerkezetUjraolvasas.mockReturnValue(
+        new Promise<void>((resolve) => (kesz = resolve)),
+      )
+      const valasz = urit(["categories"])
+      await vi.waitFor(() =>
+        expect(szerkezet.szerkezetUjraolvasas).toHaveBeenCalled(),
+      )
+      expect(cache.revalidateTag).not.toHaveBeenCalled()
+      kesz()
+      expect((await valasz).status).toBe(200)
+      expect(cache.revalidateTag).toHaveBeenCalledTimes(1)
+    })
+
+    it("ár-, készlet- vagy márkaváltozásnál nem olvassa újra", async () => {
+      await urit(["products"])
+      await urit(["brands"])
+      expect(szerkezet.szerkezetUjraolvasas).not.toHaveBeenCalled()
+      expect(cache.revalidateTag).toHaveBeenCalledTimes(2)
+    })
+
+    it("ha az olvasás elbukik, az ürítés akkor is lefut", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {})
+      szerkezet.szerkezetUjraolvasas.mockRejectedValue(new Error("hálózat"))
+      expect((await urit(["categories"])).status).toBe(200)
+      expect(cache.revalidateTag).toHaveBeenCalledTimes(1)
+    })
+
+    it("ha az olvasás beragad, öt másodperc után ürít", async () => {
+      vi.useFakeTimers()
+      szerkezet.szerkezetUjraolvasas.mockReturnValue(new Promise(() => {}))
+      const valasz = urit(["categories"])
+      await vi.advanceTimersByTimeAsync(4_900)
+      expect(cache.revalidateTag).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(200)
+      expect((await valasz).status).toBe(200)
+      expect(cache.revalidateTag).toHaveBeenCalledTimes(1)
+    })
   })
 
   it("a márka-írás (a backend a márka és a termék-márka kötés után hívja) a brands címkét üríti", async () => {
