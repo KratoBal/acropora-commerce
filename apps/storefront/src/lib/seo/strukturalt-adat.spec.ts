@@ -550,6 +550,16 @@ describe("szállítás (S11)", () => {
     expect(reszletek(termekLd({ ...lap, szallitas: null }))).toBeUndefined()
   })
 
+  // 4e4f8c5b. MI PIROSÍT: ha a készlet nélküli, rendelhető termék 1–2 napos szállítási időt állítana a keresőnek.
+  it("utánrendelésre nincs shippingDetails, az elérhetőség BackOrder marad", () => {
+    const t = termekLd({ ...lap, utanrendeles: true, szallitas: sorok })
+    expect(reszletek(t)).toBeUndefined()
+    expect((t.offers as { availability: string }).availability).toBe(
+      "https://schema.org/BackOrder",
+    )
+    expect(JSON.stringify(t)).not.toContain("deliveryTime")
+  })
+
   it("a többváltozatos termék változatai a SAJÁT áraikkal számolnak", () => {
     const cs = termekCsoportLd({
       nev: "X",
