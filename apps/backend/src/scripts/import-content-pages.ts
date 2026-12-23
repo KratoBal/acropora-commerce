@@ -3,8 +3,7 @@ import { MedusaError } from "@medusajs/framework/utils"
 
 import { CONTENT_PAGE_MODULE } from "../modules/content-page"
 import { IMPORT_ROWS } from "../modules/content-page/import/data"
-import { IMAGE_DIMENSIONS } from "../modules/content-page/import/image-dimensions"
-import { IMAGE_MAP } from "../modules/content-page/import/image-map"
+import { imageSetFor } from "../modules/content-page/import/image-set"
 import {
   importAction,
   planImport,
@@ -14,8 +13,9 @@ import type ContentPageModuleService from "../modules/content-page/service"
 import { inputArgument } from "../workflows/utils/order-payment/refund-measure"
 
 /**
- * LOADS THE OLD SHOP'S BLOG AND COMPANY PAGES into the content page module (d99794b8, slice 2). Test Medusa only: it writes through the module
- * service, never to the live shop, and it is run by acrobot in the stage container.
+ * LOADS THE OLD SHOP'S BLOG AND COMPANY PAGES into the content page module (d99794b8, slice 2). It writes through the module service of the
+ * Medusa it runs in, never to the old shop. The test backend and the production backend each have their own uploaded images
+ * (`import/image-set.ts`, picked by `MEDUSA_FILE_BACKEND_URL`); a production run needs the owner's word.
  *
  *   medusa exec ./src/scripts/import-content-pages.js <base64 of the JSON below>      (a bare word: the Medusa CLI refuses `--input`)
  *
@@ -23,7 +23,7 @@ import { inputArgument } from "../workflows/utils/order-payment/refund-measure"
  *   {"mode":"apply","confirm_rows":24}                writes; `confirm_rows` must equal the number of rows the plan would write
  *
  * Idempotent: a row is found by its old address (`source_key`), so a second run updates the same records and creates nothing. The data
- * (`modules/content-page/import/data.ts`) is committed and generated; the image map (`image-map.ts`) is nautilus's upload mapping. Prints counts,
+ * (`modules/content-page/import/data.ts`) is committed and generated; the image maps are the upload mappings of the two backends. Prints counts,
  * handles and statuses only, never a body. Every output line starts with `IMPORT-RESULT`.
  */
 const out = (section: string, value: unknown) => {
@@ -76,7 +76,8 @@ export default async function importContentPages({
   const input = decode(args ?? [])
   const service: ContentPageModuleService =
     container.resolve(CONTENT_PAGE_MODULE)
-  const plans = planImport(IMPORT_ROWS, IMAGE_MAP, IMAGE_DIMENSIONS)
+  const images = imageSetFor(process.env.MEDUSA_FILE_BACKEND_URL)
+  const plans = planImport(IMPORT_ROWS, images.map, images.dimensions)
 
   const existing = await service.listContentPages(
     { source_key: plans.map((p) => p.source_key) },
@@ -119,7 +120,7 @@ export default async function importContentPages({
     rows: rows.length,
     writes,
     published_now: toUnpublish.length,
-    image_map_size: Object.keys(IMAGE_MAP).length,
+    image_map_size: Object.keys(images.map).length,
   })
   for (const row of rows) out("row", row)
 

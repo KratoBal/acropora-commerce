@@ -1,6 +1,7 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 
 import { saveAszfAcceptance } from "../../../../../workflows/utils/aszf-record"
+import { LEGAL_LANGUAGE_UNSUPPORTED } from "../../../../../workflows/utils/legal-documents"
 import type { StorePostAszfElfogadasType } from "./validators"
 
 /**
@@ -36,7 +37,7 @@ export const POST = async (
   if (result.status === "language_unsupported") {
     res.status(409).json({
       code: "aszf_language_unsupported",
-      message: "Az ÁSZF elfogadásának rögzítése ezen a nyelven még nincs bekötve.",
+      message: LEGAL_LANGUAGE_UNSUPPORTED,
     })
     return
   }

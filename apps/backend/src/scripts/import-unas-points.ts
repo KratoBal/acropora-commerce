@@ -12,10 +12,12 @@ import {
   parseBalanceRows,
   planOpening,
 } from "../workflows/utils/loyalty/unas-opening-balance"
-import { inputArgument, isStripeTestKey } from "../workflows/utils/order-payment/refund-measure"
+import { applyReversal, planReversal, reversalConfirmedBy } from "../workflows/utils/loyalty/unas-opening-reversal"
+import { openingShopReadout, openingWriteRefusal } from "../workflows/utils/loyalty/unas-opening-write-guard"
+import { inputArgument } from "../workflows/utils/order-payment/refund-measure"
 
 /**
- * THE UNAS POINT BALANCES INTO THE TEST MEDUSA'S LOYALTY LEDGER (card 4093890a; acrobot 65478). Only the balance moves: one
+ * THE UNAS POINT BALANCES INTO THE MEDUSA'S LOYALTY LEDGER (card 4093890a; acrobot 65478). Only the balance moves: one
  * `adjustment` row per customer with a non-zero balance, key `unas-nyito:<UNAS customer id>`, a fractional balance rounded UP.
  *
  *   medusa exec ./src/scripts/import-unas-points.ts <base64 of the JSON below>
@@ -26,10 +28,20 @@ import { inputArgument, isStripeTestKey } from "../workflows/utils/order-payment
  * The rows file is `[{"unas_id":"123","email":"a@b.hu","balance":120}, ...]`, made by `scripts/unas-points-export.py` from the UNAS
  * `getCustomer` answer (read only). This script talks to NO other system: the UNAS is not called, and nothing goes to it.
  *
- * `apply` REFUSES unless STRIPE_API_KEY is a Stripe TEST key (the same proof of "this is the test shop" the refund measurement
- * uses) and the confirmation repeats the plan. The plan prints counts, sums and the unpaired customers by UNAS id and a MASKED
- * address (first letter and domain); a full address, a name or the file's content is never printed. Every section starts with
- * `MEASURE-RESULT`.
+ *   {"mode":"reverse-plan","file":"/path/rows.json"}                          the way back: what a reverse would take back (nothing written)
+ *   {"mode":"reverse","file":"...","confirm_reversals":N,"confirm_points":M}  one opposite row per opening row, `unas-nyito-vissza:<id>`;
+ *                                                                              a customer who spent since is LISTED (overdraw), not written
+ *
+ * AFTER A REVERSE a later `apply` credits the customer again, in a new round (`unas-nyito:<id>:2`), with that day's balance; while an opening
+ * stands, nothing is written for the customer (`unas-opening-rounds.ts`). `repeat_credits` in the plan says how many of the credits are such.
+ *
+ * `apply` and `reverse` REFUSE unless STRIPE_API_KEY is a Stripe TEST key (the same proof of "this is the test shop" the refund measurement
+ * uses) and the confirmation repeats the plan. THE LIVE SHOP: both take one more field, `"confirm_live_shop":"<the storefront's host name>"`,
+ * and then write only where the running backend proves to be that shop (`unas-opening-write-guard.ts`: a live key, the production mark and the
+ * storefront's address together). It is run by the owner's word only. The first line (`shop`) says what this backend is.
+ *
+ * The plan prints counts, sums and the unpaired customers by UNAS id and a MASKED address (first letter and domain); a full address, a
+ * name or the file's content is never printed. Every section starts with `MEASURE-RESULT`.
  */
 const out = (section: string, value: unknown) => {
   console.log(`MEASURE-RESULT ${section} ${JSON.stringify(value)}`)
@@ -39,6 +51,7 @@ const BATCH = 100
 
 export default async function importUnasPoints({ container, args }: ExecArgs) {
   const input = decodeOpeningInput(inputArgument(args ?? []))
+  out("shop", openingShopReadout())
   let json: unknown
   try {
     json = JSON.parse(readFileSync(input.file, "utf8"))
@@ -47,6 +60,25 @@ export default async function importUnasPoints({ container, args }: ExecArgs) {
   }
   const { rows, problems } = parseBalanceRows(json)
   out("file", { rows: rows.length, problems })
+
+  // THE WAY BACK (the switchover plan's T3): from the same file's keys, the rest from the ledger (`unas-opening-reversal.ts`)
+  if (input.mode === "reverse-plan" || input.mode === "reverse") {
+    const ops = loyaltyOperations(container)
+    const reversal = await planReversal(rows, ops)
+    out("reversal-plan", { counts: reversal.counts, reversals: reversal.reversals, reversal_points: reversal.reversal_points, rows: rows.length })
+    out("overdraw", reversal.items.filter((i) => i.status === "overdraw").map((i) => ({ unas_id: i.unas_id, points: i.points, balance: i.balance })))
+    if (input.mode === "reverse-plan") return
+    const refusal = openingWriteRefusal(input.confirm_live_shop)
+    if (refusal) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, refusal)
+    if (!reversalConfirmedBy(input, reversal)) {
+      throw new MedusaError(
+        MedusaError.Types.NOT_ALLOWED,
+        `refused: the confirmation does not repeat the reversal plan (${reversal.reversals} reversals, ${reversal.reversal_points} points)`
+      )
+    }
+    out("reverse", await applyReversal(reversal, ops))
+    return
+  }
 
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const plan = await planOpening(rows, {
@@ -94,7 +126,13 @@ export default async function importUnasPoints({ container, args }: ExecArgs) {
     },
   })
 
-  out("plan", { counts: plan.counts, credits: plan.credits, credit_points: plan.credit_points, rows: rows.length })
+  out("plan", {
+    counts: plan.counts,
+    credits: plan.credits,
+    credit_points: plan.credit_points,
+    repeat_credits: plan.repeat_credits,
+    rows: rows.length,
+  })
   out(
     "unpaired",
     plan.items.filter((i) => i.status === "unpaired").map((i) => ({ unas_id: i.unas_id, email: i.email_masked, balance: i.balance })),
@@ -107,9 +145,8 @@ export default async function importUnasPoints({ container, args }: ExecArgs) {
   }
 
   if (input.mode !== "apply") return
-  if (!isStripeTestKey(process.env.STRIPE_API_KEY)) {
-    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "refused: STRIPE_API_KEY is not a Stripe TEST key, so this is not provably the test shop")
-  }
+  const refusal = openingWriteRefusal(input.confirm_live_shop)
+  if (refusal) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, refusal)
   if (!confirmedBy(input, plan)) {
     throw new MedusaError(MedusaError.Types.NOT_ALLOWED, `refused: the confirmation does not repeat the plan (${plan.credits} credits, ${plan.credit_points} points)`)
   }

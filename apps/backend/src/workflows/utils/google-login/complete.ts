@@ -70,6 +70,7 @@ type Customer = {
   has_account?: boolean | null
   first_name?: string | null
   last_name?: string | null
+  metadata?: Record<string, unknown> | null
 }
 
 export type GoogleLoginDeps = {
@@ -131,6 +132,15 @@ const displayName = (customer: Customer): string | null =>
 const text = (value: unknown): string | undefined =>
   typeof value === "string" && value.trim() ? value.trim() : undefined
 
+/**
+ * A customer the old shop had BLOCKED (`metadata.unas_blocked`, the K6 import) gets no Google identity tied to it, by neither path
+ * and by no mail: the password ways are closed the same way (`unas-lazy-password`). The sentence does not say why.
+ */
+const refuseBlocked = (customers: Customer[]): void => {
+  if (customers.some((c) => c.metadata?.unas_blocked === true))
+    throw new GoogleLoginError("no_account", "No account can be signed in for this address.")
+}
+
 export const completeGoogleLogin = async (
   deps: GoogleLoginDeps,
   input: {
@@ -160,6 +170,7 @@ export const completeGoogleLogin = async (
   }
 
   const customers = await deps.listCustomersByEmail(email)
+  refuseBlocked(customers)
   // an account before a guest record, when the address has both
   const customer = customers.find((c) => c.has_account) ?? customers[0] ?? null
 
@@ -262,9 +273,9 @@ export const confirmGoogleLink = async (
   if (!email || email !== payload.email.toLowerCase()) {
     throw new GoogleLoginError("no_email", "The address of the token and of the Google identity differ.")
   }
-  const customer = (await deps.listCustomersByEmail(email)).find(
-    (c) => c.id === payload.customerId
-  )
+  const customers = await deps.listCustomersByEmail(email)
+  refuseBlocked(customers)
+  const customer = customers.find((c) => c.id === payload.customerId)
   if (!customer) {
     throw new GoogleLoginError("no_account", "The account of the token no longer exists.")
   }

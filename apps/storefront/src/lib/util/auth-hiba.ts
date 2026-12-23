@@ -20,6 +20,8 @@ export type AuthHibaKod =
   | "too_many_attempts"
   | "password_short"
   | "email_taken"
+  | "imported_account"
+  | "imported_account_reset"
   | "generic"
   | "aszf_required"
   | "passwords_differ"
@@ -45,6 +47,9 @@ const ISMERT: readonly [RegExp, AuthHibaKod][] = [
     /(identity|customer) with email already exists|email already exists/i,
     "email_taken",
   ],
+  // the two sign-up refusals for a customer taken over from the old shop (backend `lazy-password.ts`); the longer one first
+  [/régi webáruházunkból.*régi jelszavaddal/i, "imported_account"],
+  [/régi webáruházunkból/i, "imported_account_reset"],
 ]
 
 const KULCS: Record<AuthHibaKod, Key> = {
@@ -52,6 +57,8 @@ const KULCS: Record<AuthHibaKod, Key> = {
   too_many_attempts: "account.error.tooManyAttempts",
   password_short: "account.error.passwordShort",
   email_taken: "account.error.emailTaken",
+  imported_account: "account.error.importedAccount",
+  imported_account_reset: "account.error.importedAccountReset",
   generic: "account.error.generic",
   aszf_required: "account.error.aszfRequired",
   passwords_differ: "account.error.passwordsDiffer",

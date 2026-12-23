@@ -52,6 +52,18 @@ describe("the three doors", () => {
     expect([out3.statusCode, next3.mock.calls.length]).toEqual([503, 0])
   })
 
+  it("sign-up: the old password is named only while the transfer is switched on", async () => {
+    const sentence = async (env: Record<string, string>) => {
+      const out = res()
+      await unasImportedSignUpFor(() => deps() as never, env as never)(req({ email: "anna@example.test" }), out as never, jest.fn())
+      return (out.body as { message: string }).message
+    }
+    expect(await sentence({ ACROPORA_UNAS_LAZY_PASSWORD: "on" })).toContain("régi jelszavaddal")
+    const off = await sentence({})
+    expect(off).not.toContain("régi jelszavaddal")
+    expect(off).toContain("Elfelejtett jelszó")
+  })
+
   it("forgotten password: the placeholder first, then the stock route; a failure still goes on", async () => {
     const d = deps()
     const next = jest.fn()

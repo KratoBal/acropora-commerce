@@ -2,7 +2,13 @@ import type { CSSProperties, ReactNode } from "react"
 
 import type { Marka } from "@lib/data/brands"
 import type { Translate } from "@lib/i18n/dictionary"
-import { markaKepCim, markaLogo } from "@lib/util/marka-kep"
+import {
+  HERO_FOKUSZ_ALAP,
+  heroFokuszJelzovel,
+  markaHero,
+  markaKepCim,
+  markaLogo,
+} from "@lib/util/marka-kep"
 import { markaSzin } from "@lib/util/marka-szin"
 import KategoriaCsempek from "@modules/categories/templates/commerce/kategoria-csempek"
 import TeljesBetoltesLink from "@modules/common/components/teljes-betoltes-link"
@@ -44,8 +50,19 @@ export default function MarkaSablon({
     const src = markaKepCim(kep.url)
     return src ? [{ src, alt: kep.alt }] : []
   })
-  const heroKep = markaKepCim(marka.hero_image_url)
-  const heroTelefon = markaKepCim(marka.hero_image_mobile_url)
+  // az asztali hero-kep cimenek vegen allo `#fokusz-NN` jelzo a vagas vizszintes helye (marka-kep.ts); a jelzo nelkul a cim, kozepre vagas
+  const hero = markaHero(marka.hero_image_url)
+  const heroKep = hero?.src ?? null
+  // a telefonos kep nem kaphat jelzot (az OS elutasitja): ha mégis jelzovel erkezne, a jelzo itt is leesik, hogy se az <img src>, se a <source srcset> ne hordozza
+  const heroTelefon = markaKepCim(
+    typeof marka.hero_image_mobile_url === "string"
+      ? heroFokuszJelzovel(marka.hero_image_mobile_url).cim
+      : null,
+  )
+  const heroFokusz =
+    hero?.fokusz != null && hero.fokusz !== HERO_FOKUSZ_ALAP
+      ? hero.fokusz
+      : null
   // A LOGO-CHIP CSAK A LOGO KEPE (Picasso 74205): szoveges chip a h1-gyel egyutt ketszer mondana a nevet; logo kep nelkul a chip kimarad
   const logo = markaLogo(marka.logo_url)
   const bemutato = (marka.intro ?? "")
@@ -98,7 +115,23 @@ export default function MarkaSablon({
               <img
                 src={heroKep ?? heroTelefon ?? ""}
                 alt=""
-                className="absolute inset-0 h-full w-full object-cover"
+                // A FOKUSZ AZ ASZTALI KEPE (barracuda, #1202): a stilus az <img>-en all, a <source> pedig 819 px alatt a TELEFONOS kepet adja, ezert a fokusz csak 820 px fole hat, ha van telefonos
+                // kep (az a telefonra van vagva, es a szerkesztonek nincs ra hatasa); telefonos kep nelkul az asztali kep van a telefonon is, ott a fokusz mindket szelessegen igaz. Mindket
+                // osztaly TELJES, allando szoveg (a Tailwind nem kepez osztalyt osszefuzesbol)
+                className={`absolute inset-0 h-full w-full object-cover ${
+                  heroFokusz !== null && heroKep
+                    ? heroTelefon
+                      ? "min-[820px]:[object-position:var(--hero-fokusz)]"
+                      : "[object-position:var(--hero-fokusz)]"
+                    : ""
+                }`}
+                style={
+                  heroFokusz !== null && heroKep
+                    ? ({
+                        "--hero-fokusz": `${heroFokusz}% 50%`,
+                      } as CSSProperties)
+                    : undefined
+                }
                 data-testid="marka-hero-kep"
               />
             </picture>

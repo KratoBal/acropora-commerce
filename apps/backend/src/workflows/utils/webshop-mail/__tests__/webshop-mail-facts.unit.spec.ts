@@ -127,6 +127,14 @@ const samples: { [T in keyof WebshopMailFactsOf]: WebshopMailFactsOf[T] } = {
     forgot_password_url: "https://shop.example.test/hu/elfelejtett-jelszo",
     closes_at: "2027-02-15",
   },
+  "unas-password-setup": {
+    customer_name: "Kiss Anna",
+    order_created_at: null,
+    locale: "hu",
+    order_view_url: null,
+    new_shop_url: "https://shop.example.test/hu/",
+    forgot_password_url: "https://shop.example.test/hu/elfelejtett-jelszo",
+  },
   // the payment reached us (card cdb171a9): the order's number and the amount paid, the common keys from the order
   "payment-succeeded": {
     customer_name: "Kiss Anna",
@@ -248,6 +256,9 @@ const CONTRACT: Record<string, Record<string, string[]>> = {
   "unas-closing": {
     "": ["closes_at", "customer_name", "forgot_password_url", "locale", "new_shop_url", "order_created_at", "order_view_url"],
   },
+  "unas-password-setup": {
+    "": ["customer_name", "forgot_password_url", "locale", "new_shop_url", "order_created_at", "order_view_url"],
+  },
   "payment-succeeded": { "": ["amount", "customer_name", "display_id", "locale", "order_created_at", "order_view_url"] },
   "customer-registered": {
     "": ["customer", "customer_name", "locale", "loyalty_points", "order_created_at", "order_view_url"],
@@ -269,8 +280,8 @@ const CONTRACT: Record<string, Record<string, string[]>> = {
 const ORDER_KEYS = ["display_id", "email", "id", "items", "payment", "shipping", "total"]
 
 describe("the webshop mail facts", () => {
-  it("twenty-nine templates (the twentieth: the old shop's closing, V1 K6; the twenty-first: the payment succeeded; the twenty-second and third: the Készletezés alatt and Sikertelenül lezárt status mails; the twenty-fourth to seventh: the account's mails; the twenty-eighth: the account deleted; the twenty-ninth: the card refused, card cdb171a9), version 1", () => {
-    expect(WEBSHOP_MAIL_TEMPLATES).toHaveLength(29)
+  it("thirty templates (the twentieth: the old shop's closing, V1 K6; the twenty-first: the payment succeeded; the twenty-second and third: the Készletezés alatt and Sikertelenül lezárt status mails; the twenty-fourth to seventh: the account's mails; the twenty-eighth: the account deleted; the twenty-ninth: the card refused, card cdb171a9; the thirtieth: the password setup), version 1", () => {
+    expect(WEBSHOP_MAIL_TEMPLATES).toHaveLength(30)
     expect(WEBSHOP_MAIL_FACTS_VERSION).toBe(1)
     expect(Object.keys(samples).sort()).toEqual([...WEBSHOP_MAIL_TEMPLATES].sort())
     expect(isWebshopMailTemplate("order-shipped")).toBe(true)

@@ -123,14 +123,27 @@ describe("the ÁSZF net on the store routes", () => {
 
   /**
    * THE LEGAL DOCUMENTS GATE (card f6cb0a51). MI PIROSÍT: ha a rekordos kosár is
-   * tovább menne, miközben az angol forrás nincs beállítva; ha bármelyik a három
-   * belépő közül (PaymentIntent, leadás, közvetlen Stripe-munkamenet) kimaradna.
+   * tovább menne, miközben a magyar forrás nincs beállítva; ha bármelyik a három
+   * belépő közül (PaymentIntent, leadás, közvetlen Stripe-munkamenet) kimaradna;
+   * ha a hiányzó angol forrás egy magyar elfogadást megállítana.
    */
   describe("the legal documents gate", () => {
     const withRecord = { id: "cart_1", metadata: { aszf_elfogadas: { idopont: "2026-10-05T13:30:00.000Z" } } }
 
-    it("English source empty: a cart WITH the record is refused at stripe-start and at placing", async () => {
+    it("English source empty: a Hungarian acceptance goes through, an English one is refused in words", async () => {
       process.env.FOGYASZTOBARAT_ID_EN = ""
+      const english = { id: "cart_1", metadata: { aszf_elfogadas: { ...withRecord.metadata.aszf_elfogadas, nyelv: "en" } } }
+      for (const mw of [aszfBeforeCardStart, aszfBeforePlaceOrder]) {
+        expect((await call(mw, withRecord)).next).toHaveBeenCalledTimes(1)
+        const { res, next } = await call(mw, english)
+        expect(res.statusCode).toBe(400)
+        expect((res.sent as { message: string }).message).toContain("the English terms and privacy notice are not published yet")
+        expect(next).not.toHaveBeenCalled()
+      }
+    })
+
+    it("Hungarian source empty: a cart WITH the record is refused at stripe-start and at placing", async () => {
+      process.env.FOGYASZTOBARAT_ID_HU = ""
       for (const mw of [aszfBeforeCardStart, aszfBeforePlaceOrder]) {
         const { res, next } = await call(mw, withRecord)
         expect(res.statusCode).toBe(400)
@@ -145,7 +158,7 @@ describe("the ÁSZF net on the store routes", () => {
     })
 
     it("a Stripe session on the payment collection is refused too; a cash-on-delivery one is the placing's to refuse", async () => {
-      process.env.FOGYASZTOBARAT_ID_EN = ""
+      process.env.FOGYASZTOBARAT_ID_HU = ""
       const res = { statusCode: 0, status(c: number) { this.statusCode = c; return this }, json() {} }
       const next = jest.fn()
       const graph = async ({ entity }: { entity: string }) =>

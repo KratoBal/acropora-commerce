@@ -2,6 +2,7 @@ import type { ICustomerModuleService, MedusaContainer } from "@medusajs/framewor
 import { Modules } from "@medusajs/framework/utils"
 
 import { checkAszfClaim, currentAszfRecord, type AszfClaim, type AszfRecord } from "./aszf-record"
+import type { ActiveLegalVersion } from "./legal-active-version"
 import { ASZF_METADATA_KEY } from "./split-completion"
 
 /**
@@ -41,7 +42,8 @@ export const saveCustomerAszfAcceptance = async (
   customerId: string,
   claim: AszfClaim,
   now: Date = new Date(),
-  fetcher: typeof fetch = fetch
+  fetcher: typeof fetch = fetch,
+  activeVersion?: (fallback: string) => Promise<ActiveLegalVersion>
 ): Promise<SaveCustomerAszfResult> => {
   const customers = container.resolve<ICustomerModuleService>(Modules.CUSTOMER)
   const customer = await customers
@@ -54,7 +56,7 @@ export const saveCustomerAszfAcceptance = async (
 
   const check = checkAszfClaim(claim)
   if (check !== "ok") return { status: check }
-  const record = await currentAszfRecord(now, fetcher)
+  const record = await currentAszfRecord(now, fetcher, activeVersion)
   if (!record) return { status: "not_configured" }
   // only this one key is sent: the customer service is Medusa's generic one, which merges the incoming metadata into the
   // customer's own, read in the same update (`mergeMetadata`, see `notesPatch` in order-notes.ts), so the other keys stay and a

@@ -45,8 +45,30 @@ describe("the customer mail events", () => {
     }
     expect(mailEventOfTemplate("unas-closing")).toBeNull()
     expect(mailEventOfTemplate("order-status-closed")?.id).toBe("order_status")
-    expect(mailEventOfTemplate("order-status-stocking")?.id).toBe("order_status")
+    expect(mailEventOfTemplate("order-status-stocking")?.id).toBe("order_stocking")
     expect(mailEventOfTemplate("order-status-closed_unsuccessfully")?.id).toBe("order_status")
+  })
+
+  /*
+    THE STOCKING MAIL ON ITS OWN SWITCH (Balázs 2026-12-22 #18). WHAT TURNS THIS RED: the stocking mail still going with its own row at 0,
+    or the status switch at 0 silencing it (or its 0 silencing the other status mails); with no row it goes as before.
+  */
+  it("the stocking mail has its own switch, apart from the other status mails", async () => {
+    const createNotifications = jest.fn(async () => undefined)
+    const mailOf = (template: MailToSend["template"]) =>
+      ({
+        to: "vevo@example.hu",
+        template,
+        idempotency_key: `k-${template}`,
+        resource_id: "order_1",
+        content: { subject: "Tárgy", text: "Szöveg", html: "<p>Szöveg</p>" },
+      }) as unknown as MailToSend
+    const send = (rows: Record<string, string>, template: MailToSend["template"]) =>
+      deliverShopMail(containerOf(settingsWith(rows), { [Modules.NOTIFICATION]: { createNotifications } }), mailOf(template), PRODUCTION)
+    expect(await send({ mail_event_order_stocking: "0" }, "order-status-stocking")).toMatchObject({ sent: false, skipped: true })
+    expect(await send({ mail_event_order_stocking: "0" }, "order-status-confirmed")).toEqual({ sent: true })
+    expect(await send({ mail_event_order_status: "0" }, "order-status-stocking")).toEqual({ sent: true })
+    expect(await send({}, "order-status-stocking")).toEqual({ sent: true })
   })
 
   it("no row: the event keeps what it did before (an env switch decides, no switch means it goes)", async () => {
