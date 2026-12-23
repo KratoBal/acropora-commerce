@@ -18,9 +18,10 @@ import type { StripeReader } from "./reader"
  * IT NEVER ANSWERS A FALSE ZERO: an intent Stripe did not answer for is counted in `unread`, and `truncated` says that a cap was
  * reached. The caller may read an empty `unmatched` as "none" only when `unread` is 0 and `truncated` is false.
  *
- * NOT COVERED, stated: a session deleted from the cart while its intent stayed alive at Stripe (dropping a session cancels its intent,
- * so that needs a cancel that failed); and an order more than `ORDER_LOOKBACK_DAYS` older than the window, paid now through a payment link: it
- * would be reported although it has an order.
+ * NOT COVERED, stated: a session deleted from the cart (its row is gone, so its intent is unknown here). Medusa cancels the intent first,
+ * which releases held money, but it also accepts an intent that has already succeeded, so a payment taken before the session was deleted
+ * is not seen. And an order more than `ORDER_LOOKBACK_DAYS` older than the window, paid now through a payment link, would be reported
+ * although it has an order.
  */
 export const MONEY_STATUSES = ["requires_capture", "succeeded"] as const
 
