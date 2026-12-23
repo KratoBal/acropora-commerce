@@ -28,7 +28,8 @@ import { STORE_NAME } from "@lib/store"
  * a szallitasi ido a penztarban kiirt "1–2 munkanap" (GLS, GLS nehez, Foxpost; az MPL-nek nincs kiirt ideje, ezert nem kap sort: a Google
  * a `deliveryTime`-ot kéri, es nem talalunk ki). A DIJ EGY EGYETLEN TERMEKBOL ALLO KOSARRA SZOL: ha a termek ara eleri az ingyenes hatart, a dij 0.
  * A bolt tobbtetelű kosarra mas ingyenes-hatart szamit, azt a strukturalt adat nem tudja (a `shippingConditions` nem resze a Google merchant-listing
- * leirasanak). ELO ALLATRA nincs szallitas (csak az uzletben adjuk at), tehat nincs sor sem.
+ * leirasanak). ELO ALLATRA nincs szallitas (csak az uzletben adjuk at), tehat nincs sor sem. UTANRENDELESRE (nincs keszlet, de rendelheto) sincs sor:
+ * a bolt ilyenkor a beerkezes utan jelentkezik, a kiirt napszam erre nem igaz (a penztar sem irja, 4941322a).
  *
  * ELO ALLATRA A VISSZAKULDESI SZABALY `MerchantReturnNotPermitted` (acrobot 74973: jogi szoveg nelkul ez a legovatosabb alak; a korabbi "nincs szabaly"
  * dontes, t12b, ezzel lezarult): elo allatra nincs elallas szerinti visszakuldes. A Google ehhez csak az `applicableCountry`-t kéri.
@@ -276,8 +277,9 @@ function ajanlatLd(b: {
   csakBoltban?: boolean
   szallitas?: readonly SzallitasSor[] | null
 }): JsonLd {
+  // utanrendelesre (nincs keszlet) a "1–2 munkanap" nem igaz: a sor szallitasi ido nelkul nem megy, tehat egy sem (4e4f8c5b)
   const szallitasSorok =
-    !b.csakBoltban && b.szallitas?.length
+    !b.csakBoltban && !b.utanrendeles && b.szallitas?.length
       ? szallitasLd(b.szallitas, b.ar, b.penznem)
       : []
   return {
