@@ -153,6 +153,10 @@ export const webshopMailRedirect = (env: NodeJS.ProcessEnv = process.env): Websh
   return ONE_ADDRESS.test(address) ? { kind: "to", address } : { kind: "invalid" }
 }
 
+/** How many entries the redirect value has (a list is `invalid`): the number only, so it can be said where an address may not. */
+export const webshopMailRedirectEntries = (env: NodeJS.ProcessEnv = process.env): number =>
+  (env[WEBSHOP_MAIL_REDIRECT_ENV] ?? "").split(/[\s,;]+/).filter(Boolean).length
+
 /**
  * A NOT-PRODUCTION SHOP NEVER MAILS A REAL CUSTOMER (acrobot 75952, 2026-12-17). Before this, the only protection was the
  * redirect above: forget to set `ACROPORA_WEBSHOP_MAIL_REDIRECT_TO` on a test shop and a status button in the OS mails a real
@@ -196,8 +200,7 @@ export const webshopMailBlockedWithoutRedirect = (env: NodeJS.ProcessEnv = proce
  */
 export const webshopMailGuardLine = (env: NodeJS.ProcessEnv = process.env): string => {
   const redirect = webshopMailRedirect(env)
-  const raw = env[WEBSHOP_MAIL_REDIRECT_ENV]?.trim() ?? ""
-  const entries = raw === "" ? 0 : raw.split(/[\s,;]+/).filter(Boolean).length
+  const entries = webshopMailRedirectEntries(env)
   const redirectText =
     redirect.kind === "to" ? "be (1 cím)" : redirect.kind === "invalid" ? `ÉRVÉNYTELEN (${entries} bejegyzés, nem egy cím: a levél nem megy ki)` : "ki (0 cím)"
   const production = isProductionShop(env)
