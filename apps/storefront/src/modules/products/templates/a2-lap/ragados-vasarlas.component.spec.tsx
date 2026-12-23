@@ -84,6 +84,33 @@ describe("a ragadós sáv vásárlása", () => {
     expect(screen.queryByTestId("egysegar")).toBeNull()
   })
 
+  it("a product sold by ml says ml, not db", () => {
+    rajzol(
+      ALLAPOT({
+        product: { id: "p1", metadata: { unas_unit: "ml" } } as never,
+        quantity: 10,
+      }),
+    )
+    const sor = szoveg(screen.getByTestId("ragados-sav-osszeg"))
+    expect(sor).toContain("10 ml · ")
+    expect(sor).not.toContain("db")
+  })
+
+  it("a chosen variant without a price: the button is disabled, says so and adds nothing", () => {
+    const hozzaad = vi.fn(async () => true)
+    rajzol(
+      ALLAPOT({
+        selectedVariant: { id: "v1" } as never,
+        handleAddToCart: hozzaad,
+      }),
+    )
+    const gomb = screen.getByTestId("ragados-sav-ugras")
+    expect(gomb).toBeDisabled()
+    expect(gomb.textContent).toBe("Jelenleg nem rendelhető")
+    fireEvent.click(gomb)
+    expect(hozzaad).not.toHaveBeenCalled()
+  })
+
   it("without a chosen variant: 'Válassz változatot', scrolls to the chooser and adds nothing", () => {
     const allapot = ALLAPOT({ selectedVariant: undefined })
     const gorget = vi.fn()

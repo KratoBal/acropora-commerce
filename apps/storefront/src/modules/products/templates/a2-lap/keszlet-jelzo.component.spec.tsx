@@ -12,6 +12,7 @@ type V = {
   manage_inventory?: boolean
   allow_backorder?: boolean
   inventory_quantity?: number
+  calculated_price?: { calculated_amount: number } | null
 }
 
 const jelzo = (
@@ -20,14 +21,19 @@ const jelzo = (
     kivalasztott,
     availability = "KAPHATO",
   }: { kivalasztott?: number; availability?: string } = {},
-) =>
-  render(
+) => {
+  // a minta alapbol arazott: az ar nelkuli valtozat kimondja (`calculated_price: null`)
+  const arral = valtozatok.map((v) => ({
+    calculated_price: { calculated_amount: 1990 },
+    ...v,
+  }))
+  return render(
     <VasarlasKontextus.Provider
       value={
         {
-          product: { variants: valtozatok },
+          product: { variants: arral },
           selectedVariant:
-            kivalasztott === undefined ? undefined : valtozatok[kivalasztott],
+            kivalasztott === undefined ? undefined : arral[kivalasztott],
           availability,
         } as never
       }
@@ -35,6 +41,7 @@ const jelzo = (
       <KeszletJelzo />
     </VasarlasKontextus.Provider>,
   )
+}
 
 const allapot = () => screen.queryByTestId("a2-keszlet")
 
@@ -44,6 +51,22 @@ const allapot = () => screen.queryByTestId("a2-keszlet")
  * "Raktaron" lenne; ha a nem megveheto termek "Raktaron"/"Rendelheto" lenne; ha provider nelkul hibat dobna.
  */
 describe("a készlet-jelző", () => {
+  it("ár nélkül ugyanazt mondja, mint a gomb, akkor is, ha van készlet vagy rendelhető; árral nem", () => {
+    for (const v of [
+      { id: "a", manage_inventory: false },
+      { id: "a", manage_inventory: true, inventory_quantity: 3 },
+      { id: "a", manage_inventory: true, allow_backorder: true },
+    ]) {
+      jelzo([{ ...v, calculated_price: null }], { kivalasztott: 0 })
+      expect(allapot()!.getAttribute("data-allapot")).toBe("nincs-ar")
+      expect(allapot()!.textContent).toBe("Jelenleg nem rendelhető")
+      cleanup()
+      jelzo([v], { kivalasztott: 0 })
+      expect(allapot()!.getAttribute("data-allapot")).not.toBe("nincs-ar")
+      cleanup()
+    }
+  })
+
   it("pozitív készlet: zöld, Raktáron (számot csak ott mond, ahol a bolt szabálya engedi)", () => {
     jelzo([
       {
