@@ -152,11 +152,26 @@ const releaseReservation = async (row: SettlementRow, reservation: StockReservat
  * the item's lock the stock is read again: a row that may take less than planned records it before anything moves, so
  * a restore never puts back more than left.
  */
-const applyRows = async (rows: SettlementRow[], ops: StockSettlementOperations, record: () => Promise<void>) => {
+const applyRows = async (
+  rows: SettlementRow[],
+  ops: StockSettlementOperations,
+  record: () => Promise<void>,
+  resumed: boolean
+) => {
   for (const row of rows) {
     await ops.withItemLock(row.inventory_item_id, async () => {
       const reservation = (await ops.reservations([row.item_id])).find((r) => r.id === row.reservation_id)
-      if (!reservation || reservation.quantity !== row.before) return
+      if (!reservation || reservation.quantity !== row.before) {
+        // only a run resuming an unfinished entry can find its own release done (gone, or at the settled number); in
+        // every other case someone else changed it (an order edit replaces the reservation): the row took nothing
+        const released = resumed && (!reservation || reservation.quantity === row.before - row.taken)
+        if (!released) {
+          row.taken = 0
+          row.stock_taken = 0
+          await record()
+        }
+        return
+      }
       const stocked = await ops.stockedQuantity(row.inventory_item_id, row.location_id)
       const stockTaken = Math.min(row.taken, Math.max(0, stocked))
       if (stockTaken !== row.stock_taken) {
@@ -184,12 +199,14 @@ export const settleStock = (
     let entry = journal[input.invoice_id]
     if (entry?.state === "closed") return { status: "invoice_closed" }
     if (entry?.state === "done") return { status: "already_settled", rows: entry.rows }
+    const resumed = Boolean(entry)
     if (!entry) {
       entry = { state: "planned", rows: await planRows(order, input, ops), at: now() }
       await ops.saveJournal(orderId, { ...journal, [input.invoice_id]: entry })
     }
     const planned = entry
-    await applyRows(planned.rows, ops, () => ops.saveJournal(orderId, { ...journal, [input.invoice_id]: planned }))
+    const record = () => ops.saveJournal(orderId, { ...journal, [input.invoice_id]: planned })
+    await applyRows(planned.rows, ops, record, resumed)
     await ops.saveJournal(orderId, { ...journal, [input.invoice_id]: { ...planned, state: "done" } })
     return { status: "settled", rows: entry.rows }
   })
