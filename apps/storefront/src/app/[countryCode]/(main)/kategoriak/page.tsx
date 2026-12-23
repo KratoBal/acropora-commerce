@@ -57,7 +57,7 @@ async function kategoriaCsoportok(
     listCategories({
       fields: "id,name,handle,parent_category_id,rank,metadata",
     }),
-    listNonEmptyRootCategories(region.id),
+    listNonEmptyRootCategories(),
   ])
   const fa = osszesKategoriaFa(
     mind as unknown as FaKategoria[],
@@ -65,7 +65,7 @@ async function kategoriaCsoportok(
     szamok,
     nevek,
   )
-  return osszesKategoriaCsoportok(fa, mind, countryCode)
+  return osszesKategoriaCsoportok(fa, mind)
 }
 
 export default async function OsszesKategoriaOldal(props: Props) {

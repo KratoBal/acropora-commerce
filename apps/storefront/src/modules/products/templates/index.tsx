@@ -293,11 +293,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
             />
           }
         >
-          <VasarlasKeret
-            id={product.id}
-            region={region}
-            valtozatId={valtozatId}
-          >
+          <VasarlasKeret product={product} valtozatId={valtozatId}>
             <MuszakiLap
               arculat={arculat}
               szallitasResz={

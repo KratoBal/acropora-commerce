@@ -14,6 +14,10 @@ const adat = vi.hoisted(() => ({ listProductsWithSort: vi.fn() }))
 vi.mock("@lib/data/products", () => adat)
 const katAdat = vi.hoisted(() => ({ listCategories: vi.fn() }))
 vi.mock("@lib/data/categories", () => katAdat)
+// the brand page never reads it, but its list template imports the module, and that is server-only
+vi.mock("@lib/szerver/katalogus-szerkezet", () => ({
+  katalogusSzerkezet: vi.fn(),
+}))
 // A kartya gombja a kosar szerver-muveletet importalja; itt nem hivodik.
 vi.mock("@lib/data/cart", () => ({ addToCart: vi.fn() }))
 

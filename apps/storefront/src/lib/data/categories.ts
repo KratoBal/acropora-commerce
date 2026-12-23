@@ -2,7 +2,7 @@ import { sdk } from "@lib/config"
 import { HttpTypes } from "@medusajs/types"
 import { gyokerekKetSzintel, megjelenitendoNevek } from "@lib/util/kategoria-fa"
 import { getPublicCacheOptions } from "./cookies"
-import { listProducts } from "./products"
+import { katalogusSzerkezet } from "@lib/szerver/katalogus-szerkezet"
 import { leszarmazottAzonositok } from "@lib/util/kategoria-leszarmazottak"
 
 /**
@@ -258,13 +258,11 @@ export const getCategoryByHandle = async (categoryHandle: string[]) => {
  *
  * A fejlec MINDEN lapon fut. Ezert a kategoria-fat EGYSZER kerjuk le, a
  * leszarmazottakat abbol az egy valaszbol szamoljuk (nem gyokerenkent ujra),
- * es gyokerenkent egyetlen `limit: 1` termek-lekerdezes megy ki, parhuzamosan.
- * A `count` mezo a teljes talalatszamot adja, tehat egy termeket sem kell
- * lehozni ahhoz, hogy tudjuk, van-e.
+ * es a darabszam a katalogus memoriaban tartott szerkezetebol jon
+ * (`lib/szerver/katalogus-szerkezet`, 2026-12-23): a menu egyetlen
+ * termek-lekerdezest sem indit.
  */
-export const listNonEmptyRootCategories = async (
-  regionId: string,
-): Promise<{
+export const listNonEmptyRootCategories = async (): Promise<{
   gyokerek: HttpTypes.StoreProductCategory[]
   /**
    * A MEGJELENITENDO NEVEK, AZONOSITO SZERINT -- ES NEM UJ LEKERDEZES.
@@ -357,19 +355,9 @@ export const listNonEmptyRootCategories = async (
   */
   const gyokerek = gyokerekKetSzintel(mind)
 
-  const szamok = await Promise.all(
-    gyokerek.map(async (gy) => {
-      const {
-        response: { count },
-      } = await listProducts({
-        regionId,
-        queryParams: {
-          limit: 1,
-          category_id: leszarmazottAzonositok(mind, gy.id),
-        },
-      })
-      return count
-    }),
+  const szerkezet = await katalogusSzerkezet()
+  const szamok = gyokerek.map((gy) =>
+    szerkezet.darab(leszarmazottAzonositok(mind, gy.id)),
   )
 
   /*

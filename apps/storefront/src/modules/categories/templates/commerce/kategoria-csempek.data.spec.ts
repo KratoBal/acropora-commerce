@@ -2,10 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const adat = vi.hoisted(() => ({
   listCategories: vi.fn(),
-  listProducts: vi.fn(),
+  katalogusSzerkezet: vi.fn(),
 }))
 vi.mock("@lib/data/categories", () => ({ listCategories: adat.listCategories }))
-vi.mock("@lib/data/products", () => ({ listProducts: adat.listProducts }))
+vi.mock("@lib/szerver/katalogus-szerkezet", () => ({
+  katalogusSzerkezet: adat.katalogusSzerkezet,
+}))
+
+import { szerkezetEpit } from "@lib/util/katalogus-szerkezet"
 
 import {
   CSEMPE_ALKATEGORIA_MAX,
@@ -31,9 +35,7 @@ const gyerek = (id: string, extra: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   adat.listCategories.mockReset().mockResolvedValue([])
-  adat.listProducts
-    .mockReset()
-    .mockResolvedValue({ response: { products: [], count: 0 } })
+  adat.katalogusSzerkezet.mockReset().mockResolvedValue(szerkezetEpit([]))
 })
 
 /**
@@ -43,22 +45,21 @@ beforeEach(() => {
  */
 describe("kategoriaCsempek", () => {
   it("nothing asked for no children", async () => {
-    expect(await kategoriaCsempek([], "hu")).toEqual([])
+    expect(await kategoriaCsempek([])).toEqual([])
     expect(adat.listCategories).not.toHaveBeenCalled()
   })
 
   it("the category's own image wins and asks for no product", async () => {
-    const [csempe] = await kategoriaCsempek(
-      [gyerek("a", { metadata: { image_url: "https://x.test/a.jpg" } })],
-      "hu",
-    )
+    const [csempe] = await kategoriaCsempek([
+      gyerek("a", { metadata: { image_url: "https://x.test/a.jpg" } }),
+    ])
     expect(csempe).toMatchObject({
       id: "a",
       nev: "Nev a",
       href: "/categories/a",
       kep: "https://x.test/a.jpg",
     })
-    expect(adat.listProducts).not.toHaveBeenCalled()
+    expect(adat.katalogusSzerkezet).not.toHaveBeenCalled()
   })
 
   const termek = (
@@ -84,85 +85,68 @@ describe("kategoriaCsempek", () => {
       kat("a"),
       kat("a1", { parent_category_id: "a" }),
     ])
-    adat.listProducts.mockResolvedValueOnce({
-      response: {
-        products: [
-          termek("olcso", 1000),
-          termek("kifogyott", 90000, {
-            variants: [
-              {
-                manage_inventory: true,
-                allow_backorder: false,
-                inventory_quantity: 0,
-                calculated_price: { calculated_amount: 90000 },
-              },
-            ],
-          }),
-          termek("fotonelkul", 80000, { thumbnail: null }),
-          termek("keszulek", 50000),
-        ],
-        count: 4,
-      },
-    })
-    const [csempe] = await kategoriaCsempek([gyerek("a")], "hu")
+    adat.katalogusSzerkezet.mockResolvedValue(
+      szerkezetEpit([
+        termek("olcso", 1000, { categories: [{ id: "a" }] }),
+        termek("kifogyott", 90000, {
+          categories: [{ id: "a" }],
+          variants: [
+            {
+              manage_inventory: true,
+              allow_backorder: false,
+              inventory_quantity: 0,
+              calculated_price: { calculated_amount: 90000 },
+            },
+          ],
+        }),
+        termek("fotonelkul", 80000, {
+          thumbnail: null,
+          categories: [{ id: "a" }],
+        }),
+        // in the SUBcategory only
+        termek("keszulek", 50000, { categories: [{ id: "a1" }] }),
+      ]),
+    )
+    const [csempe] = await kategoriaCsempek([gyerek("a")])
     expect(csempe!.kep).toBe("https://x.test/keszulek.jpg")
-    expect(
-      (
-        adat.listProducts.mock.calls[0]![0] as {
-          queryParams: { category_id: string[] }
-        }
-      ).queryParams.category_id.sort(),
-    ).toEqual(["a", "a1"])
-    const [nincs] = await kategoriaCsempek([gyerek("b")], "hu")
+    const [nincs] = await kategoriaCsempek([gyerek("b")])
     expect(nincs!.kep).toBeNull()
   })
 
   it("siblings never repeat a photo: what an earlier tile took, the next one skips to its next candidate; an own image counts as taken too", async () => {
-    adat.listProducts
-      .mockResolvedValueOnce({
-        response: {
-          products: [termek("kozos", 9000), termek("masodik", 100)],
-          count: 2,
-        },
-      })
-      .mockResolvedValueOnce({
-        response: {
-          products: [termek("kozos", 9000), termek("harmadik", 50)],
-          count: 2,
-        },
-      })
-    const csempek = await kategoriaCsempek([gyerek("a"), gyerek("b")], "hu")
+    const mindketto = { categories: [{ id: "a" }, { id: "b" }] }
+    adat.katalogusSzerkezet.mockResolvedValue(
+      szerkezetEpit([
+        termek("kozos", 9000, mindketto),
+        termek("masodik", 100, { categories: [{ id: "a" }] }),
+        termek("harmadik", 50, { categories: [{ id: "b" }] }),
+      ]),
+    )
+    const csempek = await kategoriaCsempek([gyerek("a"), gyerek("b")])
     expect(csempek.map((c) => c.kep)).toEqual([
       "https://x.test/kozos.jpg",
       "https://x.test/harmadik.jpg",
     ])
-    adat.listProducts.mockReset().mockResolvedValue({
-      response: { products: [termek("kozos", 9000)], count: 1 },
-    })
-    const sajat = await kategoriaCsempek(
-      [
-        gyerek("a", { metadata: { image_url: "https://x.test/kozos.jpg" } }),
-        gyerek("b"),
-      ],
-      "hu",
+    adat.katalogusSzerkezet.mockResolvedValue(
+      szerkezetEpit([termek("kozos", 9000, mindketto)]),
     )
+    const sajat = await kategoriaCsempek([
+      gyerek("a", { metadata: { image_url: "https://x.test/kozos.jpg" } }),
+      gyerek("b"),
+    ])
     expect(sajat.map((c) => c.kep)).toEqual(["https://x.test/kozos.jpg", null])
   })
 
-  it("an unsafe category image address is dropped (the product photo steps in), a failing product request leaves the tile without an image", async () => {
-    adat.listProducts.mockResolvedValueOnce({
-      response: {
-        products: [termek("p", 1000)],
-        count: 1,
-      },
-    })
-    const [biztonsagos] = await kategoriaCsempek(
-      [gyerek("a", { metadata: { image_url: "javascript:alert(1)" } })],
-      "hu",
+  it("an unsafe category image address is dropped (the product photo steps in), an unreadable catalogue structure leaves the tile without an image", async () => {
+    adat.katalogusSzerkezet.mockResolvedValue(
+      szerkezetEpit([termek("p", 1000, { categories: [{ id: "a" }] })]),
     )
+    const [biztonsagos] = await kategoriaCsempek([
+      gyerek("a", { metadata: { image_url: "javascript:alert(1)" } }),
+    ])
     expect(biztonsagos!.kep).toBe("https://x.test/p.jpg")
-    adat.listProducts.mockRejectedValueOnce(new Error("halozat"))
-    const [hibas] = await kategoriaCsempek([gyerek("b")], "hu")
+    adat.katalogusSzerkezet.mockRejectedValue(new Error("halozat"))
+    const [hibas] = await kategoriaCsempek([gyerek("b")])
     expect(hibas!.kep).toBeNull()
   })
 
@@ -179,7 +163,7 @@ describe("kategoriaCsempek", () => {
       kat("masik", { parent_category_id: "z" }),
       kat("unoka", { parent_category_id: "x1" }),
     ])
-    const [csempe] = await kategoriaCsempek([gyerek("a")], "hu")
+    const [csempe] = await kategoriaCsempek([gyerek("a")])
     expect(csempe!.alkategoriak).toEqual([
       { id: "x1", nev: "Elso", href: "/categories/x1" },
       { id: "x2", nev: "Masodik", href: "/categories/x2" },
@@ -190,13 +174,13 @@ describe("kategoriaCsempek", () => {
         kat(`k${i}`, { parent_category_id: "a", rank: i }),
       ),
     ])
-    const [sok] = await kategoriaCsempek([gyerek("a")], "hu")
+    const [sok] = await kategoriaCsempek([gyerek("a")])
     expect(sok!.alkategoriak).toHaveLength(CSEMPE_ALKATEGORIA_MAX)
   })
 
   it("a failing category list leaves tiles without a hover list, not a broken page", async () => {
     adat.listCategories.mockRejectedValue(new Error("halozat"))
-    const [csempe] = await kategoriaCsempek([gyerek("a")], "hu")
+    const [csempe] = await kategoriaCsempek([gyerek("a")])
     expect(csempe!.alkategoriak).toEqual([])
   })
 })

@@ -20,6 +20,8 @@ const katAdat = vi.hoisted(() => ({
   listNonEmptyRootCategories: vi.fn(),
 }))
 vi.mock("@lib/data/categories", () => katAdat)
+const szerkezetAdat = vi.hoisted(() => ({ katalogusSzerkezet: vi.fn() }))
+vi.mock("@lib/szerver/katalogus-szerkezet", () => szerkezetAdat)
 vi.mock("@lib/data/regions", () => ({
   getRegion: vi.fn(async () => ({ id: "reg_hu" })),
 }))
@@ -30,6 +32,7 @@ vi.mock("@modules/products/components/product-preview/price", () => ({
   default: () => <span data-testid="x-ar" />,
 }))
 
+import { szerkezetEpit } from "@lib/util/katalogus-szerkezet"
 import { LAP_MERET } from "@modules/categories/templates/commerce/lista-lap"
 
 import StoreListaLap from "./store-lista-lap"
@@ -99,23 +102,19 @@ beforeEach(() => {
     { id: "g", name: "Gerinctelenek", parent_category_id: null },
     { id: "g1", name: "Rákok", parent_category_id: "g" },
   ])
-  adat.listProducts.mockImplementation(async ({ pageParam }) => {
-    // the brand count: two pages of 100 and 50 products
-    const oldal = pageParam ?? 1
-    return {
-      response: {
-        products: Array.from({ length: oldal === 1 ? 100 : 50 }, (_, i) => ({
-          id: `m${oldal}-${i}`,
-          collection:
-            i % 2 === 0
-              ? { id: "pcol_ati", title: "ATI" }
-              : { id: "pcol_dd", title: "D-D" },
-        })),
-        count: 150,
-      },
-      nextPage: null,
-    }
-  })
+  // the brand count: 150 products, in two categories and in none
+  szerkezetAdat.katalogusSzerkezet.mockResolvedValue(
+    szerkezetEpit(
+      Array.from({ length: 150 }, (_, i) => ({
+        id: `m${i}`,
+        categories: i % 3 === 0 ? [] : [{ id: i % 3 === 1 ? "k" : "v" }],
+        collection:
+          i % 2 === 0
+            ? { id: "pcol_ati", title: "ATI" }
+            : { id: "pcol_dd", title: "D-D" },
+      })),
+    ),
+  )
   adat.listProductsWithSort.mockResolvedValue({
     response: { products: [ELO, MUSZAKI, ELO_LEVEL], count: 40 },
     nextPage: 2,
@@ -206,12 +205,10 @@ describe("a Minden termék lista a közös lista-lapon", () => {
 
   it("a márkákat az egész boltra számolja, nem egy kategóriára", async () => {
     await lap()
-    const markaHivasok = adat.listProducts.mock.calls.map(([arg]) => arg)
-    expect(markaHivasok).toHaveLength(2)
-    for (const arg of markaHivasok) {
-      expect(arg.queryParams.category_id).toBeUndefined()
-    }
-    expect(screen.getByTestId("szuro-markak").textContent).toContain("ATI")
+    const markak = screen.getByTestId("szuro-markak").textContent
+    // 75 and 75 of 150: the products without a category count too
+    expect(markak).toContain("ATI75")
+    expect(markak).toContain("D-D75")
   })
 
   it("az élő állat az élő állat kártyáját kapja, a műszaki a műszakit", async () => {

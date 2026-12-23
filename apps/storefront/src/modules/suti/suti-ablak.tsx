@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import Link from "@modules/common/components/szandek-link"
 import { useParams, usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 

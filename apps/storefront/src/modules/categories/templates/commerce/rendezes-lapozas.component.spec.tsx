@@ -32,6 +32,10 @@ const adat = vi.hoisted(() => ({
 vi.mock("@lib/data/products", () => adat)
 const katAdat = vi.hoisted(() => ({ listCategories: vi.fn() }))
 vi.mock("@lib/data/categories", () => katAdat)
+vi.mock("@lib/szerver/katalogus-szerkezet", async () => {
+  const { szerkezetEpit } = await import("@lib/util/katalogus-szerkezet")
+  return { katalogusSzerkezet: async () => szerkezetEpit([]) }
+})
 const tartasAdat = vi.hoisted(() => ({ tartasiSzuroValasz: vi.fn() }))
 vi.mock("@lib/data/tartasi-szuro", () => tartasAdat)
 vi.mock("@lib/data/cart", () => ({ addToCart: vi.fn() }))

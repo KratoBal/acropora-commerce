@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import Link from "@modules/common/components/szandek-link"
 import { usePathname } from "next/navigation"
 
 import { szuroLinkRel } from "@lib/seo/szuro-link"
