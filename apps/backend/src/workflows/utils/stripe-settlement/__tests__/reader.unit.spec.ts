@@ -121,6 +121,8 @@ describe("no write verb anywhere in the feed", () => {
   const files = [
     "workflows/utils/stripe-settlement/reader.ts",
     "workflows/utils/stripe-settlement/feed.ts",
+    "workflows/utils/stripe-settlement/unmatched.ts",
+    "api/admin/stripe-settlement/unmatched-payments/route.ts",
     "api/admin/stripe-settlement/payouts/route.ts",
     "api/admin/stripe-settlement/payouts/[payout_id]/transactions/route.ts",
   ]
