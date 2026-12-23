@@ -142,6 +142,14 @@ describe("settleStock", () => {
     expect([s.state.stocked.a, s.reserved("a")]).toEqual([5, 2])
   })
 
+  it("a partly invoiced line stopped before the mark is not reduced again by the repeat", async () => {
+    const s = shop({ stocked: { a: 5 }, reservations: [["i1", "a", 3]] })
+    s.state.failOn = "done"
+    await expect(settleStock("order_1", invoice([["i1", 1]]), s.ops)).rejects.toThrow("done")
+    await settleStock("order_1", invoice([["i1", 1]]), s.ops)
+    expect([s.state.stocked.a, s.reserved("a")]).toEqual([4, 2])
+  })
+
   it("stopped between the stock and the release: the repeat errs towards fewer pieces, never more", async () => {
     const s = shop({ stocked: { a: 5 }, reservations: [["i1", "a", 2]] })
     s.state.failOn = "release"
