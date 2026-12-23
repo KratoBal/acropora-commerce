@@ -66,7 +66,7 @@ export default async function StoreListaLap({
       optionValueIds,
       szuro: { collection_id: markak },
     }),
-    listNonEmptyRootCategories(region.id),
+    listNonEmptyRootCategories(),
     kategoriaMarkai(
       undefined,
       countryCode,

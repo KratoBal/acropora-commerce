@@ -35,7 +35,7 @@ export default async function UjFejlec({
 }) {
   const region = await getRegion(countryCode)
   const menuAdat = region
-    ? await listNonEmptyRootCategories(region.id)
+    ? await listNonEmptyRootCategories()
     : { gyokerek: [], nevek: new Map<string, string>() }
   const pontok = menuPontok(s, menuAdat.gyokerek, menuAdat.nevek)
   const locale = localeOf(countryCode)

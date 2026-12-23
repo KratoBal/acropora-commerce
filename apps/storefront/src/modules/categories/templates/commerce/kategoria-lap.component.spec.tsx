@@ -11,13 +11,14 @@ vi.mock("next/navigation", () => ({
 }))
 
 const adat = vi.hoisted(() => ({
-  listProducts: vi.fn(),
   listProductsWithSort: vi.fn(),
   katalogusKorLista: vi.fn(),
 }))
 vi.mock("@lib/data/products", () => adat)
 const katAdat = vi.hoisted(() => ({ listCategories: vi.fn() }))
 vi.mock("@lib/data/categories", () => katAdat)
+const szerkezetAdat = vi.hoisted(() => ({ katalogusSzerkezet: vi.fn() }))
+vi.mock("@lib/szerver/katalogus-szerkezet", () => szerkezetAdat)
 const tartasAdat = vi.hoisted(() => ({ tartasiSzuroValasz: vi.fn() }))
 vi.mock("@lib/data/tartasi-szuro", () => tartasAdat)
 // A kartya gombja a kosar szerver-muveletet importalja; itt nem hivodik.
@@ -25,6 +26,8 @@ vi.mock("@lib/data/cart", () => ({ addToCart: vi.fn() }))
 vi.mock("@lib/data/megnezett-termekek", () => ({
   megnezettKartyak: vi.fn().mockResolvedValue([]),
 }))
+
+import { szerkezetEpit } from "@lib/util/katalogus-szerkezet"
 
 import CommerceKategoriaLap, {
   LAP_MERET,
@@ -40,23 +43,45 @@ const KATEGORIA = kat("termekek", "Termékek", {
   category_children: [
     kat("vilagitas", "Világítás"),
     kat("ures", "biOrb"),
-    kat("hibas", "Szűrés"),
+    kat("szures", "Szűrés"),
   ],
 })
 
-/** A gyerekek szama: 28, 0 (ures), es egy sikertelen szamlalas. */
-const SZAMOK: Record<string, number | Error> = {
+/** Az alkategoriak termekszama; a 0-s kategoria ures. */
+const SZAMOK: Record<string, number> = {
   vilagitas: 28,
   led: 40,
   t5: 0,
   jelen: 0,
   ures: 0,
-  hibas: new Error("halozati hiba"),
+  szures: 7,
   vit: 4,
   red: 2,
   polyp: 5,
   vit2: 3,
 }
+
+/** A kategoria 150 termeke: minden otodik marka nelkul, a tobbi fele-fele. */
+const MARKASOK = Array.from({ length: 150 }, (_, i) => ({
+  id: `k${i}`,
+  collection:
+    i % 5 === 0
+      ? null
+      : i % 2 === 0
+        ? { id: "pcol_ati", title: "ATI" }
+        : { id: "pcol_dd", title: "D-D" },
+}))
+
+/** A katalogus szerkezete, a VALODI szamolassal. */
+const SZERKEZET = szerkezetEpit([
+  ...MARKASOK.map((t) => ({ ...t, categories: [{ id: "termekek" }] })),
+  ...Object.entries(SZAMOK).flatMap(([id, n]) =>
+    Array.from({ length: n }, (_, i) => ({
+      id: `${id}-${i}`,
+      categories: [{ id }],
+    })),
+  ),
+])
 
 const termekek = (n: number) =>
   Array.from({ length: n }, (_, i) => ({
@@ -80,46 +105,14 @@ beforeEach(() => {
   // Alapbol ures testver-lista: egy `undefined` valasz az egesz lapot
   // eltorne, es az a teszt-dupla hibaja lenne, nem a kode.
   katAdat.listCategories.mockResolvedValue([])
-  adat.listProducts.mockImplementation(async ({ queryParams, pageParam }) => {
-    if (String(queryParams.fields).startsWith("id,collection")) {
-      // Ket lap markaval: 150 termek, 100-asaval.
-      const lap = pageParam ?? 1
-      const n = lap === 1 ? 100 : 50
-      return {
-        response: {
-          products: Array.from({ length: n }, (_, i) => ({
-            id: `m${lap}-${i}`,
-            collection:
-              i % 5 === 0
-                ? null
-                : i % 2 === 0
-                  ? { id: "pcol_ati", title: "ATI" }
-                  : { id: "pcol_dd", title: "D-D" },
-          })),
-          count: 150,
-        },
-        nextPage: null,
-      }
-    }
-    const ertek = SZAMOK[queryParams.category_id[0]]
-    if (ertek instanceof Error) throw ertek
-    return { response: { products: [], count: ertek }, nextPage: null }
-  })
+  szerkezetAdat.katalogusSzerkezet.mockResolvedValue(SZERKEZET)
   adat.listProductsWithSort.mockResolvedValue({
     response: { products: termekek(LAP_MERET), count: 40 },
     nextPage: 2,
   })
   // a KOZOS kor (ar szerinti rendezes, szuro nelkul): a termekek markaval, mint a szuk marka-kor 150 termeke
   adat.katalogusKorLista.mockResolvedValue({
-    products: Array.from({ length: 150 }, (_, i) => ({
-      id: `k${i}`,
-      collection:
-        i % 5 === 0
-          ? null
-          : i % 2 === 0
-            ? { id: "pcol_ati", title: "ATI" }
-            : { id: "pcol_dd", title: "D-D" },
-    })),
+    products: MARKASOK,
     count: 150,
   })
 })
@@ -150,7 +143,7 @@ describe("a Commerce kategórialap", () => {
     )
   })
 
-  it("az üres alkategória kimarad, a számolatlan marad, szám nélkül", async () => {
+  it("az üres alkategória kimarad, a többi mellett a termékszám áll", async () => {
     await lap()
     const sav = screen.getByTestId("gyors-kategoriak")
     expect(sav.textContent).toContain("Összes")
@@ -162,7 +155,7 @@ describe("a Commerce kategórialap", () => {
     const sorok = within(szuro)
       .getAllByRole("link")
       .map((a) => a.textContent)
-    expect(sorok).toEqual(["Világítás28", "Szűrés"])
+    expect(sorok).toEqual(["Világítás28", "Szűrés7"])
   })
 
   /*
@@ -290,10 +283,6 @@ describe("a Commerce kategórialap", () => {
   describe("a márka szűrő (117:108)", () => {
     it("a márkák a kategória összes termékéből, darabszámmal", async () => {
       await lap()
-      const markaHivasok = adat.listProducts.mock.calls
-        .map(([h]) => h)
-        .filter((h) => String(h.queryParams.fields).startsWith("id,collection"))
-      expect(markaHivasok.map((h) => h.pageParam)).toEqual([1, 2])
       const sorok = within(screen.getByTestId("szuro-markak"))
         .getAllByRole("link")
         .map((a) => a.textContent)
@@ -303,23 +292,20 @@ describe("a Commerce kategórialap", () => {
 
     /*
       A KOZOS KOR (task t-20261116-gyoker-ar-rendezes): ar szerinti rendezesnel, szuro nelkul a rendezo kor es a marka-szamlalo
-      ugyanazt a halmazt olvasna, egyszerre. MI PIROSIT: a marka-szamlalo ilyenkor is a SAJAT szuk lapjait kerdezi (a Medusa a
-      ketszeres terhelest nem birja); szuronel vagy idorendnel a marka-szamlalo mégis a kozos korbol szamol (a halmaz mas).
+      ugyanazt a halmazt olvasna, egyszerre, tehat a szamlalo a rendezo korbol dolgozik. Minden mas esetben a katalogus szerkezetebol
+      (2026-12-23 ota; addig sajat szuk lapokbol). MI PIROSIT: szuronel vagy idorendnel a marka-szamlalo mégis a kozos korbol szamol (a
+      halmaz mas, es a kor a teljes kategoriat lehivna).
     */
-    it("ár szerint, szűrő nélkül a márkák a KÖZÖS körből jönnek, a saját szűk márka-kör nem fut", async () => {
+    it("ár szerint, szűrő nélkül a márkák a KÖZÖS körből jönnek", async () => {
       await lap({ sortBy: "price_asc" })
       expect(adat.katalogusKorLista).toHaveBeenCalledWith("termekek", "hu")
-      const szukMarkaHivasok = adat.listProducts.mock.calls
-        .map(([h]) => h)
-        .filter((h) => String(h.queryParams.fields).startsWith("id,collection"))
-      expect(szukMarkaHivasok).toHaveLength(0)
       const sorok = within(screen.getByTestId("szuro-markak"))
         .getAllByRole("link")
         .map((a) => a.textContent)
       expect(sorok).toEqual(["ATI60", "D-D60"])
     })
 
-    it("márka-szűrővel, idő szerint vagy opcióval a márka-számláló a SAJÁT szűk körét kérdezi, a közös kör nem fut", async () => {
+    it("márka-szűrővel, idő szerint vagy opcióval a márkák a katalógus szerkezetéből jönnek, a közös kör nem fut", async () => {
       for (const props of [
         { sortBy: "price_asc", markak: ["pcol_ati"] },
         { sortBy: "created_at" },
@@ -327,17 +313,12 @@ describe("a Commerce kategórialap", () => {
         { sortBy: "price_desc", optionValueIds: ["o1"] },
       ]) {
         adat.katalogusKorLista.mockClear()
-        adat.listProducts.mockClear()
         cleanup()
         await lap(props)
         expect(adat.katalogusKorLista).not.toHaveBeenCalled()
-        expect(
-          adat.listProducts.mock.calls
-            .map(([h]) => h)
-            .filter((h) =>
-              String(h.queryParams.fields).startsWith("id,collection"),
-            ),
-        ).toHaveLength(2)
+        expect(screen.getByTestId("szuro-markak").textContent).toContain(
+          "ATI60",
+        )
       }
     })
 
@@ -372,14 +353,12 @@ describe("a Commerce kategórialap", () => {
       expect(screen.queryByTestId("aktiv-szurok")).toBeNull()
     })
 
-    it("ha a márkák lekérése elbukik, a lap áll, Márka szakasz nélkül", async () => {
-      const eredeti = adat.listProducts.getMockImplementation()!
-      adat.listProducts.mockImplementation(async (h) => {
-        if (String(h.queryParams.fields).startsWith("id,collection"))
-          throw new Error("hálózat")
-        return eredeti(h)
-      })
+    it("ha a katalógus szerkezete nem olvasható, a lap áll: nincs Márka szakasz, és minden alkategória marad, szám nélkül", async () => {
+      szerkezetAdat.katalogusSzerkezet.mockRejectedValue(new Error("hálózat"))
       await lap()
+      expect(screen.getByTestId("szuro-kategoriak").textContent).toBe(
+        "VilágításbiOrbSzűrés",
+      )
       expect(screen.queryByTestId("szuro-markak")).toBeNull()
       expect(screen.getByTestId("category-page-title")).toBeTruthy()
     })

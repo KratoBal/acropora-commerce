@@ -60,7 +60,7 @@ export default async function NincsTalalatLap({
   const t = translator(localeOf(countryCode))
   const region = await getRegion(countryCode).catch(() => null)
   const menuAdat = region
-    ? await listNonEmptyRootCategories(region.id).catch(() => null)
+    ? await listNonEmptyRootCategories().catch(() => null)
     : null
   const gyokerek = menuAdat?.gyokerek ?? []
   const kartyak = kategoriaKartyak(fejlecMenuPontok(gyokerek), gyokerek)

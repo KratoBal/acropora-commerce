@@ -1237,3 +1237,45 @@ body:has([data-fejlec-gyoker~="vizkezeles"]) [data-fejlec-pont="vizkezeles"] {
 html[data-suti-dontes] [data-suti-ablak][data-nezet="savos"] {
   display: none;
 }
+
+/*
+  A CLICKED LINK'S PAGE IS ON ITS WAY (card bcc3abed): the clicked link dims and a bar runs on top of the page (`szandek-link`,
+  `navigacios-jelzo`). Both wait 120 ms, so a page that is ready changes without a flash. With reduced motion the bar stands still.
+*/
+a:has(> [data-link-folyamatban]) {
+  opacity: 0.55;
+  cursor: progress;
+  transition: opacity 120ms linear 120ms;
+}
+.navigacios-jelzo {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 4px;
+  z-index: 100;
+  pointer-events: none;
+  background: var(--focus);
+  transform-origin: left;
+  animation: navigacios-jelzo 6s cubic-bezier(0.1, 0.7, 0.2, 1) 120ms both;
+}
+@keyframes navigacios-jelzo {
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  2% {
+    opacity: 1;
+    transform: scaleX(0.15);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(0.95);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  a:has(> [data-link-folyamatban]) {
+    transition: none;
+  }
+  .navigacios-jelzo {
+    animation: none;
+  }
+}

@@ -38,7 +38,7 @@ export default async function KezdolapFejlec({
 }) {
   const region = await getRegion(countryCode)
   const menuAdat = region
-    ? await listNonEmptyRootCategories(region.id)
+    ? await listNonEmptyRootCategories()
     : { gyokerek: [], nevek: new Map<string, string>() }
   const pontok = menuPontok(s, menuAdat.gyokerek, menuAdat.nevek)
   for (const hiany of feloldatlanKategoriak(

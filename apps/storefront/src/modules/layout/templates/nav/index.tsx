@@ -256,7 +256,7 @@ export default async function Nav({ countryCode }: { countryCode?: string }) {
    */
   const region = countryCode ? await getRegion(countryCode) : null
   const menuAdat = region
-    ? await listNonEmptyRootCategories(region.id)
+    ? await listNonEmptyRootCategories()
     : { gyokerek: [], nevek: new Map<string, string>() }
   /*
     A MENU A KANONIKUS KERETBOL (215:41, Balazs 2026-09-29: "a menu is minden

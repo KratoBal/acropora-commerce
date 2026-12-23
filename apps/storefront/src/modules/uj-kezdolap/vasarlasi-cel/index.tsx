@@ -44,7 +44,7 @@ export default async function VasarlasiCel({
 }: {
   countryCode: string
 }) {
-  const csempek = await vasarlasiCel(countryCode)
+  const csempek = await vasarlasiCel()
   if (csempek.length === 0) return null
   const t = await vevoiForditas(localeOf(countryCode))
   return (

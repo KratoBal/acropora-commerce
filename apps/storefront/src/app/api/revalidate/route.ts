@@ -2,6 +2,8 @@ import { timingSafeEqual } from "node:crypto"
 import { revalidateTag } from "next/cache"
 import { NextResponse, type NextRequest } from "next/server"
 
+import { szerkezetUjraolvasas } from "@lib/szerver/katalogus-szerkezet"
+
 /**
  * A KIRAKAT GYORSITOTARANAK URITESE ARVALTOZASKOR (kartya 2d22116c; Balazs
  * 2026-10-06 22:05 UTC, „Mehet a 2,7,6,8”, csak teszt kirakat).
@@ -37,6 +39,9 @@ export const URITHETO_CIMKEK = [
   "gift-card-designs",
 ] as const
 
+/** At most this long does a drop of `categories` wait for the structure (a read takes about two seconds). */
+const SZERKEZET_VARAS_MS = 5_000
+
 const egyezik = (kapott: string | null, vart: string) => {
   const kodolo = new TextEncoder()
   const a = kodolo.encode(kapott ?? "")
@@ -66,6 +71,18 @@ export async function POST(request: NextRequest) {
       { message: `csak ezek uríthetők: ${URITHETO_CIMKEK.join(", ")}` },
       { status: 400 },
     )
+
+  /*
+    A CATEGORY CHANGE READS THE CATALOGUE'S STRUCTURE AGAIN, BEFORE the pages are dropped: a page made in between would keep the old
+    counts for its five minutes. The wait is capped (the backend gives up after ten seconds), and a failed read does not stop the drop.
+  */
+  if (cimkek.includes("categories"))
+    await Promise.race([
+      szerkezetUjraolvasas().catch((hiba) =>
+        console.error("[revalidate] catalogue structure:", hiba),
+      ),
+      new Promise((kesz) => setTimeout(kesz, SZERKEZET_VARAS_MS)),
+    ])
 
   // route handler: az `updateTag` csak szerver-akcióban él; az azonnali lejárat (`expire: 0`) a Next 15 egyargumentumú `revalidateTag`-jének viselkedése
   for (const cimke of cimkek) revalidateTag(cimke, { expire: 0 })

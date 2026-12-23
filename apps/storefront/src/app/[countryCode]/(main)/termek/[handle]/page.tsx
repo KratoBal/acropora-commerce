@@ -10,8 +10,9 @@ import { termeklapCanonical } from "@lib/util/lap-canonical"
 import { decodeHandleParam } from "@lib/util/decode-handle-param"
 import { listProducts } from "@lib/data/products"
 import { nemKaphatoTermek } from "@lib/data/nem-kaphato"
+import { TERMEKLAP_FIELDS } from "@lib/data/termeklap-fields"
 import { translator } from "@lib/i18n/dictionary"
-import { ELADOTT_LAP_MEZOK, nemElerhetoLapCim } from "@lib/util/eladott-darab"
+import { nemElerhetoLapCim } from "@lib/util/eladott-darab"
 import {
   anyVariantPurchasable,
   availabilityOf,
@@ -70,10 +71,10 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     notFound()
   }
 
-  // a kaphatosaghoz a `manage_inventory` is kell: nelkule minden valtozat kaphatonak latszik (V2.4)
+  // UGYANAZ a keres, mint a lap torzseé (`termek-lap-torzs`): azonos mezolista, tehat egyszer megy ki
   const product = await listProducts({
     countryCode: params.countryCode,
-    queryParams: { handle, fields: ELADOTT_LAP_MEZOK },
+    queryParams: { handle, fields: TERMEKLAP_FIELDS },
   }).then(({ response }) => response.products[0])
 
   const locale = localeOf(params.countryCode)

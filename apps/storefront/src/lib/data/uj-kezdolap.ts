@@ -12,6 +12,7 @@ import type { MegnezettKartya } from "./uj-kezdolap-megnezett"
 import { listCategories, listNonEmptyRootCategories } from "./categories"
 import { listProducts } from "./products"
 import { getRegion } from "./regions"
+import { katalogusSzerkezet } from "@lib/szerver/katalogus-szerkezet"
 import { shopDay } from "@lib/util/livestock-arrival"
 import { TERMEKLISTA_MEZOK } from "@lib/util/termeklista-mezok"
 import { leszarmazottAzonositok } from "@lib/util/kategoria-leszarmazottak"
@@ -48,47 +49,23 @@ export async function kategoriaOszlop(
   const lapos = (await listCategories({
     fields: "id,name,handle,parent_category_id,rank,metadata",
   })) as unknown as JeloltKategoria[]
+  const szerkezet = await katalogusSzerkezet()
+  // a reszfa a fenti lapos listabol (azonosito es szulo): nem kell kulon lekeres
+  const darab = (id: string) =>
+    szerkezet.darab(leszarmazottAzonositok(lapos, id))
   const jeloltek = jeloltOszlopKategoriak(lapos, nyitolapOldalt)
   if (jeloltek.length > 0) {
-    const jeloltSzamok = await Promise.all(
-      jeloltek.map(async (k) => {
-        const {
-          response: { count },
-        } = await listProducts({
-          regionId: region.id,
-          queryParams: {
-            limit: 1,
-            category_id: leszarmazottAzonositok(lapos, k.id),
-          },
-        })
-        return [k.id, count] as const
-      }),
-    )
     return jeloltOszlopSorok(
       jeloltek,
-      new Map(jeloltSzamok),
+      new Map(jeloltek.map((k) => [k.id, darab(k.id)])),
       megjelenitendoNevek(lapos),
     )
   }
-  const { gyokerek, szamok, nevek } = await listNonEmptyRootCategories(
-    region.id,
-  )
+  const { gyokerek, szamok, nevek } = await listNonEmptyRootCategories()
   const kontener = gyokerek.find((g) => g.handle === KONTENER_HANDLE)
   const gyerekek = kontener?.category_children ?? []
-  const gyerekSzamok = await Promise.all(
-    gyerekek.map(async (gyerek) => {
-      const {
-        response: { count },
-      } = await listProducts({
-        regionId: region.id,
-        queryParams: {
-          limit: 1,
-          // a reszfa a fenti lapos listabol (azonosito es szulo): nem kell kulon lekeres
-          category_id: leszarmazottAzonositok(lapos, gyerek.id),
-        },
-      })
-      return [gyerek.id, count] as const
-    }),
+  const gyerekSzamok = gyerekek.map(
+    (gyerek) => [gyerek.id, darab(gyerek.id)] as const,
   )
   return oszlopSorok(
     gyokerek as unknown as OszlopKategoria[],
@@ -180,39 +157,25 @@ export type VasarlasiCelCsempe = {
  * the first product of that category's subtree that has one. A tile without a category or without a photo is left out; no category at all: an empty list (the row is
  * absent).
  */
-export async function vasarlasiCel(
-  countryCode: string,
-): Promise<VasarlasiCelCsempe[]> {
+export async function vasarlasiCel(): Promise<VasarlasiCelCsempe[]> {
   const mind = await listCategories({
     fields: "id,name,handle,parent_category_id",
   })
   const talalatok = csempeKategoriak(mind)
-  const csempek = await Promise.all(
-    talalatok.map(async ({ csempe, kategoria }) => {
-      const {
-        response: { products },
-      } = await listProducts({
-        countryCode,
-        queryParams: {
-          category_id: leszarmazottAzonositok(mind, kategoria.id),
-          limit: 12,
-          fields: "id,thumbnail",
-        },
-      })
-      const kep = products.find((p) => !!p.thumbnail)?.thumbnail
-      return kep
-        ? [
-            {
-              kulcs: csempe.kulcs,
-              felirat: csempe.felirat,
-              handle: kategoria.handle,
-              kep,
-            },
-          ]
-        : []
-    }),
-  )
-  return csempek.flat()
+  const szerkezet = await katalogusSzerkezet()
+  return talalatok.flatMap(({ csempe, kategoria }) => {
+    const kep = szerkezet.elsoKep(leszarmazottAzonositok(mind, kategoria.id))
+    return kep
+      ? [
+          {
+            kulcs: csempe.kulcs,
+            felirat: csempe.felirat,
+            handle: kategoria.handle,
+            kep,
+          },
+        ]
+      : []
+  })
 }
 
 const VALOGATAS_MERET = 18

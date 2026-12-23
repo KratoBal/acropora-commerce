@@ -23,7 +23,6 @@ export type KategoriaCsoport = {
 export async function osszesKategoriaCsoportok(
   fa: readonly FaCsomopont[],
   mind: readonly HttpTypes.StoreProductCategory[],
-  countryCode: string,
 ): Promise<KategoriaCsoport[]> {
   const szerintId = new Map(mind.map((k) => [k.id, k]))
   return Promise.all(
@@ -36,7 +35,7 @@ export async function osszesKategoriaCsoportok(
       })
       return {
         gyoker,
-        csempek: await kategoriaCsempek(gyerekek, countryCode),
+        csempek: await kategoriaCsempek(gyerekek),
       }
     }),
   )
