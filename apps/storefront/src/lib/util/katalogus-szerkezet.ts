@@ -11,11 +11,16 @@ import { markaSorok, type MarkaSor } from "./marka-szuro"
  * The answers equal the shop's own per-category queries. Measured 2026-12-23 on the test shop, 212 categories: the same count, the
  * same first twelve products in the same order, and the same first photo for every category and every subtree.
  */
+type SzerkezetKategoria = {
+  id: string
+  name?: string | null
+  parent_category_id?: string | null
+}
 export type SzerkezetTermek = {
   id: string
   thumbnail?: string | null
   collection?: { id?: string | null; title?: string | null } | null
-  categories?: { id: string }[] | null
+  categories?: SzerkezetKategoria[] | null
   variants?:
     | {
         manage_inventory?: boolean | null
@@ -26,6 +31,10 @@ export type SzerkezetTermek = {
     | null
 }
 
+export type Besorolas = Required<
+  Pick<SzerkezetTermek, "id" | "collection" | "categories">
+>
+
 export type KatalogusSzerkezet = {
   /** Products in ANY of the categories, each counted once (the shop's own `category_id` filter). */
   darab(kategoriaIdk: readonly string[]): number
@@ -33,6 +42,8 @@ export type KatalogusSzerkezet = {
   markak(kategoriaId?: string): MarkaSor[]
   /** Photo candidates for a tile: of the first thirty products the purchasable ones with a photo, the most expensive first. */
   kepJeloltek(kategoriaIdk: readonly string[]): string[]
+  /** Each product's brand and categories, for the ids it knows of (one published since the last read is missing). */
+  besorolas(termekIdk: readonly string[]): Besorolas[]
   /** The products (ids) in any of the categories. */
   termekIdk(kategoriaIdk: readonly string[]): Set<string>
   /** The first photo in the categories, or `null`. */
@@ -46,6 +57,7 @@ type Tetel = {
   id: string
   kep: string | null
   marka: SzerkezetTermek["collection"]
+  kategoriak: SzerkezetKategoria[]
   veheto: boolean
   rang: number
 }
@@ -55,16 +67,26 @@ export function szerkezetEpit(
 ): KatalogusSzerkezet {
   const tetelek: Tetel[] = []
   const kategoriankent = new Map<string, number[]>()
-  const latott = new Set<string>()
+  const helyek = new Map<string, number>()
+  // one object per category, not one per product
+  const kategoriak = new Map<string, SzerkezetKategoria>()
   for (const termek of termekek) {
     // a product can appear twice when the catalogue changes between two pages of the read
-    if (latott.has(termek.id)) continue
-    latott.add(termek.id)
+    if (helyek.has(termek.id)) continue
     const hely = tetelek.length
+    helyek.set(termek.id, hely)
+    const sajat = (termek.categories ?? []).map(
+      ({ id, name, parent_category_id }) => {
+        const eddigi = kategoriak.get(id) ?? { id, name, parent_category_id }
+        kategoriak.set(id, eddigi)
+        return eddigi
+      },
+    )
     tetelek.push({
       id: termek.id,
       kep: termek.thumbnail ?? null,
       marka: termek.collection,
+      kategoriak: sajat,
       veheto: anyVariantPurchasable(termek),
       rang: Math.max(
         0,
@@ -73,7 +95,7 @@ export function szerkezetEpit(
         ),
       ),
     })
-    for (const { id } of termek.categories ?? []) {
+    for (const { id } of sajat) {
       const lista = kategoriankent.get(id)
       if (lista) lista.push(hely)
       else kategoriankent.set(id, [hely])
@@ -82,10 +104,10 @@ export function szerkezetEpit(
 
   /** The products of the categories, in the shop's order, each once. */
   const tagok = (kategoriaIdk: readonly string[]): Tetel[] => {
-    const helyek = new Set(
+    const sorszamok = new Set(
       kategoriaIdk.flatMap((id) => kategoriankent.get(id) ?? []),
     )
-    return Array.from(helyek)
+    return Array.from(sorszamok)
       .sort((a, b) => a - b)
       .map((hely) => tetelek[hely]!)
   }
@@ -104,6 +126,19 @@ export function szerkezetEpit(
         .filter(({ kep, veheto }) => kep && veheto)
         .sort((a, b) => b.rang - a.rang)
         .map(({ kep }) => kep as string),
+    besorolas: (idk) =>
+      idk.flatMap((id) => {
+        const tetel = tetelek[helyek.get(id) ?? -1]
+        return tetel
+          ? [
+              {
+                id,
+                collection: tetel.marka ?? null,
+                categories: tetel.kategoriak,
+              },
+            ]
+          : []
+      }),
     termekIdk: (idk) => new Set(tagok(idk).map(({ id }) => id)),
     elsoKep: (idk) => tagok(idk).find(({ kep }) => kep)?.kep ?? null,
   }
