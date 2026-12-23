@@ -39,6 +39,85 @@ export function cspKeret(
 }
 const cspAllapot = { perc: 0, db: 0 }
 
+/**
+ * WHAT CAME IN SINCE THE START, AS NUMBERS (acrobot 78759). The log line needs somebody with the server's log; the first-24-hours check has only HTTP. So the receiver also counts, and
+ * `GET /api/csp-jelentes` answers the counts: per directive and mode, and how many lines the log limit dropped. NO ORIGIN AND NO PAGE IN THE ANSWER: the endpoint is public, and what was
+ * blocked stays in the log.
+ *
+ * The counts live in this instance and start again with it, so the answer says since when. Anybody can post a report, so a number is a reason to look at the log, not a proof.
+ * A directive name outside the known ones is counted under `egyeb`: the sender chooses the name, and it must not be able to grow the memory or put its text into the answer.
+ */
+export const CSP_IRANYELVEK = [
+  "default-src",
+  "script-src",
+  "script-src-elem",
+  "script-src-attr",
+  "style-src",
+  "style-src-elem",
+  "style-src-attr",
+  "img-src",
+  "font-src",
+  "connect-src",
+  "media-src",
+  "object-src",
+  "frame-src",
+  "child-src",
+  "worker-src",
+  "manifest-src",
+  "form-action",
+  "frame-ancestors",
+  "base-uri",
+]
+
+export interface CspSzamlalo {
+  report: Record<string, number>
+  enforce: Record<string, number>
+  eldobott: number
+}
+export const ujCspSzamlalo = (): CspSzamlalo => ({
+  report: {},
+  enforce: {},
+  eldobott: 0,
+})
+
+/** `naplozva`: whether the line went to the log, or the per-minute limit dropped it. A dropped one is counted too. */
+export function cspSzamol(
+  sor: CspSor,
+  naplozva: boolean,
+  szamlalo: CspSzamlalo = cspSzamlalo,
+): void {
+  const d = CSP_IRANYELVEK.includes(sor.d) ? sor.d : "egyeb"
+  szamlalo[sor.m][d] = (szamlalo[sor.m][d] ?? 0) + 1
+  if (!naplozva) szamlalo.eldobott += 1
+}
+const cspSzamlalo = ujCspSzamlalo()
+
+export interface CspOsszesito {
+  /** when this instance started: no report before it is counted */
+  since: string
+  report_only: { total: number; by_directive: Record<string, number> }
+  enforced: { total: number; by_directive: Record<string, number> }
+  /** counted above, but not written to the log */
+  not_logged: number
+}
+
+/** `indult`: the PROCESS start, not this module's: the module loads with the first request, and nothing could be received before that. */
+export function cspOsszesito(
+  szamlalo: CspSzamlalo = cspSzamlalo,
+  indult: number = Date.now() - process.uptime() * 1000,
+): CspOsszesito {
+  const oldal = (by_directive: Record<string, number>) => ({
+    total: Object.values(by_directive).reduce((a, b) => a + b, 0),
+    by_directive: { ...by_directive },
+  })
+  return {
+    since: new Date(indult).toISOString(),
+    report_only: oldal(szamlalo.report),
+    enforced: oldal(szamlalo.enforce),
+    not_logged: szamlalo.eldobott,
+  }
+}
+
 export interface CspSor {
   /** a megsertett iranyelv (`script-src`, `img-src`, ...) */
   d: string
