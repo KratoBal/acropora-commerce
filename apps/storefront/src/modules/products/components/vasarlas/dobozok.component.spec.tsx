@@ -2,6 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { CEG_NYITVA } from "@lib/ceg"
+import { VasarlasKontextus } from "./kontextus"
 import { ELO_ALLAT_FIGYELMEZTETES } from "@lib/util/tartasi-adat"
 import {
   ArAlattiSor,
@@ -211,6 +212,58 @@ describe("az ár alatti kis sor", () => {
 
     expect(sor.textContent).toBe("Bruttó ár")
     expect(sor.textContent).not.toContain("·")
+  })
+
+  it("ár nélküli terméken a bruttó ár felirat is elmarad, a cikkszám marad", () => {
+    const priceless = { id: "v1", calculated_price: null }
+    const priced = { id: "v2", calculated_price: { calculated_amount: 1000 } }
+    const show = (variants: unknown[], selectedVariant: unknown) =>
+      render(
+        <VasarlasKontextus.Provider
+          value={{ product: { variants }, selectedVariant } as never}
+        >
+          <ArAlattiSor cikkszam="A-1042" />
+        </VasarlasKontextus.Provider>,
+      )
+
+    show([priceless], priceless)
+    expect(screen.getByTestId("vaz-ar-alatti-sor").textContent).toBe(
+      "Cikkszám A-1042",
+    )
+    cleanup()
+    show([priced, priceless], priceless)
+    expect(screen.getByTestId("vaz-ar-alatti-sor").textContent).toBe(
+      "Cikkszám A-1042",
+    )
+    cleanup()
+    // nothing selected yet: the price above is the cheapest one, so the label stays
+    show([priceless, priced], undefined)
+    expect(screen.getByTestId("vaz-ar-alatti-sor").textContent).toBe(
+      "Bruttó ár · Cikkszám A-1042",
+    )
+    cleanup()
+    show([priceless, priceless], undefined)
+    expect(screen.getByTestId("vaz-ar-alatti-sor").textContent).toBe(
+      "Cikkszám A-1042",
+    )
+  })
+
+  it("ár nélkül, cikkszám nélkül nincs üres sor", () => {
+    const priceless = { id: "v1", calculated_price: null }
+    const { container } = render(
+      <VasarlasKontextus.Provider
+        value={
+          {
+            product: { variants: [priceless] },
+            selectedVariant: priceless,
+          } as never
+        }
+      >
+        <ArAlattiSor />
+      </VasarlasKontextus.Provider>,
+    )
+
+    expect(container.firstChild).toBeNull()
   })
 
   it("nem egyedi példánynál nem állítja, hogy nem pótolható", () => {

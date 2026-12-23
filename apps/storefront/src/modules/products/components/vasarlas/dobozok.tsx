@@ -633,17 +633,25 @@ export function ArAlattiSor({
   egyediPeldany?: boolean
 }) {
   const t = translator(useLocale())
+  const a = useVasarlas()
+  // The label belongs to a price: where the price above it draws nothing (variants without a price, see `ProductPrice`), it goes too.
+  const arNelkul =
+    !!a?.product.variants?.length &&
+    !(a.selectedVariant
+      ? variantPriced(a.selectedVariant)
+      : a.product.variants.some((v) => variantPriced(v)))
   /*
-   * A "Brutto ar" MINDIG all, a masik ketto adattol fugg. Ezert nem tomb-
+   * A "Brutto ar" mindig all, ha van ar; a masik ketto adattol fugg. Ezert nem tomb-
    * osszefuzes hatarertekekkel: a kozepso pont ott jelenik meg, ahol tenylegesen
    * ket resz kozott all -- kulonben egy cikkszam nelkuli termeken a sor
    * "Brutto ar ·" alakban vegzodne.
    */
   const reszek = [
-    t("product.grossPrice"),
+    arNelkul ? null : t("product.grossPrice"),
     cikkszam ? t("product.sku", { sku: cikkszam }) : null,
     egyediPeldany ? t("product.uniqueNote") : null,
   ].filter((x): x is string => Boolean(x))
+  if (!reszek.length) return null
 
   return (
     <p
