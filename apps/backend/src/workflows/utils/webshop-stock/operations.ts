@@ -28,16 +28,20 @@ export const stockSettlementOperations = (container: MedusaContainer): StockSett
     if (!allowBackorder) await inventory().updateReservationItems([{ id, allow_backorder: false }])
   }
 
+  const locked = async <T>(key: string, job: () => Promise<T>): Promise<T> => {
+    try {
+      return await container.resolve(Modules.LOCKING).execute(key, job, { timeout: 60 })
+    } catch (error) {
+      if (isLockTimeout(error))
+        throw new MedusaError(MedusaError.Types.CONFLICT, "A rendelés készletén épp fut egy másik művelet, próbáld újra.")
+      throw error
+    }
+  }
+
   return {
-    withLock: async (orderId, job) => {
-      try {
-        return await container.resolve(Modules.LOCKING).execute(WEBSHOP_STOCK_LOCK_KEY(orderId), job, { timeout: 60 })
-      } catch (error) {
-        if (isLockTimeout(error))
-          throw new MedusaError(MedusaError.Types.CONFLICT, "A rendelés készletén épp fut egy másik művelet, próbáld újra.")
-        throw error
-      }
-    },
+    withLock: (orderId, job) => locked(WEBSHOP_STOCK_LOCK_KEY(orderId), job),
+    // the bare id: the key Medusa's reserve-inventory and reservation steps lock on
+    withItemLock: (inventoryItemId, job) => locked(inventoryItemId, job),
 
     loadOrder: async (orderId) => {
       const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({

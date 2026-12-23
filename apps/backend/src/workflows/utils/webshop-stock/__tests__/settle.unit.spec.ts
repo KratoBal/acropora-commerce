@@ -34,6 +34,10 @@ const shop = (start: {
     failOn: null as string | null,
     goneAfterCreate: false,
     next: 100,
+    held: [] as string[],
+    unlocked: [] as string[],
+    /** Runs once before the first item lock's job: what a checkout or the projector did meanwhile. */
+    beforeItemLock: null as null | (() => void),
   }
   const lines = start.lines ?? [...new Set(start.reservations.map((r) => r[0]))]
   const stop = (what: string) => {
@@ -42,8 +46,23 @@ const shop = (start: {
       throw new Error(`stopped at ${what}`)
     }
   }
+  const guarded = (what: string, item: string | undefined) => {
+    if (!item || state.held[0] !== item || state.held.length !== 1) state.unlocked.push(`${what} ${item}`)
+  }
+  const itemOf = (id: string) => state.reservations.find((r) => r.id === id)?.inventory_item_id
   const ops: StockSettlementOperations = {
     withLock: (_orderId, job) => job(),
+    withItemLock: async (item, job) => {
+      const meanwhile = state.beforeItemLock
+      state.beforeItemLock = null
+      meanwhile?.()
+      state.held.push(item)
+      try {
+        return await job()
+      } finally {
+        state.held.pop()
+      }
+    },
     loadOrder: async () => ({
       state: state.order_state,
       metadata: structuredClone(state.metadata),
@@ -57,20 +76,24 @@ const shop = (start: {
     requiredQuantities: async (variantId) => start.links?.[variantId] ?? [],
     stockedQuantity: async (item) => state.stocked[item] ?? 0,
     adjustStock: async (item, _loc, delta) => {
+      guarded("adjust", item)
       stop("adjust")
       state.stocked[item] = (state.stocked[item] ?? 0) + delta
     },
     setReservationQuantity: async (reservation, quantity, allowBackorder) => {
+      guarded("set", itemOf(reservation.id))
       stop("release")
       const found = state.reservations.find((r) => r.id === reservation.id)!
       found.quantity = quantity
       found.allow_backorder = allowBackorder
     },
     deleteReservation: async (id) => {
+      guarded("delete", itemOf(id))
       stop("release")
       state.reservations = state.reservations.filter((r) => r.id !== id)
     },
     createReservation: async (reservation) => {
+      guarded("create", reservation.inventory_item_id)
       state.reservations.push({ id: `res_${state.next++}`, ...reservation })
       if (state.goneAfterCreate) state.order_state = "gone"
     },
@@ -156,6 +179,41 @@ describe("settleStock", () => {
     await expect(settleStock("order_1", invoice([["i1", 2]]), s.ops)).rejects.toThrow("release")
     await settleStock("order_1", invoice([["i1", 2]]), s.ops)
     expect([s.state.stocked.a, s.reserved("a")]).toEqual([1, 0])
+  })
+})
+
+describe("the inventory item's lock", () => {
+  it("every stock and reservation write runs under its own item's lock, one item at a time", async () => {
+    const s = shop({ stocked: { a: 5, b: 5 }, reservations: [["i1", "a", 2], ["i2", "b", 3]] })
+    await settleStock("order_1", invoice([["i1", 2], ["i2", 1]]), s.ops)
+    await restoreStock("order_1", invoice([["i1", 2], ["i2", 1]]), s.ops)
+    s.state.order_state = "closed"
+    await restoreStock("order_1", invoice([["i1", 2], ["i2", 1]], "inv_2"), s.ops)
+    const race = shop({ stocked: { a: 5 }, reservations: [["i1", "a", 2]] })
+    await settleStock("order_1", invoice([["i1", 2]]), race.ops)
+    race.state.goneAfterCreate = true
+    await restoreStock("order_1", invoice([["i1", 2]]), race.ops)
+    expect([s.state.unlocked, race.state.unlocked]).toEqual([[], []])
+  })
+
+  it("the stock is read again under the lock, and the journal records what really left", async () => {
+    const s = shop({ stocked: { a: 5 }, reservations: [["i1", "a", 3, true]] })
+    s.state.beforeItemLock = () => {
+      s.state.stocked.a = 1
+    }
+    await settleStock("order_1", invoice([["i1", 3]]), s.ops)
+    expect([s.state.stocked.a, s.reserved("a"), journalOf(s.state.metadata).inv_1.rows[0].stock_taken]).toEqual([0, 0, 1])
+    await restoreStock("order_1", invoice([["i1", 3]]), s.ops)
+    expect([s.state.stocked.a, s.reserved("a")]).toEqual([1, 3])
+  })
+
+  it("a reservation changed before the lock is left alone", async () => {
+    const s = shop({ stocked: { a: 5 }, reservations: [["i1", "a", 2]] })
+    s.state.beforeItemLock = () => {
+      s.state.reservations[0].quantity = 1
+    }
+    await settleStock("order_1", invoice([["i1", 2]]), s.ops)
+    expect([s.state.stocked.a, s.reserved("a")]).toEqual([5, 1])
   })
 })
 

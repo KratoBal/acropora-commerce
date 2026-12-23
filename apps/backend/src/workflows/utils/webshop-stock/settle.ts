@@ -14,6 +14,12 @@
  * anything moves ("planned"), and marked "done" after; a restore closes the invoice, so a settle that arrives late
  * (the OS's call timed out, the storno came meanwhile) takes nothing.
  *
+ * TWO LOCKS. The order's (one settle or restore at a time), and inside it the inventory item's, with Medusa's own key:
+ * the inventory module reads a number, adds the change and writes it back, and every step of Medusa's that touches
+ * stock or a reservation holds that lock, so without it a checkout beside us could lose its own change (barracuda on
+ * #1218). Never two item locks at once: Medusa takes several keys side by side, holding two we could stall each other.
+ * Everything a write depends on is read again inside the item's lock.
+ *
  * EVERY ERROR LANDS ON THE SAFE SIDE: the shop offers fewer pieces, never more. The stock is decreased before the
  * reservation is released, and on a repeat of an unfinished settle a reservation that still stands at its old number
  * is settled again (at worst the piece leaves `stocked_quantity` twice, which the projector writes back).
@@ -64,6 +70,8 @@ export type StockOrder = {
 export type StockSettlementOperations = {
   /** One settle or restore at a time on an order. */
   withLock<T>(orderId: string, job: () => Promise<T>): Promise<T>
+  /** The lock Medusa's own stock and reservation steps take (`locking.execute` on the inventory item id). */
+  withItemLock<T>(inventoryItemId: string, job: () => Promise<T>): Promise<T>
   loadOrder(orderId: string): Promise<StockOrder | null>
   /** Writes the journal's own metadata key only (Medusa merges metadata, the other keys stay). */
   saveJournal(orderId: string, journal: SettlementJournal): Promise<void>
@@ -139,15 +147,25 @@ const releaseReservation = async (row: SettlementRow, reservation: StockReservat
   else await ops.setReservationQuantity(reservation, row.before - row.taken, reservation.allow_backorder)
 }
 
-/** Stock first, then the reservation; a reservation that no longer stands at its old number was settled already. */
-const applyRows = async (rows: SettlementRow[], ops: StockSettlementOperations) => {
-  if (!rows.length) return
-  const current = await ops.reservations([...new Set(rows.map((row) => row.item_id))])
+/**
+ * Stock first, then the reservation; a reservation that no longer stands at its old number was settled already. Under
+ * the item's lock the stock is read again: a row that may take less than planned records it before anything moves, so
+ * a restore never puts back more than left.
+ */
+const applyRows = async (rows: SettlementRow[], ops: StockSettlementOperations, record: () => Promise<void>) => {
   for (const row of rows) {
-    const reservation = current.find((r) => r.id === row.reservation_id)
-    if (!reservation || reservation.quantity !== row.before) continue
-    if (row.stock_taken > 0) await ops.adjustStock(row.inventory_item_id, row.location_id, -row.stock_taken)
-    await releaseReservation(row, reservation, ops)
+    await ops.withItemLock(row.inventory_item_id, async () => {
+      const reservation = (await ops.reservations([row.item_id])).find((r) => r.id === row.reservation_id)
+      if (!reservation || reservation.quantity !== row.before) return
+      const stocked = await ops.stockedQuantity(row.inventory_item_id, row.location_id)
+      const stockTaken = Math.min(row.taken, Math.max(0, stocked))
+      if (stockTaken !== row.stock_taken) {
+        row.stock_taken = stockTaken
+        await record()
+      }
+      if (row.stock_taken > 0) await ops.adjustStock(row.inventory_item_id, row.location_id, -row.stock_taken)
+      await releaseReservation(row, reservation, ops)
+    })
   }
 }
 
@@ -170,8 +188,9 @@ export const settleStock = (
       entry = { state: "planned", rows: await planRows(order, input, ops), at: now() }
       await ops.saveJournal(orderId, { ...journal, [input.invoice_id]: entry })
     }
-    await applyRows(entry.rows, ops)
-    await ops.saveJournal(orderId, { ...journal, [input.invoice_id]: { ...entry, state: "done" } })
+    const planned = entry
+    await applyRows(planned.rows, ops, () => ops.saveJournal(orderId, { ...journal, [input.invoice_id]: planned }))
+    await ops.saveJournal(orderId, { ...journal, [input.invoice_id]: { ...planned, state: "done" } })
     return { status: "settled", rows: entry.rows }
   })
 
@@ -185,43 +204,42 @@ const standing = (reservations: StockReservation[], row: SettlementRow) =>
  * `stocked_quantity`. A repeat finds the reservation at its old number and leaves the row. Returns the pieces put back.
  */
 const restoreRows = async (entry: SettlementEntry, ops: StockSettlementOperations): Promise<number> => {
-  if (!entry.rows.length) return 0
-  const current = await ops.reservations([...new Set(entry.rows.map((row) => row.item_id))])
   let restored = 0
   for (const row of entry.rows) {
-    const held = standing(current, row)
-    // an unfinished settle that had not released this reservation: whether the stock left is unknown, so none comes back
-    if (entry.state === "planned" && held.some((r) => r.id === row.reservation_id && r.quantity === row.before)) continue
-    const quantity = Math.min(row.taken, row.before - held.reduce((sum, r) => sum + r.quantity, 0))
-    if (quantity <= 0) continue
-    if (held[0]) await ops.setReservationQuantity(held[0], held[0].quantity + quantity, row.allow_backorder)
-    else {
-      await ops.createReservation({
-        line_item_id: row.item_id,
-        inventory_item_id: row.inventory_item_id,
-        location_id: row.location_id,
-        quantity,
-        allow_backorder: row.allow_backorder,
-      })
-    }
-    const stock = Math.min(row.stock_taken, quantity)
-    if (stock > 0) await ops.adjustStock(row.inventory_item_id, row.location_id, stock)
-    restored += quantity
+    await ops.withItemLock(row.inventory_item_id, async () => {
+      const held = standing(await ops.reservations([row.item_id]), row)
+      // an unfinished settle that had not released this reservation: whether the stock left is unknown, so none comes back
+      if (entry.state === "planned" && held.some((r) => r.id === row.reservation_id && r.quantity === row.before)) return
+      const quantity = Math.min(row.taken, row.before - held.reduce((sum, r) => sum + r.quantity, 0))
+      if (quantity <= 0) return
+      if (held[0]) await ops.setReservationQuantity(held[0], held[0].quantity + quantity, row.allow_backorder)
+      else {
+        await ops.createReservation({
+          line_item_id: row.item_id,
+          inventory_item_id: row.inventory_item_id,
+          location_id: row.location_id,
+          quantity,
+          allow_backorder: row.allow_backorder,
+        })
+      }
+      const stock = Math.min(row.stock_taken, quantity)
+      if (stock > 0) await ops.adjustStock(row.inventory_item_id, row.location_id, stock)
+      restored += quantity
+    })
   }
   return restored
 }
 
 /** A handed-over order whose invoice never settled: the reservation left behind is released, the stock is not touched. */
 const releaseHandedOver = async (order: StockOrder, input: SettlementInput, ops: StockSettlementOperations): Promise<number> => {
-  const rows = await planRows(order, input, ops)
-  if (!rows.length) return 0
-  const current = await ops.reservations([...new Set(rows.map((row) => row.item_id))])
   let released = 0
-  for (const row of rows) {
-    const reservation = current.find((r) => r.id === row.reservation_id)
-    if (!reservation) continue
-    await releaseReservation(row, reservation, ops)
-    released += row.taken
+  for (const row of await planRows(order, input, ops)) {
+    await ops.withItemLock(row.inventory_item_id, async () => {
+      const reservation = (await ops.reservations([row.item_id])).find((r) => r.id === row.reservation_id)
+      if (!reservation || reservation.quantity !== row.before) return
+      await releaseReservation(row, reservation, ops)
+      released += row.taken
+    })
   }
   return released
 }
@@ -253,8 +271,11 @@ export const restoreStock = (
 
     // the order can be canceled beside us (the close does not take this lock): a canceled order keeps no reservation
     if (restored && (await ops.loadOrder(orderId))?.state === "gone") {
-      for (const reservation of await ops.reservations(input.lines.map((line) => line.item_id))) {
-        await ops.deleteReservation(reservation.id)
+      for (const found of await ops.reservations(input.lines.map((line) => line.item_id))) {
+        await ops.withItemLock(found.inventory_item_id, async () => {
+          const standingNow = await ops.reservations([found.line_item_id])
+          if (standingNow.some((r) => r.id === found.id)) await ops.deleteReservation(found.id)
+        })
       }
     }
     return { status: "closed", order_state: order.state, restored, released }
