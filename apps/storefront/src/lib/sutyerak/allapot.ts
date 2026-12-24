@@ -37,7 +37,7 @@ export const nezettTermek = tar<NezettTermek | null>(null)
 export const ablakNyitva = tar(false)
 
 /**
- * A TERMEKCSIK HELYE AZ ABLAKBAN: az ablak ezt az ures elemet rajzolja a jelzes ala (csak nyitva), a termeklap pedig ide rajzolja be a csikot (`createPortal`). A csik igy a
- * termeklap resze marad, tehat ugyanazt a kivalasztott valtozatot es darabszamot latja, mint a lap Kosarba gombja.
+ * A TERMEKCSIK HELYE AZ ABLAKBAN: az ablak ezt az ures elemet rajzolja a jelzes ala (`ref={termekcsikHelye.legyen}`, tehat csak nyitva van), a termeklap pedig ide rajzolja be a
+ * csikot (`createPortal`). A csik igy a termeklap resze marad, tehat ugyanazt a kivalasztott valtozatot es darabszamot latja, mint a lap Kosarba gombja.
  */
-export const TERMEKCSIK_ID = "sutyerak-termekcsik"
+export const termekcsikHelye = tar<HTMLElement | null>(null)

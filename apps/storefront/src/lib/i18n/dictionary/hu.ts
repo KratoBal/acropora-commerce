@@ -980,6 +980,7 @@ export const hu = {
     pieces: "{count} db",
     chooseVariant: "Válassz változatot",
     stickyOpenCart: "Kosár megnyitása",
+    viewingNow: "Ezt nézed most",
     qtyDecrease: "Mennyiség csökkentése",
     qty: "Mennyiség",
     qtyIncrease: "Mennyiség növelése",
