@@ -18,7 +18,24 @@ export type RateLimiter = {
   allow(key: string, now?: number): Promise<boolean>
 }
 
-type MemoryRateLimiter = { allow(key: string, now?: number): boolean }
+/**
+ * A TRY THAT CAN BE TAKEN BACK (card 99a83bee): a guest has ten questions in thirty days, so one that got no answer (the AI is down) must not cost one. It is
+ * counted BEFORE the work and given back after a failure, not counted at the end: counted at the end, ten questions sent at once would all pass.
+ */
+export type Take = {
+  allowed: boolean
+  /** Tries left after this one; 0 when it was refused, or when the shared store could not say. */
+  left: number
+  /** Does nothing for a refused try, and never throws: a lost give-back costs one try, not the answer. */
+  giveBack(): Promise<void>
+}
+export type CountingRateLimiter = RateLimiter & { take(key: string, now?: number): Promise<Take> }
+
+type MemoryRateLimiter = {
+  allow(key: string, now?: number): boolean
+  count(key: string): number
+  giveBack(key: string): void
+}
 
 type LimitOptions = {
   max: number
@@ -45,9 +62,35 @@ const warnStoreFailed = (name: string, error: unknown, now: number) => {
   )
 }
 
-export function createRateLimiter(opts: LimitOptions & { name?: string }): RateLimiter {
+const REFUSED: Take = { allowed: false, left: 0, giveBack: async () => {} }
+
+export function createRateLimiter(opts: LimitOptions & { name?: string }): CountingRateLimiter {
   const memory = createMemoryRateLimiter(opts)
+  const takeInMemory = (key: string, now: number): Take =>
+    memory.allow(key, now)
+      ? { allowed: true, left: Math.max(0, opts.max - memory.count(key)), giveBack: async () => memory.giveBack(key) }
+      : REFUSED
   return {
+    async take(key, now) {
+      const { name, max, windowMs } = opts
+      const store = name ? rateLimitStore() : null
+      if (!store || !name) return takeInMemory(key, now ?? Date.now())
+      let allowed: boolean
+      try {
+        allowed = await store.hit({ name, key, max, windowMs, now })
+      } catch (error) {
+        const local = now ?? Date.now()
+        warnStoreFailed(name, error, local)
+        return takeInMemory(key, local)
+      }
+      if (!allowed) return REFUSED
+      // given back where it was counted: a store that failed meanwhile must not take a try out of the memory's own count
+      return {
+        allowed,
+        left: await store.count({ name, key }).then((used) => Math.max(0, max - used), () => 0),
+        giveBack: () => store.giveBack({ name, key }).catch((error) => warnStoreFailed(name, error, now ?? Date.now())),
+      }
+    },
     async allow(key, now) {
       const store = opts.name ? rateLimitStore() : null
       if (!store || !opts.name) return memory.allow(key, now ?? Date.now())
@@ -69,6 +112,8 @@ function createMemoryRateLimiter(opts: LimitOptions): MemoryRateLimiter {
   const maxKeys = opts.maxKeys ?? 50_000
 
   return {
+    count: (key) => hits.get(key)?.length ?? 0,
+    giveBack: (key) => void hits.get(key)?.pop(),
     allow(key, now = Date.now()) {
       const since = now - opts.windowMs
       if (hits.size > sweepAbove)

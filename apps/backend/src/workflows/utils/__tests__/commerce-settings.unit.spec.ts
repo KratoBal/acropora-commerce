@@ -94,6 +94,13 @@ describe("commerce setting definitions", () => {
         "mail_event_newsletter_subscribe",
         "mail_event_form_received",
         "mail_event_order_stocking",
+        // the shop's chat (card 99a83bee): off by default, the numbers hold the AI's cost
+        "sutyerak_enabled",
+        "sutyerak_guest_questions",
+        "sutyerak_guest_days",
+        "sutyerak_address_daily",
+        "sutyerak_guests_daily",
+        "sutyerak_customer_daily",
       ].sort(),
     )
   })

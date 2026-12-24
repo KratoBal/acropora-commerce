@@ -117,6 +117,8 @@ describe("the payment link limits", () => {
         hits.push(`${name}:${key}`)
         return true
       },
+      count: async () => 1,
+      giveBack: async () => {},
     })
     try {
       const token = tokenFor("order_g")
