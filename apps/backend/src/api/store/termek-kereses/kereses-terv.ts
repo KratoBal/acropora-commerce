@@ -100,8 +100,10 @@ const EGYSEGEK: Readonly<Record<string, string>> = {
   w: "w",
   db: "db",
 };
-const SZAM = /^\d+([.,]\d+)?$/;
-const SZAM_EGYSEGGEL = /^(\d+(?:[.,]\d+)?)([a-z]+)$/;
+/* a number, or a range of two ("200-500", the way a skimmer or a pump names its tank size) */
+const TARTOMANY = "\\d+(?:[.,]\\d+)?(?:[-–]\\d+(?:[.,]\\d+)?)?";
+const SZAM = new RegExp(`^${TARTOMANY}$`);
+const SZAM_EGYSEGGEL = new RegExp(`^(${TARTOMANY})([a-z]+)$`);
 
 /** The quantity at position `i` of the query: one word ("22kg") or two ("22 kg"); `undefined` if it is not one. */
 function meretFeltetel(
@@ -125,12 +127,15 @@ function meretFeltetel(
     ? EGYSEGEK[egyseg]
     : undefined;
   if (!alak) return undefined;
+  // the decimal mark is written both ways; in a range the dash may stand in spaces
+  const irva = szam.replace(/[.,]/g, "[.,]").replace(/[-–]/, " ?[-–] ?");
+  // a lone number also opens a range: "200 l" finds "200-500l" (the end of a range is a word start, found as it is)
+  const nyito = /[-–]/.test(szam) ? "" : "( ?[-–] ?[0-9]+([.,][0-9]+)?)?";
   return {
     illesztes: {
       fajta: "meret",
       ertek: `${szam}${egyseg}`,
-      // the decimal mark is written both ways
-      minta: `\\m${szam.replace(/[.,]/, "[.,]")} ?${alak}\\M`,
+      minta: `\\m${irva}${nyito} ?${alak}\\M`,
     },
     szavak: hossz,
   };

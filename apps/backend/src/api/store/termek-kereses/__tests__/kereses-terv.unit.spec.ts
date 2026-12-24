@@ -211,6 +211,18 @@ describe("a quantity with its unit", () => {
     expect(minta("1,5l").test("alga 1.5 l")).toBe(true);
   });
 
+  // tank sizes are written as ranges; the two pieces "200" and "l" used to find them
+  it("finds a range by either of its ends, and by the whole range", () => {
+    for (const kerdes of ["200l", "200 l", "500l", "200-500l", "200-500 l"]) {
+      const re = minta(kerdes);
+      expect(re.test("lehabzo 200-500l medencehez")).toBe(true);
+      expect(re.test("lehabzo 200 - 500 literes medencehez")).toBe(true);
+    }
+    expect(minta("300l").test("lehabzo 200-500l")).toBe(false);
+    expect(minta("2mm").test("aljzat 1-2mm")).toBe(true);
+    expect(minta("200l").test("200-500w")).toBe(false);
+  });
+
   it("leaves magnesium, the size letter and a lone number as they were", () => {
     for (const kerdes of ["5 mg", "5 m", "22", "salt kg"])
       expect(
@@ -224,7 +236,7 @@ describe("a quantity with its unit", () => {
     const terv = keresesiTerv("reef salt 22 kg");
     expect(terv).toHaveLength(3);
     const { ertekek } = sqlFeltetelek(terv);
-    expect(ertekek.filter((e) => e === "\\m22 ?kg\\M")).toHaveLength(3);
+    expect(ertekek.filter((e) => e.startsWith("\\m22"))).toHaveLength(3);
     expect(ertekek.filter((e) => e === "%22kg%")).toHaveLength(1);
   });
 });
