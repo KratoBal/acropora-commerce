@@ -99,11 +99,17 @@ const EGYSEGEK: Readonly<Record<string, string>> = {
   l: "l(iter(es)?)?",
   liter: "l(iter(es)?)?",
   literes: "l(iter(es)?)?",
+  literhez: "l(iter(es)?)?",
+  literre: "l(iter(es)?)?",
   ml: "ml",
   cl: "cl",
   cm: "cm",
+  centi: "cm",
+  centis: "cm",
   mm: "mm",
-  w: "w",
+  w: "w(att)?",
+  watt: "w(att)?",
+  wattos: "w(att)?",
   db: "db",
 };
 /* a number, or a range of two ("200-500", the way a skimmer or a pump names its tank size) */
@@ -138,8 +144,12 @@ function meretFeltetel(
     ? EGYSEGEK[egyseg]
     : undefined;
   if (!alak) return undefined;
-  // the decimal mark is written both ways
-  const irva = szam.replace(/[.,]/g, "[.,]").replace(/[-–]/, "[-–]");
+  // the decimal mark is written both ways; before exactly three digits it may also be a thousands mark ("5.000 ml" = "5000 ml")
+  const irva = szam
+    .replace(/[.,](?=(\d+))/g, (_, utana: string) =>
+      utana.length === 3 ? "[.,]?" : "[.,]",
+    )
+    .replace(/[-–]/, "[-–]");
   // a lone number also opens a range: "200 l" finds "200-500l" (the end of a range is found as it is)
   const nyito = /[-–]/.test(szam) ? "" : "(-[0-9]+([.,][0-9]+)?)?";
   return {
@@ -317,7 +327,19 @@ export function keresesiTerv(kifejezes: string): Feltetel[] {
   for (let i = 0; i < szavak.length;) {
     const meret = meretFeltetel(szavak, i);
     if (meret) {
-      felvesz([meret.illesztes]);
+      // "1 000 ml": the thousands written apart; the number before stays a condition of its own ("Sili-Out 2 100ml")
+      const ezres =
+        i > 0 &&
+        /^\d{1,3}$/.test(szavak[i - 1]!) &&
+        /^\d{3}(?!\d)/.test(szavak[i]!)
+          ? meretFeltetel(
+              [szavak[i - 1]! + szavak[i]!, ...szavak.slice(i + 1)],
+              0,
+            )
+          : undefined;
+      felvesz(
+        ezres ? [meret.illesztes, ezres.illesztes] : [meret.illesztes],
+      );
       i += meret.szavak;
       continue;
     }

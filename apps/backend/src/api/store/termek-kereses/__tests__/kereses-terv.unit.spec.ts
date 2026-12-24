@@ -250,6 +250,42 @@ describe("a quantity with its unit", () => {
     expect(keresesiTerv("22 kilós só")).toHaveLength(2);
   });
 
+  /* every condition of the plan has a form that the name satisfies (the conditions are ANDed, their forms ORed) */
+  const talal = (kerdes: string, nev: string): boolean =>
+    keresesiTerv(kerdes).every((feltetel) =>
+      feltetel.some((i) =>
+        i.fajta === "meret"
+          ? new RegExp(i.minta.replace(/\\[mM]/g, "\\b")).test(nev)
+          : nev.includes(i.ertek),
+      ),
+    );
+
+  it("reads a quantity with its thousands written apart or with a mark", () => {
+    for (const kerdes of ["1 000 ml", "1 000ml", "1.000 ml", "1,000 ml"])
+      expect(talal(kerdes, "aquaforest carbon 1000ml")).toBe(true);
+    expect(talal("5.000 ml", "phosphate minus 5000ml")).toBe(true);
+    expect(talal("5 000 ml", "phosphate minus 5000ml")).toBe(true);
+    expect(talal("5 000 ml", "phosphate minus 500ml")).toBe(false);
+    // the number before stays on its own: the product's own name keeps matching
+    expect(talal("sili-out 2 100ml", "sili-out 2 100ml")).toBe(true);
+  });
+
+  // the customer's words (acrobot 81206)
+  it("reads watt, centi and the ragged litre", () => {
+    expect(talal("18 watt", "uv lampa 18w")).toBe(true);
+    expect(talal("18 wattos", "uv lampa 18 w")).toBe(true);
+    expect(talal("18w", "uv lampa 18 watt")).toBe(true);
+    expect(talal("10 centis", "cso 10 cm")).toBe(true);
+    expect(talal("10 centi", "cso 10cm")).toBe(true);
+    const mintak = (kerdes: string) =>
+      keresesiTerv(kerdes)
+        .map((f) => f.map((i) => (i.fajta === "meret" ? i.minta : i.ertek)))
+        .map((f) => f.join("|"))
+        .sort();
+    for (const kerdes of ["lehabzó 200 literhez", "lehabzó 200 literre"])
+      expect(mintak(kerdes)).toEqual(mintak("200 literes lehabzó"));
+  });
+
   // a public endpoint: a long run of digits is a plain word, never part of the pattern
   it("does not build a pattern out of a very long number", () => {
     const hosszu = `${"9".repeat(900)}kg`;
