@@ -115,6 +115,10 @@ const sameMovement = (row: LoyaltyEntryRow, input: AdjustmentInput, owners: read
  * ledger for nobody); a key already used answers the stored row (a replay) or a conflict; only then is a debit measured
  * against the balance, in the module's one transaction. A lost race on the key (two identical requests at once: the
  * unique index refuses the second) is read again and answered as the replay it is.
+ *
+ * SO IS A DEBIT THAT THE BALANCE NO LONGER COVERS (card af32774a): two identical debits at once, the second looked for the
+ * key before the first was stored and got the customer's lock after it, so it measured a balance the first had already
+ * taken from. `overdraw` tells the OS that nothing was taken: it closes the redemption, and nobody gives the points back.
  */
 export const adjustLoyalty = async (
   ops: LoyaltyOperations,
@@ -124,13 +128,16 @@ export const adjustLoyalty = async (
   if (!(await ops.customerExists(input.customer_id))) return { status: "customer_not_found" }
   const { target, chain } = await followMerge(ops, input.customer_id)
 
-  if (input.reference) {
-    const used = await ops.findByReference(input.reference)
-    if (used) {
-      if (!sameMovement(used, input, chain)) return { status: "reference_conflict" }
-      return { status: "replayed", entry: used, balance: await ops.balanceOf(target) }
-    }
+  /** The answer the used key gives, or null when the key is not used (or there is none). */
+  const storedAnswer = async (): Promise<AdjustmentResult | null> => {
+    const used = input.reference ? await ops.findByReference(input.reference) : null
+    if (!used) return null
+    if (!sameMovement(used, input, chain)) return { status: "reference_conflict" }
+    return { status: "replayed", entry: used, balance: await ops.balanceOf(target) }
   }
+
+  const known = await storedAnswer()
+  if (known) return known
 
   let outcome: Awaited<ReturnType<LoyaltyOperations["addEntryChecked"]>>
   try {
@@ -144,17 +151,13 @@ export const adjustLoyalty = async (
     })
   } catch (error) {
     // the unique index on the key refused a row a racing request stored first: answer that one, or rethrow
-    if (input.reference) {
-      const winner = await ops.findByReference(input.reference)
-      if (winner) {
-        if (!sameMovement(winner, input, chain)) return { status: "reference_conflict" }
-        return { status: "replayed", entry: winner, balance: await ops.balanceOf(target) }
-      }
-    }
+    const winner = await storedAnswer()
+    if (winner) return winner
     throw error
   }
 
-  if (outcome.status === "overdraw") return { status: "overdraw", balance: outcome.balance }
+  // the first of the two is stored by now: its transaction had to end before this one got the lock
+  if (outcome.status === "overdraw") return (await storedAnswer()) ?? { status: "overdraw", balance: outcome.balance }
   return { status: "created", entry: outcome.entry, balance: await ops.balanceOf(target) }
 }
 

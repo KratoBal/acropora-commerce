@@ -28,6 +28,9 @@ moduleIntegrationTestRunner<LoyaltyModuleService>({
       findByReference: async (reference) =>
         ((await service.listLoyaltyEntries({ reference }, { take: 1 })) as never[])[0] ?? null,
       addEntryChecked: (input) => service.addEntryChecked(input),
+      // no merged guests here
+      mergedInto: async () => null,
+      sweep: async () => undefined,
     })
     const credit = { customer_id: "cus_repro", points: 40000, reason: "repro", reference: "repro-credit" }
 
@@ -54,6 +57,17 @@ moduleIntegrationTestRunner<LoyaltyModuleService>({
       expect([first.status, again.status]).toEqual(["created", "replayed"])
       expect(await service.balanceOf("cus_repro")).toBe(40000)
       if (first.status === "created" && again.status === "replayed") expect(again.entry.id).toBe(first.entry.id)
+    })
+
+    it("identical debits at once, on a balance that covers one: one row, and nobody is told that nothing was taken", async () => {
+      for (let round = 0; round < 10; round += 1) {
+        const customer = `cus_race_${round}`
+        await adjustLoyalty(ops(), { ...credit, customer_id: customer, points: 1000, reference: `in-${round}` }, "apk_repro")
+        const debit = { customer_id: customer, points: -1000, reason: "repro", reference: `pos-redeem:${round}` }
+        const answers = await Promise.all([1, 2, 3, 4].map(() => adjustLoyalty(ops(), debit, "apk_repro")))
+        expect(answers.map((answer) => answer.status).sort()).toEqual(["created", "replayed", "replayed", "replayed"])
+        expect(await service.balanceOf(customer)).toBe(0)
+      }
     })
   },
 })
