@@ -12,7 +12,6 @@ import {
   FELAD_MS,
   LASSU_MS,
   SUTYERAK_UT,
-  TERMEKNEV_MAX,
   valaszOlvas,
   type SutyerakBeallitas,
   type SutyerakKartya,
@@ -90,13 +89,40 @@ function legyen(uj: Beszelgetes): void {
   mentes(uj)
 }
 
+/**
+ * A card with a missing or a wrong field would break the whole window when drawn, so it is left out, whether it came from the
+ * route or from the storage. A picture address the image component cannot read counts as no picture.
+ */
+export function joKartyak(kartyak: unknown): SutyerakKartya[] {
+  if (!Array.isArray(kartyak)) return []
+  return (kartyak as (Partial<SutyerakKartya> | null)[])
+    .filter(
+      (k): k is SutyerakKartya =>
+        !!k &&
+        typeof k.handle === "string" &&
+        !!k.handle &&
+        typeof k.nev === "string" &&
+        (k.ar === null ||
+          (typeof k.ar?.most === "number" &&
+            (k.ar.eredeti === null || typeof k.ar.eredeti === "number"))),
+    )
+    .slice(0, 3)
+    .map((k) => ({
+      ...k,
+      kep:
+        typeof k.kep === "string" && /^(https?:\/\/|\/)/.test(k.kep)
+          ? k.kep
+          : null,
+      rendelheto: k.rendelheto === true,
+    }))
+}
+
 const uzenetE = (u: unknown): u is AblakUzenet => {
   const m = u as AblakUzenet | null
   return (
     !!m &&
     (m.ki === "vevo" || m.ki === "sutyerak") &&
-    typeof m.szoveg === "string" &&
-    (m.kartyak === undefined || Array.isArray(m.kartyak))
+    typeof m.szoveg === "string"
   )
 }
 
@@ -114,7 +140,9 @@ export function betoltes(): void {
     if (!t || !Array.isArray(t.uzenetek)) return
     belepveIrtak = t.belepve === true
     beszelgetes.legyen({
-      uzenetek: t.uzenetek.filter(uzenetE),
+      uzenetek: t.uzenetek
+        .filter(uzenetE)
+        .map((u) => (u.kartyak ? { ...u, kartyak: joKartyak(u.kartyak) } : u)),
       fuggo: null,
       piszkozat: typeof t.piszkozat === "string" ? t.piszkozat : "",
     })
@@ -168,14 +196,16 @@ function megszakit(): void {
 export const valaszraVar = (f: Fuggo | null): boolean =>
   f?.fazis === "var" || f?.fazis === "lassu"
 
-/** Sends one question. While one is in flight, a second is not sent (`false`). */
+/**
+ * Sends one question. While one is in flight, a second is not sent (`false`).
+ * `termek`: the HANDLE of the open product, never its name (the backend looks the name up).
+ */
 export function kuldes(kerdes: string, termek?: string): boolean {
   const szoveg = kerdes.trim()
   const elozo = beszelgetes.most()
   if (!szoveg || folyamatban || elozo.fuggo?.fazis === "korlat") return false
 
-  const nev = termek?.slice(0, TERMEKNEV_MAX)
-  const alap = { kerdes: szoveg, ...(nev ? { termek: nev } : {}) }
+  const alap = { kerdes: szoveg, ...(termek ? { termek } : {}) }
   const megszakito = new AbortController()
   const ez: Keres = { megszakito, idok: [] }
   folyamatban = ez
@@ -256,11 +286,11 @@ export function kuldes(kerdes: string, termek?: string): boolean {
         fuggo: null,
         uzenetek: [
           ...most.uzenetek,
-          { ki: "vevo", szoveg, ...(nev ? { termek: nev } : {}) },
+          { ki: "vevo", szoveg, ...(termek ? { termek } : {}) },
           {
             ki: "sutyerak",
             szoveg: v.szoveg,
-            kartyak: v.kartyak.slice(0, 3),
+            kartyak: joKartyak(v.kartyak),
             kollega: v.kollega,
           },
         ],

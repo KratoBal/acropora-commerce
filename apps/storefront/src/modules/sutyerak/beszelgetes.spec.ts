@@ -83,10 +83,10 @@ const valasz = (szoveg: string) => ({
 
 describe("a question and its answer", () => {
   it("sends the history without the question itself, and keeps both sides", async () => {
-    expect(kuldes("  Mire jó?  ", "AMIN 1000ml")).toBe(true)
+    expect(kuldes("  Mire jó?  ", "amin")).toBe(true)
     expect(keresek[0].torzs).toEqual({
       kerdes: "Mire jó?",
-      termek: "AMIN 1000ml",
+      termek: "amin",
       elozmeny: [],
     })
     await keresek[0].valaszol(valasz("Táp."))
@@ -94,7 +94,7 @@ describe("a question and its answer", () => {
     expect(keresek[1].torzs).toEqual({
       kerdes: "Mennyi?",
       elozmeny: [
-        { ki: "vevo", szoveg: "Mire jó?", termek: "AMIN 1000ml" },
+        { ki: "vevo", szoveg: "Mire jó?", termek: "amin" },
         { ki: "sutyerak", szoveg: "Táp." },
       ],
     })
@@ -191,6 +191,17 @@ describe("what stays in the tab", () => {
       "Táp.",
     ])
     expect(beszelgetes.most().piszkozat).toBe("kettő")
+  })
+
+  it("a broken card in the storage is dropped at the load", () => {
+    window.sessionStorage.setItem(
+      TAROLO_KULCS,
+      JSON.stringify({
+        uzenetek: [{ ki: "sutyerak", szoveg: "Táp.", kartyak: [null, {}] }],
+      }),
+    )
+    betoltes()
+    expect(beszelgetes.most().uzenetek[0].kartyak).toEqual([])
   })
 
   it("sign-out empties it, on screen and in the storage", async () => {

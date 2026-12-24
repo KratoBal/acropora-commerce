@@ -8,12 +8,13 @@ import { convertToLocale } from "@lib/util/money"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PlaceholderImage from "@modules/common/icons/placeholder-image"
 
-import { KartyaKosarba } from "./kartya-kosarba"
-
 const forint = (amount: number) =>
   convertToLocale({ amount, currency_code: "huf" })
 
-/** A product the answer is about. Name, price and availability are the shop's, not the AI's. */
+/**
+ * A product the answer is about. Name, price and availability are the shop's, not the AI's. No „Kosárba" button: the design's
+ * card has only the link, the cart button is on the product strip.
+ */
 export function Kartya({
   kartya,
   onMegnyit,
@@ -50,7 +51,6 @@ export function Kartya({
           </div>
         </div>
       </div>
-      <KartyaKosarba kartya={kartya} />
       <LocalizedClientLink
         href={`/termek/${kartya.handle}`}
         className="sk-gombsor"

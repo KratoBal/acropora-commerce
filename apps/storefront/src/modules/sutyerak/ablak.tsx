@@ -215,7 +215,7 @@ export function Ablak() {
     if (szoveg.endsWith("…")) {
       piszkozat(`${szoveg.slice(0, -1)} `)
       mezo.current?.focus()
-    } else kuldes(szoveg, termek?.nev)
+    } else kuldes(szoveg, termek?.handle)
   }
 
   const kicsi = (
@@ -355,7 +355,7 @@ export function Ablak() {
           className="sk-iro"
           onSubmit={(e) => {
             e.preventDefault()
-            kuldes(a.piszkozat, termek?.nev)
+            kuldes(a.piszkozat, termek?.handle)
           }}
         >
           <input

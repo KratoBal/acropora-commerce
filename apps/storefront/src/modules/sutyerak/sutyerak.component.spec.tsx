@@ -82,15 +82,15 @@ const kerdez = async (szoveg: string) => {
   await ures()
 }
 
-const kartya = (resz: Partial<SutyerakKartya> = {}): SutyerakKartya => ({
-  handle: "amin",
-  nev: "Fauna Marin AMIN",
-  kep: null,
-  ar: { most: 29990, eredeti: null },
-  rendelheto: true,
-  valtozatId: "v1",
-  ...resz,
-})
+const kartya = (resz: Partial<SutyerakKartya> = {}) =>
+  ({
+    handle: "amin",
+    nev: "Fauna Marin AMIN",
+    kep: null,
+    ar: { most: 29990, eredeti: null },
+    rendelheto: true,
+    ...resz,
+  }) as SutyerakKartya
 
 const valasz = (resz: Record<string, unknown> = {}) => ({
   allapot: "valasz",
@@ -132,7 +132,7 @@ describe("closed", () => {
 })
 
 describe("open", () => {
-  it("offers the general questions; on a product page the product's, sent with its name", async () => {
+  it("offers the general questions; on a product page the product's, sent with its handle", async () => {
     await kirajzol()
     await kinyit()
     expect(screen.getByText("Mit szeretnél tudni?")).toBeInTheDocument()
@@ -147,7 +147,7 @@ describe("open", () => {
     await ures()
     expect(post).toHaveBeenCalledWith({
       kerdes: "Mire jó?",
-      termek: "AMIN 1000ml",
+      termek: "amin",
       elozmeny: [],
     })
   })
@@ -228,6 +228,25 @@ describe("open", () => {
     )
     act(() => nezettTermek.legyen({ nev: "AMIN", handle: "amin" }))
     expect(screen.getAllByTestId("sutyerak-kartya")).toHaveLength(1)
+  })
+
+  it("a broken card is left out, it does not break the window", async () => {
+    valaszok = [
+      valasz({
+        kartyak: [
+          null,
+          {},
+          { handle: "x", nev: "no price field" },
+          kartya({ handle: "jo", kep: "not an address" }),
+        ],
+      }),
+    ]
+    await kirajzol()
+    await kinyit()
+    await kerdez("x")
+    const kartyak = screen.getAllByTestId("sutyerak-kartya")
+    expect(kartyak).toHaveLength(1)
+    expect(kartyak[0].querySelector("img")).toBeNull()
   })
 
   it("an unsure answer brings the colleagues' box with the shop's own contacts", async () => {
