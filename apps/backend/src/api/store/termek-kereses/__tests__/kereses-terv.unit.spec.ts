@@ -241,6 +241,15 @@ describe("a quantity with its unit", () => {
     expect(minta("5 l").test("tartaly 2,5 l")).toBe(false);
   });
 
+  // the way a customer says it (acrobot 81182)
+  it("reads the spoken forms of a unit", () => {
+    for (const kerdes of ["22 kilós", "22 kg-os", "22kg-os", "22 kilogramm", "22 kiló"])
+      expect(minta(kerdes).test("reef salt 22kg")).toBe(true);
+    expect(minta("5 l-es").test("kanna 5 l")).toBe(true);
+    expect(minta("250 ml-es").test("kalium 250ml")).toBe(true);
+    expect(keresesiTerv("22 kilós só")).toHaveLength(2);
+  });
+
   // a public endpoint: a long run of digits is a plain word, never part of the pattern
   it("does not build a pattern out of a very long number", () => {
     const hosszu = `${"9".repeat(900)}kg`;

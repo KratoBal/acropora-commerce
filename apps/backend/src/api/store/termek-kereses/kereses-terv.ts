@@ -88,6 +88,12 @@ export const ROVIDITESEK: ReadonlySet<string> = new Set(
  */
 const EGYSEGEK: Readonly<Record<string, string>> = {
   kg: "kg",
+  kilo: "kg",
+  kilos: "kg",
+  kilogramm: "kg",
+  kilogrammos: "kg",
+  gramm: "g(r|ramm)?",
+  grammos: "g(r|ramm)?",
   g: "g(r|ramm)?",
   gr: "g(r|ramm)?",
   l: "l(iter(es)?)?",
@@ -105,7 +111,9 @@ const EGYSEGEK: Readonly<Record<string, string>> = {
 const TARTOMANY =
   "\\d{1,6}(?:[.,]\\d{1,3})?(?:[-–]\\d{1,6}(?:[.,]\\d{1,3})?)?";
 const SZAM = new RegExp(`^${TARTOMANY}$`);
-const SZAM_EGYSEGGEL = new RegExp(`^(${TARTOMANY})([a-z]+)$`);
+const SZAM_EGYSEGGEL = new RegExp(`^(${TARTOMANY})([a-z]+(?:-[a-z]+)?)$`);
+/* "22 kg-os só", "5 l-es": the Hungarian ending of a unit written with a dash (folded: "-ös" is "-os") */
+const EGYSEG_TOLDALEK = /-(os|es|as)$/;
 
 /** The quantity at position `i` of the query: one word ("22kg") or two ("22 kg"); `undefined` if it is not one. */
 function meretFeltetel(
@@ -125,6 +133,7 @@ function meretFeltetel(
     egyseg = hajtogat(szavak[i + 1]!);
     hossz = 2;
   }
+  egyseg = egyseg.replace(EGYSEG_TOLDALEK, "");
   const alak = Object.prototype.hasOwnProperty.call(EGYSEGEK, egyseg)
     ? EGYSEGEK[egyseg]
     : undefined;
