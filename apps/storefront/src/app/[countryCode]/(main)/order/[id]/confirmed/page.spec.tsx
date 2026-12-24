@@ -207,11 +207,17 @@ describe("a rendelés-visszaigazoló lap", () => {
     expect(document.body.innerHTML).toBe(nemLetezo)
   })
 
-  it("a két gomb: a látogatónak Belépés a fiókhoz, a belépett vevőnek Rendeléseim; mindkettőnek Kapcsolat", async () => {
+  it("a látogatónak Belépés a fiókhoz, a belépett vevőnek Rendeléseim; mindkettőnek Rendelés megtekintése és Kapcsolat", async () => {
     await lap("order_nincs")
     expect(
       screen.getByRole("link", { name: "Belépés" }).getAttribute("href"),
     ).toBe("/account")
+    // a guest whose view cookie ran out reaches the order with its number and their address (the sign-in would not help)
+    expect(
+      screen
+        .getByRole("link", { name: "Rendelés megtekintése" })
+        .getAttribute("href"),
+    ).toBe("/rendeles-megtekintese")
     expect(
       screen.getByRole("link", { name: "Kapcsolat" }).getAttribute("href"),
     ).toBe("/elerhetosegek")
@@ -221,6 +227,14 @@ describe("a rendelés-visszaigazoló lap", () => {
     expect(
       screen.getByRole("link", { name: "Rendeléseim" }).getAttribute("href"),
     ).toBe("/account/orders")
+  })
+
+  // the description travels into link previews, for a made-up id too: it must not say that an order was placed
+  it("a lap leírása nem állítja, hogy rendelés történt", async () => {
+    const meta = await generateMetadata({
+      params: Promise.resolve({ id: "order_nincs", countryCode: "hu" }),
+    } as never)
+    expect(meta.description).not.toMatch(/sikeres|leadtad|köszönjük/i)
   })
 
   it("a lap címe és a semleges oldal a lap nyelvén áll", async () => {

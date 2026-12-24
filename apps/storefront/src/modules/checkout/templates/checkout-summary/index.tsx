@@ -62,6 +62,7 @@ export async function CheckoutSummaryView({
         <CartTotals
           totals={cart}
           szallitasKesobb={a2 && (cart.shipping_methods?.length ?? 0) === 0}
+          vanSzallitasiMod={(cart.shipping_methods?.length ?? 0) > 0}
         />
       </div>
       {savMutat ? (

@@ -15,6 +15,8 @@ type CartTotalsProps = {
    * "Szallitasi dij nelkul". Hianyzik: a regi sor (az osszeg).
    */
   szallitasKesobb?: boolean
+  /** The cart already has a shipping method, so the sums count it: only then can the "still the earlier method" line be true. */
+  vanSzallitasiMod?: boolean
 }
 
 /**
@@ -33,6 +35,7 @@ type CartTotalsProps = {
 const CartTotals: React.FC<CartTotalsProps> = ({
   totals,
   szallitasKesobb = false,
+  vanSzallitasiMod = false,
 }) => {
   const t = useTranslate()
   const o = kosarOsszegek(totals)
@@ -120,7 +123,7 @@ const CartTotals: React.FC<CartTotalsProps> = ({
           {penz(o.total)}
         </span>
       </div>
-      {!szallitasKesobb && (
+      {vanSzallitasiMod && (
         // hidden until a pickup-point method is picked and its point is not (styles/globals.css): the sums still count the earlier method
         <p
           className="cart-shipping-fuggoben mt-2 text-[13px] leading-5 text-acr-slate"
