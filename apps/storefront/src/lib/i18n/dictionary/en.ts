@@ -983,6 +983,7 @@ export const en: Dictionary = {
     pieces: "{count} pcs",
     chooseVariant: "Choose a variant",
     stickyOpenCart: "Open the cart",
+    viewingNow: "You are viewing",
     qtyDecrease: "Decrease the quantity",
     qty: "Quantity",
     qtyIncrease: "Increase the quantity",

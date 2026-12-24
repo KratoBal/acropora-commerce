@@ -42,6 +42,7 @@ import { localeOf } from "@lib/i18n/locale"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import ProductPrice from "@modules/products/components/product-price"
 import RagadosSav from "@modules/products/components/lap-vaz/ragados-sav"
+import SutyerakTermekcsik from "@modules/sutyerak/termekcsik"
 import ZaroSor from "@modules/products/components/lap-vaz/zarosor"
 import { cikkszam } from "@modules/products/components/lap-vaz/valodi-tartalom"
 import { besorolasUt } from "@lib/util/kategoria-fa"
@@ -522,6 +523,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
                 </>
               }
             />
+            <SutyerakTermekcsik />
           </VasarlasKeret>
         </Suspense>
         {/*
