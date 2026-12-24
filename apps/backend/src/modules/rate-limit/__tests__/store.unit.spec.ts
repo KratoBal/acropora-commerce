@@ -25,6 +25,8 @@ const recordingStore = () => {
       calls.push(opts)
       return calls.length <= 1
     },
+    count: async () => calls.length,
+    giveBack: async () => {},
   }
   return { store, calls }
 }
@@ -57,6 +59,8 @@ describe("a limit and the shared store", () => {
       async hit() {
         throw new Error("Stream isn't writeable and enableOfflineQueue options is false")
       },
+      count: async () => 0,
+      giveBack: async () => {},
     })
     const limit = createRateLimiter({ name: "proba-hiba", max: 2, windowMs: 60_000 })
     expect(await limit.allow("a", 0)).toBe(true)
@@ -65,6 +69,50 @@ describe("a limit and the shared store", () => {
     expect(await limit.allow("b", 3)).toBe(true)
     expect(warn).toHaveBeenCalledTimes(1)
     expect(String(warn.mock.calls[0]![0])).toContain("proba-hiba")
+    warn.mockRestore()
+  })
+})
+
+describe("a try that can be taken back (card 99a83bee)", () => {
+  it("RL-TAKE: says how many are left, and a given back try can be used again", async () => {
+    const limit = createRateLimiter({ max: 2, windowMs: 1000 })
+    const first = await limit.take("a", 0)
+    const second = await limit.take("a", 1)
+    const third = await limit.take("a", 2)
+    expect([first, second, third].map((t) => [t.allowed, t.left])).toEqual([[true, 1], [true, 0], [false, 0]])
+    await third.giveBack() // a refused one gives back nothing
+    expect((await limit.take("a", 3)).allowed).toBe(false)
+    await second.giveBack()
+    expect((await limit.take("a", 4)).allowed).toBe(true)
+    expect((await limit.take("a", 5)).allowed).toBe(false)
+  })
+
+  it("RL-TAKE-STORE: with the shared store it is counted, read and given back there, under the limit's name", async () => {
+    const calls: unknown[] = []
+    setRateLimitStore({
+      hit: async ({ name, key }) => (calls.push(["hit", name, key]), true),
+      count: async ({ name, key }) => (calls.push(["count", name, key]), 3),
+      giveBack: async ({ name, key }) => void calls.push(["giveBack", name, key]),
+    })
+    const take = await createRateLimiter({ name: "n", max: 10, windowMs: 1000 }).take("k")
+    await take.giveBack()
+    expect(take.left).toBe(7)
+    expect(calls).toEqual([["hit", "n", "k"], ["count", "n", "k"], ["giveBack", "n", "k"]])
+  })
+
+  it("RL-TAKE-FALLBACK: a failing store counts in memory, and a failed give-back does not throw", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {})
+    const down = async () => {
+      throw new Error("down")
+    }
+    setRateLimitStore({ hit: down, count: down, giveBack: down })
+    const limit = createRateLimiter({ name: "take-hiba", max: 1, windowMs: 60_000 })
+    const first = await limit.take("a", 0)
+    expect([first.allowed, (await limit.take("a", 1)).allowed]).toEqual([true, false])
+    setRateLimitStore({ hit: async () => true, count: down, giveBack: down })
+    const shared = await limit.take("b", 2)
+    expect([shared.allowed, shared.left]).toEqual([true, 0])
+    await expect(shared.giveBack()).resolves.toBeUndefined()
     warn.mockRestore()
   })
 })
@@ -97,6 +145,8 @@ describe("the Redis store's arguments", () => {
         seen.push(opts.now)
         return true
       },
+      count: async () => 1,
+      giveBack: async () => {},
     })
     await createRateLimiter({ name: "ora", max: 1, windowMs: 10 }).allow("k")
     expect(seen).toEqual([undefined])
@@ -150,6 +200,18 @@ withRedis("the Redis store", () => {
     expect(await two.hit({ ...opts, now: 11 })).toBe(true)
     expect(await one.hit({ ...opts, now: 12 })).toBe(false)
     expect(await two.hit({ ...opts, now: 13 })).toBe(false)
+  })
+
+  it("RL-REDIS-TAKE: the count and the give-back work on the same window", async () => {
+    const store = createRedisRateLimitStore(client(), secret)
+    const opts = { name, key: "vissza", max: 2, windowMs: 60_000 }
+    expect(await store.hit({ ...opts, now: 10 })).toBe(true)
+    expect(await store.hit({ ...opts, now: 11 })).toBe(true)
+    expect(await store.count(opts)).toBe(2)
+    await store.giveBack(opts)
+    expect(await store.count(opts)).toBe(1)
+    expect(await store.hit({ ...opts, now: 12 })).toBe(true)
+    expect(await store.hit({ ...opts, now: 13 })).toBe(false)
   })
 
   it("RL-REDIS-KEY: the address is not stored in clear text, and the key expires with the window", async () => {
