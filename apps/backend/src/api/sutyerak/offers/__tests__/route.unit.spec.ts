@@ -93,6 +93,11 @@ describe("POST /sutyerak/offers", () => {
     expect(body.offers).toEqual(["a", "b"].map((sku) => ({ sku, variant: sku, priceHuf: null, availability: "unavailable", previousPriceHuf: null, discountPercent: null })))
   })
 
+  it("whole forints as on the page, and a name the AI still takes (it refuses the question over 300 letters)", async () => {
+    const { body } = await offers([variant("a", { title: ` ${"n".repeat(400)}`, calculated_price: { calculated_amount: 19000.4 } })])
+    expect(body.offers).toEqual([{ sku: "a", variant: "n".repeat(300), priceHuf: 19000, availability: "orderable" }])
+  })
+
   it("the price is asked in the store's own region", async () => {
     const { asked } = await offers([variant("a")])
     expect(JSON.stringify(asked.at(-1)!.context)).toContain('"region_id":"hu"')
