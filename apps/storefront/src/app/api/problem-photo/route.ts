@@ -2,6 +2,7 @@ import { megosztottKorlat } from "@lib/data/megosztott-korlat"
 import { NextResponse, type NextRequest } from "next/server"
 
 import { sdk } from "@lib/config"
+import { azonosEredet } from "@lib/util/azonos-eredet"
 import { hibaAllapota } from "@lib/util/kedvezmeny-uzenet"
 import { korlatosTorzs } from "@lib/util/korlatos-torzs"
 import { PROBLEM_PHOTO_MAX_BODY_BYTES } from "@lib/util/problem-photo-upload"
@@ -33,41 +34,8 @@ const korlat = megosztottKorlat("hibafoto", FOTO_KORLAT)
  */
 export const dynamic = "force-dynamic"
 
-/**
- * A GAZDANÉV ÖSSZEHASONLÍTÁSRA: kisbetűs, és az alapértelmezett port nélkül (a böngésző `Origin` fejléce az alapértelmezett
- * portot elhagyja, a proxy fejlécében viszont ott lehet).
- */
-const gazdaAlakja = (gazda: string): string =>
-  gazda
-    .trim()
-    .toLowerCase()
-    .replace(/:(80|443)$/, "")
-
-const hivoGazdaja = (request: NextRequest): string | null => {
-  const eredet = request.headers.get("origin")
-  if (!eredet) return null
-  try {
-    return gazdaAlakja(new URL(eredet).host)
-  } catch {
-    return null
-  }
-}
-
-/**
- * A kiszolgáló gazdája: a proxy mögött az `x-forwarded-host`, amit több proxy vesszős LISTÁVAL is küldhet ("a, b"); az
- * első elem az, amit a böngésző kért (stage-próba, barracuda #668 review).
- */
-const sajatGazda = (request: NextRequest): string | null => {
-  const kapott =
-    request.headers.get("x-forwarded-host")?.split(",")[0] ??
-    request.headers.get("host")
-  return kapott?.trim() ? gazdaAlakja(kapott) : null
-}
-
 export async function POST(request: NextRequest) {
-  const hivo = hivoGazdaja(request)
-  if (!hivo || hivo !== sajatGazda(request))
-    return new NextResponse(null, { status: 403 })
+  if (!azonosEredet(request)) return new NextResponse(null, { status: 403 })
   // a latogato korlatja a torzs beolvasasa ELOTT: a tul sok keres olcson, a nagy torzs elolvasasa nelkul esik el
   if (!(await engedelyezett(korlat, latogatoKulcs(request.headers))))
     return new NextResponse(null, { status: 429 })

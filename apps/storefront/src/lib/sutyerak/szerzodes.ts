@@ -17,6 +17,7 @@ export const ELOZMENY_MAX = 20
 /** Egy korabbi uzenet leghosszabb szovege (a hosszabbat `elozmenyKuldeshez` levagja). */
 export const UZENET_MAX = 4000
 export const TERMEKNEV_MAX = 200
+export const KARTYA_MAX = 3
 
 /**
  * MEDDIG VAR AZ ABLAK. A valasz szokasosan 6-8 masodperc. `LASSU_MS` utan a varakozas szovege valt (a kerdes el), `FELAD_MS` utan az ablak megszakitja a kerest,
@@ -45,7 +46,7 @@ export type SutyerakKartya = {
   handle: string
   nev: string
   kep: string | null
-  /** Forintban, afaval; `eredeti` csak akcional (az athuzott ar). `null`: a boltnak nincs ara hozza, a kartya nem ir arat. */
+  /** Forintban, afaval; `eredeti` csak akcional (az athuzott ar). `null`: nincs ara, vagy a valtozatai ara kulonbozik: a kartya nem ir arat. */
   ar: { most: number; eredeti: number | null } | null
   rendelheto: boolean
   /** Egyetlen valtozatnal annak azonositoja. `null`: elobb valasztani kell, a kartya csak a termeklapra visz. */
@@ -85,6 +86,24 @@ const objektum = (ertek: unknown): Record<string, unknown> | null =>
     ? (ertek as Record<string, unknown>)
     : null
 
+/** Az ablak egy hibas kartyan ne torjon el: ami nev vagy cim nelkul jon, kimarad; harom utan vege. */
+const kartyakOlvas = (ertek: unknown): SutyerakKartya[] =>
+  (Array.isArray(ertek) ? ertek : [])
+    .filter((nyers): nyers is SutyerakKartya => {
+      const kartya = objektum(nyers)
+      return (
+        typeof kartya?.handle === "string" &&
+        kartya.handle !== "" &&
+        typeof kartya.nev === "string" &&
+        kartya.nev !== ""
+      )
+    })
+    .slice(0, KARTYA_MAX)
+
+/** Vagas ugy, hogy egy ketteszelt hangulatjel fele ne maradjon a vegen. */
+const vag = (szoveg: string, hossz: number): string =>
+  szoveg.slice(0, hossz).replace(/[\uD800-\uDBFF]$/, "")
+
 /**
  * AZ UTVONAL VALASZA, OLVASVA. Barmi, ami nem a szerzodes alakja (hibaoldal, felbeszakadt torzs, ismeretlen allapot), `nem_elerheto`: az ablaknak igy nincs
  * otodik esete, es sosem ir ki technikai hibat a vevonek.
@@ -97,26 +116,34 @@ export function valaszOlvas(torzs: unknown): SutyerakValasz {
     (v.ki === "vendeg" || v.ki === "mindenki" || v.ki === "vevo")
   )
     return { allapot: "korlat", ki: v.ki }
-  if (v?.allapot === "valasz" && typeof v.szoveg === "string" && v.szoveg)
+  if (
+    v?.allapot === "valasz" &&
+    typeof v.szoveg === "string" &&
+    v.szoveg.trim()
+  )
     return {
       allapot: "valasz",
       szoveg: v.szoveg,
-      kartyak: Array.isArray(v.kartyak) ? (v.kartyak as SutyerakKartya[]) : [],
+      kartyak: kartyakOlvas(v.kartyak),
       kollega: v.kollega === true,
       hatralevo: typeof v.hatralevo === "number" ? v.hatralevo : 0,
     }
   return { allapot: "nem_elerheto" }
 }
 
-/** A beszelgetesbol az, ami a kovetkezo kerdessel elmegy: az utolso `ELOZMENY_MAX` uzenet, mindegyik a megengedett hosszra vagva. */
+/** A beszelgetesbol az, ami a kovetkezo kerdessel elmegy: az utolso `ELOZMENY_MAX` uzenet, mindegyik a megengedett hosszra vagva. Az ures uzenet
+ * kimarad: az utvonal az egesz kerdest visszautasitana miatta, es minden kesobbit is. */
 export const elozmenyKuldeshez = (
   uzenetek: readonly SutyerakUzenet[],
 ): SutyerakUzenet[] =>
-  uzenetek.slice(-ELOZMENY_MAX).map(({ ki, szoveg, termek }) => ({
-    ki,
-    szoveg: szoveg.slice(0, UZENET_MAX),
-    ...(termek ? { termek: termek.slice(0, TERMEKNEV_MAX) } : {}),
-  }))
+  uzenetek
+    .filter(({ szoveg }) => szoveg.trim())
+    .slice(-ELOZMENY_MAX)
+    .map(({ ki, szoveg, termek }) => ({
+      ki,
+      szoveg: vag(szoveg.trimStart(), UZENET_MAX),
+      ...(termek ? { termek: vag(termek, TERMEKNEV_MAX) } : {}),
+    }))
 
 /** A keres, ellenorizve; `null`: hibas alak, az utvonal 400-at ad. A vevo szoveget a hiba nem ismetli meg. */
 export function kerdesOlvas(torzs: unknown): SutyerakKerdes | null {

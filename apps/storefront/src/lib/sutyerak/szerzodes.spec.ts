@@ -35,6 +35,19 @@ describe("a valasz olvasasa", () => {
     })
   })
 
+  it("a hibas kartya kimarad, es haromnal tobb nem marad", () => {
+    const jo = (handle: string) => ({ handle, nev: "AMIN" })
+    const kartyak = [
+      null,
+      {},
+      { handle: "x" },
+      jo(""),
+      ..."abcd".split("").map(jo),
+    ]
+    const valasz = valaszOlvas({ allapot: "valasz", szoveg: "Szia!", kartyak })
+    expect(valasz).toMatchObject({ kartyak: ["a", "b", "c"].map(jo) })
+  })
+
   it("minden mas: nem elerheto", () => {
     for (const rossz of [
       null,
@@ -44,6 +57,7 @@ describe("a valasz olvasasa", () => {
       {},
       { allapot: "valasz" },
       { allapot: "valasz", szoveg: "" },
+      { allapot: "valasz", szoveg: " \n" },
       { allapot: "korlat", ki: "robot" },
       { message: "Internal Server Error" },
     ])
@@ -63,6 +77,19 @@ describe("a keres", () => {
     expect(olvasott?.elozmeny).toHaveLength(ELOZMENY_MAX)
     // a legfrissebb marad meg
     expect(olvasott?.elozmeny.at(-1)?.szoveg.startsWith("59 ")).toBe(true)
+  })
+
+  it("egy ures regi uzenet nem rontja el a kovetkezo kerdest, egy hangulatjel nem vagodik kette", () => {
+    const elozmeny = elozmenyKuldeshez([
+      vevo("  "),
+      vevo(" ".repeat(UZENET_MAX) + "Szia"),
+      vevo("a".repeat(UZENET_MAX - 1) + "🐠"),
+    ])
+    expect(elozmeny.map(({ szoveg }) => szoveg)).toEqual([
+      "Szia",
+      "a".repeat(UZENET_MAX - 1),
+    ])
+    expect(kerdesOlvas({ kerdes: "Kapható?", elozmeny })).not.toBeNull()
   })
 
   it("az ismeretlen mezo nem megy tovabb, az ures termeknev kimarad", () => {
