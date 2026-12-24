@@ -324,7 +324,10 @@ export function Ablak() {
             </p>
           ) : (
             <div className="sk-valasz" key={i}>
-              {!a.fuggo && i === a.uzenetek.length - 1 ? kicsi : null}
+              {/* a phone's small figure stands above the latest answer, also when the limit box follows it */}
+              {(!a.fuggo || korlat) && i === a.uzenetek.length - 1
+                ? kicsi
+                : null}
               <ValaszSzoveg szoveg={u.szoveg} />
               {u.kartyak
                 // the product whose page is open has its strip above, not a card
