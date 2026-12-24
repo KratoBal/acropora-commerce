@@ -91,7 +91,7 @@ const kartya = (resz: Partial<SutyerakKartya> = {}) =>
     handle: "amin",
     nev: "Fauna Marin AMIN",
     kep: null,
-    ar: { most: 29990, eredeti: null },
+    ar: { most: 29990, eredeti: null, szazalek: null },
     rendelheto: true,
     ...resz,
   }) as SutyerakKartya
@@ -226,7 +226,7 @@ describe("open", () => {
     valaszok = [
       valasz({
         kartyak: [
-          kartya({ ar: { most: 29990, eredeti: 34990 } }),
+          kartya({ ar: { most: 29990, eredeti: 34990, szazalek: 14 } }),
           kartya({
             handle: "so",
             nev: "Reef Salt",
@@ -244,6 +244,10 @@ describe("open", () => {
     expect(kartyak[0]).toHaveTextContent(/34\s990\sFt/)
     expect(kartyak[0]).toHaveTextContent(/29\s990\sFt/)
     expect(kartyak[0]).toHaveTextContent("Rendelhető")
+    expect(kartyak[0]).toHaveTextContent(
+      /Korábbi legalacsonyabb ár:\s34\s990\sFt/,
+    )
+    expect(kartyak[0]).toHaveTextContent("-14%")
     expect(kartyak[1]).not.toHaveTextContent(/Ft|Rendelhető/)
     expect(kartyak[0].querySelector("a")).toHaveAttribute(
       "href",

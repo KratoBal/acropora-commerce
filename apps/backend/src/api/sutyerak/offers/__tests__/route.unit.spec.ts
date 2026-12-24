@@ -1,5 +1,9 @@
+import { readFileSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
+
 import { getVariantAvailability } from "@medusajs/framework/utils"
 
+import { arCsokkentesOf } from "../../../../../../storefront/src/lib/util/get-product-price"
 import { keszletJelOf } from "../../../../../../storefront/src/modules/products/components/stock-state/keszlet-jel"
 import middlewares from "../../../middlewares"
 import { POST } from "../route"
@@ -58,6 +62,8 @@ describe("POST /sutyerak/offers", () => {
         variant: sku,
         priceHuf: 19000,
         availability,
+        previousPriceHuf: null,
+        discountPercent: null,
       }))
     )
     expect(res.setHeader).toHaveBeenCalledWith("Cache-Control", "no-store")
@@ -78,13 +84,13 @@ describe("POST /sutyerak/offers", () => {
 
   it("nothing leaves that the page does not show: no count, no other field", async () => {
     const { body } = await offers([variant("a", { cost_price: 777123, metadata: { titok: 777123 } }, 777123)])
-    expect(body.offers).toEqual([{ sku: "a", variant: "a", priceHuf: 19000, availability: "in_stock" }])
+    expect(body.offers).toEqual([{ sku: "a", variant: "a", priceHuf: 19000, availability: "in_stock", previousPriceHuf: null, discountPercent: null }])
     expect(JSON.stringify(body)).not.toContain("777123")
   })
 
   it("without a price it cannot be bought, whatever the stock is", async () => {
     const { body } = await offers([variant("a", { calculated_price: null }, 5), variant("b", { calculated_price: { calculated_amount: 0 } }, 5)])
-    expect(body.offers).toEqual(["a", "b"].map((sku) => ({ sku, variant: sku, priceHuf: null, availability: "unavailable" })))
+    expect(body.offers).toEqual(["a", "b"].map((sku) => ({ sku, variant: sku, priceHuf: null, availability: "unavailable", previousPriceHuf: null, discountPercent: null })))
   })
 
   it("the price is asked in the store's own region", async () => {
@@ -121,5 +127,52 @@ describe("POST /sutyerak/offers", () => {
     expect([route.methods ?? route.method, route.middlewares!.length]).toEqual([["POST"], 1])
     expect(PostSutyerakOffers.safeParse({ skus: ["a"] }).success).toBe(true)
     for (const skus of [[], [""], [1], Array(SKUS_MAX + 1).fill("a"), undefined]) expect(PostSutyerakOffers.safeParse({ skus }).success).toBe(false)
+  })
+})
+
+/*
+  THE REDUCTION IS THE PAGE'S (card 99a83bee). One table of variants goes to the route and to the storefront's own function, and the two must say the same. WHAT TURNS
+  THIS RED: a previous price the page does not write (a sale price list without the 30-day lowest price, Medusa's original price), or a percent rounded up.
+*/
+describe("the reduced price as the product's page writes it", () => {
+  const lowest = (amount: string, extra: object = {}) => ({
+    omnibus_lowest_price_30d: JSON.stringify({ amount, currency: "huf", complete: true, history_begins: "2026-10-01", reduction_start: "2026-12-20", ...extra }),
+  })
+  const priced = (calculated_amount: number, price_list_type: string | null) => ({
+    calculated_amount,
+    original_amount: 13800,
+    currency_code: "huf",
+    calculated_price: { price_list_type },
+  })
+  const TABLE = [
+    ["sale-with-the-lowest-price", priced(11900, "sale"), lowest("13800"), { previousPriceHuf: 13800, discountPercent: 13 }],
+    ["sale-without-it", priced(11900, "sale"), null, { previousPriceHuf: null, discountPercent: null }],
+    ["no-sale-price-list", priced(11900, null), lowest("13800"), { previousPriceHuf: null, discountPercent: null }],
+    ["lowest-price-not-above", priced(11900, "sale"), lowest("11900"), { previousPriceHuf: null, discountPercent: null }],
+    ["broken-text", priced(11900, "sale"), { omnibus_lowest_price_30d: "{" }, { previousPriceHuf: null, discountPercent: null }],
+    ["gap-in-the-history", priced(11900, "sale"), lowest("13800", { complete: false }), { previousPriceHuf: null, discountPercent: null }],
+    ["percent-rounded-down", priced(6650, "sale"), lowest("10000"), { previousPriceHuf: 10000, discountPercent: 33 }],
+    ["below-one-percent", priced(9990, "sale"), lowest("10000"), { previousPriceHuf: 10000, discountPercent: null }],
+  ] as const
+
+  it.each(TABLE)("%s", async (sku, calculated_price, metadata, expected) => {
+    const { body } = await offers([variant(sku, { calculated_price, metadata })])
+    const page = arCsokkentesOf({ calculated_price, metadata } as never)
+    expect(body.offers[0]).toMatchObject(expected)
+    expect({ previousPriceHuf: page?.reference_number ?? null, discountPercent: Number(page?.percentage_diff) || null }).toEqual(expected)
+  })
+
+  it("asks the variant's metadata, where the OS writes the lowest price", async () => {
+    const { asked } = await offers([variant("van")])
+    expect(asked.find(({ entity }) => entity === "variant")).toMatchObject({ fields: expect.arrayContaining(["metadata", "calculated_price.*"]) })
+  })
+
+  it("the backend's copy of the storefront's rule is the storefront's", () => {
+    const header =
+      "// GENERATED, do not edit by hand: a copy of apps/storefront/src/lib/util/omnibus.ts (the two apps cannot import each other).\n// Regenerate: OMNIBUS_IRAS=1 npx jest src/api/sutyerak/offers (in apps/backend); the same spec fails while the two differ.\n"
+    const source = readFileSync(join(__dirname, "../../../../../../storefront/src/lib/util/omnibus.ts"), "utf8")
+    const copy = join(__dirname, "../../../../workflows/utils/sutyerak/omnibus.generated.ts")
+    if (process.env.OMNIBUS_IRAS === "1") writeFileSync(copy, header + source)
+    expect(readFileSync(copy, "utf8")).toBe(header + source)
   })
 })

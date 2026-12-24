@@ -46,8 +46,8 @@ export type SutyerakKartya = {
   handle: string
   nev: string
   kep: string | null
-  /** Forintban, afaval; `eredeti` csak akcional (az athuzott ar). `null`: nincs ara, vagy a valtozatai ara kulonbozik: a kartya nem ir arat. */
-  ar: { most: number; eredeti: number | null } | null
+  /** Forintban, afaval; `eredeti` es `szazalek` csak ott, ahol a termeklap is kozol arcsokkentest (az athuzott „Korabbi legalacsonyabb ar" es a szazalek). `null`: nincs ara, vagy a valtozatai ara kulonbozik: a kartya nem ir arat. */
+  ar: { most: number; eredeti: number | null; szazalek: number | null } | null
   rendelheto: boolean
 }
 

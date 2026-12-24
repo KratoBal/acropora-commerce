@@ -132,7 +132,7 @@ describe("POST /store/sutyerak/questions", () => {
   })
 
   it("the open page's price and mark go with the question, and it goes without them when they cannot be read", async () => {
-    const offer = { sku: "AMIN1000", variant: "1000 ml", priceHuf: 19000, availability: "orderable" as const }
+    const offer = { sku: "AMIN1000", variant: "1000 ml", priceHuf: 19000, availability: "orderable" as const, previousPriceHuf: 21000, discountPercent: 9 }
     jest.mocked(shopOffers).mockResolvedValue(Array(25).fill(offer))
     await ask({ body: { viewing: "amin" } })
     expect(sent[0]!.body.viewingOffers).toEqual(Array(20).fill(offer))

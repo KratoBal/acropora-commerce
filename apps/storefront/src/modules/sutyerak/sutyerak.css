@@ -394,8 +394,17 @@
   gap: 4px 8px;
   margin-top: 8px;
 }
-.sk-kartya-ar s {
-  margin-right: 8px;
+.sk-kartya-regi {
+  margin: 6px 0 -4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+.sk-kartya-regi s {
+  font-family: var(--font-num);
+}
+.sk-kartya-ar small {
+  margin-left: 8px;
   font-family: var(--font-num);
   font-size: 13px;
   color: var(--muted);

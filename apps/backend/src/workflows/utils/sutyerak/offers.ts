@@ -1,6 +1,8 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, getVariantAvailability, QueryContext } from "@medusajs/framework/utils"
 
+import { omnibusReferenceOf } from "./omnibus.generated"
+
 /**
  * WHAT THE CUSTOMER READS ON THE PRODUCT'S PAGE, FOR THE ASSISTANT (card 99a83bee, acrobot 80899). It answered from the OS "az árát most nem látom, nincs raktáron" beside a
  * card with 19 000 Ft and "Rendelhető": the shop has prices the OS does not, and a zero in the OS does not mean sold out before the stocktake. So the price and the
@@ -8,10 +10,19 @@ import { ContainerRegistrationKeys, getVariantAvailability, QueryContext } from 
  *
  *  - `priceHuf`: the variant's price now in the store's own region, a running sale's price included; null when it has none (the page then takes no order).
  *  - `availability`: the page's mark (`keszlet-jelzo.tsx`): `in_stock` "Raktáron", `orderable` "Rendelhető", `unavailable` when it cannot be bought. A count is never told.
+ *  - `previousPriceHuf`, `discountPercent`: what the page writes beside a reduced price, „Korábbi legalacsonyabb ár" struck through and the percent; null when the page
+ *    writes none, ALSO while a sale price list runs without the 30-day lowest price (the Omnibus rule, `arCsokkentesOf` in the storefront).
  *
  * Only published products of the store's own sales channel. A price meant for one customer group is not seen here: nobody's sign-in comes with the question.
  */
-export type Offer = { sku: string; variant: string; priceHuf: number | null; availability: "in_stock" | "orderable" | "unavailable" }
+export type Offer = {
+  sku: string
+  variant: string
+  priceHuf: number | null
+  availability: "in_stock" | "orderable" | "unavailable"
+  previousPriceHuf: number | null
+  discountPercent: number | null
+}
 
 type Row = {
   id: string
@@ -19,7 +30,8 @@ type Row = {
   title?: string | null
   manage_inventory?: boolean | null
   allow_backorder?: boolean | null
-  calculated_price?: { calculated_amount?: number | null } | null
+  metadata?: Record<string, unknown> | null
+  calculated_price?: { calculated_amount?: number | null; calculated_price?: { price_list_type?: string | null } | null } | null
   product?: { status?: string; sales_channels?: ({ id?: string } | null)[] | null } | null
 }
 type Query = Parameters<typeof getVariantAvailability>[0]
@@ -28,6 +40,15 @@ const availabilityOf = (row: Row, quantity: number): Offer["availability"] => {
   if (!row.calculated_price?.calculated_amount) return "unavailable"
   if (row.manage_inventory && quantity > 0) return "in_stock"
   return !row.manage_inventory || row.allow_backorder ? "orderable" : "unavailable"
+}
+
+/** THE PAGE'S REDUCTION (`arCsokkentesOf`): a sale price, a valid reference above it, the percent rounded DOWN. The route spec holds the two to one answer. */
+const reductionOf = ({ calculated_price: price, metadata }: Row): Pick<Offer, "previousPriceHuf" | "discountPercent"> => {
+  const amount = price?.calculated_amount
+  const reference = amount && price.calculated_price?.price_list_type === "sale" ? omnibusReferenceOf(metadata, { amount, currencyCode: "huf" }) : null
+  if (!amount || !reference) return { previousPriceHuf: null, discountPercent: null }
+  const percent = Math.floor(((reference.amount - amount) / reference.amount) * 100)
+  return { previousPriceHuf: reference.amount, discountPercent: percent > 0 ? percent : null }
 }
 
 export const shopOffers = async (scope: Pick<MedusaContainer, "resolve">, which: { sku: string[] } | { product: { handle: string } }): Promise<Offer[]> => {
@@ -41,7 +62,7 @@ export const shopOffers = async (scope: Pick<MedusaContainer, "resolve">, which:
   const { data } = await query.graph({
     entity: "variant",
     filters: which as never,
-    fields: ["id", "sku", "title", "manage_inventory", "allow_backorder", "calculated_price.*", "product.status", "product.sales_channels.id"],
+    fields: ["id", "sku", "title", "manage_inventory", "allow_backorder", "metadata", "calculated_price.*", "product.status", "product.sales_channels.id"],
     context: { calculated_price: QueryContext({ region_id: regionId, currency_code: "huf" }) },
   })
   const rows = (data as Row[]).filter(
@@ -54,5 +75,6 @@ export const shopOffers = async (scope: Pick<MedusaContainer, "resolve">, which:
     variant: row.title?.trim() ?? "",
     priceHuf: row.calculated_price?.calculated_amount || null,
     availability: availabilityOf(row, Number(stock[row.id]?.availability) || 0),
+    ...reductionOf(row),
   }))
 }

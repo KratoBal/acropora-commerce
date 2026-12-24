@@ -36,13 +36,19 @@ export function Kartya({
         </span>
         <div className="sk-kartya-adat">
           <strong>{kartya.nev}</strong>
+          {/* a reduction is told as the product page tells it: the labelled, struck 30-day lowest price and the percent */}
+          {kartya.ar && kartya.ar.eredeti !== null ? (
+            <p className="sk-kartya-regi">
+              {t("product.originalPrice")} <s>{forint(kartya.ar.eredeti)}</s>
+            </p>
+          ) : null}
           <div className="sk-kartya-ar">
             {kartya.ar ? (
               <span>
-                {kartya.ar.eredeti !== null ? (
-                  <s>{forint(kartya.ar.eredeti)}</s>
-                ) : null}
                 <b>{forint(kartya.ar.most)}</b>
+                {kartya.ar.eredeti !== null && kartya.ar.szazalek ? (
+                  <small>-{kartya.ar.szazalek}%</small>
+                ) : null}
               </span>
             ) : (
               <span />
