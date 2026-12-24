@@ -183,6 +183,10 @@ module.exports = defineConfig({
     {
       resolve: "./src/modules/stock-alert",
     },
+    // the shop chat's stored conversations, signed-in customers only (card 99a83bee)
+    {
+      resolve: "./src/modules/sutyerak-conversation",
+    },
     // gift cards and their ledger (card 495c0007): a means of payment, redeemed as a cart credit line
     {
       resolve: "./src/modules/gift-card",

@@ -8,7 +8,8 @@ import { MedusaError } from "@medusajs/framework/utils"
  * `notifyOs`, and marks its side). Nothing here touches an order.
  *
  * WHAT GOES: the sign-in (every auth identity of the customer: the password one and the Google one), the saved addresses, the account's own name,
- * e-mail, phone and metadata, the newsletter subscription, and the loyalty balance (it is forfeited, acrobot 76152: one `adjustment` row takes it
+ * e-mail, phone and metadata, the newsletter subscription, the words of the shop chat's
+ * conversations (their count stays), and the loyalty balance (it is forfeited, acrobot 76152: one `adjustment` row takes it
  * to zero, so the ledger says why). The customer row is anonymized, then soft-deleted: the orders keep a customer id that resolves, the row holds
  * no personal data, and the same e-mail can register again.
  *
@@ -53,6 +54,8 @@ export type AccountDeletionDeps = {
   notifyOs(customerId: string): Promise<"sent" | "skipped" | "failed">
   /** the account's own mails in the outbox: address and facts emptied, the unsent ones discarded (`mail-scrub.ts`, A) */
   scrubAccountMails(customerId: string, now: Date): Promise<number>
+  /** the shop chat's conversations: the words emptied. AFTER `softDelete`: a question being answered now is only refused once the row is gone */
+  emptyConversations(customerId: string): Promise<number>
   /** `metadata.os_notified: true` on the (soft-deleted) row, after the OS had the notice */
   markOsNotified(customerId: string, now: Date): Promise<void>
 }
@@ -76,6 +79,7 @@ export type AccountDeletionResult = {
   authIdentitiesUnlinked: number
   /** the account's own outbox rows emptied (barracuda 76262) */
   mailsScrubbed: number
+  conversationsEmptied: number
   os: "sent" | "skipped" | "failed"
 }
 
@@ -121,6 +125,7 @@ export const deleteCustomerAccount = async (
     await deps.softDelete(customerId)
   }
   const mailsScrubbed = await deps.scrubAccountMails(customerId, now)
+  const conversationsEmptied = await deps.emptyConversations(customerId)
 
   const identities = await deps.authIdentitiesOf(customerId)
   const shared = identities.filter((identity) => typeof identity.app_metadata?.user_id === "string" && identity.app_metadata.user_id)
@@ -141,6 +146,7 @@ export const deleteCustomerAccount = async (
     authIdentitiesDeleted: own.length,
     authIdentitiesUnlinked: shared.length,
     mailsScrubbed,
+    conversationsEmptied,
     os,
   }
 }

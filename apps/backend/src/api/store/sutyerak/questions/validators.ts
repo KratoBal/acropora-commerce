@@ -16,6 +16,8 @@ export const StorePostSutyerakQuestion = z
       .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(MESSAGE_MAX), viewing }).strict())
       .max(HISTORY_MAX),
     viewing,
+    /** The signed-in customer's conversation this question goes on with (the last answer's `conversation`). */
+    conversation: z.string().trim().min(1).max(64).optional(),
   })
   .strict()
 
