@@ -1,0 +1,157 @@
+/**
+ * SUTYERAK: A BONGESZO ES A KIRAKAT UTVONALA KOZTI SZERZODES (kartya 99a83bee, `POST /api/sutyerak`, `GET /api/sutyerak`).
+ *
+ * EGY FORRAS: az ablak (kliens) es az utvonal (szerver) is ebbol a fajlbol veszi a mezoket. A szoveges leiras, allapotonkent a kepernyotervvel:
+ * `agents/nautilus/tervek/webshop-chat-szerzodes.md`.
+ *
+ * MIERT UTVONAL, ES NEM SZERVER-AKCIO: a Next a szerver-akciokat egymas utan futtatja, tehat a Kosarba gomb megvarna Sutyerak valaszat.
+ *
+ * A BESZELGETES A BONGESZOFULBEN ALL (`sessionStorage`), a szerver nem orzi: minden kerdes viszi magaval az elozmenyt. A vendeg ezt az igeretet olvassa az ablak tetejen.
+ */
+export const SUTYERAK_UT = "/api/sutyerak"
+
+/** Egy kerdes leghosszabb szovege: ennyit enged a mezo, ennel hosszabbat az utvonal elutasit. */
+export const KERDES_MAX = 1000
+/** Ennyi korabbi uzenet megy a kerdessel; a regebbi az ablakban latszik, de Sutyerak mar nem latja. */
+export const ELOZMENY_MAX = 20
+/** Egy korabbi uzenet leghosszabb szovege (a hosszabbat `elozmenyKuldeshez` levagja). */
+export const UZENET_MAX = 4000
+export const TERMEKNEV_MAX = 200
+
+/**
+ * MEDDIG VAR AZ ABLAK. A valasz szokasosan 6-8 masodperc. `LASSU_MS` utan a varakozas szovege valt (a kerdes el), `FELAD_MS` utan az ablak megszakitja a kerest,
+ * es ugy viselkedik, mint a `nem_elerheto` allapotnal. A szerver ennel elobb feladja, tehat ez csak a megszakadt kapcsolatot fogja meg.
+ */
+export const LASSU_MS = 12_000
+export const FELAD_MS = 60_000
+
+export type SutyerakUzenet = {
+  ki: "vevo" | "sutyerak"
+  szoveg: string
+  /** Annak a termeknek a neve, amelynek a lapjan a vevo ezt irta. */
+  termek?: string
+}
+
+export type SutyerakKerdes = {
+  kerdes: string
+  /** A korabbi uzenetek, a legregebbi elol, a mostani kerdes NELKUL. Az elso kerdesnel ures. */
+  elozmeny: SutyerakUzenet[]
+  /** A most nyitott termeklap termekenek neve; mas lapon hianyzik. */
+  termek?: string
+}
+
+/** Egy termek, amirol a valasz szol. Az ar es a rendelhetoseg a BOLTE, nem az AI mondja. */
+export type SutyerakKartya = {
+  handle: string
+  nev: string
+  kep: string | null
+  /** Forintban, afaval; `eredeti` csak akcional (az athuzott ar). `null`: a boltnak nincs ara hozza, a kartya nem ir arat. */
+  ar: { most: number; eredeti: number | null } | null
+  rendelheto: boolean
+  /** Egyetlen valtozatnal annak azonositoja. `null`: elobb valasztani kell, a kartya csak a termeklapra visz. */
+  valtozatId: string | null
+}
+
+export type SutyerakValasz =
+  | {
+      allapot: "valasz"
+      /** Egyszeru szoveg, sortoresekkel es `**vastag**` reszekkel. HTML SOHA: szovegkent kell kirajzolni. */
+      szoveg: string
+      /** Legfeljebb harom, a valasz sorrendjeben. */
+      kartyak: SutyerakKartya[]
+      /** A valasz a kollegakhoz kuld (nem tudja biztosan): az elerhetosegek doboza a valasz ala kerul. */
+      kollega: boolean
+      /** Ennyi kerdese maradt a vevonek a kereteben. A kepernyotervben nem latszik. */
+      hatralevo: number
+    }
+  | {
+      allapot: "korlat"
+      /**
+       * `vendeg`: ez a vendeg elerte a keretet. `mindenki`: a vendegek kozos napi kerete fogyott el, ez a vendeg keveset kerdezett.
+       * `vevo`: a belepett vevo napi kerete fogyott el, neki regisztraciot ajanlani ertelmetlen.
+       */
+      ki: "vendeg" | "mindenki" | "vevo"
+    }
+  /** Az AI vagy a bolt nem valaszolt. A kerdes NEM fogyott el a keretbol, ujra kuldheto. */
+  | { allapot: "nem_elerheto" }
+  /** Az adminban kikapcsoltak, miota a lap betoltott: az ablak bezarul, a figura eltunik. */
+  | { allapot: "kikapcsolva" }
+
+/** `GET /api/sutyerak`: betolteskor egyszer. `be: false`: se figura, se lablec-hivatkozas. */
+export type SutyerakBeallitas = { be: boolean; belepve: boolean }
+
+const objektum = (ertek: unknown): Record<string, unknown> | null =>
+  typeof ertek === "object" && ertek !== null && !Array.isArray(ertek)
+    ? (ertek as Record<string, unknown>)
+    : null
+
+/**
+ * AZ UTVONAL VALASZA, OLVASVA. Barmi, ami nem a szerzodes alakja (hibaoldal, felbeszakadt torzs, ismeretlen allapot), `nem_elerheto`: az ablaknak igy nincs
+ * otodik esete, es sosem ir ki technikai hibat a vevonek.
+ */
+export function valaszOlvas(torzs: unknown): SutyerakValasz {
+  const v = objektum(torzs)
+  if (v?.allapot === "kikapcsolva") return { allapot: "kikapcsolva" }
+  if (
+    v?.allapot === "korlat" &&
+    (v.ki === "vendeg" || v.ki === "mindenki" || v.ki === "vevo")
+  )
+    return { allapot: "korlat", ki: v.ki }
+  if (v?.allapot === "valasz" && typeof v.szoveg === "string" && v.szoveg)
+    return {
+      allapot: "valasz",
+      szoveg: v.szoveg,
+      kartyak: Array.isArray(v.kartyak) ? (v.kartyak as SutyerakKartya[]) : [],
+      kollega: v.kollega === true,
+      hatralevo: typeof v.hatralevo === "number" ? v.hatralevo : 0,
+    }
+  return { allapot: "nem_elerheto" }
+}
+
+/** A beszelgetesbol az, ami a kovetkezo kerdessel elmegy: az utolso `ELOZMENY_MAX` uzenet, mindegyik a megengedett hosszra vagva. */
+export const elozmenyKuldeshez = (
+  uzenetek: readonly SutyerakUzenet[],
+): SutyerakUzenet[] =>
+  uzenetek.slice(-ELOZMENY_MAX).map(({ ki, szoveg, termek }) => ({
+    ki,
+    szoveg: szoveg.slice(0, UZENET_MAX),
+    ...(termek ? { termek: termek.slice(0, TERMEKNEV_MAX) } : {}),
+  }))
+
+/** A keres, ellenorizve; `null`: hibas alak, az utvonal 400-at ad. A vevo szoveget a hiba nem ismetli meg. */
+export function kerdesOlvas(torzs: unknown): SutyerakKerdes | null {
+  const k = objektum(torzs)
+  const termekJo = (t: unknown): t is string | undefined =>
+    t === undefined || (typeof t === "string" && t.length <= TERMEKNEV_MAX)
+  if (
+    typeof k?.kerdes !== "string" ||
+    !k.kerdes.trim() ||
+    k.kerdes.length > KERDES_MAX ||
+    !termekJo(k.termek) ||
+    !Array.isArray(k.elozmeny) ||
+    k.elozmeny.length > ELOZMENY_MAX
+  )
+    return null
+  const elozmeny: SutyerakUzenet[] = []
+  for (const nyers of k.elozmeny) {
+    const u = objektum(nyers)
+    if (
+      (u?.ki !== "vevo" && u?.ki !== "sutyerak") ||
+      typeof u.szoveg !== "string" ||
+      !u.szoveg.trim() ||
+      u.szoveg.length > UZENET_MAX ||
+      !termekJo(u.termek)
+    )
+      return null
+    elozmeny.push({
+      ki: u.ki,
+      szoveg: u.szoveg,
+      ...(u.termek?.trim() ? { termek: u.termek.trim() } : {}),
+    })
+  }
+  return {
+    kerdes: k.kerdes.trim(),
+    elozmeny,
+    ...(k.termek?.trim() ? { termek: k.termek.trim() } : {}),
+  }
+}
