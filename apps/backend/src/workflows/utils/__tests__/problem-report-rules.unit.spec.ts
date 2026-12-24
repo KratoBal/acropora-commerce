@@ -68,6 +68,23 @@ describe("decodePhoto", () => {
     const over = Buffer.concat([JPEG, Buffer.alloc(MAX_PHOTO_BYTES - JPEG.length + 1)])
     expect(decodePhoto(over.toString("base64"))).toEqual({ ok: false, reason: "too_large" })
   })
+
+  it("refuses an oversized text by its length, whatever is in it", () => {
+    expect(decodePhoto("!".repeat(8_000_000))).toEqual({ ok: false, reason: "too_large" })
+  })
+
+  it("finds a foreign character anywhere in a long text, at the edges of the pieces too", () => {
+    const long = Buffer.concat([JPEG, Buffer.alloc(200_000)]).toString("base64")
+    expect(decodePhoto(long).ok).toBe(true)
+    const piece = 64 * 1024
+    for (const at of [0, piece - 1, piece, 3 * piece + 5, long.length - 3])
+      for (const foreign of ["!", "="])
+        expect([at, foreign, decodePhoto(long.slice(0, at) + foreign + long.slice(at + 1))]).toEqual([
+          at,
+          foreign,
+          { ok: false, reason: "not_base64" },
+        ])
+  })
 })
 
 describe("the small cleaners", () => {
