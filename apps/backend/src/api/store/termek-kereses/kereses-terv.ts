@@ -127,15 +127,16 @@ function meretFeltetel(
     ? EGYSEGEK[egyseg]
     : undefined;
   if (!alak) return undefined;
-  // the decimal mark is written both ways; in a range the dash may stand in spaces
-  const irva = szam.replace(/[.,]/g, "[.,]").replace(/[-–]/, " ?[-–] ?");
-  // a lone number also opens a range: "200 l" finds "200-500l" (the end of a range is a word start, found as it is)
-  const nyito = /[-–]/.test(szam) ? "" : "( ?[-–] ?[0-9]+([.,][0-9]+)?)?";
+  // the decimal mark is written both ways
+  const irva = szam.replace(/[.,]/g, "[.,]").replace(/[-–]/, "[-–]");
+  // a lone number also opens a range: "200 l" finds "200-500l" (the end of a range is found as it is)
+  const nyito = /[-–]/.test(szam) ? "" : "(-[0-9]+([.,][0-9]+)?)?";
   return {
     illesztes: {
       fajta: "meret",
       ertek: `${szam}${egyseg}`,
-      minta: `\\m${irva}${nyito} ?${alak}\\M`,
+      // not `\\m`: a number glued to letters counts ("3x5000ml"); the two lookbehinds keep "7 kg" off "17 kg" and "22,7 kg"
+      minta: `(?<![0-9])(?<![0-9][.,])${irva}${nyito} ?${alak}\\M`,
     },
     szavak: hossz,
   };
