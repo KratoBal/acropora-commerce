@@ -224,6 +224,49 @@ describe("what stays in the tab", () => {
     expect(window.sessionStorage.getItem(TAROLO_KULCS)).toBeNull()
   })
 
+  it("signed out elsewhere with a question on the way: it is cancelled, its late answer shows nowhere", async () => {
+    beallitasValasz = { be: true, belepve: true }
+    await beallitasBetoltes()
+    kuldes("egy")
+    beallitasValasz = { be: true, belepve: false }
+    await beallitasBetoltes()
+    expect(keresek[0].megszakitva()).toBe(true)
+    await keresek[0].valaszol(valasz("late"))
+    expect(beszelgetes.most()).toMatchObject({ uzenetek: [], fuggo: null })
+    expect(window.sessionStorage.getItem(TAROLO_KULCS)).toBeNull()
+    expect(kuldes("kettő")).toBe(true)
+  })
+
+  it.each([
+    ["a server error", async () => new Response("", { status: 500 })],
+    [
+      "a network error",
+      async (): Promise<Response> => {
+        throw new TypeError("network")
+      },
+    ],
+    ["a page instead of JSON", async () => new Response("<html>")],
+    ["a body of another shape", async () => Response.json({})],
+    // the route answers 200 with both false when it cannot reach the shop: `belepve` says nothing then
+    [
+      "an answer with the chat off",
+      async () => Response.json({ be: false, belepve: false }),
+    ],
+  ])(
+    "%s at an opening does not delete a signed-in visitor's conversation",
+    async (_n, hibas) => {
+      beallitasValasz = { be: true, belepve: true }
+      await beallitasBetoltes()
+      kuldes("egy")
+      await keresek[0].valaszol(valasz("Táp."))
+      vi.stubGlobal("fetch", vi.fn(hibas))
+      await beallitasBetoltes()
+      expect(beallitas.most()?.be).toBe(false)
+      expect(beszelgetes.most().uzenetek).toHaveLength(2)
+      expect(window.sessionStorage.getItem(TAROLO_KULCS)).not.toBeNull()
+    },
+  )
+
   it("a guest's conversation stays after signing in", async () => {
     await beallitasBetoltes()
     kuldes("egy")

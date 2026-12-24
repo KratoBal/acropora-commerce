@@ -5,7 +5,13 @@ import { useEffect, useRef, useState } from "react"
 import { ablakNyitva } from "@lib/sutyerak/allapot"
 
 import { Ablak } from "./ablak"
-import { beallitas, beallitasBetoltes, betoltes, rejtve } from "./beszelgetes"
+import {
+  beallitas,
+  beallitasBetoltes,
+  betoltes,
+  rejtve,
+  szigetFent,
+} from "./beszelgetes"
 import { Figura } from "./figura"
 import { useTar } from "./hasznalat"
 
@@ -25,6 +31,8 @@ export function SutyerakSziget() {
   useEffect(() => {
     betoltes()
     void beallitasBetoltes()
+    szigetFent.legyen(szigetFent.most() + 1)
+    return () => szigetFent.legyen(szigetFent.most() - 1)
   }, [])
 
   useEffect(() => {

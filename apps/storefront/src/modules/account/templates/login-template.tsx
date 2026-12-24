@@ -44,14 +44,19 @@ const LoginTemplate = ({
   const keres = useSearchParams()
   const kimenetNyers = keres.get("google")
   const kimenet = googleEredmenyE(kimenetNyers) ? kimenetNyers : null
+  // the shop chat's „Regisztrálok" (card 99a83bee)
+  const regisztraciotKer = keres.get("nezet") === "regisztracio"
   const [currentView, setCurrentView] = useState(
-    kimenet === "nincs-fiok" ||
-      kimenet === "aszf" ||
-      // the shop chat's „Regisztrálok" (card 99a83bee)
-      keres.get("nezet") === "regisztracio"
+    kimenet === "nincs-fiok" || kimenet === "aszf" || regisztraciotKer
       ? "register"
       : "sign-in",
   )
+  // the visitor may already stand on this page: there the link changes only the address, so the view follows it
+  const [elozoKeres, setElozoKeres] = useState(regisztraciotKer)
+  if (regisztraciotKer !== elozoKeres) {
+    setElozoKeres(regisztraciotKer)
+    setCurrentView(regisztraciotKer ? "register" : "sign-in")
+  }
   // the account was deleted: its conversation with the shop chat goes too
   const torolve = keres.get("fiok") === "torolve"
   useEffect(() => {

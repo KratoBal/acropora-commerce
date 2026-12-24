@@ -131,6 +131,25 @@ describe("closed", () => {
   })
 })
 
+describe("the footer link", () => {
+  it("shows only where the chat itself is on the page: not on the checkout, reached from a shop page", async () => {
+    const lap = (szigettel: boolean) => (
+      <>
+        {szigettel ? <SutyerakSziget /> : null}
+        <SutyerakLablecHivatkozas />
+      </>
+    )
+    const { rerender } = render(lap(true))
+    await ures()
+    expect(screen.getByTestId("footer-sutyerak")).toBeInTheDocument()
+    rerender(lap(false))
+    expect(screen.queryByTestId("footer-sutyerak")).toBeNull()
+    rerender(lap(true))
+    await ures()
+    expect(screen.getByTestId("footer-sutyerak")).toBeInTheDocument()
+  })
+})
+
 describe("open", () => {
   it("offers the general questions; on a product page the product's, sent with its handle", async () => {
     await kirajzol()
@@ -295,6 +314,24 @@ describe("open", () => {
       expect(
         screen.queryByRole("link", { name: "Regisztrálok" }) !== null,
       ).toBe(regisztracio)
+    },
+  )
+
+  it.each(["vendeg", "mindenki"])(
+    "signed in by another way, the limit (%s) is gone at the next opening; the question waits in the field",
+    async (ki) => {
+      valaszok = [{ allapot: "korlat", ki }]
+      await kirajzol()
+      await kinyit()
+      await kerdez("Mennyit?")
+      fireEvent.click(screen.getByRole("button", { name: "Bezárás" }))
+      await ures()
+      beallitas = { be: true, belepve: true }
+      await kinyit()
+      expect(screen.queryByTestId("sutyerak-korlat")).toBeNull()
+      expect(screen.getByLabelText("Kérdés Sutyeráknak")).toHaveValue(
+        "Mennyit?",
+      )
     },
   )
 

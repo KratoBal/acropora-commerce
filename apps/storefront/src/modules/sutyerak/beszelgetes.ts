@@ -46,6 +46,11 @@ export const beszelgetes = tar<Beszelgetes>(URES)
 export const beallitas = tar<SutyerakBeallitas | null>(null)
 /** The visitor hid the figure with its X; the footer link brings it back. */
 export const rejtve = tar(false)
+/**
+ * How many frames have the chat on them now. The footer link shows only then: the checkout draws the same footer, and the
+ * setting loaded on a shop page is still in memory there.
+ */
+export const szigetFent = tar(0)
 
 /** Whether the stored conversation was written while signed in: such a one is not shown to the next person on the computer. */
 let belepveIrtak = false
@@ -160,6 +165,13 @@ export function torles(): void {
   ablakNyitva.legyen(false)
 }
 
+/** A guest's limit does not hold for a signed-in visitor, however they signed in; the question waits in the field. */
+function korlatFelold(): void {
+  const a = beszelgetes.most()
+  if (a.fuggo?.fazis !== "korlat" || a.fuggo.ki === "vevo") return
+  legyen({ ...a, fuggo: null, piszkozat: a.piszkozat || a.fuggo.kerdes })
+}
+
 /** Asked when the frame loads, and again at every opening: a sign-in, a sign-out or the admin's switch may have come between. */
 export async function beallitasBetoltes(): Promise<void> {
   let uj: SutyerakBeallitas = { be: false, belepve: false }
@@ -172,12 +184,20 @@ export async function beallitasBetoltes(): Promise<void> {
   } catch {
     // no route or no network: the chat is off
   }
-  // written while signed in, and now nobody is: the sign-out happened elsewhere (another tab, an expired session)
-  if (belepveIrtak && !uj.belepve) {
-    belepveIrtak = false
-    legyen(URES)
+  // ONLY AN ANSWER WITH THE CHAT ON SAYS WHO IS THERE: a failed request, and a route that cannot reach the shop, both read
+  // as "off, not signed in", and that must not delete anybody's conversation
+  if (uj.be) {
+    if (uj.belepve) {
+      belepveIrtak = true
+      korlatFelold()
+    } else if (belepveIrtak) {
+      // written while signed in, and now nobody is: the sign-out happened elsewhere (another tab, an expired session).
+      // A question still on its way is that person's too.
+      megszakit()
+      belepveIrtak = false
+      legyen(URES)
+    }
   }
-  if (uj.belepve) belepveIrtak = true
   beallitas.legyen(uj)
   if (!uj.be) ablakNyitva.legyen(false)
 }
