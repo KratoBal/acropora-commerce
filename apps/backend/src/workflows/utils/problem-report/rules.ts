@@ -33,15 +33,30 @@ export type DecodedPhoto =
   | { ok: true; bytes: Buffer; type: PhotoType }
   | { ok: false; reason: "not_base64" | "empty" | "too_large" | "not_an_image" }
 
-const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/
+/** The longest base64 text a photo within the limit can have. */
+const MAX_ENCODED_LENGTH = Math.ceil(MAX_PHOTO_BYTES / 3) * 4
+
+const BASE64_PIECE = /^[A-Za-z0-9+/]+$/
+const PIECE = 64 * 1024
+
+/** The strict alphabet with at most two closing `=`, read in pieces: the pattern never gets the whole text. */
+const isBase64 = (text: string, padding: number): boolean => {
+  const end = text.length - padding
+  if (end <= 0) return false
+  for (let at = 0; at < end; at += PIECE)
+    if (!BASE64_PIECE.test(text.slice(at, Math.min(at + PIECE, end)))) return false
+  return true
+}
 
 /** A photo sent as base64 text (no data: prefix): strict alphabet, size and type decided on the decoded bytes. */
 export const decodePhoto = (content: string): DecodedPhoto => {
   const text = content.trim()
   if (text === "") return { ok: false, reason: "empty" }
-  if (!BASE64.test(text) || text.length % 4 !== 0) return { ok: false, reason: "not_base64" }
-  // the decoded size is known from the text before anything is allocated
+  // the length first: an oversized text is refused before any pattern runs over it
+  if (text.length > MAX_ENCODED_LENGTH) return { ok: false, reason: "too_large" }
   const padding = text.endsWith("==") ? 2 : text.endsWith("=") ? 1 : 0
+  if (text.length % 4 !== 0 || !isBase64(text, padding)) return { ok: false, reason: "not_base64" }
+  // the decoded size is known from the text before anything is allocated
   if ((text.length / 4) * 3 - padding > MAX_PHOTO_BYTES) return { ok: false, reason: "too_large" }
   const bytes = Buffer.from(text, "base64")
   if (bytes.length === 0) return { ok: false, reason: "empty" }
