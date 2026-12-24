@@ -94,3 +94,29 @@ describe("a rendelés részleteinek számai", () => {
     expect(vegosszegCimke(null)).toBe("Végösszeg")
   })
 })
+
+/**
+ * AZ AJÁNDÉKKÁRTYÁVAL FIZETETT RENDELÉS (a teszt #329 alakja). Fizetési gyűjtemény nincs. MI PIROSÍT: az összesítő tételei
+ * nem adják ki a végösszeget (hiányzik a kártya sora), vagy a fizetési mód üres.
+ */
+describe("ajándékkártyával fizetett rendelés", () => {
+  const rendeles = {
+    items: [{ id: "i1", quantity: 1, total: 8000, metadata: {} }],
+    shipping_methods: [{ name: "GLS házhozszállítás", total: 3500 }],
+    total: 0,
+    credit_lines: [{ reference: "gift_card", amount: 11500 }],
+  }
+
+  it("az összesítőben ott a kártya sora, a sorok összege a végösszeg", () => {
+    const sorok = osszesitoSorok(rendeles)
+    expect(sorok[sorok.length - 1]).toEqual({
+      cimke: "Ajándékkártya",
+      osszeg: -11500,
+    })
+    expect(sorok.reduce((s, x) => s + x.osszeg, 0)).toBe(rendeles.total)
+  })
+
+  it("a fizetési mód az ajándékkártya", () => {
+    expect(fizetesiMod(rendeles)).toBe("Ajándékkártya")
+  })
+})

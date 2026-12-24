@@ -355,13 +355,15 @@ const Payment = ({
           return
         }
       }
+      // a kártya mindent fizet: nincs választott mód és nincs munkamenet, amit nyitni lehetne (a teszten 2026-12-25-én a gomb
+      // üres `provider_id`-vel indított, és a vevő nem tudott tovább lépni)
       const shouldInputPaymentDetails =
-        isStripeLike(selectedPaymentMethod) && !activeSession
+        !paidByGiftcard && isStripeLike(selectedPaymentMethod) && !activeSession
 
       const checkActiveSession =
         activeSession?.provider_id === selectedPaymentMethod
 
-      if (!checkActiveSession) {
+      if (!paidByGiftcard && !checkActiveSession) {
         /*
           A HIBA A MUVELET VALASZABOL JON, NEM A KIVETELBOL. Produkcioban a
           Next a szerver-muveletbol DOBOTT hiba uzenetet lecsereli egy
@@ -795,7 +797,8 @@ const Payment = ({
                       aria-disabled={aszfAkadaly || undefined}
                       disabled={
                         (nemElfogadva && !aszfAkadaly) ||
-                        (isStripeLike(selectedPaymentMethod) &&
+                        (!paidByGiftcard &&
+                          isStripeLike(selectedPaymentMethod) &&
                           !paymentComplete) ||
                         (!selectedPaymentMethod && !paidByGiftcard)
                       }

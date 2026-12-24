@@ -12,6 +12,7 @@ import GiftCardCode from "@modules/checkout/components/gift-card-code"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { BTN_SECONDARY, KARTYA } from "@modules/common/megjelenes"
 import { digitalisKosar } from "@lib/util/ajandekkartya-vasarlas"
+import { ajandekkartyavalFizetve } from "@lib/util/ajandekkartya"
 
 /** A cselekvo gomb helye az osszesitoben: a fizetesi resz ide rajzolja (portal). */
 export const PENZTAR_CTA_HELY = "penztar-cta-hely"
@@ -47,15 +48,15 @@ export default function Rendelesed({
     convertToLocale({ amount, currency_code: cart.currency_code })
   // the cash-on-delivery fee is a line in the data, not an item for the customer (Balázs, 2026-12-14, 0a1b0ee6): it is left out of
   // the list and of "Termékek", and has its own row, as in the cart totals (`kosarOsszegek`)
-  const { itemGross: termekek, codFee } = kosarOsszegek(cart)
-  const szallitas =
-    (cart.shipping_subtotal ?? 0) + (cart.shipping_tax_total ?? 0)
-  // ugyanaz a mezo, amit a kosar-osszegzo olvas (a Store tipus nem nevezi meg)
-  const kedvezmeny =
-    (cart as { discount_subtotal?: number | null }).discount_subtotal ?? 0
-  // az ajándékkártya fizetőeszköz: külön sor, a `total` már nélküle áll (495c0007)
-  const ajandekkartya =
-    (cart as { credit_line_total?: number | null }).credit_line_total ?? 0
+  // az ajándékkártya (`giftCard`) fizetőeszköz: külön sor, a `total` már nélküle áll (495c0007)
+  const {
+    itemGross: termekek,
+    codFee,
+    shippingGross: szallitas,
+    shippingDiscount: szallitasiKedvezmeny,
+    discount: kedvezmeny,
+    giftCard: ajandekkartya,
+  } = kosarOsszegek(cart)
 
   return (
     <section
@@ -139,6 +140,15 @@ export default function Rendelesed({
             {arSzoveg(szallitas, cart.currency_code, t)}
           </dd>
         </div>
+        {szallitasiKedvezmeny > 0 ? (
+          <div
+            className="flex justify-between"
+            data-testid="rendelesed-szallitasi-kedvezmeny"
+          >
+            <dt>{t("cartPage.shippingDiscount")}</dt>
+            <dd className="text-acr-ink">- {penz(szallitasiKedvezmeny)}</dd>
+          </div>
+        ) : null}
         {codFee > 0 ? (
           <div className="flex justify-between">
             <dt>{t("cartPage.codFee")}</dt>
@@ -197,16 +207,18 @@ export default function Rendelesed({
       >
         {t("checkoutPayment.backToDetails")}
       </LocalizedClientLink>
-      <p
-        className={
-          a2
-            ? "mt-3 font-text text-small text-tk-ink"
-            : "mt-3 text-[12px] leading-[17px] text-acr-slate"
-        }
-        data-testid="vegosszeg-tajekoztato"
-      >
-        {t("checkoutPayment.totalFixed")}
-      </p>
+      {ajandekkartyavalFizetve(cart) ? null : (
+        <p
+          className={
+            a2
+              ? "mt-3 font-text text-small text-tk-ink"
+              : "mt-3 text-[12px] leading-[17px] text-acr-slate"
+          }
+          data-testid="vegosszeg-tajekoztato"
+        >
+          {t("checkoutPayment.totalFixed")}
+        </p>
+      )}
     </section>
   )
 }
