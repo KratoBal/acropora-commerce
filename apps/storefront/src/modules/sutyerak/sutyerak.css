@@ -186,7 +186,9 @@
 }
 .sk-torzs {
   position: relative;
-  flex: 1 1 auto;
+  /* IT GIVES UP ITS HEIGHT FIRST. With equal factors the flex layout takes from both by size, so a long conversation squeezed
+     the limit box (`.sk-lab`) to a strip and hid „Regisztrálok" (measured on the test shop). */
+  flex: 1 1000 auto;
   display: flex;
   flex-direction: column;
   min-height: 0;
