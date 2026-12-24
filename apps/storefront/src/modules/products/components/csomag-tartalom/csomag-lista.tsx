@@ -17,25 +17,28 @@ export default function CsomagLista({
   if (sorok.length === 0) return null
 
   return (
+    /* the product page's own width, colour and type (the frame above it): without them the box stood full bleed in the system font (test shop walk, 2026-12-24) */
     <section
-      className="content-container my-10 small:my-14"
+      className="bg-tk-bg"
       aria-label={cim}
       data-testid="csomag-tartalom"
     >
-      <h2 className="mb-4 text-lg font-semibold">{cim}</h2>
-      <ul className="flex flex-col gap-y-2 text-base-regular">
-        {sorok.map((sor) => (
-          <li key={sor.handle} data-testid="csomag-osszetevo">
-            <span className="tabular-nums">{sor.qty} ×</span>{" "}
-            <LocalizedClientLink
-              href={`/termek/${sor.handle}`}
-              className="underline underline-offset-2 hover:no-underline"
-            >
-              {sor.title}
-            </LocalizedClientLink>
-          </li>
-        ))}
-      </ul>
+      <div className="mx-auto w-full max-w-[1352px] px-4 pb-10 font-text text-body text-tk-ink lg:px-6">
+        <h2 className="mb-4 text-h2 text-tk-ink">{cim}</h2>
+        <ul className="flex flex-col gap-y-2 rounded-[var(--r-card)] bg-tk-surface p-4 shadow-[var(--sh-1)] lg:p-6">
+          {sorok.map((sor) => (
+            <li key={sor.handle} data-testid="csomag-osszetevo">
+              <span className="tabular-nums">{sor.qty} ×</span>{" "}
+              <LocalizedClientLink
+                href={`/termek/${sor.handle}`}
+                className="underline underline-offset-2 hover:no-underline"
+              >
+                {sor.title}
+              </LocalizedClientLink>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   )
 }

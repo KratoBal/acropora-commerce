@@ -298,15 +298,18 @@ export default function ListaLap({
               {leiras}
             </p>
           ) : null}
-          {kep ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={kep}
-              alt=""
-              className="mt-3 block h-auto max-h-[200px] w-auto max-w-full rounded-[var(--r-btn)]"
-              data-testid="kategoria-kep"
-            />
-          ) : null}
+          {
+            /* above the sub-category tiles the category's own picture read as a nameless tile (test shop walk, 2026-12-24) */
+            kep && !(a2 && csempek.length > 0) ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={kep}
+                alt=""
+                className="mt-3 block h-auto max-h-[200px] w-auto max-w-full rounded-[var(--r-btn)]"
+                data-testid="kategoria-kep"
+              />
+            ) : null
+          }
           {eloAllat ? (
             <aside
               className="mt-4 max-w-[560px] rounded-[var(--r-card)] bg-tk-surface px-4 py-3 shadow-[var(--sh-1)]"
@@ -346,15 +349,18 @@ export default function ListaLap({
               {leiras}
             </p>
           ) : null}
-          {kep ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={kep}
-              alt=""
-              className="mt-6 block h-auto max-h-[240px] w-auto max-w-full"
-              data-testid="kategoria-kep"
-            />
-          ) : null}
+          {
+            /* above the sub-category tiles the category's own picture read as a nameless tile (test shop walk, 2026-12-24) */
+            kep && !(a2 && csempek.length > 0) ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={kep}
+                alt=""
+                className="mt-6 block h-auto max-h-[240px] w-auto max-w-full"
+                data-testid="kategoria-kep"
+              />
+            ) : null
+          }
           {eloAllat ? (
             /* AZ ATVETEL SOR: elo allatot csak szemelyesen adunk at. A regi
               sablon jobb oldali dobozabol lett, a bevezeto alatt all. */

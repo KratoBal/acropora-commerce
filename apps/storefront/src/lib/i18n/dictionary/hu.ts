@@ -1235,6 +1235,8 @@ export const hu = {
     freeShipOther: "{carrier}: ingyenes {from}-tól",
     freeShipFreeNow: "Ingyenes a szállítás: {carriers}",
     freeShipHeavy: "A nehézáru termékek szállítása díjas.",
+    shippingPending:
+      "Az összeg még az előzőleg választott szállítási móddal számol: válaszd ki a csomagpontot.",
     shippingAtCheckout: "A pénztárban választod",
     shippingAtCheckoutSplit:
       "A pénztárban választod (a kiszállítandó rendelésre)",
@@ -1664,12 +1666,8 @@ export const hu = {
       "A rendelés leadásához fogadd el az ÁSZF-et és az adatkezelési tájékoztatót.",
     aszfPrompt: "Az ellenőrzéshez fogadd el a feltételeket a jelölőnégyzettel.",
     summaryMode: "Fizetési mód",
-    summaryDetails: "Fizetés részletei",
-    summaryNext: "Megjelenik a következő lépés",
     edit: "Szerkesztés",
     reviewHeading: "Ellenőrzés",
-    reviewConfirm:
-      "A rendelés leadásával megerősíted, hogy elolvastad és elfogadod az általános szerződési feltételeket, az értékesítési és visszaküldési szabályzatot, valamint az adatkezelési tájékoztatót.",
     placeOrder: "Megrendel",
     processing: "Feldolgozás…",
     checking: "Ellenőrzés…",
@@ -1724,8 +1722,12 @@ export const hu = {
     thanksShort: "Köszönjük!",
     success: "Rendelés sikeres",
     emailLine: "A rendeléshez megadott e-mail-cím:",
-    minimalText:
-      "A rendelésed részleteit a visszaigazoló e-mailben találod. Ha van fiókod, a rendeléseidet bejelentkezés után a Rendeléseim oldalon is megnézheted.",
+    hiddenTitle: "Ezt a rendelést itt nem tudjuk megmutatni",
+    hiddenText:
+      "Ha most rendeltél, a részleteket a visszaigazoló levélben találod. Ha van fiókod, belépés után a Rendeléseim között is látod.",
+    hiddenSignIn: "Belépés",
+    hiddenOrders: "Rendeléseim",
+    hiddenContact: "Kapcsolat",
     openOrders: "Rendeléseim megnyitása",
     viewOrderGuest: "Rendelés megtekintése",
     backToShop: "Vissza a webshophoz",

@@ -1279,3 +1279,29 @@ a:has(> [data-link-folyamatban]) {
     animation: none;
   }
 }
+
+/*
+ * A RELATED ROW THAT RESOLVED TO NOTHING TAKES ITS HEADING WITH IT (test shop walk, 2026-12-24). The product page draws the
+ * heading as soon as there is a source (ids or a category), and the row under it is fetched later; when every product is
+ * filtered out the row renders nothing and the heading stood alone. `:empty` ignores React's comment markers.
+ */
+:is([data-a2-szakasz], [data-vaz-szakasz]):has(
+  [data-testid="related-products-container"]:empty
+),
+:is([data-a2-szakasz], [data-vaz-szakasz]):has(
+  [data-testid="kiegeszito-products-container"]:empty
+) {
+  display: none;
+}
+
+/*
+ * A PICKUP-POINT METHOD PICKED, ITS POINT NOT YET (test shop walk, 2026-12-24): the cart keeps the earlier method until the point
+ * is chosen, so the summary showed that method's fee without a word. The line below the sums says so while the shipping step asks
+ * for the point.
+ */
+.cart-shipping-fuggoben {
+  display: none;
+}
+body:has([data-testid="shipping-valassz-pont-uzenet"]) .cart-shipping-fuggoben {
+  display: block;
+}

@@ -9,7 +9,7 @@ import {
   sutiPar,
 } from "@lib/util/rendeles-megtekintes"
 import { kapcsoltRendeles } from "@lib/util/rendelesek"
-import OrderCompletedMinimal from "@modules/order/templates/order-completed-minimal"
+import OrderNotShown from "@modules/order/templates/order-not-shown"
 import OrderCompletedTemplate from "@modules/order/templates/order-completed-template"
 import { localeOf } from "@lib/i18n/locale"
 import { Metadata } from "next"
@@ -35,33 +35,21 @@ export default async function OrderConfirmedPage(props: Props) {
   const { countryCode } = params
   const order = await retrieveOrder(params.id).catch(() => null)
 
-  // A hatter 404-et ad annak, aki nem tulajdonos es nincs alairt sutije (audit
-  // A6b), es ugyanazt egy nem letezo rendelesre is: mindkettonek ugyanaz a
-  // minimalis oldal jar, szam nelkul, hogy az oldal se arulja el, melyik
-  // azonosito letezik.
-  if (!order) {
-    return <OrderCompletedMinimal displayId={null} countryCode={countryCode} />
-  }
-
-  // A LAP NEM MUTATJA A SZEMELYES ADATOKAT (nev, cim, telefon, e-mail) CSAK
-  // AZ AZONOSITO BIRTOKABAN (audit P1/5): a leadaskor kapott alairt suti
-  // nevezi meg a rendelest, vagy a bejelentkezett vevo a rendeles tulajdonosa.
-  // A hatter ugyanezt ellenorzi (audit A6b, order-read-guard.ts): a rendelest
-  // csak a tulajdonosnak vagy ennek a sutinek az ertekevel adja ki. Ez a lap
-  // masodik vedovonal, es a hatter 404-et nem kulonbozteti meg itt.
+  // LAP NEM MUTATJA A RENDELEST CSAK AZ AZONOSITO BIRTOKABAN (audit P1/5): a
+  // leadaskor kapott alairt suti nevezi meg, vagy a bejelentkezett vevo a
+  // tulajdonosa. A hatter ugyanezt ellenorzi (audit A6b, order-read-guard.ts),
+  // es 404-et ad az idegenre, a lejart sutire es a nem letezo rendelesre is.
+  // Mindre ugyanaz a semleges oldal jar (bolt-bejaras 10. hibaja,
+  // 2026-12-24): se koszonet, se szam, es nem arulja el, melyik azonosito
+  // letezik.
   const suti = await getRendelesMegtekintes()
   const vevo = await retrieveCustomer().catch(() => null)
   const sajat = (rendeles: { id: string; customer_id?: string | null }) =>
     megtekintesEngedelyezett(suti, rendeles.id) ||
     (!!vevo?.id && rendeles.customer_id === vevo.id)
 
-  if (!sajat(order)) {
-    return (
-      <OrderCompletedMinimal
-        displayId={order.display_id}
-        countryCode={countryCode}
-      />
-    )
+  if (!order || !sajat(order)) {
+    return <OrderNotShown countryCode={countryCode} signedIn={!!vevo?.id} />
   }
 
   // P4-2: egy vegyes kosár két rendelés lett; a visszaigazolás megnevezi a párt.

@@ -169,10 +169,10 @@ const Summary = ({ cart, szallitas }: SummaryProps) => {
             </span>
           </div>
         )}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-4">
           <span>{t("cartPage.shipping")}</span>
           <span
-            className="font-num font-semibold"
+            className="text-right font-num font-semibold"
             data-testid="cart-shipping"
             data-value={o.shippingGross}
           >

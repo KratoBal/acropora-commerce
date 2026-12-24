@@ -1193,6 +1193,8 @@ export const en: Dictionary = {
     freeShipOther: "{carrier}: free from {from}",
     freeShipFreeNow: "Shipping is free: {carriers}",
     freeShipHeavy: "Shipping of heavy goods is charged.",
+    shippingPending:
+      "The total still counts the shipping method chosen before: choose the parcel point.",
     shippingAtCheckout: "You choose it at checkout",
     shippingAtCheckoutSplit: "Choose at checkout (for the order to be shipped)",
     shippingPickupOnly: "Store pick-up, free",
@@ -1617,12 +1619,8 @@ export const en: Dictionary = {
       "To place the order, accept the Terms and Conditions and the Privacy Notice.",
     aszfPrompt: "To continue, tick the box to accept the terms.",
     summaryMode: "Payment method",
-    summaryDetails: "Payment details",
-    summaryNext: "Shown in the next step",
     edit: "Edit",
     reviewHeading: "Review",
-    reviewConfirm:
-      "By placing the order you confirm that you have read and accept the general terms and conditions, the sales and returns policy, and the privacy notice.",
     placeOrder: "Place order",
     processing: "Processing…",
     checking: "Checking…",
@@ -1676,8 +1674,12 @@ export const en: Dictionary = {
     thanksShort: "Thank you!",
     success: "Order placed",
     emailLine: "The email address you gave for the order:",
-    minimalText:
-      "You find the details of your order in the confirmation email. If you have an account, you can also see your orders on the My orders page after signing in.",
+    hiddenTitle: "We cannot show this order here",
+    hiddenText:
+      "If you have just ordered, the details are in the confirmation email. If you have an account, you also find it under My orders after signing in.",
+    hiddenSignIn: "Sign in",
+    hiddenOrders: "My orders",
+    hiddenContact: "Contact",
     openOrders: "Open my orders",
     viewOrderGuest: "View your order",
     backToShop: "Back to the shop",

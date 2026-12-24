@@ -91,12 +91,15 @@ function Csempe({
       ) : null}
       <span className="absolute inset-x-0 bottom-0 p-4 text-white">
         <span
-          className={`block font-semibold leading-tight ${nagy ? "text-[28px]" : "text-[17px]"}`}
+          /* a small tile on a phone is 150 px high: at most three title lines, and no description under it (the product tile keeps its price), or the title climbs over the badge */
+          className={`block font-semibold leading-tight ${nagy ? "text-[28px]" : "text-[17px] max-xsmall:line-clamp-3"}`}
         >
           {dia.title}
         </span>
         {dia.caption ? (
-          <span className="mt-1 block text-[13px] text-white/85">
+          <span
+            className={`mt-1 block text-[13px] text-white/85 ${!nagy && fajta !== "termek" ? "max-xsmall:hidden" : ""}`}
+          >
             {dia.caption}
           </span>
         ) : null}

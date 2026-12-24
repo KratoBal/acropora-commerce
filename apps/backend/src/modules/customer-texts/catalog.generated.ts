@@ -2384,6 +2384,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Shipping of heavy goods is charged."
   },
   {
+    "key": "cartPage.shippingPending",
+    "group": "penztar",
+    "hu": "Az összeg még az előzőleg választott szállítási móddal számol: válaszd ki a csomagpontot.",
+    "en": "The total still counts the shipping method chosen before: choose the parcel point."
+  },
+  {
     "key": "cartPage.shippingAtCheckout",
     "group": "penztar",
     "hu": "A pénztárban választod",
@@ -4178,18 +4184,6 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Payment method"
   },
   {
-    "key": "checkoutPayment.summaryDetails",
-    "group": "penztar",
-    "hu": "Fizetés részletei",
-    "en": "Payment details"
-  },
-  {
-    "key": "checkoutPayment.summaryNext",
-    "group": "penztar",
-    "hu": "Megjelenik a következő lépés",
-    "en": "Shown in the next step"
-  },
-  {
     "key": "checkoutPayment.edit",
     "group": "penztar",
     "hu": "Szerkesztés",
@@ -4200,12 +4194,6 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "penztar",
     "hu": "Ellenőrzés",
     "en": "Review"
-  },
-  {
-    "key": "checkoutPayment.reviewConfirm",
-    "group": "penztar",
-    "hu": "A rendelés leadásával megerősíted, hogy elolvastad és elfogadod az általános szerződési feltételeket, az értékesítési és visszaküldési szabályzatot, valamint az adatkezelési tájékoztatót.",
-    "en": "By placing the order you confirm that you have read and accept the general terms and conditions, the sales and returns policy, and the privacy notice."
   },
   {
     "key": "checkoutPayment.placeOrder",
@@ -4424,10 +4412,34 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "The email address you gave for the order:"
   },
   {
-    "key": "orderConfirmed.minimalText",
+    "key": "orderConfirmed.hiddenTitle",
     "group": "rendeles-leadva",
-    "hu": "A rendelésed részleteit a visszaigazoló e-mailben találod. Ha van fiókod, a rendeléseidet bejelentkezés után a Rendeléseim oldalon is megnézheted.",
-    "en": "You find the details of your order in the confirmation email. If you have an account, you can also see your orders on the My orders page after signing in."
+    "hu": "Ezt a rendelést itt nem tudjuk megmutatni",
+    "en": "We cannot show this order here"
+  },
+  {
+    "key": "orderConfirmed.hiddenText",
+    "group": "rendeles-leadva",
+    "hu": "Ha most rendeltél, a részleteket a visszaigazoló levélben találod. Ha van fiókod, belépés után a Rendeléseim között is látod.",
+    "en": "If you have just ordered, the details are in the confirmation email. If you have an account, you also find it under My orders after signing in."
+  },
+  {
+    "key": "orderConfirmed.hiddenSignIn",
+    "group": "rendeles-leadva",
+    "hu": "Belépés",
+    "en": "Sign in"
+  },
+  {
+    "key": "orderConfirmed.hiddenOrders",
+    "group": "rendeles-leadva",
+    "hu": "Rendeléseim",
+    "en": "My orders"
+  },
+  {
+    "key": "orderConfirmed.hiddenContact",
+    "group": "rendeles-leadva",
+    "hu": "Kapcsolat",
+    "en": "Contact"
   },
   {
     "key": "orderConfirmed.openOrders",

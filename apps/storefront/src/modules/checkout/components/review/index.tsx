@@ -7,6 +7,7 @@ import { ajandekkartyavalFizetve } from "@lib/util/ajandekkartya"
 import { szallitasKesz } from "@lib/util/ajandekkartya-vasarlas"
 import { clx } from "@modules/common/components/ui"
 
+import { AszfMondat } from "../aszf-elfogadas"
 import PaymentButton from "../payment-button"
 import { useSearchParams } from "next/navigation"
 import { HttpTypes } from "@medusajs/types"
@@ -65,9 +66,9 @@ const Review = ({
       {isOpen && previousStepsCompleted && (
         <>
           {ertesites ? <div className="mb-6">{ertesites}</div> : null}
-          <p className="mb-6 text-[14px] leading-[22px] text-acr-ink">
-            {t("checkoutPayment.reviewConfirm")}
-          </p>
+          <div className="mb-6">
+            <AszfMondat />
+          </div>
           <PaymentButton
             cart={cart}
             fizetesiSzerep={fizetesiSzerep}
