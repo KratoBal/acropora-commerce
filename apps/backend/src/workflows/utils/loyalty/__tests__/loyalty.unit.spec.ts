@@ -147,6 +147,36 @@ describe("adjustLoyalty", () => {
     expect(store.rows).toHaveLength(1)
   })
 
+  it("answers the first of two identical debits when the second finds the balance already taken from (af32774a)", async () => {
+    const { ops, store } = fakeOps()
+    await adjustLoyalty(ops, credit(1000), "user_1")
+    // the second one looks for the key just before the first is stored, and measures the balance after it
+    const racing = (first: Partial<Parameters<typeof credit>[1]> = {}): LoyaltyOperations => {
+      let looked = 0
+      return {
+        ...ops,
+        findByReference: async (reference) => {
+          looked += 1
+          if (looked > 1) return await ops.findByReference(reference)
+          await adjustLoyalty(ops, credit(-1000, { reference, ...first }), "user_1")
+          return null
+        },
+      }
+    }
+    const second = await adjustLoyalty(racing(), credit(-1000, { reference: "pos-1" }), "user_2")
+    expect(second).toMatchObject({ status: "replayed", balance: 0, entry: { reference: "pos-1", points: -1000 } })
+    expect(store.rows.filter((r) => r.reference === "pos-1")).toHaveLength(1)
+
+    // the key was taken by ANOTHER movement meanwhile: that is a conflict, not this one's success
+    await adjustLoyalty(ops, credit(1000), "user_1")
+    expect(await adjustLoyalty(racing({ points: -999 }), credit(-1000, { reference: "pos-2" }), "user_2")).toEqual({
+      status: "reference_conflict",
+    })
+    // and a debit that is simply too large stays refused, with a key or without
+    for (const reference of ["pos-3", undefined])
+      expect(await adjustLoyalty(ops, credit(-1000, { reference }), "user_1")).toEqual({ status: "overdraw", balance: 1 })
+  })
+
   it("rethrows a failure that is not a lost race on the key", async () => {
     const { ops } = fakeOps()
     const broken: LoyaltyOperations = { ...ops, addEntryChecked: async () => Promise.reject(new Error("db down")) }
