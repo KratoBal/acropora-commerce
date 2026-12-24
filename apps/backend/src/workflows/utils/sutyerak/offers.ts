@@ -51,7 +51,8 @@ const reductionOf = ({ calculated_price: price, metadata }: Row): Pick<Offer, "p
   const reference = amount && price.calculated_price?.price_list_type === "sale" ? omnibusReferenceOf(metadata, { amount, currencyCode: "huf" }) : null
   if (!amount || !reference) return { previousPriceHuf: null, discountPercent: null }
   const percent = Math.floor(((reference.amount - amount) / reference.amount) * 100)
-  return { previousPriceHuf: reference.amount, discountPercent: percent > 0 ? percent : null }
+  // whole forints, as the page writes it; the percent is of the unrounded amounts, as on the page
+  return { previousPriceHuf: Math.round(reference.amount), discountPercent: percent > 0 ? percent : null }
 }
 
 export const shopOffers = async (scope: Pick<MedusaContainer, "resolve">, which: { sku: string[] } | { product: { handle: string } }): Promise<Offer[]> => {

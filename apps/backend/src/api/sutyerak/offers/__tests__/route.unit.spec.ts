@@ -95,7 +95,7 @@ describe("POST /sutyerak/offers", () => {
 
   it("whole forints as on the page, and a name the AI still takes (it refuses the question over 300 letters)", async () => {
     const { body } = await offers([variant("a", { title: ` ${"n".repeat(400)}`, calculated_price: { calculated_amount: 19000.4 } })])
-    expect(body.offers).toEqual([{ sku: "a", variant: "n".repeat(300), priceHuf: 19000, availability: "orderable" }])
+    expect(body.offers).toEqual([{ sku: "a", variant: "n".repeat(300), priceHuf: 19000, availability: "orderable", previousPriceHuf: null, discountPercent: null }])
   })
 
   it("the price is asked in the store's own region", async () => {
@@ -165,6 +165,11 @@ describe("the reduced price as the product's page writes it", () => {
     const page = arCsokkentesOf({ calculated_price, metadata } as never)
     expect(body.offers[0]).toMatchObject(expected)
     expect({ previousPriceHuf: page?.reference_number ?? null, discountPercent: Number(page?.percentage_diff) || null }).toEqual(expected)
+  })
+
+  it("the previous price goes in whole forints, as the price does", async () => {
+    const { body } = await offers([variant("a", { calculated_price: priced(11900, "sale"), metadata: lowest("13800.4") })])
+    expect(body.offers[0]).toMatchObject({ previousPriceHuf: 13800, discountPercent: 13 })
   })
 
   it("asks the variant's metadata, where the OS writes the lowest price", async () => {
