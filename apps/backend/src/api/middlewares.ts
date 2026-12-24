@@ -29,6 +29,7 @@ import {
   StorePostPaymentOptions,
 } from "./store/payment-options/validators";
 import { StoreGetShippingClassParams } from "./store/shipping-class/validators";
+import { StorePostSutyerakQuestion } from "./store/sutyerak/questions/validators";
 import { StoreGetTaxLookupParams } from "./store/tax-lookup/validators";
 import { StoreGetProductShippingParams } from "./store/product-shipping/validators";
 import { StoreGetShippingLinesParams } from "./store/shipping-lines/validators";
@@ -718,6 +719,22 @@ export default defineMiddlewares({
       middlewares: [
         authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }),
         validateAndTransformQuery(StoreGetTaxLookupParams, {}),
+      ],
+    },
+    {
+      // the shop's chat (card 99a83bee): the storefront's page load asks whether it is on and who is signed in
+      matcher: "/store/sutyerak",
+      method: "GET",
+      middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true })],
+    },
+    {
+      // twenty earlier messages of 4000 characters come with a question; the default JSON limit is 100 kB
+      matcher: "/store/sutyerak/questions",
+      method: "POST",
+      bodyParser: { sizeLimit: "400kb" },
+      middlewares: [
+        authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }),
+        validateAndTransformBody(StorePostSutyerakQuestion),
       ],
     },
     {
