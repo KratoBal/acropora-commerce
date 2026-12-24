@@ -6,9 +6,11 @@
  *
  * MIERT UTVONAL, ES NEM SZERVER-AKCIO: a Next a szerver-akciokat egymas utan futtatja, tehat a Kosarba gomb megvarna Sutyerak valaszat.
  *
- * A BESZELGETES A BONGESZOFULBEN ALL (`sessionStorage`), a szerver nem orzi: minden kerdes viszi magaval az elozmenyt. A vendeg ezt az igeretet olvassa az ablak tetejen.
+ * A BESZELGETES A BONGESZOFULBEN ALL (`sessionStorage`): minden kerdes viszi magaval az elozmenyt. A VENDEGET a szerver nem orzi, ezt az igeretet olvassa az ablak tetejen; a
+ * BELEPETT VEVO megvalaszolt kerdesei megmaradnak, `GET /api/sutyerak/beszelgetesek` sorolja fel, a `/<id>` nyitja meg.
  */
 export const SUTYERAK_UT = "/api/sutyerak"
+export const SUTYERAK_KORABBI_UT = "/api/sutyerak/beszelgetesek"
 
 /** Egy kerdes leghosszabb szovege: ennyit enged a mezo, ennel hosszabbat az utvonal elutasit. */
 export const KERDES_MAX = 1000
@@ -39,7 +41,12 @@ export type SutyerakKerdes = {
   elozmeny: SutyerakUzenet[]
   /** A most nyitott termeklap handle-je (a nevet a hatter olvassa ki, mert az a modell utasitasai koze kerul); mas lapon hianyzik. */
   termek?: string
+  /** Belepett vevonel: melyik megorzott beszelgetest folytatja (az elozo valasz `beszelgetes` mezoje, vagy a listabol megnyitott). Ujnal hianyzik. */
+  beszelgetes?: string
 }
+
+/** Egy korabbi beszelgetes a listaban: az elso kerdese, es az utolso kerdes ideje (ISO). */
+export type SutyerakBeszelgetes = { id: string; cim: string; mikor: string }
 
 /** Egy termek, amirol a valasz szol. Az ar es a rendelhetoseg a BOLTE, nem az AI mondja. */
 export type SutyerakKartya = {
@@ -62,6 +69,8 @@ export type SutyerakValasz =
       kollega: boolean
       /** Ennyi kerdese maradt a vevonek a kereteben. A kepernyotervben nem latszik. */
       hatralevo: number
+      /** A megorzott beszelgetes azonositoja: a kovetkezo kerdessel vissza kell kuldeni. `null`: vendeg, vagy nem sikerult megorizni. */
+      beszelgetes: string | null
     }
   | {
       allapot: "korlat"
@@ -125,6 +134,7 @@ export function valaszOlvas(torzs: unknown): SutyerakValasz {
       kartyak: kartyakOlvas(v.kartyak),
       kollega: v.kollega === true,
       hatralevo: typeof v.hatralevo === "number" ? v.hatralevo : 0,
+      beszelgetes: typeof v.beszelgetes === "string" ? v.beszelgetes : null,
     }
   return { allapot: "nem_elerheto" }
 }
@@ -146,13 +156,14 @@ export const elozmenyKuldeshez = (
 /** A keres, ellenorizve; `null`: hibas alak, az utvonal 400-at ad. A vevo szoveget a hiba nem ismetli meg. */
 export function kerdesOlvas(torzs: unknown): SutyerakKerdes | null {
   const k = objektum(torzs)
-  const termekJo = (t: unknown): t is string | undefined =>
+  const azonositoJo = (t: unknown): t is string | undefined =>
     t === undefined || (typeof t === "string" && t.length <= HANDLE_MAX)
   if (
     typeof k?.kerdes !== "string" ||
     !k.kerdes.trim() ||
     k.kerdes.length > KERDES_MAX ||
-    !termekJo(k.termek) ||
+    !azonositoJo(k.termek) ||
+    !azonositoJo(k.beszelgetes) ||
     !Array.isArray(k.elozmeny) ||
     k.elozmeny.length > ELOZMENY_MAX
   )
@@ -165,7 +176,7 @@ export function kerdesOlvas(torzs: unknown): SutyerakKerdes | null {
       typeof u.szoveg !== "string" ||
       !u.szoveg.trim() ||
       u.szoveg.length > UZENET_MAX ||
-      !termekJo(u.termek)
+      !azonositoJo(u.termek)
     )
       return null
     elozmeny.push({
@@ -178,5 +189,6 @@ export function kerdesOlvas(torzs: unknown): SutyerakKerdes | null {
     kerdes: k.kerdes.trim(),
     elozmeny,
     ...(k.termek?.trim() ? { termek: k.termek.trim() } : {}),
+    ...(k.beszelgetes ? { beszelgetes: k.beszelgetes } : {}),
   }
 }

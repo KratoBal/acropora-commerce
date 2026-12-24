@@ -1,6 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server"
 
-import { BOLT_CIME, BOLT_KULCS } from "@lib/config"
 import { listProducts } from "@lib/data/products"
 import {
   keresFejlec,
@@ -12,6 +11,7 @@ import {
   vendegSuti,
   vendegSutibol,
 } from "@lib/sutyerak/alairas"
+import { hatterHivas } from "@lib/sutyerak/hatter"
 import { termekbolKartya } from "@lib/sutyerak/kartya"
 import {
   kerdesOlvas,
@@ -20,7 +20,6 @@ import {
   type SutyerakValasz,
 } from "@lib/sutyerak/szerzodes"
 import { azonosEredet } from "@lib/util/azonos-eredet"
-import { boltKeres } from "@lib/util/bolt-keres"
 import { ELADOTT_LAP_MEZOK } from "@lib/util/eladott-darab"
 import { korlatosTorzs } from "@lib/util/korlatos-torzs"
 import { latogatoLenyomat } from "@lib/util/latogato-lenyomat"
@@ -30,41 +29,13 @@ import { latogatoKulcs } from "@lib/util/vendeg-korlat"
  * SUTYERAK UTJA (kartya 99a83bee): a bongeszo es a bolt hattere kozott. A szerzodes: `lib/sutyerak/szerzodes.ts`. A korlat, a kapcsolo es az AI a hatterben all
  * (`POST /store/sutyerak/questions`); itt az all, amit csak a kirakat tud: ki a vendeg (alairt suti), honnan jon, es mit mond a bolt a termekekrol.
  *
- * A VEVO SZOVEGE NEM KERUL SEHOVA: nincs naplozva es nincs tarolva, hibanal sem.
+ * A VENDEG SZOVEGE NEM KERUL SEHOVA, es a vevoe sem a naploba, hibanal sem. A belepett vevo megvalaszolt kerdeset a hatter orzi meg neki (`beszelgetes`).
  */
 export const dynamic = "force-dynamic"
 
 /** Husz korabbi uzenet, mind a megengedett hosszon, magyar betukkel: ennel nagyobb torzs nem az ablakbol jon. */
 const TORZS_MAX_BAJT = 400 * 1024
-/** A hatter 50 masodperc utan adja fel az AI-t, az ablak 60 utan a kerest (`FELAD_MS`). */
-const HATTER_HATARIDO_MS = 55_000
-
 const TILOS_TAROLNI = { "Cache-Control": "no-store" }
-
-const hatterHivas = <T>(
-  request: NextRequest,
-  keres: {
-    ut: string
-    method: "GET" | "POST"
-    headers?: Record<string, string>
-    body?: unknown
-  },
-) => {
-  const token = request.cookies.get("_medusa_jwt")?.value
-  return boltKeres<T>(
-    {
-      boltCime: BOLT_CIME,
-      kulcs: BOLT_KULCS,
-      ...keres,
-      headers: {
-        ...keres.headers,
-        ...(token ? { authorization: `Bearer ${token}` } : {}),
-      },
-    },
-    (cim, init) =>
-      fetch(cim, { ...init, signal: AbortSignal.timeout(HATTER_HATARIDO_MS) }),
-  )
-}
 
 export async function GET(request: NextRequest) {
   const valasz = await hatterHivas<{ enabled?: unknown; signed_in?: unknown }>(
@@ -113,6 +84,7 @@ export async function POST(request: NextRequest) {
         ...(termek ? { viewing: termek } : {}),
       })),
       ...(kerdes.termek ? { viewing: kerdes.termek } : {}),
+      ...(kerdes.beszelgetes ? { conversation: kerdes.beszelgetes } : {}),
     },
   })
   if (!valasz.ok)
@@ -144,6 +116,7 @@ type HatterValasz = {
   colleague?: unknown
   left?: unknown
   product_handles?: unknown
+  conversation?: unknown
 } | null
 
 const KI = {
@@ -167,6 +140,8 @@ async function forditas(hatter: HatterValasz): Promise<SutyerakValasz> {
     kartyak: await kartyak(hatter.product_handles),
     kollega: hatter.colleague === true,
     hatralevo: typeof hatter.left === "number" ? hatter.left : 0,
+    beszelgetes:
+      typeof hatter.conversation === "string" ? hatter.conversation : null,
   }
 }
 
