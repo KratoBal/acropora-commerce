@@ -319,11 +319,11 @@ describe("a Rendelésed kártya az A v2 jelző mögött", () => {
 /** MI PIROSÍT: a kártyával teljesen fedezett kosárnál is az utánvét-díjas mondat áll az összesítő alatt. */
 describe("a végösszeg alatti mondat", () => {
   it("teljes kártyás fedezetnél nincs, egyébként van", () => {
-    render(<Rendelesed cart={kosar([sor("a", 8000)], 8000)} t={t} />)
+    render(<Rendelesed cart={kosar([sor("a", 8000, 1, null)], 8000)} t={t} />)
     expect(screen.getByTestId("vegosszeg-tajekoztato")).toBeTruthy()
     cleanup()
     const fedezett = {
-      ...(kosar([sor("a", 8000)], 0) as object),
+      ...(kosar([sor("a", 8000, 1, null)], 0) as object),
       credit_lines: [{ reference: "gift_card", amount: 8000 }],
     } as never
     render(<Rendelesed cart={fedezett} t={t} />)
