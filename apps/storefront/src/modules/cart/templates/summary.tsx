@@ -158,7 +158,7 @@ const Summary = ({ cart, szallitas }: SummaryProps) => {
       {/* a kod-mezok visszafogott szoveges linkek, kis kozzel (Balazs: az alahuzott kek link nagy hezaggal nem szep) */}
       <div className="flex flex-col">
         <DiscountCode cart={cart} />
-        <GiftCardCode cart={cart} />
+        <GiftCardCode cart={cart} osszeg={o.giftCard} />
       </div>
       <div className="flex flex-col gap-y-2 border-t border-tk-line pt-4 text-body text-tk-ink">
         <div className="flex items-center justify-between">

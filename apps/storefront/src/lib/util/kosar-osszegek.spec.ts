@@ -183,3 +183,37 @@ describe("az utánvét kezelési díja", () => {
     expect([o.itemGross, o.codFee]).toEqual([1270, 0])
   })
 })
+
+/**
+ * A TÉTELKUPON (mérve a teszt boltban 2026-12-25-én: 8 000 Ft-os tétel, 10%). Az `item_subtotal` a kedvezmény előtti
+ * nettó, az `item_tax_total` a kedvezmény utáni adó. MI PIROSÍT: a részösszeg 7 830 (a kettő összege), a kedvezmény -630
+ * (a nettó) a 8 000 és -800 helyett.
+ */
+describe("tételkupon", () => {
+  const MERT_KUPON = {
+    currency_code: "huf",
+    item_subtotal: 6299.212598425197,
+    item_tax_total: 1530.708661417323,
+    original_item_total: 8000,
+    item_total: 7200,
+    discount_subtotal: 629.9212598425197,
+    tax_total: 1530.708661417323,
+    total: 7200,
+  }
+
+  it("a részösszeg a kedvezmény előtti bruttó, a kedvezmény bruttó, a különbségük a fizetendő", () => {
+    const o = kosarOsszegek(MERT_KUPON)
+    expect([o.itemGross, o.discount, o.total]).toEqual([8000, 800, 7200])
+  })
+
+  it("ingyenes szállítású kupon mellett a szállítási kedvezmény nem kerül a tételek kedvezményébe", () => {
+    const o = kosarOsszegek({
+      ...INGYENES,
+      original_item_total: 990,
+      item_total: 990,
+    })
+    expect([o.itemGross, o.discount, o.shippingDiscount]).toEqual([
+      990, 0, 1150,
+    ])
+  })
+})

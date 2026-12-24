@@ -9,6 +9,7 @@ import {
 } from "@headlessui/react"
 import { convertToLocale } from "@lib/util/money"
 import { dijSor } from "@lib/util/rendeles-reszletek"
+import { tetelekBrutto } from "@lib/util/kosar-osszegek"
 import { HttpTypes } from "@medusajs/types"
 import { A2Button as Button } from "@modules/common/components/a2-button"
 import { useA2 } from "@modules/common/a2-context"
@@ -63,10 +64,7 @@ const CartDropdown = ({
   const subtotal = (cartState?.subtotal ?? 0) - dijNetto
   // the A v2 header's total is the GROSS item total, the number the cart page's "Részösszeg" shows (the shop's prices are gross): `subtotal` is the net one
   // (99 213 Ft next to a 126 000 Ft cart, 2026-12-14)
-  const bruttoOsszeg =
-    (cartState?.item_subtotal ?? 0) +
-    (cartState?.item_tax_total ?? 0) -
-    dijBrutto
+  const bruttoOsszeg = tetelekBrutto(cartState ?? {}) - dijBrutto
   // the panel's own subtotal is the same number as the header's: gross in the A v2 header (no "(adók nélkül)" note then), the net one with its note in the old header
   const panelOsszeg = osszegMutat ? bruttoOsszeg : subtotal
   const itemRef = useRef<number>(totalItems || 0)
