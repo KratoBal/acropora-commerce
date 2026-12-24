@@ -4384,8 +4384,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "orderConfirmed.metaDescription",
     "group": "rendeles-leadva",
-    "hu": "A rendelésedet sikeresen leadtad.",
-    "en": "You placed your order successfully."
+    "hu": "Rendelés visszaigazolása az Acropora webshopjában.",
+    "en": "Order confirmation in the Acropora webshop."
   },
   {
     "key": "orderConfirmed.thanksLong",
@@ -4420,8 +4420,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "orderConfirmed.hiddenText",
     "group": "rendeles-leadva",
-    "hu": "Ha most rendeltél, a részleteket a visszaigazoló levélben találod. Ha van fiókod, belépés után a Rendeléseim között is látod.",
-    "en": "If you have just ordered, the details are in the confirmation email. If you have an account, you also find it under My orders after signing in."
+    "hu": "Ha most rendeltél, a részleteket a visszaigazoló levélben találod. A rendelésszámoddal és az e-mail-címeddel itt is megnézheted.",
+    "en": "If you have just ordered, the details are in the confirmation email. With your order number and email address you can also view it here."
   },
   {
     "key": "orderConfirmed.hiddenSignIn",
@@ -4434,6 +4434,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "rendeles-leadva",
     "hu": "Rendeléseim",
     "en": "My orders"
+  },
+  {
+    "key": "orderConfirmed.hiddenView",
+    "group": "rendeles-leadva",
+    "hu": "Rendelés megtekintése",
+    "en": "View an order"
   },
   {
     "key": "orderConfirmed.hiddenContact",

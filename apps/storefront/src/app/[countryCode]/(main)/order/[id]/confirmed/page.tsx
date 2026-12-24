@@ -35,7 +35,7 @@ export default async function OrderConfirmedPage(props: Props) {
   const { countryCode } = params
   const order = await retrieveOrder(params.id).catch(() => null)
 
-  // LAP NEM MUTATJA A RENDELEST CSAK AZ AZONOSITO BIRTOKABAN (audit P1/5): a
+  // A LAP NEM MUTATJA A RENDELEST CSAK AZ AZONOSITO BIRTOKABAN (audit P1/5): a
   // leadaskor kapott alairt suti nevezi meg, vagy a bejelentkezett vevo a
   // tulajdonosa. A hatter ugyanezt ellenorzi (audit A6b, order-read-guard.ts),
   // es 404-et ad az idegenre, a lejart sutire es a nem letezo rendelesre is.

@@ -36,7 +36,9 @@ export type Illesztes =
   /** a hajtogatott oszlop reszszovegkent tartalmazza */
   | { fajta: "resz"; ertek: string }
   /** a hajtogatott oszlopban kulon szokent all (Postgres `\m...\M`) */
-  | { fajta: "szo"; ertek: string };
+  | { fajta: "szo"; ertek: string }
+  /** a quantity with its unit, written with or without a space ("22 kg", "22kg"); `ertek`: the joined form, `minta`: the regex */
+  | { fajta: "meret"; ertek: string; minta: string };
 
 /** Egy feltetel: a felsorolt illesztesek KOZUL legalabb egy teljesul. A feltetelek kozott ES van. */
 export type Feltetel = Illesztes[];
@@ -77,6 +79,89 @@ export const SZINONIMA_CSOPORTOK: readonly (readonly string[])[] = [
 export const ROVIDITESEK: ReadonlySet<string> = new Set(
   ["KH", "ATO", "Ca", "Mg", "NO3", "PO4", "RO/DI"].map(hajtogat),
 );
+
+/**
+ * QUANTITIES (test shop walk, 2026-12-24): the catalogue writes "22kg" on some products and "22 kg" on others, so "22kg" missed
+ * one salt, and "22 kg" (two substrings ANDed) returned 52 products, fish included ("22" in a temperature, "kg" anywhere). A
+ * number with a unit is ONE condition: the pair, with or without a space, on word boundaries. "mg" and "m" are left out: they
+ * are also magnesium and a size.
+ */
+const EGYSEGEK: Readonly<Record<string, string>> = {
+  kg: "kg",
+  kilo: "kg",
+  kilos: "kg",
+  kilogramm: "kg",
+  kilogrammos: "kg",
+  gramm: "g(r|ramm)?",
+  grammos: "g(r|ramm)?",
+  g: "g(r|ramm)?",
+  gr: "g(r|ramm)?",
+  l: "l(iter(es)?)?",
+  liter: "l(iter(es)?)?",
+  literes: "l(iter(es)?)?",
+  literhez: "l(iter(es)?)?",
+  literre: "l(iter(es)?)?",
+  ml: "ml",
+  cl: "cl",
+  cm: "cm",
+  centi: "cm",
+  centis: "cm",
+  mm: "mm",
+  w: "w(att)?",
+  watt: "w(att)?",
+  wattos: "w(att)?",
+  db: "db",
+};
+/* a number, or a range of two ("200-500", the way a skimmer or a pump names its tank size) */
+// the digits are capped: the endpoint is public, and eight 900-digit "numbers" ran the pattern for 4.7 s (barracuda, #1242)
+const TARTOMANY =
+  "\\d{1,6}(?:[.,]\\d{1,3})?(?:[-–]\\d{1,6}(?:[.,]\\d{1,3})?)?";
+const SZAM = new RegExp(`^${TARTOMANY}$`);
+const SZAM_EGYSEGGEL = new RegExp(`^(${TARTOMANY})([a-z]+(?:-[a-z]+)?)$`);
+/* "22 kg-os só", "5 l-es": the Hungarian ending of a unit written with a dash (folded: "-ös" is "-os") */
+const EGYSEG_TOLDALEK = /-(os|es|as)$/;
+
+/** The quantity at position `i` of the query: one word ("22kg") or two ("22 kg"); `undefined` if it is not one. */
+function meretFeltetel(
+  szavak: readonly string[],
+  i: number,
+): { illesztes: Illesztes; szavak: number } | undefined {
+  const elso = hajtogat(szavak[i]!);
+  let szam: string;
+  let egyseg: string;
+  let hossz = 1;
+  const egyben = SZAM_EGYSEGGEL.exec(elso);
+  if (egyben) {
+    [, szam, egyseg] = egyben as unknown as [string, string, string];
+  } else {
+    if (!SZAM.test(elso) || i + 1 >= szavak.length) return undefined;
+    szam = elso;
+    egyseg = hajtogat(szavak[i + 1]!);
+    hossz = 2;
+  }
+  egyseg = egyseg.replace(EGYSEG_TOLDALEK, "");
+  const alak = Object.prototype.hasOwnProperty.call(EGYSEGEK, egyseg)
+    ? EGYSEGEK[egyseg]
+    : undefined;
+  if (!alak) return undefined;
+  // the decimal mark is written both ways; before exactly three digits it may also be a thousands mark ("5.000 ml" = "5000 ml")
+  const irva = szam
+    .replace(/[.,](?=(\d+))/g, (_, utana: string) =>
+      utana.length === 3 ? "[.,]?" : "[.,]",
+    )
+    .replace(/[-–]/, "[-–]");
+  // a lone number also opens a range: "200 l" finds "200-500l" (the end of a range is found as it is)
+  const nyito = /[-–]/.test(szam) ? "" : "(-[0-9]+([.,][0-9]+)?)?";
+  return {
+    illesztes: {
+      fajta: "meret",
+      ertek: `${szam}${egyseg}`,
+      // not `\\m`: a number glued to letters counts ("3x5000ml"); the two lookbehinds keep "7 kg" off "17 kg" and "22,7 kg"
+      minta: `(?<![0-9])(?<![0-9][.,])${irva}${nyito} ?${alak}\\M`,
+    },
+    szavak: hossz,
+  };
+}
 
 /** A csoport-kereses kulcsa: hajtogatva, kotojel, perjel es szokoz nelkul. */
 export function kulcs(szoveg: string): string {
@@ -240,6 +325,24 @@ export function keresesiTerv(kifejezes: string): Feltetel[] {
     feltetelek.push(feltetel);
   };
   for (let i = 0; i < szavak.length;) {
+    const meret = meretFeltetel(szavak, i);
+    if (meret) {
+      // "1 000 ml": the thousands written apart; the number before stays a condition of its own ("Sili-Out 2 100ml")
+      const ezres =
+        i > 0 &&
+        /^\d{1,3}$/.test(szavak[i - 1]!) &&
+        /^\d{3}(?!\d)/.test(szavak[i]!)
+          ? meretFeltetel(
+              [szavak[i - 1]! + szavak[i]!, ...szavak.slice(i + 1)],
+              0,
+            )
+          : undefined;
+      felvesz(
+        ezres ? [meret.illesztes, ezres.illesztes] : [meret.illesztes],
+      );
+      i += meret.szavak;
+      continue;
+    }
     let talalt = false;
     for (let n = Math.min(LEGHOSSZABB_TAG, szavak.length - i); n >= 1; n -= 1) {
       const csoport = CSOPORT_INDEX.get(

@@ -180,3 +180,136 @@ describe("a terv SQL-je", () => {
     expect(szoMinta("a.b")).toBe("\\ma\\.b\\M");
   });
 });
+
+/**
+ * QUANTITIES (test shop walk, 2026-12-24). The regex runs in Postgres; `\m` and `\M` (word start and end) are read here as
+ * JavaScript's `\b`, which agrees on the ASCII letters and digits these patterns meet.
+ */
+describe("a quantity with its unit", () => {
+  const minta = (kerdes: string): RegExp => {
+    const [feltetel, ...tobbi] = keresesiTerv(kerdes);
+    expect(tobbi).toEqual([]);
+    const [illesztes] = feltetel!;
+    if (illesztes?.fajta !== "meret") throw new Error("not a quantity");
+    return new RegExp(illesztes.minta.replace(/\\[mM]/g, "\\b"));
+  };
+
+  it.each(["22kg", "22 kg", "22 KG"])(
+    "%s finds both ways of writing it, and nothing that only holds the two pieces",
+    (kerdes) => {
+      const re = minta(kerdes);
+      expect(re.test("red sea salt vodros 22 kg")).toBe(true);
+      expect(re.test("reef salt 22kg (vodor)")).toBe(true);
+      expect(re.test("22-26 fok, 3 kg eleseg")).toBe(false);
+      expect(re.test("122 kg")).toBe(false);
+    },
+  );
+
+  it("knows the other spellings of the gram and the litre, and both decimal marks", () => {
+    expect(minta("156g").test("lemezes haleledel 156gr")).toBe(true);
+    expect(minta("200 l").test("akvarium 200 literes")).toBe(true);
+    expect(minta("1,5l").test("alga 1.5 l")).toBe(true);
+  });
+
+  // tank sizes are written as ranges; the two pieces "200" and "l" used to find them
+  it("finds a range by either of its ends, and by the whole range", () => {
+    for (const kerdes of ["200l", "200 l", "500l", "200-500l", "200-500 l"]) {
+      const re = minta(kerdes);
+      expect(re.test("lehabzo 200-500l medencehez")).toBe(true);
+      expect(re.test("lehabzo 200-500 literes medencehez")).toBe(true);
+    }
+    expect(minta("300l").test("lehabzo 200-500l")).toBe(false);
+    expect(minta("2mm").test("aljzat 1-2mm")).toBe(true);
+    expect(minta("200l").test("200-500w")).toBe(false);
+  });
+
+  it("counts a number glued to letters, and never the end of a longer number", () => {
+    expect(minta("5000ml").test("pumpa csomag 3x5000ml")).toBe(true);
+    expect(minta("7 kg").test("so 7 kg")).toBe(true);
+    expect(minta("7 kg").test("so 17 kg")).toBe(false);
+    expect(minta("7 kg").test("so 22,7 kg")).toBe(false);
+    expect(minta("7 kg").test("so 22.7kg")).toBe(false);
+  });
+
+  // the cases measured on a real catalogue (barracuda, #1242)
+  it("finds the tank-size range, the multipack and no decimal's tail", () => {
+    expect(minta("200 l").test("ultra reef akula uks-160 (200-500l)")).toBe(true);
+    expect(minta("200 l").test("ultra reef skimmer 160 (200-600liter)")).toBe(true);
+    expect(minta("5000 ml").test("kalium 3x5000ml")).toBe(true);
+    expect(minta("100 ml").test("triton nickel100 ml")).toBe(true);
+    expect(minta("5 kg").test("aragonit 4,5 kg")).toBe(false);
+    expect(minta("5 l").test("tartaly 2,5 l")).toBe(false);
+  });
+
+  // the way a customer says it (acrobot 81182)
+  it("reads the spoken forms of a unit", () => {
+    for (const kerdes of ["22 kilós", "22 kg-os", "22kg-os", "22 kilogramm", "22 kiló"])
+      expect(minta(kerdes).test("reef salt 22kg")).toBe(true);
+    expect(minta("5 l-es").test("kanna 5 l")).toBe(true);
+    expect(minta("250 ml-es").test("kalium 250ml")).toBe(true);
+    expect(keresesiTerv("22 kilós só")).toHaveLength(2);
+  });
+
+  /* every condition of the plan has a form that the name satisfies (the conditions are ANDed, their forms ORed) */
+  const talal = (kerdes: string, nev: string): boolean =>
+    keresesiTerv(kerdes).every((feltetel) =>
+      feltetel.some((i) =>
+        i.fajta === "meret"
+          ? new RegExp(i.minta.replace(/\\[mM]/g, "\\b")).test(nev)
+          : nev.includes(i.ertek),
+      ),
+    );
+
+  it("reads a quantity with its thousands written apart or with a mark", () => {
+    for (const kerdes of ["1 000 ml", "1 000ml", "1.000 ml", "1,000 ml"])
+      expect(talal(kerdes, "aquaforest carbon 1000ml")).toBe(true);
+    expect(talal("5.000 ml", "phosphate minus 5000ml")).toBe(true);
+    expect(talal("5 000 ml", "phosphate minus 5000ml")).toBe(true);
+    expect(talal("5 000 ml", "phosphate minus 500ml")).toBe(false);
+    // the number before stays on its own: the product's own name keeps matching
+    expect(talal("sili-out 2 100ml", "sili-out 2 100ml")).toBe(true);
+  });
+
+  // the customer's words (acrobot 81206)
+  it("reads watt, centi and the ragged litre", () => {
+    expect(talal("18 watt", "uv lampa 18w")).toBe(true);
+    expect(talal("18 wattos", "uv lampa 18 w")).toBe(true);
+    expect(talal("18w", "uv lampa 18 watt")).toBe(true);
+    expect(talal("10 centis", "cso 10 cm")).toBe(true);
+    expect(talal("10 centi", "cso 10cm")).toBe(true);
+    const mintak = (kerdes: string) =>
+      keresesiTerv(kerdes)
+        .map((f) => f.map((i) => (i.fajta === "meret" ? i.minta : i.ertek)))
+        .map((f) => f.join("|"))
+        .sort();
+    for (const kerdes of ["lehabzó 200 literhez", "lehabzó 200 literre"])
+      expect(mintak(kerdes)).toEqual(mintak("200 literes lehabzó"));
+  });
+
+  // a public endpoint: a long run of digits is a plain word, never part of the pattern
+  it("does not build a pattern out of a very long number", () => {
+    const hosszu = `${"9".repeat(900)}kg`;
+    expect(keresesiTerv(hosszu)[0]![0]!.fajta).toBe("resz");
+    expect(keresesiTerv(`${"9".repeat(900)} kg`).map((f) => f[0]!.fajta)).toEqual([
+      "resz",
+      "resz",
+    ]);
+  });
+
+  it("leaves magnesium, the size letter and a lone number as they were", () => {
+    for (const kerdes of ["5 mg", "5 m", "22", "salt kg"])
+      expect(
+        keresesiTerv(kerdes)
+          .flat()
+          .some((i) => i.fajta === "meret"),
+      ).toBe(false);
+  });
+
+  it("stays one condition among the other words, and a plain substring on the SKU", () => {
+    const terv = keresesiTerv("reef salt 22 kg");
+    expect(terv).toHaveLength(3);
+    const { ertekek } = sqlFeltetelek(terv);
+    expect(ertekek.filter((e) => e.startsWith("(?<![0-9])(?<![0-9][.,])22"))).toHaveLength(3);
+    expect(ertekek.filter((e) => e === "%22kg%")).toHaveLength(1);
+  });
+});

@@ -238,3 +238,14 @@ describe("a kosár összegzése, amíg a szállítás nincs kiválasztva", () =>
     expect(screen.queryByTestId("cart-total-szallitas-nelkul")).toBeNull()
   })
 })
+
+// the "still counts the earlier method" line is only true when the cart already has a method; the stylesheet shows it while a point is pending
+describe("the line about the earlier shipping method", () => {
+  it("is there only when the cart has a shipping method", () => {
+    render(<CartTotals totals={MERT} />)
+    expect(screen.queryByTestId("cart-shipping-fuggoben")).toBeNull()
+    cleanup()
+    render(<CartTotals totals={MERT} vanSzallitasiMod />)
+    expect(screen.getByTestId("cart-shipping-fuggoben")).toBeInTheDocument()
+  })
+})

@@ -37,6 +37,14 @@ export default async function OrderNotShown({
             ? t("orderConfirmed.hiddenOrders")
             : t("orderConfirmed.hiddenSignIn")}
         </LocalizedClientLink>
+        {/* for a guest whose view cookie ran out: signing in does not help them, the order number and the address do */}
+        <LocalizedClientLink
+          href="/rendeles-megtekintese"
+          className="flex h-11 items-center justify-center border border-acr-line px-6 text-[14px] font-medium text-acr-ink hover:border-acr-slate"
+          data-testid="order-not-shown-view"
+        >
+          {t("orderConfirmed.hiddenView")}
+        </LocalizedClientLink>
         <LocalizedClientLink
           href="/elerhetosegek"
           className="flex h-11 items-center justify-center border border-acr-line px-6 text-[14px] font-medium text-acr-ink hover:border-acr-slate"
