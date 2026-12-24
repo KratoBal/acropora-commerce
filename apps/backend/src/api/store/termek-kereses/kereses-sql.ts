@@ -29,6 +29,10 @@ function oszlopIllesztes(
     ertekek.push(szoMinta(illesztes.ertek));
     return `${oszlopHajtogatva(oszlop)} ~ ?`;
   }
+  if (illesztes.fajta === "meret") {
+    ertekek.push(illesztes.minta);
+    return `${oszlopHajtogatva(oszlop)} ~ ?`;
+  }
   // a felhasznalo % es _ jele betu, nem joker (barracuda, #650): visszaper-escape, ESCAPE-pel
   ertekek.push(`%${likeEscape(illesztes.ertek)}%`);
   return `${oszlopHajtogatva(oszlop)} LIKE ? ESCAPE '\\'`;
@@ -78,7 +82,9 @@ export function rangsorSql(
       ertekek.push(
         illesztes.fajta === "szo"
           ? szoMinta(illesztes.ertek)
-          : `\\m${regexEscape(illesztes.ertek)}`,
+          : illesztes.fajta === "meret"
+            ? illesztes.minta
+            : `\\m${regexEscape(illesztes.ertek)}`,
       );
       return `${cim} ~ ?`;
     });
@@ -90,8 +96,12 @@ export function rangsorSql(
 
   const feltetelekReszlet = terv.map((feltetel) => {
     const tagok = feltetel.map((illesztes) => {
-      if (illesztes.fajta === "szo") {
-        ertekek.push(szoMinta(illesztes.ertek));
+      if (illesztes.fajta !== "resz") {
+        ertekek.push(
+          illesztes.fajta === "szo"
+            ? szoMinta(illesztes.ertek)
+            : illesztes.minta,
+        );
         return `${cim} ~ ?`;
       }
       ertekek.push(`%${likeEscape(illesztes.ertek)}%`);
@@ -113,7 +123,14 @@ export function sqlFeltetelek(terv: Feltetel[]): {
     const termek = TERMEK_OSZLOPOK.map((oszlop) =>
       barmelyik(oszlop, feltetel, ertekek),
     );
-    const valtozat = barmelyik("coalesce(v.sku, '')", feltetel, ertekek);
+    // a SKU has no spaces and glues the quantity to letters ("AF22KG"): there it stays a plain substring
+    const valtozat = barmelyik(
+      "coalesce(v.sku, '')",
+      feltetel.map((i) =>
+        i.fajta === "meret" ? { fajta: "resz" as const, ertek: i.ertek } : i,
+      ),
+      ertekek,
+    );
     return `(
       ${termek.join("\n      OR ")}
       OR EXISTS (

@@ -180,3 +180,51 @@ describe("a terv SQL-je", () => {
     expect(szoMinta("a.b")).toBe("\\ma\\.b\\M");
   });
 });
+
+/**
+ * QUANTITIES (test shop walk, 2026-12-24). The regex runs in Postgres; `\m` and `\M` (word start and end) are read here as
+ * JavaScript's `\b`, which agrees on the ASCII letters and digits these patterns meet.
+ */
+describe("a quantity with its unit", () => {
+  const minta = (kerdes: string): RegExp => {
+    const [feltetel, ...tobbi] = keresesiTerv(kerdes);
+    expect(tobbi).toEqual([]);
+    const [illesztes] = feltetel!;
+    if (illesztes?.fajta !== "meret") throw new Error("not a quantity");
+    return new RegExp(illesztes.minta.replace(/\\[mM]/g, "\\b"));
+  };
+
+  it.each(["22kg", "22 kg", "22 KG"])(
+    "%s finds both ways of writing it, and nothing that only holds the two pieces",
+    (kerdes) => {
+      const re = minta(kerdes);
+      expect(re.test("red sea salt vodros 22 kg")).toBe(true);
+      expect(re.test("reef salt 22kg (vodor)")).toBe(true);
+      expect(re.test("22-26 fok, 3 kg eleseg")).toBe(false);
+      expect(re.test("122 kg")).toBe(false);
+    },
+  );
+
+  it("knows the other spellings of the gram and the litre, and both decimal marks", () => {
+    expect(minta("156g").test("lemezes haleledel 156gr")).toBe(true);
+    expect(minta("200 l").test("akvarium 200 literes")).toBe(true);
+    expect(minta("1,5l").test("alga 1.5 l")).toBe(true);
+  });
+
+  it("leaves magnesium, the size letter and a lone number as they were", () => {
+    for (const kerdes of ["5 mg", "5 m", "22", "salt kg"])
+      expect(
+        keresesiTerv(kerdes)
+          .flat()
+          .some((i) => i.fajta === "meret"),
+      ).toBe(false);
+  });
+
+  it("stays one condition among the other words, and a plain substring on the SKU", () => {
+    const terv = keresesiTerv("reef salt 22 kg");
+    expect(terv).toHaveLength(3);
+    const { ertekek } = sqlFeltetelek(terv);
+    expect(ertekek.filter((e) => e === "\\m22 ?kg\\M")).toHaveLength(3);
+    expect(ertekek.filter((e) => e === "%22kg%")).toHaveLength(1);
+  });
+});

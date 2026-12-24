@@ -36,7 +36,9 @@ export type Illesztes =
   /** a hajtogatott oszlop reszszovegkent tartalmazza */
   | { fajta: "resz"; ertek: string }
   /** a hajtogatott oszlopban kulon szokent all (Postgres `\m...\M`) */
-  | { fajta: "szo"; ertek: string };
+  | { fajta: "szo"; ertek: string }
+  /** a quantity with its unit, written with or without a space ("22 kg", "22kg"); `ertek`: the joined form, `minta`: the regex */
+  | { fajta: "meret"; ertek: string; minta: string };
 
 /** Egy feltetel: a felsorolt illesztesek KOZUL legalabb egy teljesul. A feltetelek kozott ES van. */
 export type Feltetel = Illesztes[];
@@ -77,6 +79,60 @@ export const SZINONIMA_CSOPORTOK: readonly (readonly string[])[] = [
 export const ROVIDITESEK: ReadonlySet<string> = new Set(
   ["KH", "ATO", "Ca", "Mg", "NO3", "PO4", "RO/DI"].map(hajtogat),
 );
+
+/**
+ * QUANTITIES (test shop walk, 2026-12-24): the catalogue writes "22kg" on some products and "22 kg" on others, so "22kg" missed
+ * one salt, and "22 kg" (two substrings ANDed) returned 52 products, fish included ("22" in a temperature, "kg" anywhere). A
+ * number with a unit is ONE condition: the pair, with or without a space, on word boundaries. "mg" and "m" are left out: they
+ * are also magnesium and a size.
+ */
+const EGYSEGEK: Readonly<Record<string, string>> = {
+  kg: "kg",
+  g: "g(r|ramm)?",
+  gr: "g(r|ramm)?",
+  l: "l(iter(es)?)?",
+  liter: "l(iter(es)?)?",
+  literes: "l(iter(es)?)?",
+  ml: "ml",
+  cl: "cl",
+  cm: "cm",
+  mm: "mm",
+  w: "w",
+  db: "db",
+};
+const SZAM = /^\d+([.,]\d+)?$/;
+const SZAM_EGYSEGGEL = /^(\d+(?:[.,]\d+)?)([a-z]+)$/;
+
+/** The quantity at position `i` of the query: one word ("22kg") or two ("22 kg"); `undefined` if it is not one. */
+function meretFeltetel(
+  szavak: readonly string[],
+  i: number,
+): { illesztes: Illesztes; szavak: number } | undefined {
+  const elso = hajtogat(szavak[i]!);
+  let szam: string;
+  let egyseg: string;
+  let hossz = 1;
+  const egyben = SZAM_EGYSEGGEL.exec(elso);
+  if (egyben) {
+    [, szam, egyseg] = egyben as unknown as [string, string, string];
+  } else {
+    if (!SZAM.test(elso) || i + 1 >= szavak.length) return undefined;
+    szam = elso;
+    egyseg = hajtogat(szavak[i + 1]!);
+    hossz = 2;
+  }
+  const alak = Object.hasOwn(EGYSEGEK, egyseg) ? EGYSEGEK[egyseg] : undefined;
+  if (!alak) return undefined;
+  return {
+    illesztes: {
+      fajta: "meret",
+      ertek: `${szam}${egyseg}`,
+      // the decimal mark is written both ways
+      minta: `\\m${szam.replace(/[.,]/, "[.,]")} ?${alak}\\M`,
+    },
+    szavak: hossz,
+  };
+}
 
 /** A csoport-kereses kulcsa: hajtogatva, kotojel, perjel es szokoz nelkul. */
 export function kulcs(szoveg: string): string {
@@ -240,6 +296,12 @@ export function keresesiTerv(kifejezes: string): Feltetel[] {
     feltetelek.push(feltetel);
   };
   for (let i = 0; i < szavak.length;) {
+    const meret = meretFeltetel(szavak, i);
+    if (meret) {
+      felvesz([meret.illesztes]);
+      i += meret.szavak;
+      continue;
+    }
     let talalt = false;
     for (let n = Math.min(LEGHOSSZABB_TAG, szavak.length - i); n >= 1; n -= 1) {
       const csoport = CSOPORT_INDEX.get(
