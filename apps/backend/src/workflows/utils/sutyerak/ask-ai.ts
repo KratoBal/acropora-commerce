@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto"
 
+import type { Offer } from "./offers"
 import type { ShopFacts } from "./shop-facts"
 
 /**
@@ -19,6 +20,8 @@ export type Question = {
   history: { role: "user" | "assistant"; content: string; viewing?: string }[]
   /** The name of the open product, from our own database. */
   viewing?: string
+  /** What stands on that product's page now: a price and a mark for each variant. */
+  viewingOffers?: Offer[]
 }
 
 export type AiAnswer = {

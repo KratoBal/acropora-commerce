@@ -5,6 +5,7 @@ import { kezdolapAdat } from "@modules/kezdolap/tartalom"
 import { KosarAllapotProvider } from "@modules/layout/components/kosar-allapot"
 import KosarSziget from "@modules/layout/components/kosar-allapot/kosar-sziget"
 import Footer from "@modules/layout/templates/footer"
+import { SutyerakSziget } from "@modules/sutyerak/sziget"
 import UjFejlec from "@modules/uj-kezdolap/fejlec"
 
 /**
@@ -28,6 +29,8 @@ export default async function UjKeret(props: {
         {props.children}
       </div>
       <Footer countryCode={props.countryCode} />
+      {/* the shop chat: a client island that draws nothing until the shop says it is on */}
+      <SutyerakSziget />
     </KosarAllapotProvider>
   )
 }

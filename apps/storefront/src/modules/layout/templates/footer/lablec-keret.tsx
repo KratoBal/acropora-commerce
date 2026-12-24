@@ -11,6 +11,7 @@ import { Text } from "@modules/common/components/ui"
 
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { SutiBeallitasGomb } from "@modules/suti/suti-beallitas-gomb"
+import { SutyerakLablecHivatkozas } from "@modules/sutyerak/lablec-hivatkozas"
 
 import { HirlevelSor } from "./hirlevel-sor"
 import { CEG, FIZETESI_OPCIOK_KEP, fizetesiLogok } from "./hivatkozasok"
@@ -321,7 +322,11 @@ export function LablecKeret({
             ))}
           </ul>
           {/* a suti-dontes itt nyithato ujra es vonhato vissza (d5515c7d) */}
-          <SutiBeallitasGomb felirat={t("cookieConsent.footerButton")} />
+          <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-2">
+            <SutiBeallitasGomb felirat={t("cookieConsent.footerButton")} />
+            {/* draws nothing where the shop chat is not on the page or is switched off */}
+            <SutyerakLablecHivatkozas />
+          </div>
           <Text
             className="txt-compact-small"
             style={{ color: "var(--terv-szoveg-halvany)" }}

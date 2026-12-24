@@ -269,7 +269,10 @@ const Summary = ({ cart, szallitas }: SummaryProps) => {
         tetelnel), tobb tetelnel meg lejjebb. Egyetlen elem marad (a `data-testid` egyedi): telefonon a kepernyo aljara rogzitett sav a vegosszeggel es a
         gombbal, asztalon a kartya aljan a teljes szelessegu gomb.
       */}
-      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-tk-line bg-tk-surface px-4 py-3 shadow-[0_-8px_24px_-12px_rgba(13,34,53,.25)] small:static small:block small:border-0 small:bg-transparent small:p-0 small:shadow-none">
+      <div
+        data-also-sav=""
+        className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-tk-line bg-tk-surface px-4 py-3 shadow-[0_-8px_24px_-12px_rgba(13,34,53,.25)] small:static small:block small:border-0 small:bg-transparent small:p-0 small:shadow-none"
+      >
         <span
           className="font-num text-price-card text-tk-ink small:hidden"
           aria-hidden="true"

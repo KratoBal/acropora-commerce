@@ -1,4 +1,5 @@
 import MegnezettJegyzo from "@modules/products/components/megnezett-jegyzo"
+import { NezettTermekJelzo } from "@modules/sutyerak/nezett-termek-jelzo"
 import React, { Suspense } from "react"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { a2Aktiv } from "@lib/util/a2-kapcsolo"
@@ -239,6 +240,11 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
     const vilagosLap = vilagaTermeknek(product, categories) === "vilagos"
     return (
       <>
+        {/* the shop chat learns which product is open */}
+        <NezettTermekJelzo
+          nev={product.title ?? ""}
+          handle={product.handle ?? ""}
+        />
         {/*
           A MORZSAMENU MAR NEM ITT ALL, HANEM A VAZON BELUL (2026-09-08).
 
@@ -599,6 +605,11 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
       <MegnezettJegyzo
         handle={product.handle ?? ""}
         title={product.title ?? ""}
+      />
+      {/* the shop chat learns which product is open */}
+      <NezettTermekJelzo
+        nev={product.title ?? ""}
+        handle={product.handle ?? ""}
       />
       <div className="content-container pt-6">
         <ProductBreadcrumb

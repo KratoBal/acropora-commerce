@@ -9,7 +9,10 @@ import * as contract from "../../../../../../../storefront/src/lib/sutyerak/szer
 import middlewares from "../../../../middlewares"
 import { GET } from "../../route"
 import { POST } from "../route"
+import { shopOffers } from "../../../../../workflows/utils/sutyerak/offers"
 import { HISTORY_MAX, MESSAGE_MAX, HANDLE_MAX, QUESTION_MAX, StorePostSutyerakQuestion } from "../validators"
+
+jest.mock("../../../../../workflows/utils/sutyerak/offers", () => ({ shopOffers: jest.fn() }))
 
 /**
  * THE SHOP'S CHAT ON THE BACKEND (card 99a83bee), route and helpers together, the AI service and the database stood in for. WHAT TURNS THIS RED: a question asked of the
@@ -37,6 +40,7 @@ beforeEach(() => {
   logged = []
   written = []
   pgDown = false
+  jest.mocked(shopOffers).mockReset().mockResolvedValue([])
   for (const level of ["log", "info", "warn", "error"] as const)
     jest.spyOn(console, level).mockImplementation((...args) => void logged.push(args.map(String).join(" ")))
   aiAnswers(async () => Response.json({ answer: "Az ára 29 990 Ft.", products: [{ name: "AMIN", skus: ["AMIN1000"] }], doseGuard: null }))
@@ -142,6 +146,22 @@ describe("POST /store/sutyerak/questions", () => {
       expect(JSON.stringify(sent.at(-1)!.body)).not.toContain(WORD)
     }
     expect(logged.join("\n")).not.toContain(WORD)
+  })
+
+  it("the open page's price and mark go with the question, and it goes without them when they cannot be read", async () => {
+    const offer = { sku: "AMIN1000", variant: "1000 ml", priceHuf: 19000, availability: "orderable" as const }
+    jest.mocked(shopOffers).mockResolvedValue(Array(25).fill(offer))
+    await ask({ body: { viewing: "amin" } })
+    expect(sent[0]!.body.viewingOffers).toEqual(Array(20).fill(offer))
+    expect(jest.mocked(shopOffers).mock.calls[0]![1]).toEqual({ product: { handle: "amin" } })
+    jest.mocked(shopOffers).mockRejectedValue(new Error(WORD))
+    expect((await ask({ body: { viewing: "amin" } })).body).toMatchObject({ status: "answer" })
+    expect(sent[1]!.body).not.toHaveProperty("viewingOffers")
+    expect(logged.join("\n")).not.toContain(WORD)
+    jest.mocked(shopOffers).mockClear()
+    await ask({ body: { viewing: "nincs" } })
+    await ask()
+    expect(shopOffers).not.toHaveBeenCalled()
   })
 
   it("a very long product name is cut to what the AI takes", async () => {

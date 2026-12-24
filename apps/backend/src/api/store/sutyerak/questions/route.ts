@@ -5,6 +5,7 @@ import { COMMERCE_SETTINGS_MODULE } from "../../../../modules/commerce-settings"
 import { askAi, type Question } from "../../../../workflows/utils/sutyerak/ask-ai"
 import { saveTurn, type Pg } from "../../../../workflows/utils/sutyerak/conversations"
 import { mayAsk } from "../../../../workflows/utils/sutyerak/limits"
+import { type Offer, shopOffers } from "../../../../workflows/utils/sutyerak/offers"
 import { sutyerakLimits, sutyerakWhenOn } from "../../../../workflows/utils/sutyerak/settings"
 import { shopFacts } from "../../../../workflows/utils/sutyerak/shop-facts"
 import { SUTYERAK_HEADER, verifiedVisitor } from "../../../../workflows/utils/sutyerak/storefront-signature"
@@ -81,7 +82,7 @@ const keep = async (req: AuthenticatedMedusaRequest<StorePostSutyerakQuestionTyp
 const NAME_MAX = 300
 
 /**
- * THE OPEN PRODUCT BY THE NAME WE KNOW, not by a text of the browser: the AI puts the name among the model's instructions. A handle we do not show, or a database that
+ * THE OPEN PRODUCT BY THE NAME, THE PRICE AND THE MARK WE KNOW, not by a text of the browser: the AI puts the name among the model's instructions. A handle we do not show, or a database that
  * does not answer, leaves the product out; the question goes on without it.
  */
 const withNames = async (req: AuthenticatedMedusaRequest<StorePostSutyerakQuestionType>): Promise<Question> => {
@@ -91,10 +92,26 @@ const withNames = async (req: AuthenticatedMedusaRequest<StorePostSutyerakQuesti
     const name = handle && nameOf.get(handle)
     return name ? { viewing: name } : {}
   }
+  const open = named(viewing)
+  const offers = viewing && open.viewing ? await offersOf(req, viewing) : []
   return {
     message,
     history: history.map(({ role, content, viewing }) => ({ role, content, ...named(viewing) })),
-    ...named(viewing),
+    ...open,
+    ...(offers.length > 0 ? { viewingOffers: offers } : {}),
+  }
+}
+
+/** The AI's limit for the variants of the open product. */
+const OFFERS_MAX = 20
+
+/** The price and the mark on the open page. The question goes on without them when they cannot be read: the AI then says that it does not see them. */
+const offersOf = async (req: AuthenticatedMedusaRequest, handle: string): Promise<Offer[]> => {
+  try {
+    return (await shopOffers(req.scope, { product: { handle } })).slice(0, OFFERS_MAX)
+  } catch (error) {
+    console.warn(`[sutyerak] the open product's price could not be read: ${error instanceof Error ? error.name : "error"}`)
+    return []
   }
 }
 

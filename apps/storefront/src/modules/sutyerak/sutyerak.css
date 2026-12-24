@@ -1,0 +1,500 @@
+/*
+  THE SHOP CHAT (card 99a83bee). The sizes are Picasso's (`agents/picasso/webshop-chat-2026-12-24/jobb-sarok/`), the colours and
+  type the storefront's own tokens (`styles/megjelenes-tokenek.css`).
+*/
+.sk-rajz {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 100%;
+  height: 100%;
+}
+.sk-rajz img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+.sk-r-pihen-szem {
+  transform: translate(3.52%, -3.28%) scale(0.82);
+  transform-origin: 54.7% 65.6%;
+}
+.sk-r-sutyerak-elakadt {
+  clip-path: inset(17% 0 0 0);
+  transform: translate(-7%, 2%);
+}
+.sk-tukor {
+  transform: scaleX(-1);
+}
+
+/* --- closed --- */
+.sk-sarok {
+  position: fixed;
+  right: 8px;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  z-index: 55;
+  width: 84px;
+  height: 96px;
+}
+.sk-sarok[data-felreall] {
+  visibility: hidden;
+}
+.sk-nyit {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.sk-nyit .sk-rajz {
+  position: absolute;
+  right: -13px;
+  bottom: -1px;
+  width: 112px;
+  height: 112px;
+  filter: drop-shadow(0 3px 5px rgba(13, 34, 53, 0.28));
+}
+.sk-nyit > b {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 0;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--navy);
+  color: #fff;
+  font-family: var(--font-text);
+  font-size: 13px;
+  line-height: 25px;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  box-shadow: 0 0 0 2px #fff;
+}
+.sk-rejt {
+  position: absolute;
+  left: -7px;
+  top: -16px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.sk-rejt i {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  color: #42525f;
+  box-shadow: 0 0 0 1px var(--field-border);
+}
+
+/* --- open --- */
+.sk-ablak {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 65;
+  display: flex;
+  flex-direction: column;
+  width: 384px;
+  min-height: min(548px, calc(100vh - 48px));
+  max-height: min(640px, calc(100vh - 80px));
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: 15px;
+  line-height: 23px;
+  box-shadow:
+    0 0 0 1px rgba(13, 34, 53, 0.1),
+    0 24px 56px -16px rgba(13, 34, 53, 0.42);
+}
+.sk-ablak:focus {
+  outline: none;
+}
+.sk-fej {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 64px;
+  padding: 0 8px 0 112px;
+  border-radius: 14px 14px 0 0;
+  background: var(--navy);
+  color: #fff;
+}
+.sk-fej-rajz {
+  position: absolute;
+  left: 8px;
+  bottom: -6px;
+  width: 104px;
+  height: 104px;
+  pointer-events: none;
+}
+.sk-fej h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 700;
+}
+.sk-fej div span {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+  color: #c3d0dc;
+}
+.sk-zar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #fff;
+}
+.sk-zar:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+.sk-jelzes {
+  flex: none;
+  margin: 0;
+  padding: 10px 16px;
+  background: var(--bg);
+  font-size: 13px;
+  line-height: 18px;
+  color: #42525f;
+}
+.sk-jelzes a {
+  text-decoration: underline;
+  text-decoration-color: var(--link-underline);
+  white-space: nowrap;
+}
+.sk-csik-hely {
+  flex: none;
+}
+.sk-torzs {
+  position: relative;
+  /* IT GIVES UP ITS HEIGHT FIRST. With equal factors the flex layout takes from both by size, so a long conversation squeezed
+     the limit box (`.sk-lab`) to a strip and hid „Regisztrálok" (measured on the test shop). */
+  flex: 1 1000 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+}
+.sk-torzs > * {
+  flex: none;
+}
+.sk-torzs > p {
+  margin: 0 0 16px;
+}
+.sk-hos {
+  display: none;
+}
+.sk-kis {
+  display: none;
+}
+.sk-kerdesek {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+}
+.sk-kerdesek p {
+  margin: 0 0 4px;
+}
+.sk-kerdesek button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--field-border);
+  border-radius: 10px;
+  background: #fff;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  text-align: left;
+}
+.sk-kerdesek svg {
+  color: var(--muted);
+}
+.sk-torzs > .sk-vevo {
+  align-self: flex-end;
+  max-width: 84%;
+  padding: 10px 14px;
+  border-radius: 14px 14px 4px 14px;
+  background: #e6ecf1;
+  line-height: 22px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sk-valasz {
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.sk-valasz > p {
+  margin: 0 0 10px;
+}
+.sk-valasz > p:last-child {
+  margin-bottom: 0;
+}
+.sk-keres {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #42525f;
+}
+.sk-pontok {
+  display: flex;
+  gap: 5px;
+}
+.sk-pontok i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--navy);
+}
+.sk-pontok i:nth-child(2) {
+  opacity: 0.55;
+}
+.sk-pontok i:nth-child(3) {
+  opacity: 0.25;
+}
+.sk-iro {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+.sk-iro input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--field-border);
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font-size: 16px;
+  line-height: 22px;
+}
+.sk-iro input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.sk-iro button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--navy);
+  color: #fff;
+}
+.sk-gombsor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  text-align: center;
+}
+.sk-gombsor.sk-fo {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: #fff;
+}
+.sk-lab {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+.sk-lab h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+}
+.sk-lab > p {
+  margin: 0 0 12px;
+  line-height: 22px;
+}
+.sk-ketto {
+  display: flex;
+  gap: 8px;
+}
+
+/* --- cards --- */
+.sk-kartya {
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.sk-kartya-fent {
+  display: flex;
+  gap: 12px;
+}
+.sk-kartya-kep {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 92px;
+  background: #fff;
+}
+.sk-kartya-kep img {
+  object-fit: contain;
+}
+.sk-kartya-adat {
+  flex: 1;
+  min-width: 0;
+}
+.sk-kartya strong {
+  display: block;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.sk-kartya-ar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin-top: 8px;
+}
+.sk-kartya-ar s {
+  margin-right: 8px;
+  font-family: var(--font-num);
+  font-size: 13px;
+  color: var(--muted);
+}
+.sk-kartya-ar b {
+  font-family: var(--font-num);
+  font-size: 18px;
+  font-weight: 600;
+}
+.sk-kartya-ar em {
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ok);
+}
+.sk-kartya .sk-gombsor {
+  margin-top: 12px;
+}
+.sk-kollega {
+  margin-top: 14px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.sk-kollega .sk-kollega-cim {
+  margin: 0;
+  padding: 10px 14px 2px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.sk-kollega small {
+  display: block;
+  padding: 0 14px 8px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+.sk-kollega a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+.sk-kollega svg {
+  flex: none;
+  color: var(--muted);
+}
+
+/* --- phone: the window is the whole screen, above the cart bar, the cookie banner and the third-party badge --- */
+@media (max-width: 1023px) {
+  .sk-sarok {
+    bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+  .sk-ablak {
+    inset: 0;
+    z-index: 2147483000;
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    max-height: none;
+    overflow: hidden;
+    border-radius: 0;
+  }
+  .sk-fej {
+    height: auto;
+    min-height: 64px;
+    padding: env(safe-area-inset-top) 8px 0 16px;
+    border-radius: 0;
+  }
+  .sk-fej-rajz {
+    display: none;
+  }
+  .sk-hos {
+    display: flex;
+    justify-content: center;
+    margin: auto 0;
+  }
+  .sk-hos .sk-rajz {
+    width: 180px;
+    height: 180px;
+  }
+  .sk-kis {
+    display: block;
+    width: 84px;
+    height: 84px;
+    margin: 0 0 8px -6px;
+  }
+}
+@media (max-width: 1023px) and (max-height: 819px) {
+  .sk-hos .sk-rajz {
+    width: 104px;
+    height: 104px;
+  }
+}
+@media (max-width: 1023px) and (max-height: 719px) {
+  .sk-hos {
+    display: none;
+  }
+}

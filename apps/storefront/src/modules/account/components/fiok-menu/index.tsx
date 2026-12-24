@@ -7,6 +7,7 @@ import { useParams, usePathname } from "next/navigation"
 import { signout } from "@lib/data/customer"
 import { useTranslate } from "@lib/i18n/use-translate"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { torles as chatTorles } from "@modules/sutyerak/beszelgetes"
 
 import {
   FIOK_PONTOK,
@@ -63,7 +64,11 @@ export default function FiokMenu() {
   const utvonal = usePathname() ?? ""
   const { countryCode } = useParams() as { countryCode: string }
   const aktiv = aktivPont(utvonal, countryCode)
-  const kilepes = () => signout(countryCode)
+  const kilepes = () => {
+    // nothing of this visitor's chat may stay for the next person on the computer
+    chatTorles()
+    return signout(countryCode)
+  }
 
   return (
     <nav aria-label={t("account.menu.navLabel")} className="font-acr-sans">
