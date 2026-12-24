@@ -128,6 +128,18 @@ export const MAIL_EVENT_FORM_RECEIVED_SETTING_KEY = "mail_event_form_received" a
 export const MAIL_EVENT_ORDER_STOCKING_SETTING_KEY = "mail_event_order_stocking" as const
 
 /**
+ * SUTYERÁK, THE SHOP'S CHAT (card 99a83bee; Balázs 2026-12-24, acrobot 80739). OFF until the owner turns it on. The numbers are what holds the AI's cost: a guest
+ * may ask `guest_questions` in `guest_days`, one network address `address_daily` a day (whoever deletes the cookie), all guests together `guests_daily` (a robot from
+ * many addresses; 0 stops the guests and leaves the signed-in customers), a signed-in customer `customer_daily`. `workflows/utils/sutyerak/limits.ts` counts them.
+ */
+export const SUTYERAK_ENABLED_SETTING_KEY = "sutyerak_enabled" as const
+export const SUTYERAK_GUEST_QUESTIONS_SETTING_KEY = "sutyerak_guest_questions" as const
+export const SUTYERAK_GUEST_DAYS_SETTING_KEY = "sutyerak_guest_days" as const
+export const SUTYERAK_ADDRESS_DAILY_SETTING_KEY = "sutyerak_address_daily" as const
+export const SUTYERAK_GUESTS_DAILY_SETTING_KEY = "sutyerak_guests_daily" as const
+export const SUTYERAK_CUSTOMER_DAILY_SETTING_KEY = "sutyerak_customer_daily" as const
+
+/**
  * KEYS THAT NO LONGER EXIST IN THE CODE. A row under one of them is ignored by
  * the accessor and cannot be removed from the Admin (the settings list shows it
  * as unknown), so a data migration deletes it. EACH KEY NEEDS ITS OWN MIGRATION
@@ -181,6 +193,12 @@ export const COMMERCE_SETTING_KEYS = [
   MAIL_EVENT_NEWSLETTER_SUBSCRIBE_SETTING_KEY,
   MAIL_EVENT_FORM_RECEIVED_SETTING_KEY,
   MAIL_EVENT_ORDER_STOCKING_SETTING_KEY,
+  SUTYERAK_ENABLED_SETTING_KEY,
+  SUTYERAK_GUEST_QUESTIONS_SETTING_KEY,
+  SUTYERAK_GUEST_DAYS_SETTING_KEY,
+  SUTYERAK_ADDRESS_DAILY_SETTING_KEY,
+  SUTYERAK_GUESTS_DAILY_SETTING_KEY,
+  SUTYERAK_CUSTOMER_DAILY_SETTING_KEY,
 ] as const
 
 export type CommerceSettingKey = (typeof COMMERCE_SETTING_KEYS)[number]
@@ -306,6 +324,22 @@ export const normalizeSwitch = (raw: unknown, key: string): number => {
   if (raw === false || raw === "false") return 0
   return normalizeWholeInRange(raw, key, 0, 1)
 }
+
+/** The longest a guest's questions may count: the storefront's guest cookie lives exactly this long, so a longer count would lose its guest. */
+export const SUTYERAK_GUEST_DAYS_MAX = 90
+
+const wholeDefinition = (
+  key: CommerceSettingKey,
+  description: string,
+  min: number,
+  max: number,
+  defaultValue: number
+): CommerceSettingDefinition => ({
+  key,
+  description,
+  normalize: (raw) => normalizeWholeInRange(raw, key, min, max),
+  defaultValue,
+})
 
 /** Single source of truth for keys, descriptions, validation and defaults. */
 export const COMMERCE_SETTING_DEFINITIONS: Record<
@@ -538,6 +572,37 @@ export const COMMERCE_SETTING_DEFINITIONS: Record<
     description: "A „Készletezés” állapot levele a vevőnek: 1 megy, 0 nem megy. Nincs érték: a levél a korábbi módon megy.",
     normalize: (raw) => normalizeSwitch(raw, MAIL_EVENT_ORDER_STOCKING_SETTING_KEY),
   },
+  [SUTYERAK_ENABLED_SETTING_KEY]: {
+    key: SUTYERAK_ENABLED_SETTING_KEY,
+    description: "Sutyerák, a bolt AI segítője: 1 bekapcsolva, 0 kikapcsolva. Alapból ki van kapcsolva.",
+    normalize: (raw) => normalizeSwitch(raw, SUTYERAK_ENABLED_SETTING_KEY),
+    defaultValue: 0,
+  },
+  [SUTYERAK_GUEST_QUESTIONS_SETTING_KEY]: wholeDefinition(
+    SUTYERAK_GUEST_QUESTIONS_SETTING_KEY,
+    "Hány kérdést tehet fel egy vendég Sutyeráknak, a következő sorban álló számú napon belül.",
+    1, 1_000, 10
+  ),
+  [SUTYERAK_GUEST_DAYS_SETTING_KEY]: wholeDefinition(
+    SUTYERAK_GUEST_DAYS_SETTING_KEY,
+    "Hány napig számít egy vendég kérdése a keretébe. 1 és 90 nap között.",
+    1, SUTYERAK_GUEST_DAYS_MAX, 30
+  ),
+  [SUTYERAK_ADDRESS_DAILY_SETTING_KEY]: wholeDefinition(
+    SUTYERAK_ADDRESS_DAILY_SETTING_KEY,
+    "Hány vendégkérdés jöhet naponta egy hálózati címről. Azt fogja meg, aki törli a sütit.",
+    1, 100_000, 100
+  ),
+  [SUTYERAK_GUESTS_DAILY_SETTING_KEY]: wholeDefinition(
+    SUTYERAK_GUESTS_DAILY_SETTING_KEY,
+    "Hány kérdést tehet fel naponta az összes vendég együtt. Ez zárja felülről a költséget. 0: vendég nem kérdezhet, belépett vevő igen.",
+    0, 100_000, 500
+  ),
+  [SUTYERAK_CUSTOMER_DAILY_SETTING_KEY]: wholeDefinition(
+    SUTYERAK_CUSTOMER_DAILY_SETTING_KEY,
+    "Hány kérdést tehet fel naponta egy belépett vevő.",
+    1, 100_000, 50
+  ),
 }
 
 export const isCommerceSettingKey = (key: string): key is CommerceSettingKey =>
