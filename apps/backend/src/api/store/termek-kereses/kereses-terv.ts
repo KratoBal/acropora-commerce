@@ -101,7 +101,9 @@ const EGYSEGEK: Readonly<Record<string, string>> = {
   db: "db",
 };
 /* a number, or a range of two ("200-500", the way a skimmer or a pump names its tank size) */
-const TARTOMANY = "\\d+(?:[.,]\\d+)?(?:[-–]\\d+(?:[.,]\\d+)?)?";
+// the digits are capped: the endpoint is public, and eight 900-digit "numbers" ran the pattern for 4.7 s (barracuda, #1242)
+const TARTOMANY =
+  "\\d{1,6}(?:[.,]\\d{1,3})?(?:[-–]\\d{1,6}(?:[.,]\\d{1,3})?)?";
 const SZAM = new RegExp(`^${TARTOMANY}$`);
 const SZAM_EGYSEGGEL = new RegExp(`^(${TARTOMANY})([a-z]+)$`);
 

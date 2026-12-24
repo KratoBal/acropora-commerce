@@ -231,6 +231,26 @@ describe("a quantity with its unit", () => {
     expect(minta("7 kg").test("so 22.7kg")).toBe(false);
   });
 
+  // the cases measured on a real catalogue (barracuda, #1242)
+  it("finds the tank-size range, the multipack and no decimal's tail", () => {
+    expect(minta("200 l").test("ultra reef akula uks-160 (200-500l)")).toBe(true);
+    expect(minta("200 l").test("ultra reef skimmer 160 (200-600liter)")).toBe(true);
+    expect(minta("5000 ml").test("kalium 3x5000ml")).toBe(true);
+    expect(minta("100 ml").test("triton nickel100 ml")).toBe(true);
+    expect(minta("5 kg").test("aragonit 4,5 kg")).toBe(false);
+    expect(minta("5 l").test("tartaly 2,5 l")).toBe(false);
+  });
+
+  // a public endpoint: a long run of digits is a plain word, never part of the pattern
+  it("does not build a pattern out of a very long number", () => {
+    const hosszu = `${"9".repeat(900)}kg`;
+    expect(keresesiTerv(hosszu)[0]![0]!.fajta).toBe("resz");
+    expect(keresesiTerv(`${"9".repeat(900)} kg`).map((f) => f[0]!.fajta)).toEqual([
+      "resz",
+      "resz",
+    ]);
+  });
+
   it("leaves magnesium, the size letter and a lone number as they were", () => {
     for (const kerdes of ["5 mg", "5 m", "22", "salt kg"])
       expect(
