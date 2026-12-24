@@ -245,3 +245,47 @@ describe("the cash-on-delivery fee while the method is not confirmed on the cart
     afaRendben(20000, 1150)
   })
 })
+
+/**
+ * A GIFT CARD LARGER THAN WHAT IS LEFT (barracuda, #1243): 20 000 Ft goods, 3 500 Ft shipping of the earlier method, 450 Ft fee and a
+ * 22 000 Ft card. FAILS IF Fizetendő goes below zero, or the card row shows more than it uses.
+ */
+describe("a gift card against the page's own sums", () => {
+  it("shows what the card uses, and zero to pay", () => {
+    const alap = kosar(20000, 3500) as unknown as Record<string, unknown>
+    render(
+      <Summary
+        cart={
+          {
+            ...alap,
+            // the backend applied the card up to its own total: 23 500 of the 22 000 it holds
+            credit_line_total: 22000,
+            total: 23500 - 22000,
+          } as never
+        }
+        szallitas={{
+          sorok: szallitasValasztoSorok({
+            opciok,
+            osztaly,
+            ingyenes: { sorok: hatarok, arukOsszege: 20000 },
+            t,
+            locale: "hu",
+            penznem: "huf",
+          }),
+          csakBolti: false,
+          szetvalasztott: false,
+        }}
+      />,
+    )
+    expect(fizetendo()).toBe(0)
+    expect(
+      screen.getByTestId("cart-gift-card").getAttribute("data-value"),
+    ).toBe("20000")
+    // with a row chosen the fee of that row is due again, and the card covers what it can of it
+    valaszt(3)
+    expect(fizetendo()).toBe(0)
+    expect(
+      screen.getByTestId("cart-gift-card").getAttribute("data-value"),
+    ).toBe("21150")
+  })
+})

@@ -13,6 +13,8 @@ import PaymentWrapper from "@modules/checkout/components/payment-wrapper"
 import CheckoutForm from "@modules/checkout/templates/checkout-form"
 import { vanMentettAlapCim } from "@lib/util/penztar-cim-elovalasztas"
 import CimLepesVedo from "@modules/checkout/components/cim-lepes-vedo"
+import SzallitasMegerositesVedo from "@modules/checkout/components/szallitas-megerosites-vedo"
+import { kosarTetelUjjlenyomat } from "@lib/util/kosar-tetelek"
 import CheckoutSummary from "@modules/checkout/templates/checkout-summary"
 import FizetesiOldal from "@modules/checkout/templates/fizetesi-oldal"
 import { Metadata } from "next"
@@ -118,6 +120,14 @@ export default async function Checkout(props: {
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-8 small:px-16 small:py-[52px]">
       <CimLepesVedo kosarId={cart.id} vanMentettCim={vanMentettCim} />
+      {/* the order button's step, opened by its address (a new tab, a bookmark): the same guard as the payment page (barracuda, #1243) */}
+      {step === "review" ? (
+        <SzallitasMegerositesVedo
+          kosarId={cart.id}
+          kosarMod={cart.shipping_methods?.at(-1)?.shipping_option_id ?? null}
+          kosarTetelek={kosarTetelUjjlenyomat(cart.items)}
+        />
+      ) : null}
       <MerokodPenztar esemeny={penztarEsemeny} kosar={cart.id} />
       <div className="pb-4">
         <StepIndicator

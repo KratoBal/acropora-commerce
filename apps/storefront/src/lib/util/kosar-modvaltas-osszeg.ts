@@ -66,6 +66,16 @@ export function utanvetDijNelkul(
   }
 }
 
+/**
+ * THE TOTAL NEVER GOES BELOW ZERO (barracuda, #1243). The backend applies a gift card up to the cart's total, with the shipping and
+ * the fee of the method on the cart; when this page takes those out, the card can be more than what is left. The card row then shows
+ * only what it uses, and Fizetendő is zero. Run it LAST, after every substitution.
+ */
+export function nemMegyNullaAla(o: KosarOsszegek): KosarOsszegek {
+  if (o.total >= 0) return o
+  return { ...o, giftCard: Math.max(0, o.giftCard + o.total), total: 0 }
+}
+
 /** Az afa kulcsa a kosarbol: a kosar sajat szallitasabol, ha van, kulonben a tetelekbol, ha egyforma a kulcsuk; `null`, ha nem egyertelmu. */
 export function kosarAfaKulcs(k: {
   item_subtotal?: number | null
