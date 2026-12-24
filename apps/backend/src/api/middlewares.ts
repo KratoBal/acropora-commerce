@@ -30,6 +30,7 @@ import {
 } from "./store/payment-options/validators";
 import { StoreGetShippingClassParams } from "./store/shipping-class/validators";
 import { StorePostSutyerakQuestion } from "./store/sutyerak/questions/validators";
+import { PostSutyerakOffers } from "./sutyerak/offers/validators";
 import { StoreGetTaxLookupParams } from "./store/tax-lookup/validators";
 import { StoreGetProductShippingParams } from "./store/product-shipping/validators";
 import { StoreGetShippingLinesParams } from "./store/shipping-lines/validators";
@@ -726,6 +727,12 @@ export default defineMiddlewares({
       matcher: "/store/sutyerak",
       method: "GET",
       middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true })],
+    },
+    {
+      // the AI service asks this back while it answers; the route itself checks its token
+      matcher: "/sutyerak/offers",
+      method: "POST",
+      middlewares: [validateAndTransformBody(PostSutyerakOffers)],
     },
     {
       // twenty earlier messages of 4000 characters come with a question; the default JSON limit is 100 kB
