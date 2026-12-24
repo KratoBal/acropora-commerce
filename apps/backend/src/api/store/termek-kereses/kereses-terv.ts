@@ -121,7 +121,9 @@ function meretFeltetel(
     egyseg = hajtogat(szavak[i + 1]!);
     hossz = 2;
   }
-  const alak = Object.hasOwn(EGYSEGEK, egyseg) ? EGYSEGEK[egyseg] : undefined;
+  const alak = Object.prototype.hasOwnProperty.call(EGYSEGEK, egyseg)
+    ? EGYSEGEK[egyseg]
+    : undefined;
   if (!alak) return undefined;
   return {
     illesztes: {
