@@ -2,7 +2,7 @@ import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/frame
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { COMMERCE_SETTINGS_MODULE } from "../../../../modules/commerce-settings"
-import { askAi } from "../../../../workflows/utils/sutyerak/ask-ai"
+import { askAi, type Question } from "../../../../workflows/utils/sutyerak/ask-ai"
 import { mayAsk } from "../../../../workflows/utils/sutyerak/limits"
 import { sutyerakLimits, sutyerakWhenOn } from "../../../../workflows/utils/sutyerak/settings"
 import { shopFacts } from "../../../../workflows/utils/sutyerak/shop-facts"
@@ -43,7 +43,7 @@ export const POST = async (
     req.scope.resolve(COMMERCE_SETTINGS_MODULE),
     new Set(resolveShippingOptionRoleBindings().map((binding) => binding.role))
   )
-  const answer = await askAi(ai, customerId ?? visitor.visitor, req.validatedBody, facts)
+  const answer = await askAi(ai, customerId ?? visitor.visitor, await withNames(req), facts)
   if (!answer) {
     await asked.giveBack()
     res.json({ status: "unavailable" })
@@ -56,6 +56,42 @@ export const POST = async (
     left: asked.left,
     product_handles: await handlesOf(req, answer.products),
   })
+}
+
+/** The AI's limit for one name (`viewing` in its chat request). */
+const NAME_MAX = 300
+
+/**
+ * THE OPEN PRODUCT BY THE NAME WE KNOW, not by a text of the browser: the AI puts the name among the model's instructions. A handle we do not show, or a database that
+ * does not answer, leaves the product out; the question goes on without it.
+ */
+const withNames = async (req: AuthenticatedMedusaRequest<StorePostSutyerakQuestionType>): Promise<Question> => {
+  const { message, history, viewing } = req.validatedBody
+  const nameOf = await namesOf(req, [...new Set([viewing, ...history.map((turn) => turn.viewing)].filter((handle) => handle !== undefined))])
+  const named = (handle: string | undefined) => {
+    const name = handle && nameOf.get(handle)
+    return name ? { viewing: name } : {}
+  }
+  return {
+    message,
+    history: history.map(({ role, content, viewing }) => ({ role, content, ...named(viewing) })),
+    ...named(viewing),
+  }
+}
+
+const namesOf = async (req: AuthenticatedMedusaRequest, handles: string[]): Promise<Map<string, string>> => {
+  if (handles.length === 0) return new Map()
+  try {
+    const { data } = await req.scope.resolve(ContainerRegistrationKeys.QUERY).graph({
+      entity: "product",
+      filters: { handle: handles, status: "published" },
+      fields: ["handle", "title"],
+    })
+    return new Map((data as { handle: string; title: string }[]).map(({ handle, title }) => [handle, title.trim().slice(0, NAME_MAX)]))
+  } catch (error) {
+    console.warn(`[sutyerak] the open product could not be read: ${error instanceof Error ? error.name : "error"}`)
+    return new Map()
+  }
 }
 
 /** The shop's product pages for the AI's article numbers, in the answer's order. The answer goes without cards when they cannot be read: it is already paid for. */

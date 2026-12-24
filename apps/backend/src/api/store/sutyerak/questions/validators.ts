@@ -4,9 +4,10 @@ import { z } from "@medusajs/framework/zod"
 export const QUESTION_MAX = 1_000
 export const HISTORY_MAX = 20
 export const MESSAGE_MAX = 4_000
-export const PRODUCT_NAME_MAX = 200
+export const HANDLE_MAX = 200
 
-const viewing = z.string().trim().min(1).max(PRODUCT_NAME_MAX).optional()
+/** The HANDLE of the product page the customer has open: the route reads its name from our database, because the name goes among the model's instructions. */
+const viewing = z.string().trim().min(1).max(HANDLE_MAX).optional()
 
 export const StorePostSutyerakQuestion = z
   .object({

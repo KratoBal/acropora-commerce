@@ -7,12 +7,12 @@ import * as contract from "../../../../../../../storefront/src/lib/sutyerak/szer
 import middlewares from "../../../../middlewares"
 import { GET } from "../../route"
 import { POST } from "../route"
-import { HISTORY_MAX, MESSAGE_MAX, PRODUCT_NAME_MAX, QUESTION_MAX, StorePostSutyerakQuestion } from "../validators"
+import { HISTORY_MAX, MESSAGE_MAX, HANDLE_MAX, QUESTION_MAX, StorePostSutyerakQuestion } from "../validators"
 
 /**
  * THE SHOP'S CHAT ON THE BACKEND (card 99a83bee), route and helpers together, the AI service and the database stood in for. WHAT TURNS THIS RED: a question asked of the
  * AI while the chat is off, or for a caller the storefront did not sign; a word of the customer's in a log line; a failed answer that costs a question; the AI told
- * something other than what the customer asked; a card for a product the shop does not show.
+ * something other than what the customer asked, or the name of the open product in the browser's words; a card for a product the shop does not show.
  */
 const SECRET = "proba-titok"
 const WORD = "ametisztkek"
@@ -48,9 +48,9 @@ const aiAnswers = (answer: () => Promise<Response>) => {
 }
 
 const SETTINGS = { sutyerak_enabled: 1, shipping_gls_normal_huf: 3500, shipping_gls_heavy_huf: 4500, shipping_foxpost_huf: 1150 }
-type Options = { settings?: Record<string, number>; customer?: string; visitor?: string; header?: string; variants?: unknown[] | "down"; body?: object }
+type Options = { settings?: Record<string, number>; customer?: string; visitor?: string; header?: string; variants?: unknown[] | "down"; products?: unknown[] | "down"; body?: object }
 
-const scopeOf = ({ settings = SETTINGS, variants = [{ sku: "AMIN1000", product: { handle: "amin", status: "published" } }] }: Options) => ({
+const scopeOf = ({ settings = SETTINGS, variants = [{ sku: "AMIN1000", product: { handle: "amin", status: "published" } }], products = [{ handle: "amin", title: "Fauna Marin AMIN" }] }: Options) => ({
   resolve: (key: string) => {
     if (key === COMMERCE_SETTINGS_MODULE)
       return {
@@ -58,7 +58,12 @@ const scopeOf = ({ settings = SETTINGS, variants = [{ sku: "AMIN1000", product: 
           key in settings ? [{ key, value: String((settings as Record<string, number>)[key]) }] : [],
       }
     return {
-      graph: async ({ filters }: { filters: { sku: string[] } }) => {
+      graph: async ({ entity, filters }: { entity: string; filters: { sku: string[]; handle: string[]; status?: string } }) => {
+        if (entity === "product") {
+          if (products === "down") throw new Error(`no database ${WORD}`)
+          expect(filters.status).toBe("published")
+          return { data: (products as { handle: string }[]).filter(({ handle }) => filters.handle.includes(handle)) }
+        }
         if (variants === "down") throw new Error(`no database ${WORD}`)
         return { data: (variants as { sku: string }[]).filter(({ sku }) => filters.sku.includes(sku)) }
       },
@@ -96,7 +101,7 @@ describe("POST /store/sutyerak/questions", () => {
   it("the AI gets the question, the history, the open product and the shop's facts, with the shop's token and no trace of who asks", async () => {
     await ask({
       customer: "cus_titkos",
-      body: { message: "Kapható?", history: [{ role: "user", content: "Szia", viewing: "AMIN" }, { role: "assistant", content: "Szia!" }], viewing: "AMIN" },
+      body: { message: "Kapható?", history: [{ role: "user", content: "Szia", viewing: "amin" }, { role: "assistant", content: "Szia!" }], viewing: "amin" },
     })
     const [{ url, init, body }] = sent as [(typeof sent)[number]]
     expect(url).toBe("http://ai.test/v1/chat")
@@ -104,11 +109,27 @@ describe("POST /store/sutyerak/questions", () => {
     expect((init.headers as Record<string, string>)["x-client-key"]).toMatch(/^sutyerak-[a-f0-9]{32}$/)
     expect(body).toMatchObject({
       message: "Kapható?",
-      history: [{ role: "user", content: "Szia", viewing: "AMIN" }, { role: "assistant", content: "Szia!" }],
-      viewing: "AMIN",
+      history: [{ role: "user", content: "Szia", viewing: "Fauna Marin AMIN" }, { role: "assistant", content: "Szia!" }],
+      viewing: "Fauna Marin AMIN",
       shopFacts: { shipping: expect.arrayContaining([expect.objectContaining({ feeHuf: 3500 })]) },
     })
     expect(JSON.stringify([init, body])).not.toContain("titkos")
+  })
+
+  it("a product we do not show, or cannot read, is left out, and the browser's word for it goes nowhere", async () => {
+    const body = { history: [{ role: "user", content: "Szia", viewing: `nincs-${WORD}` }], viewing: `nincs-${WORD}`, message: "Kapható?" }
+    for (const products of [[], "down"] as const) {
+      expect((await ask({ body, products: products as never })).body).toMatchObject({ status: "answer" })
+      expect(sent.at(-1)!.body).toMatchObject({ message: "Kapható?", history: [{ role: "user", content: "Szia" }] })
+      expect(JSON.stringify(sent.at(-1)!.body)).not.toContain("viewing")
+      expect(JSON.stringify(sent.at(-1)!.body)).not.toContain(WORD)
+    }
+    expect(logged.join("\n")).not.toContain(WORD)
+  })
+
+  it("a very long product name is cut to what the AI takes", async () => {
+    await ask({ body: { viewing: "amin" }, products: [{ handle: "amin", title: "a".repeat(400) }] })
+    expect(sent[0]!.body.viewing).toBe("a".repeat(300))
   })
 
   it("an answer that sends the customer to our colleagues says so, and so does a replaced dose", async () => {
@@ -190,13 +211,13 @@ describe("GET /store/sutyerak", () => {
 
 describe("the request's shape", () => {
   it("allows exactly what the storefront's contract allows", () => {
-    expect([QUESTION_MAX, HISTORY_MAX, MESSAGE_MAX, PRODUCT_NAME_MAX]).toEqual([
-      contract.KERDES_MAX, contract.ELOZMENY_MAX, contract.UZENET_MAX, contract.TERMEKNEV_MAX,
+    expect([QUESTION_MAX, HISTORY_MAX, MESSAGE_MAX, HANDLE_MAX]).toEqual([
+      contract.KERDES_MAX, contract.ELOZMENY_MAX, contract.UZENET_MAX, contract.HANDLE_MAX,
     ])
   })
 
   it("the longest allowed conversation fits the route's body limit, in Hungarian letters too", () => {
-    const longest = { message: "ő".repeat(QUESTION_MAX), history: Array.from({ length: HISTORY_MAX }, () => ({ role: "assistant", content: "ő".repeat(MESSAGE_MAX), viewing: "ő".repeat(PRODUCT_NAME_MAX) })), viewing: "ő".repeat(PRODUCT_NAME_MAX) }
+    const longest = { message: "ő".repeat(QUESTION_MAX), history: Array.from({ length: HISTORY_MAX }, () => ({ role: "assistant", content: "ő".repeat(MESSAGE_MAX), viewing: "ő".repeat(HANDLE_MAX) })), viewing: "ő".repeat(HANDLE_MAX) }
     expect(StorePostSutyerakQuestion.safeParse(longest).success).toBe(true)
     const route = (middlewares.routes ?? []).find((r) => r.matcher === "/store/sutyerak/questions") as { bodyParser?: { sizeLimit?: string }; middlewares?: unknown[] }
     expect(Buffer.byteLength(JSON.stringify(longest))).toBeLessThan(parseInt(route.bodyParser!.sizeLimit!, 10) * 1024)
@@ -215,6 +236,6 @@ describe("the request's shape", () => {
 
   it("the source of this path writes no text of the customer's to the log", () => {
     const source = ["../route.ts", "../../../../../workflows/utils/sutyerak/ask-ai.ts"].map((file) => readFileSync(join(__dirname, file), "utf8")).join("\n")
-    expect(source.match(/console\.\w+\(/g)).toHaveLength(2)
+    expect(source.match(/console\.\w+\(/g)).toHaveLength(3)
   })
 })

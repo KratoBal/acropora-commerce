@@ -17,6 +17,7 @@ export const sutyerakAiConfig = (env: NodeJS.ProcessEnv = process.env): AiConfig
 export type Question = {
   message: string
   history: { role: "user" | "assistant"; content: string; viewing?: string }[]
+  /** The name of the open product, from our own database. */
   viewing?: string
 }
 
