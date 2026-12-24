@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useSearchParams } from "next/navigation"
 
 import { useTranslate } from "@lib/i18n/use-translate"
@@ -8,6 +8,7 @@ import { googleEredmenyE, type GoogleEredmeny } from "@lib/util/google-login"
 import type { GoogleElotolt } from "@lib/util/google-login"
 import Register from "@modules/account/components/register"
 import Login from "@modules/account/components/login"
+import { torles as chatTorles } from "@modules/sutyerak/beszelgetes"
 
 export enum LOGIN_VIEW {
   SIGN_IN = "sign-in",
@@ -43,9 +44,24 @@ const LoginTemplate = ({
   const keres = useSearchParams()
   const kimenetNyers = keres.get("google")
   const kimenet = googleEredmenyE(kimenetNyers) ? kimenetNyers : null
+  // the shop chat's „Regisztrálok" (card 99a83bee)
+  const regisztraciotKer = keres.get("nezet") === "regisztracio"
   const [currentView, setCurrentView] = useState(
-    kimenet === "nincs-fiok" || kimenet === "aszf" ? "register" : "sign-in",
+    kimenet === "nincs-fiok" || kimenet === "aszf" || regisztraciotKer
+      ? "register"
+      : "sign-in",
   )
+  // the visitor may already stand on this page: there the link changes only the address, so the view follows it
+  const [elozoKeres, setElozoKeres] = useState(regisztraciotKer)
+  if (regisztraciotKer !== elozoKeres) {
+    setElozoKeres(regisztraciotKer)
+    setCurrentView(regisztraciotKer ? "register" : "sign-in")
+  }
+  // the account was deleted: its conversation with the shop chat goes too
+  const torolve = keres.get("fiok") === "torolve"
+  useEffect(() => {
+    if (torolve) chatTorles()
+  }, [torolve])
   const kulcs = kimenet ? GOOGLE_UZENET[kimenet] : undefined
   // a fiok torlese utan ide erkezik a vevo (`?fiok=torolve`, Balazs 4. levelszovege): az uzenet ugyanabban a sorban all, mint a Google-kimenet
   const googleUzenet = kulcs

@@ -32,6 +32,7 @@ export default function A2RagadosSav({ children }: { children: ReactNode }) {
     <div
       className="fixed inset-x-0 bottom-0 z-40 lg:hidden"
       data-testid="a2-ragados-sav"
+      data-also-sav=""
       data-latszik={latszik ? "igen" : "nem"}
       aria-hidden={latszik ? undefined : true}
       style={{
