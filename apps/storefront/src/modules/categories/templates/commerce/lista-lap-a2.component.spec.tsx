@@ -246,3 +246,30 @@ describe("a lista-lap az A v2 nézetben", () => {
     ).not.toContain("rounded-full")
   })
 })
+
+/**
+ * THE CATEGORY'S OWN PICTURE AND THE SUB-CATEGORY TILES (test shop walk, 2026-12-24). Above the tiles the picture stood alone, without
+ * a caption, and read as one more tile without a name. FAILS IF it stands above the tiles again, or goes away where there are none.
+ */
+describe("the category picture next to the sub-category tiles", () => {
+  const csempek = [
+    {
+      id: "a",
+      nev: "Szűrőanyagok",
+      href: "/categories/a",
+      kep: null,
+      alkategoriak: [],
+    },
+  ]
+
+  it("is drawn on a category without tiles", () => {
+    render(<ListaLap {...props({ a2: A2, kep: "/kep.jpg" })} />)
+    expect(screen.getByTestId("kategoria-kep")).toBeInTheDocument()
+  })
+
+  it("is left out where the tiles follow", () => {
+    render(<ListaLap {...props({ a2: A2, kep: "/kep.jpg", csempek })} />)
+    expect(screen.getByTestId("a2-kategoria-csempek")).toBeInTheDocument()
+    expect(screen.queryByTestId("kategoria-kep")).toBeNull()
+  })
+})

@@ -15,8 +15,8 @@ type Props = { params: Promise<{ countryCode: string }> }
 
 /**
  * A "MI A GOND A MEDENCEDDEL?" BELEPO (`/hu/mi-a-gond`, V4.3, kartya 85545d1f): tunetek listaja, Korall szovegebol. EGYELORE NEM
- * INDEXELHETO es nincs a sitemapben, menu- es lablec-link nelkul (a teszt kirakat): a szakmai ellenorzes (EL) a kikerules
- * feltetele. A szoveg csak magyarul van: az angol oldalon (`en-hu`) a lap 404.
+ * INDEXELHETO es nincs a sitemapben, menu- es lablec-link nelkul; egyetlen belepoje a Tudastar listaja (a teszt kirakat,
+ * 2026-12-24). A szakmai ellenorzes (EL) az eles kikerules feltetele. A szoveg csak magyarul van: az angol oldalon (`en-hu`) a lap 404.
  */
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { countryCode } = await props.params

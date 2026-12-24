@@ -53,7 +53,10 @@ import {
 } from "next/navigation"
 import { useCallback, useContext, useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { useAszf } from "@modules/checkout/components/aszf-elfogadas"
+import {
+  AszfMondat,
+  useAszf,
+} from "@modules/checkout/components/aszf-elfogadas"
 import { PENZTAR_CTA_HELY } from "@modules/checkout/components/rendelesed"
 
 const KICSI_CIM =
@@ -690,9 +693,9 @@ const Payment = ({
                         </span>
                       </p>
                     ) : (
-                      <p className={clx(SOR, "mt-6")}>
-                        {t("checkoutPayment.reviewConfirm")}
-                      </p>
+                      <div className="mt-6">
+                        <AszfMondat />
+                      </div>
                     )}
                     <div
                       className={clx(
@@ -824,20 +827,6 @@ const Payment = ({
                   {cimkek[activeSession?.provider_id]?.title ||
                     activeSession?.provider_id}
                 </p>
-              </div>
-              <div className="flex flex-col">
-                <p className={a2 ? KICSI_CIM_A2 : KICSI_CIM}>
-                  {t("checkoutPayment.summaryDetails")}
-                </p>
-                <div
-                  className={clx(SOR, "flex items-center gap-2")}
-                  data-testid="payment-details-summary"
-                >
-                  <span className="flex h-7 w-fit items-center border border-acr-line p-2">
-                    {cimkek[selectedPaymentMethod]?.icon || <CreditCard />}
-                  </span>
-                  <p>{t("checkoutPayment.summaryNext")}</p>
-                </div>
               </div>
             </div>
           ) : paidByGiftcard ? (

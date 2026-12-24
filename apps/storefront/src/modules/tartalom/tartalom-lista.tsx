@@ -6,7 +6,22 @@ import type { TartalomListaElem } from "@lib/data/tartalom"
 import { tartalomDatum } from "@lib/util/tartalom-torzs"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
+import { MIAGOND_CIM } from "@lib/util/mi-a-gond"
+
 import TudastarKartya from "./tudastar-kartya"
+
+/** The way to the troubleshooting guides ("Mi a gond"): until now no page linked to them (test shop walk, 2026-12-24). */
+function MiAGondHivatkozas({ className }: { className: string }) {
+  return (
+    <LocalizedClientLink
+      href="/mi-a-gond"
+      className={className}
+      data-testid="tudastar-mi-a-gond"
+    >
+      {MIAGOND_CIM} →
+    </LocalizedClientLink>
+  )
+}
 
 /**
  * A TUDASTAR LISTAJA (`/hu/tudastar`, d99794b8): a publikalt cikkek legujabb elol, cimmel, datummal, bevezetoval es (ha van) boritokeppel.
@@ -39,6 +54,7 @@ export function TartalomLista({
           >
             {t("knowledge.title")}
           </h1>
+          <MiAGondHivatkozas className="mt-3 inline-flex min-h-[44px] items-center text-[15px] font-semibold text-a2-ocean underline underline-offset-2" />
           {cikkek.length === 0 ? (
             <p
               className="mt-4 text-[15px] text-a2-slate"
@@ -72,6 +88,7 @@ export function TartalomLista({
         <h1 className="text-[30px] font-normal leading-[36px] text-acr-ink small:text-[38px] small:leading-[46px]">
           {t("knowledge.title")}
         </h1>
+        <MiAGondHivatkozas className="text-[15px] text-acr-ink underline underline-offset-2" />
         {cikkek.length === 0 ? (
           <p className="text-[15px] text-acr-slate" data-testid="tudastar-ures">
             {t("knowledge.empty")}

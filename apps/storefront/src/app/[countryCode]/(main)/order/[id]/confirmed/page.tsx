@@ -12,7 +12,9 @@ import { kapcsoltRendeles } from "@lib/util/rendelesek"
 import OrderCompletedMinimal from "@modules/order/templates/order-completed-minimal"
 import OrderCompletedTemplate from "@modules/order/templates/order-completed-template"
 import { localeOf } from "@lib/i18n/locale"
+import { hibaAllapota } from "@lib/util/kedvezmeny-uzenet"
 import { Metadata } from "next"
+import { notFound } from "next/navigation"
 
 type Props = {
   params: Promise<{ countryCode: string; id: string }>
@@ -33,12 +35,17 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function OrderConfirmedPage(props: Props) {
   const params = await props.params
   const { countryCode } = params
-  const order = await retrieveOrder(params.id).catch(() => null)
-
   // A hatter 404-et ad annak, aki nem tulajdonos es nincs alairt sutije (audit
-  // A6b), es ugyanazt egy nem letezo rendelesre is: mindkettonek ugyanaz a
-  // minimalis oldal jar, szam nelkul, hogy az oldal se arulja el, melyik
-  // azonosito letezik.
+  // A6b), es ugyanazt egy nem letezo rendelesre is: mindkettonek 404 jar (a
+  // bolt-bejaras 10. hibaja, 2026-12-24: nem letezo rendelesre a koszono oldal
+  // jott), tehat az oldal tovabbra sem arulja el, melyik azonosito letezik.
+  const order = await retrieveOrder(params.id).catch((hiba) => {
+    if (hibaAllapota(hiba) === 404) notFound()
+    return null
+  })
+
+  // Nem 404, hanem a hatter nem valaszolt: aki most fizetett, ne "nincs ilyen
+  // oldal"-t kapjon. Marad a szamtalan minimalis oldal.
   if (!order) {
     return <OrderCompletedMinimal displayId={null} countryCode={countryCode} />
   }

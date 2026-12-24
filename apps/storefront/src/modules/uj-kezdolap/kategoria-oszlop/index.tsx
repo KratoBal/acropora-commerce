@@ -30,7 +30,7 @@ export default function KategoriaOszlop({
               href={`/categories/${sor.handle}`}
               className="flex min-h-[44px] items-center justify-between gap-3 px-2 text-[14px] font-medium hover:bg-[#f2f5f8]"
             >
-              <span className="truncate">{sor.nev}</span>
+              <span className="min-w-0 py-1 leading-snug">{sor.nev}</span>
               <span className="shrink-0 text-[12px] text-a2-slate">
                 {sor.darab}
               </span>

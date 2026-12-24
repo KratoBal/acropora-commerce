@@ -2,6 +2,7 @@
 
 import { sdk } from "@lib/config"
 import type { UzletiAllapot } from "@lib/util/rendelesek"
+import { hibaAllapota } from "@lib/util/kedvezmeny-uzenet"
 import medusaError from "@lib/util/medusa-error"
 import { RENDELES_MEGTEKINTES_FEJLEC } from "@lib/util/rendeles-megtekintes"
 import {
@@ -36,7 +37,14 @@ export const retrieveOrder = async (id: string) => {
       cache: "force-cache",
     })
     .then(({ order }) => order)
-    .catch((err) => medusaError(err))
+    .catch((err) => {
+      // the status travels with the thrown error: the confirmation page answers a 404 with a 404, not with the thank-you page
+      try {
+        return medusaError(err)
+      } catch (hiba) {
+        throw Object.assign(hiba as Error, { status: hibaAllapota(err) })
+      }
+    })
 }
 
 export const listOrders = async (

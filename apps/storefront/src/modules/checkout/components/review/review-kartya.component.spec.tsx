@@ -79,7 +79,7 @@ describe("a sáv az ellenőrzés lépésben", () => {
     lepes.ertek = "step=review&fizetes=stripe"
     render(<Review cart={kosar} fizetesiSzerep={null} ertesites={sav} />)
     const savElem = screen.getByTestId("split-notice")
-    const mondat = screen.getByText(/A rendelés leadásával megerősíted/)
+    const mondat = screen.getByTestId("aszf-mondat")
     const gomb = screen.getByTestId("submit-order-button")
     expect(
       savElem.compareDocumentPosition(mondat) &
@@ -137,5 +137,29 @@ describe("az ellenőrzés lépése szállítás nélkül", () => {
       />,
     )
     expect(screen.queryByTestId("submit-order-button")).toBeNull()
+  })
+})
+
+/**
+ * THE LAST STEP'S TERMS SENTENCE (test shop walk, 2026-12-24): the starter's sentence named a document the shop does not have. The last
+ * step says what the card path says: in test mode the test note, otherwise the accepted sentence with its two links.
+ */
+describe("the terms sentence of the last step", () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it("says the accepted sentence with its two links, and not the starter's", () => {
+    vi.stubEnv("NEXT_PUBLIC_LEGAL_GATE_MODE", "")
+    render(<Review cart={kosar} fizetesiSzerep={null} />)
+    const mondat = screen.getByTestId("aszf-mondat")
+    expect(mondat.querySelectorAll("a")).toHaveLength(2)
+    expect(document.body.textContent).not.toContain("visszaküldési szabályzat")
+  })
+
+  it("in test mode says the test note instead, as the card path does", () => {
+    vi.stubEnv("NEXT_PUBLIC_LEGAL_GATE_MODE", "test")
+    vi.stubEnv("NEXT_PUBLIC_BASE_URL", "https://shop-staging.acropora.hu")
+    render(<Review cart={kosar} fizetesiSzerep={null} />)
+    expect(screen.getByTestId("jogi-teszt-figyelmeztetes")).toBeInTheDocument()
+    expect(screen.queryByTestId("aszf-mondat")).toBeNull()
   })
 })

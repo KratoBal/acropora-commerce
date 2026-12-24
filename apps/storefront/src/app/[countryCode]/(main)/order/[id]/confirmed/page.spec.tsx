@@ -7,6 +7,7 @@ const adat = vi.hoisted(() => ({
   suti: undefined as string | undefined,
   vevo: null as { id: string } | null,
   rendelesek: {} as Record<string, unknown>,
+  hibaKod: 404 as number | undefined,
 }))
 vi.mock("@lib/data/cookies", () => ({
   getRendelesMegtekintes: async () => adat.suti,
@@ -16,7 +17,8 @@ vi.mock("@lib/data/customer", () => ({
 }))
 vi.mock("@lib/data/orders", () => ({
   retrieveOrder: async (id: string) => {
-    if (!adat.rendelesek[id]) throw new Error("nincs")
+    if (!adat.rendelesek[id])
+      throw Object.assign(new Error("nincs"), { status: adat.hibaKod })
     return adat.rendelesek[id]
   },
 }))
@@ -66,6 +68,7 @@ afterEach(() => {
   adat.suti = undefined
   adat.vevo = null
   adat.rendelesek = {}
+  adat.hibaKod = 404
   delete process.env.ORDER_VIEW_SECRET
 })
 
@@ -197,7 +200,12 @@ describe("a rendelés-visszaigazoló lap", () => {
     )
   })
 
-  it("a háttér 404-e (idegen vagy nem létező rendelés) ugyanazt a számtalan minimális oldalt adja", async () => {
+  it("a háttér 404-e (idegen vagy nem létező rendelés) 404-oldalt ad, nem köszönő oldalt", async () => {
+    await expect(lap("order_nincs")).rejects.toThrow("NEXT_NOT_FOUND")
+  })
+
+  it("ha a háttér nem válaszol (nem 404), a számtalan minimális oldal marad: a frissen fizető vevő nem 404-et kap", async () => {
+    adat.hibaKod = undefined
     await lap("order_nincs")
     expect(screen.getByTestId("order-complete-minimal")).toBeTruthy()
     expect(screen.queryByTestId("order-id")).toBeNull()

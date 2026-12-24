@@ -51,21 +51,68 @@ export const ASZF_SZOVEG = ASZF_PIPA_SZOVEG
 
 const HIVATKOZAS = "underline underline-offset-2 hover:text-acr-heritage"
 
-export default function AszfNegyzet() {
+/** The accepted sentence with its two links: the checkbox's label and the reminder above the last step's button. */
+function AszfReszek() {
   const t = useTranslate()
-  const a2 = useA2()
   const reszek = aszfPipaReszek(t)
-  const { elfogadva, beallit } = useAszf()
-  if (jogiKapuTesztMod())
-    return (
-      <p
-        className="border border-acr-ink px-4 py-3 text-[14px] leading-[20px] text-acr-ink"
-        data-testid="jogi-teszt-figyelmeztetes"
-        role="note"
+  return (
+    <>
+      {reszek.elso}
+      <a
+        href={ASZF_CIM}
+        target="_blank"
+        rel="noreferrer"
+        className={HIVATKOZAS}
       >
-        {t("checkoutPayment.legalTest")}
-      </p>
-    )
+        {reszek.aszf}
+      </a>
+      {reszek.koztes}
+      <a
+        href={ADATKEZELES_CIM}
+        target="_blank"
+        rel="noreferrer"
+        className={HIVATKOZAS}
+      >
+        {reszek.adatkezeles}
+      </a>
+      {reszek.vege}
+    </>
+  )
+}
+
+function TesztJogiMegjegyzes() {
+  const t = useTranslate()
+  return (
+    <p
+      className="border border-acr-ink px-4 py-3 text-[14px] leading-[20px] text-acr-ink"
+      data-testid="jogi-teszt-figyelmeztetes"
+      role="note"
+    >
+      {t("checkoutPayment.legalTest")}
+    </p>
+  )
+}
+
+/**
+ * THE LAST STEP'S REMINDER (cash on delivery, bank transfer): the box was ticked on the payment step before, so here the same
+ * sentence stands without a second box. It replaces the starter's sentence, which named a document the shop does not have.
+ */
+export function AszfMondat() {
+  if (jogiKapuTesztMod()) return <TesztJogiMegjegyzes />
+  return (
+    <p
+      className="text-[14px] leading-[22px] text-acr-ink"
+      data-testid="aszf-mondat"
+    >
+      <AszfReszek />
+    </p>
+  )
+}
+
+export default function AszfNegyzet() {
+  const a2 = useA2()
+  const { elfogadva, beallit } = useAszf()
+  if (jogiKapuTesztMod()) return <TesztJogiMegjegyzes />
   return (
     <label
       className={
@@ -88,25 +135,7 @@ export default function AszfNegyzet() {
         required
       />
       <span>
-        {reszek.elso}
-        <a
-          href={ASZF_CIM}
-          target="_blank"
-          rel="noreferrer"
-          className={HIVATKOZAS}
-        >
-          {reszek.aszf}
-        </a>
-        {reszek.koztes}
-        <a
-          href={ADATKEZELES_CIM}
-          target="_blank"
-          rel="noreferrer"
-          className={HIVATKOZAS}
-        >
-          {reszek.adatkezeles}
-        </a>
-        {reszek.vege}
+        <AszfReszek />
       </span>
     </label>
   )

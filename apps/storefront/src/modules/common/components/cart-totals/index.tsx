@@ -57,10 +57,10 @@ const CartTotals: React.FC<CartTotalsProps> = ({
             </span>
           </div>
         )}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-4">
           <span>{t("cartPage.shipping")}</span>
           {szallitasKesobb ? (
-            <span data-testid="cart-shipping-kesobb">
+            <span className="text-right" data-testid="cart-shipping-kesobb">
               {t("cartPage.shippingNextStep")}
             </span>
           ) : (
@@ -120,6 +120,16 @@ const CartTotals: React.FC<CartTotalsProps> = ({
           {penz(o.total)}
         </span>
       </div>
+      {!szallitasKesobb && (
+        // hidden until a pickup-point method is picked and its point is not (styles/globals.css): the sums still count the earlier method
+        <p
+          className="cart-shipping-fuggoben mt-2 text-[13px] leading-5 text-acr-slate"
+          role="status"
+          data-testid="cart-shipping-fuggoben"
+        >
+          {t("cartPage.shippingPending")}
+        </p>
+      )}
       {szallitasKesobb && (
         <p
           className="mt-1 text-right text-[14px] leading-[22px] text-acr-slate"

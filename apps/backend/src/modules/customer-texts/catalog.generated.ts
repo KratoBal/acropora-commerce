@@ -2384,6 +2384,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Shipping of heavy goods is charged."
   },
   {
+    "key": "cartPage.shippingPending",
+    "group": "penztar",
+    "hu": "Az összeg még az előzőleg választott szállítási móddal számol: válaszd ki a csomagpontot.",
+    "en": "The total still counts the shipping method chosen before: choose the parcel point."
+  },
+  {
     "key": "cartPage.shippingAtCheckout",
     "group": "penztar",
     "hu": "A pénztárban választod",
@@ -4178,18 +4184,6 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Payment method"
   },
   {
-    "key": "checkoutPayment.summaryDetails",
-    "group": "penztar",
-    "hu": "Fizetés részletei",
-    "en": "Payment details"
-  },
-  {
-    "key": "checkoutPayment.summaryNext",
-    "group": "penztar",
-    "hu": "Megjelenik a következő lépés",
-    "en": "Shown in the next step"
-  },
-  {
     "key": "checkoutPayment.edit",
     "group": "penztar",
     "hu": "Szerkesztés",
@@ -4200,12 +4194,6 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "penztar",
     "hu": "Ellenőrzés",
     "en": "Review"
-  },
-  {
-    "key": "checkoutPayment.reviewConfirm",
-    "group": "penztar",
-    "hu": "A rendelés leadásával megerősíted, hogy elolvastad és elfogadod az általános szerződési feltételeket, az értékesítési és visszaküldési szabályzatot, valamint az adatkezelési tájékoztatót.",
-    "en": "By placing the order you confirm that you have read and accept the general terms and conditions, the sales and returns policy, and the privacy notice."
   },
   {
     "key": "checkoutPayment.placeOrder",

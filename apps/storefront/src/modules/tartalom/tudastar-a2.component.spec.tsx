@@ -68,3 +68,13 @@ describe("a Tudástár listája az A v2 nézetben", () => {
     expect(oldal).toMatch(/a2=\{a2Aktiv\(process\.env\)\}/)
   })
 })
+
+/** No page linked to the troubleshooting guides (test shop walk, 2026-12-24). FAILS IF either look of the list loses the link. */
+describe("the way to the troubleshooting guides", () => {
+  it.each([false, true])("stands on the list (a2: %s)", (a2) => {
+    render(<TartalomLista cikkek={[elem(1)]} a2={a2} />)
+    expect(screen.getByTestId("tudastar-mi-a-gond").getAttribute("href")).toBe(
+      "/hu/mi-a-gond",
+    )
+  })
+})
