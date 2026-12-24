@@ -128,6 +128,8 @@ describe("az utánvét díja a kosár összegzésében", () => {
           item_subtotal: 99566.93,
           item_tax_total: 26883.07,
           total: 126450,
+          // the fee is there because the cart has the method it was chosen for
+          shipping_methods: [{ id: "sm_1" }],
           items: [
             {
               metadata: {
@@ -146,6 +148,44 @@ describe("az utánvét díja a kosár összegzésében", () => {
     )
     expect(screen.getByTestId("cart-cod-fee").getAttribute("data-value")).toBe(
       "450",
+    )
+  })
+
+  // the reader went back from the checkout: the method on the cart is gone or not counted, so its fee is not either
+  it("where the shipping is chosen at the checkout, the fee is neither shown nor counted", () => {
+    render(
+      <Summary
+        cart={kosar({
+          item_subtotal: 99566.93,
+          item_tax_total: 26883.07,
+          tax_total: 26883.07,
+          total: 126450,
+          items: [
+            {
+              metadata: {
+                acropora_line_item_kind: "fee",
+                fee_type: "cash_on_delivery",
+              },
+              total: 450,
+              tax_total: 95.67,
+            },
+            { metadata: null, total: 126000, tax_total: 26787.4 },
+          ],
+        })}
+      />,
+    )
+    expect(screen.getByTestId("cart-shipping").textContent).toBe(
+      "A pénztárban választod",
+    )
+    expect(screen.queryByTestId("cart-cod-fee")).toBeNull()
+    expect(screen.getByTestId("cart-total").getAttribute("data-value")).toBe(
+      "126000",
+    )
+    expect(
+      Number(screen.getByTestId("cart-taxes").getAttribute("data-value")),
+    ).toBeCloseTo(26787.4, 1)
+    expect(screen.getByTestId("cart-subtotal").getAttribute("data-value")).toBe(
+      "126000",
     )
   })
 
