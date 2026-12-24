@@ -2,7 +2,11 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { CEG } from "@lib/ceg"
-import { ablakNyitva, nezettTermek, TERMEKCSIK_ID } from "@lib/sutyerak/allapot"
+import {
+  ablakNyitva,
+  nezettTermek,
+  termekcsikHelye,
+} from "@lib/sutyerak/allapot"
 import type { SutyerakKartya } from "@lib/sutyerak/szerzodes"
 
 vi.mock("next/navigation", () => ({
@@ -174,7 +178,7 @@ describe("open", () => {
   it("keeps the strip's empty place under the notice", async () => {
     await kirajzol()
     await kinyit()
-    const hely = document.getElementById(TERMEKCSIK_ID)!
+    const hely = termekcsikHelye.most()!
     expect(hely).toBeEmptyDOMElement()
     expect(hely.previousElementSibling).toHaveTextContent(
       "A beszélgetésedet a webshopunk nem tárolja.",

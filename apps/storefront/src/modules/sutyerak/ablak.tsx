@@ -11,7 +11,11 @@ import {
 
 import { useTranslate } from "@lib/i18n/use-translate"
 import type { Key } from "@lib/i18n/dictionary"
-import { ablakNyitva, nezettTermek, TERMEKCSIK_ID } from "@lib/sutyerak/allapot"
+import {
+  ablakNyitva,
+  nezettTermek,
+  termekcsikHelye,
+} from "@lib/sutyerak/allapot"
 import { KERDES_MAX } from "@lib/sutyerak/szerzodes"
 import { jogiOldal } from "@lib/util/fogyasztobarat"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -54,6 +58,8 @@ const FOKUSZALHATO =
   'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 const zarj = () => ablakNyitva.legyen(false)
+
+const csikHely = (elem: HTMLElement | null) => termekcsikHelye.legyen(elem)
 
 /** On a phone the window covers the page, so a followed link must close it. */
 const zarjTelefonon = () => {
@@ -287,8 +293,8 @@ export function Ablak() {
           {t("sutyerak.privacy")}
         </LocalizedClientLink>
       </p>
-      {/* the product strip is drawn here by the product page (`TERMEKCSIK_ID`); empty elsewhere */}
-      <div id={TERMEKCSIK_ID} className="sk-csik-hely" />
+      {/* the product strip is drawn here by the product page (`termekcsik.tsx`); empty elsewhere */}
+      <div ref={csikHely} className="sk-csik-hely" />
       <div
         ref={torzs}
         className="sk-torzs"

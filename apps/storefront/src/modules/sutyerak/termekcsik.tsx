@@ -1,7 +1,6 @@
 "use client"
 
 import Image from "next/image"
-import { useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
 
 import { useTranslate } from "@lib/i18n/use-translate"
@@ -11,6 +10,8 @@ import { BTN_SECONDARY, LINK } from "@modules/common/megjelenes"
 import { useVasarlas } from "@modules/products/components/vasarlas/kontextus"
 import { useSavKosar } from "@modules/products/components/vasarlas/sav-kosar"
 
+import { telefonE, useTar } from "./hasznalat"
+
 /**
  * "EZT NEZED MOST" (kartya 99a83bee, Picasso jobb-sarok/3-valasz-termeklap): a nyitott ablak gepen a termeklap Kosarba gombjat takarja, telefonon az egesz lapot, ezert az ablak tetejen
  * all egy masik, ami UGYANAZT teszi (a beallitott valtozat es darabszam, `useSavKosar`). A termeklap rajzolja az ablakba; zart ablaknal, vagy ha nincs ablak, nem rajzol semmit.
@@ -18,11 +19,7 @@ import { useSavKosar } from "@modules/products/components/vasarlas/sav-kosar"
  */
 export default function SutyerakTermekcsik() {
   const t = useTranslate()
-  const hely = useSyncExternalStore(
-    termekcsikHelye.figyel,
-    termekcsikHelye.most,
-    termekcsikHelye.kezdo,
-  )
+  const hely = useTar(termekcsikHelye)
   const termek = useVasarlas()?.product
   const sav = useSavKosar({ valasztasElott: () => ablakNyitva.legyen(false) })
   if (!hely || !termek || !sav) return null
@@ -48,6 +45,10 @@ export default function SutyerakTermekcsik() {
           {sav.hozzaadva ? (
             <LocalizedClientLink
               href="/cart"
+              // telefonon az ablak az egesz lapot takarja, a kosarat is takarna
+              onClick={() => {
+                if (telefonE()) ablakNyitva.legyen(false)
+              }}
               // a koppintasi terulet 44 px, a szoveg kicsi marad
               className={`${LINK} relative before:absolute before:inset-x-0 before:-inset-y-[13px] before:content-['']`}
             >
