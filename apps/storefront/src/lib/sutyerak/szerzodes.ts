@@ -16,7 +16,7 @@ export const KERDES_MAX = 1000
 export const ELOZMENY_MAX = 20
 /** Egy korabbi uzenet leghosszabb szovege (a hosszabbat `elozmenyKuldeshez` levagja). */
 export const UZENET_MAX = 4000
-export const TERMEKNEV_MAX = 200
+export const HANDLE_MAX = 200
 export const KARTYA_MAX = 3
 
 /**
@@ -37,7 +37,7 @@ export type SutyerakKerdes = {
   kerdes: string
   /** A korabbi uzenetek, a legregebbi elol, a mostani kerdes NELKUL. Az elso kerdesnel ures. */
   elozmeny: SutyerakUzenet[]
-  /** A most nyitott termeklap termekenek neve; mas lapon hianyzik. */
+  /** A most nyitott termeklap handle-je (a nevet a hatter olvassa ki, mert az a modell utasitasai koze kerul); mas lapon hianyzik. */
   termek?: string
 }
 
@@ -140,14 +140,14 @@ export const elozmenyKuldeshez = (
     .map(({ ki, szoveg, termek }) => ({
       ki,
       szoveg: vag(szoveg.trimStart(), UZENET_MAX),
-      ...(termek ? { termek: vag(termek, TERMEKNEV_MAX) } : {}),
+      ...(termek ? { termek: vag(termek, HANDLE_MAX) } : {}),
     }))
 
 /** A keres, ellenorizve; `null`: hibas alak, az utvonal 400-at ad. A vevo szoveget a hiba nem ismetli meg. */
 export function kerdesOlvas(torzs: unknown): SutyerakKerdes | null {
   const k = objektum(torzs)
   const termekJo = (t: unknown): t is string | undefined =>
-    t === undefined || (typeof t === "string" && t.length <= TERMEKNEV_MAX)
+    t === undefined || (typeof t === "string" && t.length <= HANDLE_MAX)
   if (
     typeof k?.kerdes !== "string" ||
     !k.kerdes.trim() ||

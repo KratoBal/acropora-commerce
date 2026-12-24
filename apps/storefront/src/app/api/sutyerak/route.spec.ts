@@ -92,10 +92,10 @@ describe("POST /api/sutyerak", () => {
       keres({
         kerdes: "Kapható?",
         elozmeny: [
-          { ki: "vevo", szoveg: "Szia", termek: "AMIN" },
+          { ki: "vevo", szoveg: "Szia", termek: "amin" },
           { ki: "sutyerak", szoveg: "Szia!" },
         ],
-        termek: "AMIN",
+        termek: "amin",
       }),
     )
     expect(await valasz.json()).toEqual({
@@ -111,10 +111,10 @@ describe("POST /api/sutyerak", () => {
     expect(torzs).toEqual({
       message: "Kapható?",
       history: [
-        { role: "user", content: "Szia", viewing: "AMIN" },
+        { role: "user", content: "Szia", viewing: "amin" },
         { role: "assistant", content: "Szia!" },
       ],
-      viewing: "AMIN",
+      viewing: "amin",
     })
     expect(fejlec["x-publishable-api-key"]).toBe("pk_test")
     expect(fejlec[SUTYERAK_FEJLEC]).toMatch(
