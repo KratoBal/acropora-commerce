@@ -278,14 +278,14 @@ describe("a gift card against the page's own sums", () => {
       />,
     )
     expect(fizetendo()).toBe(0)
-    expect(screen.getByTestId("cart-gift-card").getAttribute("data-value")).toBe(
-      "20000",
-    )
+    expect(
+      screen.getByTestId("cart-gift-card").getAttribute("data-value"),
+    ).toBe("20000")
     // with a row chosen the fee of that row is due again, and the card covers what it can of it
     valaszt(3)
     expect(fizetendo()).toBe(0)
-    expect(screen.getByTestId("cart-gift-card").getAttribute("data-value")).toBe(
-      "21150",
-    )
+    expect(
+      screen.getByTestId("cart-gift-card").getAttribute("data-value"),
+    ).toBe("21150")
   })
 })
