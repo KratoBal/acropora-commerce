@@ -29,7 +29,7 @@ export const FELAD_MS = 60_000
 export type SutyerakUzenet = {
   ki: "vevo" | "sutyerak"
   szoveg: string
-  /** Annak a termeknek a neve, amelynek a lapjan a vevo ezt irta. */
+  /** Annak a termeknek a handle-je, amelynek a lapjan a vevo ezt irta. */
   termek?: string
 }
 
