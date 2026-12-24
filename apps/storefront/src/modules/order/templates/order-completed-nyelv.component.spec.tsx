@@ -21,7 +21,7 @@ vi.mock("@modules/checkout/components/foxpost-logo", () => ({
   default: () => <span data-testid="foxpost-logo" />,
 }))
 
-import OrderCompletedMinimal from "./order-completed-minimal"
+import OrderNotShown from "./order-not-shown"
 import OrderCompletedTemplate from "./order-completed-template"
 
 afterEach(cleanup)
@@ -159,24 +159,20 @@ describe("a visszaigazoló oldal nyelve", () => {
     expect(document.body.textContent).toContain("Cash on delivery")
   })
 
-  it("a minimális oldal két nyelven", async () => {
+  it("a semleges oldal két nyelven", async () => {
     const { unmount } = render(
-      await szerverFa(
-        <OrderCompletedMinimal displayId={50} countryCode="hu" />,
-      ),
+      await szerverFa(<OrderNotShown countryCode="hu" signedIn={false} />),
     )
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "Köszönjük a rendelésed!",
+      "Ezt a rendelést itt nem tudjuk megmutatni",
     )
     unmount()
-    render(
-      await szerverFa(
-        <OrderCompletedMinimal displayId={50} countryCode="en-hu" />,
-      ),
-    )
+    render(await szerverFa(<OrderNotShown countryCode="en-hu" signedIn />))
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "Thank you for your order!",
+      "We cannot show this order here",
     )
-    expect(screen.getByTestId("rendeleseim").textContent).toBe("Open my orders")
+    expect(screen.getByTestId("order-not-shown-account").textContent).toBe(
+      "My orders",
+    )
   })
 })

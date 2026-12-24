@@ -1722,8 +1722,12 @@ export const hu = {
     thanksShort: "Köszönjük!",
     success: "Rendelés sikeres",
     emailLine: "A rendeléshez megadott e-mail-cím:",
-    minimalText:
-      "A rendelésed részleteit a visszaigazoló e-mailben találod. Ha van fiókod, a rendeléseidet bejelentkezés után a Rendeléseim oldalon is megnézheted.",
+    hiddenTitle: "Ezt a rendelést itt nem tudjuk megmutatni",
+    hiddenText:
+      "Ha most rendeltél, a részleteket a visszaigazoló levélben találod. Ha van fiókod, belépés után a Rendeléseim között is látod.",
+    hiddenSignIn: "Belépés",
+    hiddenOrders: "Rendeléseim",
+    hiddenContact: "Kapcsolat",
     openOrders: "Rendeléseim megnyitása",
     viewOrderGuest: "Rendelés megtekintése",
     backToShop: "Vissza a webshophoz",

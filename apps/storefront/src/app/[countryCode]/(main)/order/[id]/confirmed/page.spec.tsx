@@ -7,7 +7,6 @@ const adat = vi.hoisted(() => ({
   suti: undefined as string | undefined,
   vevo: null as { id: string } | null,
   rendelesek: {} as Record<string, unknown>,
-  hibaKod: 404 as number | undefined,
 }))
 vi.mock("@lib/data/cookies", () => ({
   getRendelesMegtekintes: async () => adat.suti,
@@ -17,8 +16,7 @@ vi.mock("@lib/data/customer", () => ({
 }))
 vi.mock("@lib/data/orders", () => ({
   retrieveOrder: async (id: string) => {
-    if (!adat.rendelesek[id])
-      throw Object.assign(new Error("nincs"), { status: adat.hibaKod })
+    if (!adat.rendelesek[id]) throw new Error("nincs")
     return adat.rendelesek[id]
   },
 }))
@@ -68,7 +66,6 @@ afterEach(() => {
   adat.suti = undefined
   adat.vevo = null
   adat.rendelesek = {}
-  adat.hibaKod = 404
   delete process.env.ORDER_VIEW_SECRET
 })
 
@@ -96,13 +93,14 @@ const lap = async (id: string) =>
   )
 
 describe("a rendelés-visszaigazoló lap", () => {
-  it("az azonosító egyedül csak a rendelésszámot és a köszönetet mutatja, az e-mail-címet nem", async () => {
+  it("az azonosító egyedül a semleges oldalt adja: se köszönet, se rendelésszám, se e-mail-cím", async () => {
     adat.rendelesek = { order_A: rendeles("order_A") }
     await lap("order_A")
-    expect(screen.getByTestId("order-complete-minimal")).toBeTruthy()
-    expect(screen.getByTestId("order-id").textContent).toBe("#50")
+    expect(screen.getByTestId("order-not-shown")).toBeTruthy()
     expect(screen.queryByTestId("reszletes")).toBeNull()
     expect(document.body.textContent).not.toContain("vevo@example.test")
+    expect(document.body.textContent).not.toContain("50")
+    expect(document.body.textContent).not.toContain("Köszönjük")
   })
 
   it("a leadáskor kapott aláírt süti megnyitja a részleteket", async () => {
@@ -132,7 +130,7 @@ describe("a rendelés-visszaigazoló lap", () => {
     adat.vevo = { id: "cus_masik" }
     await lap("order_A")
     expect(screen.queryByTestId("reszletes")).toBeNull()
-    expect(screen.getByTestId("order-complete-minimal")).toBeTruthy()
+    expect(screen.getByTestId("order-not-shown")).toBeTruthy()
   })
 
   // A VENDÉG BEJÁRATA (a „Rendelésem” oldal hiánylistája, 2026-11-05): a sablon megtudja, hogy a látogató nincs
@@ -200,19 +198,32 @@ describe("a rendelés-visszaigazoló lap", () => {
     )
   })
 
-  it("a háttér 404-e (idegen vagy nem létező rendelés) 404-oldalt ad, nem köszönő oldalt", async () => {
-    await expect(lap("order_nincs")).rejects.toThrow("NEXT_NOT_FOUND")
-  })
-
-  it("ha a háttér nem válaszol (nem 404), a számtalan minimális oldal marad: a frissen fizető vevő nem 404-et kap", async () => {
-    adat.hibaKod = undefined
+  it("a nem létező, az idegen és a lejárt rendelés ugyanazt az oldalt adja", async () => {
     await lap("order_nincs")
-    expect(screen.getByTestId("order-complete-minimal")).toBeTruthy()
-    expect(screen.queryByTestId("order-id")).toBeNull()
-    expect(screen.queryByTestId("reszletes")).toBeNull()
+    const nemLetezo = document.body.innerHTML
+    cleanup()
+    adat.rendelesek = { order_A: rendeles("order_A") }
+    await lap("order_A")
+    expect(document.body.innerHTML).toBe(nemLetezo)
   })
 
-  it("a lap címe és az idegen rendelés minimális oldala a lap nyelvén áll", async () => {
+  it("a két gomb: a látogatónak Belépés a fiókhoz, a belépett vevőnek Rendeléseim; mindkettőnek Kapcsolat", async () => {
+    await lap("order_nincs")
+    expect(
+      screen.getByRole("link", { name: "Belépés" }).getAttribute("href"),
+    ).toBe("/account")
+    expect(
+      screen.getByRole("link", { name: "Kapcsolat" }).getAttribute("href"),
+    ).toBe("/elerhetosegek")
+    cleanup()
+    adat.vevo = { id: "cus_1" }
+    await lap("order_nincs")
+    expect(
+      screen.getByRole("link", { name: "Rendeléseim" }).getAttribute("href"),
+    ).toBe("/account/orders")
+  })
+
+  it("a lap címe és a semleges oldal a lap nyelvén áll", async () => {
     const params = (countryCode: string) =>
       ({ params: Promise.resolve({ id: "order_A", countryCode }) }) as never
     expect((await generateMetadata(params("hu"))).title).toBe(
@@ -224,7 +235,7 @@ describe("a rendelés-visszaigazoló lap", () => {
     adat.rendelesek = { order_A: rendeles("order_A") }
     render(await szerverFa(await OrderConfirmedPage(params("en-hu"))))
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "Thank you for your order!",
+      "We cannot show this order here",
     )
     expect(document.body.textContent).not.toContain("vevo@example.test")
   })

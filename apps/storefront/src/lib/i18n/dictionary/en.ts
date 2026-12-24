@@ -1674,8 +1674,12 @@ export const en: Dictionary = {
     thanksShort: "Thank you!",
     success: "Order placed",
     emailLine: "The email address you gave for the order:",
-    minimalText:
-      "You find the details of your order in the confirmation email. If you have an account, you can also see your orders on the My orders page after signing in.",
+    hiddenTitle: "We cannot show this order here",
+    hiddenText:
+      "If you have just ordered, the details are in the confirmation email. If you have an account, you also find it under My orders after signing in.",
+    hiddenSignIn: "Sign in",
+    hiddenOrders: "My orders",
+    hiddenContact: "Contact",
     openOrders: "Open my orders",
     viewOrderGuest: "View your order",
     backToShop: "Back to the shop",
