@@ -1,0 +1,313 @@
+/**
+ * THE CONVERSATION WITH SUTYERAK (card 99a83bee, contract `lib/sutyerak/szerzodes.ts`). It lives outside React: the window is
+ * closed and opened again, and a navigation from the home page to a product page swaps the frame, while a question in flight
+ * must still arrive.
+ *
+ * WHERE IT IS KEPT: `sessionStorage` (until the tab is closed, across page loads). The server stores nothing of a guest's text.
+ * If the storage throws (blocked site data), the conversation lives in memory and nothing fails.
+ */
+import { ablakNyitva, tar } from "@lib/sutyerak/allapot"
+import {
+  elozmenyKuldeshez,
+  FELAD_MS,
+  LASSU_MS,
+  SUTYERAK_UT,
+  TERMEKNEV_MAX,
+  valaszOlvas,
+  type SutyerakBeallitas,
+  type SutyerakKartya,
+  type SutyerakUzenet,
+} from "@lib/sutyerak/szerzodes"
+
+export type AblakUzenet = SutyerakUzenet & {
+  kartyak?: SutyerakKartya[]
+  kollega?: boolean
+}
+
+/** The question that has no answer (yet). It is not part of the history that travels with the next question. */
+export type Fuggo = { kerdes: string; termek?: string } & (
+  | { fazis: "var" | "lassu" | "hiba" }
+  | { fazis: "korlat"; ki: "vendeg" | "mindenki" | "vevo" }
+)
+
+export type Beszelgetes = {
+  uzenetek: AblakUzenet[]
+  fuggo: Fuggo | null
+  /** The text in the input field. */
+  piszkozat: string
+}
+
+const URES: Beszelgetes = { uzenetek: [], fuggo: null, piszkozat: "" }
+
+export const TAROLO_KULCS = "acropora.sutyerak.beszelgetes"
+export const REJTVE_KULCS = "acropora.sutyerak.rejtve"
+
+export const beszelgetes = tar<Beszelgetes>(URES)
+/** `null` until the route answered: nothing of the chat is drawn before that. */
+export const beallitas = tar<SutyerakBeallitas | null>(null)
+/** The visitor hid the figure with its X; the footer link brings it back. */
+export const rejtve = tar(false)
+
+/** Whether the stored conversation was written while signed in: such a one is not shown to the next person on the computer. */
+let belepveIrtak = false
+type Keres = { megszakito: AbortController; idok: number[] }
+let folyamatban: Keres | null = null
+
+function olvas(kulcs: string): string | null {
+  try {
+    return window.sessionStorage.getItem(kulcs)
+  } catch {
+    return null
+  }
+}
+
+function ir(kulcs: string, ertek: string | null): void {
+  try {
+    if (ertek === null) window.sessionStorage.removeItem(kulcs)
+    else window.sessionStorage.setItem(kulcs, ertek)
+  } catch {
+    // blocked or full storage: the conversation stays in memory
+  }
+}
+
+function mentes(a: Beszelgetes): void {
+  // a question without an answer comes back after a reload as the text of the field, not as a bubble nobody answers
+  const piszkozat = a.piszkozat || a.fuggo?.kerdes || ""
+  ir(
+    TAROLO_KULCS,
+    a.uzenetek.length || piszkozat
+      ? JSON.stringify({
+          uzenetek: a.uzenetek,
+          piszkozat,
+          belepve: belepveIrtak,
+        })
+      : null,
+  )
+}
+
+function legyen(uj: Beszelgetes): void {
+  beszelgetes.legyen(uj)
+  mentes(uj)
+}
+
+const uzenetE = (u: unknown): u is AblakUzenet => {
+  const m = u as AblakUzenet | null
+  return (
+    !!m &&
+    (m.ki === "vevo" || m.ki === "sutyerak") &&
+    typeof m.szoveg === "string" &&
+    (m.kartyak === undefined || Array.isArray(m.kartyak))
+  )
+}
+
+/** The stored conversation and the hidden mark, read once the page is in the browser. */
+export function betoltes(): void {
+  if (olvas(REJTVE_KULCS)) rejtve.legyen(true)
+  const a = beszelgetes.most()
+  if (a.uzenetek.length || a.fuggo || a.piszkozat) return
+  try {
+    const t = JSON.parse(olvas(TAROLO_KULCS) ?? "null") as {
+      uzenetek?: unknown
+      piszkozat?: unknown
+      belepve?: unknown
+    } | null
+    if (!t || !Array.isArray(t.uzenetek)) return
+    belepveIrtak = t.belepve === true
+    beszelgetes.legyen({
+      uzenetek: t.uzenetek.filter(uzenetE),
+      fuggo: null,
+      piszkozat: typeof t.piszkozat === "string" ? t.piszkozat : "",
+    })
+  } catch {
+    // a broken stored value: start with an empty conversation
+  }
+}
+
+/** Sign-out and account deletion: nothing of the conversation may stay for the next person. */
+export function torles(): void {
+  megszakit()
+  belepveIrtak = false
+  beszelgetes.legyen(URES)
+  ir(TAROLO_KULCS, null)
+  ablakNyitva.legyen(false)
+}
+
+/** Asked when the frame loads, and again at every opening: a sign-in, a sign-out or the admin's switch may have come between. */
+export async function beallitasBetoltes(): Promise<void> {
+  let uj: SutyerakBeallitas = { be: false, belepve: false }
+  try {
+    const valasz = await fetch(SUTYERAK_UT, { cache: "no-store" })
+    if (valasz.ok) {
+      const t = (await valasz.json()) as Partial<SutyerakBeallitas> | null
+      uj = { be: t?.be === true, belepve: t?.belepve === true }
+    }
+  } catch {
+    // no route or no network: the chat is off
+  }
+  // written while signed in, and now nobody is: the sign-out happened elsewhere (another tab, an expired session)
+  if (belepveIrtak && !uj.belepve) {
+    belepveIrtak = false
+    legyen(URES)
+  }
+  if (uj.belepve) belepveIrtak = true
+  beallitas.legyen(uj)
+  if (!uj.be) ablakNyitva.legyen(false)
+}
+
+export function piszkozat(szoveg: string): void {
+  legyen({ ...beszelgetes.most(), piszkozat: szoveg })
+}
+
+function megszakit(): void {
+  if (!folyamatban) return
+  folyamatban.idok.forEach((i) => window.clearTimeout(i))
+  folyamatban.megszakito.abort()
+  folyamatban = null
+}
+
+export const valaszraVar = (f: Fuggo | null): boolean =>
+  f?.fazis === "var" || f?.fazis === "lassu"
+
+/** Sends one question. While one is in flight, a second is not sent (`false`). */
+export function kuldes(kerdes: string, termek?: string): boolean {
+  const szoveg = kerdes.trim()
+  const elozo = beszelgetes.most()
+  if (!szoveg || folyamatban || elozo.fuggo?.fazis === "korlat") return false
+
+  const nev = termek?.slice(0, TERMEKNEV_MAX)
+  const alap = { kerdes: szoveg, ...(nev ? { termek: nev } : {}) }
+  const megszakito = new AbortController()
+  const ez: Keres = { megszakito, idok: [] }
+  folyamatban = ez
+
+  const lezar = (fazisra: () => void) => {
+    // a stopped, timed-out or replaced question: its late answer changes nothing
+    if (folyamatban !== ez) return
+    ez.idok.forEach((i) => window.clearTimeout(i))
+    folyamatban = null
+    fazisra()
+  }
+  const hiba = () =>
+    lezar(() =>
+      legyen({
+        ...beszelgetes.most(),
+        fuggo: { ...alap, fazis: "hiba" },
+      }),
+    )
+
+  ez.idok.push(
+    window.setTimeout(() => {
+      if (folyamatban === ez)
+        legyen({
+          ...beszelgetes.most(),
+          fuggo: { ...alap, fazis: "lassu" },
+        })
+    }, LASSU_MS),
+    window.setTimeout(() => {
+      hiba()
+      megszakito.abort()
+    }, FELAD_MS),
+  )
+
+  legyen({
+    ...elozo,
+    fuggo: { ...alap, fazis: "var" },
+    // a repeated or a quick question leaves what the visitor was typing
+    piszkozat: elozo.piszkozat.trim() === szoveg ? "" : elozo.piszkozat,
+  })
+
+  void (async () => {
+    let torzs: unknown = null
+    try {
+      const valasz = await fetch(SUTYERAK_UT, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        signal: megszakito.signal,
+        body: JSON.stringify({
+          ...alap,
+          elozmeny: elozmenyKuldeshez(elozo.uzenetek),
+        }),
+      })
+      torzs = await valasz.json()
+    } catch {
+      // an error page, a cut body or no network reads as `nem_elerheto` below
+    }
+    const v = valaszOlvas(torzs)
+    if (v.allapot === "nem_elerheto") return hiba()
+    lezar(() => {
+      const most = beszelgetes.most()
+      if (v.allapot === "kikapcsolva") {
+        legyen({ ...most, fuggo: null, piszkozat: szoveg })
+        beallitas.legyen({ be: false, belepve: false })
+        ablakNyitva.legyen(false)
+        return
+      }
+      if (v.allapot === "korlat") {
+        // the text stays, so it can be sent again after signing in
+        legyen({
+          ...most,
+          piszkozat: szoveg,
+          fuggo: { ...alap, fazis: "korlat", ki: v.ki },
+        })
+        return
+      }
+      legyen({
+        ...most,
+        fuggo: null,
+        uzenetek: [
+          ...most.uzenetek,
+          { ki: "vevo", szoveg, ...(nev ? { termek: nev } : {}) },
+          {
+            ki: "sutyerak",
+            szoveg: v.szoveg,
+            kartyak: v.kartyak.slice(0, 3),
+            kollega: v.kollega,
+          },
+        ],
+      })
+    })
+  })()
+  return true
+}
+
+/** The Stop button: the request is cancelled and the question goes back into the field. */
+export function leallitas(): void {
+  const a = beszelgetes.most()
+  if (!valaszraVar(a.fuggo)) return
+  megszakit()
+  legyen({ ...a, fuggo: null, piszkozat: a.piszkozat || a.fuggo!.kerdes })
+}
+
+/** „Próbáld újra": the same question with the same content. */
+export function ujra(): void {
+  const f = beszelgetes.most().fuggo
+  if (f?.fazis === "hiba") kuldes(f.kerdes, f.termek)
+}
+
+/** Leaving for the sign-in or the registration page: the limit box must not wait there for the return. */
+export function korlatElengedese(): void {
+  const a = beszelgetes.most()
+  if (a.fuggo?.fazis === "korlat") legyen({ ...a, fuggo: null })
+  ablakNyitva.legyen(false)
+}
+
+export function elrejtes(): void {
+  rejtve.legyen(true)
+  ir(REJTVE_KULCS, "1")
+}
+
+export function elohivas(): void {
+  rejtve.legyen(false)
+  ir(REJTVE_KULCS, null)
+  ablakNyitva.legyen(true)
+}
+
+/** Tests only: the module keeps state between renders, so each test starts from nothing. */
+export function alaphelyzet(): void {
+  megszakit()
+  belepveIrtak = false
+  beszelgetes.legyen(URES)
+  beallitas.legyen(null)
+  rejtve.legyen(false)
+  ablakNyitva.legyen(false)
+}
