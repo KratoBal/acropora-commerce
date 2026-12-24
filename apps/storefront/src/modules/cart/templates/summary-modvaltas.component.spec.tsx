@@ -182,3 +182,66 @@ describe.each([
 /** a bolt formatuma: ezres tagolas szokozzel (a node alapertelmezett magyar formatuma a negyjegyunel nem tagol) */
 const fmt = (n: number) =>
   `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} Ft`
+
+/**
+ * THE FEE GOES WITH THE SHIPPING (acrobot 81171): back from the checkout with cash on delivery, the earlier method is still on the
+ * cart and the selector does not confirm it. FAILS IF the fee row or its 450 Ft stays in Fizetendő, or the VAT keeps its VAT.
+ */
+describe("the cash-on-delivery fee while the method is not confirmed on the cart", () => {
+  const dijas = () => {
+    const alap = kosar(20000, 3500) as unknown as {
+      items: unknown[]
+      item_subtotal: number
+      item_tax_total: number
+      tax_total: number
+      total: number
+    }
+    return {
+      ...alap,
+      items: [
+        ...alap.items,
+        {
+          id: "li_dij",
+          quantity: 1,
+          metadata: {
+            acropora_line_item_kind: "fee",
+            fee_type: "cash_on_delivery",
+          },
+          total: 450,
+          tax_total: (450 * 27) / 127,
+        },
+      ],
+      item_subtotal: alap.item_subtotal + 450 / 1.27,
+      item_tax_total: alap.item_tax_total + (450 * 27) / 127,
+      tax_total: alap.tax_total + (450 * 27) / 127,
+      total: alap.total + 450,
+    } as never
+  }
+
+  it("is not shown and not counted, whatever row is chosen", () => {
+    render(
+      <Summary
+        cart={dijas()}
+        szallitas={{
+          sorok: szallitasValasztoSorok({
+            opciok,
+            osztaly,
+            ingyenes: { sorok: hatarok, arukOsszege: 20000 },
+            t,
+            locale: "hu",
+            penznem: "huf",
+          }),
+          csakBolti: false,
+          szetvalasztott: false,
+        }}
+      />,
+    )
+    expect(screen.queryByTestId("cart-cod-fee")).toBeNull()
+    expect(fizetendo()).toBe(20000)
+    afaRendben(20000, 0)
+    valaszt(3)
+    expect(screen.queryByTestId("cart-cod-fee")).toBeNull()
+    expect(fizetendo()).toBe(21150)
+    afaRendben(20000, 1150)
+  })
+})

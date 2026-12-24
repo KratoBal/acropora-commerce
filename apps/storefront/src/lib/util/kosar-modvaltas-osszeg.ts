@@ -45,6 +45,27 @@ export function modvaltasOsszeg(
   }
 }
 
+/**
+ * THE CASH-ON-DELIVERY FEE GOES WITH THE SHIPPING (acrobot 81171, 2026-12-24). While the cart page does not count the cart's
+ * shipping method ("A pénztárban választod": no method, or one the customer has not confirmed here), it does not count the fee
+ * that came with that method either: the fee row goes, and its gross and its VAT leave the total and the VAT row. The fee stays
+ * a line of the cart: in the checkout the payment choice stands, and the fee is shown and counted there as before.
+ *
+ * `dijAfa`: the VAT of the fee line(s).
+ */
+export function utanvetDijNelkul(
+  o: KosarOsszegek,
+  dijAfa: number,
+): KosarOsszegek {
+  if (!o.codFee) return o
+  return {
+    ...o,
+    codFee: 0,
+    tax: o.tax - dijAfa,
+    total: o.total - o.codFee,
+  }
+}
+
 /** Az afa kulcsa a kosarbol: a kosar sajat szallitasabol, ha van, kulonben a tetelekbol, ha egyforma a kulcsuk; `null`, ha nem egyertelmu. */
 export function kosarAfaKulcs(k: {
   item_subtotal?: number | null
