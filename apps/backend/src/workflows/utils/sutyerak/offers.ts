@@ -13,6 +13,9 @@ import { ContainerRegistrationKeys, getVariantAvailability, QueryContext } from 
  */
 export type Offer = { sku: string; variant: string; priceHuf: number | null; availability: "in_stock" | "orderable" | "unavailable" }
 
+/** The AI refuses the whole question over a longer name (`LINE_MAX` there). */
+const VARIANT_MAX = 300
+
 type Row = {
   id: string
   sku?: string | null
@@ -51,8 +54,9 @@ export const shopOffers = async (scope: Pick<MedusaContainer, "resolve">, which:
   const stock = await getVariantAvailability(query, { variant_ids: rows.map(({ id }) => id), sales_channel_id: channelId })
   return rows.map((row) => ({
     sku: row.sku!,
-    variant: row.title?.trim() ?? "",
-    priceHuf: row.calculated_price?.calculated_amount || null,
+    variant: row.title?.trim().slice(0, VARIANT_MAX) ?? "",
+    // whole forints, as the page writes it
+    priceHuf: Math.round(row.calculated_price?.calculated_amount ?? 0) || null,
     availability: availabilityOf(row, Number(stock[row.id]?.availability) || 0),
   }))
 }
