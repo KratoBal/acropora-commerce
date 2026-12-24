@@ -89,6 +89,22 @@ describe("az Ezt nézed most csík", () => {
     expect(ablakNyitva.most()).toBe(true)
   })
 
+  it("telefonon a kosar megnyitasa bezarja az ablakot, gepen nem", async () => {
+    let telefon = false
+    vi.stubGlobal("matchMedia", () => ({ matches: telefon }))
+    rajzol()
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button"))
+    })
+    const kosar = screen.getByRole("link", { name: "Kosár megnyitása" })
+    fireEvent.click(kosar)
+    expect(ablakNyitva.most()).toBe(true)
+    telefon = true
+    fireEvent.click(kosar)
+    expect(ablakNyitva.most()).toBe(false)
+    vi.unstubAllGlobals()
+  })
+
   it("elobb valasztani kell: az ablak bezarul, es csak utana ugrik a valasztohoz", () => {
     const valaszto = document.body.appendChild(document.createElement("div"))
     valaszto.id = "vaz-mennyiseg"
