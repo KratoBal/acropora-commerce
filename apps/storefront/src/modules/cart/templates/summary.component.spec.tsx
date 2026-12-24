@@ -12,8 +12,11 @@ vi.mock("next/navigation", () => ({ useParams: () => ({ countryCode: "hu" }) }))
 vi.mock("@modules/checkout/components/discount-code", () => ({
   default: () => null,
 }))
+// the card field only shows what the page hands it
 vi.mock("@modules/checkout/components/gift-card-code", () => ({
-  default: () => null,
+  default: ({ osszeg }: { osszeg?: number }) => (
+    <span data-testid="kartya-mezo" data-value={osszeg} />
+  ),
 }))
 vi.mock("@modules/common/components/localized-client-link", () => ({
   default: ({
@@ -427,5 +430,30 @@ describe("a kosár gombja és a szállítási mód megerősítése", () => {
       vitest.restoreAllMocks()
       torolMegerositesMemoriat()
     }
+  })
+})
+
+/**
+ * A KÁRTYA NAGYOBB, MINT AMIT A LAP SZÁMOL (teszt 2026-12-25: a mező -11 500-at, az összegzés sora -8 000-et mondott). MI
+ * PIROSÍT: a kód-mező a kosár nyers jóváírását írja ki, nem az összegzés sorának számát.
+ */
+describe("az ajándékkártya két helye", () => {
+  it("ugyanazt a számot írja ki", () => {
+    render(
+      <Summary
+        cart={kosar({
+          item_subtotal: 6299,
+          item_tax_total: 1701,
+          tax_total: 1701,
+          credit_line_total: 11500,
+          total: -3500,
+        })}
+      />,
+    )
+    const sor = screen.getByTestId("cart-gift-card").getAttribute("data-value")
+    expect(sor).toBe("8000")
+    expect(screen.getByTestId("kartya-mezo").getAttribute("data-value")).toBe(
+      sor,
+    )
   })
 })

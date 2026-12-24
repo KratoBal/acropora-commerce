@@ -3,6 +3,11 @@
  * osszesito sorai, a termektetelek. Tiszta fuggvenyek a Medusa rendelesebol.
  */
 import { paymentInfoMap } from "@lib/constants"
+import {
+  ajandekkartyaJovairas,
+  ajandekkartyavalFizetve,
+  type KosarJovairassal,
+} from "@lib/util/ajandekkartya"
 import { translator, type Translate } from "@lib/i18n/dictionary"
 import { DEFAULT_LOCALE } from "@lib/i18n/locale"
 
@@ -29,6 +34,8 @@ type Rendeles = {
         payment_sessions?: { provider_id?: string | null }[] | null
       }[]
     | null
+  /** az ajándékkártya jóváírása (`ajandekkartyaJovairas`) */
+  credit_lines?: KosarJovairassal["credit_lines"]
 }
 
 /**
@@ -66,6 +73,8 @@ export function fizetesiMod(
   if (szolgaltato === "pp_acropora_cod") return t("checkoutPayment.modeCod")
   if (szolgaltato === "pp_acropora_transfer")
     return t("checkoutPayment.modeTransfer")
+  if (!szolgaltato && ajandekkartyavalFizetve(rendeles))
+    return t("checkoutPayment.giftCard")
   return paymentInfoMap[szolgaltato]?.title ?? ""
 }
 
@@ -93,10 +102,15 @@ export function osszesitoSorok(
     cimke: m.name ?? t("account.orderDetails.sumShipping"),
     osszeg: m.total ?? m.amount ?? 0,
   }))
+  // a kártya fizetőeszköz, a végösszeg már nélküle áll: a sora nélkül a tételek nem adják ki a végösszeget
+  const kartya = ajandekkartyaJovairas(rendeles)
   return [
     { cimke: t("account.orderDetails.sumProducts"), osszeg: termekek },
     ...dijak,
     ...szallitas,
+    ...(kartya?.osszeg
+      ? [{ cimke: t("cartPage.giftCard"), osszeg: -kartya.osszeg }]
+      : []),
   ]
 }
 

@@ -258,3 +258,37 @@ describe("a kuponkód megjegyzése", () => {
     ).toEqual([])
   })
 })
+
+/** MI PIROSÍT: a kisbetűvel beírt jó kód „nem érvényes" (mérve a teszt boltban 2026-12-25-én; az OS nagybetűvel veszi fel). */
+describe("a kisbetűvel beírt kód", () => {
+  it("az elutasítás után nagybetűvel megy újra, és nem marad hiba a lapon", async () => {
+    applyPromotions.mockImplementation(async (codes: string[]) =>
+      codes.includes("NYAR-10")
+        ? { ok: true, elfogadva: ["NYAR-10"] }
+        : { ok: false, kod: "cartPage.discountInvalid" },
+    )
+
+    await kodotKuld(" nyar-10 ")
+
+    await waitFor(() => expect(applyPromotions).toHaveBeenCalledTimes(2))
+    expect(applyPromotions.mock.calls.map((c) => c[0])).toEqual([
+      ["nyar-10"],
+      ["NYAR-10"],
+    ])
+    expect(screen.queryByTestId("discount-error-message")).toBeNull()
+  })
+
+  it("ha a webshop nem érhető el, nem próbálja újra", async () => {
+    applyPromotions.mockResolvedValue({
+      ok: false,
+      kod: "cartPage.discountUnavailable",
+    })
+
+    await kodotKuld("nyar-10")
+
+    await waitFor(() =>
+      expect(screen.getByTestId("discount-error-message")).toBeTruthy(),
+    )
+    expect(applyPromotions).toHaveBeenCalledTimes(1)
+  })
+})

@@ -25,7 +25,9 @@ import { digitalisKosar } from "@lib/util/ajandekkartya-vasarlas"
  */
 const GiftCardCode: React.FC<{
   cart: KosarJovairassal & { currency_code: string }
-}> = ({ cart }) => {
+  /** a lapon számolt jóváírás, ha a lap mást ír ki, mint a kosár (a kosár lap a még nem választott szállítást nem számolja) */
+  osszeg?: number
+}> = ({ cart, osszeg }) => {
   const { countryCode } = useParams() as { countryCode: string }
   const t = useTranslateFor(localeOf(countryCode))
   const [isOpen, setIsOpen] = React.useState(false)
@@ -61,7 +63,7 @@ const GiftCardCode: React.FC<{
             {t("cartPage.giftCard")}
             {jovairas.utolso4 ? ` (…${jovairas.utolso4})` : ""}: -{" "}
             {convertToLocale({
-              amount: jovairas.osszeg,
+              amount: osszeg ?? jovairas.osszeg,
               currency_code: cart.currency_code,
             })}
           </Text>
@@ -126,10 +128,10 @@ const GiftCardCode: React.FC<{
 }
 
 /** Csak ajandekkartya a kosarban (fc2b3d19, S4): kartya nem fizethet kartyat, es a kartya-sor nem kedvezmenyezheto, tehat a mezo nem all. */
-const GiftCardCodeHaVanMit: React.FC<{
-  cart: React.ComponentProps<typeof GiftCardCode>["cart"] &
-    NonNullable<Parameters<typeof digitalisKosar>[0]>
-}> = (props) =>
-  digitalisKosar(props.cart) ? null : <GiftCardCode {...props} />
+const GiftCardCodeHaVanMit: React.FC<
+  React.ComponentProps<typeof GiftCardCode> & {
+    cart: NonNullable<Parameters<typeof digitalisKosar>[0]>
+  }
+> = (props) => (digitalisKosar(props.cart) ? null : <GiftCardCode {...props} />)
 
 export default GiftCardCodeHaVanMit

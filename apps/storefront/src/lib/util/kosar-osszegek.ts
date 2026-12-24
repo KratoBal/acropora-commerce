@@ -8,7 +8,8 @@ import { dijSor } from "./rendeles-reszletek"
  * A számolás indoka (mért számokkal) a `CartTotals` komponens fejlécében és a
  * spec-jében áll; itt csak a szabály van:
  *
- * - a részösszeg a tételek BRUTTÓ összege (nettó + adó),
+ * - a részösszeg a tételek BRUTTÓ összege KEDVEZMÉNY ELŐTT (`original_item_total`), a kedvezmény sora is bruttó: a kettő
+ *   különbsége a fizetendő része (mérve a teszt boltban 2026-12-25: 8 000 Ft-os tétel 10%-os kuponnal „7 830 és -630” volt),
  * - a szállítás is bruttó (nettó + adó), és KEDVEZMÉNY ELŐTTI: a szállítási kedvezmény (ingyenes szállítású kupon) külön sor,
  *   nem a szállítás sorát viszi le (card 2cc0fb18, mérve a teszt boltban 2026-12-12: "Szállítás 905,38, Kedvezmény 906" olvasható
  *   volt "1 150 és -1 150" helyett),
@@ -28,6 +29,9 @@ export type KosarOsszegekBemenet = {
   currency_code: string
   item_subtotal?: number | null
   item_tax_total?: number | null
+  /** a tételek bruttó összege a kedvezmény ELŐTT és UTÁN */
+  original_item_total?: number | null
+  item_total?: number | null
   shipping_subtotal?: number | null
   shipping_tax_total?: number | null
   /** a szállítás a kedvezmény UTÁN (bruttó), és a kedvezmény ELŐTTI bruttó és nettó összege */
@@ -65,6 +69,22 @@ export type KosarOsszegek = {
 /** A forint (és minden tizedesjegy nélküli pénz) kerekítési zaja ne jelenjen meg: két tizedesre. */
 const tiszta = (value: number) => Math.round(value * 100) / 100
 
+/**
+ * A tételek bruttó összege a kedvezmény ELŐTT. A Medusa `item_subtotal`-ja a kedvezmény előtti nettó, az `item_tax_total`-ja
+ * viszont a kedvezmény UTÁNI adó, tehát a kettő összege kuponnal sehol nem szereplő szám; az `original_item_total` az, amit a
+ * vevő a sorokon lát. Ha a válasz nem hozza, marad a nettó + adó (kupon nélkül ugyanaz).
+ */
+export function tetelekBrutto(totals: {
+  original_item_total?: number | null
+  item_subtotal?: number | null
+  item_tax_total?: number | null
+}): number {
+  return (
+    totals.original_item_total ??
+    (totals.item_subtotal ?? 0) + (totals.item_tax_total ?? 0)
+  )
+}
+
 export function kosarOsszegek(totals: KosarOsszegekBemenet): KosarOsszegek {
   // a kedvezmény ELŐTTI szállítás: ha a Medusa megadja, az (bruttó); különben a nettó + adó, ahogy eddig
   const shippingGross =
@@ -92,15 +112,17 @@ export function kosarOsszegek(totals: KosarOsszegekBemenet): KosarOsszegek {
   )
   return {
     currencyCode: totals.currency_code,
-    itemGross: tiszta(
-      (totals.item_subtotal ?? 0) + (totals.item_tax_total ?? 0) - codFee,
-    ),
+    itemGross: tiszta(tetelekBrutto(totals) - codFee),
     codFee,
     shippingGross,
     shippingDiscount,
     discount: Math.max(
       0,
-      tiszta((totals.discount_subtotal ?? 0) - shippingDiscountNet),
+      tiszta(
+        totals.original_item_total != null && totals.item_total != null
+          ? totals.original_item_total - totals.item_total
+          : (totals.discount_subtotal ?? 0) - shippingDiscountNet,
+      ),
     ),
     giftCard: totals.credit_line_total ?? 0,
     tax: totals.tax_total ?? 0,

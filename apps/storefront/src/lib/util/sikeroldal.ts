@@ -4,6 +4,10 @@ import { GLS_LOGO, glsNyitvatartas, glsTipusFelirat, glsTipusLogo } from "./gls"
 import { isManual, isStripeLike } from "@lib/constants"
 import { SHOP_ADDRESS } from "@modules/cart/components/pickup-notice/pickup-notice"
 import { rendelesSzam } from "@lib/util/rendelesek"
+import {
+  ajandekkartyavalFizetve,
+  type KosarJovairassal,
+} from "@lib/util/ajandekkartya"
 
 /**
  * A RENDELES-VISSZAIGAZOLO LAP ADATAI (Figma 488:2 / 488:55, valtozatok
@@ -78,6 +82,8 @@ type Rendeles = {
         payment_sessions?: { provider_id?: string | null }[] | null
       }[]
     | null
+  /** az ajándékkártya jóváírása (`ajandekkartyaJovairas`) */
+  credit_lines?: KosarJovairassal["credit_lines"]
 }
 
 export type Teljesites = {
@@ -129,6 +135,9 @@ export function fizetesCimke(
   t: Translate = translator("hu"),
 ): string {
   const p = szolgaltato(rendeles) ?? ""
+  // nincs szolgáltató, mert nem volt mit beszedni: a kártya fizette ki (nem "átvételkor")
+  if (!p && ajandekkartyavalFizetve(rendeles))
+    return t("checkoutPayment.giftCard")
   if (isStripeLike(p)) return t("orderConfirmed.payCard")
   if (p === UTANVET) return t("orderConfirmed.payCod")
   if (p === ELORE_UTALAS) return t("checkoutPayment.modeTransfer")

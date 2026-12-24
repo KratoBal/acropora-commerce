@@ -552,3 +552,27 @@ describe("a ceges vasarlas adatai", () => {
     expect(cegAdatok({} as never)).toBeNull()
   })
 })
+
+/** MI PIROSÍT: a kártyával teljesen fizetett rendelés visszaigazoló lapja „Fizetés átvételkor"-t mond (teszt #329). */
+describe("a kártyával fizetett rendelés visszaigazolása", () => {
+  const credit_lines = [{ reference: "gift_card", amount: 11500 }]
+
+  it("fizetési szolgáltató nélkül, nulla végösszeggel az ajándékkártyát nevezi meg", () => {
+    expect(fizetesCimke({ id: "o", total: 0, credit_lines })).toBe(
+      "Ajándékkártya",
+    )
+  })
+
+  it("a részben kártyás rendelés a maradék módját nevezi meg", () => {
+    expect(
+      fizetesCimke({
+        id: "o",
+        total: 48500,
+        credit_lines,
+        payment_collections: [
+          { payments: [{ provider_id: "pp_stripe_stripe" }] },
+        ],
+      }),
+    ).toBe("Bankkártya")
+  })
+})

@@ -82,22 +82,33 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
       return
     }
     const input = document.getElementById("promotion-input") as HTMLInputElement
-    const codes = promotions
+    const meglevok = promotions
       .filter((p) => p.code !== undefined)
       .map((p) => p.code!)
-    codes.push(code.toString())
+    let beirt = code.toString().trim()
+    if (!beirt) return
 
     setPendingMessage("")
-    const eredmeny = await applyPromotions(codes)
+    let eredmeny = await applyPromotions([...meglevok, beirt])
+    // A webshop a kódot betűre pontosan keresi, az OS pedig nagybetűvel veszi fel: a kisbetűvel beírt jó kód "nem érvényes"
+    // volt. Előbb a beírt alak megy (egy máshol, kisbetűvel felvett kód is működjön), csak az elutasítás után a nagybetűs.
+    if (
+      !eredmeny.ok &&
+      eredmeny.kod === "cartPage.discountInvalid" &&
+      beirt !== beirt.toUpperCase()
+    ) {
+      beirt = beirt.toUpperCase()
+      eredmeny = await applyPromotions([...meglevok, beirt])
+    }
     if (!eredmeny.ok) setErrorMessage(t(eredmeny.kod))
     else {
       // A KÓD MEGJEGYZÉSE (card 2cc0fb18, 4/4): a szerver elfogadta a kérést, de a Medusa a nem alkalmazható kódot (a
       // szállítási módra nem szóló, vagy a mód előtt beírt szállítási kupont) hiba nélkül eldobja. A kódot ilyenkor is
       // megjegyezzük, és a vevő ezt meg is tudja: a szállítási mód választása után a pénztár újra megpróbálja.
-      kodMegjegyez(sessionTarolo(), cart.id, code.toString())
+      kodMegjegyez(sessionTarolo(), cart.id, beirt)
       if (
         eredmeny.elfogadva &&
-        elesettKodok([code.toString()], eredmeny.elfogadva).length > 0
+        elesettKodok([beirt], eredmeny.elfogadva).length > 0
       )
         setPendingMessage(t("cartPage.discountPending"))
     }
