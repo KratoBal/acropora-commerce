@@ -49,8 +49,6 @@ export type SutyerakKartya = {
   /** Forintban, afaval; `eredeti` csak akcional (az athuzott ar). `null`: nincs ara, vagy a valtozatai ara kulonbozik: a kartya nem ir arat. */
   ar: { most: number; eredeti: number | null } | null
   rendelheto: boolean
-  /** Egyetlen valtozatnal annak azonositoja. `null`: elobb valasztani kell, a kartya csak a termeklapra visz. */
-  valtozatId: string | null
 }
 
 export type SutyerakValasz =

@@ -32,15 +32,13 @@ export function termekbolKartya(
     elso !== undefined &&
     arak.length === valtozatok.length &&
     arak.every((ar) => ar.most === elso.most && ar.eredeti === elso.eredeti)
-  const vehetok = valtozatok.filter(
-    (valtozat) => valtozatKaphato(valtozat) && variantPriced(valtozat),
-  )
   return {
     handle: termek.handle ?? "",
     nev: termek.title ?? "",
     kep: termek.thumbnail ?? termek.images?.[0]?.url ?? null,
     ar: egyAr ? elso : null,
-    rendelheto: vehetok.length > 0,
-    valtozatId: valtozatok.length === 1 ? (vehetok[0]?.id ?? null) : null,
+    rendelheto: valtozatok.some(
+      (valtozat) => valtozatKaphato(valtozat) && variantPriced(valtozat),
+    ),
   }
 }

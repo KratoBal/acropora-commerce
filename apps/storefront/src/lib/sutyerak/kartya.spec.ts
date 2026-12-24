@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { termekbolKartya } from "./kartya"
 
-/** MI PIROSIT: egy ar, ami nem a termeklape; egy Kosarba gomb, ahol elobb valtozatot kell valasztani vagy a termek nem veheto meg. */
+/** MI PIROSIT: egy ar, ami nem a termeklape; "Rendelheto" egy termeken, ami nem veheto meg. */
 const valtozat = (
   id: string,
   ar: number | null,
@@ -33,26 +33,23 @@ const kartya = (variants: unknown[], masik: Record<string, unknown> = {}) =>
   } as never)
 
 describe("a termekkartya", () => {
-  it("egy valtozat: ar, rendelheto, azonosito", () => {
+  it("egy valtozat: ar, rendelheto", () => {
     expect(kartya([valtozat("v1", 29990)])).toEqual({
       handle: "amin",
       nev: "AMIN",
       kep: "/k.jpg",
       ar: { most: 29990, eredeti: null },
       rendelheto: true,
-      valtozatId: "v1",
     })
   })
 
-  it("tobb valtozat: valasztani kell, es kulonbozo arnal nincs ar", () => {
+  it("tobb valtozat: kulonbozo arnal nincs ar", () => {
     expect(kartya([valtozat("v1", 100), valtozat("v2", 200)])).toMatchObject({
       ar: null,
       rendelheto: true,
-      valtozatId: null,
     })
     expect(kartya([valtozat("v1", 100), valtozat("v2", 100)])).toMatchObject({
       ar: { most: 100, eredeti: null },
-      valtozatId: null,
     })
     expect(kartya([valtozat("v1", 100), valtozat("v2", null)]).ar).toBeNull()
   })
@@ -61,15 +58,13 @@ describe("a termekkartya", () => {
     const nulla = { inventory_quantity: 0 }
     expect(kartya([valtozat("v1", 100, nulla)])).toMatchObject({
       rendelheto: false,
-      valtozatId: null,
     })
     expect(
       kartya([valtozat("v1", 100, { ...nulla, allow_backorder: true })]),
-    ).toMatchObject({ rendelheto: true, valtozatId: "v1" })
+    ).toMatchObject({ rendelheto: true })
     expect(kartya([valtozat("v1", null)])).toMatchObject({
       ar: null,
       rendelheto: false,
-      valtozatId: null,
     })
     expect(kartya([])).toMatchObject({ ar: null, rendelheto: false })
   })
