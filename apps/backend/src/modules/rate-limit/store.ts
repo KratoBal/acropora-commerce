@@ -15,6 +15,10 @@ export type RateLimitStore = {
    * caller fixes the clock (tests); without it the store takes its own clock (Redis `TIME`), one for every instance.
    */
   hit(opts: { name: string; key: string; max: number; windowMs: number; now?: number }): Promise<boolean>
+  /** How many tries stand against `name:key`. Right after a `hit` it is exact: the hit has dropped the ones older than the window. */
+  count(opts: { name: string; key: string }): Promise<number>
+  /** Takes back the newest try of `name:key`: the caller got nothing for it (`take` in rate-limit.ts). */
+  giveBack(opts: { name: string; key: string }): Promise<void>
 }
 
 let shared: RateLimitStore | null = null
@@ -79,5 +83,11 @@ export const createRedisRateLimitStore = (client: EvalClient, secret: Buffer): R
       randomUUID()
     )
     return Number(answer) === 1
+  },
+  async count({ name, key }) {
+    return Number(await client.eval(`return redis.call("ZCARD", KEYS[1])`, 1, redisKeyOf(secret, name, key)))
+  },
+  async giveBack({ name, key }) {
+    await client.eval(`return redis.call("ZREMRANGEBYRANK", KEYS[1], -1, -1)`, 1, redisKeyOf(secret, name, key))
   },
 })
