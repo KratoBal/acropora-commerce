@@ -38,7 +38,7 @@ describe("a termekkartya", () => {
       handle: "amin",
       nev: "AMIN",
       kep: "/k.jpg",
-      ar: { most: 29990, eredeti: null },
+      ar: { most: 29990, eredeti: null, szazalek: null },
       rendelheto: true,
     })
   })
@@ -49,7 +49,7 @@ describe("a termekkartya", () => {
       rendelheto: true,
     })
     expect(kartya([valtozat("v1", 100), valtozat("v2", 100)])).toMatchObject({
-      ar: { most: 100, eredeti: null },
+      ar: { most: 100, eredeti: null, szazalek: null },
     })
     expect(kartya([valtozat("v1", 100), valtozat("v2", null)]).ar).toBeNull()
   })
@@ -88,8 +88,16 @@ describe("a termekkartya", () => {
           calculated_price: { price_list_type },
         },
       })
-    expect(kartya([akcios("sale")]).ar).toEqual({ most: 800, eredeti: 1000 })
-    expect(kartya([akcios(null)]).ar).toEqual({ most: 800, eredeti: null })
+    expect(kartya([akcios("sale")]).ar).toEqual({
+      most: 800,
+      eredeti: 1000,
+      szazalek: 20,
+    })
+    expect(kartya([akcios(null)]).ar).toEqual({
+      most: 800,
+      eredeti: null,
+      szazalek: null,
+    })
   })
 
   it("kep nelkul az elso termekkep, az nelkul semmi", () => {

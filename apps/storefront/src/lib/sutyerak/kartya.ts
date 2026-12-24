@@ -23,6 +23,7 @@ export function termekbolKartya(
           {
             most: ar.calculated_price_number,
             eredeti: ar.reduction?.reference_number ?? null,
+            szazalek: Number(ar.reduction?.percentage_diff) || null,
           },
         ]
       : []
