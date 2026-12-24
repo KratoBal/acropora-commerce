@@ -7,6 +7,7 @@ import {
   kosarAfaKulcs,
   modvaltasOsszeg,
   utanvetDijNelkul,
+  nemMegyNullaAla,
 } from "@lib/util/kosar-modvaltas-osszeg"
 import { dijSor } from "@lib/util/rendeles-reszletek"
 import { kosarTetelUjjlenyomat } from "@lib/util/kosar-tetelek"
@@ -135,14 +136,16 @@ const Summary = ({ cart, szallitas }: SummaryProps) => {
     : alapOsszegek
   // the fee belongs to the cart's shipping method: not counted here while that method is not (the row says "A pénztárban választod")
   const kosarModSzamit = !valasztoLatszik && !!cart.shipping_methods?.length
-  const o = kosarModSzamit
-    ? szallitasosOsszegek
-    : utanvetDijNelkul(
-        szallitasosOsszegek,
-        (cart.items ?? [])
-          .filter((item) => dijSor(item))
-          .reduce((osszeg, item) => osszeg + (item.tax_total ?? 0), 0),
-      )
+  const o = nemMegyNullaAla(
+    kosarModSzamit
+      ? szallitasosOsszegek
+      : utanvetDijNelkul(
+          szallitasosOsszegek,
+          (cart.items ?? [])
+            .filter((item) => dijSor(item))
+            .reduce((osszeg, item) => osszeg + (item.tax_total ?? 0), 0),
+        ),
+  )
   const szallitasBenne = valasztoLatszik
     ? kivalasztottSor?.dij != null
     : !!cart.shipping_methods?.length
