@@ -20,9 +20,13 @@ import { telefonE, useTar } from "./hasznalat"
 export default function SutyerakTermekcsik() {
   const t = useTranslate()
   const hely = useTar(termekcsikHelye)
-  const termek = useVasarlas()?.product
+  const a = useVasarlas()
+  const termek = a?.product
   const sav = useSavKosar({ valasztasElott: () => ablakNyitva.legyen(false) })
   if (!hely || !termek || !sav) return null
+  // a lap fo gombja ilyenkor "Nincs raktaron", "Hasonlo peldanyok" vagy tiltott; valasztas elott az `availability` meg nem a termeke (barracuda, #1236)
+  const nemKaphato =
+    !!a.selectedVariant && (a.availability !== "KAPHATO" || !!a.masKosaraban)
 
   const nev = termek.title ?? ""
   const kep = termek.thumbnail ?? termek.images?.[0]?.url
@@ -30,6 +34,10 @@ export default function SutyerakTermekcsik() {
     <div
       className="flex items-center gap-3 border-b border-tk-line px-4 py-3"
       data-testid="sutyerak-termekcsik"
+      // a portal esemenyei a termeklaphoz mennek, nem az ablakhoz, ezert annak az Escape-je itt nem hallatszik
+      onKeyDown={(e) => {
+        if (e.key === "Escape") ablakNyitva.legyen(false)
+      }}
     >
       {kep ? (
         <Image
@@ -76,7 +84,7 @@ export default function SutyerakTermekcsik() {
           {sav.kesz ? t("ujKezdolap.addedNamed", { name: nev }) : ""}
         </span>
       </div>
-      {sav.tiltva ? null : (
+      {sav.tiltva || nemKaphato ? null : (
         <button
           type="button"
           disabled={sav.toltes}

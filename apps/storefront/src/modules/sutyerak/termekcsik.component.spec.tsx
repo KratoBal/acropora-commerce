@@ -54,6 +54,8 @@ const rajzol = (felulir: Partial<VasarlasAllapot> = {}) => {
           isAdding: false,
           kosarVisszajelzes: null,
           disabled: false,
+          availability: "KAPHATO",
+          masKosaraban: null,
           handleAddToCart: hozzaad,
           ...felulir,
         } as unknown as VasarlasAllapot
@@ -109,7 +111,11 @@ describe("az Ezt nézed most csík", () => {
     const valaszto = document.body.appendChild(document.createElement("div"))
     valaszto.id = "vaz-mennyiseg"
     valaszto.scrollIntoView = vi.fn()
-    rajzol({ selectedVariant: undefined, disabled: true })
+    rajzol({
+      selectedVariant: undefined,
+      disabled: true,
+      availability: "ELFOGYOTT",
+    })
     const gomb = screen.getByRole("button")
     expect(gomb.textContent).toBe("Válassz változatot")
     fireEvent.click(gomb)
@@ -127,6 +133,26 @@ describe("az Ezt nézed most csík", () => {
     cleanup()
     rajzol({ selectedVariant: { id: "v1" } as never })
     expect(screen.queryByRole("button")).toBeNull()
+  })
+
+  it.each([
+    ["elfogyott", { availability: "ELFOGYOTT" }],
+    ["eladott egyedi darab", { availability: "ELADVA" }],
+    ["mas kosaraban", { masKosaraban: { until: new Date() } }],
+  ] as const)(
+    "nem kaphato (%s): nincs gomb, a nev es az ar all",
+    (_, felulir) => {
+      rajzol(felulir)
+      expect(szoveg()).toBe("Ezt nézed mostAMIN29 990 Ft")
+    },
+  )
+
+  it("a csik gombjan allva az Escape bezarja az ablakot, mas billentyu nem", () => {
+    rajzol()
+    fireEvent.keyDown(screen.getByRole("button"), { key: "Tab" })
+    expect(ablakNyitva.most()).toBe(true)
+    fireEvent.keyDown(screen.getByRole("button"), { key: "Escape" })
+    expect(ablakNyitva.most()).toBe(false)
   })
 
   it("az elutasitas oka latszik", () => {
