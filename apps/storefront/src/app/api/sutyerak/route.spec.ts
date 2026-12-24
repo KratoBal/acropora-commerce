@@ -19,6 +19,8 @@ import {
 } from "@lib/sutyerak/alairas"
 import { elozmenyKuldeshez, valaszOlvas } from "@lib/sutyerak/szerzodes"
 
+import { GET as egyBeszelgetes } from "./beszelgetesek/[id]/route"
+import { GET as beszelgetesek } from "./beszelgetesek/route"
 import { GET, POST } from "./route"
 
 /**
@@ -83,7 +85,7 @@ const keres = (
 const kuldott = () => ({
   cim: hivasok[0]!.cim,
   fejlec: hivasok[0]!.init.headers as Record<string, string>,
-  torzs: JSON.parse(String(hivasok[0]!.init.body)),
+  torzs: JSON.parse(String(hivasok[0]!.init.body ?? "null")),
 })
 
 describe("POST /api/sutyerak", () => {
@@ -104,6 +106,7 @@ describe("POST /api/sutyerak", () => {
       kartyak: [],
       kollega: false,
       hatralevo: 9,
+      beszelgetes: null,
     })
     expect(valasz.headers.get("cache-control")).toBe("no-store")
     const { cim, fejlec, torzs } = kuldott()
@@ -146,6 +149,15 @@ describe("POST /api/sutyerak", () => {
       }),
     )
     expect(kuldott().fejlec[SUTYERAK_FEJLEC]!.split(".")[1]).not.toBe(hamis)
+  })
+
+  it("a megorzott beszelgetes azonositoja oda-vissza megy", async () => {
+    hatter({ ...VALASZ, conversation: "sutcon_1" })
+    const torzs = { kerdes: "Kapható?", elozmeny: [], beszelgetes: "sutcon_1" }
+    expect(await (await POST(keres(torzs))).json()).toMatchObject({
+      beszelgetes: "sutcon_1",
+    })
+    expect(kuldott().torzs.conversation).toBe("sutcon_1")
   })
 
   it("a belepett vevo tokenje a hatterhez megy", async () => {
@@ -258,6 +270,57 @@ describe("GET /api/sutyerak", () => {
     for (const rossz of [{ enabled: false }, "<html>", new Error("nincs")]) {
       hatter(rossz)
       expect(await olvas()).toEqual({ be: false, belepve: false })
+    }
+  })
+})
+
+describe("a korabbi beszelgetesek", () => {
+  const ker = (ut: string) =>
+    new NextRequest(`https://shop.test/api/sutyerak/beszelgetesek${ut}`, {
+      headers: { cookie: "_medusa_jwt=tok" },
+    })
+  const egy = (id: string) =>
+    egyBeszelgetes(ker(`/${id}`), { params: Promise.resolve({ id }) })
+
+  it("a lista a belepett vevo neveben jon, hibanal ures", async () => {
+    hatter({
+      conversations: [
+        { id: "sutcon_1", title: "Szia", last_at: "2026-12-24T16:00:00.000Z" },
+      ],
+    })
+    const valasz = await beszelgetesek(ker(""))
+    expect(await valasz.json()).toEqual({
+      beszelgetesek: [
+        { id: "sutcon_1", cim: "Szia", mikor: "2026-12-24T16:00:00.000Z" },
+      ],
+    })
+    expect(valasz.headers.get("cache-control")).toBe("no-store")
+    expect(kuldott().cim).toBe("https://bolt.test/store/customers/me/sutyerak")
+    expect(kuldott().fejlec.authorization).toBe("Bearer tok")
+    hatter({ message: "Unauthorized" }, 401)
+    expect(await (await beszelgetesek(ker(""))).json()).toEqual({
+      beszelgetesek: [],
+    })
+  })
+
+  it("egy beszelgetes az ablak uzeneteikent jon, a mase 404", async () => {
+    hatter({ turns: [{ question: "Szia", answer: "Szia!", at: "x" }] })
+    expect(await (await egy("a/../b")).json()).toEqual({
+      uzenetek: [
+        { ki: "vevo", szoveg: "Szia" },
+        { ki: "sutyerak", szoveg: "Szia!" },
+      ],
+    })
+    expect(kuldott().cim).toBe(
+      "https://bolt.test/store/customers/me/sutyerak/a%2F..%2Fb",
+    )
+    for (const [allapot, vart] of [
+      [404, 404],
+      [401, 404],
+      [500, 502],
+    ] as const) {
+      hatter({}, allapot)
+      expect((await egy("sutcon_1")).status).toBe(vart)
     }
   })
 })

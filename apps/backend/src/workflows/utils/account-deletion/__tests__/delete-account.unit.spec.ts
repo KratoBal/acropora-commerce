@@ -91,6 +91,10 @@ const fakes = (
       log.push(`scrub-mails ${id}`)
       return 2
     },
+    emptyConversations: async (id) => {
+      log.push(`empty-conversations ${id}`)
+      return 3
+    },
   }
   return { deps, log }
 }
@@ -114,6 +118,8 @@ describe("deleteCustomerAccount", () => {
       })}`,
       "soft-delete cus_1",
       "scrub-mails cus_1",
+      // after the soft delete: until then an answer under way may still be written
+      "empty-conversations cus_1",
       "identities cus_1",
       "delete-auth authid_pw",
       "os cus_1",
@@ -128,6 +134,7 @@ describe("deleteCustomerAccount", () => {
       authIdentitiesDeleted: 1,
       authIdentitiesUnlinked: 0,
       mailsScrubbed: 2,
+      conversationsEmptied: 3,
       os: "sent",
     })
   })

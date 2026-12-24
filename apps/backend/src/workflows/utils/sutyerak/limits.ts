@@ -25,19 +25,22 @@ export type Asked =
  * MAY THIS QUESTION BE ASKED. The narrowest limit is counted first: a guest who is through, asking on and on, then costs the shared limits nothing. A question a wider limit
  * refuses is given back to the narrower ones, so the guest does not pay for somebody else's crowd.
  *
- * `giveBack` returns the ASKER's try only, for a question that got no answer. The address and the shared limit keep it: they hold the cost, and a failed call can cost too.
+ * `giveBack` returns the ASKER's try only, for a question that got no answer. The other limits keep it: they hold the cost, and a failed call can cost too. For a customer
+ * that is a second count of their day, at twice the number.
  */
 export const mayAsk = async (visitor: Visitor, customerId: string | undefined, limits: SutyerakLimits): Promise<Asked> => {
-  if (customerId) {
-    const own = await limiter("sutyerak-customer", limits.customerDaily, DAY).take(customerId)
-    return own.allowed ? { allowed: true, left: own.left, giveBack: own.giveBack } : { allowed: false, who: "customer" }
-  }
+  const asker = customerId
+    ? ([
+        ["customer", "sutyerak-customer", customerId, limits.customerDaily, DAY],
+        ["customer", "sutyerak-customer-sent", customerId, limits.customerDaily * 2, DAY],
+      ] as const)
+    : ([
+        ["guest", "sutyerak-guest", visitor.visitor, limits.guestQuestions, limits.guestDays * DAY],
+        ["guest", "sutyerak-address", visitor.address, limits.addressDaily, DAY],
+        ["all_guests", "sutyerak-guests", "all", limits.guestsDaily, DAY],
+      ] as const)
   const taken: Take[] = []
-  for (const [who, name, key, max, windowMs] of [
-    ["guest", "sutyerak-guest", visitor.visitor, limits.guestQuestions, limits.guestDays * DAY],
-    ["guest", "sutyerak-address", visitor.address, limits.addressDaily, DAY],
-    ["all_guests", "sutyerak-guests", "all", limits.guestsDaily, DAY],
-  ] as const) {
+  for (const [who, name, key, max, windowMs] of asker) {
     const take = await limiter(name, max, windowMs).take(key)
     if (!take.allowed) {
       await Promise.all(taken.map((earlier) => earlier.giveBack()))

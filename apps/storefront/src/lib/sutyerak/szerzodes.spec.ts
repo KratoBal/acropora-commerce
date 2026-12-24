@@ -23,6 +23,7 @@ describe("a valasz olvasasa", () => {
       kartyak: [],
       kollega: true,
       hatralevo: 9,
+      beszelgetes: null,
     }
     expect(valaszOlvas(valasz)).toEqual(valasz)
     for (const ki of ["vendeg", "mindenki", "vevo"])

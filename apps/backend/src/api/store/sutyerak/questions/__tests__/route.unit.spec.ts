@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+
 import { COMMERCE_SETTINGS_MODULE } from "../../../../../modules/commerce-settings"
 import { signVisitor, SUTYERAK_HEADER } from "../../../../../workflows/utils/sutyerak/storefront-signature"
 import * as contract from "../../../../../../../storefront/src/lib/sutyerak/szerzodes"
@@ -21,6 +23,9 @@ const savedFetch = globalThis.fetch
 let sent: { url: string; init: RequestInit; body: Record<string, unknown> }[]
 let logged: string[]
 let guest = 0
+/** The statements and bindings sent to the database; `pgDown`: it refuses, with the customer's words in its message, as a real one does. */
+let written: unknown[][] = []
+let pgDown = false
 
 beforeEach(() => {
   Object.assign(process.env, {
@@ -30,6 +35,8 @@ beforeEach(() => {
   })
   sent = []
   logged = []
+  written = []
+  pgDown = false
   for (const level of ["log", "info", "warn", "error"] as const)
     jest.spyOn(console, level).mockImplementation((...args) => void logged.push(args.map(String).join(" ")))
   aiAnswers(async () => Response.json({ answer: "Az ára 29 990 Ft.", products: [{ name: "AMIN", skus: ["AMIN1000"] }], doseGuard: null }))
@@ -56,6 +63,14 @@ const scopeOf = ({ settings = SETTINGS, variants = [{ sku: "AMIN1000", product: 
       return {
         listCommerceSettings: async ({ key }: { key: string }) =>
           key in settings ? [{ key, value: String((settings as Record<string, number>)[key]) }] : [],
+      }
+    if (key === ContainerRegistrationKeys.PG_CONNECTION)
+      return {
+        raw: async (sql: string, bindings: unknown[]) => {
+          written.push([sql, ...bindings])
+          if (pgDown) throw new Error(`insert failed: ${WORD}`)
+          return { rows: [{ id: "sutcon_1" }] }
+        },
       }
     return {
       graph: async ({ entity, filters }: { entity: string; filters: { sku: string[]; handle: string[]; status?: string } }) => {
@@ -94,7 +109,9 @@ const ask = async (options: Options = {}) => {
 describe("POST /store/sutyerak/questions", () => {
   it("gives the answer, the shop's page of the product and the questions left", async () => {
     const res = await ask()
-    expect(res.body).toEqual({ status: "answer", answer: "Az ára 29 990 Ft.", colleague: false, left: 9, product_handles: ["amin"] })
+    expect(res.body).toEqual({ status: "answer", answer: "Az ára 29 990 Ft.", colleague: false, left: 9, product_handles: ["amin"], conversation: null })
+    // a guest: nothing of it reaches the database
+    expect(written).toEqual([])
     expect(res.setHeader).toHaveBeenCalledWith("Cache-Control", "no-store")
   })
 
@@ -130,6 +147,27 @@ describe("POST /store/sutyerak/questions", () => {
   it("a very long product name is cut to what the AI takes", async () => {
     await ask({ body: { viewing: "amin" }, products: [{ handle: "amin", title: "a".repeat(400) }] })
     expect(sent[0]!.body.viewing).toBe("a".repeat(300))
+  })
+
+  it("a signed-in customer's answered question is kept for them, and only an answered one", async () => {
+    const body = { message: "Kapható?", history: [], conversation: "sutcon_1" }
+    expect((await ask({ customer: "cus_9", body })).body).toMatchObject({ status: "answer", conversation: "sutcon_1" })
+    expect(written).toHaveLength(1)
+    const [[, owner, turns, , conversation]] = written as [unknown[]]
+    expect([owner, conversation]).toEqual(["cus_9", "sutcon_1"])
+    expect(JSON.parse(turns as string)).toEqual([{ question: "Kapható?", answer: "Az ára 29 990 Ft.", at: expect.any(String) }])
+
+    written = []
+    aiAnswers(async () => Response.json({}, { status: 502 }))
+    expect((await ask({ customer: "cus_9", body })).body).toEqual({ status: "unavailable" })
+    expect(written).toEqual([])
+  })
+
+  it("an answer that cannot be kept goes out all the same, and the log has none of its words", async () => {
+    pgDown = true
+    expect((await ask({ customer: "cus_9" })).body).toMatchObject({ status: "answer", conversation: null })
+    expect(logged.join("\n")).toContain("could not be kept")
+    expect(logged.join("\n")).not.toContain(WORD)
   })
 
   it("an answer that sends the customer to our colleagues says so, and so does a replaced dose", async () => {
@@ -236,6 +274,6 @@ describe("the request's shape", () => {
 
   it("the source of this path writes no text of the customer's to the log", () => {
     const source = ["../route.ts", "../../../../../workflows/utils/sutyerak/ask-ai.ts"].map((file) => readFileSync(join(__dirname, file), "utf8")).join("\n")
-    expect(source.match(/console\.\w+\(/g)).toHaveLength(3)
+    expect(source.match(/console\.\w+\(/g)).toHaveLength(4)
   })
 })

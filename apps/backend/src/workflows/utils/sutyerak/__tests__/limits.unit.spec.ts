@@ -60,4 +60,16 @@ describe("may this question be asked", () => {
     expect((await mayAsk(guest("v1"), undefined, l)).allowed).toBe(true)
     expect((await mayAsk(guest("v1"), undefined, l)).allowed).toBe(false)
   })
+
+  it("a customer's questions without an answer are free, up to twice the day's number", async () => {
+    const l = limits({ customerDaily: 3 })
+    const sent: unknown[] = []
+    for (let i = 0; i < 8; i++) {
+      const asked = await mayAsk(guest("h1"), "cus_3", l)
+      sent.push(asked.allowed ? asked.left : asked.who)
+      if (asked.allowed) await asked.giveBack()
+    }
+    expect(sent).toEqual([2, 2, 2, 2, 2, 2, "customer", "customer"])
+    expect((await mayAsk(guest("h1"), "cus_4", l)).allowed).toBe(true)
+  })
 })

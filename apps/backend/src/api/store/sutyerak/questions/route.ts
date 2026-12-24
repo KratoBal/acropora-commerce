@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { COMMERCE_SETTINGS_MODULE } from "../../../../modules/commerce-settings"
 import { askAi, type Question } from "../../../../workflows/utils/sutyerak/ask-ai"
+import { saveTurn, type Pg } from "../../../../workflows/utils/sutyerak/conversations"
 import { mayAsk } from "../../../../workflows/utils/sutyerak/limits"
 import { sutyerakLimits, sutyerakWhenOn } from "../../../../workflows/utils/sutyerak/settings"
 import { shopFacts } from "../../../../workflows/utils/sutyerak/shop-facts"
@@ -14,7 +15,8 @@ import type { StorePostSutyerakQuestionType } from "./validators"
  * POST /store/sutyerak/questions: one question of the shop's chat (card 99a83bee). Called by the storefront's server only (`storefront-signature.ts`).
  *
  * THE ANSWER IS A 200 WITH A `status`, like the tax lookup's: `answer`, `limit` (whose limit is through), `unavailable` (no answer; the question does not count),
- * `off`. A request the storefront did not sign is a 403. NOTHING THE CUSTOMER WROTE IS STORED OR LOGGED on this path.
+ * `off`. A request the storefront did not sign is a 403. NOTHING A GUEST WROTE IS STORED, and nothing anybody wrote is logged. A signed-in customer's
+ * answered question is kept for them (`conversations.ts`), and `conversation` in the answer says where.
  */
 export const POST = async (
   req: AuthenticatedMedusaRequest<StorePostSutyerakQuestionType>,
@@ -49,13 +51,30 @@ export const POST = async (
     res.json({ status: "unavailable" })
     return
   }
+  const [handles, conversation] = await Promise.all([
+    handlesOf(req, answer.products),
+    customerId ? keep(req, customerId, answer.text) : null,
+  ])
   res.json({
     status: "answer",
     answer: answer.text,
     colleague: answer.colleague,
     left: asked.left,
-    product_handles: await handlesOf(req, answer.products),
+    product_handles: handles,
+    conversation,
   })
+}
+
+/** The answer goes out when it cannot be kept, too: it is already paid for. */
+const keep = async (req: AuthenticatedMedusaRequest<StorePostSutyerakQuestionType>, customerId: string, answer: string): Promise<string | null> => {
+  try {
+    const pg = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION) as unknown as Pg
+    return await saveTurn(pg, customerId, req.validatedBody.conversation, { question: req.validatedBody.message, answer })
+  } catch (error) {
+    // a database error carries the statement's bindings, the customer's words among them: its name only
+    console.warn(`[sutyerak] the conversation could not be kept: ${error instanceof Error ? error.name : "error"}`)
+    return null
+  }
 }
 
 /** The AI's limit for one name (`viewing` in its chat request). */
