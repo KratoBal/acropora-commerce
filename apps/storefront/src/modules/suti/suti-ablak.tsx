@@ -106,6 +106,7 @@ export default function SutiAblak() {
       data-testid="suti-ablak"
       // a `globals.css` rejto szabalya erre a jelolore es a `savos` nezetre kotott (a Beallitasokat nem rejti)
       data-suti-ablak=""
+      data-also-sav=""
       data-nezet={nezet}
       className="fixed inset-x-0 bottom-0 z-[60] border-t shadow-lg"
       style={{
