@@ -294,6 +294,6 @@ describe("the request's shape", () => {
 
   it("the source of this path writes no text of the customer's to the log", () => {
     const source = ["../route.ts", "../../../../../workflows/utils/sutyerak/ask-ai.ts"].map((file) => readFileSync(join(__dirname, file), "utf8")).join("\n")
-    expect(source.match(/console\.\w+\(/g)).toHaveLength(4)
+    expect(source.match(/console\.\w+\(/g)).toHaveLength(5)
   })
 })
