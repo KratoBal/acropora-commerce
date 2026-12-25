@@ -21,6 +21,7 @@ import type { SwitchOrder, SwitchToTransferOperations } from "./switch-to-transf
  */
 const FIELDS = [
   "id",
+  "status",
   "total",
   "metadata",
   "items.id",
@@ -58,6 +59,7 @@ export const switchToTransferOperations = (container: MedusaContainer): SwitchTo
     if (!order) return null
     return {
       id: order.id,
+      status: order.status ?? null,
       total: medusaNumber(order.total, `The total of order ${order.id}`),
       metadata: order.metadata ?? null,
       business_status: await businessStatusOf(container, order.id),

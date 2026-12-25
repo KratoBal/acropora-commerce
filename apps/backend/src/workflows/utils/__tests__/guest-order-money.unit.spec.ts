@@ -136,6 +136,8 @@ describe("a called-off guest order's refunds (card e909a98d)", () => {
         problemReportsOf: async () => [],
         withdrawalsOf: async () => [],
         liveAnimalOf: async () => false,
+        cancelledBeforeDispatchOf: async () => false,
+        invoiceAvailableOf: async () => undefined,
       }
     )
     expect(views![0]!.refunds).toEqual([

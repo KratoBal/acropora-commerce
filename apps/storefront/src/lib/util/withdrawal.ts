@@ -31,7 +31,8 @@ export const withdrawableItems = <T extends { id: string }>(order: {
 /**
  * What the order block draws for the withdrawal: the button, the legal placeholder (the order holds a live animal, and
  * whether the right applies to a live animal is a legal question the owner has not answered), or nothing (no lines,
- * every line already has a declaration, or the shop's answer does not say whether there is a live animal).
+ * every line already has a declaration, the order was called off before anything left the shop, or the shop's answer does not
+ * say whether there is a live animal).
  *
  * THE SIGNAL IS `live_animal`, NOT THE STORE PICKUP: the shop offers the store pickup for every cart, so an ordinary
  * pickup order must keep its button (the right of withdrawal does not depend on the way of delivery). An answer without
@@ -40,8 +41,12 @@ export const withdrawableItems = <T extends { id: string }>(order: {
 export type WithdrawalOffer = "button" | "live_animal" | "none"
 
 export const withdrawalOffer = (
-  order: Pick<GuestOrder, "items" | "withdrawals" | "live_animal">,
+  order: Pick<
+    GuestOrder,
+    "items" | "withdrawals" | "live_animal" | "cancelled_before_dispatch"
+  >,
 ): WithdrawalOffer => {
+  if (order.cancelled_before_dispatch) return "none"
   if (order.items.length === 0) return "none"
   if (order.live_animal === undefined) return "none"
   if (order.live_animal) return "live_animal"
@@ -56,6 +61,8 @@ export const withdrawalOffer = (
 export type OwnWithdrawalState = {
   liveAnimal: boolean
   withdrawals: GuestWithdrawal[]
+  /** called off before anything left the shop: no declaration is offered (the shop refuses one) */
+  cancelledBeforeDispatch?: boolean
 }
 
 export type WithdrawalFormInput = { itemIds: string[]; name: string }
@@ -79,7 +86,12 @@ export const withdrawalFormErrors = (
 }
 
 export type WithdrawalFailure =
-  "not_found" | "too_many" | "invalid" | "duplicate" | "unavailable"
+  | "not_found"
+  | "too_many"
+  | "invalid"
+  | "duplicate"
+  | "cancelled"
+  | "unavailable"
 
 /**
  * The backend's HTTP status as the page's kind of failure. A 409 is the shop saying every chosen line already has a
@@ -96,7 +108,9 @@ export const withdrawalFailureOfStatus = (
         ? "invalid"
         : status === 409
           ? "duplicate"
-          : "unavailable"
+          : status === 410
+            ? "cancelled"
+            : "unavailable"
 
 /**
  * The text for each kind of failure: a lockout is not "not found", an already declared line says so, and the OUTCOME
@@ -112,9 +126,11 @@ export const withdrawalFailureKey = (failure: WithdrawalFailure): Key =>
       ? "guestOrder.errorNotFound"
       : failure === "duplicate"
         ? "guestOrder.withdrawal.errorDuplicate"
-        : failure === "unavailable"
-          ? "guestOrder.withdrawal.errorUnknown"
-          : "guestOrder.withdrawal.errorSend"
+        : failure === "cancelled"
+          ? "guestOrder.errorCancelled"
+          : failure === "unavailable"
+            ? "guestOrder.withdrawal.errorUnknown"
+            : "guestOrder.withdrawal.errorSend"
 
 /** Whether the page must read the shop's declarations again after this failure: the declaration may stand already. */
 export const withdrawalMayStand = (failure: WithdrawalFailure): boolean =>

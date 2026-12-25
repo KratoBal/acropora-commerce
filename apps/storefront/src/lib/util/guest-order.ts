@@ -82,6 +82,10 @@ export type GuestOrder = {
   points_credit?: number
   /** a called-off order: what goes back, by means of payment (`visszajaro.ts`); absent when the payment status says it all */
   refunds?: Visszajaro[]
+  /** called off before anything left the shop: nothing to withdraw from and no parcel to report (the shop refuses both) */
+  cancelled_before_dispatch?: boolean
+  /** a called-off order: whether there is an invoice to download; absent when the shop could not ask: the button then stays */
+  invoice_available?: boolean
   shipping: {
     amount?: number
     original_amount?: number

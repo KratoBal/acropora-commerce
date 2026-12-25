@@ -1,4 +1,5 @@
-import { MedusaError } from "@medusajs/framework/utils"
+import type { MedusaContainer } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 
 import { BANK_TRANSFER_PROVIDER_ID } from "../../../../modules/acropora-transfer"
 import { ACROPORA_FEE_TYPE_METADATA_KEY, CASH_ON_DELIVERY_FEE_TYPE } from "../../cod-fee-line-item"
@@ -11,6 +12,7 @@ import {
   type SwitchOrder,
   type SwitchToTransferOperations,
 } from "../switch-to-transfer"
+import { switchToTransferOperations } from "../switch-to-transfer-operations"
 
 /*
   "ÁTÁLLÍTÁS ELŐRE UTALÁSRA" (card d31a66a3; Balázs 2026-11-25 10:19 UTC). MI PIROSÍT: a card hold stays live after the switch (the
@@ -90,6 +92,7 @@ function shop(order: SwitchOrder, options: { failOpen?: boolean; onRemove?: (ord
 
 const order = (over: Partial<SwitchOrder>): SwitchOrder => ({
   id: "order_1",
+  status: "pending",
   total: 120000,
   metadata: null,
   business_status: "confirmed",
@@ -239,6 +242,54 @@ describe("switching a placed order to bank transfer", () => {
     await switchToBankTransfer("order_1", { actor: "Teszt Elek" }, ops)
     expect(state.order.metadata?.acropora_note).toBe("új")
     for (const keys of written) expect(Object.keys(keys).every((k) => k.startsWith("acropora_payment"))).toBe(true)
+  })
+
+  it("refuses a cancelled order first, with the cash-on-delivery fee, without it, and half switched: no mark is written on it", async () => {
+    const cod = (items: SwitchOrder["items"], metadata: SwitchOrder["metadata"] = null) =>
+      order({
+        status: "canceled",
+        items,
+        metadata,
+        payment_collections: [
+          {
+            id: "pay_col_cod",
+            status: "not_paid",
+            payment_sessions: [{ id: "payses_cod", provider_id: COD, status: "authorized" }],
+            payments: [],
+          },
+        ],
+      })
+    const goods = { id: "item_1", quantity: 1, metadata: null }
+    const switching = { state: "switching", from: "COD", started_at: "2026-12-25T10:00:00.000Z", by: "x" }
+    for (const o of [
+      cod([goods, { id: "item_fee", quantity: 1, metadata: COD_FEE }]),
+      cod([goods]),
+      cod([goods], { [ORDER_PAYMENT_SWITCH_METADATA_KEY]: switching }),
+      { ...cardOrder(), status: "canceled" },
+    ]) {
+      const { ops, calls } = shop(o)
+      await expect(switchToBankTransfer("order_1", { actor: "x" }, ops)).rejects.toMatchObject({
+        type: MedusaError.Types.CONFLICT,
+        message: "A rendelés le van mondva: előre utalásra nem állítható.",
+      })
+      expect(calls).toEqual([])
+    }
+  })
+
+  it("the loader asks for the order's status: it reaches the refusal", async () => {
+    const stored: Record<string, unknown> = { id: "order_1", status: "canceled", total: 0, metadata: null, items: [], payment_collections: [] }
+    const container = {
+      resolve: (key: string) =>
+        key === ContainerRegistrationKeys.QUERY
+          ? {
+              // only what is asked for comes back, as from the real one
+              graph: async ({ fields }: { fields: string[] }) => ({
+                data: [Object.fromEntries(Object.entries(stored).filter(([k]) => fields.some((f) => f.split(".")[0] === k)))],
+              }),
+            }
+          : { retrieveOrderBusinessStatusForOrder: async () => ({ status: { status: "confirmed" } }) },
+    } as unknown as MedusaContainer
+    expect(await switchToTransferOperations(container).load("order_1")).toMatchObject({ status: "canceled", business_status: "confirmed" })
   })
 
   it("refuses a paid, a shipped or closed, a mixed-pair and an unknown-method order, without touching it", async () => {

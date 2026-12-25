@@ -314,8 +314,9 @@ export const projectOrderQueryRows = ({
           (otherOrder) =>
             statusByOrderId.get(otherOrder.id) === "closed_unsuccessfully",
         ).length,
-        has_other_open_order: otherOrders.some((otherOrder) =>
-          isOpen(statusByOrderId.get(otherOrder.id)),
+        // cancelled in Medusa is not open, whatever its business status says (a cancellation there does not move it)
+        has_other_open_order: otherOrders.some(
+          (otherOrder) => otherOrder.status !== "canceled" && isOpen(statusByOrderId.get(otherOrder.id)),
         ),
         purchased_without_registration: !order.customer_id,
       },

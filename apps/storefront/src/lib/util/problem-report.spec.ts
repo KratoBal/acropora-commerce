@@ -105,6 +105,8 @@ describe("the small decisions", () => {
     expect(problemFailureOfStatus(429)).toBe("too_many")
     expect(problemFailureOfStatus(400)).toBe("invalid")
     expect(problemFailureOfStatus(409)).toBe("duplicate")
+    expect(problemFailureOfStatus(410)).toBe("cancelled")
+    expect(problemFailureKey("cancelled")).toBe("guestOrder.errorCancelled")
     for (const status of [500, 503, undefined])
       expect(problemFailureOfStatus(status)).toBe("unavailable")
     expect(problemFailureKey("too_many")).toBe("guestOrder.errorTooMany")

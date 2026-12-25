@@ -42,6 +42,7 @@ export async function retrieveOwnWithdrawalState(
     const answer = await sdk.client.fetch<{
       live_animal?: unknown
       withdrawals?: GuestWithdrawal[]
+      cancelled_before_dispatch?: boolean
     }>(`/store/customers/me/orders/${encodeURIComponent(orderId)}/withdrawal`, {
       method: "GET",
       headers: auth,
@@ -51,6 +52,9 @@ export async function retrieveOwnWithdrawalState(
     return {
       liveAnimal: answer.live_animal,
       withdrawals: Array.isArray(answer.withdrawals) ? answer.withdrawals : [],
+      ...(answer.cancelled_before_dispatch === true
+        ? { cancelledBeforeDispatch: true }
+        : {}),
     }
   } catch {
     return null

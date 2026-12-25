@@ -2,6 +2,7 @@ import type { MedusaResponse } from "@medusajs/framework/http"
 import type { MedusaContainer } from "@medusajs/framework/types"
 
 import { guestWithdrawalsOf } from "../guest-order/operations"
+import { CANCELLED_BEFORE_DISPATCH, cancelledBeforeDispatchOf } from "../order-dispatch"
 import type { AccessibleOrder } from "../problem-report/report"
 import { notifyWithdrawalReceived } from "../webshop-mail/withdrawal-received-mail"
 import { cleanName } from "./rules"
@@ -13,7 +14,7 @@ import { createWithdrawal } from "./withdrawal"
  * customer's route (the session) differ only in HOW the order is opened; what follows is the same, so it lives here and
  * both routes answer alike: the page reads one contract.
  *
- * The order is already proven to be the caller's. The name is cleaned here (an empty one is a 400), the items must be that
+ * The order is already proven to be the caller's. One called off before anything left the shop is a 410 (`order-dispatch.ts`). The name is cleaned here (an empty one is a 400), the items must be that
  * order's lines (a 400); a request whose every line is already withdrawn from is a 409 with the reference that stands and
  * the lines; a recorded declaration is a 201 with its id, the time of receipt and the order's list of declarations (left
  * out when it cannot be read; the declaration is recorded either way). A request that is only PARTLY taken records the
@@ -29,6 +30,10 @@ export const declareWithdrawal = async (
   const customerName = cleanName(input.customerName)
   if (customerName === "") {
     res.status(400).json({ type: "invalid_data", message: "Add meg a nevedet." })
+    return
+  }
+  if (await cancelledBeforeDispatchOf(container, order.id)) {
+    res.status(410).json(CANCELLED_BEFORE_DISPATCH)
     return
   }
   const result = await createWithdrawal(container, order, { customerName, itemIds: input.itemIds })

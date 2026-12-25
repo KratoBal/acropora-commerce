@@ -1,5 +1,6 @@
 import { MedusaResponse, MedusaStoreRequest } from "@medusajs/framework/http"
 
+import { cancelledBeforeDispatchOf } from "../../../../../../../workflows/utils/order-dispatch"
 import { declareWithdrawal } from "../../../../../../../workflows/utils/withdrawal/declare"
 import { guestWithdrawalsOf, liveAnimalOfOrder } from "../../../../../../../workflows/utils/guest-order/operations"
 import { ownOrder, storePickupOf } from "../../../../../../../workflows/utils/withdrawal/withdrawal"
@@ -26,12 +27,19 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
     res.status(404).json({ message: "Nem találtuk a rendelést." })
     return
   }
-  const [liveAnimal, storePickup, withdrawals] = await Promise.all([
+  const [liveAnimal, storePickup, withdrawals, cancelledBeforeDispatch] = await Promise.all([
     liveAnimalOfOrder(req.scope, order.id),
     storePickupOf(req.scope, order.id),
     guestWithdrawalsOf(req.scope, order.id),
+    cancelledBeforeDispatchOf(req.scope, order.id),
   ])
-  res.json({ live_animal: liveAnimal, store_pickup: storePickup, ...(withdrawals ? { withdrawals } : {}) })
+  res.json({
+    live_animal: liveAnimal,
+    store_pickup: storePickup,
+    ...(withdrawals ? { withdrawals } : {}),
+    // called off before anything left the shop: the page offers no declaration, and the POST refuses it
+    ...(cancelledBeforeDispatch ? { cancelled_before_dispatch: true } : {}),
+  })
 }
 
 /**
