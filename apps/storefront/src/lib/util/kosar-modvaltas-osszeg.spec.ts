@@ -80,4 +80,22 @@ describe("a módváltás összege", () => {
     ).toBeNull()
     expect(kosarAfaKulcs({ item_subtotal: 0, item_tax_total: 0 })).toBeNull()
   })
+
+  // a subtotal a kupon elotti netto: 15%-os kupon utani adoval 22,95 jonne ki, ingyenes szallitasnal 0
+  it("a coupon does not change the rate: the tax before it goes with the subtotal before it", () => {
+    expect(
+      kosarAfaKulcs({
+        item_subtotal: 10000,
+        item_tax_total: 2295,
+        original_item_tax_total: 2700,
+      }),
+    ).toBeCloseTo(0.27)
+    expect(
+      kosarAfaKulcs({
+        shipping_subtotal: 100,
+        shipping_tax_total: 0,
+        original_shipping_tax_total: 27,
+      }),
+    ).toBeCloseTo(0.27)
+  })
 })

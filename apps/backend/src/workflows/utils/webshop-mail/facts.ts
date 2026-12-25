@@ -354,9 +354,11 @@ export const WEBSHOP_MAIL_FACTS_CONTRACT = {
   // V2.6 (f4e4832b): `livestock_kinds` is optional and the OS's fact parser keeps only the keys it
   // knows, so an OS without the acclimatisation section ignores it: the version stays 1 and the two
   // sides deploy in either order (the same way `locale` was added)
-  LoadedOrder: ["id", "display_id", "email", "total", "items", "shipping", "payment"],
-  MailOrder: ["display_id", "items", "shipping", "total", "payment", "pickup", "livestock_kinds"],
-  MailLine: ["title", "quantity", "total"],
+  // `discount`, `gift_card`, `points_credit`, `original_total` (and a shipping row's `original_amount`): all optional, sent only
+  // when there is something to show, and read tolerantly by the OS: version 1 stays
+  LoadedOrder: ["id", "display_id", "email", "total", "items", "shipping", "payment", "discount", "gift_card", "points_credit"],
+  MailOrder: ["display_id", "items", "shipping", "total", "payment", "pickup", "livestock_kinds", "discount", "gift_card", "points_credit"],
+  MailLine: ["title", "quantity", "total", "original_total"],
   ShippedMailFacts: [
     "display_id",
     "carrier",

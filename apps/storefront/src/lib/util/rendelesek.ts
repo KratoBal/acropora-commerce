@@ -137,6 +137,7 @@ const FIOK_KULCS: Partial<Record<FizetesiHelyzet, Key | "">> = {
   boltban: "account.paymentStatus.atStore",
   lezart_zarolas: "",
   eloleg_beerkezett: "account.paymentStatus.advanceReceived",
+  nincs_fizetendo: "account.paymentStatus.captured",
 }
 
 /**
@@ -148,8 +149,9 @@ export function fizetesiAllapot(
   t: Translate = translator(DEFAULT_LOCALE),
   kind: GuestPaymentKind | null = null,
   uzleti: string | null = null,
+  vegosszeg: number | null = null,
 ): string {
-  const helyzet = fizetesiHelyzet(status, kind, uzleti)
+  const helyzet = fizetesiHelyzet(status, kind, uzleti, vegosszeg)
   const sajat = helyzet ? FIOK_KULCS[helyzet] : undefined
   const kulcs = sajat ?? (status ? FIZETES[status] : undefined)
   return kulcs ? t(kulcs) : ""

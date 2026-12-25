@@ -76,18 +76,25 @@ export function nemMegyNullaAla(o: KosarOsszegek): KosarOsszegek {
   return { ...o, giftCard: Math.max(0, o.giftCard + o.total), total: 0 }
 }
 
-/** Az afa kulcsa a kosarbol: a kosar sajat szallitasabol, ha van, kulonben a tetelekbol, ha egyforma a kulcsuk; `null`, ha nem egyertelmu. */
+/**
+ * Az afa kulcsa a kosarbol: a kosar sajat szallitasabol, ha van, kulonben a tetelekbol, ha egyforma a kulcsuk; `null`, ha nem egyertelmu.
+ * A `subtotal` mezok a KEDVEZMENY ELOTTI netto, ezert az ado is az elotti (`original_..._tax_total`): kuponnal a kettot keverve a
+ * 27 szazalek helyett 22,95 (15%-os kupon) vagy ingyenes szallitasnal 0 jott ki, es az "ebbol afa" sor hibas lett.
+ */
 export function kosarAfaKulcs(k: {
   item_subtotal?: number | null
   item_tax_total?: number | null
   shipping_subtotal?: number | null
   shipping_tax_total?: number | null
+  original_item_tax_total?: number | null
+  original_shipping_tax_total?: number | null
 }): number | null {
   const sz = k.shipping_subtotal ?? 0
-  if (sz > 0) return (k.shipping_tax_total ?? 0) / sz
+  if (sz > 0)
+    return (k.original_shipping_tax_total ?? k.shipping_tax_total ?? 0) / sz
   const t = k.item_subtotal ?? 0
   if (t <= 0) return null
-  const kulcs = (k.item_tax_total ?? 0) / t
+  const kulcs = (k.original_item_tax_total ?? k.item_tax_total ?? 0) / t
   // egyforma kulcs: egesz szazalek kozeli (a kerekites zaja nem szamit); kevert kosarnal a tetelek aranya nem egesz
   return Math.abs(kulcs * 100 - Math.round(kulcs * 100)) < 0.3 ? kulcs : null
 }

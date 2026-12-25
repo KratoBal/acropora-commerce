@@ -3,6 +3,7 @@ import { escapeHtml, forint, htmlDocument } from "./format"
 import type { MailContent } from "./order-placed-mail"
 import type { LoadedOrder, MailToSend } from "./prepare"
 import { SHOP_CONTACT } from "./shipped-mail"
+import { orderMoneyLines } from "./order-lines"
 
 /**
  * "KÉT RÉSZBEN ÉRKEZIK A RENDELÉSED" (card 0a14f739, C/3; acrobot 26651): the
@@ -43,11 +44,7 @@ const PAYMENT_LINES: Record<SplitPayment, string[]> = {
   ],
 }
 
-const linesOf = (order: LoadedOrder) => [
-  ...order.items.map((item) => `${item.title} × ${item.quantity}: ${forint(item.total)}`),
-  ...order.shipping.map((method) => `Szállítás: ${method.name}, ${forint(method.amount)}`),
-  `Végösszeg: ${forint(order.total)}`,
-]
+const linesOf = (order: LoadedOrder) => [...orderMoneyLines(order), `Végösszeg: ${forint(order.total)}`]
 
 export const renderOrderSplitMail = (order: LoadedOrder, splitOrder: LoadedOrder, payment: SplitPayment): MailContent => {
   const now = `#${order.display_id}`

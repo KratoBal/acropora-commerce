@@ -97,6 +97,7 @@ export default function RendelesReszletek({
     t,
     allapot?.payment_kind ?? null,
     allapot?.status ?? null,
+    rendeles.total,
   )
   const szam = rendelesSzam(rendeles.display_id)
   const tetelek = termekTetelek(rendeles)

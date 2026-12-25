@@ -1,0 +1,90 @@
+import { BigNumber } from "@medusajs/framework/utils"
+
+import { orderMailOperations } from "../operations"
+import { renderOrderPlacedMail, type MailOrder } from "../order-placed-mail"
+
+/*
+  THE MAIL'S LINES ADD UP TO ITS TOTAL. Measured on the test shop (2026-12-25): a gift-card order said "Fizetendő: 48 500
+  Ft" under an 87 000 Ft item with nothing between; a card that paid all printed "Fizetendő: 0 Ft" and no way of paying;
+  a coupon was nowhere. Red when a card, a coupon or points are missing from the facts or from the text, or when a coupon
+  is shown and the line above it is already reduced.
+*/
+const containerWith = (order: unknown) =>
+  ({
+    resolve: (key: string) => {
+      if (key === "query") return { graph: async () => ({ data: [order] }) }
+      throw new Error(`unexpected ${key}`)
+    },
+  }) as never
+
+const load = async (extra: Record<string, unknown>) => {
+  const loaded = await orderMailOperations(
+    containerWith({
+      id: "order_1",
+      display_id: 330,
+      email: "vevo@example.test",
+      total: 0,
+      items: [{ id: "i1", title: "Haleledel", quantity: 1, total: 8000, original_total: 8000 }],
+      shipping_methods: [{ id: "s1", name: "GLS házhozszállítás", total: 3500, original_total: 3500 }],
+      payment_collections: [],
+      ...extra,
+    })
+  ).loadOrder("order_1")
+  const { id: _id, email: _email, ...order } = loaded!
+  return { ...order, pickup: false } as MailOrder
+}
+
+const lines = (order: MailOrder) =>
+  renderOrderPlacedMail([order])
+    .text.split("\n")
+    .filter((line) => line.startsWith("- "))
+    .map((line) => line.replace(/\s/g, " "))
+
+describe("the money lines of the order mail", () => {
+  it("a gift card that paid all: its own line, and it is the way of paying", async () => {
+    const order = await load({
+      total: 0,
+      credit_lines: [{ id: "c1", reference: "gift_card", amount: new BigNumber(11500) }],
+    })
+    expect(order.gift_card).toBe(11500)
+    expect(lines(order)).toEqual([
+      "- Haleledel × 1: 8 000 Ft",
+      "- Szállítás: GLS házhozszállítás, 3 500 Ft",
+      "- Ajándékkártya: -11 500 Ft",
+      "- Fizetendő: 0 Ft",
+      "- Fizetés: Ajándékkártya",
+    ])
+  })
+
+  it("a coupon: the line at its price before it, the discount on its own line", async () => {
+    const order = await load({
+      total: 10700,
+      items: [{ id: "i1", title: "Haleledel", quantity: 1, total: 7200, original_total: new BigNumber(8000) }],
+    })
+    expect(order.items[0]).toMatchObject({ total: 7200, original_total: 8000 })
+    expect(order.discount).toBe(800)
+    expect(lines(order).slice(0, 4)).toEqual([
+      "- Haleledel × 1: 8 000 Ft",
+      "- Szállítás: GLS házhozszállítás, 3 500 Ft",
+      "- Kedvezmény: -800 Ft",
+      "- Fizetendő: 10 700 Ft",
+    ])
+  })
+
+  it("a free-shipping coupon counts too, and points stand on their own line", async () => {
+    const order = await load({
+      total: 7000,
+      shipping_methods: [{ id: "s1", name: "Foxpost", total: 0, original_total: 1150 }],
+      credit_lines: [{ id: "c1", reference: "loyalty_points", amount: 1000 }],
+    })
+    expect([order.discount, order.points_credit, order.gift_card]).toEqual([1150, 1000, undefined])
+    expect(lines(order)).toEqual(expect.arrayContaining(["- Szállítás: Foxpost, 1 150 Ft", "- Kedvezmény: -1 150 Ft", "- Hűségpont: -1 000 Ft"]))
+  })
+
+  it("an ordinary order carries none of the new keys, and reads as before", async () => {
+    const order = await load({ total: 11500, payment_collections: [] })
+    expect(Object.keys(order).sort()).toEqual(["display_id", "items", "payment", "pickup", "shipping", "total"])
+    expect(Object.keys(order.items[0]).sort()).toEqual(["quantity", "title", "total"])
+    expect(lines(order)).toEqual(["- Haleledel × 1: 8 000 Ft", "- Szállítás: GLS házhozszállítás, 3 500 Ft", "- Fizetendő: 11 500 Ft"])
+  })
+})

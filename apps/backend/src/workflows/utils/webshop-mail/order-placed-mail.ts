@@ -2,6 +2,7 @@ import type { LivestockKind } from "../../../modules/shipping-attributes/livesto
 import type { PaymentRole } from "../payment-eligibility"
 import { type BuyerCompany, buyerCompanySentence } from "./buyer-company"
 import { escapeHtml, forint, htmlDocument, SHOP_NAME } from "./format"
+import { orderMoneyLines, paidByGiftCardAlone } from "./order-lines"
 
 /**
  * THE ORDER CONFIRMATION (acrobot 26284), written from the orders as Medusa
@@ -17,13 +18,27 @@ import { escapeHtml, forint, htmlDocument, SHOP_NAME } from "./format"
  * the number exists only once the parcel is made and handed over in the OS),
  * a further mail, or a time. It says what is true when the order is placed.
  */
-export type MailLine = { title: string; quantity: number; total: number }
+export type MailLine = {
+  title: string
+  quantity: number
+  total: number
+  /** The line's price before a coupon; only when a coupon changed it. */
+  original_total?: number
+}
 
 export type MailOrder = {
   display_id: number | string
   items: MailLine[]
-  shipping: { name: string; amount: number }[]
+  shipping: { name: string; amount: number; original_amount?: number }[]
   total: number
+  /*
+    What stands between the lines and the total, each only when there is one (so an ordinary order's facts are what they
+    were): a coupon's gross discount, what a gift card paid, what points paid. ADDED WITHOUT RAISING THE VERSION: an OS that
+    does not know them renders the mail as before.
+  */
+  discount?: number
+  gift_card?: number
+  points_credit?: number
   payment: PaymentRole | null
   /** The pickup half of a mixed cart (collected in the shop). */
   pickup: boolean
@@ -85,10 +100,10 @@ export const renderOrderPlacedMail = (orders: MailOrder[], company: BuyerCompany
 
   const sections = orders.map((order) => {
     const lines = [
-      ...order.items.map((item) => `${item.title} × ${item.quantity}: ${forint(item.total)}`),
-      ...order.shipping.map((method) => `Szállítás: ${method.name}, ${forint(method.amount)}`),
+      ...orderMoneyLines(order),
       `Fizetendő: ${forint(order.total)}`,
       ...(order.payment ? [`Fizetés: ${PAYMENT_LABEL[order.payment]}`] : []),
+      ...(paidByGiftCardAlone(order) ? ["Fizetés: Ajándékkártya"] : []),
     ]
     const sentence = paymentSentence(order.payment)
     return { title: orderTitle(order), lines, sentence }

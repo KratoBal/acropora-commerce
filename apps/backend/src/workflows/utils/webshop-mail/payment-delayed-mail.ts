@@ -3,6 +3,7 @@ import { escapeHtml, forint, htmlDocument } from "./format"
 import type { MailContent } from "./order-placed-mail"
 import type { LoadedOrder, MailToSend } from "./prepare"
 import { SHOP_CONTACT } from "./shipped-mail"
+import { orderMoneyLines } from "./order-lines"
 
 /**
  * "CSÚSZIK A SZÁLLÍTÁS" (brief, point 3; the lejáró zárolás plan, 2.4): the
@@ -47,11 +48,7 @@ export const renderPaymentDelayedMail = (
           `A bolti átvételes #${input.pickupDisplayId} rendelésed ugyanazzal a kártyás fizetéssel készült, ezért a zárolását is feloldottuk. A fizetési link mindkét rendelést fizeti.`,
         ]),
   ]
-  const lines = [
-    ...order.items.map((item) => `${item.title} × ${item.quantity}: ${forint(item.total)}`),
-    ...order.shipping.map((method) => `Szállítás: ${method.name}, ${forint(method.amount)}`),
-    `Végösszeg: ${forint(order.total)}`,
-  ]
+  const lines = [...orderMoneyLines(order), `Végösszeg: ${forint(order.total)}`]
 
   const eyebrow = "SZÁLLÍTÁSI CSÚSZÁS"
   const title = "Csúszik a rendelésed szállítása"

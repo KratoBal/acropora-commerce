@@ -71,8 +71,9 @@ const tiszta = (value: number) => Math.round(value * 100) / 100
 
 /**
  * A tételek bruttó összege a kedvezmény ELŐTT. A Medusa `item_subtotal`-ja a kedvezmény előtti nettó, az `item_tax_total`-ja
- * viszont a kedvezmény UTÁNI adó, tehát a kettő összege kuponnal sehol nem szereplő szám; az `original_item_total` az, amit a
- * vevő a sorokon lát. Ha a válasz nem hozza, marad a nettó + adó (kupon nélkül ugyanaz).
+ * viszont a kedvezmény UTÁNI adó, tehát a kettő összege kuponnal sehol nem szereplő szám; az `original_item_total` a sorok
+ * kedvezmény előtti bruttó összege (a sorok maguk a kedvezmény utáni árat írják, a különbség a „Kedvezmény" sor). Ha a válasz
+ * nem hozza, marad a nettó + adó (kupon nélkül ugyanaz).
  */
 export function tetelekBrutto(totals: {
   original_item_total?: number | null

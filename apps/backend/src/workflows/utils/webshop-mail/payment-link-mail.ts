@@ -3,6 +3,7 @@ import { escapeHtml, forint, htmlDocument } from "./format"
 import type { MailContent } from "./order-placed-mail"
 import type { LoadedOrder, MailToSend } from "./prepare"
 import { SHOP_CONTACT } from "./shipped-mail"
+import { orderMoneyLines } from "./order-lines"
 
 /**
  * THE PAYMENT LINK'S MAIL (brief, point 4; plan 2.4): the order is ready, here
@@ -41,11 +42,7 @@ export const deadlineDay = (iso: string): string =>
     day: "numeric",
   }).format(new Date(iso))
 
-const linesOf = (order: LoadedOrder) => [
-  ...order.items.map((item) => `${item.title} × ${item.quantity}: ${forint(item.total)}`),
-  ...order.shipping.map((method) => `Szállítás: ${method.name}, ${forint(method.amount)}`),
-  `Végösszeg: ${forint(order.total)}`,
-]
+const linesOf = (order: LoadedOrder) => [...orderMoneyLines(order), `Végösszeg: ${forint(order.total)}`]
 
 export const renderPaymentLinkMail = (
   order: LoadedOrder,

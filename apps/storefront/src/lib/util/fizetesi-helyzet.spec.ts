@@ -96,3 +96,30 @@ describe("a vendeg-lap es a fiok ugyanazt mondja", () => {
     expect(elteres).toEqual([])
   })
 })
+
+/*
+  A 0 FT-OS RENDELES NEM VAR FIZETESRE (teszt bolt, #332, 2026-12-25): az ajandekkartya mindent fizetett, a Medusa szerint
+  "not_paid", es a fiok azt irta: "fizetesre var". PIROS, ha barmelyik lap megint ezt mondja, vagy ha a 0 Ft a tobbi allapotot is
+  atirja.
+*/
+describe("nothing to pay, nothing to wait for", () => {
+  it("a 0 Ft order is not awaiting payment, on either page", () => {
+    for (const state of ["not_paid", "awaiting"]) {
+      for (const kind of KINDS) {
+        expect(fizetesiHelyzet(state, kind, null, 0)).toBe("nincs_fizetendo")
+        expect(fizetesiAllapot(state, undefined, kind, null, 0)).toBe(
+          "kifizetve",
+        )
+        expect(paymentTextKeys(state, kind, 0)?.label).toBe(
+          "guestOrder.payment.paid.label",
+        )
+      }
+    }
+  })
+
+  it("an order with something to pay, and a 0 Ft one in any other state, reads as before", () => {
+    expect(fizetesiHelyzet("not_paid", null, null, 48500)).toBe("varakozik")
+    expect(fizetesiHelyzet("canceled", null, null, 0)).toBeNull()
+    expect(fizetesiHelyzet("refunded", null, null, 0)).toBeNull()
+  })
+})

@@ -81,6 +81,7 @@ function NyitottKartya({
     t,
     allapot?.payment_kind ?? null,
     allapot?.status ?? null,
+    rendeles.total,
   )
   return (
     <article
