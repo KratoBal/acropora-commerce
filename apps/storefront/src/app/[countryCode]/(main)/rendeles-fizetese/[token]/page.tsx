@@ -2,6 +2,7 @@ import { linkOsszegzes } from "@lib/data/rendeles-fizetese"
 import type { Translate } from "@lib/i18n/dictionary"
 import { localeOf, type Locale } from "@lib/i18n/locale"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
+import { levonasSorok, sorAr } from "@lib/util/levonas-sorok"
 import { convertToLocale } from "@lib/util/money"
 import {
   LINK_ALLAPOT_SZOVEG,
@@ -179,7 +180,11 @@ function Rendelesek({
                 <span>
                   {tetel.title} × {tetel.quantity}
                 </span>
-                <span className="whitespace-nowrap">{ft(tetel.total)}</span>
+                <span className="whitespace-nowrap">
+                  {ft(
+                    sorAr(rendeles.discount, tetel.total, tetel.original_total),
+                  )}
+                </span>
               </li>
             ))}
             {rendeles.shipping.map((mod, sor) => (
@@ -188,7 +193,21 @@ function Rendelesek({
                 className="flex justify-between gap-x-4 text-acr-slate"
               >
                 <span>{t("guestOrder.shippingLine", { name: mod.name })}</span>
-                <span className="whitespace-nowrap">{ft(mod.amount)}</span>
+                <span className="whitespace-nowrap">
+                  {ft(
+                    sorAr(rendeles.discount, mod.amount, mod.original_amount),
+                  )}
+                </span>
+              </li>
+            ))}
+            {levonasSorok(rendeles, t).map((sor) => (
+              <li
+                key={sor.cimke}
+                className="flex justify-between gap-x-4 text-acr-slate"
+                data-testid="fizetes-levonas"
+              >
+                <span>{sor.cimke}</span>
+                <span className="whitespace-nowrap">{ft(sor.osszeg)}</span>
               </li>
             ))}
             <li className="flex justify-between gap-x-4 border-t border-acr-slate/30 pt-1 font-semibold">

@@ -424,6 +424,7 @@ export const en: Dictionary = {
       onDelivery: "cash on delivery",
       atStore: "pay in store on pickup",
       advanceReceived: "advance received",
+      returnedToGiftCard: "the amount goes back to the gift card",
     },
     orderDetails: {
       back: "‹ My orders",
@@ -1750,6 +1751,7 @@ export const en: Dictionary = {
     itemsHeading: "Items",
     shippingLine: "Shipping: {name}",
     totalLine: "Total",
+    pointsLine: "Loyalty points",
     pickupPoint: "Pick-up point: {name}, {address}",
     pickupPointNameOnly: "Pick-up point: {name}",
     carrierLine: "Carrier: {carrier}",
@@ -1797,6 +1799,10 @@ export const en: Dictionary = {
         text: "We sent you the payment link by e-mail. The link is valid for 6 days, and we send a reminder on the third day. If the payment has not arrived by then, we close the order.",
       },
       paid: { label: "Paid", text: "The payment has arrived." },
+      returnedToGiftCard: {
+        label: "Back to the gift card",
+        text: "We put the amount back on your gift card.",
+      },
       advanceReceived: {
         label: "Advance received",
         text: "Balance due: {amount}",

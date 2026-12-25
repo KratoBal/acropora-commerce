@@ -31,3 +31,11 @@ export const medusaNumber = (value: unknown, what: string): number => {
   }
   return converted.toNumber()
 }
+
+/**
+ * AN ORDER'S TOTAL, to the fillér. Medusa sums it from net parts, and an order a coupon and a gift card paid in full can
+ * read `-6.1e-21` instead of 0 (test shop, order #332, 2026-12-25): printed it is "0 Ft", compared it is not zero, so the
+ * mail named no way of paying. Also never a negative zero, which formats as "-0".
+ */
+export const orderTotalNumber = (value: unknown, what: string): number =>
+  Math.round(medusaNumber(value, what) * 100) / 100 || 0

@@ -38,8 +38,13 @@ export type GuestOrderSource = {
   payment_role?: PaymentRole | null
   /** Medusa's own order status (`canceled` when the shop canceled it); absent from an older source */
   order_status?: string | null
-  items: { id: string; title: string; quantity: number; total: number }[]
+  items: { id: string; title: string; quantity: number; total: number; original_total?: number }[]
+  discount?: number
+  gift_card?: number
+  points_credit?: number
   shipping_method: {
+    amount?: number
+    original_amount?: number
     name: string
     data?: Record<string, unknown> | null
     /** the shipping option is the store pickup one (decided by the option id, never by the name) */
@@ -106,8 +111,20 @@ export type GuestOrderView = {
    */
   balance_reference: string | null
   business_status: GuestOrderStatus | null
-  items: { id: string; title: string; quantity: number; total: number }[]
+  items: { id: string; title: string; quantity: number; total: number; original_total?: number }[]
+  /**
+   * The order itself is canceled. Present only then. The payment status cannot say it: an order a gift card paid in full has
+   * no payment collection, so a canceled one still reads `not_paid`.
+   */
+  canceled?: true
+  /** what stands between the lines and the total, each only when there is one: a coupon, a gift card, points */
+  discount?: number
+  gift_card?: number
+  points_credit?: number
   shipping: {
+    /** the shipping's price after a coupon, and before it when the two differ */
+    amount?: number
+    original_amount?: number
     method_name: string
     pickup_point: { name: string; address: string } | null
     /** the order is collected in the store (a mixed cart's live-animal order): the page names its block by this */
@@ -254,9 +271,18 @@ export const guestOrderView = (
     title: item.title,
     quantity: item.quantity,
     total: item.total,
+    ...(item.original_total === undefined ? {} : { original_total: item.original_total }),
   })),
+  ...(source.order_status === "canceled" ? { canceled: true as const } : {}),
+  ...(source.discount ? { discount: source.discount } : {}),
+  ...(source.gift_card ? { gift_card: source.gift_card } : {}),
+  ...(source.points_credit ? { points_credit: source.points_credit } : {}),
   shipping: source.shipping_method
     ? {
+        ...(source.shipping_method.amount === undefined ? {} : { amount: source.shipping_method.amount }),
+        ...(source.shipping_method.original_amount === undefined
+          ? {}
+          : { original_amount: source.shipping_method.original_amount }),
         method_name: source.shipping_method.name,
         pickup_point: pickupPointOf(source.shipping_method.data),
         store_pickup: source.shipping_method.store_pickup,

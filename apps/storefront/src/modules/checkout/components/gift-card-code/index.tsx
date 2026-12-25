@@ -78,7 +78,7 @@ const GiftCardCode: React.FC<{
           </button>
         </div>
       ) : null}
-      {jovairas && (cart.total ?? 0) > 0 ? (
+      {jovairas && Math.round(cart.total ?? 0) > 0 ? (
         /* a jovairas utan a webshop a fizetesi munkamenetet eldobja (a vegosszeg valtozott): a maradekhoz ujra kell valasztani */
         <Text
           className="txt-small text-acr-slate mb-2"

@@ -17,6 +17,7 @@ import type { GuestPaymentKind } from "./guest-order"
  *   lezart_zarolas  zarolas-allapot egy lezart rendelesen: a zarolas mar nem el
  *   eloleg_beerkezett  eloreutalas, az eloleg megjott, a hatralek meg nem (kartya d31a66a3, 2b; acrobot 61267): nem "kifizetve"
  *   nincs_fizetendo  0 Ft-os rendeles (az ajandekkartya mindent fizetett): nincs mire varni, a "fizetesre var" hamis lenne
+ *   kartyara_vissza   ajandekkartyaval fizetett, majd lemondott (vagy sikertelenul lezart) rendeles: az osszeg visszakerult a kartyara
  *   null            a fajta nem mond semmi kulont: a nyers allapot beszel (kifizetve, visszateritve, ...)
  */
 export type FizetesiHelyzet =
@@ -30,6 +31,7 @@ export type FizetesiHelyzet =
   | "lezart_zarolas"
   | "eloleg_beerkezett"
   | "nincs_fizetendo"
+  | "kartyara_vissza"
 
 const VARAKOZO = new Set(["not_paid", "awaiting"])
 const ZAROLAS = new Set(["authorized", "partially_authorized"])
@@ -38,17 +40,30 @@ const LEZARO = new Set(["closed", "closed_unsuccessfully"])
 /**
  * `state`: a Medusa fizetesi allapota; `kind`: a fizetes fajtaja (a bolt kuldi); `uzleti`: a rendeles uzleti allapota, ha a lap
  * ismeri (a vendeg-lapon a bolt mar a fajtaban szamol vele, #894); `vegosszeg`: a rendeles fizetendoje, ha a lap ismeri.
+ * `rendeles.ajandekkartya`: a rendelest (reszben vagy egeszben) ajandekkartya fizette; `rendeles.lemondott`: a RENDELES SAJAT
+ * allapota lemondott (a fizetesi allapot ezt kartyaval fizetett rendelesen nem mondja meg: nincs gyujtoje).
  */
 export function fizetesiHelyzet(
   state: string | null | undefined,
   kind: GuestPaymentKind | null,
   uzleti: string | null = null,
   vegosszeg: number | null = null,
+  rendeles: { ajandekkartya?: boolean; lemondott?: boolean } = {},
 ): FizetesiHelyzet | null {
   if (!state) return null
   const var_ = VARAKOZO.has(state)
+  // egesz forintra, ahogy kiirjuk: az osszegzett vegosszeg egy hajszallal elterhet a nullatol
+  const nulla = vegosszeg !== null && Math.round(vegosszeg) === 0
+  // a gift card paid it all and the order was called off: the shop puts the money back on the card. Called off by the order's
+  // own state (a cancel in the admin leaves the business status open) or by the unsuccessful close (which may not cancel)
+  if (
+    rendeles.ajandekkartya &&
+    nulla &&
+    (rendeles.lemondott || uzleti === "closed_unsuccessfully")
+  )
+    return "kartyara_vissza"
   // nothing to pay, nothing to wait for (a gift card that paid all has no payment at all, so Medusa says not_paid)
-  if (var_ && vegosszeg === 0) return "nincs_fizetendo"
+  if (var_ && nulla) return "nincs_fizetendo"
   // the released hold reads canceled: releasing it cancels the order's only collection (release-hold.ts; barracuda on #891 v2)
   if (kind === "card_released" && (var_ || state === "canceled"))
     return "feloldott"

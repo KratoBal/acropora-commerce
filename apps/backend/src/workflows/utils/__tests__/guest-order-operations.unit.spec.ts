@@ -22,7 +22,7 @@ const order = (id: string, displayId: number, optionId: string, name = "Bármi")
   payment_status: "captured",
   metadata: null,
   items: [{ id: "i1", title: "Termék", product_title: "Termék", variant_title: "", quantity: 1, total: 1000 }],
-  shipping_methods: [{ id: "sm1", name, shipping_option_id: optionId, data: null }],
+  shipping_methods: [{ id: "sm1", name, shipping_option_id: optionId, data: null, total: 0 }],
 })
 
 const reportCalls: { filter: Record<string, unknown>; config: unknown }[] = []

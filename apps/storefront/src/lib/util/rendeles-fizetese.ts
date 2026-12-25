@@ -9,9 +9,17 @@ export type LinkAllapot = "open" | "paid" | "expired" | "superseded"
 
 export type LinkRendeles = {
   display_id: number | string
-  items: { title: string; quantity: number; total: number }[]
-  shipping: { name: string; amount: number }[]
+  items: {
+    title: string
+    quantity: number
+    total: number
+    original_total?: number
+  }[]
+  shipping: { name: string; amount: number; original_amount?: number }[]
   total: number
+  discount?: number
+  gift_card?: number
+  points_credit?: number
 }
 
 export type LinkOsszegzes = {

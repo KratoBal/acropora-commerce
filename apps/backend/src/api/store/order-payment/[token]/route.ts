@@ -22,7 +22,15 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
 
   const loadOrder = orderMailOperations(req.scope).loadOrder
   const sides = [resolved.pair.primary, ...(resolved.pair.pickup ? [resolved.pair.pickup] : [])]
-  const orders: { display_id: number | string; items: unknown[]; shipping: unknown[]; total: number }[] = []
+  const orders: {
+    display_id: number | string
+    items: unknown[]
+    shipping: unknown[]
+    total: number
+    discount?: number
+    gift_card?: number
+    points_credit?: number
+  }[] = []
   for (const side of sides) {
     const order = await loadOrder(side.order_id)
     if (!order) continue
@@ -31,6 +39,10 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
       items: order.items,
       shipping: order.shipping,
       total: order.total,
+      // what stands between the lines and the total, each only when there is one
+      ...(order.discount ? { discount: order.discount } : {}),
+      ...(order.gift_card ? { gift_card: order.gift_card } : {}),
+      ...(order.points_credit ? { points_credit: order.points_credit } : {}),
     })
   }
 

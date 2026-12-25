@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 
+import { ajandekkartyavalFizetve } from "./ajandekkartya"
 import { fizetesiHelyzet } from "./fizetesi-helyzet"
 import { paymentTextKeys, type GuestPaymentKind } from "./guest-order"
 import { fizetesiAllapot } from "./rendelesek"
@@ -121,5 +122,79 @@ describe("nothing to pay, nothing to wait for", () => {
     expect(fizetesiHelyzet("not_paid", null, null, 48500)).toBe("varakozik")
     expect(fizetesiHelyzet("canceled", null, null, 0)).toBeNull()
     expect(fizetesiHelyzet("refunded", null, null, 0)).toBeNull()
+  })
+})
+
+/*
+  AZ AJANDEKKARTYAVAL FIZETETT, MAJD LEMONDOTT RENDELES: a penz visszakerul a kartyara (teszt bolt, #329, 2026-12-25: a
+  lemondas utan a kartyan "refund 11500"). A dontes a RENDELES allapotabol jon: a fizetesi allapot gyujto nelkul "not_paid"
+  marad (barracuda #1247). PIROS, ha a lap "kifizetve"-t mond, ha a nem kartyas rendelesre is raall, vagy ha az elo kartyas
+  rendelest mondja visszajaronak.
+*/
+describe("a called-off gift card order", () => {
+  const LABEL = "guestOrder.payment.returnedToGiftCard.label"
+  const card = { ajandekkartya: true, lemondott: true }
+
+  it("canceled in the admin, or closed unsuccessfully: the amount goes back to the card, on either page", () => {
+    for (const [state, business, lemondott] of [
+      ["not_paid", null, true],
+      ["canceled", "closed_unsuccessfully", true],
+      ["not_paid", "closed_unsuccessfully", false],
+    ] as const) {
+      expect(
+        fizetesiAllapot(state, undefined, null, business, 0, {
+          ...card,
+          lemondott,
+        }),
+      ).toBe("az összeget visszaírjuk az ajándékkártyára")
+      expect(
+        paymentTextKeys(state, null, 0, {
+          giftCard: true,
+          canceled: lemondott,
+          business,
+        })?.label,
+      ).toBe(LABEL)
+    }
+  })
+
+  it("a live gift card order, or a called-off order with no card, reads as before", () => {
+    expect(
+      fizetesiAllapot("not_paid", undefined, null, "stocking", 0, {
+        ajandekkartya: true,
+      }),
+    ).toBe("kifizetve")
+    expect(
+      paymentTextKeys("not_paid", null, 0, { giftCard: true })?.label,
+    ).toBe("guestOrder.payment.paid.label")
+    expect(
+      fizetesiAllapot(
+        "canceled",
+        undefined,
+        "card",
+        "closed_unsuccessfully",
+        0,
+        {
+          lemondott: true,
+        },
+      ),
+    ).toBe("fizetés törölve")
+    expect(
+      paymentTextKeys("canceled", "card", 0, { canceled: true }),
+    ).toBeNull()
+  })
+})
+
+// a teszt bolt #332-es rendelese: a kuponnal es kartyaval fizetett vegosszeg -6.1e-21 volt, nem 0
+describe("a total a hair off zero", () => {
+  it("is zero to the page: nothing to pay, and the gift card paid all", () => {
+    expect(fizetesiHelyzet("not_paid", null, null, -6.1e-21)).toBe(
+      "nincs_fizetendo",
+    )
+    expect(
+      ajandekkartyavalFizetve({
+        total: -6.1e-21,
+        credit_lines: [{ id: "c1", reference: "gift_card", amount: 10700 }],
+      } as never),
+    ).toBe(true)
   })
 })

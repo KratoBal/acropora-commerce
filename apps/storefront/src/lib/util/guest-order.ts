@@ -65,8 +65,23 @@ export type GuestOrder = {
   balance_reference?: string | null
   business_status: GuestOrderStatus | null
   /** `id`: the order line's id (the problem report names the lines by it) */
-  items: { id: string; title: string; quantity: number; total: number }[]
+  items: {
+    id: string
+    title: string
+    quantity: number
+    total: number
+    /** the price before a coupon, when a coupon changed it */
+    original_total?: number
+  }[]
+  /** the order itself is canceled; present only then */
+  canceled?: boolean
+  /** what stands between the lines and the total, each only when there is one (absent from an older shop answer too) */
+  discount?: number
+  gift_card?: number
+  points_credit?: number
   shipping: {
+    amount?: number
+    original_amount?: number
     method_name: string
     pickup_point: { name: string; address: string } | null
     store_pickup: boolean
@@ -142,14 +157,27 @@ const GUEST_KEY: Record<FizetesiHelyzet, string | null> = {
   lezart_zarolas: null,
   eloleg_beerkezett: "advanceReceived",
   nincs_fizetendo: "paid",
+  kartyara_vissza: "returnedToGiftCard",
 }
 
 export const paymentTextKeys = (
   state: string | null,
   kind: GuestPaymentKind | null = null,
   total: number | null = null,
+  order: {
+    giftCard?: boolean
+    canceled?: boolean
+    business?: string | null
+  } = {},
 ): { label: Key; text: Key } | null => {
-  const helyzet = fizetesiHelyzet(state, kind, null, total)
+  const helyzet = fizetesiHelyzet(
+    state,
+    kind,
+    // the business state matters here only for a called-off gift card order: the page's other lines go by the kind
+    order.giftCard ? (order.business ?? null) : null,
+    total,
+    { ajandekkartya: order.giftCard, lemondott: order.canceled },
+  )
   const key = helyzet
     ? GUEST_KEY[helyzet]
     : state

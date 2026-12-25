@@ -108,3 +108,36 @@ describe("Rendelés fizetése lap", () => {
     await expect(lap()).rejects.toThrow("NEXT_NOT_FOUND")
   })
 })
+
+// PIROS, ha a kupon, a kartya vagy a pont sora hianyzik, vagy ha a tetel a kupon sora mellett mar csokkentve all
+describe("Rendelés fizetése lap: a levonások sorai", () => {
+  it("a tetel a kupon elotti aron, alatta a kedvezmeny, a kartya es a pont", async () => {
+    adat.osszegzes = osszegzes({
+      orders: [
+        {
+          display_id: 45,
+          items: [
+            { title: "Hanna", quantity: 1, total: 3420, original_total: 3800 },
+          ],
+          shipping: [{ name: "Foxpost", amount: 1150 }],
+          total: 3970,
+          discount: 380,
+          gift_card: 500,
+          points_credit: 100,
+        },
+      ],
+    })
+    await lap()
+    const sorok = screen
+      .getAllByRole("listitem")
+      .map((li) => (li.textContent ?? "").replace(/\s/g, " "))
+    expect(sorok).toEqual([
+      "Hanna × 13 800 Ft",
+      "Szállítás: Foxpost1 150 Ft",
+      "Kedvezmény-380 Ft",
+      "Ajándékkártya-500 Ft",
+      "Hűségpont-100 Ft",
+      "Végösszeg3 970 Ft",
+    ])
+  })
+})

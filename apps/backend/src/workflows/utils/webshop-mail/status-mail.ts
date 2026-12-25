@@ -5,6 +5,7 @@ import { escapeHtml, forint, htmlDocument } from "./format"
 import type { MailContent } from "./order-placed-mail"
 import type { LoadedOrder, MailToSend } from "./prepare"
 import { SHOP_CONTACT } from "./shipped-mail"
+import { orderMoneyLines, paidByGiftCardAlone } from "./order-lines"
 
 /**
  * THE STATUS MAILS (Rendelések prompt, point 10; the statuses Balázs marked
@@ -140,10 +141,10 @@ export const renderStatusMail = (status: StatusMailStatus, order: LoadedOrder): 
   const words = copy(status, order)
   const due = dueOnPickup(status, order)
   const lines = [
-    ...order.items.map((item) => `${item.title} × ${item.quantity}: ${forint(item.total)}`),
-    ...order.shipping.map((method) => `Szállítás: ${method.name}, ${forint(method.amount)}`),
+    ...orderMoneyLines(order),
     `Végösszeg: ${forint(order.total)}`,
     ...(order.payment ? [`Fizetés: ${PAYMENT_LABEL[order.payment]}`] : []),
+    ...(paidByGiftCardAlone(order) ? ["Fizetés: Ajándékkártya"] : []),
   ]
 
   const text = [

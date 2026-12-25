@@ -9,7 +9,7 @@ import type OrderWithdrawalModuleService from "../../../modules/order-withdrawal
 import { ORDER_BUSINESS_STATUS_MODULE } from "../../../modules/order-business-status"
 import type OrderBusinessStatusModuleService from "../../../modules/order-business-status/service"
 import { ORDER_BUSINESS_STATUS_LABELS, type OrderBusinessStatus } from "../../../modules/order-business-status/types"
-import { medusaNumber } from "../medusa-number"
+import { medusaNumber, orderTotalNumber } from "../medusa-number"
 import { buildProviderRoleMap, orderPaymentRoleOf } from "../payment-providers"
 import { orderOutstanding, orderPaymentStatus } from "./payment-status"
 import { isStorePickupOption } from "../shipping-option-roles"
@@ -27,6 +27,7 @@ import {
   type StoredProblemReport,
   type StoredWithdrawal,
 } from "./lookup"
+import { ORDER_MONEY_FIELDS, orderMoneyOf } from "../order-money"
 
 /**
  * The Medusa side of the guest order lookup. It asks for the fields the customer-safe view names and
@@ -58,6 +59,8 @@ const ORDER_FIELDS = [
   "shipping_methods.name",
   "shipping_methods.shipping_option_id",
   "shipping_methods.data",
+  "shipping_methods.total",
+  ...ORDER_MONEY_FIELDS,
 ]
 
 const label = (status: string): string => ORDER_BUSINESS_STATUS_LABELS[status as OrderBusinessStatus] ?? status
@@ -71,32 +74,41 @@ const sourceOf = (order: any): GuestOrderSource => {
     refunded_amount: collection.refunded_amount == null ? null : Number(collection.refunded_amount),
   }))
   const paymentStatus = orderPaymentStatus(collections)
+  const money = orderMoneyOf(order)
   return {
     id: order.id,
     display_id: order.display_id,
     email: order.email ?? null,
     created_at: order.created_at ?? null,
-    total: medusaNumber(order.total, `The total of order ${order.id}`),
+    total: orderTotalNumber(order.total, `The total of order ${order.id}`),
     currency_code: String(order.currency_code ?? "huf"),
     // computed, not read: query.graph has no order payment status (payment-status.ts)
     payment_status: paymentStatus,
     // after an advance (2b): what is still to pay, for the page's balance line
-    outstanding: orderOutstanding(medusaNumber(order.total, `The total of order ${order.id}`), collections, paymentStatus),
+    outstanding: orderOutstanding(orderTotalNumber(order.total, `The total of order ${order.id}`), collections, paymentStatus),
     payment_role: orderPaymentRoleOf(order, buildProviderRoleMap()),
     order_status: typeof order.status === "string" ? order.status : null,
-    items: (order.items ?? []).filter(Boolean).map((item: any) => ({
+    items: (order.items ?? []).filter(Boolean).map((item: any, index: number) => ({
       id: String(item.id),
       title: lineTitle(item),
       quantity: medusaNumber(item.quantity, `The quantity of item ${item.id}`),
-      total: medusaNumber(item.total, `The total of item ${item.id}`),
+      ...money.items[index],
     })),
     shipping_method: method
       ? {
           name: String(method.name ?? ""),
           data: method.data ?? null,
           store_pickup: isStorePickupOption(method.shipping_option_id),
+          // every method's price together, so that the page's lines add up to the total
+          amount: money.shipping.reduce((sum, row) => sum + row.amount, 0),
+          ...(money.shipping.some((row) => row.original_amount !== undefined)
+            ? { original_amount: money.shipping.reduce((sum, row) => sum + (row.original_amount ?? row.amount), 0) }
+            : {}),
         }
       : null,
+    ...(money.discount ? { discount: money.discount } : {}),
+    ...(money.gift_card ? { gift_card: money.gift_card } : {}),
+    ...(money.points_credit ? { points_credit: money.points_credit } : {}),
     metadata: order.metadata ?? null,
   }
 }

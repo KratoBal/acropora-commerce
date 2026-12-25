@@ -5,9 +5,8 @@ import { cartOfOrder, completeSplitForCart } from "../complete-split-for-cart"
 import type { PaymentRole } from "../payment-eligibility"
 import { buildProviderRoleMap, orderPaymentRoleOf } from "../payment-providers"
 import { isCashOnDeliveryFeeLineItem } from "../cod-fee-line-item"
-import { medusaNumber } from "../medusa-number"
-import { amountOf, giftCardCredits } from "../gift-card-credit"
-import { loyaltyCredits } from "../loyalty/loyalty-credit"
+import { medusaNumber, orderTotalNumber } from "../medusa-number"
+import { ORDER_MONEY_FIELDS, orderMoneyOf } from "../order-money"
 import type { LoadedOrder, LoadedPayment, OrderMailDeps, RefundMailDeps } from "./prepare"
 import { categoryChains, type ShippedDeps, type ShippedOrder } from "./shipped"
 import type { OrderSplitMailDeps } from "./order-split-mail"
@@ -47,14 +46,10 @@ const ORDER_FIELDS = [
   "items.variant_title",
   "items.quantity",
   "items.total",
-  "items.original_total",
   "shipping_methods.id",
   "shipping_methods.name",
   "shipping_methods.total",
-  "shipping_methods.original_total",
-  "credit_lines.id",
-  "credit_lines.amount",
-  "credit_lines.reference",
+  ...ORDER_MONEY_FIELDS,
   "payment_collections.status",
   "payment_collections.payments.provider_id",
   "payment_collections.payments.canceled_at",
@@ -80,47 +75,26 @@ export const orderMailOperations = (container: MedusaContainer): OrderMailDeps =
     const { data } = await query.graph({ entity: "order", filters: { id: orderId }, fields: ORDER_FIELDS })
     const order = data?.[0] as any
     if (!order) return null
-    // what a coupon took off a line or a method: the price before it minus the price after it, in whole forints
-    let discount = 0
-    const beforeCoupon = (row: any, after: number): number | undefined => {
-      const original = row.original_total === undefined || row.original_total === null ? after : amountOf(row.original_total)
-      const off = Math.round(original - after)
-      if (off <= 0) return undefined
-      discount += off
-      return Math.round(original)
-    }
-    const items = (order.items ?? []).filter(Boolean).map((item: any) => {
-      const total = medusaNumber(item.total, `The total of item ${item.id}`)
-      const original = beforeCoupon(item, total)
-      return {
-        title: lineTitle(item),
-        quantity: medusaNumber(item.quantity, `The quantity of item ${item.id}`),
-        total,
-        ...(original === undefined ? {} : { original_total: original }),
-      }
-    })
-    const shipping = (order.shipping_methods ?? []).filter(Boolean).map((method: any) => {
-      const amount = medusaNumber(method.total, `The total of shipping method ${method.id}`)
-      const original = beforeCoupon(method, amount)
-      return {
-        name: String(method.name ?? ""),
-        amount,
-        ...(original === undefined ? {} : { original_amount: original }),
-      }
-    })
-    const paidBy = (lines: { amount?: unknown }[]) => Math.round(lines.reduce((sum, line) => sum + amountOf(line.amount), 0))
-    const giftCard = paidBy(giftCardCredits(order.credit_lines))
-    const points = paidBy(loyaltyCredits(order.credit_lines))
+    const money = orderMoneyOf(order)
+    const items = (order.items ?? []).filter(Boolean).map((item: any, index: number) => ({
+      title: lineTitle(item),
+      quantity: medusaNumber(item.quantity, `The quantity of item ${item.id}`),
+      ...money.items[index],
+    }))
+    const shipping = (order.shipping_methods ?? []).filter(Boolean).map((method: any, index: number) => ({
+      name: String(method.name ?? ""),
+      ...money.shipping[index],
+    }))
     return {
       id: order.id,
       display_id: order.display_id,
       email: order.email ?? null,
-      total: medusaNumber(order.total, `The total of order ${order.id}`),
+      total: orderTotalNumber(order.total, `The total of order ${order.id}`),
       items,
       shipping,
-      ...(discount > 0 ? { discount } : {}),
-      ...(giftCard > 0 ? { gift_card: giftCard } : {}),
-      ...(points > 0 ? { points_credit: points } : {}),
+      ...(money.discount ? { discount: money.discount } : {}),
+      ...(money.gift_card ? { gift_card: money.gift_card } : {}),
+      ...(money.points_credit ? { points_credit: money.points_credit } : {}),
       payment: roleOf(order, buildProviderRoleMap()),
     }
   },
@@ -251,7 +225,7 @@ export const shippedMailOperations = (container: MedusaContainer): ShippedDeps =
       id: order.id,
       display_id: order.display_id,
       email: order.email ?? null,
-      total: medusaNumber(order.total, `The total of order ${order.id}`),
+      total: orderTotalNumber(order.total, `The total of order ${order.id}`),
       cash_on_delivery: roleOf(order, buildProviderRoleMap()) === "COD",
       items: (order.items ?? []).filter(Boolean).map((item: any) => ({
         title: lineTitle(item),

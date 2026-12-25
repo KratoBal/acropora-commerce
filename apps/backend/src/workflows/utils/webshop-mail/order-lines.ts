@@ -28,4 +28,5 @@ export const orderMoneyLines = (order: LoadedOrder | MailOrder): string[] => {
 
 /** A gift card paid everything: nothing is left to collect, and the card is the way it was paid. */
 export const paidByGiftCardAlone = (order: LoadedOrder | MailOrder): boolean =>
-  !order.payment && !!order.gift_card && order.total === 0
+  // whole forints, as the total is printed: a summed total can be a hair off zero
+  !order.payment && !!order.gift_card && Math.round(order.total) === 0

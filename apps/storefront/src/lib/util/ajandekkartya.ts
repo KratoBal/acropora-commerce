@@ -40,7 +40,8 @@ export function ajandekkartyaJovairas(
 export function ajandekkartyavalFizetve(
   kosar: KosarJovairassal | null | undefined,
 ): boolean {
-  return !!ajandekkartyaJovairas(kosar) && (kosar?.total ?? 0) === 0
+  // egesz forintra: az osszegzett vegosszeg egy hajszallal elterhet a nullatol (teszt bolt, #332: -6.1e-21)
+  return !!ajandekkartyaJovairas(kosar) && Math.round(kosar?.total ?? 0) === 0
 }
 
 export const KARTYA_NEM_HASZNALHATO: Key = "cartPage.giftCardInvalid"

@@ -1,3 +1,4 @@
+import { ajandekkartyaJovairas } from "@lib/util/ajandekkartya"
 import { HttpTypes } from "@medusajs/types"
 
 import { translator, type Translate } from "@lib/i18n/dictionary"
@@ -98,6 +99,10 @@ export default function RendelesReszletek({
     allapot?.payment_kind ?? null,
     allapot?.status ?? null,
     rendeles.total,
+    {
+      ajandekkartya: !!ajandekkartyaJovairas(rendeles),
+      lemondott: rendeles.status === "canceled",
+    },
   )
   const szam = rendelesSzam(rendeles.display_id)
   const tetelek = termekTetelek(rendeles)
