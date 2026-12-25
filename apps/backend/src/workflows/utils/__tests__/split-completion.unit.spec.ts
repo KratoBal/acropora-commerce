@@ -151,6 +151,12 @@ const makeShop = (carts: SplitCart[], split: Record<string, string[]>): Shop => 
       step(`ensurePayment ${id} ${provider}`)
       get(id).payment_provider_id = provider
     },
+    releaseSharedCodeUses: async (shippedId, pickupId) => {
+      step(`releaseSharedCodeUses ${shippedId} ${pickupId}`)
+      return async () => {
+        shop.log.push(`takeUsesBack ${pickupId}`)
+      }
+    },
     complete: async (id) => {
       step(`complete ${id}`)
       const c = get(id)
@@ -248,6 +254,7 @@ describe("completing a mixed cart", () => {
       "setStorePickup cart_pickup_1",
       `ensurePayment cart_1 ${COD}`,
       "complete cart_1",
+      "releaseSharedCodeUses cart_1 cart_pickup_1",
       `ensurePayment cart_pickup_1 ${PAY_AT_STORE}`,
       "complete cart_pickup_1",
       "linkOrders order_1 order_2",
@@ -411,6 +418,29 @@ describe("when a step fails", () => {
 
     expect(result).toEqual({ order_ids: ["order_1"], pending_pickup_cart_id: "cart_pickup_1" })
     expect(shop.warnings[0]).toContain("cart_pickup_1")
+  })
+
+  // ONE PURCHASE IS ONE USE OF A CODE (card 5e0756d5): the use given back for the pickup cart is counted by its
+  // completion; without a pickup order it has to be taken again, or a single-use code is usable once more.
+  it("takes the code's use back only when the pickup order was not made", async () => {
+    const failed = vegyes()
+    failed.failOn.add("complete cart_pickup_1")
+    await completeSplitCart("cart_1", failed.ops, config)
+    expect(failed.log.filter((l) => l.startsWith("takeUsesBack"))).toEqual(["takeUsesBack cart_pickup_1"])
+
+    const made = vegyes()
+    await completeSplitCart("cart_1", made.ops, config)
+    expect(made.log.filter((l) => l.startsWith("takeUsesBack"))).toEqual([])
+  })
+
+  it("leaves the use counted by the completion when only the linking fails", async () => {
+    const shop = vegyes()
+    shop.failOn.add("linkOrders order_1 order_2")
+
+    await completeSplitCart("cart_1", shop.ops, config)
+
+    expect(shop.log).toContain("complete cart_pickup_1")
+    expect(shop.log.filter((l) => l.startsWith("takeUsesBack"))).toEqual([])
   })
 
   it("calling again after that finishes the pickup order, without a second shipped order", async () => {
@@ -661,6 +691,7 @@ describe("completing a split paid together", () => {
     expect(shop.log).toEqual([
       `ensurePayment cart_1 ${STRIPE}`,
       "complete cart_1",
+      "releaseSharedCodeUses cart_1 cart_pickup_1",
       `ensurePayment cart_pickup_1 ${STRIPE}`,
       "complete cart_pickup_1",
       "linkOrders order_1 order_2",
@@ -697,6 +728,7 @@ describe("completing a split paid together", () => {
 
     expect(result.order_ids).toHaveLength(2)
     expect(shop.log).toEqual([
+      "releaseSharedCodeUses cart_1 cart_pickup_1",
       `ensurePayment cart_pickup_1 ${STRIPE}`,
       "complete cart_pickup_1",
       "linkOrders order_1 order_2",
