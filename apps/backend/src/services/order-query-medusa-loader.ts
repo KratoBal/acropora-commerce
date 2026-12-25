@@ -18,6 +18,7 @@ export const ORDER_OVERVIEW_FIELDS = [
   "created_at",
   "total",
   "email",
+  "status",
   "currency_code",
   "metadata",
   "shipping_address.first_name",
