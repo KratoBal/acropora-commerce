@@ -9,6 +9,7 @@ import {
 } from "@medusajs/framework/utils"
 
 import { giftCardCodeHash, newGiftCardCode, normalizeGiftCardCode } from "./code"
+import { refundAmountOf } from "./refund-amount"
 import GiftCard from "./models/gift-card"
 import GiftCardDesign from "./models/gift-card-design"
 import GiftCardPurchase from "./models/gift-card-purchase"
@@ -80,6 +81,8 @@ export type GiftCardMovement = {
 export type GiftCardRefund = GiftCardMovement & {
   /** The refund event's own key (a return id, a cancellation): the same event repeated refunds once. */
   key: string
+  /** Put back what is left of the redemption when that is less than `amount`, instead of refusing (`refundAmountOf`). */
+  upToWhatIsLeft?: boolean
 }
 
 const wholePositive = (amount: number) => {
@@ -319,19 +322,20 @@ class GiftCardModuleService extends MedusaService({ GiftCard, GiftCardTransactio
   protected async refund_(
     input: GiftCardRefund,
     @MedusaContext() sharedContext: Context = {}
-  ): Promise<{ balance: number; repeated: boolean }> {
+  ): Promise<{ balance: number; repeated: boolean; refunded: number }> {
     wholePositive(input.amount)
     if (!input.key?.trim())
       throw new MedusaError(MedusaError.Types.INVALID_DATA, "A refund needs its own key.")
     const knex = await this.lockedCard(input.gift_card_id, sharedContext.transactionManager)
     const done = await knex.raw(
-      `select gift_card_id, balance_after from gift_card_transaction where idempotency_key = ? and deleted_at is null`,
+      `select gift_card_id, amount, balance_after from gift_card_transaction
+       where idempotency_key = ? and deleted_at is null`,
       [input.key]
     )
     if (done.rows.length) {
       if (done.rows[0]!.gift_card_id !== input.gift_card_id)
         throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Ez a visszatérítés-kulcs egy másik kártyához tartozik.")
-      return { balance: Number(done.rows[0]!.balance_after), repeated: true }
+      return { balance: Number(done.rows[0]!.balance_after), repeated: true, refunded: Number(done.rows[0]!.amount) }
     }
     const redeemed = await knex.raw(
       `select -amount as amount from gift_card_transaction
@@ -348,26 +352,31 @@ class GiftCardModuleService extends MedusaService({ GiftCard, GiftCardTransactio
        where gift_card_id = ? and kind = 'refund' and reference = ? and deleted_at is null`,
       [input.gift_card_id, input.reference]
     )
-    const left = Number(redeemed.rows[0]!.amount) - Number(refunded.rows[0]!.amount)
-    if (input.amount > left)
-      throw new MedusaError(
-        MedusaError.Types.NOT_ALLOWED,
-        `A visszatérítés több lenne, mint ami a beváltásból még visszajár (${left}).`
-      )
+    const amount = refundAmountOf({
+      requested: input.amount,
+      redeemed: Number(redeemed.rows[0]!.amount),
+      refunded: Number(refunded.rows[0]!.amount),
+      upToWhatIsLeft: input.upToWhatIsLeft,
+    })
+    // nothing left to give back: no ledger row, the balance as it is
+    if (amount === 0) {
+      const card = await knex.raw(`select balance from gift_card where id = ?`, [input.gift_card_id])
+      return { balance: Number(card.rows[0]!.balance), repeated: false, refunded: 0 }
+    }
     const updated = await knex.raw(
       `update gift_card set balance = balance + ?, updated_at = now() where id = ? returning balance`,
-      [input.amount, input.gift_card_id]
+      [amount, input.gift_card_id]
     )
     const balance = Number(updated.rows[0]!.balance)
     await this.ledger(knex, {
       gift_card_id: input.gift_card_id,
       kind: "refund",
-      amount: input.amount,
+      amount,
       balance_after: balance,
       reference: input.reference,
       idempotency_key: input.key,
     })
-    return { balance, repeated: false }
+    return { balance, repeated: false, refunded: amount }
   }
 
   private async ledger(
