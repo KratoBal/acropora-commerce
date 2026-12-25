@@ -2,6 +2,7 @@ import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 
 import { guestProblemReportsOf } from "../../../../workflows/utils/guest-order/operations"
 import { notifyProblemReportReceived } from "../../../../workflows/utils/webshop-mail/problem-report-received-mail"
+import { CANCELLED_BEFORE_DISPATCH, cancelledBeforeDispatchOf } from "../../../../workflows/utils/order-dispatch"
 import { accessibleOrder, createReport } from "../../../../workflows/utils/problem-report/report"
 import { cleanDescription, cleanPhone } from "../../../../workflows/utils/problem-report/rules"
 import type { StorePostGuestProblemType } from "./validators"
@@ -21,6 +22,11 @@ export const POST = async (req: MedusaRequest<StorePostGuestProblemType>, res: M
   const order = await accessibleOrder(req.scope, Number(body.order_number.replace(/^#/, "")), body.email)
   if (!order) {
     res.status(404).json({ message: "Nem találtuk a rendelést." })
+    return
+  }
+  // called off before anything left the shop: no parcel, no problem to report
+  if (await cancelledBeforeDispatchOf(req.scope, order.id)) {
+    res.status(410).json(CANCELLED_BEFORE_DISPATCH)
     return
   }
   const result = await createReport(req.scope, order, {

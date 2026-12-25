@@ -4712,6 +4712,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "There were too many unsuccessful attempts. Please try again in 15 minutes, or write to us."
   },
   {
+    "key": "guestOrder.errorCancelled",
+    "group": "rendeles-allapota",
+    "hu": "Ezt a rendelést lemondtuk, mielőtt feladtuk volna, ezért ehhez nem tudunk nyilatkozatot vagy bejelentést fogadni. Ha kérdésed van, írj nekünk: webshop@acropora.hu.",
+    "en": "This order was cancelled before we dispatched it, so we cannot take a declaration or a report for it. If you have a question, write to us: webshop@acropora.hu."
+  },
+  {
     "key": "guestOrder.errorUnavailable",
     "group": "rendeles-allapota",
     "hu": "Most nem tudjuk megmutatni a rendelést. Próbáld újra kicsit később, vagy írj nekünk: webshop@acropora.hu.",

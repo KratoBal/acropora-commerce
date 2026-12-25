@@ -45,6 +45,22 @@ describe("order query projection", () => {
     })
   })
 
+  it("an order cancelled in Medusa is not the customer's other open order, whatever its business status", () => {
+    const signals = (other: { status?: string }, business: "pending_processing" | "closed_unsuccessfully" | null) =>
+      projectOrderQueryRows({
+        pageOrders: [order("order_current", "customer_1")],
+        customerOrders: [order("order_current", "customer_1"), { ...order("order_other", "customer_1"), ...other }],
+        statuses: business ? [{ order_id: "order_other", status: business }] : [],
+        history: [],
+      })[0].customer_signals
+    expect(signals({ status: "canceled" }, "pending_processing").has_other_open_order).toBe(false)
+    expect(signals({ status: "canceled" }, null).has_other_open_order).toBe(false)
+    expect(signals({ status: "pending" }, "pending_processing").has_other_open_order).toBe(true)
+    // the count of unsuccessful closes reads the business status only
+    expect(signals({ status: "canceled" }, "pending_processing").unsuccessful_closed_order_count).toBe(0)
+    expect(signals({ status: "canceled" }, "closed_unsuccessfully").unsuccessful_closed_order_count).toBe(1)
+  })
+
   it("marks a guest purchase without inventing customer-wide signals", () => {
     const rows = projectOrderQueryRows({
       pageOrders: [order("order_guest", null)],

@@ -1,5 +1,6 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 
+import { CANCELLED_BEFORE_DISPATCH, cancelledBeforeDispatchOf } from "../../../../workflows/utils/order-dispatch"
 import { accessibleOrder, storePhotoWithinCap, unattachedPhotoCount } from "../../../../workflows/utils/problem-report/report"
 import { decodePhoto, MAX_PHOTOS } from "../../../../workflows/utils/problem-report/rules"
 import type { StorePostGuestProblemPhotoType } from "./validators"
@@ -21,6 +22,11 @@ export const POST = async (req: MedusaRequest<StorePostGuestProblemPhotoType>, r
   const order = await accessibleOrder(req.scope, Number(order_number.replace(/^#/, "")), email)
   if (!order) {
     res.status(404).json({ message: "Nem találtuk a rendelést." })
+    return
+  }
+  // called off before anything left the shop: no parcel, no problem to report
+  if (await cancelledBeforeDispatchOf(req.scope, order.id)) {
+    res.status(410).json(CANCELLED_BEFORE_DISPATCH)
     return
   }
   const tooMany = () =>

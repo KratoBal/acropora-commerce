@@ -64,6 +64,47 @@ const base: GuestOrder = {
   live_animal: false,
 }
 
+/*
+  THE CALLED-OFF ORDER'S BUTTONS (card 89160116). Red when a called-off order that never left the shop still offers the
+  withdrawal or the problem report; when one that was sent loses them; when the invoice button stands without an invoice, or
+  goes although the shop could not ask.
+*/
+describe("the buttons of a called-off order", () => {
+  const show = (over: Partial<GuestOrder>) =>
+    render(
+      <GuestOrderView
+        orders={[{ ...base, ...over }]}
+        email="vevo@example.hu"
+      />,
+    )
+  const there = (id: string) => screen.queryByTestId(`${id}-1042`) !== null
+
+  it("called off before dispatch: neither the withdrawal nor the problem report", () => {
+    show({ canceled: true, cancelled_before_dispatch: true })
+    expect(there("withdrawal-open")).toBe(false)
+    expect(there("problem-open")).toBe(false)
+  })
+
+  it("called off after the parcel was sent: both stay", () => {
+    show({ canceled: true })
+    expect(there("withdrawal-open")).toBe(true)
+    expect(there("problem-open")).toBe(true)
+  })
+
+  it("the invoice button stands with an invoice, and when the shop could not ask", () => {
+    show({ canceled: true, invoice_available: true })
+    expect(there("invoice-open")).toBe(true)
+    cleanup()
+    show({ canceled: true })
+    expect(there("invoice-open")).toBe(true)
+  })
+
+  it("without an invoice there is no button", () => {
+    show({ canceled: true, invoice_available: false })
+    expect(there("invoice-open")).toBe(false)
+  })
+})
+
 describe("the withdrawal in the order block", () => {
   it("offers the button on a shipped order and opens the form", () => {
     render(<GuestOrderView orders={[base]} email="vevo@example.hu" />)

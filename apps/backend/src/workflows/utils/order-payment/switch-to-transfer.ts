@@ -26,7 +26,8 @@ import { ORDER_PAYMENT_METADATA_KEY } from "./state"
  * THE SHOP'S CHECKOUT MATRIX IS NOT ASKED (acrobot 61176): it filters what a customer may choose at checkout, and the bank
  * transfer is hidden there; this is the shop's own admin decision on a placed order.
  *
- * WHAT IS REFUSED (409, in Hungarian, as the OS shows it): an order paid already (any captured amount); one shipped or closed; a
+ * WHAT IS REFUSED (409, in Hungarian, as the OS shows it), before anything is written on the order: a cancelled one (with
+ * the cash-on-delivery fee the order edit failed and the mark "switching" stayed on it, without the fee nothing stopped it); one paid already (any captured amount); one shipped or closed; a
  * mixed cart's pair (the two orders share one card payment; first round); an order whose payment method is not known.
  * Switching an order that is already on bank transfer is not an error: it reports `switched: false`.
  *
@@ -43,6 +44,7 @@ export { ORDER_PAYMENT_LOCK_KEY } from "./lock"
 
 export type SwitchOrder = {
   id: string
+  status: string | null
   total: number
   metadata: Record<string, unknown> | null
   business_status: string | null
@@ -122,6 +124,7 @@ const switchLocked = async (
 ): Promise<SwitchToTransferResult> => {
   const order = await ops.load(orderId)
   if (!order) throw new MedusaError(MedusaError.Types.NOT_FOUND, `Order ${orderId} was not found`)
+  if (order.status === "canceled") refuse("A rendelés le van mondva: előre utalásra nem állítható.")
   const mark = markOf(order.metadata)
 
   // already on bank transfer, waiting for the money: nothing to do (a second press, or an order placed by transfer)

@@ -287,6 +287,7 @@ export default function RendelesReszletek({
               }))}
               liveAnimal={elallas.liveAnimal}
               initialWithdrawals={elallas.withdrawals}
+              cancelledBeforeDispatch={elallas.cancelledBeforeDispatch}
             />
           ) : null}
         </div>

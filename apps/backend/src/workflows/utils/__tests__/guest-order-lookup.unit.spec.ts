@@ -59,8 +59,43 @@ const deps = (
     withdrawalsOf: async () => [],
     liveAnimalOf: async () => false,
     refundsOf: async () => undefined,
+    cancelledBeforeDispatchOf: async () => false,
+    invoiceAvailableOf: async () => undefined,
   }
 }
+
+/*
+  CARD 89160116. Red when a live order costs these reads (the OS limits the invoice one), when a called-off one is not, or when the page
+  cannot tell "no invoice" from "the OS could not be asked".
+*/
+describe("what the buttons of the page stand on", () => {
+  const view = async (over: Partial<GuestOrderSource>, extra: Partial<GuestOrderDeps>) =>
+    (await lookupGuestOrders(
+      { displayId: 1042, email: "vevo@example.hu" },
+      { ...deps([source({ id: "o_1", display_id: 1042, ...over })]), ...extra },
+    ))![0]!
+
+  it("asks about the dispatch of a called-off order only, and names it only when nothing left the shop", async () => {
+    const cancelledBeforeDispatchOf = jest.fn(async () => true)
+    expect(await view({}, { cancelledBeforeDispatchOf })).not.toHaveProperty("cancelled_before_dispatch")
+    expect(cancelledBeforeDispatchOf).not.toHaveBeenCalled()
+    expect(await view({ order_status: "canceled" }, { cancelledBeforeDispatchOf })).toMatchObject({ cancelled_before_dispatch: true })
+    expect(cancelledBeforeDispatchOf).toHaveBeenCalledWith("o_1")
+    const closed = { statusOf: async () => ({ ...status, status: "closed_unsuccessfully" }), cancelledBeforeDispatchOf }
+    expect(await view({}, closed)).toMatchObject({ cancelled_before_dispatch: true })
+    expect(await view({ order_status: "canceled" }, {})).not.toHaveProperty("cancelled_before_dispatch")
+  })
+
+  it("says whether a called-off order has an invoice, and nothing when the OS could not be asked; a live order asks nothing", async () => {
+    const off = { order_status: "canceled" }
+    expect(await view(off, { invoiceAvailableOf: async () => true })).toMatchObject({ invoice_available: true })
+    expect(await view(off, { invoiceAvailableOf: async () => false })).toMatchObject({ invoice_available: false })
+    expect(await view(off, {})).not.toHaveProperty("invoice_available")
+    const asked = jest.fn(async () => false)
+    expect(await view({}, { invoiceAvailableOf: asked })).not.toHaveProperty("invoice_available")
+    expect(asked).not.toHaveBeenCalled()
+  })
+})
 
 describe("lookupGuestOrders: one answer for every miss", () => {
   const orders = [source({ id: "o_1", display_id: 1042 })]

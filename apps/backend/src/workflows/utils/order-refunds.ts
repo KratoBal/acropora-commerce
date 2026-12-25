@@ -63,7 +63,8 @@ export const ORDER_REFUND_FIELDS = [
   "payment_collections.payments.refunds.amount",
 ]
 
-const calledOff = (order: RefundOrder, business: string | null) =>
+/** Cancelled in Medusa, or closed as unsuccessful (which may not cancel: a shipped parcel's order). */
+export const isCalledOff = (order: { status?: string | null }, business: string | null): boolean =>
   order.status === "canceled" || business === "closed_unsuccessfully"
 
 const sum = (rows: ({ amount?: unknown } | null)[] | null | undefined) =>
@@ -101,7 +102,7 @@ export const calledOffMoneyParts = (
   business: string | null,
   ledger: readonly GiftCardLedgerRow[]
 ): OrderRefundPart[] | undefined => {
-  if (!calledOff(order, business)) return undefined
+  if (!isCalledOff(order, business)) return undefined
   const parts: OrderRefundPart[] = []
   const add = (kind: OrderRefundKind, whole: number, done: number) => {
     const back = Math.round(Math.min(Math.max(done, 0), whole))
@@ -176,7 +177,7 @@ export const orderRefundsOf = async (
   orders: readonly { order: RefundOrder; business: string | null }[],
   partsOf: typeof orderRefundParts = orderRefundParts
 ): Promise<Map<string, OrderRefundPart[]>> => {
-  const off = orders.filter(({ order, business }) => calledOff(order, business))
+  const off = orders.filter(({ order, business }) => isCalledOff(order, business))
   const redemptions = off.flatMap(({ order }) => redemptionsOf(order))
   let ledger: GiftCardLedgerRow[] | null = []
   if (redemptions.length)
