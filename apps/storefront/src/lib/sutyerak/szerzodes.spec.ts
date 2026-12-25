@@ -25,7 +25,7 @@ describe("a valasz olvasasa", () => {
       hatralevo: 9,
     }
     expect(valaszOlvas(valasz)).toEqual(valasz)
-    for (const ki of ["vendeg", "mindenki", "vevo"])
+    for (const ki of ["vendeg", "mindenki", "vevo", "vevok"])
       expect(valaszOlvas({ allapot: "korlat", ki })).toEqual({
         allapot: "korlat",
         ki,

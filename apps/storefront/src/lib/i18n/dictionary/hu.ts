@@ -711,6 +711,7 @@ export const hu = {
     limitGuestText:
       "Regisztrálj, és folytathatjuk, vagy kérdezd a kollégáinkat.",
     limitCustomerTitle: "Mára eddig tudtam segíteni",
+    limitCustomersTitle: "Mára sok kérdést kaptam, most nem tudok válaszolni",
     limitCustomerText: "Holnap folytathatjuk, vagy kérdezd a kollégáinkat.",
     register: "Regisztrálok",
     signIn: "Belépek",

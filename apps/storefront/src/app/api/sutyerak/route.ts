@@ -150,6 +150,7 @@ const KI = {
   guest: "vendeg",
   all_guests: "mindenki",
   customer: "vevo",
+  all_customers: "vevok",
 } as const
 
 async function forditas(hatter: HatterValasz): Promise<SutyerakValasz> {

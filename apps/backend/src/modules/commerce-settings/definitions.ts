@@ -130,7 +130,8 @@ export const MAIL_EVENT_ORDER_STOCKING_SETTING_KEY = "mail_event_order_stocking"
 /**
  * SUTYERÁK, THE SHOP'S CHAT (card 99a83bee; Balázs 2026-12-24, acrobot 80739). OFF until the owner turns it on. The numbers are what holds the AI's cost: a guest
  * may ask `guest_questions` in `guest_days`, one network address `address_daily` a day (whoever deletes the cookie), all guests together `guests_daily` (a robot from
- * many addresses; 0 stops the guests and leaves the signed-in customers), a signed-in customer `customer_daily`. `workflows/utils/sutyerak/limits.ts` counts them.
+ * many addresses; 0 stops the guests and leaves the signed-in customers), a signed-in customer `customer_daily`, all signed-in customers together `customers_daily`
+ * (anybody can register many accounts; a count of its own, so they never use up the guests' day). `workflows/utils/sutyerak/limits.ts` counts them.
  */
 export const SUTYERAK_ENABLED_SETTING_KEY = "sutyerak_enabled" as const
 export const SUTYERAK_GUEST_QUESTIONS_SETTING_KEY = "sutyerak_guest_questions" as const
@@ -138,6 +139,7 @@ export const SUTYERAK_GUEST_DAYS_SETTING_KEY = "sutyerak_guest_days" as const
 export const SUTYERAK_ADDRESS_DAILY_SETTING_KEY = "sutyerak_address_daily" as const
 export const SUTYERAK_GUESTS_DAILY_SETTING_KEY = "sutyerak_guests_daily" as const
 export const SUTYERAK_CUSTOMER_DAILY_SETTING_KEY = "sutyerak_customer_daily" as const
+export const SUTYERAK_CUSTOMERS_DAILY_SETTING_KEY = "sutyerak_customers_daily" as const
 
 /**
  * KEYS THAT NO LONGER EXIST IN THE CODE. A row under one of them is ignored by
@@ -199,6 +201,7 @@ export const COMMERCE_SETTING_KEYS = [
   SUTYERAK_ADDRESS_DAILY_SETTING_KEY,
   SUTYERAK_GUESTS_DAILY_SETTING_KEY,
   SUTYERAK_CUSTOMER_DAILY_SETTING_KEY,
+  SUTYERAK_CUSTOMERS_DAILY_SETTING_KEY,
 ] as const
 
 export type CommerceSettingKey = (typeof COMMERCE_SETTING_KEYS)[number]
@@ -595,13 +598,18 @@ export const COMMERCE_SETTING_DEFINITIONS: Record<
   ),
   [SUTYERAK_GUESTS_DAILY_SETTING_KEY]: wholeDefinition(
     SUTYERAK_GUESTS_DAILY_SETTING_KEY,
-    "Hány kérdést tehet fel naponta az összes vendég együtt. Ez zárja felülről a költséget. 0: vendég nem kérdezhet, belépett vevő igen.",
+    "Hány kérdést tehet fel naponta az összes vendég együtt. Ez zárja felülről a vendégek költségét. 0: vendég nem kérdezhet, belépett vevő igen.",
     0, 100_000, 500
   ),
   [SUTYERAK_CUSTOMER_DAILY_SETTING_KEY]: wholeDefinition(
     SUTYERAK_CUSTOMER_DAILY_SETTING_KEY,
     "Hány kérdést tehet fel naponta egy belépett vevő.",
     1, 100_000, 50
+  ),
+  [SUTYERAK_CUSTOMERS_DAILY_SETTING_KEY]: wholeDefinition(
+    SUTYERAK_CUSTOMERS_DAILY_SETTING_KEY,
+    "Hány kérdést tehet fel naponta az összes belépett vevő együtt. Ez zárja felülről a belépett vevők költségét, a vendégek keretétől külön számol. 0: belépett vevő nem kérdezhet, vendég igen.",
+    0, 100_000, 1_000
   ),
 }
 

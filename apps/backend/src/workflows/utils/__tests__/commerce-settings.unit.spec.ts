@@ -101,6 +101,7 @@ describe("commerce setting definitions", () => {
         "sutyerak_address_daily",
         "sutyerak_guests_daily",
         "sutyerak_customer_daily",
+        "sutyerak_customers_daily",
       ].sort(),
     )
   })

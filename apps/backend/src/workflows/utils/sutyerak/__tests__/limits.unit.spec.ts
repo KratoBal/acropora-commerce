@@ -5,7 +5,7 @@ import type { SutyerakLimits } from "../settings"
  * WHO MAY ASK, counted in memory (no Redis here). Every test has numbers of its own, because a limiter lives as long as its numbers. WHAT TURNS THIS RED: a guest over
  * the ten, a deleted cookie that starts again without end, a shared day that never fills, a guest paying for a question that somebody else's limit refused.
  */
-const limits = (over: Partial<SutyerakLimits>): SutyerakLimits => ({ guestQuestions: 10, guestDays: 30, addressDaily: 100, guestsDaily: 500, customerDaily: 50, ...over })
+const limits = (over: Partial<SutyerakLimits>): SutyerakLimits => ({ guestQuestions: 10, guestDays: 30, addressDaily: 100, guestsDaily: 500, customerDaily: 50, customersDaily: 1000, ...over })
 const guest = (visitor: string, address = `address-of-${visitor}`) => ({ visitor, address })
 
 describe("may this question be asked", () => {
@@ -51,6 +51,32 @@ describe("may this question be asked", () => {
     const l = limits({ customerDaily: 1 })
     expect((await mayAsk(guest("c1"), "cus_2", l)).allowed).toBe(true)
     expect(await mayAsk(guest("c2"), "cus_2", l)).toEqual({ allowed: false, who: "customer" })
+  })
+
+  it("the customers' shared day closes for customers, costs the refused customer nothing, and leaves the guests", async () => {
+    const l = limits({ customerDaily: 3, customersDaily: 1 })
+    expect((await mayAsk(guest("d1"), "cus_3", l)).allowed).toBe(true)
+    for (let i = 0; i < 5; i++) expect(await mayAsk(guest("d2"), "cus_4", l)).toEqual({ allowed: false, who: "all_customers" })
+    expect((await mayAsk(guest("d3"), undefined, l)).allowed).toBe(true)
+    // the refused customer still has all three, once the shared day has room
+    expect(await mayAsk(guest("d2"), "cus_4", { ...l, customersDaily: 1005 })).toMatchObject({ allowed: true, left: 2 })
+  })
+
+  it("the guests' full day leaves the customers' room, with the same number too", async () => {
+    const l = limits({ guestsDaily: 6, customersDaily: 6 })
+    for (let i = 0; i < 6; i++) await mayAsk(guest("e1"), undefined, l)
+    expect(await mayAsk(guest("e2"), undefined, l)).toEqual({ allowed: false, who: "all_guests" })
+    expect((await mayAsk(guest("e2"), "cus_5", l)).allowed).toBe(true)
+  })
+
+  it("a customer who is through does not use up the shared day by asking on", async () => {
+    const l = limits({ customerDaily: 1, customersDaily: 2 })
+    for (let i = 0; i < 20; i++) await mayAsk(guest("f1"), "cus_6", l)
+    expect((await mayAsk(guest("f2"), "cus_7", l)).allowed).toBe(true)
+  })
+
+  it("zero for the customers stops every customer", async () => {
+    expect(await mayAsk(guest("h1"), "cus_8", limits({ customersDaily: 0 }))).toEqual({ allowed: false, who: "all_customers" })
   })
 
   it("a question without an answer is given back", async () => {

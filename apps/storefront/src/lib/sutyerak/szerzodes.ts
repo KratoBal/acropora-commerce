@@ -67,14 +67,20 @@ export type SutyerakValasz =
       allapot: "korlat"
       /**
        * `vendeg`: ez a vendeg elerte a keretet. `mindenki`: a vendegek kozos napi kerete fogyott el, ez a vendeg keveset kerdezett.
-       * `vevo`: a belepett vevo napi kerete fogyott el, neki regisztraciot ajanlani ertelmetlen.
+       * `vevo`: a belepett vevo napi kerete fogyott el; `vevok`: a belepett vevok kozos napi kerete. Nekik regisztraciot ajanlani ertelmetlen (`vevoKorlatja`).
        */
-      ki: "vendeg" | "mindenki" | "vevo"
+      ki: KorlatKi
     }
   /** Az AI vagy a bolt nem valaszolt. A kerdes NEM fogyott el a keretbol, ujra kuldheto. */
   | { allapot: "nem_elerheto" }
   /** Az adminban kikapcsoltak, miota a lap betoltott: az ablak bezarul, a figura eltunik. */
   | { allapot: "kikapcsolva" }
+
+const KORLATOK = ["vendeg", "mindenki", "vevo", "vevok"] as const
+export type KorlatKi = (typeof KORLATOK)[number]
+/** A belepett vevot allitotta meg a korlat, akar a sajatja, akar a kozos. */
+export const vevoKorlatja = (ki: KorlatKi): boolean =>
+  ki === "vevo" || ki === "vevok"
 
 /** `GET /api/sutyerak`: betolteskor egyszer. `be: false`: se figura, se lablec-hivatkozas. */
 export type SutyerakBeallitas = { be: boolean; belepve: boolean }
@@ -109,11 +115,8 @@ const vag = (szoveg: string, hossz: number): string =>
 export function valaszOlvas(torzs: unknown): SutyerakValasz {
   const v = objektum(torzs)
   if (v?.allapot === "kikapcsolva") return { allapot: "kikapcsolva" }
-  if (
-    v?.allapot === "korlat" &&
-    (v.ki === "vendeg" || v.ki === "mindenki" || v.ki === "vevo")
-  )
-    return { allapot: "korlat", ki: v.ki }
+  const ki = KORLATOK.find((ismert) => ismert === v?.ki)
+  if (v?.allapot === "korlat" && ki) return { allapot: "korlat", ki }
   if (
     v?.allapot === "valasz" &&
     typeof v.szoveg === "string" &&

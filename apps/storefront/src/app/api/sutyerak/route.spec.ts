@@ -166,6 +166,10 @@ describe("POST /api/sutyerak", () => {
       { status: "limit", who: "customer" },
       { allapot: "korlat", ki: "vevo" },
     ],
+    [
+      { status: "limit", who: "all_customers" },
+      { allapot: "korlat", ki: "vevok" },
+    ],
     [{ status: "off" }, { allapot: "kikapcsolva" }],
     [{ status: "unavailable" }, { allapot: "nem_elerheto" }],
     [{ furcsa: 1 }, { allapot: "nem_elerheto" }],
