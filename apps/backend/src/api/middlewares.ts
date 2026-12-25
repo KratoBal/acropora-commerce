@@ -85,6 +85,7 @@ import { StorePostCartGiftCardPurchase } from "./store/carts/[id]/gift-card-purc
 import { refuseClientSessionData } from "./refuse-client-session-data";
 import { refuseClientCartMetadata } from "./refuse-client-cart-metadata";
 import { refuseStockCartComplete } from "./refuse-stock-cart-complete";
+import { storeCartMetadata } from "./store-cart-metadata";
 import { guardOrderRead } from "./order-read-guard";
 import { storeOrderMetadata } from "./store-order-metadata";
 import {
@@ -270,6 +271,11 @@ export default defineMiddlewares({
       matcher: "/admin/order-attention/pickup-skip",
       method: "POST",
       middlewares: [validateAndTransformBody(AdminPostPickupSkip)],
+    },
+    {
+      // no `method`: a prefix, so every cart answer passes (card de7f8151)
+      matcher: "/store/carts",
+      middlewares: [storeCartMetadata],
     },
     {
       // The ÁSZF record is the server's (aszf-record.ts); the stock cart and line writes
