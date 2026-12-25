@@ -38,6 +38,7 @@ export const mplPointOf = (data: unknown): { name: string; address: string; type
 
 const ORDER_FIELDS = [
   "id",
+  "status",
   "display_id",
   "email",
   "total",
@@ -66,7 +67,14 @@ export const lineTitle = (item: any): string => {
 
 const roleOf = (order: any, roles: Map<string, PaymentRole>): PaymentRole | null => orderPaymentRoleOf(order, roles)
 
-export const orderMailOperations = (container: MedusaContainer): OrderMailDeps => ({
+const sumOf = (amounts: number[]) => amounts.reduce((sum, amount) => sum + amount, 0)
+
+/**
+ * `cancelledFromRows`: a cancelled order's total from its own rows. Medusa brings it to zero, and "Sikertelenül lezárt" cancels
+ * BEFORE its mail is written, so the mail said "Végösszeg: 0 Ft" under rows that say otherwise (card 73146abe; the order's page
+ * does the same, `lemondott-rendeles.ts`). Only for the status mails: the payment link's page has to see what is really to pay.
+ */
+export const orderMailOperations = (container: MedusaContainer, cancelledFromRows = false): OrderMailDeps => ({
   cartOf: (orderId) => cartOfOrder(container, orderId),
   completeSplit: (cartId) => completeSplitForCart(container, cartId),
   livestockKinds: (orderId) => livestockKindsOfOrder(container, orderId),
@@ -90,7 +98,16 @@ export const orderMailOperations = (container: MedusaContainer): OrderMailDeps =
       id: order.id,
       display_id: order.display_id,
       email: order.email ?? null,
-      total: orderTotalNumber(order.total, `The total of order ${order.id}`),
+      total:
+        cancelledFromRows && order.status === "canceled"
+          ? Math.max(
+              0,
+              sumOf(money.items.map((row) => row.total)) +
+                sumOf(money.shipping.map((row) => row.amount)) -
+                (money.gift_card ?? 0) -
+                (money.points_credit ?? 0)
+            )
+          : orderTotalNumber(order.total, `The total of order ${order.id}`),
       items,
       shipping,
       ...(money.discount ? { discount: money.discount } : {}),
@@ -292,7 +309,7 @@ export const shippedMailOperations = (container: MedusaContainer): ShippedDeps =
 
 /** The Medusa side of the status mails (`prepareStatusMail`). */
 export const statusMailOperations = (container: MedusaContainer): StatusMailDeps => ({
-  loadOrder: orderMailOperations(container).loadOrder,
+  loadOrder: orderMailOperations(container, true).loadOrder,
   alreadySent: (key) => notificationSent(container, { idempotency_key: key }),
   shippedMailSent: (orderId) => notificationSent(container, { resource_id: orderId, template: "order-shipped" }),
   refundsOf: async (orderId) => {

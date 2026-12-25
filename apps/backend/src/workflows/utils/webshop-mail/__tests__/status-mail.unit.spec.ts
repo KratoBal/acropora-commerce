@@ -5,7 +5,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { GIFT_CARD_MODULE } from "../../../../modules/gift-card"
 import type { OrderMoneyPart } from "../../order-refunds"
-import { statusMailOperations } from "../operations"
+import { orderMailOperations, statusMailOperations } from "../operations"
 import type { LoadedOrder } from "../prepare"
 import {
   isStatusMailStatus,
@@ -182,6 +182,31 @@ describe("the Készletezés alatt and Sikertelenül lezárt mails", () => {
     expect(await read({ ...hold, canceled_at: null }, half)).toBeNull()
     expect(await read(hold, null)).toEqual([{ kind: "card_hold", amount: 12000, done: true }])
     expect(await read(charged, half)).toEqual([{ kind: "card", amount: 12000, done: true }])
+  })
+
+  // red: "Végösszeg: 0 Ft" under rows of 11 500 Ft; or the payment link's page losing the amount that is really to pay
+  it("a cancelled order's total is its rows', less the card and the points; the payment page's loader keeps Medusa's", async () => {
+    const row = {
+      id: "order_42",
+      display_id: 42,
+      status: "canceled",
+      email: "vevo@example.test",
+      total: 0,
+      items: [{ id: "i1", title: "Haleledel", quantity: 1, total: 8000 }],
+      shipping_methods: [{ id: "s1", name: "GLS", total: 3500 }],
+      credit_lines: [
+        { id: "c1", reference: "gift_card", amount: 3000 },
+        { id: "c2", reference: "loyalty_points", amount: 500 },
+        // the line Medusa zeroes a cancelled order with
+        { id: "c3", reference: "order", amount: 8000 },
+      ],
+      payment_collections: [],
+    }
+    const container = (over: object = {}) =>
+      ({ resolve: () => ({ graph: async () => ({ data: [{ ...row, ...over }] }) }) }) as never
+    expect((await statusMailOperations(container()).loadOrder("order_42"))?.total).toBe(8000)
+    expect((await statusMailOperations(container({ status: "pending", total: 11400 })).loadOrder("order_42"))?.total).toBe(11400)
+    expect((await orderMailOperations(container()).loadOrder("order_42"))?.total).toBe(0)
   })
 
   it("a gift card whose ledger cannot be read: null, never the other part alone and never an empty list", async () => {
