@@ -2,6 +2,7 @@ import { ajandekkartyaJovairas } from "@lib/util/ajandekkartya"
 import {
   lemondvaCimke,
   rendelesPenzNelkulLemondott,
+  rendelesVegosszeg,
 } from "@lib/util/penz-nelkul"
 import { HttpTypes } from "@medusajs/types"
 
@@ -26,8 +27,11 @@ import VisszajaroLista from "@modules/common/components/visszajaro"
 
 type Rendeles = HttpTypes.StoreOrder
 
-const osszeg = (r: Rendeles) =>
-  convertToLocale({ amount: r.total ?? 0, currency_code: r.currency_code })
+const osszeg = (r: Rendeles, allapot: UzletiAllapot | null) =>
+  convertToLocale({
+    amount: rendelesVegosszeg(r, allapot),
+    currency_code: r.currency_code,
+  })
 
 const reszletek = (r: Rendeles) => `/account/orders/details/${r.id}`
 
@@ -83,7 +87,7 @@ function NyitottKartya({
 }) {
   const { rendeles, allapot } = sor
   const penzNelkul = rendelesPenzNelkulLemondott(rendeles, allapot)
-  const cimke = lemondvaCimke(allapot, penzNelkul)
+  const cimke = lemondvaCimke(rendeles, allapot, penzNelkul)
   const fizetesiSzo = fizetesiAllapot(
     rendeles.payment_status,
     t,
@@ -116,7 +120,7 @@ function NyitottKartya({
           className="ml-auto hidden text-[20px] font-bold leading-[26px] text-acr-ink small:inline"
           data-testid="rendeles-osszeg"
         >
-          {osszeg(rendeles)}
+          {osszeg(rendeles, allapot)}
         </span>
       </div>
       <p className="text-[11.8px] leading-[15px] text-acr-slate small:text-[12.5px] small:leading-[16px]">
@@ -143,7 +147,7 @@ function NyitottKartya({
         </p>
       ) : null}
       <p className="text-[20px] font-bold leading-[26px] text-acr-ink small:hidden">
-        {osszeg(rendeles)}
+        {osszeg(rendeles, allapot)}
       </p>
       <LocalizedClientLink
         href={reszletek(rendeles)}
@@ -174,6 +178,7 @@ function KorabbiKartya({
 }) {
   const { rendeles, allapot } = sor
   const cimke = lemondvaCimke(
+    rendeles,
     allapot,
     rendelesPenzNelkulLemondott(rendeles, allapot),
   )
@@ -204,7 +209,7 @@ function KorabbiKartya({
           />
         </span>
         <span className="shrink-0 text-[13.5px] font-medium leading-[18px] text-acr-ink">
-          {osszeg(rendeles)}
+          {osszeg(rendeles, allapot)}
         </span>
       </LocalizedClientLink>
       <div className="hidden flex-col gap-[10px] px-[18px] py-4 small:flex">
@@ -214,7 +219,7 @@ function KorabbiKartya({
           </h3>
           {cimke ? <AllapotCimke allapot={cimke} t={t} /> : null}
           <span className="ml-auto text-[16px] font-bold leading-[21px] text-acr-ink">
-            {osszeg(rendeles)}
+            {osszeg(rendeles, allapot)}
           </span>
         </div>
         <VisszajaroLista

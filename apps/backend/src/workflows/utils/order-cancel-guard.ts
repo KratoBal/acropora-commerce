@@ -51,6 +51,12 @@ export type OrderCancelResult =
   | { action: "pass"; refunded: { paymentId: string; amount: number }[] }
   | { action: "refuse"; message: string }
 
+/**
+ * The note of the refund this step books. ON A BANK TRANSFER (or cash) THE BOOKING MOVES NO MONEY, so whoever asks what really
+ * went back must tell it from a refund a person recorded before the cancellation (`order-refunds.ts`, `transfer-refund-mark.ts`).
+ */
+export const CANCEL_REFUND_NOTE = "booked by the cancellation"
+
 export const prepareOrderCancel = async (
   orderId: string,
   ops: OrderCancelOperations

@@ -173,6 +173,10 @@ export const CANCELLED_UNPAID_TEXT_KEYS: { label: Key; text: Key } = {
   text: "guestOrder.status.cancelled.text",
 }
 
+/** The sentence that promises the money back (`visszateritestIgerhet` in `lemondott-rendeles.ts` says when it may stand). */
+export const CALLED_OFF_REFUND_TEXT: Key =
+  "guestOrder.status.closedUnsuccessfully.text"
+
 export const paymentTextKeys = (
   state: string | null,
   kind: GuestPaymentKind | null = null,

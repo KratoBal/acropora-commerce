@@ -4,10 +4,14 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { BANK_TRANSFER_PROVIDER_ID } from "../../modules/acropora-transfer"
 import { GIFT_CARD_MODULE } from "../../modules/gift-card"
 import type GiftCardModuleService from "../../modules/gift-card/service"
+import { LOYALTY_MODULE } from "../../modules/loyalty"
+import type LoyaltyModuleService from "../../modules/loyalty/service"
 import { GIVEN_BACK_METADATA_KEY } from "./cancel-on-unsuccessful-close"
 import { amountOf, giftCardCredits, type CreditLineRow } from "./gift-card-credit"
+import { reverseReference } from "./loyalty/ledger-rules"
+import { loyaltyCredits, pointsOfCredit } from "./loyalty/loyalty-credit"
 import { STRIPE_PROVIDER_ID } from "./stripe-config"
-import { transferRefundMarkOf } from "./transfer-refund-mark"
+import { refundedBeforeCancel, transferRefundMarkOf } from "./transfer-refund-mark"
 
 /**
  * WHAT GOES BACK TO THE CUSTOMER OF A CALLED-OFF ORDER, PART BY PART (card e909a98d): each means of payment with its own amount
@@ -23,9 +27,12 @@ import { transferRefundMarkOf } from "./transfer-refund-mark"
  *    On an order closed as unsuccessful that could NOT be cancelled (the parcel came back, or the order was completed) the close
  *    books nothing (`cancelOnUnsuccessfulClose` returns first), so a record there was written by a person, and it counts. So
  *    does a person's mark (`manual-refund-settle.ts`), which only such an order can get.
- *  - a canceled order's bank transfer: done when a person recorded sending it back (`transfer-refund-mark.ts`).
+ *  - a canceled order's bank transfer: done when a person recorded sending it back (`transfer-refund-mark.ts`). What went back
+ *    BEFORE the cancellation is done too, when the cancellation's own booking can be told from it (`refundedBeforeCancel`).
+ *  - loyalty points: the points ledger, where the reversal is one row per cart.
  */
-export type OrderRefundKind = "gift_card" | "card" | "card_hold" | "transfer" | "other"
+export type OrderRefundKind = "gift_card" | "card" | "card_hold" | "transfer" | "other" | "points"
+/** `amount` is in the order's currency, except `points`, which counts points. */
 export type OrderRefundPart = { kind: OrderRefundKind; amount: number; done: boolean }
 
 type PaymentRow = {
@@ -34,7 +41,7 @@ type PaymentRow = {
   created_at?: Date | string | null
   canceled_at?: Date | string | null
   captures?: ({ amount?: unknown } | null)[] | null
-  refunds?: ({ amount?: unknown } | null)[] | null
+  refunds?: ({ amount?: unknown; note?: string | null } | null)[] | null
 }
 
 export type RefundOrder = {
@@ -63,6 +70,7 @@ export const ORDER_REFUND_FIELDS = [
   "payment_collections.payments.canceled_at",
   "payment_collections.payments.captures.amount",
   "payment_collections.payments.refunds.amount",
+  "payment_collections.payments.refunds.note",
 ]
 
 /** Cancelled in Medusa, or closed as unsuccessful (which may not cancel: a shipped parcel's order). */
@@ -138,7 +146,7 @@ export const calledOffMoneyParts = (
     const kind = KIND_OF_PROVIDER[payment.provider_id ?? ""] ?? "other"
     const so = money.get(kind) ?? { whole: 0, done: 0 }
     so.whole += captured
-    so.done += settled ? captured : kind === "card" || !bookedByCancel ? Math.min(captured, sum(payment.refunds)) : 0
+    so.done += settled ? captured : Math.min(captured, kind === "card" || !bookedByCancel ? sum(payment.refunds) : refundedBeforeCancel(payment.refunds))
     money.set(kind, so)
   }
   // a person's record of the transfer sent back (`transfer-refund-mark.ts`) speaks for the transfer part only
@@ -158,22 +166,39 @@ export const calledOffMoneyParts = (
   return parts
 }
 
+/** The points the order was paid with, back or not; `null` when the ledger could not be read. A cart's points come back at once. */
+const pointsParts = (order: RefundOrder, reversed: ReadonlySet<string> | null): OrderRefundPart[] | null => {
+  const lines = loyaltyCredits(order.credit_lines).filter((line) => pointsOfCredit(line) > 0)
+  if (lines.length && !reversed) return null
+  // a new order version copies the credit lines, a cart is one redemption
+  const byCart = new Map(lines.map((line) => [String(line.metadata?.cart_id), pointsOfCredit(line)]))
+  return [true, false].flatMap((done) => {
+    const amount = [...byCart].reduce((total, [cart, points]) => total + (reversed!.has(reverseReference(cart)) === done ? points : 0), 0)
+    return amount > 0 ? [{ kind: "points" as const, amount, done }] : []
+  })
+}
+
 /**
- * The parts the PAGES show: `undefined` also when the payment status they show beside them already says the truth, an order paid
- * by bank card only, where "refunded" is Stripe's refund. The mail shows no such status, so it takes every part (above).
+ * The parts the PAGES show, the points among them: `undefined` also when the payment status they show beside them already says
+ * the truth, an order paid by bank card only, where "refunded" is Stripe's refund. The mail shows no such status, so it takes
+ * every part of the money (above); it has no words for the points yet.
  */
 export const orderRefundParts = (
   order: RefundOrder,
   business: string | null,
-  ledger: readonly GiftCardLedgerRow[]
+  ledger: readonly GiftCardLedgerRow[],
+  reversed: ReadonlySet<string> | null = new Set()
 ): OrderRefundPart[] | undefined => {
-  const parts = calledOffMoneyParts(order, business, ledger)
-  return parts?.some((part) => part.kind !== "card" && part.kind !== "card_hold") ? parts : undefined
+  const money = calledOffMoneyParts(order, business, ledger)
+  const points = money && pointsParts(order, reversed)
+  if (!points) return undefined
+  const parts = [...money, ...points]
+  return parts.some((part) => part.kind !== "card" && part.kind !== "card_hold") ? parts : undefined
 }
 
 /**
  * The parts of each given order, by order id; an order with nothing to say is left out. Reads the gift cards' ledger only for a
- * called-off order a card paid on. When the ledger cannot be read those orders are left out with a log line: the page then
+ * called-off order a card paid on, the points' only for one points paid on. When the ledger cannot be read those orders are left out with a log line: the page then
  * keeps its general sentence, and the order is still shown. `partsOf`: the pages' parts, or every part (the mail).
  */
 export const orderRefundsOf = async (
@@ -199,10 +224,23 @@ export const orderRefundsOf = async (
       const logger = container.resolve(ContainerRegistrationKeys.LOGGER) as { warn(message: string): void }
       logger.warn(`called-off orders: the gift card ledger could not be read (${(error as Error)?.name ?? "error"})`)
     }
+  const reversals = off.flatMap(({ order }) => loyaltyCredits(order.credit_lines).flatMap((line) => (line.metadata?.cart_id ? reverseReference(String(line.metadata.cart_id)) : [])))
+  let reversed: Set<string> | null = new Set()
+  if (reversals.length)
+    try {
+      const rows = await container
+        .resolve<LoyaltyModuleService>(LOYALTY_MODULE)
+        .listLoyaltyEntries({ reference: [...new Set(reversals)] }, { select: ["id", "reference"], take: null })
+      reversed = new Set(rows.flatMap((row) => row.reference ?? []))
+    } catch (error) {
+      reversed = null
+      const logger = container.resolve(ContainerRegistrationKeys.LOGGER) as { warn(message: string): void }
+      logger.warn(`called-off orders: the points ledger could not be read (${(error as Error)?.name ?? "error"})`)
+    }
   const result = new Map<string, OrderRefundPart[]>()
   for (const { order, business } of off) {
     if (ledger === null && redemptionsOf(order).length) continue
-    const parts = partsOf(order, business, ledger ?? [])
+    const parts = partsOf(order, business, ledger ?? [], reversed)
     if (parts) result.set(order.id, parts)
   }
   return result

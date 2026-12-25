@@ -1904,6 +1904,11 @@ export const hu = {
         pending: "Visszautaljuk a bankszámládra",
       },
       other: { done: "Visszatérítettük", pending: "Visszatérítjük" },
+      points: {
+        done: "Visszaírtuk a hűségpontjaidat",
+        pending: "Visszaírjuk a hűségpontjaidat",
+      },
+      pointsAmount: "{count} pont",
       bankNote: "Hogy a bankod mikor írja jóvá a számládon, az a banktól függ.",
     },
     invoice: {

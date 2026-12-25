@@ -1,6 +1,7 @@
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { GIFT_CARD_MODULE } from "../../../modules/gift-card"
+import { LOYALTY_MODULE } from "../../../modules/loyalty"
 import { GIVEN_BACK_METADATA_KEY } from "../cancel-on-unsuccessful-close"
 import { calledOffMoneyParts, orderRefundParts, orderRefundsOf, type GiftCardLedgerRow, type RefundOrder } from "../order-refunds"
 
@@ -183,6 +184,37 @@ describe("the ledger's read", () => {
     expect(list.mock.calls[0]![0]).toEqual({ gift_card_id: ["gc_1"], reference: ["cart_1"], kind: ["redeem", "refund"] })
     expect(list.mock.calls[0]![1]).toMatchObject({ take: null })
     expect([...parts]).toEqual([["o_1", [{ kind: "gift_card", amount: 3000, done: true }]]])
+  })
+
+  it("the points are told by their own ledger, once a cart; unreadable, the order keeps its general sentence", async () => {
+    const line = (id: string, cart: string, points: number) => ({
+      id,
+      reference: "loyalty_points",
+      reference_id: "cus_1",
+      amount: points,
+      metadata: { cart_id: cart, points },
+    })
+    const paidByPoints = order({ credit_lines: [line("a", "cart_1", 500), line("b", "cart_1", 500), line("c", "cart_2", 200)] }, [paid(STRIPE, 5000, 5000)])
+    const read = async (entries: jest.Mock, partsOf?: typeof orderRefundParts) => {
+      const container = {
+        resolve: (key: string) => (key === LOYALTY_MODULE ? { listLoyaltyEntries: entries } : { warn: jest.fn() }),
+      } as never
+      return (await orderRefundsOf(container, [{ order: paidByPoints, business: null }], partsOf)).get("o_1")
+    }
+    const entries = jest.fn().mockResolvedValue([{ id: "l", reference: "reverse:cart_1" }])
+    expect(await read(entries)).toEqual([
+      { kind: "card", amount: 5000, done: true },
+      { kind: "points", amount: 500, done: true },
+      { kind: "points", amount: 200, done: false },
+    ])
+    expect(entries.mock.calls[0]).toEqual([
+      { reference: ["reverse:cart_1", "reverse:cart_2"] },
+      { select: ["id", "reference"], take: null },
+    ])
+    const down = jest.fn().mockRejectedValue(new Error("down"))
+    expect(await read(down)).toBeUndefined()
+    // the mail tells the money, whatever the points' ledger does
+    expect(await read(down, calledOffMoneyParts)).toEqual([{ kind: "card", amount: 5000, done: true }])
   })
 
   it("no gift card, no read", async () => {

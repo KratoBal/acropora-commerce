@@ -2,6 +2,7 @@ import { ajandekkartyaJovairas } from "@lib/util/ajandekkartya"
 import {
   lemondvaCimke,
   rendelesPenzNelkulLemondott,
+  rendelesVegosszeg,
 } from "@lib/util/penz-nelkul"
 import { HttpTypes } from "@medusajs/types"
 
@@ -113,9 +114,14 @@ export default function RendelesReszletek({
   // lemondott, es penz nem mozgott rajta: "Lemondva", fizetesi sor nelkul (kartya f1e2f861)
   const penzNelkul = rendelesPenzNelkulLemondott(rendeles, allapot)
   // a lemondott rendeles reszeit kulon sorok mondjak, a fizetesi allapot egy szava helyett (kartya e909a98d)
-  const visszajaro = visszajaroSorok(allapot?.refunds, t)
+  const visszajaro = visszajaroSorok(
+    allapot?.refunds,
+    t,
+    rendeles.currency_code,
+  )
   const fizetes = penzNelkul || visszajaro.length ? "" : fizetesiSzo
-  const cimke = lemondvaCimke(allapot, penzNelkul)
+  const cimke = lemondvaCimke(rendeles, allapot, penzNelkul)
+  const vegosszeg = rendelesVegosszeg(rendeles, allapot)
   const szam = rendelesSzam(rendeles.display_id)
   const tetelek = termekTetelek(rendeles)
   const szallitas = rendeles.shipping_methods?.[0]
@@ -172,7 +178,7 @@ export default function RendelesReszletek({
           {mod && !penzNelkul ? (
             <span className="hidden small:inline">{` · ${mod}`}</span>
           ) : null}
-          {` · ${penz(rendeles.total)}`}
+          {` · ${penz(vegosszeg)}`}
           {fizetes ? ` · ${fizetes}` : ""}
         </p>
         {par ? (
@@ -193,7 +199,7 @@ export default function RendelesReszletek({
             {fizetes || t("account.orderDetails.payment")}
           </p>
           <p className="text-[12.5px] leading-[16px] text-acr-slate">
-            {[mod, penz(rendeles.total)].filter(Boolean).join(" · ")}
+            {[mod, penz(vegosszeg)].filter(Boolean).join(" · ")}
           </p>
           <VisszajaroLista
             refunds={allapot?.refunds}
@@ -311,7 +317,7 @@ export default function RendelesReszletek({
                 penzNelkul ? null : rendeles.payment_status,
                 t,
               )}
-              ertek={penz(rendeles.total)}
+              ertek={penz(vegosszeg)}
             />
             {penzNelkul ? null : (
               <div className="hidden flex-col gap-3 small:flex">
@@ -322,7 +328,7 @@ export default function RendelesReszletek({
                   />
                 )}
                 {visszajaro.map((s) => (
-                  <Sor key={s.cimke} cimke={s.cimke} ertek={penz(s.osszeg)} />
+                  <Sor key={s.cimke} cimke={s.cimke} ertek={s.ertek} />
                 ))}
               </div>
             )}

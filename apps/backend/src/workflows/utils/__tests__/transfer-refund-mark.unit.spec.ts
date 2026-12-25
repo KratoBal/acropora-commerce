@@ -1,8 +1,9 @@
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
+import { CANCEL_REFUND_NOTE } from "../order-cancel-guard"
 import { orderRefundParts, type RefundOrder } from "../order-refunds"
 import {
-  capturedByTransfer,
+  owedByTransfer,
   decideTransferRefund,
   readTransferRefund,
   recordTransferRefund,
@@ -50,7 +51,7 @@ describe("the record of a transfer sent back by hand", () => {
   it("records the amount that came in by transfer, the day and who", () => {
     expect(decideTransferRefund(order(), input(), "user_1", NOW)).toEqual({ action: "record", mark })
     // only the transfer counts: the card part goes back its own way
-    expect(capturedByTransfer(order({}, [paid(TRANSFER, 5000), paid(STRIPE, 2000)]))).toBe(5000)
+    expect(owedByTransfer(order({}, [paid(TRANSFER, 5000), paid(STRIPE, 2000)]))).toBe(5000)
   })
 
   it("a second press answers the first record", () => {
@@ -73,6 +74,31 @@ describe("the record of a transfer sent back by hand", () => {
     expect(decideTransferRefund(order(), input({ amount: 8000 }), "user_1", NOW)).toEqual({ action: "amount_differs", amount: 5000 })
     for (const refunded_on of ["2026-12-26", "2026-02-30", "tegnap"])
       expect(decideTransferRefund(order(), input({ refunded_on }), "user_1", NOW).action).toBe("bad_day")
+  })
+})
+
+describe("a part of the transfer that went back before the cancellation (card 422d87e9)", () => {
+  const booked = { amount: 3500, note: CANCEL_REFUND_NOTE }
+  const refunds = (...rows: unknown[]) => order({}, [{ ...paid(TRANSFER, 5000), refunds: rows }])
+
+  it("what is recorded and shown is the rest; the page has the early part as sent back, the rest by the record", () => {
+    const early = refunds({ amount: 1500, note: null }, booked)
+    expect(transferRefundStateOf(early)).toEqual({ recordable: true, amount: 3500, record: null })
+    expect(decideTransferRefund(early, input(), "user_1", NOW)).toEqual({ action: "amount_differs", amount: 3500 })
+    const recorded = decideTransferRefund(early, input({ amount: 3500 }), "user_1", NOW)
+    expect(recorded).toEqual({ action: "record", mark: { ...mark, amount: 3500 } })
+    const parts = (metadata: Record<string, unknown>) =>
+      orderRefundParts({ ...early, credit_lines: [], metadata }, null, [])
+    expect(parts({})).toEqual([
+      { kind: "transfer", amount: 1500, done: true },
+      { kind: "transfer", amount: 3500, done: false },
+    ])
+    expect(parts({ [TRANSFER_REFUND_METADATA_KEY]: { ...mark, amount: 3500 } })).toEqual([{ kind: "transfer", amount: 5000, done: true }])
+  })
+
+  it("the cancellation's booking alone is nobody's transfer; without its note (an older order) nothing is claimed", () => {
+    expect(owedByTransfer(refunds({ amount: 5000, note: CANCEL_REFUND_NOTE }))).toBe(5000)
+    expect(owedByTransfer(refunds({ amount: 1500, note: null }, { amount: 3500, note: null }))).toBe(5000)
   })
 })
 

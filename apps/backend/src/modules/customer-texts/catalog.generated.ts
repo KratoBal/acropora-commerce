@@ -5090,6 +5090,24 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "To be refunded"
   },
   {
+    "key": "guestOrder.refunds.points.done",
+    "group": "rendeles-allapota",
+    "hu": "Visszaírtuk a hűségpontjaidat",
+    "en": "Your loyalty points put back"
+  },
+  {
+    "key": "guestOrder.refunds.points.pending",
+    "group": "rendeles-allapota",
+    "hu": "Visszaírjuk a hűségpontjaidat",
+    "en": "Your loyalty points to be put back"
+  },
+  {
+    "key": "guestOrder.refunds.pointsAmount",
+    "group": "rendeles-allapota",
+    "hu": "{count} pont",
+    "en": "{count} points"
+  },
+  {
     "key": "guestOrder.refunds.bankNote",
     "group": "rendeles-allapota",
     "hu": "Hogy a bankod mikor írja jóvá a számládon, az a banktól függ.",

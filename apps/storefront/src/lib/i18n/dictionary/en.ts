@@ -1848,6 +1848,11 @@ export const en: Dictionary = {
         pending: "To be transferred back to your bank account",
       },
       other: { done: "Refunded", pending: "To be refunded" },
+      points: {
+        done: "Your loyalty points put back",
+        pending: "Your loyalty points to be put back",
+      },
+      pointsAmount: "{count} points",
       bankNote:
         "When your bank credits it to your account depends on your bank.",
     },

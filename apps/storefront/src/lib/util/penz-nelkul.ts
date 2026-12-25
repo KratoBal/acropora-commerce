@@ -1,3 +1,4 @@
+import { lemondott, vegosszeg } from "./lemondott-rendeles"
 import type { UzletiAllapot } from "./rendelesek"
 
 /**
@@ -30,38 +31,34 @@ export function penzNelkulLemondott(rendeles: {
   )
 }
 
-/**
- * A fiók rendelés-objektumából. Az adatlapé hozza a `credit_lines` sorokat; a listáé NEM (a Medusa listája ezt a mezőt szó
- * nélkül kidobja), ott a pont és az ajándékkártya összege a bolt üzleti állapotával jön.
- */
-export function rendelesPenzNelkulLemondott(
-  rendeles: {
-    status?: string | null
-    payment_status?: string | null
-    items?: { total?: number | null }[] | null
-    shipping_methods?:
-      { total?: number | null; amount?: number | null }[] | null
-    credit_lines?:
-      | ({
-          reference?: string | null
-          amount?: number | string | null
-        } | null)[]
-      | null
-  },
-  allapot:
-    | Pick<UzletiAllapot, "status" | "gift_card" | "points_credit">
+type FiokRendeles = {
+  status?: string | null
+  total?: number | null
+  payment_status?: string | null
+  items?: { total?: number | null }[] | null
+  shipping_methods?: { total?: number | null; amount?: number | null }[] | null
+  credit_lines?:
+    | ({
+        reference?: string | null
+        amount?: number | string | null
+      } | null)[]
     | null
-    | undefined,
-): boolean {
+}
+type FiokAllapot =
+  | Pick<UzletiAllapot, "status" | "gift_card" | "points_credit">
+  | null
+  | undefined
+
+/**
+ * A fiók rendelés-objektumából: mi állt a sorain, és mit fizetett pont vagy ajándékkártya. Az adatlapé hozza a `credit_lines`
+ * sorokat; a listáé NEM (a Medusa listája ezt a mezőt szó nélkül kidobja), ott a két összeg a bolt üzleti állapotával jön.
+ */
+const osszetevok = (rendeles: FiokRendeles, allapot: FiokAllapot) => {
   const levonas = (reference: string) =>
     (rendeles.credit_lines ?? [])
       .filter((s) => s?.reference === reference)
       .reduce((o, s) => o + Number(s?.amount ?? 0), 0)
-  return penzNelkulLemondott({
-    lemondott:
-      rendeles.status === "canceled" ||
-      allapot?.status === "closed_unsuccessfully",
-    fizetesiAllapot: rendeles.payment_status,
+  return {
     osszegek: [
       ...(rendeles.items ?? []).map((t) => t.total),
       ...(rendeles.shipping_methods ?? []).map((m) => m.total ?? m.amount),
@@ -72,15 +69,42 @@ export function rendelesPenzNelkulLemondott(
     ajandekkartya: rendeles.credit_lines
       ? levonas("gift_card")
       : (allapot?.gift_card ?? 0),
-  })
+  }
 }
 
-/** A címke egy pénz nélkül lemondott rendelésen: "Lemondva" az üzleti állapot helyett, és akkor is, ha az nem jött meg. */
+export const rendelesPenzNelkulLemondott = (
+  rendeles: FiokRendeles,
+  allapot: FiokAllapot,
+): boolean =>
+  penzNelkulLemondott({
+    lemondott: lemondott(rendeles.status === "canceled", allapot?.status),
+    fizetesiAllapot: rendeles.payment_status,
+    ...osszetevok(rendeles, allapot),
+  })
+
+/** A végösszeg a fiókban, a lemondotté a soraiból (`lemondott-rendeles.ts`). */
+export const rendelesVegosszeg = (
+  rendeles: FiokRendeles,
+  allapot: FiokAllapot,
+): number =>
+  vegosszeg({
+    canceled: rendeles.status === "canceled",
+    total: rendeles.total,
+    ...osszetevok(rendeles, allapot),
+  })
+
+/**
+ * A címke egy lemondott rendelésen: "Lemondva" az üzleti állapot helyett, ha pénz nem mozgott rajta, vagy ha a rendelést a
+ * Medusában lemondták, és az üzleti állapota ott maradt, ahol volt ("Beérkezett"; kártya 73146abe). A "Sikertelenül lezárt" marad.
+ */
 export const lemondvaCimke = (
+  rendeles: { status?: string | null },
   allapot: UzletiAllapot | null,
   penzNelkul: boolean,
 ): UzletiAllapot | null =>
-  penzNelkul
+  penzNelkul ||
+  (rendeles.status === "canceled" &&
+    allapot?.status !== "closed_unsuccessfully")
     ? {
         order_id: "",
         updated_at: "",

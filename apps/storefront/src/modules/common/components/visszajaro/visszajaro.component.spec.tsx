@@ -163,6 +163,7 @@ describe("the sentences", () => {
     "card_hold",
     "transfer",
     "other",
+    "points",
   ]
 
   it.each(["hu", "en"] as const)(
@@ -171,8 +172,9 @@ describe("the sentences", () => {
       const sorok = visszajaroSorok(
         kinds.flatMap((kind) => [resz(kind, 1, true), resz(kind, 1, false)]),
         translator(locale),
+        "huf",
       )
-      expect(new Set(sorok.map((s) => s.cimke)).size).toBe(10)
+      expect(new Set(sorok.map((s) => s.cimke)).size).toBe(12)
       for (const { cimke } of sorok)
         expect(cimke).not.toContain("guestOrder.refunds")
     },
@@ -180,7 +182,17 @@ describe("the sentences", () => {
 
   it("a kind this storefront does not know names no means of payment", () => {
     expect(
-      visszajaroSorok([resz("voucher" as never, 700, false)], translator("hu")),
-    ).toEqual([{ cimke: "Visszatérítjük", osszeg: 700 }])
+      visszajaroSorok(
+        [resz("voucher" as never, 700, false)],
+        translator("hu"),
+        "huf",
+      ).map(({ cimke, ertek }) => `${cimke}: ${ertek.replace(/\s/g, " ")}`),
+    ).toEqual(["Visszatérítjük: 700 Ft"])
+  })
+
+  it("points are counted in points, never in forints", () => {
+    expect(
+      visszajaroSorok([resz("points", 500, true)], translator("hu"), "huf"),
+    ).toEqual([{ cimke: "Visszaírtuk a hűségpontjaidat", ertek: "500 pont" }])
   })
 })

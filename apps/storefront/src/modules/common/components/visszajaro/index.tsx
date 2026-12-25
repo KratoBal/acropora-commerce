@@ -1,5 +1,4 @@
 import type { Translate } from "@lib/i18n/dictionary"
-import { convertToLocale } from "@lib/util/money"
 import { visszajaroSorok, type Visszajaro } from "@lib/util/visszajaro"
 
 /** The refund lines of a called-off order ("Visszaírtuk az ajándékkártyádra: 3 000 Ft"), one per part; nothing without parts. */
@@ -14,14 +13,12 @@ export default function VisszajaroLista({
   t: Translate
   className?: string
 }) {
-  const sorok = visszajaroSorok(refunds, t)
+  const sorok = visszajaroSorok(refunds, t, currencyCode)
   if (!sorok.length) return null
   return (
     <ul className={"flex flex-col " + className} data-testid="visszajaro">
       {sorok.map((sor) => (
-        <li key={sor.cimke}>
-          {`${sor.cimke}: ${convertToLocale({ amount: sor.osszeg, currency_code: currencyCode })}`}
-        </li>
+        <li key={sor.cimke}>{`${sor.cimke}: ${sor.ertek}`}</li>
       ))}
     </ul>
   )
