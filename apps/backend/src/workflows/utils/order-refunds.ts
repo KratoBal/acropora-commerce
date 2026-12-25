@@ -7,6 +7,7 @@ import type GiftCardModuleService from "../../modules/gift-card/service"
 import { GIVEN_BACK_METADATA_KEY } from "./cancel-on-unsuccessful-close"
 import { amountOf, giftCardCredits, type CreditLineRow } from "./gift-card-credit"
 import { STRIPE_PROVIDER_ID } from "./stripe-config"
+import { transferRefundMarkOf } from "./transfer-refund-mark"
 
 /**
  * WHAT GOES BACK TO THE CUSTOMER OF A CALLED-OFF ORDER, PART BY PART (card e909a98d): each means of payment with its own amount
@@ -22,6 +23,7 @@ import { STRIPE_PROVIDER_ID } from "./stripe-config"
  *    On an order closed as unsuccessful that could NOT be cancelled (the parcel came back, or the order was completed) the close
  *    books nothing (`cancelOnUnsuccessfulClose` returns first), so a record there was written by a person, and it counts. So
  *    does a person's mark (`manual-refund-settle.ts`), which only such an order can get.
+ *  - a canceled order's bank transfer: done when a person recorded sending it back (`transfer-refund-mark.ts`).
  */
 export type OrderRefundKind = "gift_card" | "card" | "card_hold" | "transfer" | "other"
 export type OrderRefundPart = { kind: OrderRefundKind; amount: number; done: boolean }
@@ -139,7 +141,9 @@ export const orderRefundParts = (
     so.done += settled ? captured : kind === "card" || !bookedByCancel ? Math.min(captured, sum(payment.refunds)) : 0
     money.set(kind, so)
   }
-  for (const [kind, { whole, done }] of money) add(kind, whole, done)
+  // a person's record of the transfer sent back (`transfer-refund-mark.ts`) speaks for the transfer part only
+  const sentBack = transferRefundMarkOf(order.metadata)?.amount ?? 0
+  for (const [kind, { whole, done }] of money) add(kind, whole, done + (kind === "transfer" ? sentBack : 0))
 
   if (!money.size) {
     // several holds: an edited order was authorized again; the last one is the one that stood
