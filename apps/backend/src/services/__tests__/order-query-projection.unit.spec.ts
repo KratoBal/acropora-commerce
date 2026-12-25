@@ -269,6 +269,23 @@ describe("order query projection", () => {
   })
 })
 
+describe("order query projection, a cancelled order", () => {
+  it("marks only the cancelled one", () => {
+    const rows = projectOrderQueryRows({
+      pageOrders: [
+        { ...order("order_gone", null), status: "canceled" },
+        { ...order("order_live", null), status: "pending" },
+      ],
+      customerOrders: [],
+      statuses: [],
+      history: [],
+    })
+
+    expect(rows[0].status).toBe("canceled")
+    expect(rows[1]).not.toHaveProperty("status")
+  })
+})
+
 describe("order query projection, credits", () => {
   const rowOf = (credit_lines: unknown[]) =>
     projectOrderQueryRows({

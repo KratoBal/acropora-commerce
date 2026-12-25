@@ -25,6 +25,8 @@ type QueryOrder = {
   created_at: Date
   total: number
   email: string
+  /** Medusa's own order state (`canceled`, ...). */
+  status?: string | null
   currency_code?: string
   metadata?: Record<string, unknown> | null
   shipping_address?: QueryAddress
@@ -114,6 +116,8 @@ export type OrderQueryRow = {
    */
   gift_card_total?: number
   loyalty_total?: number
+  /** `canceled` for an order cancelled in Medusa, left out otherwise: its business status need not say so. */
+  status?: "canceled"
   /** A mixed cart's other order: the pickup order of a shipped one, or the shipped parent. */
   related_order: { id: string; role: "pickup" | "parent" } | null
   customer_signals: {
@@ -124,11 +128,6 @@ export type OrderQueryRow = {
   }
 }
 
-/**
- * The name in Hungarian order: family name first. The storefront's
- * `last_name` is the family name (labelled "Vezetéknév", `family-name`), so it
- * leads; the OS order page and the invoice use the same order.
- */
 const creditTotalsOf = (order: QueryOrder): Pick<OrderQueryRow, "gift_card_total" | "loyalty_total"> => {
   const sumOf = (lines: CreditLineRow[]) => Math.round(lines.reduce((sum, line) => sum + amountOf(line.amount), 0))
   const giftCard = sumOf(giftCardCredits(order.credit_lines))
@@ -139,6 +138,11 @@ const creditTotalsOf = (order: QueryOrder): Pick<OrderQueryRow, "gift_card_total
   }
 }
 
+/**
+ * The name in Hungarian order: family name first. The storefront's
+ * `last_name` is the family name (labelled "Vezetéknév", `family-name`), so it
+ * leads; the OS order page and the invoice use the same order.
+ */
 const nameOf = (address: QueryAddress | undefined): string | null => {
   const name = [address?.last_name, address?.first_name]
     .map((part) => part?.trim())
@@ -302,6 +306,7 @@ export const projectOrderQueryRows = ({
       pickup_point: pickupPointOf(order),
       payment: paymentOf(order),
       ...creditTotalsOf(order),
+      ...(order.status === "canceled" ? { status: "canceled" as const } : {}),
       related_order: relatedOrderOf(order),
       customer_signals: {
         is_new_customer: !!order.customer_id && customerOrders.length === 1,
