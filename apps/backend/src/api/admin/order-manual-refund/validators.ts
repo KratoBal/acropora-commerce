@@ -11,3 +11,14 @@ export const AdminPostManualRefundSettle = z
   .strict()
 
 export type AdminPostManualRefundSettleType = z.infer<typeof AdminPostManualRefundSettle>
+
+/** The bank transfer sent back by hand: the OS user's name, the day it was sent, and the amount the OS showed. */
+export const AdminPostTransferRefund = z
+  .object({
+    by: z.string().trim().min(1).max(SETTLED_BY_MAX),
+    refunded_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    amount: z.number().int().positive(),
+  })
+  .strict()
+
+export type AdminPostTransferRefundType = z.infer<typeof AdminPostTransferRefund>

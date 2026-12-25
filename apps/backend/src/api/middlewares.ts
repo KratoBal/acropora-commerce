@@ -58,7 +58,7 @@ import { StorePostNewsletterSubscription, StorePostNewsletterToken } from "./sto
 import { StorePostStockAlert, StorePostStockAlertToken } from "./store/stock-alerts/validators";
 import { AdminPutLivestockArrivals } from "./admin/livestock-arrivals/validators";
 import { AdminPostOrderNotes } from "./admin/order-notes/validators";
-import { AdminPostManualRefundSettle } from "./admin/order-manual-refund/validators";
+import { AdminPostManualRefundSettle, AdminPostTransferRefund } from "./admin/order-manual-refund/validators"
 import { AdminGetLoyaltyParams, AdminPostLoyaltyAdjustment } from "./admin/loyalty/validators";
 import { StoreGetLoyaltyParams } from "./store/customers/me/loyalty/validators";
 import {
@@ -564,6 +564,12 @@ export default defineMiddlewares({
       matcher: "/admin/order-manual-refund/:order_id/settle",
       method: "POST",
       middlewares: [validateAndTransformBody(AdminPostManualRefundSettle)],
+    },
+    {
+      // the bank transfer of a canceled order sent back by hand (card 30372fb9)
+      matcher: "/admin/order-manual-refund/:order_id/transfer",
+      method: "POST",
+      middlewares: [validateAndTransformBody(AdminPostTransferRefund)],
     },
     {
       // the order page's two note pencils (card d3b54954)
