@@ -3,6 +3,7 @@ import { join } from "node:path"
 
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
+import { GIFT_CARD_MODULE } from "../../../../modules/gift-card"
 import type { OrderRefundPart } from "../../order-refunds"
 import { statusMailOperations } from "../operations"
 import type { LoadedOrder } from "../prepare"
@@ -162,6 +163,23 @@ describe("the Készletezés alatt and Sikertelenül lezárt mails", () => {
     expect(await read(async () => Promise.reject(new TypeError("titok")))).toBeNull()
     expect(warn).toHaveBeenCalledTimes(1)
     expect(warn.mock.calls[0]![0]).not.toContain("titok")
+  })
+
+  it("a gift card whose ledger cannot be read: null, never the other part alone and never an empty list", async () => {
+    const credit = { id: "cl_1", reference: "gift_card", reference_id: "gc_1", amount: 3000, metadata: { cart_id: "cart_1" } }
+    const stripe = { provider_id: "pp_stripe_stripe", amount: 14000, captures: [{ amount: 14000 }], refunds: [], canceled_at: null }
+    const data = [{ id: "order_42", status: "canceled", credit_lines: [credit], payment_collections: [{ payments: [stripe] }] }]
+    const read = (listGiftCardTransactions: () => Promise<unknown>) =>
+      statusMailOperations({
+        resolve: (key: string) =>
+          key === ContainerRegistrationKeys.QUERY
+            ? { graph: async () => ({ data }) }
+            : key === GIFT_CARD_MODULE
+              ? { listGiftCardTransactions }
+              : { warn: jest.fn() },
+      } as never).refundsOf("order_42")
+    expect(await read(async () => Promise.reject(new Error("down")))).toBeNull()
+    expect((await read(async () => []))?.map((part) => part.kind).sort()).toEqual(["card", "gift_card"])
   })
 
   it("both go through the same guards: no address, a mail switched off, a repeat", async () => {
