@@ -86,6 +86,7 @@ import { refuseClientSessionData } from "./refuse-client-session-data";
 import { refuseClientCartMetadata } from "./refuse-client-cart-metadata";
 import { refuseStockCartComplete } from "./refuse-stock-cart-complete";
 import { guardOrderRead } from "./order-read-guard";
+import { storeOrderMetadata } from "./store-order-metadata";
 import {
   guestOrderAddressAttempts,
   guestOrderNumberAttempts,
@@ -243,6 +244,16 @@ export default defineMiddlewares({
       matcher: "/admin/order-edits/:id/confirm",
       method: "POST",
       middlewares: [orderEditConfirmKeepsHold],
+    },
+    {
+      // no `method`: the matcher is a prefix, so the list, the read and the transfer routes all pass (card 31c4bff2)
+      matcher: "/store/orders",
+      middlewares: [storeOrderMetadata],
+    },
+    {
+      // the customer's record can carry their orders (`?fields=*orders`), with the same metadata
+      matcher: "/store/customers/me",
+      middlewares: [storeOrderMetadata],
     },
     {
       // Medusa's order read has no authentication: only the order's customer, or the
