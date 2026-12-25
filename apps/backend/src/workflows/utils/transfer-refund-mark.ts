@@ -4,7 +4,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { BANK_TRANSFER_PROVIDER_ID } from "../../modules/acropora-transfer"
 import { amountOf } from "./gift-card-credit"
 import { cleanSettleText, SETTLED_BY_MAX } from "./manual-refund-settle"
-import { CANCEL_REFUND_NOTE } from "./order-cancel-guard"
+import { CANCEL_REFUND_NOTE, CANCEL_REFUNDS_NOTED_KEY } from "./order-cancel-guard"
 import { orderPaymentLock } from "./order-payment/lock"
 
 /**
@@ -46,12 +46,16 @@ export type TransferRefundOrder = {
 
 /**
  * What a person had already sent back of a canceled order's payment BEFORE the cancellation: the refunds beside the
- * cancellation's own booking (`CANCEL_REFUND_NOTE`). Nothing carries that note on an order canceled before the note existed:
- * then the two cannot be told apart, and nothing is claimed.
+ * cancellation's own booking (`CANCEL_REFUND_NOTE`). When all of it had gone back there is no such booking, and the order says
+ * so (`CANCEL_REFUNDS_NOTED_KEY`). An order canceled before the note existed has neither: then the two cannot be told apart, and
+ * nothing is claimed.
  */
-export const refundedBeforeCancel = (refunds: readonly ({ amount?: unknown; note?: string | null } | null)[] | null | undefined): number => {
+export const refundedBeforeCancel = (
+  refunds: readonly ({ amount?: unknown; note?: string | null } | null)[] | null | undefined,
+  metadata: Record<string, unknown> | null | undefined
+): number => {
   const rows = (refunds ?? []).filter((row) => !!row)
-  if (!rows.some((row) => row?.note === CANCEL_REFUND_NOTE)) return 0
+  if (metadata?.[CANCEL_REFUNDS_NOTED_KEY] !== true && !rows.some((row) => row?.note === CANCEL_REFUND_NOTE)) return 0
   return rows.filter((row) => row?.note !== CANCEL_REFUND_NOTE).reduce((total, row) => total + amountOf(row?.amount), 0)
 }
 
@@ -65,7 +69,7 @@ export const owedByTransfer = (order: TransferRefundOrder): number =>
         (total, payment) =>
           total +
           (payment?.captures ?? []).reduce((sum, capture) => sum + amountOf(capture?.amount), 0) -
-          refundedBeforeCancel(payment?.refunds),
+          refundedBeforeCancel(payment?.refunds, order.metadata),
         0
       )
   )

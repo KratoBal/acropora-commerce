@@ -45,6 +45,8 @@ export type CancelOrderFacts = {
 export type OrderCancelOperations = {
   load(orderId: string): Promise<CancelOrderFacts | null>
   refund(paymentId: string, amount: number): Promise<void>
+  /** Writes `CANCEL_REFUNDS_NOTED_KEY` on the order. */
+  markSentBackBefore(orderId: string): Promise<void>
 }
 
 export type OrderCancelResult =
@@ -56,6 +58,13 @@ export type OrderCancelResult =
  * went back must tell it from a refund a person recorded before the cancellation (`order-refunds.ts`, `transfer-refund-mark.ts`).
  */
 export const CANCEL_REFUND_NOTE = "booked by the cancellation"
+
+/**
+ * On the order, when a payment had gone back WHOLE before the cancellation: then the cancellation books nothing on it, no row
+ * carries the note, and it would read like an order cancelled before the note existed, whose money is still here. The page and the
+ * OS then asked for a second transfer (card 2fa085b0). With this mark every refund without the note is a person's.
+ */
+export const CANCEL_REFUNDS_NOTED_KEY = "acropora_cancel_refunds_noted"
 
 export const prepareOrderCancel = async (
   orderId: string,
@@ -79,6 +88,18 @@ export const prepareOrderCancel = async (
       action: "refuse",
       message:
         "Ez a rendelés egy vegyes kosár szállított része, és a kártyás zároláson a bolti (élő állatos) rendelés része is rajta van. Előbb a bolti rendelést töröld; utána ez a rendelés is törölhető.",
+    }
+  }
+
+  // before any refund: if it cannot be written, nothing has moved and the cancel can be tried again
+  if (order.payments.some((payment) => !payment.canceled && payment.captured > 0 && !(payment.outstanding > 0))) {
+    try {
+      await ops.markSentBackBefore(orderId)
+    } catch (error) {
+      return {
+        action: "refuse",
+        message: `A rendelés nincs törölve: nem sikerült feljegyezni, hogy a pénz korábban már visszament (${(error as Error)?.message ?? error}). Próbáld újra.`,
+      }
     }
   }
 

@@ -152,7 +152,7 @@ export const calledOffMoneyParts = (
     const kind = KIND_OF_PROVIDER[payment.provider_id ?? ""] ?? "other"
     const so = money.get(kind) ?? { whole: 0, done: 0 }
     so.whole += captured
-    so.done += settled ? captured : Math.min(captured, kind === "card" || !bookedByCancel ? sum(payment.refunds) : refundedBeforeCancel(payment.refunds))
+    so.done += settled ? captured : Math.min(captured, kind === "card" || !bookedByCancel ? sum(payment.refunds) : refundedBeforeCancel(payment.refunds, order.metadata))
     money.set(kind, so)
   }
   // a person's record of the transfer sent back (`transfer-refund-mark.ts`) speaks for the transfer part only
@@ -188,21 +188,24 @@ export const heldWithShippedOrder = (order: RefundOrder, business: string | null
   )
 }
 
-/** The points the order was paid with, back or not; `null` when the ledger could not be read. A cart's points come back at once. */
-const pointsParts = (order: RefundOrder, reversed: ReadonlySet<string> | null): OrderRefundPart[] | null => {
+/**
+ * The points the order was paid with, back or not. A cart's points come back at once. An unreadable ledger (`null`, logged) leaves
+ * the points out, and only them: the money beside them is still told.
+ */
+const pointsParts = (order: RefundOrder, reversed: ReadonlySet<string> | null): OrderRefundPart[] => {
   const lines = loyaltyCredits(order.credit_lines).filter((line) => pointsOfCredit(line) > 0)
-  if (lines.length && !reversed) return null
+  if (!reversed) return []
   // a new order version copies the credit lines, a cart is one redemption
   const byCart = new Map(lines.map((line) => [String(line.metadata?.cart_id), pointsOfCredit(line)]))
   return [true, false].flatMap((done) => {
-    const amount = [...byCart].reduce((total, [cart, points]) => total + (reversed!.has(reverseReference(cart)) === done ? points : 0), 0)
+    const amount = [...byCart].reduce((total, [cart, points]) => total + (reversed.has(reverseReference(cart)) === done ? points : 0), 0)
     return amount > 0 ? [{ kind: "points" as const, amount, done }] : []
   })
 }
 
 /**
  * The parts the PAGES show, the points among them: `undefined` also when the payment status they show beside them already says
- * the truth, an order paid by bank card only, where "refunded" is Stripe's refund. The mail shows no such status, so it takes
+ * the truth, an order paid by bank card only, where "refunded" is Stripe's refund (unless a person gave it back by hand). The mail shows no such status, so it takes
  * every part of the money (above); it has no words for the points yet.
  */
 export const orderRefundParts = (
@@ -212,18 +215,19 @@ export const orderRefundParts = (
   reversed: ReadonlySet<string> | null = new Set()
 ): OrderRefundPart[] | undefined => {
   if (!isCalledOff(order, business)) return undefined
-  const points = pointsParts(order, reversed)
-  if (!points) return undefined
-  const parts = [...(calledOffMoneyParts(order, business, ledger) ?? []), ...points]
-  return parts.some((part) => part.kind !== "card" && part.kind !== "card_hold") ? parts : undefined
+  const parts = [...(calledOffMoneyParts(order, business, ledger) ?? []), ...pointsParts(order, reversed)]
+  // money a person sent back by hand: the payment status still reads "captured", so the parts say it
+  const byHand = settledByHand(order.metadata)
+  return parts.some((part) => byHand || (part.kind !== "card" && part.kind !== "card_hold")) ? parts : undefined
 }
 
 type PartsOf<P extends OrderRefundPart> = (...given: Parameters<typeof orderRefundParts>) => P[] | undefined
 
 /**
  * The parts of each given order, by order id; an order with nothing to say is left out. Reads the gift cards' ledger only for a
- * called-off order a card paid on, the points' only for one points paid on. When a ledger cannot be read those orders are left
- * out with a log line: the page then keeps its general sentence, and the order is still shown. `partsOf`: the pages' parts, or every part (the mail).
+ * called-off order a card paid on, the points' only for one points paid on. When the gift cards'
+ * cannot be read those orders are left out with a log line: the page then keeps its general sentence, and the order is still
+ * shown. When the points' cannot be, only the points are missing. `partsOf`: the pages' parts, or every part (the mail).
  */
 export const orderRefundsOf = async <P extends OrderRefundPart = OrderRefundPart>(
   container: Pick<MedusaContainer, "resolve">,

@@ -34,6 +34,7 @@ const setup = (
       calls.push(`refund ${id} ${amount}`)
       if (opts.refundFails) throw new Error(opts.refundFails)
     },
+    markSentBackBefore: async (id) => void calls.push(`mark sent back ${id}`),
     cancel: async (id) => {
       calls.push(`cancel ${id}`)
       if (opts.cancelFails) throw new Error(opts.cancelFails)
