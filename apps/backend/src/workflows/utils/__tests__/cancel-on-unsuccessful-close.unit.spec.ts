@@ -140,11 +140,12 @@ describe("cancelOnUnsuccessfulClose", () => {
  * the refusal reaching a move that is not the reopening, or an order the close moved nothing on (an old label-only close).
  */
 describe("refuseReopenAfterMovement", () => {
-  const reopen = (state: { status?: string | null; order?: string | null; marker?: boolean }) => {
+  const reopen = (state: { status?: string | null; order?: string | null; marker?: boolean; sent?: boolean }) => {
     const ops: ReopenOperations = {
       currentStatus: async () => (state.status === undefined ? "closed_unsuccessfully" : state.status),
       orderStatus: async () => (state.order === undefined ? "pending" : state.order),
       givenBackMarker: async () => state.marker === true,
+      transferSentBack: async () => state.sent === true,
     }
     return (to = "stocking") => refuseReopenAfterMovement({ order_id: "order_1", to }, ops)
   }
@@ -155,6 +156,11 @@ describe("refuseReopenAfterMovement", () => {
 
   it("refuses the reopening of an order whose points or card went back (the marker)", async () => {
     await expect(reopen({ marker: true })()).rejects.toThrow(/visszajárt.*új rendelés kell/)
+  })
+
+  // card 33b57a00: reopened, it would ship goods whose price had gone back
+  it("refuses the reopening of an order whose transfer a person recorded as sent back", async () => {
+    await expect(reopen({ sent: true })()).rejects.toThrow(/átutalás már visszament.*új rendelés kell/)
   })
 
   it("an order the close moved nothing on (not canceled, no marker) can still be reopened", async () => {
@@ -173,6 +179,7 @@ describe("reopenRefusalOf", () => {
     currentStatus: async () => "closed_unsuccessfully",
     orderStatus: async () => "pending",
     givenBackMarker: async () => false,
+    transferSentBack: async () => false,
     ...over,
   })
 

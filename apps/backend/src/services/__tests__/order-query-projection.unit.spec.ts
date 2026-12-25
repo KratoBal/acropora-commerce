@@ -290,6 +290,31 @@ describe("order query projection", () => {
     ).toBeUndefined()
   })
 
+  // card 33b57a00: the parcel came back, Medusa cannot cancel the order, the money is still owed
+  it("marks a transfer order closed as unsuccessful without a cancellation, and no other open one", () => {
+    const rowOf = (business: string) =>
+      projectOrderQueryRows({
+        pageOrders: [
+          {
+            ...order("order_back", null),
+            status: "pending",
+            payment_collections: [
+              {
+                status: "completed",
+                captured_amount: 16500,
+                payments: [{ provider_id: "pp_acropora_transfer", amount: 16500, captures: [{ amount: 16500 }], refunds: [] }],
+              },
+            ],
+          },
+        ] as never,
+        customerOrders: [],
+        statuses: [{ order_id: "order_back", status: business }] as never,
+        history: [],
+      })[0]
+    expect(rowOf("closed_unsuccessfully")).toMatchObject({ transfer_refund: "due", transfer_refund_amount: 16500 })
+    expect(rowOf("out_for_delivery").transfer_refund).toBeUndefined()
+  })
+
   it("gives hold_expires_at only for a live, uncaptured card hold", () => {
     const withPayments = (payments: Record<string, unknown>[], metadata: Record<string, unknown> | null = null) =>
       projectOrderQueryRows({

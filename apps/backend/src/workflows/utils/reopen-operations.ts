@@ -4,14 +4,15 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { ORDER_BUSINESS_STATUS_MODULE } from "../../modules/order-business-status"
 import type OrderBusinessStatusModuleService from "../../modules/order-business-status/service"
 import { GIVEN_BACK_METADATA_KEY, type ReopenOperations } from "./cancel-on-unsuccessful-close"
+import { transferRefundMarkOf } from "./transfer-refund-mark"
 
 type OrderQuery = {
   graph(args: { entity: string; fields: string[]; filters: Record<string, unknown> }): Promise<{ data: unknown[] }>
 }
 
 /**
- * THE FACTS THE REOPENING CHECK READS (`refuseReopenAfterMovement`): the order's business status, Medusa's order status, and the marker the
- * unsuccessful close leaves. One place, so the transition (which REFUSES the move) and the admin read (which stops OFFERING it) cannot
+ * THE FACTS THE REOPENING CHECK READS (`refuseReopenAfterMovement`): the order's business status, Medusa's order status, the marker the
+ * unsuccessful close leaves, and the record of a transfer sent back. One place, so the transition (which REFUSES the move) and the admin read (which stops OFFERING it) cannot
  * disagree about when an order may be reopened.
  */
 export const reopenOperations = (container: MedusaContainer): ReopenOperations => {
@@ -30,5 +31,6 @@ export const reopenOperations = (container: MedusaContainer): ReopenOperations =
     },
     orderStatus: async (orderId) => (await orderRow(orderId))?.status ?? null,
     givenBackMarker: async (orderId) => !!(await orderRow(orderId))?.metadata?.[GIVEN_BACK_METADATA_KEY],
+    transferSentBack: async (orderId) => !!transferRefundMarkOf((await orderRow(orderId))?.metadata),
   }
 }
