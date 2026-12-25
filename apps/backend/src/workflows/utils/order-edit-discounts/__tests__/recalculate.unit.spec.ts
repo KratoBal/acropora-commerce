@@ -51,6 +51,22 @@ describe("discountsAfterEdit", () => {
     expect(amounts(discountsAfterEdit([line("a", 2, 1000, [1000, "each"])], after(["a", 3, 1000]), promotions))).toEqual({ a: [1500] })
   })
 
+  // barracuda 82242 c: a percentage limited to one piece (an admin coupon; the OS makes none) sits on that piece only
+  it("keeps a percentage limited to some pieces on as many pieces as the limit allows", () => {
+    const limited = new Map(promotions).set("one", promo(10, "percentage", "each", { max_quantity: 1 }))
+    const three = [line("a", 3, 1000, [100, "one"])]
+    expect(discountsAfterEdit(three, after(["a", 1, 1000]), limited)).toEqual([])
+    expect(discountsAfterEdit(three, after(["a", 5, 1000]), limited)).toEqual([])
+    expect(amounts(discountsAfterEdit(three, after(["a", 1, 900]), limited))).toEqual({ a: [90] })
+  })
+
+  // barracuda 82242 b
+  it("leaves the fraction on a line the edit does not touch", () => {
+    const both = [line("a", 3, 1000, [33.3, "pct"]), line("b", 2, 1000, [200, "pct"])]
+    expect(amounts(discountsAfterEdit(both, after(["a", 3, 1000], ["b", 1, 1000]), promotions))).toEqual({ b: [100] })
+    expect(amounts(discountsAfterEdit(both, after(["a", 3, 1000], ["b", 2, 1000]), promotions, true))).toEqual({ a: [33.3], b: [200] })
+  })
+
   it("shares a line's pieces for a buy-get reward and for a coupon that can no longer be read", () => {
     for (const id of ["bxgy", "gone"])
       expect(amounts(discountsAfterEdit([line("a", 2, 1000, [1000, id])], after(["a", 1, 1000]), promotions))).toEqual({ a: [500] })
