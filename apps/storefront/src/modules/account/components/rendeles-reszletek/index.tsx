@@ -1,4 +1,8 @@
 import { ajandekkartyaJovairas } from "@lib/util/ajandekkartya"
+import {
+  lemondvaCimke,
+  rendelesPenzNelkulLemondott,
+} from "@lib/util/penz-nelkul"
 import { HttpTypes } from "@medusajs/types"
 
 import { translator, type Translate } from "@lib/i18n/dictionary"
@@ -93,7 +97,7 @@ export default function RendelesReszletek({
       currency_code: rendeles.currency_code,
     })
   const mod = fizetesiMod(rendeles, t)
-  const fizetes = fizetesiAllapot(
+  const fizetesiSzo = fizetesiAllapot(
     rendeles.payment_status,
     t,
     allapot?.payment_kind ?? null,
@@ -104,6 +108,10 @@ export default function RendelesReszletek({
       lemondott: rendeles.status === "canceled",
     },
   )
+  // lemondott, es penz nem mozgott rajta: "Lemondva", fizetesi sor nelkul (kartya f1e2f861)
+  const penzNelkul = rendelesPenzNelkulLemondott(rendeles, allapot?.status)
+  const fizetes = penzNelkul ? "" : fizetesiSzo
+  const cimke = lemondvaCimke(allapot, penzNelkul)
   const szam = rendelesSzam(rendeles.display_id)
   const tetelek = termekTetelek(rendeles)
   const szallitas = rendeles.shipping_methods?.[0]
@@ -141,9 +149,9 @@ export default function RendelesReszletek({
             {szam}
           </h1>
           {/* Mobilon (249:257) a fejben nincs cimke: az allapot a Teljesítés dobozban all. */}
-          {allapot ? (
+          {cimke ? (
             <span className="hidden small:inline-flex">
-              <AllapotCimke allapot={allapot} t={t} />
+              <AllapotCimke allapot={cimke} t={t} />
             </span>
           ) : null}
         </div>
@@ -157,7 +165,7 @@ export default function RendelesReszletek({
           <span className="hidden small:inline">
             {rendelesDatum(rendeles.created_at, locale)}
           </span>
-          {mod ? (
+          {mod && !penzNelkul ? (
             <span className="hidden small:inline">{` · ${mod}`}</span>
           ) : null}
           {` · ${penz(rendeles.total)}`}
@@ -175,14 +183,16 @@ export default function RendelesReszletek({
       </header>
 
       {/* MOBIL FIZETESI DOBOZ (249:262) */}
-      <div className="flex flex-col gap-2 border border-acr-line bg-acr-mist p-[14px] small:hidden">
-        <p className="text-[16px] font-semibold leading-[21px] text-acr-ink first-letter:uppercase">
-          {fizetes || t("account.orderDetails.payment")}
-        </p>
-        <p className="text-[12.5px] leading-[16px] text-acr-slate">
-          {[mod, penz(rendeles.total)].filter(Boolean).join(" · ")}
-        </p>
-      </div>
+      {penzNelkul ? null : (
+        <div className="flex flex-col gap-2 border border-acr-line bg-acr-mist p-[14px] small:hidden">
+          <p className="text-[16px] font-semibold leading-[21px] text-acr-ink first-letter:uppercase">
+            {fizetes || t("account.orderDetails.payment")}
+          </p>
+          <p className="text-[12.5px] leading-[16px] text-acr-slate">
+            {[mod, penz(rendeles.total)].filter(Boolean).join(" · ")}
+          </p>
+        </div>
+      )}
 
       <div className="flex flex-col gap-3 small:grid small:grid-cols-[minmax(0,872fr)_minmax(0,404fr)] small:items-start small:gap-7">
         <div className="flex flex-col gap-3 small:gap-[18px]">
@@ -199,18 +209,18 @@ export default function RendelesReszletek({
                 <p className="text-[10px] font-semibold uppercase leading-[13px] text-acr-heritage">
                   {t("account.orderDetails.shipping")}
                 </p>
-                {allapot ? (
+                {cimke ? (
                   <span className="hidden small:inline-flex">
-                    <AllapotCimke allapot={allapot} t={t} />
+                    <AllapotCimke allapot={cimke} t={t} />
                   </span>
                 ) : null}
               </div>
               <p className="text-[13.5px] font-semibold leading-[18px] text-acr-ink small:text-[15px] small:leading-[20px]">
                 {szallitas?.name ?? t("account.orderDetails.noShippingMethod")}
               </p>
-              {allapot ? (
+              {cimke ? (
                 <p className="text-[11.8px] leading-[15px] text-acr-slate small:hidden">
-                  {allapotFelirat(allapot, t)}
+                  {allapotFelirat(cimke, t)}
                 </p>
               ) : null}
               <p className="hidden text-[12.5px] leading-[16px] text-acr-slate small:block">
@@ -288,12 +298,14 @@ export default function RendelesReszletek({
               cimke={vegosszegCimke(rendeles.payment_status, t)}
               ertek={penz(rendeles.total)}
             />
-            <div className="hidden small:block">
-              <Sor
-                cimke={t("account.orderDetails.payment")}
-                ertek={[mod, fizetes].filter(Boolean).join(" · ")}
-              />
-            </div>
+            {penzNelkul ? null : (
+              <div className="hidden small:block">
+                <Sor
+                  cimke={t("account.orderDetails.payment")}
+                  ertek={[mod, fizetes].filter(Boolean).join(" · ")}
+                />
+              </div>
+            )}
           </Kartya>
 
           {/* SZAMLAZAS (249:193) */}

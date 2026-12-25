@@ -5,6 +5,7 @@ import {
   carrierName,
   isSplitPurchase,
   orderedForPage,
+  CANCELLED_UNPAID_TEXT_KEYS,
   paymentTextKeys,
   safeTrackingUrl,
   statusTextKeys,
@@ -12,6 +13,7 @@ import {
   type GuestProblemReport,
   type GuestWithdrawal,
 } from "@lib/util/guest-order"
+import { penzNelkulLemondott } from "@lib/util/penz-nelkul"
 import { levonasSorok, sorAr } from "@lib/util/levonas-sorok"
 import { convertToLocale } from "@lib/util/money"
 import { submitWithdrawal } from "@lib/data/withdrawal"
@@ -126,10 +128,24 @@ function OrderBlock({
   const offer = withdrawalOffer(order)
   const money = (amount: number) =>
     convertToLocale({ amount, currency_code: order.currency_code })
-  const status = order.business_status
-    ? statusTextKeys(order.business_status.status)
-    : null
-  const payment = paymentTextKeys(
+  const penzNelkul = penzNelkulLemondott({
+    lemondott:
+      !!order.canceled ||
+      order.business_status?.status === "closed_unsuccessfully",
+    fizetesiAllapot: order.payment_status,
+    osszegek: [
+      ...order.items.map((item) => item.total),
+      ...(order.shipping ? [order.shipping.amount] : []),
+    ],
+    pontok: order.points_credit ?? 0,
+    ajandekkartya: order.gift_card ?? 0,
+  })
+  const status = penzNelkul
+    ? CANCELLED_UNPAID_TEXT_KEYS
+    : order.business_status
+      ? statusTextKeys(order.business_status.status)
+      : null
+  const fizetesiSor = paymentTextKeys(
     order.payment_status,
     order.payment_kind ?? null,
     order.total,
@@ -139,6 +155,7 @@ function OrderBlock({
       business: order.business_status?.status,
     },
   )
+  const payment = penzNelkul ? null : fizetesiSor
   const placed = order.created_at
     ? new Intl.DateTimeFormat(locale === "hu" ? "hu-HU" : "en-GB", {
         timeZone: "Europe/Budapest",
@@ -175,10 +192,10 @@ function OrderBlock({
         <p className="text-[11px] font-bold tracking-[0.08em] text-acr-slate">
           {t("guestOrder.statusHeading")}
         </p>
-        {order.business_status && (
+        {(order.business_status || penzNelkul) && (
           <>
             <p className="text-[16px] font-semibold text-acr-ink">
-              {status ? t(status.label) : order.business_status.label}
+              {status ? t(status.label) : order.business_status?.label}
             </p>
             {status && (
               <p className="text-[14px] text-acr-ink">{t(status.text)}</p>

@@ -456,3 +456,46 @@ describe("the money rows of an order", () => {
     }
   })
 })
+
+// kártya f1e2f861: a 100%-os kupon (teszt bolt, #336) vagy pont fedezte, lemondott rendelés
+describe("a called-off order nothing was paid on", () => {
+  const unpaid: GuestOrder = {
+    ...base,
+    total: 0,
+    discount: 8000,
+    canceled: true,
+    payment_status: "captured",
+    business_status: {
+      status: "closed_unsuccessfully",
+      label: "Sikertelenül lezárt",
+      updated_at: "2026-12-25T07:40:00.000Z",
+      history: [],
+    },
+    items: [{ id: "item_1", title: "Haleledel", quantity: 1, total: 0 }],
+    shipping: { ...base.shipping!, amount: 0 },
+  }
+
+  it("reads Lemondva, with no payment line and no word about a refund", () => {
+    render(<GuestOrderView orders={[unpaid]} />)
+    const status = screen.getByTestId("guest-order-status").textContent ?? ""
+    expect(status).toContain("Lemondva")
+    expect(status).not.toContain("visszatérítjük")
+    expect(screen.queryByTestId("guest-order-payment")).toBeNull()
+  })
+
+  it("a paid order the cancel zeroed keeps its own words", () => {
+    render(
+      <GuestOrderView
+        orders={[
+          {
+            ...unpaid,
+            discount: undefined,
+            items: [{ id: "i", title: "Haleledel", quantity: 1, total: 8000 }],
+          },
+        ]}
+      />,
+    )
+    const status = screen.getByTestId("guest-order-status").textContent ?? ""
+    expect(status).toContain("visszatérítjük")
+  })
+})

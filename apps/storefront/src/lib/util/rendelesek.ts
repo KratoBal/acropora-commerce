@@ -66,7 +66,8 @@ export function allapotFajta(
   status: string,
 ): "nyitott" | "teljesitve" | "sikertelen" {
   if (status === "closed") return "teljesitve"
-  if (status === "closed_unsuccessfully") return "sikertelen"
+  if (status === "closed_unsuccessfully" || status === "cancelled")
+    return "sikertelen"
   return "nyitott"
 }
 
@@ -173,6 +174,8 @@ const UZLETI_ALLAPOT: Record<string, Key> = {
   ready_for_pickup: "account.orderStatus.ready_for_pickup",
   closed: "account.orderStatus.closed",
   closed_unsuccessfully: "account.orderStatus.closed_unsuccessfully",
+  // nem a bolt allapota: a penz nelkul lemondott rendelest a lap irja at erre (`penzNelkulLemondott`)
+  cancelled: "account.orderStatus.cancelled",
 }
 
 export function allapotFelirat(

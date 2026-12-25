@@ -408,6 +408,7 @@ export const en: Dictionary = {
       ready_for_pickup: "Ready for pickup",
       closed: "Order closed",
       closed_unsuccessfully: "Closed unsuccessfully",
+      cancelled: "Cancelled",
     },
     paymentStatus: {
       not_paid: "awaiting payment",
@@ -1786,6 +1787,10 @@ export const en: Dictionary = {
       closedUnsuccessfully: {
         label: "Closed unsuccessfully",
         text: "The order could not be fulfilled. We will refund what you paid by the same payment method within 14 days.",
+      },
+      cancelled: {
+        label: "Cancelled",
+        text: "The order could not be fulfilled.",
       },
     },
     payment: {

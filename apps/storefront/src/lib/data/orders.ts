@@ -61,7 +61,7 @@ export const listOrders = async (
         order: "-created_at",
         // +metadata: a P4-2 pár-hivatkozás (egy leadásból két rendelés).
         fields:
-          "*items,+items.metadata,*items.variant,*items.product,+metadata",
+          "*items,+items.metadata,*items.variant,*items.product,+metadata,*shipping_methods",
         ...filters,
       },
       headers,

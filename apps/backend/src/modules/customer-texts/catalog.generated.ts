@@ -854,6 +854,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Closed unsuccessfully"
   },
   {
+    "key": "account.orderStatus.cancelled",
+    "group": "fiok",
+    "hu": "Lemondva",
+    "en": "Cancelled"
+  },
+  {
     "key": "account.paymentStatus.not_paid",
     "group": "fiok",
     "hu": "fizetésre vár",
@@ -4902,6 +4908,18 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "rendeles-allapota",
     "hu": "A rendelés nem teljesült. A kifizetett összeget ugyanazzal a fizetési móddal visszatérítjük, 14 napon belül.",
     "en": "The order could not be fulfilled. We will refund what you paid by the same payment method within 14 days."
+  },
+  {
+    "key": "guestOrder.status.cancelled.label",
+    "group": "rendeles-allapota",
+    "hu": "Lemondva",
+    "en": "Cancelled"
+  },
+  {
+    "key": "guestOrder.status.cancelled.text",
+    "group": "rendeles-allapota",
+    "hu": "A rendelés nem teljesült.",
+    "en": "The order could not be fulfilled."
   },
   {
     "key": "guestOrder.payment.awaiting.label",
