@@ -7,6 +7,7 @@ import { buildProviderRoleMap, orderPaymentRoleOf } from "../payment-providers"
 import { isCashOnDeliveryFeeLineItem } from "../cod-fee-line-item"
 import { medusaNumber, orderTotalNumber } from "../medusa-number"
 import { ORDER_MONEY_FIELDS, orderMoneyOf } from "../order-money"
+import { calledOffMoneyParts, ORDER_REFUND_FIELDS, orderRefundsOf, type RefundOrder } from "../order-refunds"
 import type { LoadedOrder, LoadedPayment, OrderMailDeps, RefundMailDeps } from "./prepare"
 import { categoryChains, type ShippedDeps, type ShippedOrder } from "./shipped"
 import type { OrderSplitMailDeps } from "./order-split-mail"
@@ -294,6 +295,21 @@ export const statusMailOperations = (container: MedusaContainer): StatusMailDeps
   loadOrder: orderMailOperations(container).loadOrder,
   alreadySent: (key) => notificationSent(container, { idempotency_key: key }),
   shippedMailSent: (orderId) => notificationSent(container, { resource_id: orderId, template: "order-shipped" }),
+  refundsOf: async (orderId) => {
+    try {
+      const query = container.resolve(ContainerRegistrationKeys.QUERY)
+      const { data } = await query.graph({ entity: "order", filters: { id: orderId }, fields: ORDER_REFUND_FIELDS })
+      const order = data?.[0] as RefundOrder | undefined
+      if (!order) return null
+      // the mail is of this very status, so it is not read back
+      const parts = await orderRefundsOf(container, [{ order, business: "closed_unsuccessfully" }], calledOffMoneyParts)
+      return parts.get(orderId) ?? null
+    } catch (error) {
+      const logger = container.resolve(ContainerRegistrationKeys.LOGGER) as { warn(message: string): void }
+      logger.warn(`order ${orderId}: the closing mail's refunds could not be read (${(error as Error)?.name ?? "error"})`)
+      return null
+    }
+  },
 })
 
 /** The Medusa side of the "csúszik" mail (`preparePaymentDelayedMail`). */

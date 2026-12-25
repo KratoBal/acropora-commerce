@@ -45,7 +45,7 @@ const samples: { [T in keyof WebshopMailFactsOf]: WebshopMailFactsOf[T] } = {
   "order-status-ready_for_pickup": { ...common, order },
   "order-status-closed": { ...common, order },
   "order-status-stocking": { ...common, order },
-  "order-status-closed_unsuccessfully": { ...common, order },
+  "order-status-closed_unsuccessfully": { ...common, order, refunds: [{ kind: "card", amount: 4950, done: true }] },
   "order-shipped": {
     ...common,
     shipped: {
@@ -213,7 +213,8 @@ const CONTRACT: Record<string, Record<string, string[]>> = {
   "order-status-ready_for_pickup": { "": ["customer_name", "locale", "order", "order_created_at", "order_view_url"] },
   "order-status-closed": { "": ["customer_name", "locale", "order", "order_created_at", "order_view_url"] },
   "order-status-stocking": { "": ["customer_name", "locale", "order", "order_created_at", "order_view_url"] },
-  "order-status-closed_unsuccessfully": { "": ["customer_name", "locale", "order", "order_created_at", "order_view_url"] },
+  // what goes back, part by part (card 3d48e648): the OS words each `kind`, so the names and the two states are the contract too
+  "order-status-closed_unsuccessfully": { "": ["customer_name", "locale", "order", "order_created_at", "order_view_url", "refunds"], "refunds[0]": ["amount", "done", "kind"] },
   "order-shipped": {
     "": ["customer_name", "locale", "order_created_at", "order_view_url", "shipped"],
     shipped: ["carrier", "cod_amount", "destination_address", "destination_title", "display_id", "foxpost_logo_url", "gls_point", "items", "tracking_number", "tracking_url"],
@@ -297,7 +298,7 @@ describe("the webshop mail facts", () => {
       const facts = request.facts as Record<string, unknown>
       for (const [path, keys] of Object.entries(CONTRACT[template])) {
         const at =
-          path === "" ? facts : path === "orders[0]" ? (facts.orders as unknown[])[0] : facts[path]
+          path === "" ? facts : path.endsWith("[0]") ? (facts[path.slice(0, -3)] as unknown[])[0] : facts[path]
         expect([template, path, keysOf(at)]).toEqual([template, path, keys])
       }
       if ("order" in facts) expect([template, keysOf(facts.order)]).toEqual([template, ORDER_KEYS])

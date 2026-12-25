@@ -1,7 +1,15 @@
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
+
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+
+import type { OrderRefundPart } from "../../order-refunds"
+import { statusMailOperations } from "../operations"
 import type { LoadedOrder } from "../prepare"
 import {
   isStatusMailStatus,
   prepareStatusMail,
+  refundLines,
   renderStatusMail,
   statusMailKey,
   type StatusMailStatus,
@@ -41,10 +49,11 @@ const rendeles = (over: Partial<LoadedOrder> = {}): LoadedOrder => ({
   ...over,
 })
 
-const deps = (order: LoadedOrder | null, { sent = false, shipped = false } = {}) => ({
+const deps = (order: LoadedOrder | null, { sent = false, shipped = false, refunds = null as OrderRefundPart[] | null } = {}) => ({
   loadOrder: jest.fn(async () => order),
   alreadySent: jest.fn(async () => sent),
   shippedMailSent: jest.fn(async () => shipped),
+  refundsOf: jest.fn(async () => refunds),
 })
 
 type Sent = { template: string; trigger?: string; idempotency_key: string; content: { subject: string; text: string; html: string } }
@@ -72,7 +81,7 @@ describe("which statuses mail", () => {
 
 /*
   THE TWO STATUSES THAT HAD NO MAIL (card cdb171a9). MI PIROSÍT: ha a Készletezés alatt levele nem Balázs szövege (szó szerint, a "közelebb közelebb" elütéssel együtt: az ő listáján van, nem én javítom); ha a Sikertelenül
-  lezárt levele egy "egy lépéssel közelebb" üzenetet vinne egy lezárt rendelésre; ha a kártyás zárolás feloldásáról nem szólna; ha a két levél a státuszváltás kulcsa nélkül menne.
+  lezárt levele egy "egy lépéssel közelebb" üzenetet vinne egy lezárt rendelésre; ha a Sikertelenül lezárt levele feloldott zárolást írna egy megterhelt kártyára, vagy pénzről szólna ott, ahol nem érkezett (3d48e648); ha a két levél a státuszváltás kulcsa nélkül menne.
 */
 describe("the Készletezés alatt and Sikertelenül lezárt mails", () => {
   it("Készletezés alatt carries Balázs's text word for word, keyed by the history row", async () => {
@@ -88,18 +97,71 @@ describe("the Készletezés alatt and Sikertelenül lezárt mails", () => {
     )
   })
 
-  it("Sikertelenül lezárt says the order was closed and that a card hold is released, and never claims progress", async () => {
+  it("Sikertelenül lezárt says the order was closed and what goes back, and never claims progress", async () => {
+    const refunds: OrderRefundPart[] = [
+      { kind: "gift_card", amount: 3000, done: false },
+      { kind: "card", amount: 11000, done: true },
+    ]
     const result = await prepareStatusMail(
       { orderId: "order_42", status: "closed_unsuccessfully", historyId: "h12" },
-      deps(rendeles()),
+      deps(rendeles(), { refunds }),
       ON
     )
     const mail = mailOf(result)
     expect(mail.template).toBe("order-status-closed_unsuccessfully")
     expect(mail.content.subject).toBe("A rendelésedet nem tudtuk teljesíteni (#42)")
     expect(mail.content.text).toContain("ezért lezártuk")
-    expect(mail.content.text).toContain("a zárolás feloldódik a kártyádon")
+    expect(mail.content.text).toContain(`Visszaírjuk az ajándékkártyádra: 3${NBSP}000`)
+    expect(mail.content.text).toContain(`Visszatérítettük a bankkártyádra: 11${NBSP}000`)
+    expect(mail.content.text).not.toContain("zárol")
+    // the OS renders the same parts
+    expect((result as { mail: { render: unknown } }).mail.render).toMatchObject({ facts: { refunds } })
     expect(mail.content.text).not.toContain("közelebb")
+  })
+
+  it("the hold is told of a held card only; no money, no word of money; unread, nothing is claimed about how it goes back", () => {
+    const text = (refunds: OrderRefundPart[] | null) => renderStatusMail("closed_unsuccessfully", rendeles({ payment: "COD" }), refunds).text
+    expect(refundLines([{ kind: "card_hold", amount: 14000, done: true }])).toEqual([expect.stringMatching(/^Feloldottuk a zárolást a bankkártyádon: 14/)])
+    expect(refundLines([])).toEqual([])
+    expect(text([])).not.toMatch(/kártyá|vissza|zárol|fizettél/i)
+    expect(text(null)).toContain("Ha a rendelésre már fizettél, a pénzedet visszakapod.")
+    expect(text(null)).not.toContain("zárol")
+    // a refund that went out is followed by the bank's own delay; one still to be sent is not
+    expect(refundLines([{ kind: "card", amount: 1, done: true }])).toHaveLength(2)
+    expect(refundLines([{ kind: "card", amount: 1, done: false }])).toHaveLength(1)
+  })
+
+  it("the words are the order page's own", () => {
+    const page = readFileSync(join(__dirname, "../../../../../../storefront/src/lib/i18n/dictionary/hu.ts"), "utf8")
+    const words = page.slice(page.indexOf("    refunds: {"), page.indexOf("bankNote:", page.indexOf("    refunds: {")) + 100)
+    for (const kind of ["gift_card", "card", "card_hold", "transfer", "other"] as const)
+      for (const done of [true, false]) {
+        const label = refundLines([{ kind, amount: 1, done }])[0]!.split(":")[0]
+        expect(words).toContain(`${done ? "done" : "pending"}: "${label}"`)
+      }
+    expect(words).toContain(refundLines([{ kind: "card", amount: 1, done: true }])[1])
+  })
+
+  it("no other status asks for the money", async () => {
+    const d = deps(rendeles())
+    await prepareStatusMail({ orderId: "order_42", status: "closed", historyId: "h14" }, d, ON)
+    expect(d.refundsOf).not.toHaveBeenCalled()
+  })
+
+  it("the parts are read from the order's payments, card-only too; an order that cannot be read is null, not empty", async () => {
+    const warn = jest.fn()
+    const read = (graph: () => Promise<unknown>) =>
+      statusMailOperations({
+        resolve: (key: string) => (key === ContainerRegistrationKeys.QUERY ? { graph } : { warn }),
+      } as never).refundsOf("order_42")
+    const stripe = { provider_id: "pp_stripe_stripe", amount: 14000, captures: [{ amount: 14000 }], refunds: [{ amount: 14000 }], canceled_at: null }
+    const of = (payments: unknown[]) => async () => ({ data: [{ id: "order_42", status: "canceled", credit_lines: [], payment_collections: [{ payments }] }] })
+    expect(await read(of([stripe]))).toEqual([{ kind: "card", amount: 14000, done: true }])
+    expect(await read(of([]))).toEqual([])
+    expect(await read(async () => ({ data: [] }))).toBeNull()
+    expect(await read(async () => Promise.reject(new TypeError("titok")))).toBeNull()
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0]![0]).not.toContain("titok")
   })
 
   it("both go through the same guards: no address, a mail switched off, a repeat", async () => {
