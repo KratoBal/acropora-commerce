@@ -34,6 +34,20 @@ describe("ajandekkartyaJovairas", () => {
     expect(ajandekkartyaJovairas({})).toBeNull()
   })
 
+  // kártya d305e78a: a visszaírt többlet negatív sor; piros: csak az első sor számít (12 000 a 11 500 helyett)
+  it("a kártyára visszaírt összeget levonja", () => {
+    const vissza = { ...kartya, amount: -500, metadata: null }
+    expect(ajandekkartyaJovairas({ credit_lines: [kartya, vissza] })).toEqual({
+      osszeg: 5500,
+      utolso4: "H4BW",
+    })
+    expect(
+      ajandekkartyaJovairas({
+        credit_lines: [kartya, { ...vissza, amount: -6000 }],
+      }),
+    ).toBeNull()
+  })
+
   it("csak akkor fizet mindent, ha van kártya ÉS a végösszeg nulla", () => {
     expect(ajandekkartyavalFizetve({ total: 0, credit_lines: [kartya] })).toBe(
       true,
