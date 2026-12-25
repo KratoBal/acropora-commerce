@@ -16,6 +16,11 @@ module.exports = {
   moduleFileExtensions: ["js", "ts", "json"],
   modulePathIgnorePatterns: ["dist/", "<rootDir>/.medusa/"],
   setupFiles: ["./integration-tests/setup.js"],
+  // A bare `npx jest` opens one worker for every core but one. On 2026-12-25 that
+  // was seven of them, and the shared machine froze. The package scripts and the
+  // CI run in one process (--runInBand), so these two lines do not touch them.
+  maxWorkers: 2,
+  workerIdleMemoryLimit: "1GB",
 };
 
 if (process.env.TEST_TYPE === "integration:http") {
