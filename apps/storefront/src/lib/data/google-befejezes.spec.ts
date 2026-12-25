@@ -170,7 +170,9 @@ describe("googleBefejezes", () => {
     expect(await googleBefejezes("hu", params())).toBe("ok")
     expect(beallitva.token).toHaveBeenLastCalledWith("T2")
     // a hiba nem marad nema: a lepes neve es a bolt allapotkodja a naploban
-    expect(naplo).toHaveBeenCalledWith("[google-login] kosar-atvitel failed: 500")
+    expect(naplo).toHaveBeenCalledWith(
+      "[google-login] kosar-atvitel failed: 500",
+    )
     naplo.mockRestore()
   })
 
