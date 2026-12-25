@@ -11,7 +11,8 @@ import { keepDiscountsOnEdit } from "../operations"
   WHAT IS WRITTEN ON THE OPEN EDIT (card 8580f7f4). RED: nothing is written although a discounted line lost a piece, the edit that
   carries its promotions over is written on too, or a switched off coupon is not looked up.
 */
-const world = (change: Record<string, unknown> | null, pieces = 1) => {
+const stored = { id: "a", quantity: 3, unit_price: 1000 } as Record<string, unknown>
+const world = (change: Record<string, unknown> | null, pieces = 1, item = stored) => {
   const listPromotions = jest.fn(async () => [{ id: "promo_1", type: "standard", application_method: { type: "percentage" } }])
   const container = {
     resolve: (name: string) => {
@@ -24,7 +25,7 @@ const world = (change: Record<string, unknown> | null, pieces = 1) => {
                   data: [
                     {
                       id: "order_1",
-                      items: [{ id: "a", quantity: 3, unit_price: 1000, adjustments: [{ amount: 300, promotion_id: "promo_1", code: "PCT" }] }],
+                      items: [{ ...item, adjustments: [{ amount: 300, promotion_id: "promo_1", code: "PCT" }] }],
                     },
                   ],
                 },
@@ -41,6 +42,19 @@ const edit = { id: "ordch_1", version: 2, change_type: "edit", status: "requeste
 describe("keepDiscountsOnEdit", () => {
   beforeEach(() => {
     addActions.mockClear()
+  })
+
+  // barracuda 82242 a: `items.quantity` has come back empty without `items.detail.quantity` (measured 2026-10-06)
+  it("reads the pieces from the line's detail", async () => {
+    const { container } = world(edit, 1, { id: "a", unit_price: 1000, detail: { quantity: 3 } })
+    expect(await keepDiscountsOnEdit(container, "order_1")).toBe(1)
+  })
+
+  it("stops instead of calculating over a discounted line without pieces or price", async () => {
+    for (const item of [{ id: "a", unit_price: 1000 }, { id: "a", quantity: 3, unit_price: 0 }]) {
+      await expect(keepDiscountsOnEdit(world(edit, 1, item).container, "order_1")).rejects.toThrow("is not recalculated over it")
+    }
+    expect(addActions).not.toHaveBeenCalled()
   })
 
   it("puts the line's new discount on the open edit, a switched off coupon read too", async () => {

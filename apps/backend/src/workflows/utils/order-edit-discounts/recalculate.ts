@@ -5,7 +5,7 @@
  * (`carry_over_promotions`) is no answer: it drops a coupon that was switched off since, and adds an automatic one that started
  * since. So the recalculation reads only what the ORDER holds and the coupon's kind:
  *
- *   - a percentage keeps its rate on the line;
+ *   - a percentage keeps its rate on the line; limited to some pieces (`max_quantity`), on as many pieces as the limit allows;
  *   - a fixed sum per piece (`each`) is never more than the sum times the pieces;
  *   - a fixed sum over the order (`across`, `once`) stays that sum, spread over the lines that had it, never more than they cost;
  *   - a buy-get reward and a coupon no longer readable are never more than their line costs (the line's share by pieces).
@@ -89,6 +89,11 @@ export const discountsAfterEdit = (
     left.set(id, left.get(id)! - amount)
   }
 
+  const keep = (id: string, index: number, amount: number) => {
+    result.get(id)![index] = amount
+    left.set(id, left.get(id)! - amount)
+  }
+
   const sums = new Map<string, { total: number; on: { id: string; index: number }[] }>()
   // every line that ever had a one-sum coupon counts into its total, the removed ones too
   for (const line of lines)
@@ -110,9 +115,15 @@ export const discountsAfterEdit = (
         sums.get(keyOf(adjustment))!.on.push({ id: line.id, index })
         return
       }
-      if (same) return take(line.id, index, adjustment.amount)
+      // a line the edit does not touch keeps its discount to the fraction: rounding is for what is recalculated
+      if (same) return keep(line.id, index, adjustment.amount)
       const byPieces = (adjustment.amount * now.quantity) / line.quantity
-      if (rule === "rate") return take(line.id, index, (byPieces * now.unit_price) / line.unit_price)
+      if (rule === "rate") {
+        const limit = promotion?.type !== "buyget" && promotion?.application_method?.type === "percentage" ? promotion.application_method.max_quantity : null
+        // limited to some pieces, the discount sits on those only: taking a piece that had none changes nothing
+        const amount = limit ? (adjustment.amount * Math.min(now.quantity, limit)) / Math.min(line.quantity, limit) : byPieces
+        return take(line.id, index, (amount * now.unit_price) / line.unit_price)
+      }
       const each = Number(promotion!.application_method!.value ?? 0)
       const most = promotion!.application_method!.max_quantity ?? now.quantity
       const full = each * Math.min(now.quantity, most)

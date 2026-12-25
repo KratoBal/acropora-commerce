@@ -1,5 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { ChangeActionType, ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { ChangeActionType, ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
 import { createOrderChangeActionsWorkflow } from "@medusajs/medusa/core-flows"
 
 import { amountOf } from "../gift-card-credit"
@@ -7,13 +7,14 @@ import { discountsAfterEdit, type DiscountedLine, type NewLine, type PromotionKi
 
 type Query = { graph(args: { entity: string; fields: string[]; filters: Record<string, unknown> }): Promise<{ data: unknown[] }> }
 
-const ORDER_FIELDS = ["id", "items.id", "items.quantity", "items.unit_price", "items.adjustments.*"]
+// `items.detail.quantity` too: without it `items.quantity` has come back empty (measured 2026-10-06, the split's note)
+const ORDER_FIELDS = ["id", "items.id", "items.quantity", "items.detail.quantity", "items.unit_price", "items.adjustments.*"]
 
 /** The lines the order holds, their numbers plain. */
 const linesOf = (items: any[] | null | undefined): DiscountedLine[] =>
   (items ?? []).filter(Boolean).map((item) => ({
     id: item.id,
-    quantity: amountOf(item.quantity),
+    quantity: amountOf(item.detail?.quantity ?? item.quantity),
     unit_price: amountOf(item.unit_price),
     adjustments: (item.adjustments ?? []).filter(Boolean).map((adjustment: any) => ({
       amount: amountOf(adjustment.amount),
@@ -54,6 +55,14 @@ export const keepDiscountsOnEdit = async (container: MedusaContainer, orderId: s
   const lines = linesOf(order?.items)
   const promotionIds = [...new Set(lines.flatMap((line) => line.adjustments.flatMap((a) => a.promotion_id ?? [])))]
   if (!lines.some((line) => line.adjustments.length)) return 0
+  // a discounted line without a quantity or a price would be recalculated to nothing, or by a division by zero
+  const broken = lines.find((line) => line.adjustments.length && !(line.quantity > 0 && line.unit_price > 0))
+  if (broken) {
+    throw new MedusaError(
+      MedusaError.Types.UNEXPECTED_STATE,
+      `Order ${orderId}: the discounted line ${broken.id} has quantity ${broken.quantity} and unit price ${broken.unit_price}; the discount is not recalculated over it`
+    )
+  }
 
   const preview = (await (
     container.resolve(Modules.ORDER) as { previewOrderChange(id: string): Promise<{ items?: any[] }> }
