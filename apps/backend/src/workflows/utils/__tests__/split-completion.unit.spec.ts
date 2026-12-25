@@ -151,10 +151,16 @@ const makeShop = (carts: SplitCart[], split: Record<string, string[]>): Shop => 
       step(`ensurePayment ${id} ${provider}`)
       get(id).payment_provider_id = provider
     },
-    releaseSharedCodeUses: async (shippedId, pickupId) => {
-      step(`releaseSharedCodeUses ${shippedId} ${pickupId}`)
-      return async () => {
-        shop.log.push(`takeUsesBack ${pickupId}`)
+    recordPickupCodes: async (pickupId) => {
+      step(`recordPickupCodes ${pickupId}`)
+    },
+    releaseSharedCodeUses: async (shippedId, pickupId, sharedPayment) => {
+      step(`releaseSharedCodeUses ${shippedId} ${pickupId}${sharedPayment ? " shared" : ""}`)
+      return {
+        assertDiscounted: async () => step(`assertDiscounted ${pickupId}`),
+        takeBack: async () => {
+          shop.log.push(`takeUsesBack ${pickupId}`)
+        },
       }
     },
     complete: async (id) => {
@@ -252,10 +258,12 @@ describe("completing a mixed cart", () => {
       "deleteLines cart_1 l2",
       "applyPromotions cart_pickup_1 TAVASZ",
       "setStorePickup cart_pickup_1",
+      "recordPickupCodes cart_pickup_1",
       `ensurePayment cart_1 ${COD}`,
       "complete cart_1",
       "releaseSharedCodeUses cart_1 cart_pickup_1",
       `ensurePayment cart_pickup_1 ${PAY_AT_STORE}`,
+      "assertDiscounted cart_pickup_1",
       "complete cart_pickup_1",
       "linkOrders order_1 order_2",
     ])
@@ -601,6 +609,7 @@ describe("starting one card payment for a mixed cart", () => {
       "deleteLines cart_1 l2",
       "applyPromotions cart_pickup_1 TAVASZ",
       "setStorePickup cart_pickup_1",
+      "recordPickupCodes cart_pickup_1",
       `startPayment cart_1 ${STRIPE} ["stripe_joint"] 21950`,
       `startPayment cart_pickup_1 ${STRIPE} ["stripe_joined"]`,
     ])
@@ -667,6 +676,7 @@ describe("starting one card payment for a mixed cart", () => {
     expect(shop.log).toEqual([
       "dropCashOnDeliveryFee cart_1",
       "applyPromotions cart_pickup_1 TAVASZ",
+      "recordPickupCodes cart_pickup_1",
       `startPayment cart_1 ${STRIPE} ["stripe_joint"] 21950`,
       `startPayment cart_pickup_1 ${STRIPE} ["stripe_joined"]`,
     ])
@@ -691,8 +701,9 @@ describe("completing a split paid together", () => {
     expect(shop.log).toEqual([
       `ensurePayment cart_1 ${STRIPE}`,
       "complete cart_1",
-      "releaseSharedCodeUses cart_1 cart_pickup_1",
+      "releaseSharedCodeUses cart_1 cart_pickup_1 shared",
       `ensurePayment cart_pickup_1 ${STRIPE}`,
+      "assertDiscounted cart_pickup_1",
       "complete cart_pickup_1",
       "linkOrders order_1 order_2",
     ])
@@ -728,8 +739,9 @@ describe("completing a split paid together", () => {
 
     expect(result.order_ids).toHaveLength(2)
     expect(shop.log).toEqual([
-      "releaseSharedCodeUses cart_1 cart_pickup_1",
+      "releaseSharedCodeUses cart_1 cart_pickup_1 shared",
       `ensurePayment cart_pickup_1 ${STRIPE}`,
+      "assertDiscounted cart_pickup_1",
       "complete cart_pickup_1",
       "linkOrders order_1 order_2",
     ])

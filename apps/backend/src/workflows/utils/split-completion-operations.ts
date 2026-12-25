@@ -27,7 +27,7 @@ import { cartPriceDeps, refreshCartPrices } from "./cart-price-guard"
 import { planCashOnDeliveryFee } from "./cod-fee-reconciliation"
 import { loadCartCashOnDeliveryFeeState } from "./load-cart-cod-fee-state"
 import { loadCartShippingDecision } from "./load-cart-shipping-decision"
-import { releaseSharedCodeUses } from "./split-code-uses"
+import { recordPickupCodes, releaseSharedCodeUses } from "./split-code-uses"
 import {
   PARENT_CART_METADATA_KEY,
   PARENT_ORDER_METADATA_KEY,
@@ -321,8 +321,10 @@ export const splitCompletionOperations = (
       )
     },
 
-    releaseSharedCodeUses: (shippedCartId, pickupCartId) =>
-      releaseSharedCodeUses(container, shippedCartId, pickupCartId),
+    recordPickupCodes: (pickupCartId) => recordPickupCodes(container, pickupCartId),
+
+    releaseSharedCodeUses: (shippedCartId, pickupCartId, sharedPayment) =>
+      releaseSharedCodeUses(container, shippedCartId, pickupCartId, sharedPayment),
 
     complete: async (cartId) => {
       const { result } = await completeCartWorkflow(container).run({

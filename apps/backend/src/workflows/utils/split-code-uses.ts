@@ -1,12 +1,11 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import {
   ContainerRegistrationKeys,
+  MedusaError,
   Modules,
   PromotionActions,
 } from "@medusajs/framework/utils"
 import { updateCartPromotionsWorkflow } from "@medusajs/medusa/core-flows"
-
-import { pickupPromoCodes } from "./split-completion"
 
 /**
  * ONE PURCHASE IS ONE USE OF A CODE (card 5e0756d5).
@@ -20,18 +19,25 @@ import { pickupPromoCodes } from "./split-completion"
  *
  * So before the pickup cart is completed, the use the shipped cart took for the
  * same code is given back; the completion of the pickup cart takes it again.
- * If there is no pickup order after all, the returned function takes it back.
+ *
+ * AND THE PICKUP ORDER IS NEVER DEARER THAN ACCEPTED (acrobot, 82380): the
+ * codes that discounted the pickup cart at the split are written on it, and
+ * without their discount there is no pickup order; the cart stays pending and
+ * the OS lists it for a person.
  */
+
+/** On the pickup cart: the codes that gave it a discount when the cart was split. */
+export const PICKUP_CODES_KEY = "acropora_pickup_codes"
+/** On the pickup cart: the codes whose use is given back and not yet counted again. */
+export const RELEASED_USES_KEY = "acropora_released_code_uses"
 
 const CART_FIELDS = [
   "id",
   "email",
   "customer_id",
+  "metadata",
   "items.adjustments.code",
   "shipping_methods.adjustments.code",
-  "promotions.code",
-  "promotions.application_method.type",
-  "promotions.application_method.allocation",
 ]
 
 /** The budget types that count uses; a spend budget counts money, which each order rightly adds to. */
@@ -51,77 +57,125 @@ export const countsUses = (promotion: Row): boolean =>
   typeof promotion.limit === "number" ||
   COUNTING_BUDGETS.includes(promotion.campaign?.budget?.type)
 
+const codeList = (value: unknown): string[] | null =>
+  Array.isArray(value) ? value.filter((code): code is string => typeof code === "string") : null
+
+const loadCart = async (container: MedusaContainer, id: string): Promise<Row | null> => {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data } = await query.graph({ entity: "cart", filters: { id }, fields: CART_FIELDS })
+  return (data?.[0] as Row) ?? null
+}
+
+const writeOnCart = async (container: MedusaContainer, id: string, key: string, codes: string[]) => {
+  const cart = await loadCart(container, id)
+  await container
+    .resolve(Modules.CART)
+    .updateCarts([{ id, metadata: { ...(cart?.metadata ?? {}), [key]: codes } }])
+}
+
+/** At the split, after the lines moved and the discount was found unchanged. */
+export const recordPickupCodes = async (container: MedusaContainer, pickupCartId: string) => {
+  const pickup = await loadCart(container, pickupCartId)
+  await writeOnCart(container, pickupCartId, PICKUP_CODES_KEY, [...codesWithDiscount(pickup)])
+}
+
+export type CodeUses = {
+  /** Throws when a code of the split no longer discounts the pickup cart. */
+  assertDiscounted(): Promise<void>
+  /** No pickup order was made: counts the given back uses again. */
+  takeBack(): Promise<void>
+}
+
 export const releaseSharedCodeUses = async (
   container: MedusaContainer,
   shippedCartId: string,
-  pickupCartId: string
-): Promise<() => Promise<void>> => {
-  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  pickupCartId: string,
+  sharedPayment: boolean
+): Promise<CodeUses> => {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
   const promotions = container.resolve(Modules.PROMOTION)
 
-  const load = async (id: string): Promise<Row | null> => {
-    const { data } = await query.graph({ entity: "cart", filters: { id }, fields: CART_FIELDS })
-    return (data?.[0] as Row) ?? null
-  }
-  const nothing = async () => {}
+  const pickup = await loadCart(container, pickupCartId)
+  // a cart split before the codes were written down holds what discounts it now
+  const codes = codeList(pickup?.metadata?.[PICKUP_CODES_KEY]) ?? [...codesWithDiscount(pickup)]
+  if (!codes.length) return { assertDiscounted: async () => {}, takeBack: async () => {} }
 
-  const shipped = await load(shippedCartId)
+  const shipped = await loadCart(container, shippedCartId)
   const taken = codesWithDiscount(shipped)
-  const carried = pickupPromoCodes(
-    (shipped?.promotions ?? []).filter(Boolean).map((promotion: Row) => ({
-      code: promotion.code ?? null,
-      type: promotion.application_method?.type ?? null,
-      allocation: promotion.application_method?.allocation ?? null,
-    }))
-  ).filter((code) => taken.has(code))
-  if (!carried.length) return nothing
-
-  const counting = (
-    await promotions.listPromotions(
-      { code: carried },
-      { relations: ["campaign", "campaign.budget"] }
-    )
-  )
-    .filter((promotion: Row) => countsUses(promotion))
-    .map((promotion: Row) => promotion.code as string)
-  if (!counting.length) return nothing
+  // given back by an attempt that stopped before it could finish or take them again
+  const released = codeList(pickup?.metadata?.[RELEASED_USES_KEY]) ?? []
+  const shared = codes.filter((code) => taken.has(code) && !released.includes(code))
+  const counting = shared.length
+    ? (
+        await promotions.listPromotions({ code: shared }, { relations: ["campaign", "campaign.budget"] })
+      )
+        .filter((promotion: Row) => countsUses(promotion))
+        .map((promotion: Row) => promotion.code as string)
+    : []
 
   const context = {
-    customer_id: shipped!.customer_id ?? null,
-    customer_email: shipped!.email ?? null,
+    customer_id: shipped?.customer_id ?? null,
+    customer_email: shipped?.email ?? null,
   }
   // amount 0: only the count moves, a spend budget on the same code stays as it is
-  const actions = (codes: string[]) =>
-    codes.map((code) => ({ action: "addItemAdjustment" as const, code, amount: 0, item_id: "" }))
+  const actions = (list: string[]) =>
+    list.map((code) => ({ action: "addItemAdjustment" as const, code, amount: 0, item_id: "" }))
+  const given = [...released, ...counting]
 
-  const take = async (codes: string[]) => {
-    if (!codes.length) return
+  const takeBack = async () => {
+    if (!given.length) return
     try {
-      await promotions.registerUsage(actions(codes), context)
+      await promotions.registerUsage(actions(given), context)
     } catch (error) {
       logger.warn(
-        `Split completion: the use of ${codes.join(", ")} could not be counted again for cart ${shippedCartId}: ${
+        `Split completion: the use of ${given.join(", ")} could not be counted again for cart ${shippedCartId}: ${
           error instanceof Error ? error.message : String(error)
         }`
       )
     }
+    // cleared even when it could not be counted: a mark left behind would stop the next attempt from giving it back
+    await writeOnCart(container, pickupCartId, RELEASED_USES_KEY, [])
   }
 
-  await promotions.revertUsage(actions(counting), context)
+  const missing = async () => {
+    const discounted = codesWithDiscount(await loadCart(container, pickupCartId))
+    return codes.filter((code) => !discounted.has(code))
+  }
 
-  let kept: string[] = []
+  const assertDiscounted = async () => {
+    const lost = await missing()
+    if (lost.length) {
+      throw new MedusaError(
+        MedusaError.Types.NOT_ALLOWED,
+        `The code ${lost.join(", ")} no longer discounts the pickup cart ${pickupCartId}; no pickup order is made at a higher price`
+      )
+    }
+  }
+
+  if (counting.length) {
+    await promotions.revertUsage(actions(counting), context)
+    await writeOnCart(container, pickupCartId, RELEASED_USES_KEY, given)
+  }
+
   try {
-    // an earlier attempt's re-pricing may have dropped the code while it was used up
-    await updateCartPromotionsWorkflow(container).run({
-      input: { cart_id: pickupCartId, promo_codes: counting, action: PromotionActions.ADD },
-    })
-    const discounted = codesWithDiscount(await load(pickupCartId))
-    kept = counting.filter((code) => discounted.has(code))
-  } finally {
-    // a code the pickup cart takes no discount from is not counted by its completion: it stays used
-    await take(counting.filter((code) => !kept.includes(code)))
+    const lost = await missing()
+    if (lost.length) {
+      // an earlier re-pricing dropped it while it was used up
+      await updateCartPromotionsWorkflow(container).run({
+        input: {
+          cart_id: pickupCartId,
+          promo_codes: lost,
+          action: PromotionActions.ADD,
+          // the shop payment's amount must follow the total; a shared card payment is fixed, and a refresh would cancel it
+          force_refresh_payment_collection: !sharedPayment,
+        },
+      })
+      await assertDiscounted()
+    }
+  } catch (error) {
+    await takeBack()
+    throw error
   }
 
-  return () => take(kept)
+  return { assertDiscounted, takeBack }
 }
