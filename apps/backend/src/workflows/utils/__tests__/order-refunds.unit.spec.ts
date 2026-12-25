@@ -155,11 +155,11 @@ describe("every part, for the closing mail (card 3d48e648)", () => {
   })
 
   // red: the pages saying "Feloldottuk a zárolást" beside the points, while the shipped order still holds the money
-  it("a pickup half paid by points and the shared hold: the pages keep their general sentence", () => {
+  it("a pickup half paid by points and the shared hold: the points are told, the hold is not", () => {
     const credit = { id: "cl_p", reference: "loyalty_points", reference_id: "c_1", amount: 500, metadata: { cart_id: "cart_1", points: 500 } }
     const half = (metadata: Record<string, unknown>) =>
       orderRefundParts(order({ metadata, credit_lines: [credit] }, [paid(STRIPE, 0, 0, { amount: 5000, canceled_at: "2026-12-25" })]), null, [])
-    expect(half({ acropora_parent_order_id: "o_0" })).toBeUndefined()
+    expect(half({ acropora_parent_order_id: "o_0" })?.map((part) => part.kind)).toEqual(["points"])
     expect(half({})?.map((part) => part.kind)).toEqual(["card_hold", "points"])
   })
 

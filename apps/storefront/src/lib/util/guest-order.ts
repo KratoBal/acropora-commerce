@@ -82,6 +82,8 @@ export type GuestOrder = {
   points_credit?: number
   /** a called-off order: what goes back, by means of payment (`visszajaro.ts`); absent when the payment status says it all */
   refunds?: Visszajaro[]
+  /** a called-off pickup half whose card money is its shipped order's: this order cannot say what goes back */
+  payment_on_shipped_order?: boolean
   /** called off before anything left the shop: nothing to withdraw from and no parcel to report (the shop refuses both) */
   cancelled_before_dispatch?: boolean
   /** a called-off order: whether there is an invoice to download; absent when the shop could not ask: the button then stays */
@@ -176,6 +178,10 @@ export const CANCELLED_UNPAID_TEXT_KEYS: { label: Key; text: Key } = {
 /** The sentence that promises the money back (`visszateritestIgerhet` in `lemondott-rendeles.ts` says when it may stand). */
 export const CALLED_OFF_REFUND_TEXT: Key =
   "guestOrder.status.closedUnsuccessfully.text"
+
+/** For an order that cannot tell whether its money came in: a mixed cart's pickup half (`payment_on_shipped_order`). */
+export const CALLED_OFF_MAYBE_PAID_TEXT: Key =
+  "guestOrder.status.cancelled.maybePaid"
 
 export const paymentTextKeys = (
   state: string | null,

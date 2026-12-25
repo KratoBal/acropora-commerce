@@ -478,3 +478,28 @@ describe("findGuestOrderId: the same pair as the lookup, the id of ONE order", (
     expect(await findGuestOrderId({ displayId: 1042, email: "" }, deps(source({ id: "o", display_id: 1042, email: null })))).toBeNull()
   })
 })
+
+/*
+  WHAT TURNS THIS RED: a called-off pickup half that says nothing of money, though its customer paid by a link, whose money stands
+  on the shipped order; the mark on an order that tells its own money, or on a live one.
+*/
+describe("a mixed cart's called-off pickup half", () => {
+  const hold = { provider_id: "pp_stripe_stripe", amount: 12000, captures: [], refunds: [], canceled_at: "2026-12-25" }
+  const mark = (order_status: string, metadata: Record<string, unknown>, payment: Record<string, unknown> = hold) =>
+    guestOrderView(
+      {
+        ...source({ id: "o_1", display_id: 1001, order_status }),
+        refund_facts: { id: "o_1", status: order_status, metadata, payment_collections: [{ payments: [payment] }] },
+      },
+      null,
+    ).payment_on_shipped_order
+  const half = { acropora_parent_order_id: "o_0" }
+
+  it("is marked only when its card money is the shipped order's", () => {
+    expect(mark("canceled", half)).toBe(true)
+    expect(mark("pending", half)).toBeUndefined()
+    expect(mark("canceled", {})).toBeUndefined()
+    expect(mark("canceled", half, { ...hold, captures: [{ amount: 12000 }] })).toBeUndefined()
+    expect(mark("canceled", half, { ...hold, provider_id: "pp_acropora_cod" })).toBeUndefined()
+  })
+})

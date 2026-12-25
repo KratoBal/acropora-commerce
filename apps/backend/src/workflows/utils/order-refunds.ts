@@ -110,9 +110,8 @@ const KIND_OF_PROVIDER: Record<string, OrderMoneyPart["kind"]> = {
  * Every part of a called-off order, `undefined` when it is not called off; empty when no money came (cash on delivery that was
  * never taken over). A part that is half done is two parts, the done one first.
  *
- * `undefined` also for a mixed cart's PICKUP half that has only a card hold. The hold is the shipped order's, for both: dropping
- * the pickup half leaves it standing at Stripe (`cancelPayment` in `modules/stripe-capture`), though Medusa writes `canceled_at`,
- * and the money of a payment link is on the shipped order too. This order alone cannot tell what becomes of it.
+ * The hold of a mixed cart's PICKUP half is left out (`heldWithShippedOrder`), and `undefined` is the answer when it was all.
+ * Today it always is: a mixed cart takes neither a gift card nor points.
  */
 export const calledOffMoneyParts = (
   order: RefundOrder,
@@ -167,11 +166,26 @@ export const calledOffMoneyParts = (
       .filter((payment) => payment.provider_id === STRIPE_PROVIDER_ID)
       .sort((a, b) => time(a.created_at) - time(b.created_at))
       .at(-1)
-    if (hold && order.metadata?.[PARENT_ORDER_METADATA_KEY]) return undefined
+    if (hold && order.metadata?.[PARENT_ORDER_METADATA_KEY]) return parts.length ? parts : undefined
     if (hold) add("card_hold", amountOf(hold.amount), hold.canceled_at ? amountOf(hold.amount) : 0)
   }
 
   return parts
+}
+
+/**
+ * A MIXED CART'S CALLED-OFF PICKUP HALF WHOSE CARD MONEY IS THE SHIPPED ORDER'S. The one hold is the shipped order's, for both:
+ * dropping the pickup half leaves it standing at Stripe (`cancelPayment` in `modules/stripe-capture`), though Medusa writes
+ * `canceled_at`, and the money of a payment link is on the shipped order too. This order alone cannot tell what becomes of it.
+ */
+export const heldWithShippedOrder = (order: RefundOrder, business: string | null): boolean => {
+  const payments = (order.payment_collections ?? []).flatMap((collection) => collection?.payments ?? [])
+  return (
+    isCalledOff(order, business) &&
+    !!order.metadata?.[PARENT_ORDER_METADATA_KEY] &&
+    payments.some((payment) => payment?.provider_id === STRIPE_PROVIDER_ID) &&
+    !payments.some((payment) => sum(payment?.captures) > 0)
+  )
 }
 
 /** The points the order was paid with, back or not; `null` when the ledger could not be read. A cart's points come back at once. */
@@ -197,10 +211,10 @@ export const orderRefundParts = (
   ledger: readonly GiftCardLedgerRow[],
   reversed: ReadonlySet<string> | null = new Set()
 ): OrderRefundPart[] | undefined => {
-  const money = calledOffMoneyParts(order, business, ledger)
-  const points = money && pointsParts(order, reversed)
+  if (!isCalledOff(order, business)) return undefined
+  const points = pointsParts(order, reversed)
   if (!points) return undefined
-  const parts = [...money, ...points]
+  const parts = [...(calledOffMoneyParts(order, business, ledger) ?? []), ...points]
   return parts.some((part) => part.kind !== "card" && part.kind !== "card_hold") ? parts : undefined
 }
 

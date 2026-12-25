@@ -5,6 +5,7 @@ import {
   carrierName,
   isSplitPurchase,
   orderedForPage,
+  CALLED_OFF_MAYBE_PAID_TEXT,
   CALLED_OFF_REFUND_TEXT,
   CANCELLED_UNPAID_TEXT_KEYS,
   paymentTextKeys,
@@ -169,7 +170,9 @@ function OrderBlock({
             ajandekkartya: order.gift_card,
           })
             ? CALLED_OFF_REFUND_TEXT
-            : CANCELLED_UNPAID_TEXT_KEYS.text,
+            : order.payment_on_shipped_order
+              ? CALLED_OFF_MAYBE_PAID_TEXT
+              : CANCELLED_UNPAID_TEXT_KEYS.text,
       }
   const fizetesiSor = paymentTextKeys(
     order.payment_status,

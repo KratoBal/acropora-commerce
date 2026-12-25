@@ -1848,6 +1848,8 @@ export const hu = {
       cancelled: {
         label: "Lemondva",
         text: "A rendelés nem teljesült.",
+        maybePaid:
+          "A rendelés nem teljesült. Ha már fizettél rá, a pénzedet visszakapod.",
       },
     },
     payment: {

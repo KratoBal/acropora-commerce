@@ -1795,6 +1795,8 @@ export const en: Dictionary = {
       cancelled: {
         label: "Cancelled",
         text: "The order could not be fulfilled.",
+        maybePaid:
+          "The order could not be fulfilled. If you have already paid for it, you will get your money back.",
       },
     },
     payment: {

@@ -4928,6 +4928,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "The order could not be fulfilled."
   },
   {
+    "key": "guestOrder.status.cancelled.maybePaid",
+    "group": "rendeles-allapota",
+    "hu": "A rendelés nem teljesült. Ha már fizettél rá, a pénzedet visszakapod.",
+    "en": "The order could not be fulfilled. If you have already paid for it, you will get your money back."
+  },
+  {
     "key": "guestOrder.payment.awaiting.label",
     "group": "rendeles-allapota",
     "hu": "Fizetésre vár",

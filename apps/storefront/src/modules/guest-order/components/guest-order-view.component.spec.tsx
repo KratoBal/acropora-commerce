@@ -542,6 +542,13 @@ describe("a called-off order", () => {
     expect(page.page).not.toContain("visszatérítjük")
   })
 
+  it("a pickup half whose money is its shipped order's: it cannot tell, and says so", () => {
+    expect(show({ payment_on_shipped_order: true }).status).toContain(
+      "Ha már fizettél rá, a pénzedet visszakapod.",
+    )
+    expect(show().status).not.toContain("Ha már fizettél")
+  })
+
   it("money still to go back is promised, whether a part or the payment status says it", () => {
     const transfer = { kind: "transfer", amount: 17999 } as const
     for (const over of [
