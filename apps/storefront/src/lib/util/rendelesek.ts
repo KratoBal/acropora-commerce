@@ -151,15 +151,9 @@ export function fizetesiAllapot(
   kind: GuestPaymentKind | null = null,
   uzleti: string | null = null,
   vegosszeg: number | null = null,
-  ajandekkartya = false,
+  rendeles: { ajandekkartya?: boolean; lemondott?: boolean } = {},
 ): string {
-  const helyzet = fizetesiHelyzet(
-    status,
-    kind,
-    uzleti,
-    vegosszeg,
-    ajandekkartya,
-  )
+  const helyzet = fizetesiHelyzet(status, kind, uzleti, vegosszeg, rendeles)
   const sajat = helyzet ? FIOK_KULCS[helyzet] : undefined
   const kulcs = sajat ?? (status ? FIZETES[status] : undefined)
   return kulcs ? t(kulcs) : ""

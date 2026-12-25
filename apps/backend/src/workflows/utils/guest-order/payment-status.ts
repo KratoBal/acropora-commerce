@@ -1,7 +1,7 @@
 /**
  * THE ORDER'S PAYMENT STATUS, AS MEDUSA COMPUTES IT (acrobot 60746, the guest order page). Medusa does not store an order's
  * `payment_status`: its order detail workflow computes it from the payment collections (`getLastPaymentStatus`,
- * `@medusajs/core-flows` 2.23.0, `dist/order/utils/aggregate-status.js`). The guest lookup reads the order through
+ * `@medusajs/core-flows` 2.24.2, `dist/order/utils/aggregate-status.js`). The guest lookup reads the order through
  * `query.graph`, which has no such field, so the page got `null` for every order and its "Fizetésre vár" line never showed
  * (measured on the test shop 2026-11-24 15:36 UTC: the field present, its value null, on cash on delivery and bank transfer
  * orders alike). This is the same rule over the same collection fields, so the page says what the admin says.
@@ -42,7 +42,8 @@ export const orderPaymentStatus = (collections: readonly PaymentCollectionFacts[
     const amount = collection.amount
     const captured = collection.captured_amount ?? 0
     const refunded = collection.refunded_amount ?? 0
-    if (captured > 0 || (amount !== null && amount === 0)) add("captured", (amount ?? 0) - captured <= EPSILON ? 1 : 0.5)
+    if (captured > 0 || (amount !== null && amount === 0 && collection.status !== "canceled"))
+      add("captured", (amount ?? 0) - captured <= EPSILON ? 1 : 0.5)
     if (refunded > 0) add("refunded", (amount ?? 0) - refunded <= EPSILON ? 1 : 0.5)
     if (collection.status) add(collection.status)
   }

@@ -435,7 +435,7 @@ export const hu = {
       onDelivery: "utánvét",
       atStore: "fizetés a boltban, átvételkor",
       advanceReceived: "előleg beérkezett",
-      returnedToGiftCard: "az összeg visszakerült az ajándékkártyára",
+      returnedToGiftCard: "az összeget visszaírjuk az ajándékkártyára",
     },
     orderDetails: {
       back: "‹ Rendeléseim",
@@ -1857,8 +1857,8 @@ export const hu = {
         text: "A fizetés megérkezett.",
       },
       returnedToGiftCard: {
-        label: "Visszakerült az ajándékkártyára",
-        text: "Az összeg visszakerült az ajándékkártyádra.",
+        label: "Visszaírás az ajándékkártyára",
+        text: "Az összeget visszaírjuk az ajándékkártyádra.",
       },
       advanceReceived: {
         label: "Előleg beérkezett",

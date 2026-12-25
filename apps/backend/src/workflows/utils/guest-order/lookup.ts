@@ -112,6 +112,11 @@ export type GuestOrderView = {
   balance_reference: string | null
   business_status: GuestOrderStatus | null
   items: { id: string; title: string; quantity: number; total: number; original_total?: number }[]
+  /**
+   * The order itself is canceled. Present only then. The payment status cannot say it: an order a gift card paid in full has
+   * no payment collection, so a canceled one still reads `not_paid`.
+   */
+  canceled?: true
   /** what stands between the lines and the total, each only when there is one: a coupon, a gift card, points */
   discount?: number
   gift_card?: number
@@ -268,6 +273,7 @@ export const guestOrderView = (
     total: item.total,
     ...(item.original_total === undefined ? {} : { original_total: item.original_total }),
   })),
+  ...(source.order_status === "canceled" ? { canceled: true as const } : {}),
   ...(source.discount ? { discount: source.discount } : {}),
   ...(source.gift_card ? { gift_card: source.gift_card } : {}),
   ...(source.points_credit ? { points_credit: source.points_credit } : {}),

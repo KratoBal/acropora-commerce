@@ -5,7 +5,7 @@ import { cartOfOrder, completeSplitForCart } from "../complete-split-for-cart"
 import type { PaymentRole } from "../payment-eligibility"
 import { buildProviderRoleMap, orderPaymentRoleOf } from "../payment-providers"
 import { isCashOnDeliveryFeeLineItem } from "../cod-fee-line-item"
-import { medusaNumber } from "../medusa-number"
+import { medusaNumber, orderTotalNumber } from "../medusa-number"
 import { ORDER_MONEY_FIELDS, orderMoneyOf } from "../order-money"
 import type { LoadedOrder, LoadedPayment, OrderMailDeps, RefundMailDeps } from "./prepare"
 import { categoryChains, type ShippedDeps, type ShippedOrder } from "./shipped"
@@ -89,7 +89,7 @@ export const orderMailOperations = (container: MedusaContainer): OrderMailDeps =
       id: order.id,
       display_id: order.display_id,
       email: order.email ?? null,
-      total: medusaNumber(order.total, `The total of order ${order.id}`),
+      total: orderTotalNumber(order.total, `The total of order ${order.id}`),
       items,
       shipping,
       ...(money.discount ? { discount: money.discount } : {}),
@@ -225,7 +225,7 @@ export const shippedMailOperations = (container: MedusaContainer): ShippedDeps =
       id: order.id,
       display_id: order.display_id,
       email: order.email ?? null,
-      total: medusaNumber(order.total, `The total of order ${order.id}`),
+      total: orderTotalNumber(order.total, `The total of order ${order.id}`),
       cash_on_delivery: roleOf(order, buildProviderRoleMap()) === "COD",
       items: (order.items ?? []).filter(Boolean).map((item: any) => ({
         title: lineTitle(item),

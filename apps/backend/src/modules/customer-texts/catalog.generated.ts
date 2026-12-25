@@ -940,8 +940,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "account.paymentStatus.returnedToGiftCard",
     "group": "fiok",
-    "hu": "az összeg visszakerült az ajándékkártyára",
-    "en": "the amount is back on the gift card"
+    "hu": "az összeget visszaírjuk az ajándékkártyára",
+    "en": "the amount goes back to the gift card"
   },
   {
     "key": "account.orderDetails.back",
@@ -4954,14 +4954,14 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "guestOrder.payment.returnedToGiftCard.label",
     "group": "rendeles-allapota",
-    "hu": "Visszakerült az ajándékkártyára",
-    "en": "Back on the gift card"
+    "hu": "Visszaírás az ajándékkártyára",
+    "en": "Back to the gift card"
   },
   {
     "key": "guestOrder.payment.returnedToGiftCard.text",
     "group": "rendeles-allapota",
-    "hu": "Az összeg visszakerült az ajándékkártyádra.",
-    "en": "The amount is back on your gift card."
+    "hu": "Az összeget visszaírjuk az ajándékkártyádra.",
+    "en": "We put the amount back on your gift card."
   },
   {
     "key": "guestOrder.payment.advanceReceived.label",

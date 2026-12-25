@@ -424,7 +424,7 @@ export const en: Dictionary = {
       onDelivery: "cash on delivery",
       atStore: "pay in store on pickup",
       advanceReceived: "advance received",
-      returnedToGiftCard: "the amount is back on the gift card",
+      returnedToGiftCard: "the amount goes back to the gift card",
     },
     orderDetails: {
       back: "‹ My orders",
@@ -1800,8 +1800,8 @@ export const en: Dictionary = {
       },
       paid: { label: "Paid", text: "The payment has arrived." },
       returnedToGiftCard: {
-        label: "Back on the gift card",
-        text: "The amount is back on your gift card.",
+        label: "Back to the gift card",
+        text: "We put the amount back on your gift card.",
       },
       advanceReceived: {
         label: "Advance received",

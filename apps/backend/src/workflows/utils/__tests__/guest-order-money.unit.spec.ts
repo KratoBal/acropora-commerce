@@ -43,6 +43,15 @@ describe("the guest order's money", () => {
     expect(view.shipping).not.toHaveProperty("original_amount")
   })
 
+  it("a total a hair off zero is zero (the measured #332)", async () => {
+    const view = await load({
+      total: -6.1e-21,
+      items: [{ id: "i1", title: "Haleledel", quantity: 1, total: 7200, original_total: 8000 }],
+      credit_lines: [{ id: "c1", reference: "gift_card", amount: 10700 }],
+    })
+    expect(Object.is(view.total, 0)).toBe(true)
+  })
+
   it("a free shipping coupon and points", async () => {
     const view = await load({
       total: 7000,
@@ -51,6 +60,20 @@ describe("the guest order's money", () => {
     })
     expect(view).toMatchObject({ discount: 1150, points_credit: 1000 })
     expect(view.shipping).toMatchObject({ amount: 0, original_amount: 1150 })
+  })
+
+  // a gift card order canceled in the admin: the answer the page decides by. Red if the flag is missing, or if a canceled
+  // 0 Ft collection still counts as captured (Medusa 2.24.2 does not)
+  it("a canceled gift card order: the order's own flag, without a collection and with a canceled 0 Ft one", async () => {
+    const card = { total: 0, status: "canceled", credit_lines: [{ id: "c1", reference: "gift_card", amount: 11500 }] }
+    const none = await load({ ...card, payment_collections: [] })
+    expect(none).toMatchObject({ canceled: true, payment_status: "not_paid", gift_card: 11500 })
+    const zero = await load({
+      ...card,
+      payment_collections: [{ status: "canceled", amount: 0, captured_amount: 0, refunded_amount: 0, payments: [] }],
+    })
+    expect(zero).toMatchObject({ canceled: true, payment_status: "canceled" })
+    expect(await load({ status: "pending" })).not.toHaveProperty("canceled")
   })
 
   it("an ordinary order carries none of the deductions", async () => {

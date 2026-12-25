@@ -71,6 +71,24 @@ describe("the money lines of the order mail", () => {
     ])
   })
 
+  // the measured order (#332): a coupon and a card paid all, and Medusa's summed total was -6.1e-21, not 0
+  it("a coupon and a card that paid all, with a total a hair off zero: 0, and the card is the way of paying", async () => {
+    const order = await load({
+      total: new BigNumber("-0.0000000000000000000061"),
+      items: [{ id: "i1", title: "Haleledel", quantity: 1, total: 7200, original_total: 8000 }],
+      credit_lines: [{ id: "c1", reference: "gift_card", amount: 10700 }],
+    })
+    expect(Object.is(order.total, 0)).toBe(true)
+    expect(lines(order)).toEqual([
+      "- Haleledel × 1: 8 000 Ft",
+      "- Szállítás: GLS házhozszállítás, 3 500 Ft",
+      "- Kedvezmény: -800 Ft",
+      "- Ajándékkártya: -10 700 Ft",
+      "- Fizetendő: 0 Ft",
+      "- Fizetés: Ajándékkártya",
+    ])
+  })
+
   it("a free-shipping coupon counts too, and points stand on their own line", async () => {
     const order = await load({
       total: 7000,

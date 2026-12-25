@@ -73,6 +73,8 @@ export type GuestOrder = {
     /** the price before a coupon, when a coupon changed it */
     original_total?: number
   }[]
+  /** the order itself is canceled; present only then */
+  canceled?: boolean
   /** what stands between the lines and the total, each only when there is one (absent from an older shop answer too) */
   discount?: number
   gift_card?: number
@@ -162,16 +164,19 @@ export const paymentTextKeys = (
   state: string | null,
   kind: GuestPaymentKind | null = null,
   total: number | null = null,
-  giftCard = false,
-  business: string | null = null,
+  order: {
+    giftCard?: boolean
+    canceled?: boolean
+    business?: string | null
+  } = {},
 ): { label: Key; text: Key } | null => {
   const helyzet = fizetesiHelyzet(
     state,
     kind,
     // the business state matters here only for a called-off gift card order: the page's other lines go by the kind
-    giftCard ? business : null,
+    order.giftCard ? (order.business ?? null) : null,
     total,
-    giftCard,
+    { ajandekkartya: order.giftCard, lemondott: order.canceled },
   )
   const key = helyzet
     ? GUEST_KEY[helyzet]

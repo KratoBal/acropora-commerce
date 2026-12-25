@@ -133,8 +133,11 @@ function OrderBlock({
     order.payment_status,
     order.payment_kind ?? null,
     order.total,
-    !!order.gift_card,
-    order.business_status?.status ?? null,
+    {
+      giftCard: !!order.gift_card,
+      canceled: order.canceled,
+      business: order.business_status?.status,
+    },
   )
   const placed = order.created_at
     ? new Intl.DateTimeFormat(locale === "hu" ? "hu-HU" : "en-GB", {

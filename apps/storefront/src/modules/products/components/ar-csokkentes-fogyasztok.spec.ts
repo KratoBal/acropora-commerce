@@ -65,7 +65,8 @@ describe("a kosár- és rendelés-sorok áthúzása", () => {
   it("a vendég-lap a kupon előtti árat nem húzza át, és nem számol belőle százalékot", () => {
     const lap = mind.find((f) => f.ut === KUPON_ELOTTI_SORAR)!.forras
     expect(lap).not.toMatch(/line-through|<s>|<del\b/)
-    expect(lap).not.toMatch(/original_total[^\n]*[-/*%]/)
+    // the field may be read only as `sorAr`'s argument (the line's price): no arithmetic, no second place
+    expect(lap.replace(/\bsorAr\([^()]*\)/g, "")).not.toMatch(/original_total/)
     expect(lap).toContain("levonasSorok(")
   })
 

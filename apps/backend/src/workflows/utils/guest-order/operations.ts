@@ -9,7 +9,7 @@ import type OrderWithdrawalModuleService from "../../../modules/order-withdrawal
 import { ORDER_BUSINESS_STATUS_MODULE } from "../../../modules/order-business-status"
 import type OrderBusinessStatusModuleService from "../../../modules/order-business-status/service"
 import { ORDER_BUSINESS_STATUS_LABELS, type OrderBusinessStatus } from "../../../modules/order-business-status/types"
-import { medusaNumber } from "../medusa-number"
+import { medusaNumber, orderTotalNumber } from "../medusa-number"
 import { buildProviderRoleMap, orderPaymentRoleOf } from "../payment-providers"
 import { orderOutstanding, orderPaymentStatus } from "./payment-status"
 import { isStorePickupOption } from "../shipping-option-roles"
@@ -80,12 +80,12 @@ const sourceOf = (order: any): GuestOrderSource => {
     display_id: order.display_id,
     email: order.email ?? null,
     created_at: order.created_at ?? null,
-    total: medusaNumber(order.total, `The total of order ${order.id}`),
+    total: orderTotalNumber(order.total, `The total of order ${order.id}`),
     currency_code: String(order.currency_code ?? "huf"),
     // computed, not read: query.graph has no order payment status (payment-status.ts)
     payment_status: paymentStatus,
     // after an advance (2b): what is still to pay, for the page's balance line
-    outstanding: orderOutstanding(medusaNumber(order.total, `The total of order ${order.id}`), collections, paymentStatus),
+    outstanding: orderOutstanding(orderTotalNumber(order.total, `The total of order ${order.id}`), collections, paymentStatus),
     payment_role: orderPaymentRoleOf(order, buildProviderRoleMap()),
     order_status: typeof order.status === "string" ? order.status : null,
     items: (order.items ?? []).filter(Boolean).map((item: any, index: number) => ({

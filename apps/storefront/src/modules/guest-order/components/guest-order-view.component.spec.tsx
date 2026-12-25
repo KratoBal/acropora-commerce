@@ -430,12 +430,29 @@ describe("the money rows of an order", () => {
     )
   })
 
-  it("a canceled gift card order says where the money went", () => {
-    render(
-      <GuestOrderView orders={[{ ...paid, payment_status: "canceled" }]} />,
-    )
-    expect(screen.getByTestId("guest-order-payment").textContent).toContain(
-      "Az összeg visszakerült az ajándékkártyádra.",
-    )
+  // the shapes the shop really answers for a canceled gift card order (backend guest-order-money.unit.spec.ts): no
+  // collection at all reads not_paid, a 0 Ft collection reads canceled, both with the order's own canceled flag
+  it("a canceled gift card order says where the money goes, whatever its payment status reads", () => {
+    for (const payment_status of ["not_paid", "canceled"]) {
+      cleanup()
+      render(
+        <GuestOrderView
+          orders={[
+            {
+              ...paid,
+              payment_status,
+              canceled: true,
+              business_status: {
+                ...base.business_status!,
+                status: "stocking",
+              },
+            },
+          ]}
+        />,
+      )
+      expect(screen.getByTestId("guest-order-payment").textContent).toContain(
+        "Az összeget visszaírjuk az ajándékkártyádra.",
+      )
+    }
   })
 })

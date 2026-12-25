@@ -65,3 +65,12 @@ describe("the balance after an advance", () => {
     expect(orderOutstanding(4800, [c({ captured_amount: Number.NaN })], "partially_captured")).toBeNull()
   })
 })
+
+// Medusa 2.24.2: a 0 Ft collection counts as captured only while it is not canceled
+describe("a canceled 0 Ft collection", () => {
+  it("is canceled, not captured", () => {
+    const zero = { amount: 0, captured_amount: 0, refunded_amount: 0 }
+    expect(orderPaymentStatus([{ ...zero, status: "canceled" }])).toBe("canceled")
+    expect(orderPaymentStatus([{ ...zero, status: "completed" }])).toBe("captured")
+  })
+})

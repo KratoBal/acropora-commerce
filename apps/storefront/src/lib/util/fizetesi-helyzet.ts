@@ -40,26 +40,30 @@ const LEZARO = new Set(["closed", "closed_unsuccessfully"])
 /**
  * `state`: a Medusa fizetesi allapota; `kind`: a fizetes fajtaja (a bolt kuldi); `uzleti`: a rendeles uzleti allapota, ha a lap
  * ismeri (a vendeg-lapon a bolt mar a fajtaban szamol vele, #894); `vegosszeg`: a rendeles fizetendoje, ha a lap ismeri.
+ * `rendeles.ajandekkartya`: a rendelest (reszben vagy egeszben) ajandekkartya fizette; `rendeles.lemondott`: a RENDELES SAJAT
+ * allapota lemondott (a fizetesi allapot ezt kartyaval fizetett rendelesen nem mondja meg: nincs gyujtoje).
  */
 export function fizetesiHelyzet(
   state: string | null | undefined,
   kind: GuestPaymentKind | null,
   uzleti: string | null = null,
   vegosszeg: number | null = null,
-  ajandekkartya = false,
+  rendeles: { ajandekkartya?: boolean; lemondott?: boolean } = {},
 ): FizetesiHelyzet | null {
   if (!state) return null
   const var_ = VARAKOZO.has(state)
-  // a gift card paid it all and the order was called off: the shop puts the money back on the card (both ways of calling it
-  // off: the cancel, and the unsuccessful close of an order that can no longer be canceled, which keeps its not_paid)
+  // egesz forintra, ahogy kiirjuk: az osszegzett vegosszeg egy hajszallal elterhet a nullatol
+  const nulla = vegosszeg !== null && Math.round(vegosszeg) === 0
+  // a gift card paid it all and the order was called off: the shop puts the money back on the card. Called off by the order's
+  // own state (a cancel in the admin leaves the business status open) or by the unsuccessful close (which may not cancel)
   if (
-    ajandekkartya &&
-    vegosszeg === 0 &&
-    (state === "canceled" || uzleti === "closed_unsuccessfully")
+    rendeles.ajandekkartya &&
+    nulla &&
+    (rendeles.lemondott || uzleti === "closed_unsuccessfully")
   )
     return "kartyara_vissza"
   // nothing to pay, nothing to wait for (a gift card that paid all has no payment at all, so Medusa says not_paid)
-  if (var_ && vegosszeg === 0) return "nincs_fizetendo"
+  if (var_ && nulla) return "nincs_fizetendo"
   // the released hold reads canceled: releasing it cancels the order's only collection (release-hold.ts; barracuda on #891 v2)
   if (kind === "card_released" && (var_ || state === "canceled"))
     return "feloldott"

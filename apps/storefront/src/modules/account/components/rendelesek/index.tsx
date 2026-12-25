@@ -83,7 +83,10 @@ function NyitottKartya({
     allapot?.payment_kind ?? null,
     allapot?.status ?? null,
     rendeles.total,
-    !!ajandekkartyaJovairas(rendeles),
+    {
+      ajandekkartya: !!ajandekkartyaJovairas(rendeles),
+      lemondott: rendeles.status === "canceled",
+    },
   )
   return (
     <article

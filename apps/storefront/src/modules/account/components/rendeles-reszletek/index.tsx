@@ -99,7 +99,10 @@ export default function RendelesReszletek({
     allapot?.payment_kind ?? null,
     allapot?.status ?? null,
     rendeles.total,
-    !!ajandekkartyaJovairas(rendeles),
+    {
+      ajandekkartya: !!ajandekkartyaJovairas(rendeles),
+      lemondott: rendeles.status === "canceled",
+    },
   )
   const szam = rendelesSzam(rendeles.display_id)
   const tetelek = termekTetelek(rendeles)
