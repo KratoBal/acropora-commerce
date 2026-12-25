@@ -56,6 +56,8 @@ const STATE = "s".repeat(64)
 const keresek: { ut: string; method: string; auth?: string; body?: unknown }[] =
   []
 let valaszok: Record<string, { status: number; body: unknown }>
+// a hivas, amire a mock nem ismer valaszt: egyetlen tesztben sem mehet ki (card e494b527: a kosar-atvitel nem letezo utra ment)
+let ismeretlen: string[] = []
 
 beforeEach(() => {
   jar.m.clear()
@@ -75,7 +77,7 @@ beforeEach(() => {
     },
     "POST /auth/token/refresh": { status: 200, body: { token: "T2" } },
     "POST /store/customers/me/aszf-elfogadas": { status: 200, body: {} },
-    "POST /store/carts/cart_1/transfer": { status: 200, body: {} },
+    "POST /store/carts/cart_1/customer": { status: 200, body: {} },
     "POST /store/google-login/confirm": {
       status: 200,
       body: { status: "linked" },
@@ -92,12 +94,18 @@ beforeEach(() => {
         auth: (init.headers as Record<string, string>)?.authorization,
         body: init.body ? JSON.parse(String(init.body)) : undefined,
       })
+      if (!valaszok[kulcs]) ismeretlen.push(kulcs)
       const v = valaszok[kulcs] ?? { status: 404, body: {} }
       return new Response(JSON.stringify(v.body), { status: v.status })
     }),
   )
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  const kuldott = ismeretlen
+  ismeretlen = []
+  expect(kuldott).toEqual([])
+})
 
 const suti = (
   mod: "belepes" | "regisztracio" = "belepes",
@@ -128,7 +136,7 @@ describe("googleBefejezes", () => {
       "GET /auth/customer/google/callback",
       "POST /store/google-login/complete",
       "POST /auth/token/refresh",
-      "POST /store/carts/cart_1/transfer",
+      "POST /store/carts/cart_1/customer",
     ])
     expect(keresek[0]!.ut).toContain("code=C")
     expect(keresek[1]!.body).toEqual({ create: false, locale: "hu" })
@@ -137,7 +145,7 @@ describe("googleBefejezes", () => {
     expect(beallitva.token).toHaveBeenCalledWith("T2")
     // a vendeg-kosar a belepett vevore kerul (a vevohoz kotott tokennel), es a ket gyorsitotar-cimke azonnal lejar
     const atvitel = keresek.find(
-      (k) => k.ut === "/store/carts/cart_1/transfer",
+      (k) => k.ut === "/store/carts/cart_1/customer",
     )!
     expect(atvitel.auth).toBe("Bearer T2")
     expect(jelek.ervenytelenit).toHaveBeenCalledWith("customers", { expire: 0 })
@@ -154,12 +162,16 @@ describe("googleBefejezes", () => {
     suti()
     jelek.kosar.id = null
     expect(await googleBefejezes("hu", params())).toBe("ok")
-    expect(keresek.some((k) => k.ut.includes("/transfer"))).toBe(false)
+    expect(keresek.some((k) => k.ut.startsWith("/store/carts/"))).toBe(false)
     suti()
     jelek.kosar.id = "cart_1"
-    valaszok["POST /store/carts/cart_1/transfer"] = { status: 500, body: {} }
+    valaszok["POST /store/carts/cart_1/customer"] = { status: 500, body: {} }
+    const naplo = vi.spyOn(console, "error").mockImplementation(() => {})
     expect(await googleBefejezes("hu", params())).toBe("ok")
     expect(beallitva.token).toHaveBeenLastCalledWith("T2")
+    // a hiba nem marad nema: a lepes neve es a bolt allapotkodja a naploban
+    expect(naplo).toHaveBeenCalledWith("[google-login] kosar-atvitel failed: 500")
+    naplo.mockRestore()
   })
 
   it("the registration button may create an account, and then the ÁSZF acceptance is recorded with the customer-bound token", async () => {
@@ -518,7 +530,7 @@ describe("az elotoltott Google-regisztracio", () => {
       "POST /store/google-login/complete",
       "POST /auth/token/refresh",
       "POST /store/customers/me/aszf-elfogadas",
-      "POST /store/carts/cart_1/transfer",
+      "POST /store/carts/cart_1/customer",
     ])
     expect(keresek[0]!.auth).toBe(`Bearer ${TOKEN}`)
     // the address is NOT in the request: it comes from the Google identity on the backend

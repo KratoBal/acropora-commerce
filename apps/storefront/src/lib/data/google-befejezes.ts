@@ -181,7 +181,7 @@ async function belepteto(
 
   if (allapot === "created") {
     // az ASZF-elfogadas a regisztracios gomb mondatan allt; a bejelentkezes nem fugg tole (mint a jelszavas uton): a hiba nem dobja el a belepest
-    await boltKeres({
+    const elfogadas = await boltKeres({
       boltCime: BOLT_CIME,
       kulcs: BOLT_KULCS,
       ut: "/store/customers/me/aszf-elfogadas",
@@ -189,6 +189,7 @@ async function belepteto(
       headers: { authorization: `Bearer ${vevoToken}` },
       body: aszfElfogadasTorzs(),
     })
+    naplozHibat("aszf", elfogadas)
   }
 
   await setAuthToken(vevoToken)
@@ -197,17 +198,30 @@ async function belepteto(
   // a vendeg-kosar a belepett vevore kerul (mint a jelszavas belepesnel); a kosar atvitele nem a belepes feltetele
   const kosarId = await getCartId()
   if (kosarId) {
-    await boltKeres({
+    // ugyanaz az ut, amit a jelszavas belepes hiv (`sdk.store.cart.transferCart`)
+    const atvitel = await boltKeres({
       boltCime: BOLT_CIME,
       kulcs: BOLT_KULCS,
-      ut: `/store/carts/${encodeURIComponent(kosarId)}/transfer`,
+      ut: `/store/carts/${encodeURIComponent(kosarId)}/customer`,
       method: "POST",
       headers: { authorization: `Bearer ${vevoToken}` },
       body: {},
     })
+    naplozHibat("kosar-atvitel", atvitel)
     revalidateTag(await getCacheTag("carts"), { expire: 0 })
   }
   return { kimenet: "ok" }
+}
+
+/** A belepest nem megallito keresek hibaja a naploba (a lepes neve es a bolt allapotkodja, mas nem). */
+const naplozHibat = (
+  lepes: "aszf" | "kosar-atvitel",
+  valasz: { ok: boolean; allapot?: number; kod?: string },
+) => {
+  if (!valasz.ok)
+    console.error(
+      `[google-login] ${lepes} failed: ${valasz.allapot ?? "no answer"} ${valasz.kod ?? ""}`.trim(),
+    )
 }
 
 export type GoogleBefejezesEredmeny = {
