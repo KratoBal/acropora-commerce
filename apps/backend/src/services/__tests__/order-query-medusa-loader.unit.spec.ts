@@ -47,6 +47,8 @@ describe("medusaOrderQueryLoader", () => {
         "payment_collections.payments.created_at",
         "payment_collections.payments.canceled_at",
         "payment_collections.payments.captures.amount",
+        "payment_collections.payments.refunds.amount",
+        "payment_collections.payments.refunds.note",
         // cash on delivery and bank transfer: only a session, no payment
         "payment_collections.payment_sessions.provider_id",
         "payment_collections.payment_sessions.status",
