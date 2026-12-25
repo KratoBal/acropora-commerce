@@ -125,6 +125,8 @@ export type OrderQueryRow = {
    * `sent` afterwards; left out on every other order. The same rule as the record itself (`transfer-refund-mark.ts`).
    */
   transfer_refund?: "due" | "sent"
+  /** With `transfer_refund`: what is owed back, or what the record says was sent. A canceled order's `total` reads 0. */
+  transfer_refund_amount?: number
   /** A mixed cart's other order: the pickup order of a shipped one, or the shipped parent. */
   related_order: { id: string; role: "pickup" | "parent" } | null
   customer_signals: {
@@ -217,11 +219,11 @@ const paymentOf = (order: QueryOrder): OrderQueryRow["payment"] => {
   }
 }
 
-const transferRefundOf = (order: QueryOrder): Pick<OrderQueryRow, "transfer_refund"> => {
+const transferRefundOf = (order: QueryOrder): Pick<OrderQueryRow, "transfer_refund" | "transfer_refund_amount"> => {
   if (order.status !== "canceled") return {}
   const { record, amount } = transferRefundStateOf(order)
-  if (record) return { transfer_refund: "sent" }
-  return amount > 0 ? { transfer_refund: "due" } : {}
+  if (record) return { transfer_refund: "sent", transfer_refund_amount: amount }
+  return amount > 0 ? { transfer_refund: "due", transfer_refund_amount: amount } : {}
 }
 
 /** Every payment of every collection, as the payment state reads them. */

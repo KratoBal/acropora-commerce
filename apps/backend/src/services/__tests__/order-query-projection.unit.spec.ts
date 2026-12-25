@@ -270,11 +270,20 @@ describe("order query projection", () => {
         statuses: [],
         history: [],
       })[0]
-    expect(rowOf({}).transfer_refund).toBe("due")
+    expect(rowOf({})).toMatchObject({ transfer_refund: "due", transfer_refund_amount: 16500 })
     const record = { amount: 16500, refunded_on: "2026-12-25", by: "x", by_user_id: "u", at: "2026-12-25T10:00:00Z" }
-    expect(rowOf({ metadata: { acropora_transfer_refund: record } }).transfer_refund).toBe("sent")
+    // once sent, the amount is the record's, whatever the payments say
+    expect(rowOf({ metadata: { acropora_transfer_refund: { ...record, amount: 16000 } } })).toMatchObject({
+      transfer_refund: "sent",
+      transfer_refund_amount: 16000,
+    })
+    // part had gone back by hand before the cancellation: the rest is owed
+    expect(
+      rowOf({ metadata: { acropora_cancel_refunds_noted: true } }, { refunds: [{ amount: 500, note: null }] }).transfer_refund_amount
+    ).toBe(16000)
     // an open order, a card payment, and a transfer that had all gone back before the cancellation owe nothing
     expect(rowOf({ status: "pending" }).transfer_refund).toBeUndefined()
+    expect(rowOf({ status: "pending" }).transfer_refund_amount).toBeUndefined()
     expect(rowOf({}, { provider_id: "pp_stripe_stripe" }).transfer_refund).toBeUndefined()
     expect(
       rowOf({ metadata: { acropora_cancel_refunds_noted: true } }, { refunds: [{ amount: 16500, note: null }] }).transfer_refund
