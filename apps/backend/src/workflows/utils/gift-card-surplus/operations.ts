@@ -5,6 +5,9 @@ import { createOrderCreditLinesWorkflow } from "@medusajs/medusa/core-flows"
 import { GIFT_CARD_MODULE } from "../../../modules/gift-card"
 import type GiftCardModuleService from "../../../modules/gift-card/service"
 import { ORDER_BUSINESS_STATUS_MODULE } from "../../../modules/order-business-status"
+import { deliverShopMail } from "../webshop-mail/deliver"
+import { giftCardSurplusMail } from "../webshop-mail/gift-card-surplus-mail"
+import { operationsOrSkip } from "../webshop-mail/send"
 import {
   needsSurplusRun,
   SURPLUS_FAILURES_KEY,
@@ -14,7 +17,7 @@ import {
   type SurplusOrder,
 } from "./surplus"
 
-const ORDER_FIELDS = ["id", "status", "total", "metadata", "credit_lines.*"]
+const ORDER_FIELDS = ["id", "display_id", "email", "status", "total", "metadata", "credit_lines.*"]
 
 export const surplusOperations = (container: MedusaContainer): SurplusOperations => {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
@@ -44,6 +47,24 @@ export const surplusOperations = (container: MedusaContainer): SurplusOperations
     },
     lock: (orderId, job) =>
       container.resolve(Modules.LOCKING).execute(`gift-card-surplus:${orderId}`, job, { timeout: 60 }),
+    notify: async (order, back) => {
+      if (!operationsOrSkip() || !order.email) return
+      const card = await container.resolve<GiftCardModuleService>(GIFT_CARD_MODULE).retrieveGiftCard(back.card)
+      const mail = giftCardSurplusMail(
+        {
+          order_id: order.id,
+          email: order.email,
+          key: back.key,
+          display_id: order.display_id ?? "",
+          amount: back.amount,
+          code_last4: card.code_last4,
+          expires_at: card.expires_at ? new Date(card.expires_at) : null,
+        },
+        new Date()
+      )
+      const delivery = await deliverShopMail(container, mail)
+      if ("skipped" in delivery) logger.info(`Order ${order.id}: ${delivery.reason}`)
+    },
     log: { info: (message) => logger.info(message), error: (message) => logger.error(message) },
   }
 }

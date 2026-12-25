@@ -15,6 +15,9 @@ import { amountOf, giftCardCredits, GIFT_CARD_CREDIT_REFERENCE, type CreditLineR
  * is the card and the version that made the line (`metadata.created_in_version`, which Medusa carries on to the copies). Nothing is charged to the card again when an order gets dearer afterwards: the difference is paid with the
  * order's own payment method.
  *
+ * THE CUSTOMER IS TOLD ONCE PER WRITE-BACK (card 8580f7f4): only the run that put the money on the card asks for the mail, after
+ * the order's lock is let go. A mail that fails is logged and is no failure of the write-back.
+ *
  * A cancelled or unsuccessfully closed order is left alone: its cancellation gives the whole share back
  * (`giveBackGiftCardShare`, which takes what the ledger still holds).
  */
@@ -24,7 +27,12 @@ export type SurplusOrder = {
   total?: unknown
   metadata?: Record<string, unknown> | null
   credit_lines?: (CreditLineRow | null)[] | null
+  display_id?: number | null
+  email?: string | null
 }
+
+/** Money this run put back on a card, with the ledger key it went under. */
+export type SurplusWriteBack = { card: string; amount: number; key: string }
 
 export type SurplusOperations = {
   load: (orderId: string) => Promise<SurplusOrder | null>
@@ -40,6 +48,8 @@ export type SurplusOperations = {
   setFailures: (orderId: string, failures: number) => Promise<void>
   /** One run per order at a time: two runs side by side would both see the surplus and write it back twice. */
   lock: <T>(orderId: string, job: () => Promise<T>) => Promise<T>
+  /** The mail about one write-back; it may throw. */
+  notify: (order: SurplusOrder, back: SurplusWriteBack) => Promise<void>
   log: { info: (message: string) => void; error: (message: string) => void }
 }
 
@@ -103,39 +113,53 @@ export type SurplusOutcome = "nothing" | "done" | "cancelled" | "failed"
 /** NEVER THROWS: a failure is counted on the order and logged; the next run (the event or the sweep) takes it up again. */
 export async function returnGiftCardSurplus(orderId: string, ops: SurplusOperations): Promise<SurplusOutcome> {
   let order: SurplusOrder | null = null
-  try {
-    return await ops.lock(orderId, async () => {
-      order = await ops.load(orderId)
-      if (!order || !needsSurplusRun(order)) return "nothing"
-      if (order.status === "canceled" || (await ops.businessStatus(orderId)) === "closed_unsuccessfully") return "cancelled"
+  const sent: SurplusWriteBack[] = []
+  const outcome = await writeBack()
+  for (const back of sent) {
+    try {
+      await ops.notify(order!, back)
+    } catch (error) {
+      ops.log.error(
+        `Order ${orderId}: ${back.amount} is back on gift card ${back.card}, but the mail about it was not sent (${error instanceof Error ? error.message : String(error)}).`
+      )
+    }
+  }
+  return outcome
 
-      const missing = surplusLinesOf(order)
-      if (missing.length) {
-        await ops.addCreditLines(orderId, missing)
-        order = (await ops.load(orderId)) ?? order
-      }
-      for (const back of writtenBackLinesOf(order)) {
-        const { repeated } = await ops.refundCard({
-          gift_card_id: back.card,
-          amount: back.amount,
-          reference: back.cartId,
-          key: `surplus:${orderId}:${back.card}:v${back.version}`,
-        })
-        if (!repeated) ops.log.info(`Order ${orderId}: ${back.amount} of the surplus is back on gift card ${back.card}.`)
-      }
-      if (surplusFailuresOf(order)) await ops.setFailures(orderId, 0)
-      return "done"
-    })
-  } catch (error) {
-    const failed = order as SurplusOrder | null
-    const failures = (failed ? surplusFailuresOf(failed) : 0) + 1
-    const reason = error instanceof Error ? error.message : String(error)
-    ops.log.error(
-      failures >= SURPLUS_MAX_FAILURES
-        ? `Order ${orderId}: the gift card surplus could not be written back ${failures} times (${reason}). The sweep does NOT try again: put it back by hand.`
-        : `Order ${orderId}: the gift card surplus could not be written back (${reason}); it is tried again.`
-    )
-    if (failed) await ops.setFailures(orderId, failures).catch(() => undefined)
-    return "failed"
+  async function writeBack(): Promise<SurplusOutcome> {
+    try {
+      return await ops.lock(orderId, async () => {
+        order = await ops.load(orderId)
+        if (!order || !needsSurplusRun(order)) return "nothing"
+        if (order.status === "canceled" || (await ops.businessStatus(orderId)) === "closed_unsuccessfully") return "cancelled"
+
+        const missing = surplusLinesOf(order)
+        if (missing.length) {
+          await ops.addCreditLines(orderId, missing)
+          order = (await ops.load(orderId)) ?? order
+        }
+        for (const back of writtenBackLinesOf(order)) {
+          const key = `surplus:${orderId}:${back.card}:v${back.version}`
+          const { repeated } = await ops.refundCard({ gift_card_id: back.card, amount: back.amount, reference: back.cartId, key })
+          if (!repeated) {
+            sent.push({ card: back.card, amount: back.amount, key })
+            ops.log.info(`Order ${orderId}: ${back.amount} of the surplus is back on gift card ${back.card}.`)
+          }
+        }
+        if (surplusFailuresOf(order)) await ops.setFailures(orderId, 0)
+        return "done"
+      })
+    } catch (error) {
+      const failed = order as SurplusOrder | null
+      const failures = (failed ? surplusFailuresOf(failed) : 0) + 1
+      const reason = error instanceof Error ? error.message : String(error)
+      ops.log.error(
+        failures >= SURPLUS_MAX_FAILURES
+          ? `Order ${orderId}: the gift card surplus could not be written back ${failures} times (${reason}). The sweep does NOT try again: put it back by hand.`
+          : `Order ${orderId}: the gift card surplus could not be written back (${reason}); it is tried again.`
+      )
+      if (failed) await ops.setFailures(orderId, failures).catch(() => undefined)
+      return "failed"
+    }
   }
 }

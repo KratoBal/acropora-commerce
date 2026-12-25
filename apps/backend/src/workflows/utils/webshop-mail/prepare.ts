@@ -64,6 +64,8 @@ export type MailToSend = {
     | "gift-card-purchased"
     | "gift-card-code"
     | "gift-card-delivered"
+    // money back on a gift card after the order got cheaper (card 8580f7f4; built-in only, off until turned on)
+    | "gift-card-surplus"
   /** The notification's `trigger_type`; the template when not given. */
   trigger?: string
   idempotency_key: string

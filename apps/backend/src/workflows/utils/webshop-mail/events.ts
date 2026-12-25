@@ -5,6 +5,7 @@ import { COMMERCE_SETTINGS_MODULE } from "../../../modules/commerce-settings"
 import { getOptionalCommerceSettingValue, type CommerceSettingsService } from "../../../modules/commerce-settings/accessor"
 import {
   MAIL_EVENT_FORM_RECEIVED_SETTING_KEY,
+  MAIL_EVENT_GIFT_CARD_SURPLUS_SETTING_KEY,
   MAIL_EVENT_NEWSLETTER_SUBSCRIBE_SETTING_KEY,
   MAIL_EVENT_ORDER_PLACED_SETTING_KEY,
   MAIL_EVENT_ORDER_STATUS_SETTING_KEY,
@@ -28,7 +29,7 @@ import type { MailToSend } from "./prepare"
 /**
  * THE CUSTOMER MAIL EVENTS (card cdb171a9; Balázs 2026-12-17: the UNAS "Értesítések" table in the shop's settings, a switch and an edit button per event).
  * An event is one row of that table, and it covers every template that belongs to it. Only the events the shop mails today are here; a new mail adds its row
- * with its own PR. A template that is in no event (the payment link and reminder, the gift card, the stock alert, the Google sign-in, the UNAS closing mail)
+ * with its own PR. A template that is in no event (the payment link and reminder, the gift card purchase, the stock alert, the Google sign-in, the UNAS closing mail)
  * is not switchable here and goes exactly as before.
  *
  * THE SWITCH IS A SETTING ROW (`mail_event_*`, 1 on, 0 off). With no row an event keeps what it did before: `envDefault` is the environment switch of a mail
@@ -53,6 +54,7 @@ export type MailEventId =
   | "password_reset"
   | "newsletter_subscribe"
   | "form_received"
+  | "gift_card_surplus"
 
 export type MailEventDefinition = Readonly<{
   id: MailEventId
@@ -191,6 +193,14 @@ export const MAIL_EVENTS: readonly MailEventDefinition[] = [
     settingKey: MAIL_EVENT_FORM_RECEIVED_SETTING_KEY,
     templates: ["problem-report-received", "withdrawal-received"],
     envSwitch: null,
+  },
+  // card 8580f7f4: off until turned on, the text waits for Balázs's approval
+  {
+    id: "gift_card_surplus",
+    label: "Ajándékkártyára visszaírt összeg",
+    settingKey: MAIL_EVENT_GIFT_CARD_SURPLUS_SETTING_KEY,
+    templates: ["gift-card-surplus"],
+    envSwitch: "ACROPORA_GIFT_CARD_SURPLUS_MAIL",
   },
 ]
 
