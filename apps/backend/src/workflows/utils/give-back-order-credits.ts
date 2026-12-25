@@ -14,8 +14,9 @@ import { loyaltyCredits, pointsOfCredit } from "./loyalty/loyalty-credit"
  * order Medusa cannot cancel (`cancel-on-unsuccessful-close.ts`: a parcel's fulfillment is open, or the order is completed).
  *
  * IDEMPOTENT ACROSS BOTH CALLERS, which is the point of sharing it: the points are keyed by the CART (`reverse:<cart>`, one
- * reversal per cart) and the card by the order and the credit line (`cancel:<order>:<line>`), so an order that is given back
- * on the unsuccessful close and cancelled later gives nothing back twice.
+ * reversal per cart) and the card by the order and the credit line (`cancel:<order>:<line>`). A line's id changes with every
+ * new order version, so what keeps a second give-back from making money is the card's ledger: it holds what is still out of
+ * the redemption, and a give-back takes no more (`upToWhatIsLeft`).
  *
  * NEVER THROWS: a failure is logged with what to put back by hand. `cause` is only the log's word for why ("cancelled" for
  * the subscribers). The number returned is the credit lines that are NOW given back (done here, or already done before): 0 means
@@ -79,7 +80,10 @@ export async function giveBackGiftCardShare(
     fields: ["id", "credit_lines.*"],
     filters: { id: orderId },
   })
-  const credits = giftCardCredits((data[0] as { credit_lines?: CreditLineRow[] | null } | undefined)?.credit_lines)
+  // the redemptions only: a negative line records a surplus that already went back to the card (card d305e78a)
+  const credits = giftCardCredits((data[0] as { credit_lines?: CreditLineRow[] | null } | undefined)?.credit_lines).filter(
+    (line) => amountOf(line.amount) > 0
+  )
   if (!credits.length) return 0
 
   const giftCards = container.resolve<GiftCardModuleService>(GIFT_CARD_MODULE)
@@ -94,10 +98,12 @@ export async function giveBackGiftCardShare(
         amount: amountOf(line.amount),
         reference: cartId,
         key: `cancel:${orderId}:${line.id}`,
+        // what the card's ledger still holds: less than the line once a surplus went back
+        upToWhatIsLeft: true,
       })
       given += 1
       logger.info(
-        `Order ${orderId} ${cause}: ${amountOf(line.amount)} back on gift card ${line.reference_id}${
+        `Order ${orderId} ${cause}: ${result.refunded} back on gift card ${line.reference_id}${
           result.repeated ? " (already done)" : ""
         }.`,
       )

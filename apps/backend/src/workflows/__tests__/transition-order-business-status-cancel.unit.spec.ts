@@ -22,7 +22,7 @@ import { transitionOrderBusinessStatusWorkflow } from "../transition-order-busin
 const run = async (
   to: string,
   order: Record<string, unknown> | null,
-  opts: { cancelFails?: string; refundFails?: string; current?: string } = {},
+  opts: { cancelFails?: string; refundFails?: string; current?: string; cardLeft?: number } = {},
 ) => {
   const calls: string[] = []
   cancelRun.mockReset().mockImplementation(async () => {
@@ -38,7 +38,13 @@ const run = async (
   const logger = { info: jest.fn(), warn: jest.fn(), error: jest.fn() }
   const marks: Record<string, unknown>[] = []
   const reverse = jest.fn(async () => ({ balance: 400, points: 400, repeated: false }))
-  const refundCard = jest.fn(async () => ({ repeated: false }))
+  // the card's ledger: more than what is left of the redemption is refused, unless the caller asks for what is left
+  const refundCard = jest.fn(async (input: { amount: number; upToWhatIsLeft?: boolean }) => {
+    const left = opts.cardLeft ?? input.amount
+    if (input.amount > left && !input.upToWhatIsLeft)
+      throw new Error(`A visszatérítés több lenne, mint ami a beváltásból még visszajár (${left}).`)
+    return { repeated: false, refunded: Math.min(input.amount, left) }
+  })
   const container = createContainer()
   container.register({
     logger: asValue(logger),
@@ -121,8 +127,29 @@ describe("transitionOrderBusinessStatusWorkflow cancels the order on an unsucces
     expect(calls).not.toContain("cancel")
     expect(calls).toContain("transition")
     expect(reverse).toHaveBeenCalledWith({ customer_id: "cus_1", cart_id: "cart_1", order_id: "order_1" })
-    expect(refundCard).toHaveBeenCalledWith({ gift_card_id: "gc_1", amount: 5000, reference: "cart_1", key: "cancel:order_1:cl_g" })
+    expect(refundCard).toHaveBeenCalledWith({
+      gift_card_id: "gc_1",
+      amount: 5000,
+      reference: "cart_1",
+      key: "cancel:order_1:cl_g",
+      upToWhatIsLeft: true,
+    })
     expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining("given back directly"))
+  })
+
+  /* card d305e78a: 500 of the 5 000 already went back to the card (a negative line on the order). Red: the cancellation asks for the
+     whole 5 000, the ledger refuses, and the customer gets nothing back; or the negative line is refunded as if it were a redemption. */
+  it("after a surplus was written back, the card gets the REST", async () => {
+    const written = { id: "cl_s", amount: -500, reference: "gift_card", reference_id: "gc_1", metadata: null }
+    const { attempt, refundCard, logger } = await run(
+      "closed_unsuccessfully",
+      { ...unpaid, fulfillments: [{ canceled_at: null }], credit_lines: [...credit_lines, written] },
+      { cardLeft: 4500 },
+    )
+    await attempt
+    expect(refundCard).toHaveBeenCalledTimes(1)
+    expect(await refundCard.mock.results[0].value).toMatchObject({ refunded: 4500 })
+    expect(logger.error).not.toHaveBeenCalled()
   })
 
   it("the direct give-back leaves the marker on the order, with the credit lines and the hand-refund amount", async () => {

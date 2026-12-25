@@ -21,17 +21,24 @@ export type KosarJovairassal = {
 
 export type AjandekkartyaJovairas = { osszeg: number; utolso4: string | null }
 
-/** A kosáron álló ajándékkártya-jóváírás, vagy null. Egy kosáron egy kártya áll (a webshop cseréli). */
+/**
+ * A kosáron álló ajándékkártya-jóváírás, vagy null. Egy kosáron egy kártya áll (a webshop cseréli). Rendelésen a kártyára
+ * visszaírt többlet külön, NEGATÍV sor (kártya d305e78a): a sorok összege az, amit a kártya ténylegesen fizetett.
+ */
 export function ajandekkartyaJovairas(
   kosar: KosarJovairassal | null | undefined,
 ): AjandekkartyaJovairas | null {
-  const sor = (kosar?.credit_lines ?? []).find(
-    (s) => s?.reference === "gift_card",
+  const sorok = (kosar?.credit_lines ?? []).filter(
+    (s): s is JovairasSor => s?.reference === "gift_card",
   )
-  if (!sor) return null
-  const utolso4 = sor.metadata?.code_last4
+  if (!sorok.length) return null
+  const osszeg = sorok.reduce((o, s) => o + Number(s.amount ?? 0), 0)
+  // amit teljesen visszaírtunk, azt a kártya nem fizette
+  if (sorok.some((s) => Number(s.amount ?? 0) < 0) && !(osszeg > 0)) return null
+  const utolso4 = sorok.find((s) => s.metadata?.code_last4)?.metadata
+    ?.code_last4
   return {
-    osszeg: Number(sor.amount ?? 0),
+    osszeg,
     utolso4: typeof utolso4 === "string" ? utolso4 : null,
   }
 }
