@@ -47,7 +47,7 @@ export const STATUS_MAIL_STATUSES: readonly StatusMailStatus[] = [
 export const isStatusMailStatus = (status: string): status is StatusMailStatus =>
   (STATUS_MAIL_STATUSES as readonly string[]).includes(status)
 
-export const statusMailTemplate = (status: StatusMailStatus) => `order-status-${status}` as const
+export const statusMailTemplate = <S extends StatusMailStatus>(status: S) => `order-status-${status}` as const
 
 /**
  * The notification's `trigger_type`: the history row the mail is about. The
