@@ -1,4 +1,6 @@
 import { MedusaError } from "@medusajs/framework/utils"
+
+import type { CodeUses } from "./split-code-uses"
 import { parseOrderLocale, STOREFRONT_LOCALE_KEY } from "./order-locale"
 import {
   STRIPE_JOINED_KEY,
@@ -149,6 +151,16 @@ export type SplitOperations = {
   /** A payment session with this provider, and its fee lines in line with it. */
   ensurePayment(cartId: string, providerId: string): Promise<void>
   complete(cartId: string): Promise<string>
+  /** Writes on the pickup cart which codes discount it, right after the split. */
+  recordPickupCodes(pickupCartId: string): Promise<void>
+  /**
+   * ONE PURCHASE IS ONE USE OF A CODE (card 5e0756d5). Medusa counts a use per
+   * order, so a single-use code taken by the shipped order is exhausted for
+   * the pickup cart, and the next re-pricing drops it. Gives back the use for
+   * the codes written at the split, keeps their discount on the pickup cart,
+   * and throws when that cannot be done (`split-code-uses.ts`).
+   */
+  releaseSharedCodeUses(shippedCartId: string, pickupCartId: string, sharedPayment: boolean): Promise<CodeUses>
   /**
    * Re-prices the cart at the moment the order is placed or the card payment is started, and throws `CART_PRICE_CHANGED_CODE` when any
    * line's price moved (a sale ended or started since the customer's last cart operation: `cart-price-guard.ts`).
@@ -238,16 +250,24 @@ const pickupProviderOf = (pickup: SplitCart, payAtStoreProviderId: string) =>
 const finishPickup = async (
   ops: SplitOperations,
   parentOrderId: string,
+  parentCartId: string,
   pickupCartId: string,
   payAtStoreProviderId: string
 ): Promise<SplitResult> => {
+  let uses: CodeUses | null = null
   try {
     const pickup = await mustLoad(ops, pickupCartId)
+    uses = await ops.releaseSharedCodeUses(parentCartId, pickupCartId, pickup.shared_payment)
     await ops.ensurePayment(pickupCartId, pickupProviderOf(pickup, payAtStoreProviderId))
+    // the payment step re-prices too: without the discount there is no pickup order
+    await uses.assertDiscounted()
     const pickupOrderId = await ops.complete(pickupCartId)
+    // the pickup order's completion counted the use again
+    uses = null
     await ops.linkOrders(parentOrderId, pickupOrderId)
     return { order_ids: [parentOrderId, pickupOrderId], pending_pickup_cart_id: null }
   } catch (error) {
+    await uses?.takeBack()
     ops.warn(
       `Split completion: the shipped order ${parentOrderId} exists, the pickup cart ${pickupCartId} is not completed yet: ${
         error instanceof Error ? error.message : String(error)
@@ -302,7 +322,7 @@ const completeSplitCartLocked = async (
         pending_pickup_cart_id: null,
       }
     }
-    return finishPickup(ops, cart.order_id, pickupCartId, config.payAtStoreProviderId)
+    return finishPickup(ops, cart.order_id, cartId, pickupCartId, config.payAtStoreProviderId)
   }
 
   // THE PRICES AT THE MOMENT OF PLACING (card ae3b5c4d): an ended or started sale must not be charged at the old price. A card payment
@@ -344,7 +364,7 @@ const completeSplitCartLocked = async (
     }
     await ops.ensurePayment(cartId, providerId)
     const parentOrderId = await ops.complete(cartId)
-    return finishPickup(ops, parentOrderId, pickupCartId, config.payAtStoreProviderId)
+    return finishPickup(ops, parentOrderId, cartId, pickupCartId, config.payAtStoreProviderId)
   }
 
   if (!providerId) {
@@ -384,7 +404,7 @@ const completeSplitCartLocked = async (
     throw error
   }
 
-  return finishPickup(ops, parentOrderId, pickupId, config.payAtStoreProviderId)
+  return finishPickup(ops, parentOrderId, cartId, pickupId, config.payAtStoreProviderId)
 }
 
 /**
@@ -460,6 +480,8 @@ const moveToPickupCart = async (
       )
     }
   }
+
+  await ops.recordPickupCodes(pickupId)
 
   return pickupId
 }
