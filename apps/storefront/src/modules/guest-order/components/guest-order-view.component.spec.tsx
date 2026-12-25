@@ -319,6 +319,21 @@ describe("a mixed cart's two orders", () => {
     expect(blocks[1]).toContain("Rendelés #1041")
   })
 
+  // seen on the test shop (#326, 2026-12-25): "élő állatokat a boltban veheted át" above the pickup order that was closed
+  it("no notice once either half is called off; the two blocks keep their headings", () => {
+    for (const orders of [
+      [{ ...pickup, canceled: true }, base],
+      [pickup, { ...base, canceled: true }],
+    ]) {
+      cleanup()
+      render(<GuestOrderView orders={orders} />)
+      expect(screen.queryByTestId("guest-order-split")).toBeNull()
+      expect(screen.getByTestId("guest-order-view").textContent).toContain(
+        "Élő állatok, átvétel a boltban",
+      )
+    }
+  })
+
   it("the store pickup block has no carrier, number or tracking sentence", () => {
     render(<GuestOrderView orders={[pickup, base]} />)
     const text = screen.getByTestId("guest-order-1041").textContent ?? ""
