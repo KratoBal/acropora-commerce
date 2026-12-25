@@ -6,6 +6,7 @@ import { GIFT_CARD_MODULE } from "../../modules/gift-card"
 import type GiftCardModuleService from "../../modules/gift-card/service"
 import { GIVEN_BACK_METADATA_KEY } from "./cancel-on-unsuccessful-close"
 import { amountOf, giftCardCredits, type CreditLineRow } from "./gift-card-credit"
+import { PARENT_ORDER_METADATA_KEY } from "./split-completion"
 import { STRIPE_PROVIDER_ID } from "./stripe-config"
 import { transferRefundMarkOf } from "./transfer-refund-mark"
 
@@ -96,10 +97,14 @@ const KIND_OF_PROVIDER: Record<string, OrderRefundKind> = {
 }
 
 /**
- * The parts, or `undefined` when the order is not called off, or when the payment status alone already says the truth: an order
- * paid by bank card only, where "refunded" is Stripe's refund. A part that is half done is two parts, the done one first.
+ * Every part of a called-off order, `undefined` when it is not called off; empty when no money came (cash on delivery that was
+ * never taken over). A part that is half done is two parts, the done one first.
+ *
+ * `undefined` also for a mixed cart's PICKUP half that has only a card hold. The hold is the shipped order's, for both: dropping
+ * the pickup half leaves it standing at Stripe (`cancelPayment` in `modules/stripe-capture`), though Medusa writes `canceled_at`,
+ * and the money of a payment link is on the shipped order too. This order alone cannot tell what becomes of it.
  */
-export const orderRefundParts = (
+export const calledOffMoneyParts = (
   order: RefundOrder,
   business: string | null,
   ledger: readonly GiftCardLedgerRow[]
@@ -152,20 +157,35 @@ export const orderRefundParts = (
       .filter((payment) => payment.provider_id === STRIPE_PROVIDER_ID)
       .sort((a, b) => time(a.created_at) - time(b.created_at))
       .at(-1)
+    if (hold && order.metadata?.[PARENT_ORDER_METADATA_KEY]) return undefined
     if (hold) add("card_hold", amountOf(hold.amount), hold.canceled_at ? amountOf(hold.amount) : 0)
   }
 
-  return parts.some((part) => part.kind !== "card" && part.kind !== "card_hold") ? parts : undefined
+  return parts
+}
+
+/**
+ * The parts the PAGES show: `undefined` also when the payment status they show beside them already says the truth, an order paid
+ * by bank card only, where "refunded" is Stripe's refund. The mail shows no such status, so it takes every part (above).
+ */
+export const orderRefundParts = (
+  order: RefundOrder,
+  business: string | null,
+  ledger: readonly GiftCardLedgerRow[]
+): OrderRefundPart[] | undefined => {
+  const parts = calledOffMoneyParts(order, business, ledger)
+  return parts?.some((part) => part.kind !== "card" && part.kind !== "card_hold") ? parts : undefined
 }
 
 /**
  * The parts of each given order, by order id; an order with nothing to say is left out. Reads the gift cards' ledger only for a
  * called-off order a card paid on. When the ledger cannot be read those orders are left out with a log line: the page then
- * keeps its general sentence, and the order is still shown.
+ * keeps its general sentence, and the order is still shown. `partsOf`: the pages' parts, or every part (the mail).
  */
 export const orderRefundsOf = async (
   container: Pick<MedusaContainer, "resolve">,
-  orders: readonly { order: RefundOrder; business: string | null }[]
+  orders: readonly { order: RefundOrder; business: string | null }[],
+  partsOf: typeof orderRefundParts = orderRefundParts
 ): Promise<Map<string, OrderRefundPart[]>> => {
   const off = orders.filter(({ order, business }) => isCalledOff(order, business))
   const redemptions = off.flatMap(({ order }) => redemptionsOf(order))
@@ -188,7 +208,7 @@ export const orderRefundsOf = async (
   const result = new Map<string, OrderRefundPart[]>()
   for (const { order, business } of off) {
     if (ledger === null && redemptionsOf(order).length) continue
-    const parts = orderRefundParts(order, business, ledger ?? [])
+    const parts = partsOf(order, business, ledger ?? [])
     if (parts) result.set(order.id, parts)
   }
   return result

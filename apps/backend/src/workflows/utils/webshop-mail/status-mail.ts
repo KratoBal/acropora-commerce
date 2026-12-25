@@ -1,5 +1,6 @@
 import type { OrderBusinessStatus } from "../../../modules/order-business-status/types"
 import { webshopMailState } from "../webshop-mail-config"
+import type { OrderRefundPart } from "../order-refunds"
 import type { PaymentRole } from "../payment-eligibility"
 import { escapeHtml, forint, htmlDocument } from "./format"
 import type { MailContent } from "./order-placed-mail"
@@ -46,7 +47,7 @@ export const STATUS_MAIL_STATUSES: readonly StatusMailStatus[] = [
 export const isStatusMailStatus = (status: string): status is StatusMailStatus =>
   (STATUS_MAIL_STATUSES as readonly string[]).includes(status)
 
-export const statusMailTemplate = (status: StatusMailStatus) => `order-status-${status}` as const
+export const statusMailTemplate = <S extends StatusMailStatus>(status: S) => `order-status-${status}` as const
 
 /**
  * The notification's `trigger_type`: the history row the mail is about. The
@@ -65,9 +66,32 @@ const PAYMENT_LABEL: Record<PaymentRole, string> = {
   BANK_TRANSFER: "Előre utalás",
 }
 
+/**
+ * WHAT GOES BACK, IN THE ORDER PAGE'S OWN WORDS (the storefront's `guestOrder.refunds`; the spec holds the two together). The mail
+ * used to say of every closed order that the card's hold is released: untrue for a charged card, and silent about the gift card
+ * and the transfer (card 3d48e648).
+ */
+const REFUND_WORDS: Record<OrderRefundPart["kind"], { done: string; pending: string }> = {
+  gift_card: { done: "Visszaírtuk az ajándékkártyádra", pending: "Visszaírjuk az ajándékkártyádra" },
+  card: { done: "Visszatérítettük a bankkártyádra", pending: "Visszatérítjük a bankkártyádra" },
+  card_hold: { done: "Feloldottuk a zárolást a bankkártyádon", pending: "Feloldódik a zárolás a bankkártyádon" },
+  transfer: { done: "Visszautaltuk a bankszámládra", pending: "Visszautaljuk a bankszámládra" },
+  other: { done: "Visszatérítettük", pending: "Visszatérítjük" },
+}
+const BANK_NOTE = "Hogy a bankod mikor írja jóvá a számládon, az a banktól függ."
+
+/** The mail's lines on the money; `null`: it could not be read, so nothing is claimed about how it goes back. */
+export const refundLines = (refunds: readonly OrderRefundPart[] | null): string[] =>
+  refunds === null
+    ? ["Ha a rendelésre már fizettél, a pénzedet visszakapod."]
+    : [
+        ...refunds.map(({ kind, amount, done }) => `${REFUND_WORDS[kind][done ? "done" : "pending"]}: ${forint(amount)}`),
+        ...(refunds.some((part) => part.kind === "card" && part.done) ? [BANK_NOTE] : []),
+      ]
+
 type StatusCopy = { eyebrow: string; title: string; subject: string; lead: string[] }
 
-const copy = (status: StatusMailStatus, order: LoadedOrder): StatusCopy => {
+const copy = (status: StatusMailStatus, order: LoadedOrder, refunds: readonly OrderRefundPart[] | null): StatusCopy => {
   const id = `#${order.display_id}`
   const method = order.shipping.map((method) => method.name).filter(Boolean)[0]
   switch (status) {
@@ -121,11 +145,8 @@ const copy = (status: StatusMailStatus, order: LoadedOrder): StatusCopy => {
         eyebrow: "RENDELÉS LEZÁRVA",
         title: "A rendelésedet nem tudtuk teljesíteni",
         subject: `A rendelésedet nem tudtuk teljesíteni (${id})`,
-        // ours, a proposal (Balázs approves): the card hold is released, never charged
-        lead: [
-          "A rendelésedet sajnos nem tudtuk teljesíteni, ezért lezártuk.",
-          "Kártyás fizetésnél a zárolt összeget nem vonjuk le, a zárolás feloldódik a kártyádon.",
-        ],
+        // ours, a proposal (Balázs approves); then what goes back, part by part, and nothing when no money came
+        lead: ["A rendelésedet sajnos nem tudtuk teljesíteni, ezért lezártuk.", ...refundLines(refunds)],
       }
   }
 }
@@ -137,8 +158,12 @@ const dueOnPickup = (status: StatusMailStatus, order: LoadedOrder): number | nul
   return null
 }
 
-export const renderStatusMail = (status: StatusMailStatus, order: LoadedOrder): MailContent => {
-  const words = copy(status, order)
+export const renderStatusMail = (
+  status: StatusMailStatus,
+  order: LoadedOrder,
+  refunds: readonly OrderRefundPart[] | null = null
+): MailContent => {
+  const words = copy(status, order, refunds)
   const due = dueOnPickup(status, order)
   const lines = [
     ...orderMoneyLines(order),
@@ -184,6 +209,8 @@ export type StatusMailDeps = {
   alreadySent(idempotencyKey: string): Promise<boolean>
   /** A "Feladtuk" mail (`order-shipped`) that did not fail, for this order. */
   shippedMailSent(orderId: string): Promise<boolean>
+  /** Every part of the money of an order just closed as unsuccessful; `null` when it cannot be read. Never throws. */
+  refundsOf(orderId: string): Promise<OrderRefundPart[] | null>
 }
 
 export type StatusMailSkip =
@@ -224,6 +251,7 @@ export const prepareStatusMail = async (
   if (!order) return { status: "skip", reason: "order_missing" }
   const to = order.email?.trim()
   if (!to) return { status: "skip", reason: "no_email" }
+  const refunds = status === "closed_unsuccessfully" ? await deps.refundsOf(order.id) : null
 
   return {
     status: "send",
@@ -233,8 +261,11 @@ export const prepareStatusMail = async (
       trigger: statusMailTrigger(input.historyId),
       idempotency_key: key,
       resource_id: order.id,
-      content: renderStatusMail(status, order),
-      render: { template: statusMailTemplate(status), facts: { order } },
+      content: renderStatusMail(status, order, refunds),
+      render:
+        status === "closed_unsuccessfully"
+          ? { template: statusMailTemplate(status), facts: { order, refunds } }
+          : { template: statusMailTemplate(status), facts: { order } },
     },
   }
 }

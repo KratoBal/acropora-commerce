@@ -1,6 +1,7 @@
 import type { BuyerCompany } from "./buyer-company"
 import type { LegalUrls } from "./legal-links"
 import type { OrderLocale } from "../order-locale"
+import type { OrderRefundPart } from "../order-refunds"
 import type { MailLine, MailOrder } from "./order-placed-mail"
 import type { LoadedOrder } from "./prepare"
 import type { RefundMailFacts } from "./refund-mail"
@@ -173,7 +174,13 @@ export type WebshopMailFactsOf = {
   "order-status-ready_for_pickup": CommonFacts & { order: LoadedOrder }
   "order-status-closed": CommonFacts & { order: LoadedOrder }
   "order-status-stocking": CommonFacts & { order: LoadedOrder }
-  "order-status-closed_unsuccessfully": CommonFacts & { order: LoadedOrder }
+  /**
+   * `refunds` (card 3d48e648): what the customer gets back, each means of payment with its amount and whether it really went back
+   * (`order-refunds.ts`, the parts the order's page shows, a card-only order included). EMPTY when no money came, so the mail
+   * then says nothing about money; NULL when it could not be read. ADDED WITHOUT RAISING THE VERSION: an older OS ignores the
+   * key and writes its old sentence, so the OS and this shop deploy in either order.
+   */
+  "order-status-closed_unsuccessfully": CommonFacts & { order: LoadedOrder; refunds: OrderRefundPart[] | null }
   "order-shipped": CommonFacts & { shipped: ShippedMailFacts }
   "order-payment-delayed": CommonFacts & {
     order: LoadedOrder

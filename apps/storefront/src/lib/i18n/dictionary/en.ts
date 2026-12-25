@@ -1741,7 +1741,7 @@ export const en: Dictionary = {
     errorTooMany:
       "There were too many unsuccessful attempts. Please try again in 15 minutes, or write to us.",
     errorCancelled:
-      "This order was cancelled before we dispatched it, so we cannot take a declaration or a report for it. If you have a question, write to us: " +
+      "This order was cancelled before it left the shop, so we cannot take a declaration or a report for it. If you have a question, write to us: " +
       CEG.email +
       ".",
     errorUnavailable:

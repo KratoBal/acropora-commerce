@@ -25,6 +25,7 @@ describe("cancelledBeforeDispatch", () => {
   })
 
   it.each([
+    ["the order is completed in Medusa", { id: "o", status: "completed" }, []],
     ["a shipped fulfillment", { ...off, fulfillments: [{ shipped_at: "2026-12-20" }] }, []],
     ["a delivered fulfillment", { ...off, fulfillments: [null, { delivered_at: "2026-12-20" }] }, []],
     ["a parcel number", { ...off, metadata: tracking }, []],

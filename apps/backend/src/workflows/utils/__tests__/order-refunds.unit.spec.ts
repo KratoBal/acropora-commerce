@@ -2,7 +2,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { GIFT_CARD_MODULE } from "../../../modules/gift-card"
 import { GIVEN_BACK_METADATA_KEY } from "../cancel-on-unsuccessful-close"
-import { orderRefundParts, orderRefundsOf, type GiftCardLedgerRow, type RefundOrder } from "../order-refunds"
+import { calledOffMoneyParts, orderRefundParts, orderRefundsOf, type GiftCardLedgerRow, type RefundOrder } from "../order-refunds"
 
 /*
   WHAT TURNS THIS RED (card e909a98d). A part of a called-off order that is missing or without its amount; a state read from the
@@ -134,6 +134,28 @@ describe("the parts of a called-off order", () => {
     expect(orderRefundParts(order({ status: "pending" }, both), "confirmed", [redeem(3000)])).toBeUndefined()
     expect(orderRefundParts(order({ credit_lines: [] }, both), null, [])).toBeUndefined()
     expect(orderRefundParts(order({ credit_lines: [] }), null, [])).toBeUndefined()
+  })
+})
+
+describe("every part, for the closing mail (card 3d48e648)", () => {
+  const all = (o: RefundOrder, business: string | null = "closed_unsuccessfully") => calledOffMoneyParts(o, business, [])
+  const card = (over: Partial<RefundOrder>, payments: unknown[]) => order({ credit_lines: [], ...over }, payments)
+
+  it("an order paid by bank card only is told too: refunded, still to be refunded, or a hold; the pages leave it to the status", () => {
+    const cases: [RefundOrder, unknown][] = [
+      [card({}, [paid(STRIPE, 5000, 5000)]), [{ kind: "card", amount: 5000, done: true }]],
+      [card({ status: "pending" }, [paid(STRIPE, 5000)]), [{ kind: "card", amount: 5000, done: false }]],
+      [card({}, [paid(STRIPE, 0, 0, { amount: 5000, canceled_at: "2026-12-02" })]), [{ kind: "card_hold", amount: 5000, done: true }]],
+    ]
+    for (const [o, parts] of cases) {
+      expect(all(o)).toEqual(parts)
+      expect(orderRefundParts(o, "closed_unsuccessfully", [])).toBeUndefined()
+    }
+  })
+
+  it("cash on delivery that was never taken over: called off, and no part at all; an order not called off has no answer", () => {
+    expect(all(card({}, [paid("pp_acropora_cod", 0)]))).toEqual([])
+    expect(all(card({ status: "pending" }, [paid(STRIPE, 5000)]), "confirmed")).toBeUndefined()
   })
 })
 
