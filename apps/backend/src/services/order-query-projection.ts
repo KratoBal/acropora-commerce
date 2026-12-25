@@ -9,6 +9,7 @@ import {
 import { holdExpiresAt, type OrderPaymentFacts } from "../workflows/utils/order-payment/state"
 import { amountOf, giftCardCredits, type CreditLineRow } from "../workflows/utils/gift-card-credit"
 import { loyaltyCredits } from "../workflows/utils/loyalty/loyalty-credit"
+import { transferRefundStateOf } from "../workflows/utils/transfer-refund-mark"
 
 type QueryAddress = {
   first_name?: string | null
@@ -57,6 +58,7 @@ type QueryPayment = {
   canceled_at?: Date | string | null
   captured_at?: Date | string | null
   captures?: { amount: number }[]
+  refunds?: { amount?: unknown; note?: string | null }[]
 }
 
 type QueryStatus = {
@@ -118,6 +120,11 @@ export type OrderQueryRow = {
   loyalty_total?: number
   /** `canceled` for an order cancelled in Medusa, left out otherwise: its business status need not say so. */
   status?: "canceled"
+  /**
+   * A canceled order whose bank transfer had come in (card 3aa69811): `due` until a person records that they sent it back,
+   * `sent` afterwards; left out on every other order. The same rule as the record itself (`transfer-refund-mark.ts`).
+   */
+  transfer_refund?: "due" | "sent"
   /** A mixed cart's other order: the pickup order of a shipped one, or the shipped parent. */
   related_order: { id: string; role: "pickup" | "parent" } | null
   customer_signals: {
@@ -208,6 +215,13 @@ const paymentOf = (order: QueryOrder): OrderQueryRow["payment"] => {
     refunded_amount: collection.refunded_amount ?? null,
     hold_expires_at: holdExpiresAt({ metadata: order.metadata, payments: paymentFactsOf(order) }),
   }
+}
+
+const transferRefundOf = (order: QueryOrder): Pick<OrderQueryRow, "transfer_refund"> => {
+  if (order.status !== "canceled") return {}
+  const { record, amount } = transferRefundStateOf(order)
+  if (record) return { transfer_refund: "sent" }
+  return amount > 0 ? { transfer_refund: "due" } : {}
 }
 
 /** Every payment of every collection, as the payment state reads them. */
@@ -312,6 +326,7 @@ export const projectOrderQueryRows = ({
       payment: paymentOf(order),
       ...creditTotalsOf(order),
       ...(order.status === "canceled" ? { status: "canceled" as const } : {}),
+      ...transferRefundOf(order),
       related_order: relatedOrderOf(order),
       customer_signals: {
         is_new_customer: !!order.customer_id && customerOrders.length === 1,

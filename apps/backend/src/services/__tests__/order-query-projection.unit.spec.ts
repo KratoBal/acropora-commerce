@@ -248,6 +248,39 @@ describe("order query projection", () => {
     expect(paidThenCanceled.payment_method).toBe("pp_acropora_transfer")
   })
 
+  // card 3aa69811: the list has to say which canceled orders still owe a transfer back
+  it("marks a canceled order whose transfer came in as due, and as sent once a person recorded it", () => {
+    const rowOf = (over: Record<string, unknown>, payment: Record<string, unknown> = {}) =>
+      projectOrderQueryRows({
+        pageOrders: [
+          {
+            ...order("order_refund", null),
+            status: "canceled",
+            payment_collections: [
+              {
+                status: "canceled",
+                captured_amount: 16500,
+                payments: [{ provider_id: "pp_acropora_transfer", amount: 16500, captures: [{ amount: 16500 }], refunds: [], ...payment }],
+              },
+            ],
+            ...over,
+          },
+        ] as never,
+        customerOrders: [],
+        statuses: [],
+        history: [],
+      })[0]
+    expect(rowOf({}).transfer_refund).toBe("due")
+    const record = { amount: 16500, refunded_on: "2026-12-25", by: "x", by_user_id: "u", at: "2026-12-25T10:00:00Z" }
+    expect(rowOf({ metadata: { acropora_transfer_refund: record } }).transfer_refund).toBe("sent")
+    // an open order, a card payment, and a transfer that had all gone back before the cancellation owe nothing
+    expect(rowOf({ status: "pending" }).transfer_refund).toBeUndefined()
+    expect(rowOf({}, { provider_id: "pp_stripe_stripe" }).transfer_refund).toBeUndefined()
+    expect(
+      rowOf({ metadata: { acropora_cancel_refunds_noted: true } }, { refunds: [{ amount: 16500, note: null }] }).transfer_refund
+    ).toBeUndefined()
+  })
+
   it("gives hold_expires_at only for a live, uncaptured card hold", () => {
     const withPayments = (payments: Record<string, unknown>[], metadata: Record<string, unknown> | null = null) =>
       projectOrderQueryRows({
