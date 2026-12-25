@@ -34,6 +34,8 @@ import { refundedBeforeCancel, transferRefundMarkOf } from "./transfer-refund-ma
 export type OrderRefundKind = "gift_card" | "card" | "card_hold" | "transfer" | "other" | "points"
 /** `amount` is in the order's currency, except `points`, which counts points. */
 export type OrderRefundPart = { kind: OrderRefundKind; amount: number; done: boolean }
+/** A part that is money: all the mail tells, since neither it nor the OS has words for points yet. */
+export type OrderMoneyPart = OrderRefundPart & { kind: Exclude<OrderRefundKind, "points"> }
 
 type PaymentRow = {
   provider_id?: string | null
@@ -98,7 +100,7 @@ const settledByHand = (metadata: RefundOrder["metadata"]): boolean => {
   return typeof mark?.settled_at === "string" && mark.settled_at !== ""
 }
 
-const KIND_OF_PROVIDER: Record<string, OrderRefundKind> = {
+const KIND_OF_PROVIDER: Record<string, OrderMoneyPart["kind"]> = {
   [STRIPE_PROVIDER_ID]: "card",
   [BANK_TRANSFER_PROVIDER_ID]: "transfer",
 }
@@ -111,10 +113,10 @@ export const calledOffMoneyParts = (
   order: RefundOrder,
   business: string | null,
   ledger: readonly GiftCardLedgerRow[]
-): OrderRefundPart[] | undefined => {
+): OrderMoneyPart[] | undefined => {
   if (!isCalledOff(order, business)) return undefined
-  const parts: OrderRefundPart[] = []
-  const add = (kind: OrderRefundKind, whole: number, done: number) => {
+  const parts: OrderMoneyPart[] = []
+  const add = (kind: OrderMoneyPart["kind"], whole: number, done: number) => {
     const back = Math.round(Math.min(Math.max(done, 0), whole))
     const rest = Math.round(whole) - back
     if (back > 0) parts.push({ kind, amount: back, done: true })
@@ -139,7 +141,7 @@ export const calledOffMoneyParts = (
     .filter((payment): payment is PaymentRow => !!payment)
   const settled = settledByHand(order.metadata)
   const bookedByCancel = order.status === "canceled"
-  const money = new Map<OrderRefundKind, { whole: number; done: number }>()
+  const money = new Map<OrderMoneyPart["kind"], { whole: number; done: number }>()
   for (const payment of payments) {
     const captured = sum(payment.captures)
     if (!(captured > 0)) continue
@@ -196,16 +198,18 @@ export const orderRefundParts = (
   return parts.some((part) => part.kind !== "card" && part.kind !== "card_hold") ? parts : undefined
 }
 
+type PartsOf<P extends OrderRefundPart> = (...given: Parameters<typeof orderRefundParts>) => P[] | undefined
+
 /**
  * The parts of each given order, by order id; an order with nothing to say is left out. Reads the gift cards' ledger only for a
- * called-off order a card paid on, the points' only for one points paid on. When the ledger cannot be read those orders are left out with a log line: the page then
- * keeps its general sentence, and the order is still shown. `partsOf`: the pages' parts, or every part (the mail).
+ * called-off order a card paid on, the points' only for one points paid on. When a ledger cannot be read those orders are left
+ * out with a log line: the page then keeps its general sentence, and the order is still shown. `partsOf`: the pages' parts, or every part (the mail).
  */
-export const orderRefundsOf = async (
+export const orderRefundsOf = async <P extends OrderRefundPart = OrderRefundPart>(
   container: Pick<MedusaContainer, "resolve">,
   orders: readonly { order: RefundOrder; business: string | null }[],
-  partsOf: typeof orderRefundParts = orderRefundParts
-): Promise<Map<string, OrderRefundPart[]>> => {
+  partsOf: PartsOf<P> = orderRefundParts as unknown as PartsOf<P>
+): Promise<Map<string, P[]>> => {
   const off = orders.filter(({ order, business }) => isCalledOff(order, business))
   const redemptions = off.flatMap(({ order }) => redemptionsOf(order))
   let ledger: GiftCardLedgerRow[] | null = []
@@ -237,7 +241,7 @@ export const orderRefundsOf = async (
       const logger = container.resolve(ContainerRegistrationKeys.LOGGER) as { warn(message: string): void }
       logger.warn(`called-off orders: the points ledger could not be read (${(error as Error)?.name ?? "error"})`)
     }
-  const result = new Map<string, OrderRefundPart[]>()
+  const result = new Map<string, P[]>()
   for (const { order, business } of off) {
     if (ledger === null && redemptionsOf(order).length) continue
     const parts = partsOf(order, business, ledger ?? [], reversed)

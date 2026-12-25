@@ -4,7 +4,7 @@ import { join } from "node:path"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { GIFT_CARD_MODULE } from "../../../../modules/gift-card"
-import type { OrderRefundPart } from "../../order-refunds"
+import type { OrderMoneyPart } from "../../order-refunds"
 import { statusMailOperations } from "../operations"
 import type { LoadedOrder } from "../prepare"
 import {
@@ -50,7 +50,7 @@ const rendeles = (over: Partial<LoadedOrder> = {}): LoadedOrder => ({
   ...over,
 })
 
-const deps = (order: LoadedOrder | null, { sent = false, shipped = false, refunds = null as OrderRefundPart[] | null } = {}) => ({
+const deps = (order: LoadedOrder | null, { sent = false, shipped = false, refunds = null as OrderMoneyPart[] | null } = {}) => ({
   loadOrder: jest.fn(async () => order),
   alreadySent: jest.fn(async () => sent),
   shippedMailSent: jest.fn(async () => shipped),
@@ -99,7 +99,7 @@ describe("the Készletezés alatt and Sikertelenül lezárt mails", () => {
   })
 
   it("Sikertelenül lezárt says the order was closed and what goes back, and never claims progress", async () => {
-    const refunds: OrderRefundPart[] = [
+    const refunds: OrderMoneyPart[] = [
       { kind: "gift_card", amount: 3000, done: false },
       { kind: "card", amount: 11000, done: true },
     ]
@@ -121,7 +121,7 @@ describe("the Készletezés alatt and Sikertelenül lezárt mails", () => {
   })
 
   it("the hold is told of a held card only; no money, no word of money; unread, nothing is claimed about how it goes back", () => {
-    const text = (refunds: OrderRefundPart[] | null) => renderStatusMail("closed_unsuccessfully", rendeles({ payment: "COD" }), refunds).text
+    const text = (refunds: OrderMoneyPart[] | null) => renderStatusMail("closed_unsuccessfully", rendeles({ payment: "COD" }), refunds).text
     expect(refundLines([{ kind: "card_hold", amount: 14000, done: true }])).toEqual([expect.stringMatching(/^Feloldottuk a zárolást a bankkártyádon: 14/)])
     expect(refundLines([])).toEqual([])
     expect(text([])).not.toMatch(/kártyá|vissza|zárol|fizettél/i)

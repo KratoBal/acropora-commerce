@@ -1,7 +1,7 @@
 import type { BuyerCompany } from "./buyer-company"
 import type { LegalUrls } from "./legal-links"
 import type { OrderLocale } from "../order-locale"
-import type { OrderRefundPart } from "../order-refunds"
+import type { OrderMoneyPart } from "../order-refunds"
 import type { MailLine, MailOrder } from "./order-placed-mail"
 import type { LoadedOrder } from "./prepare"
 import type { RefundMailFacts } from "./refund-mail"
@@ -180,7 +180,7 @@ export type WebshopMailFactsOf = {
    * then says nothing about money; NULL when it could not be read. ADDED WITHOUT RAISING THE VERSION: an older OS ignores the
    * key and writes its old sentence, so the OS and this shop deploy in either order.
    */
-  "order-status-closed_unsuccessfully": CommonFacts & { order: LoadedOrder; refunds: OrderRefundPart[] | null }
+  "order-status-closed_unsuccessfully": CommonFacts & { order: LoadedOrder; refunds: OrderMoneyPart[] | null }
   "order-shipped": CommonFacts & { shipped: ShippedMailFacts }
   "order-payment-delayed": CommonFacts & {
     order: LoadedOrder
