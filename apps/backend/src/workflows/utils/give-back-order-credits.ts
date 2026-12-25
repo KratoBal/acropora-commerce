@@ -14,8 +14,9 @@ import { loyaltyCredits, pointsOfCredit } from "./loyalty/loyalty-credit"
  * order Medusa cannot cancel (`cancel-on-unsuccessful-close.ts`: a parcel's fulfillment is open, or the order is completed).
  *
  * IDEMPOTENT ACROSS BOTH CALLERS, which is the point of sharing it: the points are keyed by the CART (`reverse:<cart>`, one
- * reversal per cart) and the card by the order and the credit line (`cancel:<order>:<line>`), so an order that is given back
- * on the unsuccessful close and cancelled later gives nothing back twice.
+ * reversal per cart) and the card by the order and the credit line (`cancel:<order>:<line>`). A line's id changes with every
+ * new order version, so what keeps a second give-back from making money is the card's ledger: it holds what is still out of
+ * the redemption, and a give-back takes no more (`upToWhatIsLeft`).
  *
  * NEVER THROWS: a failure is logged with what to put back by hand. `cause` is only the log's word for why ("cancelled" for
  * the subscribers). The number returned is the credit lines that are NOW given back (done here, or already done before): 0 means

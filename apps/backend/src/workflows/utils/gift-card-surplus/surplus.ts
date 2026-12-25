@@ -7,9 +7,12 @@ import { amountOf, giftCardCredits, GIFT_CARD_CREDIT_REFERENCE, type CreditLineR
  * 12 000 Ft off the card, total -500.
  *
  * TWO STEPS, IN THIS ORDER (acrobot): first a NEGATIVE `gift_card` credit line on the order (the order's total is then 0, and
- * the order says what happened), then the card's ledger gets the money back, once per negative line (the line's id is in the
- * refund's key). So money never moves without the order saying so, and a run that stopped between the two is finished by the
- * next one. Nothing is charged to the card again when an order gets dearer afterwards: the difference is paid with the
+ * the order says what happened), then the card's ledger gets the money back, once per negative line. So money never moves
+ * without the order saying so, and a run that stopped between the two is finished by the next one.
+ *
+ * THE REFUND'S KEY IS NOT THE LINE'S ID (barracuda on #1252): every new order version (an edit, a fulfillment, a shipment, a
+ * delivery, a return) copies the credit lines under new ids, so a key with the id gave the same surplus again each time. The key
+ * is the card and the version that made the line (`metadata.created_in_version`, which Medusa carries on to the copies). Nothing is charged to the card again when an order gets dearer afterwards: the difference is paid with the
  * order's own payment method.
  *
  * A cancelled or unsuccessfully closed order is left alone: its cancellation gives the whole share back
@@ -33,7 +36,8 @@ export type SurplusOperations = {
     reference: string
     key: string
   }) => Promise<{ repeated: boolean }>
-  setFailures: (order: SurplusOrder, failures: number) => Promise<void>
+  /** Writes this one key of the order's metadata and no other: the order module merges it in. */
+  setFailures: (orderId: string, failures: number) => Promise<void>
   /** One run per order at a time: two runs side by side would both see the surplus and write it back twice. */
   lock: <T>(orderId: string, job: () => Promise<T>) => Promise<T>
   log: { info: (message: string) => void; error: (message: string) => void }
@@ -51,7 +55,8 @@ export function surplusLinesOf(order: SurplusOrder): { reference: string; refere
   if (order.total === null || order.total === undefined) return []
   const total = amountOf(order.total)
   if (!(Math.round(total) < 0)) return []
-  let surplus = Math.round(-total)
+  // never more than the order owes: a fraction stays, it is not rounded up (the dust of the float aside)
+  let surplus = Math.floor(-total + 1e-6)
 
   const paid = new Map<string, number>()
   for (const line of giftCardCredits(order.credit_lines)) {
@@ -69,7 +74,7 @@ export function surplusLinesOf(order: SurplusOrder): { reference: string; refere
 }
 
 /** The negative lines on the order, each with the cart its card was redeemed for (the ledger's reference). */
-export function writtenBackLinesOf(order: SurplusOrder): { lineId: string; card: string; cartId: string; amount: number }[] {
+export function writtenBackLinesOf(order: SurplusOrder): { version: number; card: string; cartId: string; amount: number }[] {
   const lines = giftCardCredits(order.credit_lines)
   return lines
     .filter((line) => amountOf(line.amount) < 0 && !!line.reference_id)
@@ -78,7 +83,11 @@ export function writtenBackLinesOf(order: SurplusOrder): { lineId: string; card:
         ?.metadata?.cart_id
       if (typeof cartId !== "string")
         throw new Error(`the order's credit lines do not name the cart card ${line.reference_id} was redeemed for`)
-      return { lineId: line.id, card: line.reference_id!, cartId, amount: Math.round(-amountOf(line.amount)) }
+      const version = Number(line.metadata?.created_in_version)
+      // no fallback key: a key that does not survive the copies would pay the card again
+      if (!Number.isInteger(version) || version < 1)
+        throw new Error(`the written-back line of card ${line.reference_id} does not name the order version that made it`)
+      return { version, card: line.reference_id!, cartId, amount: Math.round(-amountOf(line.amount)) }
     })
 }
 
@@ -110,11 +119,11 @@ export async function returnGiftCardSurplus(orderId: string, ops: SurplusOperati
           gift_card_id: back.card,
           amount: back.amount,
           reference: back.cartId,
-          key: `surplus:${orderId}:${back.lineId}`,
+          key: `surplus:${orderId}:${back.card}:v${back.version}`,
         })
         if (!repeated) ops.log.info(`Order ${orderId}: ${back.amount} of the surplus is back on gift card ${back.card}.`)
       }
-      if (surplusFailuresOf(order)) await ops.setFailures(order, 0)
+      if (surplusFailuresOf(order)) await ops.setFailures(orderId, 0)
       return "done"
     })
   } catch (error) {
@@ -126,7 +135,7 @@ export async function returnGiftCardSurplus(orderId: string, ops: SurplusOperati
         ? `Order ${orderId}: the gift card surplus could not be written back ${failures} times (${reason}). The sweep does NOT try again: put it back by hand.`
         : `Order ${orderId}: the gift card surplus could not be written back (${reason}); it is tried again.`
     )
-    if (failed) await ops.setFailures(failed, failures).catch(() => undefined)
+    if (failed) await ops.setFailures(orderId, failures).catch(() => undefined)
     return "failed"
   }
 }

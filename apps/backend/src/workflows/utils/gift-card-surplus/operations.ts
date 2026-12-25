@@ -35,11 +35,12 @@ export const surplusOperations = (container: MedusaContainer): SurplusOperations
       await createOrderCreditLinesWorkflow(container).run({ input: { id: orderId, credit_lines: lines } as never })
     },
     refundCard: (input) => container.resolve<GiftCardModuleService>(GIFT_CARD_MODULE).refundGiftCard(input),
-    setFailures: async (order, failures) => {
+    setFailures: async (orderId, failures) => {
       const orders = container.resolve(Modules.ORDER) as {
         updateOrders(data: { id: string; metadata: Record<string, unknown> }[]): Promise<unknown>
       }
-      await orders.updateOrders([{ id: order.id, metadata: { ...(order.metadata ?? {}), [SURPLUS_FAILURES_KEY]: failures } }])
+      // only this key: the module merges it, and writing back a copy read earlier would undo what others wrote meanwhile
+      await orders.updateOrders([{ id: orderId, metadata: { [SURPLUS_FAILURES_KEY]: failures } }])
     },
     lock: (orderId, job) =>
       container.resolve(Modules.LOCKING).execute(`gift-card-surplus:${orderId}`, job, { timeout: 60 }),

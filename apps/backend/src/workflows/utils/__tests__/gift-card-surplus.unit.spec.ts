@@ -12,12 +12,13 @@ import {
   goes back before the order says so, or twice (a second run, a run that stopped halfway); a cancelled order is written back
   here too; an order that keeps failing is tried forever without a clear line.
 */
-const card = (id: string, amount: number, reference_id = "gc_1") => ({
+const card = (id: string, amount: number, reference_id = "gc_1", version?: number) => ({
   id,
   amount,
   reference: "gift_card",
   reference_id,
-  metadata: amount > 0 ? { cart_id: "cart_1" } : null,
+  // Medusa stamps the lines a change creates, and carries the stamp on (apply-order-changes)
+  metadata: (amount > 0 ? { cart_id: "cart_1" } : version ? { created_in_version: version } : null) as Record<string, unknown> | null,
 })
 
 const world = (over: Partial<SurplusOrder> = {}, fail: { line?: boolean; refund?: number; business?: string } = {}) => {
@@ -27,6 +28,13 @@ const world = (over: Partial<SurplusOrder> = {}, fail: { line?: boolean; refund?
   const refunds = new Map<string, number>()
   const errors: string[] = []
   let refundFailures = fail.refund ?? 0
+  let version = 1
+  /* EVERY new order version copies the credit lines under NEW ids (an edit, a fulfillment, a shipment, a delivery, a return):
+     @medusajs/order 2.24.2 dist/utils/apply-order-changes.js */
+  const newVersion = () => {
+    version += 1
+    order.credit_lines = (order.credit_lines ?? []).map((line) => ({ ...line!, id: `${line!.id}_v${version}` }))
+  }
   const sum = () => (order.credit_lines ?? []).reduce((total, line) => total + Number(line!.amount), 0)
   order.total = over.total ?? goods - sum()
   const ops: SurplusOperations = {
@@ -36,8 +44,9 @@ const world = (over: Partial<SurplusOrder> = {}, fail: { line?: boolean; refund?
       if (fail.line) throw new Error("another order change is active")
       for (const line of lines) {
         calls.push(`line ${line.reference_id} ${line.amount}`)
-        order.credit_lines!.push(card(`cl_back_${order.credit_lines!.length}`, line.amount, line.reference_id))
+        order.credit_lines!.push(card(`cl_back_${order.credit_lines!.length}`, line.amount, line.reference_id, version + 1))
       }
+      newVersion()
       order.total = goods - sum()
     },
     refundCard: async (input) => {
@@ -50,20 +59,20 @@ const world = (over: Partial<SurplusOrder> = {}, fail: { line?: boolean; refund?
       refunds.set(input.key, input.amount)
       return { repeated: false }
     },
-    setFailures: async (_order, failures) => {
+    setFailures: async (_orderId, failures) => {
       order.metadata = { ...order.metadata, [SURPLUS_FAILURES_KEY]: failures }
     },
     lock: (_id, job) => job(),
     log: { info: () => undefined, error: (message) => errors.push(message) },
   }
-  return { order, ops, calls, errors }
+  return { order, ops, calls, errors, newVersion }
 }
 
 describe("returnGiftCardSurplus", () => {
   it("puts the line on the order first, then the money on the card", async () => {
     const { order, ops, calls } = world()
     expect(await returnGiftCardSurplus("order_1", ops)).toBe("done")
-    expect(calls).toEqual(["line gc_1 -500", "refund gc_1 500 cart_1 surplus:order_1:cl_back_1"])
+    expect(calls).toEqual(["line gc_1 -500", "refund gc_1 500 cart_1 surplus:order_1:gc_1:v2"])
     expect(order.total).toBe(0)
   })
 
@@ -74,6 +83,25 @@ describe("returnGiftCardSurplus", () => {
     expect(calls).toHaveLength(2)
   })
 
+  /* barracuda on #1252: keyed by the line's id, each later version of the order gave the same surplus again (500, 1 000,
+     1 500, up to what the card had paid), while the order kept saying 11 500 */
+  it("gives nothing more after a fulfillment or a shipment has copied the lines under new ids", async () => {
+    const { ops, calls, newVersion } = world()
+    await returnGiftCardSurplus("order_1", ops)
+    for (let change = 0; change < 3; change++) {
+      newVersion()
+      await returnGiftCardSurplus("order_1", ops)
+    }
+    expect(calls).toEqual(["line gc_1 -500", "refund gc_1 500 cart_1 surplus:order_1:gc_1:v2"])
+  })
+
+  it("refuses a written-back line that does not say which version made it, and moves no money", async () => {
+    const { ops, calls, errors } = world({ credit_lines: [card("cl_1", 12000), card("cl_x", -500)], total: 0 })
+    expect(await returnGiftCardSurplus("order_1", ops)).toBe("failed")
+    expect(calls).toEqual([])
+    expect(errors[0]).toContain("version")
+  })
+
   it("finishes the ledger half of a run that stopped after the line, without a second line", async () => {
     const { ops, calls, errors, order } = world({}, { refund: 1 })
     expect(await returnGiftCardSurplus("order_1", ops)).toBe("failed")
@@ -81,7 +109,7 @@ describe("returnGiftCardSurplus", () => {
     expect(needsSurplusRun(order)).toBe(true)
     expect(errors[0]).toContain("tried again")
     expect(await returnGiftCardSurplus("order_1", ops)).toBe("done")
-    expect(calls).toEqual(["line gc_1 -500", "refund gc_1 500 cart_1 surplus:order_1:cl_back_1"])
+    expect(calls).toEqual(["line gc_1 -500", "refund gc_1 500 cart_1 surplus:order_1:gc_1:v2"])
     expect(order.metadata?.[SURPLUS_FAILURES_KEY]).toBe(0)
   })
 
@@ -121,6 +149,12 @@ describe("returnGiftCardSurplus", () => {
 })
 
 describe("surplusLinesOf", () => {
+  it("never asks for more than the order owes (a fraction is left, not rounded up)", () => {
+    expect(surplusLinesOf({ id: "order_1", total: -500.5, credit_lines: [card("cl_1", 12000)] })).toEqual([
+      { reference: "gift_card", reference_id: "gc_1", amount: -500 },
+    ])
+  })
+
   it("takes the surplus out of what each card still pays, not more", () => {
     const order = {
       id: "order_1",
