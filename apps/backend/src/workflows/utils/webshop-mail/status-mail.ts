@@ -1,6 +1,6 @@
 import type { OrderBusinessStatus } from "../../../modules/order-business-status/types"
 import { webshopMailState } from "../webshop-mail-config"
-import type { OrderRefundPart } from "../order-refunds"
+import type { OrderMoneyPart } from "../order-refunds"
 import type { PaymentRole } from "../payment-eligibility"
 import { escapeHtml, forint, htmlDocument } from "./format"
 import type { MailContent } from "./order-placed-mail"
@@ -71,7 +71,7 @@ const PAYMENT_LABEL: Record<PaymentRole, string> = {
  * used to say of every closed order that the card's hold is released: untrue for a charged card, and silent about the gift card
  * and the transfer (card 3d48e648).
  */
-const REFUND_WORDS: Record<OrderRefundPart["kind"], { done: string; pending: string }> = {
+const REFUND_WORDS: Record<OrderMoneyPart["kind"], { done: string; pending: string }> = {
   gift_card: { done: "Visszaírtuk az ajándékkártyádra", pending: "Visszaírjuk az ajándékkártyádra" },
   card: { done: "Visszatérítettük a bankkártyádra", pending: "Visszatérítjük a bankkártyádra" },
   card_hold: { done: "Feloldottuk a zárolást a bankkártyádon", pending: "Feloldódik a zárolás a bankkártyádon" },
@@ -81,7 +81,7 @@ const REFUND_WORDS: Record<OrderRefundPart["kind"], { done: string; pending: str
 const BANK_NOTE = "Hogy a bankod mikor írja jóvá a számládon, az a banktól függ."
 
 /** The mail's lines on the money; `null`: it could not be read, so nothing is claimed about how it goes back. */
-export const refundLines = (refunds: readonly OrderRefundPart[] | null): string[] =>
+export const refundLines = (refunds: readonly OrderMoneyPart[] | null): string[] =>
   refunds === null
     ? ["Ha a rendelésre már fizettél, a pénzedet visszakapod."]
     : [
@@ -91,7 +91,7 @@ export const refundLines = (refunds: readonly OrderRefundPart[] | null): string[
 
 type StatusCopy = { eyebrow: string; title: string; subject: string; lead: string[] }
 
-const copy = (status: StatusMailStatus, order: LoadedOrder, refunds: readonly OrderRefundPart[] | null): StatusCopy => {
+const copy = (status: StatusMailStatus, order: LoadedOrder, refunds: readonly OrderMoneyPart[] | null): StatusCopy => {
   const id = `#${order.display_id}`
   const method = order.shipping.map((method) => method.name).filter(Boolean)[0]
   switch (status) {
@@ -161,7 +161,7 @@ const dueOnPickup = (status: StatusMailStatus, order: LoadedOrder): number | nul
 export const renderStatusMail = (
   status: StatusMailStatus,
   order: LoadedOrder,
-  refunds: readonly OrderRefundPart[] | null = null
+  refunds: readonly OrderMoneyPart[] | null = null
 ): MailContent => {
   const words = copy(status, order, refunds)
   const due = dueOnPickup(status, order)
@@ -210,7 +210,7 @@ export type StatusMailDeps = {
   /** A "Feladtuk" mail (`order-shipped`) that did not fail, for this order. */
   shippedMailSent(orderId: string): Promise<boolean>
   /** Every part of the money of an order just closed as unsuccessful; `null` when it cannot be read. Never throws. */
-  refundsOf(orderId: string): Promise<OrderRefundPart[] | null>
+  refundsOf(orderId: string): Promise<OrderMoneyPart[] | null>
 }
 
 export type StatusMailSkip =

@@ -23,7 +23,7 @@ import { storedOrderPaymentOf } from "../order-payment/state"
 import { BALANCE_REFERENCE_KEY } from "../order-payment/transfer-receipt"
 import type { PaymentRole } from "../payment-eligibility"
 import type { ProblemKind } from "../../../modules/order-problem-report/types"
-import { isCalledOff, type OrderRefundPart, type RefundOrder } from "../order-refunds"
+import { heldWithShippedOrder, isCalledOff, type OrderRefundPart, type RefundOrder } from "../order-refunds"
 
 export type GuestOrderSource = {
   id: string
@@ -126,6 +126,8 @@ export type GuestOrderView = {
   points_credit?: number
   /** a called-off order: what goes back to the customer, by means of payment, and whether it did (`order-refunds.ts`) */
   refunds?: OrderRefundPart[]
+  /** a called-off pickup half whose card money is its shipped order's: this order cannot say what goes back. Present only then. */
+  payment_on_shipped_order?: true
   /**
    * called off before anything left the shop (`order-dispatch.ts`): the page offers no withdrawal and no problem report, and
    * their routes refuse them. Present only then.
@@ -292,6 +294,9 @@ export const guestOrderView = (
   ...(source.gift_card ? { gift_card: source.gift_card } : {}),
   ...(source.points_credit ? { points_credit: source.points_credit } : {}),
   ...(refunds ? { refunds } : {}),
+  ...(source.refund_facts && heldWithShippedOrder(source.refund_facts, status?.status ?? null)
+    ? { payment_on_shipped_order: true as const }
+    : {}),
   ...(extra.cancelledBeforeDispatch ? { cancelled_before_dispatch: true as const } : {}),
   ...(extra.invoiceAvailable === undefined ? {} : { invoice_available: extra.invoiceAvailable }),
   shipping: source.shipping_method

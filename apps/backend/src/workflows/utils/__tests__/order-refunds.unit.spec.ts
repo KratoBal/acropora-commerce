@@ -1,6 +1,7 @@
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { GIFT_CARD_MODULE } from "../../../modules/gift-card"
+import { LOYALTY_MODULE } from "../../../modules/loyalty"
 import { GIVEN_BACK_METADATA_KEY } from "../cancel-on-unsuccessful-close"
 import { calledOffMoneyParts, orderRefundParts, orderRefundsOf, type GiftCardLedgerRow, type RefundOrder } from "../order-refunds"
 
@@ -153,6 +154,15 @@ describe("every part, for the closing mail (card 3d48e648)", () => {
     }
   })
 
+  // red: the pages saying "Feloldottuk a zárolást" beside the points, while the shipped order still holds the money
+  it("a pickup half paid by points and the shared hold: the points are told, the hold is not", () => {
+    const credit = { id: "cl_p", reference: "loyalty_points", reference_id: "c_1", amount: 500, metadata: { cart_id: "cart_1", points: 500 } }
+    const half = (metadata: Record<string, unknown>) =>
+      orderRefundParts(order({ metadata, credit_lines: [credit] }, [paid(STRIPE, 0, 0, { amount: 5000, canceled_at: "2026-12-25" })]), null, [])
+    expect(half({ acropora_parent_order_id: "o_0" })?.map((part) => part.kind)).toEqual(["points"])
+    expect(half({})?.map((part) => part.kind)).toEqual(["card_hold", "points"])
+  })
+
   it("cash on delivery that was never taken over: called off, and no part at all; an order not called off has no answer", () => {
     expect(all(card({}, [paid("pp_acropora_cod", 0)]))).toEqual([])
     expect(all(card({ status: "pending" }, [paid(STRIPE, 5000)]), "confirmed")).toBeUndefined()
@@ -183,6 +193,37 @@ describe("the ledger's read", () => {
     expect(list.mock.calls[0]![0]).toEqual({ gift_card_id: ["gc_1"], reference: ["cart_1"], kind: ["redeem", "refund"] })
     expect(list.mock.calls[0]![1]).toMatchObject({ take: null })
     expect([...parts]).toEqual([["o_1", [{ kind: "gift_card", amount: 3000, done: true }]]])
+  })
+
+  it("the points are told by their own ledger, once a cart; unreadable, the order keeps its general sentence", async () => {
+    const line = (id: string, cart: string, points: number) => ({
+      id,
+      reference: "loyalty_points",
+      reference_id: "cus_1",
+      amount: points,
+      metadata: { cart_id: cart, points },
+    })
+    const paidByPoints = order({ credit_lines: [line("a", "cart_1", 500), line("b", "cart_1", 500), line("c", "cart_2", 200)] }, [paid(STRIPE, 5000, 5000)])
+    const read = async (entries: jest.Mock, partsOf?: typeof orderRefundParts) => {
+      const container = {
+        resolve: (key: string) => (key === LOYALTY_MODULE ? { listLoyaltyEntries: entries } : { warn: jest.fn() }),
+      } as never
+      return (await orderRefundsOf(container, [{ order: paidByPoints, business: null }], partsOf)).get("o_1")
+    }
+    const entries = jest.fn().mockResolvedValue([{ id: "l", reference: "reverse:cart_1" }])
+    expect(await read(entries)).toEqual([
+      { kind: "card", amount: 5000, done: true },
+      { kind: "points", amount: 500, done: true },
+      { kind: "points", amount: 200, done: false },
+    ])
+    expect(entries.mock.calls[0]).toEqual([
+      { reference: ["reverse:cart_1", "reverse:cart_2"] },
+      { select: ["id", "reference"], take: null },
+    ])
+    const down = jest.fn().mockRejectedValue(new Error("down"))
+    expect(await read(down)).toBeUndefined()
+    // the mail tells the money, whatever the points' ledger does
+    expect(await read(down, calledOffMoneyParts)).toEqual([{ kind: "card", amount: 5000, done: true }])
   })
 
   it("no gift card, no read", async () => {

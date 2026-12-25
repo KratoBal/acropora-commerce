@@ -2,7 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { refundPaymentWorkflow } from "@medusajs/medusa/core-flows"
 
-import type { CancelOrderFacts, OrderCancelOperations } from "./order-cancel-guard"
+import { CANCEL_REFUND_NOTE, type CancelOrderFacts, type OrderCancelOperations } from "./order-cancel-guard"
 import { PICKUP_ORDER_METADATA_KEY } from "./split-completion"
 
 const sum = (rows: any[] | undefined) =>
@@ -74,7 +74,7 @@ export const orderCancelOperations = (
 
     refund: async (paymentId, amount) => {
       await refundPaymentWorkflow(container).run({
-        input: { payment_id: paymentId, amount, created_by: actorId },
+        input: { payment_id: paymentId, amount, created_by: actorId, note: CANCEL_REFUND_NOTE },
       })
     },
   }

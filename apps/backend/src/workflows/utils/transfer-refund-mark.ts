@@ -2,7 +2,9 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
 import { BANK_TRANSFER_PROVIDER_ID } from "../../modules/acropora-transfer"
+import { amountOf } from "./gift-card-credit"
 import { cleanSettleText, SETTLED_BY_MAX } from "./manual-refund-settle"
+import { CANCEL_REFUND_NOTE } from "./order-cancel-guard"
 import { orderPaymentLock } from "./order-payment/lock"
 
 /**
@@ -30,18 +32,42 @@ export type TransferRefundOrder = {
   status?: string | null
   metadata?: Record<string, unknown> | null
   payment_collections?:
-    | ({ payments?: ({ provider_id?: string | null; captures?: ({ amount?: unknown } | null)[] | null } | null)[] | null } | null)[]
+    | ({
+        payments?:
+          | ({
+              provider_id?: string | null
+              captures?: ({ amount?: unknown } | null)[] | null
+              refunds?: ({ amount?: unknown; note?: string | null } | null)[] | null
+            } | null)[]
+          | null
+      } | null)[]
     | null
 }
 
-/** What came in by bank transfer: the captured amount of the order's transfer payments. */
-export const capturedByTransfer = (order: TransferRefundOrder): number =>
+/**
+ * What a person had already sent back of a canceled order's payment BEFORE the cancellation: the refunds beside the
+ * cancellation's own booking (`CANCEL_REFUND_NOTE`). Nothing carries that note on an order canceled before the note existed:
+ * then the two cannot be told apart, and nothing is claimed.
+ */
+export const refundedBeforeCancel = (refunds: readonly ({ amount?: unknown; note?: string | null } | null)[] | null | undefined): number => {
+  const rows = (refunds ?? []).filter((row) => !!row)
+  if (!rows.some((row) => row?.note === CANCEL_REFUND_NOTE)) return 0
+  return rows.filter((row) => row?.note !== CANCEL_REFUND_NOTE).reduce((total, row) => total + amountOf(row?.amount), 0)
+}
+
+/** What came in by bank transfer and is still here: the captured amount of the order's transfer payments, less what went back before the cancellation (card 422d87e9). */
+export const owedByTransfer = (order: TransferRefundOrder): number =>
   Math.round(
     (order.payment_collections ?? [])
       .flatMap((collection) => collection?.payments ?? [])
       .filter((payment) => payment?.provider_id === BANK_TRANSFER_PROVIDER_ID)
-      .flatMap((payment) => payment?.captures ?? [])
-      .reduce((total, capture) => total + Number(capture?.amount ?? 0), 0)
+      .reduce(
+        (total, payment) =>
+          total +
+          (payment?.captures ?? []).reduce((sum, capture) => sum + amountOf(capture?.amount), 0) -
+          refundedBeforeCancel(payment?.refunds),
+        0
+      )
   )
 
 export type TransferRefundInput = { amount: number; refunded_on: string; by: string }
@@ -73,7 +99,7 @@ export const decideTransferRefund = (
   if (order.status !== "canceled") return { action: "not_canceled" }
   const first = transferRefundMarkOf(order.metadata)
   if (first) return { action: "already", mark: first }
-  const received = capturedByTransfer(order)
+  const received = owedByTransfer(order)
   if (!(received > 0)) return { action: "nothing_received" }
   if (input.amount !== received) return { action: "amount_differs", amount: received }
   if (!isPastOrToday(input.refunded_on, now)) return { action: "bad_day" }
@@ -90,7 +116,8 @@ export type TransferRefundState = { recordable: boolean; amount: number; record:
 
 export const transferRefundStateOf = (order: TransferRefundOrder): TransferRefundState => {
   const record = transferRefundMarkOf(order.metadata)
-  const amount = capturedByTransfer(order)
+  // once recorded, the amount is the record's: that is what was sent
+  const amount = record?.amount ?? owedByTransfer(order)
   return { recordable: order.status === "canceled" && !record && amount > 0, amount, record }
 }
 
@@ -100,6 +127,8 @@ const ORDER_FIELDS = [
   "metadata",
   "payment_collections.payments.provider_id",
   "payment_collections.payments.captures.amount",
+  "payment_collections.payments.refunds.amount",
+  "payment_collections.payments.refunds.note",
 ]
 
 const loadOrder = async (container: MedusaContainer, orderId: string): Promise<TransferRefundOrder | null> => {

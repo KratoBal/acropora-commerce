@@ -4,8 +4,8 @@ import { join } from "node:path"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { GIFT_CARD_MODULE } from "../../../../modules/gift-card"
-import type { OrderRefundPart } from "../../order-refunds"
-import { statusMailOperations } from "../operations"
+import type { OrderMoneyPart } from "../../order-refunds"
+import { orderMailOperations, statusMailOperations } from "../operations"
 import type { LoadedOrder } from "../prepare"
 import {
   isStatusMailStatus,
@@ -50,7 +50,7 @@ const rendeles = (over: Partial<LoadedOrder> = {}): LoadedOrder => ({
   ...over,
 })
 
-const deps = (order: LoadedOrder | null, { sent = false, shipped = false, refunds = null as OrderRefundPart[] | null } = {}) => ({
+const deps = (order: LoadedOrder | null, { sent = false, shipped = false, refunds = null as OrderMoneyPart[] | null } = {}) => ({
   loadOrder: jest.fn(async () => order),
   alreadySent: jest.fn(async () => sent),
   shippedMailSent: jest.fn(async () => shipped),
@@ -99,7 +99,7 @@ describe("the Készletezés alatt and Sikertelenül lezárt mails", () => {
   })
 
   it("Sikertelenül lezárt says the order was closed and what goes back, and never claims progress", async () => {
-    const refunds: OrderRefundPart[] = [
+    const refunds: OrderMoneyPart[] = [
       { kind: "gift_card", amount: 3000, done: false },
       { kind: "card", amount: 11000, done: true },
     ]
@@ -121,7 +121,7 @@ describe("the Készletezés alatt and Sikertelenül lezárt mails", () => {
   })
 
   it("the hold is told of a held card only; no money, no word of money; unread, nothing is claimed about how it goes back", () => {
-    const text = (refunds: OrderRefundPart[] | null) => renderStatusMail("closed_unsuccessfully", rendeles({ payment: "COD" }), refunds).text
+    const text = (refunds: OrderMoneyPart[] | null) => renderStatusMail("closed_unsuccessfully", rendeles({ payment: "COD" }), refunds).text
     expect(refundLines([{ kind: "card_hold", amount: 14000, done: true }])).toEqual([expect.stringMatching(/^Feloldottuk a zárolást a bankkártyádon: 14/)])
     expect(refundLines([])).toEqual([])
     expect(text([])).not.toMatch(/kártyá|vissza|zárol|fizettél/i)
@@ -182,6 +182,31 @@ describe("the Készletezés alatt and Sikertelenül lezárt mails", () => {
     expect(await read({ ...hold, canceled_at: null }, half)).toBeNull()
     expect(await read(hold, null)).toEqual([{ kind: "card_hold", amount: 12000, done: true }])
     expect(await read(charged, half)).toEqual([{ kind: "card", amount: 12000, done: true }])
+  })
+
+  // red: "Végösszeg: 0 Ft" under rows of 11 500 Ft; or the payment link's page losing the amount that is really to pay
+  it("a cancelled order's total is its rows', less the card and the points; the payment page's loader keeps Medusa's", async () => {
+    const row = {
+      id: "order_42",
+      display_id: 42,
+      status: "canceled",
+      email: "vevo@example.test",
+      total: 0,
+      items: [{ id: "i1", title: "Haleledel", quantity: 1, total: 8000 }],
+      shipping_methods: [{ id: "s1", name: "GLS", total: 3500 }],
+      credit_lines: [
+        { id: "c1", reference: "gift_card", amount: 3000 },
+        { id: "c2", reference: "loyalty_points", amount: 500 },
+        // the line Medusa zeroes a cancelled order with
+        { id: "c3", reference: "order", amount: 8000 },
+      ],
+      payment_collections: [],
+    }
+    const container = (over: object = {}) =>
+      ({ resolve: () => ({ graph: async () => ({ data: [{ ...row, ...over }] }) }) }) as never
+    expect((await statusMailOperations(container()).loadOrder("order_42"))?.total).toBe(8000)
+    expect((await statusMailOperations(container({ status: "pending", total: 11400 })).loadOrder("order_42"))?.total).toBe(11400)
+    expect((await orderMailOperations(container()).loadOrder("order_42"))?.total).toBe(0)
   })
 
   it("a gift card whose ledger cannot be read: null, never the other part alone and never an empty list", async () => {

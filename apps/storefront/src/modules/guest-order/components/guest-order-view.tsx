@@ -5,6 +5,8 @@ import {
   carrierName,
   isSplitPurchase,
   orderedForPage,
+  CALLED_OFF_MAYBE_PAID_TEXT,
+  CALLED_OFF_REFUND_TEXT,
   CANCELLED_UNPAID_TEXT_KEYS,
   paymentTextKeys,
   safeTrackingUrl,
@@ -16,7 +18,11 @@ import {
 import { penzNelkulLemondott } from "@lib/util/penz-nelkul"
 import { levonasSorok, sorAr } from "@lib/util/levonas-sorok"
 import { convertToLocale } from "@lib/util/money"
-import { mindVisszajart } from "@lib/util/visszajaro"
+import {
+  lemondott,
+  vegosszeg,
+  visszateritestIgerhet,
+} from "@lib/util/lemondott-rendeles"
 import { submitWithdrawal } from "@lib/data/withdrawal"
 import { A2Button as Button } from "@modules/common/components/a2-button"
 import VisszajaroLista from "@modules/common/components/visszajaro"
@@ -130,29 +136,44 @@ function OrderBlock({
   const offer = withdrawalOffer(order)
   const money = (amount: number) =>
     convertToLocale({ amount, currency_code: order.currency_code })
+  const calledOff = lemondott(order.canceled, order.business_status?.status)
+  const osszegek = [
+    ...order.items.map((item) => item.total),
+    ...(order.shipping ? [order.shipping.amount] : []),
+  ]
   const penzNelkul = penzNelkulLemondott({
-    lemondott:
-      !!order.canceled ||
-      order.business_status?.status === "closed_unsuccessfully",
+    lemondott: calledOff,
     fizetesiAllapot: order.payment_status,
-    osszegek: [
-      ...order.items.map((item) => item.total),
-      ...(order.shipping ? [order.shipping.amount] : []),
-    ],
+    osszegek,
     pontok: order.points_credit ?? 0,
     ajandekkartya: order.gift_card ?? 0,
   })
   const allapot = order.business_status
     ? statusTextKeys(order.business_status.status)
     : null
-  // everything is back already: "visszatérítjük, 14 napon belül" would promise what has happened
-  const status = penzNelkul
-    ? CANCELLED_UNPAID_TEXT_KEYS
-    : allapot &&
-        order.business_status?.status === "closed_unsuccessfully" &&
-        mindVisszajart(order.refunds)
-      ? { label: allapot.label, text: CANCELLED_UNPAID_TEXT_KEYS.text }
-      : allapot
+  // "visszatérítjük, 14 napon belül" stands only where money is still to go back; an order cancelled in Medusa whose business
+  // status was left behind ("Beérkezett") says that it is cancelled (card 73146abe)
+  const status = !calledOff
+    ? allapot
+    : {
+        label:
+          !penzNelkul &&
+          order.business_status?.status === "closed_unsuccessfully" &&
+          allapot
+            ? allapot.label
+            : CANCELLED_UNPAID_TEXT_KEYS.label,
+        text:
+          !penzNelkul &&
+          visszateritestIgerhet({
+            refunds: order.refunds,
+            fizetesiAllapot: order.payment_status,
+            ajandekkartya: order.gift_card,
+          })
+            ? CALLED_OFF_REFUND_TEXT
+            : order.payment_on_shipped_order
+              ? CALLED_OFF_MAYBE_PAID_TEXT
+              : CANCELLED_UNPAID_TEXT_KEYS.text,
+      }
   const fizetesiSor = paymentTextKeys(
     order.payment_status,
     order.payment_kind ?? null,
@@ -201,7 +222,7 @@ function OrderBlock({
         <p className="text-[11px] font-bold tracking-[0.08em] text-acr-slate">
           {t("guestOrder.statusHeading")}
         </p>
-        {(order.business_status || penzNelkul) && (
+        {(order.business_status || calledOff) && (
           <>
             <p className="text-[16px] font-semibold text-acr-ink">
               {status ? t(status.label) : order.business_status?.label}
@@ -316,7 +337,7 @@ function OrderBlock({
                   </p>
                 )}
               </>
-            ) : (
+            ) : calledOff ? null : (
               <p className="text-[13px] text-acr-slate">
                 {t("guestOrder.trackingNone")}
               </p>
@@ -372,7 +393,15 @@ function OrderBlock({
         <li className="flex justify-between gap-x-4 border-t border-acr-slate/30 pt-1 font-semibold">
           <span>{t("guestOrder.totalLine")}</span>
           <span className="whitespace-nowrap" data-testid="guest-order-total">
-            {money(order.total)}
+            {money(
+              vegosszeg({
+                canceled: order.canceled,
+                total: order.total,
+                osszegek,
+                ajandekkartya: order.gift_card,
+                pontok: order.points_credit,
+              }),
+            )}
           </span>
         </li>
       </ul>

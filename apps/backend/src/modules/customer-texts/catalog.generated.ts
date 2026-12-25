@@ -4928,6 +4928,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "The order could not be fulfilled."
   },
   {
+    "key": "guestOrder.status.cancelled.maybePaid",
+    "group": "rendeles-allapota",
+    "hu": "A rendelés nem teljesült. Ha már fizettél rá, a pénzedet visszakapod.",
+    "en": "The order could not be fulfilled. If you have already paid for it, you will get your money back."
+  },
+  {
     "key": "guestOrder.payment.awaiting.label",
     "group": "rendeles-allapota",
     "hu": "Fizetésre vár",
@@ -5088,6 +5094,24 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "rendeles-allapota",
     "hu": "Visszatérítjük",
     "en": "To be refunded"
+  },
+  {
+    "key": "guestOrder.refunds.points.done",
+    "group": "rendeles-allapota",
+    "hu": "Visszaírtuk a hűségpontjaidat",
+    "en": "Your loyalty points put back"
+  },
+  {
+    "key": "guestOrder.refunds.points.pending",
+    "group": "rendeles-allapota",
+    "hu": "Visszaírjuk a hűségpontjaidat",
+    "en": "Your loyalty points to be put back"
+  },
+  {
+    "key": "guestOrder.refunds.pointsAmount",
+    "group": "rendeles-allapota",
+    "hu": "{count} pont",
+    "en": "{count} points"
   },
   {
     "key": "guestOrder.refunds.bankNote",

@@ -499,3 +499,98 @@ describe("a called-off order nothing was paid on", () => {
     expect(status).toContain("visszatérítjük")
   })
 })
+
+/*
+  A CALLED-OFF ORDER SAYS ONLY WHAT IS TRUE OF IT (card 73146abe; seen on the test shop, 2026-12-25). WHAT TURNS THIS RED: money
+  promised back that was never taken; "Végösszeg 0 Ft" under rows that say otherwise; a parcel number promised for a parcel that
+  will not be sent; "Megkaptuk a rendelésedet" on an order that is cancelled.
+*/
+describe("a called-off order", () => {
+  const status = (code: string, label: string) => ({
+    status: code,
+    label,
+    updated_at: "2026-12-25T08:00:00.000Z",
+    history: [],
+  })
+  const off: GuestOrder = {
+    ...base,
+    canceled: true,
+    total: 0,
+    tracking: null,
+    payment_status: "canceled",
+    payment_kind: "card",
+    business_status: status("closed_unsuccessfully", "Sikertelenül lezárt"),
+    items: [{ id: "item_1", title: "Kő", quantity: 1, total: 8000 }],
+    shipping: { ...base.shipping!, amount: 9999 },
+  }
+  const show = (over: Partial<GuestOrder> = {}) => {
+    cleanup()
+    render(<GuestOrderView orders={[{ ...off, ...over }]} />)
+    const text = (id: string) =>
+      (screen.getByTestId(id).textContent ?? "").replace(/\s/g, " ")
+    return {
+      status: text("guest-order-status"),
+      total: text("guest-order-total"),
+      page: text("guest-order-1042"),
+    }
+  }
+
+  it("a card that was never charged: no money is promised back", () => {
+    const page = show()
+    expect(page.status).toContain("Sikertelenül lezárt")
+    expect(page.status).toContain("A rendelés nem teljesült.")
+    expect(page.page).not.toContain("visszatérítjük")
+  })
+
+  it("a pickup half whose money is its shipped order's: it cannot tell, and says so", () => {
+    expect(show({ payment_on_shipped_order: true }).status).toContain(
+      "Ha már fizettél rá, a pénzedet visszakapod.",
+    )
+    expect(show().status).not.toContain("Ha már fizettél")
+  })
+
+  it("money still to go back is promised, whether a part or the payment status says it", () => {
+    const transfer = { kind: "transfer", amount: 17999 } as const
+    for (const over of [
+      { refunds: [{ ...transfer, done: false }] },
+      { payment_status: "captured" },
+      // the gift card's ledger could not be read: the shop sent no parts
+      { payment_status: "not_paid", gift_card: 3000 },
+    ])
+      expect(show(over).status).toContain("visszatérítjük, 14 napon belül")
+    for (const over of [
+      { refunds: [{ ...transfer, done: true }] },
+      { payment_status: "refunded" },
+      { payment_status: "not_paid", payment_kind: "cod" as const },
+      {
+        refunds: [
+          { kind: "points" as const, amount: 500, done: false },
+          { kind: "card_hold" as const, amount: 9000, done: false },
+        ],
+      },
+    ])
+      expect(show(over).status).not.toContain("visszatérítjük")
+  })
+
+  it("the total is its rows', less the card and the points; the shop's own on an order that was not cancelled", () => {
+    expect(show().total).toBe("17 999 Ft")
+    expect(show({ gift_card: 3000, points_credit: 499 }).total).toBe(
+      "14 500 Ft",
+    )
+    expect(show({ canceled: false, total: 17000 }).total).toBe("17 000 Ft")
+  })
+
+  it("no parcel number is promised; one that was given stays", () => {
+    expect(show().page).not.toContain("csomagszám akkor")
+    expect(show({ canceled: false }).page).not.toContain("csomagszám akkor")
+    expect(show({ tracking: base.tracking }).page).toContain("CLFOX0123456789")
+  })
+
+  it("cancelled while its status was left behind: Lemondva, not Beérkezett", () => {
+    const page = show({
+      business_status: status("pending_processing", "Feldolgozásra vár"),
+    })
+    expect(page.status).toContain("Lemondva")
+    expect(page.page).not.toContain("Megkaptuk")
+  })
+})
