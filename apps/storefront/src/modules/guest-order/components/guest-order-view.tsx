@@ -422,8 +422,10 @@ function OrderBlock({
 
       {email && order.items.length > 0 && (
         <div className="flex flex-col gap-y-3">
-          <GuestInvoice order={order} email={email} />
-          {!reporting && (
+          {order.invoice_available !== false && (
+            <GuestInvoice order={order} email={email} />
+          )}
+          {!reporting && !order.cancelled_before_dispatch && (
             <Button
               type="button"
               variant="secondary"

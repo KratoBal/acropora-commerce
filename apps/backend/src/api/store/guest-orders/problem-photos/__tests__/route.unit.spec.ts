@@ -1,4 +1,9 @@
 const accessibleOrder = jest.fn()
+const cancelledBeforeDispatchOf = jest.fn()
+jest.mock("../../../../../workflows/utils/order-dispatch", () => ({
+  CANCELLED_BEFORE_DISPATCH: { type: "order_cancelled", message: "Lemondott rendelés." },
+  cancelledBeforeDispatchOf: (...args: unknown[]) => cancelledBeforeDispatchOf(...args),
+}))
 const storePhotoWithinCap = jest.fn()
 const unattachedPhotoCount = jest.fn()
 jest.mock("../../../../../workflows/utils/problem-report/report", () => ({
@@ -31,6 +36,7 @@ const run = async (content: string) => {
 }
 
 beforeEach(() => {
+  cancelledBeforeDispatchOf.mockReset().mockResolvedValue(false)
   accessibleOrder.mockResolvedValue({ id: "order_1", itemIds: [] })
   unattachedPhotoCount.mockResolvedValue(0)
   storePhotoWithinCap.mockResolvedValue({ id: "img_1", url: "https://x/y.jpg" })
@@ -48,6 +54,14 @@ describe("POST /store/guest-orders/problem-photos", () => {
     expect(status).toHaveBeenCalledWith(404)
     expect(json).toHaveBeenCalledWith({ message: "Nem találtuk a rendelést." })
     expect(unattachedPhotoCount).not.toHaveBeenCalled()
+    expect(storePhotoWithinCap).not.toHaveBeenCalled()
+  })
+
+  it("an order called off before anything left the shop is a 410, and nothing is stored", async () => {
+    cancelledBeforeDispatchOf.mockResolvedValue(true)
+    const { status } = await run(JPEG_B64)
+    expect(status).toHaveBeenCalledWith(410)
+    expect(cancelledBeforeDispatchOf.mock.calls[0][1]).toBe("order_1")
     expect(storePhotoWithinCap).not.toHaveBeenCalled()
   })
 

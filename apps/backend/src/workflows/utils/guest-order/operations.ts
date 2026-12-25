@@ -28,7 +28,9 @@ import {
   type StoredWithdrawal,
 } from "./lookup"
 import { ORDER_MONEY_FIELDS, orderMoneyOf } from "../order-money"
+import { cancelledBeforeDispatchOf } from "../order-dispatch"
 import { ORDER_REFUND_FIELDS, orderRefundsOf } from "../order-refunds"
+import { invoiceLinkConfig, requestInvoiceLinks } from "./invoice-link"
 
 /**
  * The Medusa side of the guest order lookup. It asks for the fields the customer-safe view names and
@@ -64,6 +66,9 @@ const ORDER_FIELDS = [
   "shipping_methods.total",
   ...ORDER_MONEY_FIELDS,
 ]
+
+/** The customer waits for the order page, not for the invoice: a slow OS leaves the button as it was. */
+const INVOICE_CHECK_TIMEOUT_MS = 2500
 
 const label = (status: string): string => ORDER_BUSINESS_STATUS_LABELS[status as OrderBusinessStatus] ?? status
 
@@ -274,6 +279,12 @@ export const guestOrderOperations = (container: MedusaContainer): GuestOrderDeps
       }
     },
     liveAnimalOf: (orderId) => liveAnimalOfOrder(container, orderId),
+    cancelledBeforeDispatchOf: (orderId) => cancelledBeforeDispatchOf(container, orderId),
+    invoiceAvailableOf: async (orderId) => {
+      // the links that come with the answer are dropped: a link is single use, and the button asks for its own
+      const outcome = await requestInvoiceLinks(orderId, invoiceLinkConfig(), { timeoutMs: INVOICE_CHECK_TIMEOUT_MS })
+      return outcome.kind === "ok" ? outcome.documents.length > 0 : undefined
+    },
     refundsOf: async (source, business) =>
       source.refund_facts
         ? (await orderRefundsOf(container, [{ order: source.refund_facts, business }])).get(source.id)

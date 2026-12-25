@@ -89,6 +89,17 @@ describe("what the order block draws", () => {
     expect(withdrawalOffer(order({ items: [] }))).toBe("none")
   })
 
+  it("draws nothing for an order called off before anything left the shop, a live animal one included", () => {
+    expect(withdrawalOffer(order({ cancelled_before_dispatch: true }))).toBe(
+      "none",
+    )
+    expect(
+      withdrawalOffer(
+        order({ cancelled_before_dispatch: true, live_animal: true }),
+      ),
+    ).toBe("none")
+  })
+
   it("draws the legal placeholder, not the button, for an order that holds a live animal", () => {
     expect(withdrawalOffer(order({ live_animal: true }))).toBe("live_animal")
   })
@@ -150,6 +161,7 @@ describe("the failures", () => {
     [429, "too_many"],
     [400, "invalid"],
     [409, "duplicate"],
+    [410, "cancelled"],
     [500, "unavailable"],
     [undefined, "unavailable"],
   ] as const)("status %s is %s", (status, failure) => {
@@ -159,6 +171,7 @@ describe("the failures", () => {
   it("keeps a lockout, an unknown order and an already declared line apart from the generic error", () => {
     expect(withdrawalFailureKey("too_many")).toBe("guestOrder.errorTooMany")
     expect(withdrawalFailureKey("not_found")).toBe("guestOrder.errorNotFound")
+    expect(withdrawalFailureKey("cancelled")).toBe("guestOrder.errorCancelled")
     expect(withdrawalFailureKey("duplicate")).toBe(
       "guestOrder.withdrawal.errorDuplicate",
     )

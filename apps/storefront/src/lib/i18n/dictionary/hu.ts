@@ -1787,6 +1787,10 @@ export const hu = {
       ".",
     errorTooMany:
       "Túl sok sikertelen próbálkozás történt. Próbáld újra 15 perc múlva, vagy írj nekünk.",
+    errorCancelled:
+      "Ezt a rendelést lemondtuk, mielőtt feladtuk volna, ezért ehhez nem tudunk nyilatkozatot vagy bejelentést fogadni. Ha kérdésed van, írj nekünk: " +
+      CEG.email +
+      ".",
     errorUnavailable:
       "Most nem tudjuk megmutatni a rendelést. Próbáld újra kicsit később, vagy írj nekünk: " +
       CEG.email +

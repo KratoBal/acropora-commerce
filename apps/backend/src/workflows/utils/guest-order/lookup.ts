@@ -23,7 +23,7 @@ import { storedOrderPaymentOf } from "../order-payment/state"
 import { BALANCE_REFERENCE_KEY } from "../order-payment/transfer-receipt"
 import type { PaymentRole } from "../payment-eligibility"
 import type { ProblemKind } from "../../../modules/order-problem-report/types"
-import type { OrderRefundPart, RefundOrder } from "../order-refunds"
+import { isCalledOff, type OrderRefundPart, type RefundOrder } from "../order-refunds"
 
 export type GuestOrderSource = {
   id: string
@@ -126,6 +126,13 @@ export type GuestOrderView = {
   points_credit?: number
   /** a called-off order: what goes back to the customer, by means of payment, and whether it did (`order-refunds.ts`) */
   refunds?: OrderRefundPart[]
+  /**
+   * called off before anything left the shop (`order-dispatch.ts`): the page offers no withdrawal and no problem report, and
+   * their routes refuse them. Present only then.
+   */
+  cancelled_before_dispatch?: true
+  /** a called-off order only: whether the OS has an invoice to download; absent when it could not be asked (the button stays) */
+  invoice_available?: boolean
   shipping: {
     /** the shipping's price after a coupon, and before it when the two differ */
     amount?: number
@@ -262,6 +269,7 @@ export const guestOrderView = (
   withdrawals: readonly StoredWithdrawal[] = [],
   liveAnimal = false,
   refunds: OrderRefundPart[] | undefined = undefined,
+  extra: { cancelledBeforeDispatch?: boolean; invoiceAvailable?: boolean } = {},
 ): GuestOrderView => ({
   display_id: source.display_id,
   created_at: iso(source.created_at),
@@ -284,6 +292,8 @@ export const guestOrderView = (
   ...(source.gift_card ? { gift_card: source.gift_card } : {}),
   ...(source.points_credit ? { points_credit: source.points_credit } : {}),
   ...(refunds ? { refunds } : {}),
+  ...(extra.cancelledBeforeDispatch ? { cancelled_before_dispatch: true as const } : {}),
+  ...(extra.invoiceAvailable === undefined ? {} : { invoice_available: extra.invoiceAvailable }),
   shipping: source.shipping_method
     ? {
         ...(source.shipping_method.amount === undefined ? {} : { amount: source.shipping_method.amount }),
@@ -314,6 +324,10 @@ export type GuestOrderDeps = {
   liveAnimalOf(orderId: string): Promise<boolean>
   /** What goes back to the customer of a called-off order, by means of payment; `undefined` when there is nothing to say. */
   refundsOf(source: GuestOrderSource, businessStatus: string | null): Promise<OrderRefundPart[] | undefined>
+  /** Whether a called-off order was called off before anything left the shop (false when it cannot be read). */
+  cancelledBeforeDispatchOf(orderId: string): Promise<boolean>
+  /** Whether the OS has an invoice of the order to download; `undefined` when it cannot be asked. */
+  invoiceAvailableOf(orderId: string): Promise<boolean | undefined>
 }
 
 /**
@@ -345,14 +359,21 @@ export const lookupGuestOrders = async (
   return Promise.all(
     [order, ...siblings].map(async (source) => {
       const status = await deps.statusOf(source.id)
-      return guestOrderView(
-        source,
-        status,
-        await deps.problemReportsOf(source.id),
-        await deps.withdrawalsOf(source.id),
-        await deps.liveAnimalOf(source.id),
-        await deps.refundsOf(source, status?.status ?? null),
-      )
+      const business = status?.status ?? null
+      // a live order costs no extra read: its invoice button answers by itself, and the OS limits how often it can be asked
+      const calledOff = isCalledOff({ status: source.order_status }, business)
+      const [reports, withdrawals, liveAnimal, refunds, cancelledBeforeDispatch, invoiceAvailable] = await Promise.all([
+        deps.problemReportsOf(source.id),
+        deps.withdrawalsOf(source.id),
+        deps.liveAnimalOf(source.id),
+        deps.refundsOf(source, business),
+        calledOff ? deps.cancelledBeforeDispatchOf(source.id) : false,
+        calledOff ? deps.invoiceAvailableOf(source.id) : undefined,
+      ])
+      return guestOrderView(source, status, reports, withdrawals, liveAnimal, refunds, {
+        cancelledBeforeDispatch,
+        invoiceAvailable,
+      })
     }),
   )
 }

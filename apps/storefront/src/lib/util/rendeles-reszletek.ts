@@ -2,7 +2,7 @@
  * A RENDELES RESZLETEI (P5, 249:96; mobilon 249:252): a fizetesi mod, az
  * osszesito sorai, a termektetelek. Tiszta fuggvenyek a Medusa rendelesebol.
  */
-import { paymentInfoMap } from "@lib/constants"
+import { isStripeLike, paymentInfoMap } from "@lib/constants"
 import {
   ajandekkartyaJovairas,
   ajandekkartyavalFizetve,
@@ -67,7 +67,8 @@ export function fizetesiMod(
     gyujtemeny?.payments?.[0]?.provider_id ??
     gyujtemeny?.payment_sessions?.[0]?.provider_id ??
     ""
-  // a ket sajat szerep (bolti fizetes, utanvet) a lap nyelven; a tobbi a szolgaltato neve
+  // a bolt fizetesi modjai a lap nyelven; a tobbi a szolgaltato neve
+  if (isStripeLike(szolgaltato)) return t("checkoutPayment.cardShort")
   if (szolgaltato === "pp_system_default")
     return t("checkoutPayment.modePayAtStore")
   if (szolgaltato === "pp_acropora_cod") return t("checkoutPayment.modeCod")
