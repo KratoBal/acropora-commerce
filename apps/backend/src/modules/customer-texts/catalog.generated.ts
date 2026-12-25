@@ -4714,8 +4714,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "guestOrder.errorCancelled",
     "group": "rendeles-allapota",
-    "hu": "Ezt a rendelést lemondtuk, mielőtt feladtuk volna, ezért ehhez nem tudunk nyilatkozatot vagy bejelentést fogadni. Ha kérdésed van, írj nekünk: webshop@acropora.hu.",
-    "en": "This order was cancelled before we dispatched it, so we cannot take a declaration or a report for it. If you have a question, write to us: webshop@acropora.hu."
+    "hu": "Ezt a rendelést lemondtuk, mielőtt elhagyta volna a boltot, ezért ehhez nem tudunk nyilatkozatot vagy bejelentést fogadni. Ha kérdésed van, írj nekünk: webshop@acropora.hu.",
+    "en": "This order was cancelled before it left the shop, so we cannot take a declaration or a report for it. If you have a question, write to us: webshop@acropora.hu."
   },
   {
     "key": "guestOrder.errorUnavailable",
