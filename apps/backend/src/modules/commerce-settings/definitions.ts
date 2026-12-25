@@ -126,6 +126,7 @@ export const MAIL_EVENT_NEWSLETTER_SUBSCRIBE_SETTING_KEY = "mail_event_newslette
 export const MAIL_EVENT_FORM_RECEIVED_SETTING_KEY = "mail_event_form_received" as const
 // the "Készletezés" status mail on its own switch (Balázs 2026-12-22 #18: off at launch, the other status mails on; acrobot 77892)
 export const MAIL_EVENT_ORDER_STOCKING_SETTING_KEY = "mail_event_order_stocking" as const
+export const MAIL_EVENT_GIFT_CARD_SURPLUS_SETTING_KEY = "mail_event_gift_card_surplus" as const
 
 /**
  * SUTYERÁK, THE SHOP'S CHAT (card 99a83bee; Balázs 2026-12-24, acrobot 80739). OFF until the owner turns it on. The numbers are what holds the AI's cost: a guest
@@ -195,6 +196,7 @@ export const COMMERCE_SETTING_KEYS = [
   MAIL_EVENT_NEWSLETTER_SUBSCRIBE_SETTING_KEY,
   MAIL_EVENT_FORM_RECEIVED_SETTING_KEY,
   MAIL_EVENT_ORDER_STOCKING_SETTING_KEY,
+  MAIL_EVENT_GIFT_CARD_SURPLUS_SETTING_KEY,
   SUTYERAK_ENABLED_SETTING_KEY,
   SUTYERAK_GUEST_QUESTIONS_SETTING_KEY,
   SUTYERAK_GUEST_DAYS_SETTING_KEY,
@@ -574,6 +576,11 @@ export const COMMERCE_SETTING_DEFINITIONS: Record<
     key: MAIL_EVENT_ORDER_STOCKING_SETTING_KEY,
     description: "A „Készletezés” állapot levele a vevőnek: 1 megy, 0 nem megy. Nincs érték: a levél a korábbi módon megy.",
     normalize: (raw) => normalizeSwitch(raw, MAIL_EVENT_ORDER_STOCKING_SETTING_KEY),
+  },
+  [MAIL_EVENT_GIFT_CARD_SURPLUS_SETTING_KEY]: {
+    key: MAIL_EVENT_GIFT_CARD_SURPLUS_SETTING_KEY,
+    description: "Az ajándékkártyára visszaírt összeg levele a vevőnek: 1 megy, 0 nem megy. Nincs érték: nem megy, hacsak a környezet be nem kapcsolja.",
+    normalize: (raw) => normalizeSwitch(raw, MAIL_EVENT_GIFT_CARD_SURPLUS_SETTING_KEY),
   },
   [SUTYERAK_ENABLED_SETTING_KEY]: {
     key: SUTYERAK_ENABLED_SETTING_KEY,

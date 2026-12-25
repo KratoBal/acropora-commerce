@@ -94,6 +94,8 @@ describe("commerce setting definitions", () => {
         "mail_event_newsletter_subscribe",
         "mail_event_form_received",
         "mail_event_order_stocking",
+        // the mail about money back on a gift card (card 8580f7f4)
+        "mail_event_gift_card_surplus",
         // the shop's chat (card 99a83bee): off by default, the numbers hold the AI's cost
         "sutyerak_enabled",
         "sutyerak_guest_questions",
