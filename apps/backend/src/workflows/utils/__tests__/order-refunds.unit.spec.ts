@@ -91,6 +91,21 @@ describe("the parts of a called-off order", () => {
     expect(closed("pp_acropora_cod", 5000)).toEqual([{ kind: "other", amount: 5000, done: true }])
   })
 
+  // red: the page asks for (and the OS offers) a second transfer of money that had gone back before the cancellation
+  it("a transfer that went back whole before the cancellation is done, by the cancellation's mark", () => {
+    const sent = paid(TRANSFER, 5000, 5000)
+    const parts = (metadata: Record<string, unknown> | null) => orderRefundParts(order({ metadata, credit_lines: [] }, [sent]), null, [])
+    expect(parts({ acropora_cancel_refunds_noted: true })).toEqual([{ kind: "transfer", amount: 5000, done: true }])
+    expect(parts(null)).toEqual([{ kind: "transfer", amount: 5000, done: false }])
+  })
+
+  it("a bank card alone given back by hand: the page says it, since the payment status still reads captured", () => {
+    const closed = (metadata: Record<string, unknown>) =>
+      orderRefundParts(order({ status: "completed", metadata, credit_lines: [] }, [paid(STRIPE, 5000)]), "closed_unsuccessfully", [])
+    expect(closed({ [GIVEN_BACK_METADATA_KEY]: { settled_at: "2026-12-25" } })).toEqual([{ kind: "card", amount: 5000, done: true }])
+    expect(closed({})).toBeUndefined()
+  })
+
   it("a half refund is two parts, the done one first", () => {
     expect(orderRefundParts(order({}, [paid(STRIPE, 5000, 2000)]), null, [redeem(3000), refund(3000)])?.slice(1)).toEqual([
       { kind: "card", amount: 2000, done: true },
@@ -195,7 +210,7 @@ describe("the ledger's read", () => {
     expect([...parts]).toEqual([["o_1", [{ kind: "gift_card", amount: 3000, done: true }]]])
   })
 
-  it("the points are told by their own ledger, once a cart; unreadable, the order keeps its general sentence", async () => {
+  it("the points are told by their own ledger, once a cart; unreadable, only they are missing", async () => {
     const line = (id: string, cart: string, points: number) => ({
       id,
       reference: "loyalty_points",
@@ -204,11 +219,11 @@ describe("the ledger's read", () => {
       metadata: { cart_id: cart, points },
     })
     const paidByPoints = order({ credit_lines: [line("a", "cart_1", 500), line("b", "cart_1", 500), line("c", "cart_2", 200)] }, [paid(STRIPE, 5000, 5000)])
-    const read = async (entries: jest.Mock, partsOf?: typeof orderRefundParts) => {
+    const read = async (entries: jest.Mock, partsOf?: typeof orderRefundParts, paidOrder = paidByPoints) => {
       const container = {
         resolve: (key: string) => (key === LOYALTY_MODULE ? { listLoyaltyEntries: entries } : { warn: jest.fn() }),
       } as never
-      return (await orderRefundsOf(container, [{ order: paidByPoints, business: null }], partsOf)).get("o_1")
+      return (await orderRefundsOf(container, [{ order: paidOrder, business: null }], partsOf)).get("o_1")
     }
     const entries = jest.fn().mockResolvedValue([{ id: "l", reference: "reverse:cart_1" }])
     expect(await read(entries)).toEqual([
@@ -221,7 +236,12 @@ describe("the ledger's read", () => {
       { select: ["id", "reference"], take: null },
     ])
     const down = jest.fn().mockRejectedValue(new Error("down"))
+    // a bank card beside them: the payment status says it
     expect(await read(down)).toBeUndefined()
+    // red: a transfer still here goes unsaid, under a payment status that reads "refunded" from the cancellation's booking
+    expect(await read(down, undefined, { ...paidByPoints, payment_collections: order({}, [paid(TRANSFER, 5000, 5000)]).payment_collections })).toEqual([
+      { kind: "transfer", amount: 5000, done: false },
+    ])
     // the mail tells the money, whatever the points' ledger does
     expect(await read(down, calledOffMoneyParts)).toEqual([{ kind: "card", amount: 5000, done: true }])
   })

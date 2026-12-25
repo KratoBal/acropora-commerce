@@ -1,8 +1,8 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { refundPaymentWorkflow } from "@medusajs/medusa/core-flows"
 
-import { CANCEL_REFUND_NOTE, type CancelOrderFacts, type OrderCancelOperations } from "./order-cancel-guard"
+import { CANCEL_REFUND_NOTE, CANCEL_REFUNDS_NOTED_KEY, type CancelOrderFacts, type OrderCancelOperations } from "./order-cancel-guard"
 import { PICKUP_ORDER_METADATA_KEY } from "./split-completion"
 
 const sum = (rows: any[] | undefined) =>
@@ -76,6 +76,11 @@ export const orderCancelOperations = (
       await refundPaymentWorkflow(container).run({
         input: { payment_id: paymentId, amount, created_by: actorId, note: CANCEL_REFUND_NOTE },
       })
+    },
+
+    // only this key goes in: the order module merges it with the others (as `recordTransferRefund` does)
+    markSentBackBefore: async (orderId) => {
+      await container.resolve(Modules.ORDER).updateOrders([{ id: orderId, metadata: { [CANCEL_REFUNDS_NOTED_KEY]: true } }])
     },
   }
 }

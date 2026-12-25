@@ -88,14 +88,18 @@ export default function GuestOrderView({
   const split = isSplitPurchase(ordered)
   return (
     <div className="flex flex-col gap-y-8" data-testid="guest-order-view">
-      {split && (
-        <p
-          className="border border-acr-heritage px-4 py-3 text-[14px] text-acr-ink"
-          data-testid="guest-order-split"
-        >
-          {t("guestOrder.splitNotice")}
-        </p>
-      )}
+      {/* its sentence says that one order is shipped and the other waits in the store: untrue once either is called off */}
+      {split &&
+        !ordered.some((order) =>
+          lemondott(order.canceled, order.business_status?.status),
+        ) && (
+          <p
+            className="border border-acr-heritage px-4 py-3 text-[14px] text-acr-ink"
+            data-testid="guest-order-split"
+          >
+            {t("guestOrder.splitNotice")}
+          </p>
+        )}
       {ordered.map((order) => (
         <OrderBlock
           key={String(order.display_id)}

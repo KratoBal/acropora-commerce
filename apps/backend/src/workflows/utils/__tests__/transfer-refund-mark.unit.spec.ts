@@ -1,6 +1,6 @@
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
-import { CANCEL_REFUND_NOTE } from "../order-cancel-guard"
+import { CANCEL_REFUND_NOTE, CANCEL_REFUNDS_NOTED_KEY } from "../order-cancel-guard"
 import { orderRefundParts, type RefundOrder } from "../order-refunds"
 import {
   owedByTransfer,
@@ -94,6 +94,14 @@ describe("a part of the transfer that went back before the cancellation (card 42
       { kind: "transfer", amount: 3500, done: false },
     ])
     expect(parts({ [TRANSFER_REFUND_METADATA_KEY]: { ...mark, amount: 3500 } })).toEqual([{ kind: "transfer", amount: 5000, done: true }])
+  })
+
+  it("all of it sent back before the cancellation: nothing is offered to be sent again, by the cancellation's mark", () => {
+    const whole = refunds({ amount: 5000, note: null })
+    const marked = { ...whole, metadata: { [CANCEL_REFUNDS_NOTED_KEY]: true } }
+    expect(transferRefundStateOf(marked)).toEqual({ recordable: false, amount: 0, record: null })
+    expect(decideTransferRefund(marked, input(), "user_1", NOW)).toEqual({ action: "nothing_received" })
+    expect(owedByTransfer(whole)).toBe(5000)
   })
 
   it("the cancellation's booking alone is nobody's transfer; without its note (an older order) nothing is claimed", () => {

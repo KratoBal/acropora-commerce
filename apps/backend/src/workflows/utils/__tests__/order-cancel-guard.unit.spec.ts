@@ -26,13 +26,19 @@ const order = (over: Partial<CancelOrderFacts> = {}): CancelOrderFacts => ({
 })
 const opsFor = (facts: CancelOrderFacts | null, fail?: string) => {
   const refunds: string[] = []
+  const marked: string[] = []
   return {
     refunds,
+    marked,
     ops: {
       load: async () => facts,
       refund: async (id: string, amount: number) => {
         if (fail) throw new Error(fail)
         refunds.push(`${id} ${amount}`)
+      },
+      markSentBackBefore: async (id: string) => {
+        if (fail) throw new Error(fail)
+        marked.push(id)
       },
     },
   }
@@ -48,6 +54,24 @@ describe("prepareOrderCancel", () => {
       refunded: [{ paymentId: "pay_1", amount: 22600 }],
     })
     expect(refunds).toEqual(["pay_1 22600"])
+  })
+
+  // red: a transfer sent back whole before the cancellation reads as money still here, and is sent twice (card 2fa085b0)
+  it("marks the order when a payment had gone back whole, and only then; a mark that cannot be written stops the cancel", async () => {
+    const back = payment({ captured: 5000, outstanding: 0 })
+    const part = payment({ id: "pay_2", captured: 5000, outstanding: 2000 })
+    const marks = async (payments: CancelPayment[]) => {
+      const { ops, marked } = opsFor(order({ payments }))
+      await prepareOrderCancel("order_1", ops)
+      return marked
+    }
+    expect(await marks([back])).toEqual(["order_1"])
+    expect(await marks([part])).toEqual([])
+    expect(await marks([payment()])).toEqual([])
+    expect(await marks([{ ...back, canceled: true }])).toEqual([])
+    const { ops, refunds } = opsFor(order({ payments: [back, part] }), "down")
+    expect(await prepareOrderCancel("order_1", ops)).toEqual({ action: "refuse", message: expect.stringContaining("korábban már visszament") })
+    expect(refunds).toEqual([])
   })
 
   it("a failed refund stops the cancel, and says why", async () => {
