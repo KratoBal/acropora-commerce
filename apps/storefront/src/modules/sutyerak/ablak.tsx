@@ -285,7 +285,7 @@ export function Ablak() {
       </header>
       <p className="sk-jelzes">
         {t(b?.belepve ? "sutyerak.notice" : "sutyerak.noticeGuest")}{" "}
-        {/* the question goes to an outside AI service; the privacy page says the rest */}
+        {/* that an outside AI provider gets the question is said here; the privacy page says the rest (who, how long) */}
         <LocalizedClientLink
           href={jogiOldal("adatkezeles")}
           onClick={zarjTelefonon}

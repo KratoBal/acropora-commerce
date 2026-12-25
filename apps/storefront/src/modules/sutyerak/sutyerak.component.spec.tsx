@@ -181,7 +181,7 @@ describe("open", () => {
     const hely = termekcsikHelye.most()!
     expect(hely).toBeEmptyDOMElement()
     expect(hely.previousElementSibling).toHaveTextContent(
-      "A beszélgetésedet a webshopunk nem tárolja.",
+      "A kérdésedet egy külső AI-szolgáltató dolgozza fel, a webshopunk nem tárolja a beszélgetést.",
     )
     expect(screen.getByRole("link", { name: "Adatkezelés" })).toHaveAttribute(
       "href",
@@ -195,7 +195,9 @@ describe("open", () => {
     await kinyit()
     expect(
       screen.getByRole("link", { name: "Adatkezelés" }).parentElement,
-    ).toHaveTextContent(/^AI válaszol, ezért tévedhet\. Adatkezelés$/)
+    ).toHaveTextContent(
+      /^AI válaszol, ezért tévedhet\. A kérdésedet egy külső AI-szolgáltató dolgozza fel\. Adatkezelés$/,
+    )
   })
 
   it("waits with a Stop button that gives the question back", async () => {
