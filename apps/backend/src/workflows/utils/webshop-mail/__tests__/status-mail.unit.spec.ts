@@ -334,3 +334,20 @@ describe("the admin bodies", () => {
     expect(route?.middlewares?.length).toBe(1)
   })
 })
+
+// Red when a status mail of a card-paid order lists no card row, or names no way of paying when the card paid all.
+describe("a status mail of a gift card order", () => {
+  it("the rows of the order confirmation, and the card as the way of paying when it paid all", () => {
+    const text = renderStatusMail(
+      "confirmed",
+      rendeles({
+        total: 0,
+        gift_card: 11500,
+        payment: null,
+        items: [{ title: "Haleledel", quantity: 1, total: 8000 }],
+        shipping: [{ name: "GLS", amount: 3500 }],
+      })
+    ).text.replace(/\s/g, " ")
+    expect(text).toContain("- Ajándékkártya: -11 500 Ft - Végösszeg: 0 Ft - Fizetés: Ajándékkártya")
+  })
+})

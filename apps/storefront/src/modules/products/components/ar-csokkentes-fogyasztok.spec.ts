@@ -49,10 +49,24 @@ describe("a kosár- és rendelés-sorok áthúzása", () => {
     forras: kod(readFileSync(ut, "utf8")),
   }))
 
-  it("a modulokban senki nem olvassa az original_total mezőt", () => {
+  /*
+    EGY NEVESITETT KIVETEL (t-20261225-teszt-bolt-bejaras-2): a vendeg rendeles-lap a kupon ELOTTI arat irja sima sorarnak, ALATTA a
+    "Kedvezmeny" sorral, hogy a sorok kiadjak a vegosszeget. Nem athuzas es nem szazalek; a masodik allitas ezt a fajlban is tiltja.
+  */
+  const KUPON_ELOTTI_SORAR =
+    "modules/guest-order/components/guest-order-view.tsx"
+
+  it("a modulokban senki nem olvassa az original_total mezőt, a vendég-lap kupon-előtti sorárán kívül", () => {
     expect(
       mind.filter((f) => /\.original_total\b/.test(f.forras)).map((f) => f.ut),
-    ).toEqual([])
+    ).toEqual([KUPON_ELOTTI_SORAR])
+  })
+
+  it("a vendég-lap a kupon előtti árat nem húzza át, és nem számol belőle százalékot", () => {
+    const lap = mind.find((f) => f.ut === KUPON_ELOTTI_SORAR)!.forras
+    expect(lap).not.toMatch(/line-through|<s>|<del\b/)
+    expect(lap).not.toMatch(/original_total[^\n]*[-/*%]/)
+    expect(lap).toContain("levonasSorok(")
   })
 
   /*

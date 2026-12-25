@@ -938,6 +938,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "advance received"
   },
   {
+    "key": "account.paymentStatus.returnedToGiftCard",
+    "group": "fiok",
+    "hu": "az összeg visszakerült az ajándékkártyára",
+    "en": "the amount is back on the gift card"
+  },
+  {
     "key": "account.orderDetails.back",
     "group": "fiok",
     "hu": "‹ Rendeléseim",
@@ -4766,6 +4772,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Total"
   },
   {
+    "key": "guestOrder.pointsLine",
+    "group": "rendeles-allapota",
+    "hu": "Hűségpont",
+    "en": "Loyalty points"
+  },
+  {
     "key": "guestOrder.pickupPoint",
     "group": "rendeles-allapota",
     "hu": "Átvételi pont: {name}, {address}",
@@ -4938,6 +4950,18 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "rendeles-allapota",
     "hu": "A fizetés megérkezett.",
     "en": "The payment has arrived."
+  },
+  {
+    "key": "guestOrder.payment.returnedToGiftCard.label",
+    "group": "rendeles-allapota",
+    "hu": "Visszakerült az ajándékkártyára",
+    "en": "Back on the gift card"
+  },
+  {
+    "key": "guestOrder.payment.returnedToGiftCard.text",
+    "group": "rendeles-allapota",
+    "hu": "Az összeg visszakerült az ajándékkártyádra.",
+    "en": "The amount is back on your gift card."
   },
   {
     "key": "guestOrder.payment.advanceReceived.label",

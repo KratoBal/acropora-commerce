@@ -30,6 +30,8 @@ jest.mock("../../../../workflows/utils/webshop-mail/operations", () => ({
       items: [{ title: "Hanna", quantity: 1, total: 8650 }],
       shipping: [{ name: "Foxpost", amount: 1150 }],
       payment: "ONLINE_CARD",
+      // the second order (the pickup half) was paid with a coupon, a gift card and points
+      ...(id === "order_2" ? { discount: 800, gift_card: 500, points_credit: 100 } : {}),
     }),
   }),
 }))
@@ -60,6 +62,20 @@ const respond = () => {
 const req = (extra: Record<string, unknown> = {}) => ({ params: { token: "t.s", order_id: "order_1" }, scope: "scope", ...extra })
 
 describe("the store's payment link routes", () => {
+  it("the summary carries each order's coupon, gift card and points, only where there are any", async () => {
+    ;(resolvePaymentLink as jest.Mock).mockResolvedValue({
+      state: "open",
+      payload: { order_id: "order_1", collection_id: "c", amount: 9800, expires_at: Date.parse("2026-10-12T10:00:00.000Z") },
+      pair: { primary: { order_id: "order_1" }, pickup: { order_id: "order_2" } },
+      stored: null,
+    })
+    const { sent, res } = respond()
+    await GET(req() as never, res as never)
+    const [plain, paid] = (sent[0] as { orders: Record<string, unknown>[] }).orders
+    expect(Object.keys(plain).sort()).toEqual(["display_id", "items", "shipping", "total"])
+    expect(paid).toMatchObject({ discount: 800, gift_card: 500, points_credit: 100 })
+  })
+
   it("the summary: state, amount, deadline and the orders' lines, no e-mail", async () => {
     ;(resolvePaymentLink as jest.Mock).mockResolvedValue({
       state: "open",

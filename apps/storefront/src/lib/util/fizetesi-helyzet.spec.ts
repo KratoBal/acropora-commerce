@@ -123,3 +123,44 @@ describe("nothing to pay, nothing to wait for", () => {
     expect(fizetesiHelyzet("refunded", null, null, 0)).toBeNull()
   })
 })
+
+/*
+  AZ AJANDEKKARTYAVAL FIZETETT, MAJD LEMONDOTT RENDELES: a penz visszakerul a kartyara (teszt bolt, #329, 2026-12-25: a
+  lemondas utan a kartyan "refund 11500"). PIROS, ha a lap "kifizetve"-t mond (a lemondas nelkuli lezarasnal a Medusa
+  "not_paid" marad), ha a nem kartyas rendelesre is raall, vagy ha az elo kartyas rendelest mondja visszakerultnek.
+*/
+describe("a called-off gift card order", () => {
+  const LABEL = "guestOrder.payment.returnedToGiftCard.label"
+
+  it("both ways of calling it off say the amount is back on the card, on either page", () => {
+    for (const [state, business] of [
+      ["canceled", "closed_unsuccessfully"],
+      ["canceled", null],
+      ["not_paid", "closed_unsuccessfully"],
+    ] as const) {
+      expect(fizetesiAllapot(state, undefined, null, business, 0, true)).toBe(
+        "az összeg visszakerült az ajándékkártyára",
+      )
+      expect(paymentTextKeys(state, null, 0, true, business)?.label).toBe(LABEL)
+    }
+  })
+
+  it("a live gift card order, or a called-off order with no card, reads as before", () => {
+    expect(
+      fizetesiAllapot("not_paid", undefined, null, "stocking", 0, true),
+    ).toBe("kifizetve")
+    expect(paymentTextKeys("not_paid", null, 0, true, null)?.label).toBe(
+      "guestOrder.payment.paid.label",
+    )
+    expect(
+      fizetesiAllapot(
+        "canceled",
+        undefined,
+        "card",
+        "closed_unsuccessfully",
+        0,
+      ),
+    ).toBe("fizetés törölve")
+    expect(paymentTextKeys("canceled", "card", 0, false, null)).toBeNull()
+  })
+})

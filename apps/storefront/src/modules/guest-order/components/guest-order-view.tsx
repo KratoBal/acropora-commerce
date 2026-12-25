@@ -12,6 +12,7 @@ import {
   type GuestProblemReport,
   type GuestWithdrawal,
 } from "@lib/util/guest-order"
+import { levonasSorok, sorAr } from "@lib/util/levonas-sorok"
 import { convertToLocale } from "@lib/util/money"
 import { submitWithdrawal } from "@lib/data/withdrawal"
 import { A2Button as Button } from "@modules/common/components/a2-button"
@@ -132,6 +133,8 @@ function OrderBlock({
     order.payment_status,
     order.payment_kind ?? null,
     order.total,
+    !!order.gift_card,
+    order.business_status?.status ?? null,
   )
   const placed = order.created_at
     ? new Intl.DateTimeFormat(locale === "hu" ? "hu-HU" : "en-GB", {
@@ -280,7 +283,9 @@ function OrderBlock({
             <span>
               {item.title} × {item.quantity}
             </span>
-            <span className="whitespace-nowrap">{money(item.total)}</span>
+            <span className="whitespace-nowrap">
+              {money(sorAr(order.discount, item.total, item.original_total))}
+            </span>
           </li>
         ))}
         {order.shipping && (
@@ -290,8 +295,29 @@ function OrderBlock({
                 name: order.shipping.method_name,
               })}
             </span>
+            {order.shipping.amount !== undefined && (
+              <span className="whitespace-nowrap">
+                {money(
+                  sorAr(
+                    order.discount,
+                    order.shipping.amount,
+                    order.shipping.original_amount,
+                  ),
+                )}
+              </span>
+            )}
           </li>
         )}
+        {levonasSorok(order, t).map((sor) => (
+          <li
+            key={sor.cimke}
+            className="flex justify-between gap-x-4 text-acr-slate"
+            data-testid="guest-order-levonas"
+          >
+            <span>{sor.cimke}</span>
+            <span className="whitespace-nowrap">{money(sor.osszeg)}</span>
+          </li>
+        ))}
         <li className="flex justify-between gap-x-4 border-t border-acr-slate/30 pt-1 font-semibold">
           <span>{t("guestOrder.totalLine")}</span>
           <span className="whitespace-nowrap" data-testid="guest-order-total">

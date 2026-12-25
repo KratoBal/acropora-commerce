@@ -390,3 +390,52 @@ describe("the problem button", () => {
     expect(screen.queryByTestId("problem-reports-1042")).toBeNull()
   })
 })
+
+/*
+  A SOROK KIADJAK A VEGOSSZEGET. PIROS, ha a szallitas ara, a kupon vagy a kartya sora hianyzik, ha a kupon sora mellett a
+  tetel mar csokkentve all (ketszer vonodna le), vagy ha a kartyaval fizetett, lemondott rendeles "kifizetve"-t mond.
+*/
+describe("the money rows of an order", () => {
+  const rows = () =>
+    screen
+      .getAllByRole("listitem")
+      .map((li) => (li.textContent ?? "").replace(/\s/g, " "))
+  const paid: GuestOrder = {
+    ...base,
+    total: 0,
+    discount: 800,
+    gift_card: 10700,
+    items: [
+      {
+        id: "item_1",
+        title: "Haleledel",
+        quantity: 1,
+        total: 7200,
+        original_total: 8000,
+      },
+    ],
+    shipping: { ...base.shipping!, amount: 3500 },
+  }
+
+  it("the line at its price before the coupon, the shipping's price, the coupon and the card", () => {
+    render(<GuestOrderView orders={[paid]} />)
+    expect(rows()).toEqual(
+      expect.arrayContaining([
+        "Haleledel × 18 000 Ft",
+        "Szállítás: Foxpost csomagpont3 500 Ft",
+        "Kedvezmény-800 Ft",
+        "Ajándékkártya-10 700 Ft",
+        "Végösszeg0 Ft",
+      ]),
+    )
+  })
+
+  it("a canceled gift card order says where the money went", () => {
+    render(
+      <GuestOrderView orders={[{ ...paid, payment_status: "canceled" }]} />,
+    )
+    expect(screen.getByTestId("guest-order-payment").textContent).toContain(
+      "Az összeg visszakerült az ajándékkártyádra.",
+    )
+  })
+})

@@ -1,3 +1,4 @@
+import { ajandekkartyaJovairas } from "@lib/util/ajandekkartya"
 import { HttpTypes } from "@medusajs/types"
 
 import { translator, type Translate } from "@lib/i18n/dictionary"
@@ -82,6 +83,7 @@ function NyitottKartya({
     allapot?.payment_kind ?? null,
     allapot?.status ?? null,
     rendeles.total,
+    !!ajandekkartyaJovairas(rendeles),
   )
   return (
     <article

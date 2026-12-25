@@ -435,6 +435,7 @@ export const hu = {
       onDelivery: "utánvét",
       atStore: "fizetés a boltban, átvételkor",
       advanceReceived: "előleg beérkezett",
+      returnedToGiftCard: "az összeg visszakerült az ajándékkártyára",
     },
     orderDetails: {
       back: "‹ Rendeléseim",
@@ -1798,6 +1799,7 @@ export const hu = {
     itemsHeading: "Tételek",
     shippingLine: "Szállítás: {name}",
     totalLine: "Végösszeg",
+    pointsLine: "Hűségpont",
     pickupPoint: "Átvételi pont: {name}, {address}",
     pickupPointNameOnly: "Átvételi pont: {name}",
     carrierLine: "Szállító: {carrier}",
@@ -1853,6 +1855,10 @@ export const hu = {
       paid: {
         label: "Kifizetve",
         text: "A fizetés megérkezett.",
+      },
+      returnedToGiftCard: {
+        label: "Visszakerült az ajándékkártyára",
+        text: "Az összeg visszakerült az ajándékkártyádra.",
       },
       advanceReceived: {
         label: "Előleg beérkezett",
