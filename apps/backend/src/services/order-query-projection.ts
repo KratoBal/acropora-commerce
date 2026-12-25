@@ -184,12 +184,17 @@ export const providerIdOf = (
 
 /**
  * THE ORDER'S PAYMENT COLLECTION FOR THE LIST: the first one that is not canceled. An order switched to bank transfer keeps its
- * canceled card or cash-on-delivery collection first (card d31a66a3); with every collection canceled (a released card hold) the
- * first, as before.
+ * canceled card or cash-on-delivery collection first (card d31a66a3). A canceled order has every collection canceled: then the
+ * one money came in on (card 75f31f5b: a switched order read as cash on delivery although the transfer had arrived), else the
+ * first (a released card hold).
  */
 const primaryCollectionOf = (order: QueryOrder) => {
   const collections = order.payment_collections ?? []
-  return collections.find((c) => c?.status !== "canceled") ?? collections[0]
+  return (
+    collections.find((c) => c?.status !== "canceled") ??
+    collections.find((c) => Number(c?.captured_amount ?? 0) > 0) ??
+    collections[0]
+  )
 }
 
 const paymentOf = (order: QueryOrder): OrderQueryRow["payment"] => {

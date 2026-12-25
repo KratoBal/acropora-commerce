@@ -232,6 +232,20 @@ describe("order query projection", () => {
       { status: "canceled", amount: 1000, payments: [{ provider_id: "pp_stripe_stripe", amount: 1000, captures: [], canceled_at: "x" }], payment_sessions: [] },
     ])
     expect(released.payment_method).toBe("pp_stripe_stripe")
+    // a canceled switched order: every collection canceled, the money came in on the transfer one (card 75f31f5b)
+    const paidThenCanceled = rows([
+      { status: "canceled", amount: 16500, captured_amount: 0, payments: [], payment_sessions: [{ provider_id: "pp_acropora_cod", status: "canceled" }] },
+      {
+        status: "canceled",
+        amount: 16500,
+        captured_amount: 16500,
+        refunded_amount: 16500,
+        payments: [{ provider_id: "pp_acropora_transfer", amount: 16500, captures: [{ amount: 16500 }] }],
+        payment_sessions: [],
+      },
+    ])
+    expect(paidThenCanceled.payment?.provider_id).toBe("pp_acropora_transfer")
+    expect(paidThenCanceled.payment_method).toBe("pp_acropora_transfer")
   })
 
   it("gives hold_expires_at only for a live, uncaptured card hold", () => {
