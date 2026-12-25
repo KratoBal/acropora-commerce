@@ -1,0 +1,170 @@
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+
+import { GIFT_CARD_MODULE } from "../../../modules/gift-card"
+import { GIVEN_BACK_METADATA_KEY } from "../cancel-on-unsuccessful-close"
+import { orderRefundParts, orderRefundsOf, type GiftCardLedgerRow, type RefundOrder } from "../order-refunds"
+
+/*
+  WHAT TURNS THIS RED (card e909a98d). A part of a called-off order that is missing or without its amount; a state read from the
+  cancellation instead of the ledger or the refund record; a transfer called done because the cancellation booked a refund; an
+  order that is not called off, or one paid by bank card only, that grows the field; an order lost with an unreadable ledger.
+*/
+const gift = (amount: number, id = "cl_1") => ({
+  id,
+  reference: "gift_card",
+  reference_id: "gc_1",
+  amount,
+  metadata: { cart_id: "cart_1" },
+})
+const redeem = (amount: number): GiftCardLedgerRow => ({ gift_card_id: "gc_1", kind: "redeem", amount: -amount, reference: "cart_1" })
+const refund = (amount: number): GiftCardLedgerRow => ({ gift_card_id: "gc_1", kind: "refund", amount, reference: "cart_1" })
+const paid = (provider_id: string, captured: number, refunded = 0, over: Record<string, unknown> = {}) => ({
+  provider_id,
+  amount: captured,
+  captures: captured ? [{ amount: captured }] : [],
+  refunds: refunded ? [{ amount: refunded }] : [],
+  canceled_at: null,
+  created_at: "2026-12-01T10:00:00.000Z",
+  ...over,
+})
+const STRIPE = "pp_stripe_stripe"
+const TRANSFER = "pp_acropora_transfer"
+const order = (over: Partial<RefundOrder> = {}, payments: unknown[] = []): RefundOrder => ({
+  id: "o_1",
+  status: "canceled",
+  metadata: null,
+  credit_lines: [gift(3000)],
+  payment_collections: [{ payments: payments as never }],
+  ...over,
+})
+
+describe("the parts of a called-off order", () => {
+  it("gift card and bank card, both back: two parts, each with its amount", () => {
+    expect(orderRefundParts(order({}, [paid(STRIPE, 5000, 5000)]), null, [redeem(3000), refund(3000)])).toEqual([
+      { kind: "gift_card", amount: 3000, done: true },
+      { kind: "card", amount: 5000, done: true },
+    ])
+  })
+
+  it("the cancellation alone proves nothing: without a ledger row and a refund record both are pending", () => {
+    expect(orderRefundParts(order({}, [paid(STRIPE, 5000)]), null, [redeem(3000)])).toEqual([
+      { kind: "gift_card", amount: 3000, done: false },
+      { kind: "card", amount: 5000, done: false },
+    ])
+  })
+
+  it("a refund record on a transfer is the cancellation's own booking: it stays pending, also with no gift card", () => {
+    const parts = [{ kind: "transfer", amount: 5000, done: false }]
+    expect(orderRefundParts(order({ credit_lines: [] }, [paid(TRANSFER, 5000, 5000)]), null, [])).toEqual(parts)
+    expect(orderRefundParts(order({}, [paid(TRANSFER, 5000, 5000)]), null, [redeem(3000), refund(3000)])).toEqual([
+      { kind: "gift_card", amount: 3000, done: true },
+      ...parts,
+    ])
+  })
+
+  it("a person's mark settles the money of an order that could not be cancelled", () => {
+    const closed = (mark: Record<string, unknown>) =>
+      orderRefundParts(
+        order({ status: "completed", metadata: { [GIVEN_BACK_METADATA_KEY]: mark } }, [paid(TRANSFER, 5000)]),
+        "closed_unsuccessfully",
+        [redeem(3000), refund(3000)]
+      )
+    expect(closed({ credit_lines: 1, captured_unrefunded: 5000 })?.[1]).toEqual({ kind: "transfer", amount: 5000, done: false })
+    expect(closed({ captured_unrefunded: 5000, settled_at: "2026-12-02T10:00:00.000Z" })?.[1]).toEqual({
+      kind: "transfer",
+      amount: 5000,
+      done: true,
+    })
+  })
+
+  it("a half refund is two parts, the done one first", () => {
+    expect(orderRefundParts(order({}, [paid(STRIPE, 5000, 2000)]), null, [redeem(3000), refund(3000)])?.slice(1)).toEqual([
+      { kind: "card", amount: 2000, done: true },
+      { kind: "card", amount: 3000, done: false },
+    ])
+  })
+
+  it("a card hold that was never captured: released only when its payment is cancelled; the last hold counts", () => {
+    const holds = (canceled_at: string | null) => [
+      paid(STRIPE, 0, 0, { amount: 6000, canceled_at, created_at: "2026-12-03T10:00:00.000Z" }),
+      paid(STRIPE, 0, 0, { amount: 5000, canceled_at: "2026-12-02T10:00:00.000Z" }),
+    ]
+    expect(orderRefundParts(order({}, holds("2026-12-04T10:00:00.000Z")), null, [redeem(3000), refund(3000)])?.[1]).toEqual({
+      kind: "card_hold",
+      amount: 6000,
+      done: true,
+    })
+    expect(orderRefundParts(order({}, holds(null)), null, [redeem(3000)])?.[1]).toEqual({
+      kind: "card_hold",
+      amount: 6000,
+      done: false,
+    })
+    // the link's payment was captured: the released hold beside it is no part
+    expect(orderRefundParts(order({}, [...holds(null), paid(STRIPE, 7000, 7000)]), null, [redeem(3000)])).toHaveLength(2)
+  })
+
+  it("a surplus that went back before the cancellation: the net amount, pending until the rest is back too", () => {
+    const edited = order({ credit_lines: [gift(5000), gift(-1000, "cl_2")] })
+    expect(orderRefundParts(edited, null, [redeem(5000), refund(1000)])).toEqual([{ kind: "gift_card", amount: 4000, done: false }])
+    expect(orderRefundParts(edited, null, [redeem(5000), refund(1000), refund(4000)])).toEqual([
+      { kind: "gift_card", amount: 4000, done: true },
+    ])
+  })
+
+  it("no redemption in the ledger, another cart's refund: pending", () => {
+    expect(orderRefundParts(order(), null, [])).toEqual([{ kind: "gift_card", amount: 3000, done: false }])
+    expect(orderRefundParts(order(), null, [redeem(3000), { ...refund(3000), reference: "cart_2" }])?.[0]!.done).toBe(false)
+  })
+
+  it("nothing for a live order, for a bank card alone, and for an order nothing was paid on", () => {
+    const both = [paid(STRIPE, 5000, 5000)]
+    expect(orderRefundParts(order({ status: "pending" }, both), "confirmed", [redeem(3000)])).toBeUndefined()
+    expect(orderRefundParts(order({ credit_lines: [] }, both), null, [])).toBeUndefined()
+    expect(orderRefundParts(order({ credit_lines: [] }), null, [])).toBeUndefined()
+  })
+})
+
+describe("the ledger's read", () => {
+  const run = async (list: jest.Mock, orders: Parameters<typeof orderRefundsOf>[1]) => {
+    const warn = jest.fn()
+    const container = {
+      resolve: (key: string) => {
+        if (key === GIFT_CARD_MODULE) return { listGiftCardTransactions: list }
+        if (key === ContainerRegistrationKeys.LOGGER) return { warn }
+        throw new Error(`unexpected ${key}`)
+      },
+    } as never
+    return { parts: await orderRefundsOf(container, orders), warn }
+  }
+
+  it("asks for the called-off orders' cards and carts only, with no row limit", async () => {
+    const list = jest.fn().mockResolvedValue([redeem(3000), refund(3000)])
+    const live = order({ id: "o_2", status: "pending", credit_lines: [{ ...gift(100), reference_id: "gc_2" }] })
+    const { parts } = await run(list, [
+      { order: order(), business: null },
+      { order: live, business: "confirmed" },
+    ])
+    expect(list).toHaveBeenCalledTimes(1)
+    expect(list.mock.calls[0]![0]).toEqual({ gift_card_id: ["gc_1"], reference: ["cart_1"], kind: ["redeem", "refund"] })
+    expect(list.mock.calls[0]![1]).toMatchObject({ take: null })
+    expect([...parts]).toEqual([["o_1", [{ kind: "gift_card", amount: 3000, done: true }]]])
+  })
+
+  it("no gift card, no read", async () => {
+    const list = jest.fn()
+    const { parts } = await run(list, [{ order: order({ credit_lines: [] }, [paid(TRANSFER, 5000, 5000)]), business: null }])
+    expect(list).not.toHaveBeenCalled()
+    expect(parts.get("o_1")).toHaveLength(1)
+  })
+
+  it("an unreadable ledger leaves out the gift card orders only, and says so in the log", async () => {
+    const list = jest.fn().mockRejectedValue(new TypeError("secret"))
+    const { parts, warn } = await run(list, [
+      { order: order(), business: null },
+      { order: order({ id: "o_3", credit_lines: [] }, [paid(TRANSFER, 5000)]), business: null },
+    ])
+    expect([...parts.keys()]).toEqual(["o_3"])
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0]![0]).not.toContain("secret")
+  })
+})

@@ -1,7 +1,8 @@
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { guestOrderOperations } from "../guest-order/operations"
-import { guestOrderView } from "../guest-order/lookup"
+import { guestOrderView, lookupGuestOrders } from "../guest-order/lookup"
+import { GIFT_CARD_MODULE } from "../../../modules/gift-card"
 
 /*
   THE GUEST PAGE'S LINES ADD UP TO ITS TOTAL. The page showed items and a total, with no shipping price, coupon or gift card
@@ -81,5 +82,76 @@ describe("the guest order's money", () => {
     for (const key of ["discount", "gift_card", "points_credit"]) expect(view).not.toHaveProperty(key)
     expect(view.items[0]).not.toHaveProperty("original_total")
     expect(view.shipping).toMatchObject({ amount: 3500 })
+  })
+})
+
+describe("a called-off guest order's refunds (card e909a98d)", () => {
+  it("the lookup answers with the parts, by the ledger and the refund record, and with none of the raw facts", async () => {
+    const graph = jest.fn(async ({ entity }: { entity: string }) =>
+      entity === "order"
+        ? {
+            data: [
+              {
+                id: "order_1",
+                display_id: 340,
+                email: "vevo@example.test",
+                total: 0,
+                currency_code: "huf",
+                status: "canceled",
+                metadata: null,
+                items: [],
+                shipping_methods: [],
+                credit_lines: [
+                  { id: "c1", reference: "gift_card", reference_id: "gc_1", amount: 3000, metadata: { cart_id: "cart_1" } },
+                ],
+                payment_collections: [
+                  {
+                    status: "canceled",
+                    amount: 5000,
+                    captured_amount: 5000,
+                    refunded_amount: 5000,
+                    payments: [{ provider_id: "pp_stripe_stripe", captures: [{ amount: 5000 }], refunds: [{ amount: 5000 }] }],
+                  },
+                ],
+              },
+            ],
+          }
+        : { data: [] }
+    )
+    const container = {
+      resolve: (key: string) => {
+        if (key === ContainerRegistrationKeys.QUERY) return { graph }
+        if (key === GIFT_CARD_MODULE)
+          return {
+            listGiftCardTransactions: async () => [{ gift_card_id: "gc_1", kind: "redeem", amount: -3000, reference: "cart_1" }],
+          }
+        throw new Error(`unexpected ${key}`)
+      },
+    } as never
+    const views = await lookupGuestOrders(
+      { displayId: 340, email: "vevo@example.test" },
+      {
+        ...guestOrderOperations(container),
+        statusOf: async () => null,
+        problemReportsOf: async () => [],
+        withdrawalsOf: async () => [],
+        liveAnimalOf: async () => false,
+      }
+    )
+    expect(views![0]!.refunds).toEqual([
+      { kind: "gift_card", amount: 3000, done: false },
+      { kind: "card", amount: 5000, done: true },
+    ])
+    expect(JSON.stringify(views)).not.toMatch(/gc_1|cart_1|refund_facts/)
+    // the fake answers whatever is asked: the real query returns only what is named
+    const { fields } = graph.mock.calls[0]![0] as unknown as { fields: string[] }
+    expect(fields).toEqual(
+      expect.arrayContaining([
+        "credit_lines.reference_id",
+        "credit_lines.metadata",
+        "payment_collections.payments.captures.amount",
+        "payment_collections.payments.refunds.amount",
+      ])
+    )
   })
 })

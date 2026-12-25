@@ -24,6 +24,8 @@ import {
   type UzletiAllapot,
 } from "@lib/util/rendelesek"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import VisszajaroLista from "@modules/common/components/visszajaro"
+import { visszajaroSorok } from "@lib/util/visszajaro"
 import type { OwnWithdrawalState } from "@lib/util/withdrawal"
 import RendelesElallas from "../rendeles-elallas"
 import { CEG } from "@modules/layout/templates/footer/hivatkozasok"
@@ -110,7 +112,9 @@ export default function RendelesReszletek({
   )
   // lemondott, es penz nem mozgott rajta: "Lemondva", fizetesi sor nelkul (kartya f1e2f861)
   const penzNelkul = rendelesPenzNelkulLemondott(rendeles, allapot)
-  const fizetes = penzNelkul ? "" : fizetesiSzo
+  // a lemondott rendeles reszeit kulon sorok mondjak, a fizetesi allapot egy szava helyett (kartya e909a98d)
+  const visszajaro = visszajaroSorok(allapot?.refunds, t)
+  const fizetes = penzNelkul || visszajaro.length ? "" : fizetesiSzo
   const cimke = lemondvaCimke(allapot, penzNelkul)
   const szam = rendelesSzam(rendeles.display_id)
   const tetelek = termekTetelek(rendeles)
@@ -191,6 +195,12 @@ export default function RendelesReszletek({
           <p className="text-[12.5px] leading-[16px] text-acr-slate">
             {[mod, penz(rendeles.total)].filter(Boolean).join(" · ")}
           </p>
+          <VisszajaroLista
+            refunds={allapot?.refunds}
+            currencyCode={rendeles.currency_code}
+            t={t}
+            className="gap-1 text-[12.5px] leading-[16px] text-acr-ink"
+          />
         </div>
       )}
 
@@ -303,11 +313,16 @@ export default function RendelesReszletek({
               ertek={penz(rendeles.total)}
             />
             {penzNelkul ? null : (
-              <div className="hidden small:block">
-                <Sor
-                  cimke={t("account.orderDetails.payment")}
-                  ertek={[mod, fizetes].filter(Boolean).join(" · ")}
-                />
+              <div className="hidden flex-col gap-3 small:flex">
+                {visszajaro.length && !mod ? null : (
+                  <Sor
+                    cimke={t("account.orderDetails.payment")}
+                    ertek={[mod, fizetes].filter(Boolean).join(" · ")}
+                  />
+                )}
+                {visszajaro.map((s) => (
+                  <Sor key={s.cimke} cimke={s.cimke} ertek={penz(s.osszeg)} />
+                ))}
               </div>
             )}
           </Kartya>

@@ -1826,6 +1826,27 @@ export const en: Dictionary = {
         text: "Part of the refund has been made. When your bank credits it to your account depends on your bank.",
       },
     },
+    refunds: {
+      giftCard: {
+        done: "Put back on your gift card",
+        pending: "To be put back on your gift card",
+      },
+      card: {
+        done: "Refunded to your bank card",
+        pending: "To be refunded to your bank card",
+      },
+      cardHold: {
+        done: "Hold on your bank card released",
+        pending: "Hold on your bank card to be released",
+      },
+      transfer: {
+        done: "Transferred back to your bank account",
+        pending: "To be transferred back to your bank account",
+      },
+      other: { done: "Refunded", pending: "To be refunded" },
+      bankNote:
+        "When your bank credits it to your account depends on your bank.",
+    },
     invoice: {
       button: "Download invoice",
       searching: "Looking for the invoice…",

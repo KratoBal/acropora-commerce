@@ -5024,6 +5024,72 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Part of the refund has been made. When your bank credits it to your account depends on your bank."
   },
   {
+    "key": "guestOrder.refunds.giftCard.done",
+    "group": "rendeles-allapota",
+    "hu": "Visszaírtuk az ajándékkártyádra",
+    "en": "Put back on your gift card"
+  },
+  {
+    "key": "guestOrder.refunds.giftCard.pending",
+    "group": "rendeles-allapota",
+    "hu": "Visszaírjuk az ajándékkártyádra",
+    "en": "To be put back on your gift card"
+  },
+  {
+    "key": "guestOrder.refunds.card.done",
+    "group": "rendeles-allapota",
+    "hu": "Visszatérítettük a bankkártyádra",
+    "en": "Refunded to your bank card"
+  },
+  {
+    "key": "guestOrder.refunds.card.pending",
+    "group": "rendeles-allapota",
+    "hu": "Visszatérítjük a bankkártyádra",
+    "en": "To be refunded to your bank card"
+  },
+  {
+    "key": "guestOrder.refunds.cardHold.done",
+    "group": "rendeles-allapota",
+    "hu": "Feloldottuk a zárolást a bankkártyádon",
+    "en": "Hold on your bank card released"
+  },
+  {
+    "key": "guestOrder.refunds.cardHold.pending",
+    "group": "rendeles-allapota",
+    "hu": "Feloldódik a zárolás a bankkártyádon",
+    "en": "Hold on your bank card to be released"
+  },
+  {
+    "key": "guestOrder.refunds.transfer.done",
+    "group": "rendeles-allapota",
+    "hu": "Visszautaltuk a bankszámládra",
+    "en": "Transferred back to your bank account"
+  },
+  {
+    "key": "guestOrder.refunds.transfer.pending",
+    "group": "rendeles-allapota",
+    "hu": "Visszautaljuk a bankszámládra",
+    "en": "To be transferred back to your bank account"
+  },
+  {
+    "key": "guestOrder.refunds.other.done",
+    "group": "rendeles-allapota",
+    "hu": "Visszatérítettük",
+    "en": "Refunded"
+  },
+  {
+    "key": "guestOrder.refunds.other.pending",
+    "group": "rendeles-allapota",
+    "hu": "Visszatérítjük",
+    "en": "To be refunded"
+  },
+  {
+    "key": "guestOrder.refunds.bankNote",
+    "group": "rendeles-allapota",
+    "hu": "Hogy a bankod mikor írja jóvá a számládon, az a banktól függ.",
+    "en": "When your bank credits it to your account depends on your bank."
+  },
+  {
     "key": "guestOrder.invoice.button",
     "group": "rendeles-allapota",
     "hu": "Számla letöltése",
