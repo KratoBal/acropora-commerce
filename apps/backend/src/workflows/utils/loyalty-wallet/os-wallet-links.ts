@@ -11,7 +11,7 @@
  *
  *   card         the OS answered with the links
  *   none         the OS knows no card for this customer (a sentence for the customer, not a failure)
- *   unavailable  the OS did not answer, refused, or answered nonsense (the customer is told to try later; nothing is retried here)
+ *   unavailable  the OS did not answer, refused, answered nonsense, or knows the card but has no usable link for it (the customer is told to try later; nothing is retried here)
  */
 export type OsWalletConfig = { url: string; token: string };
 
@@ -79,10 +79,11 @@ export const walletLinksOf = async (
     if (body?.card !== true) return { status: "unavailable" };
     const apple = linkOf(body.apple);
     const google = linkOf(body.google);
-    // a card with no usable link is no card to show
+    // a card with no usable link is no card to show, but it IS a card (the OS says so with both links null when the wallet is off,
+    // card 50df4bfe): "unavailable", never "none", or the customer is told they have no card
     return apple || google
       ? { status: "card", apple, google }
-      : { status: "none" };
+      : { status: "unavailable" };
   } catch {
     return { status: "unavailable" };
   } finally {

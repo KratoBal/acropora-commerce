@@ -7,6 +7,8 @@ import {
   PICKUP_ORDER_METADATA_KEY,
 } from "../workflows/utils/split-completion"
 import { holdExpiresAt, type OrderPaymentFacts } from "../workflows/utils/order-payment/state"
+import { amountOf, giftCardCredits, type CreditLineRow } from "../workflows/utils/gift-card-credit"
+import { loyaltyCredits } from "../workflows/utils/loyalty/loyalty-credit"
 
 type QueryAddress = {
   first_name?: string | null
@@ -43,6 +45,7 @@ type QueryOrder = {
     payments?: QueryPayment[]
     payment_sessions?: { provider_id: string; status?: string | null }[]
   }[]
+  credit_lines?: (CreditLineRow | null)[] | null
 }
 
 type QueryPayment = {
@@ -105,6 +108,12 @@ export type OrderQueryRow = {
      */
     hold_expires_at: string | null
   } | null
+  /**
+   * What a gift card and loyalty points paid of the order, left out when nothing: `total` is what is left after them, so the OS
+   * reads a 0 total with these as paid (card 50df4bfe).
+   */
+  gift_card_total?: number
+  loyalty_total?: number
   /** A mixed cart's other order: the pickup order of a shipped one, or the shipped parent. */
   related_order: { id: string; role: "pickup" | "parent" } | null
   customer_signals: {
@@ -120,6 +129,16 @@ export type OrderQueryRow = {
  * `last_name` is the family name (labelled "Vezetéknév", `family-name`), so it
  * leads; the OS order page and the invoice use the same order.
  */
+const creditTotalsOf = (order: QueryOrder): Pick<OrderQueryRow, "gift_card_total" | "loyalty_total"> => {
+  const sumOf = (lines: CreditLineRow[]) => Math.round(lines.reduce((sum, line) => sum + amountOf(line.amount), 0))
+  const giftCard = sumOf(giftCardCredits(order.credit_lines))
+  const loyalty = sumOf(loyaltyCredits(order.credit_lines))
+  return {
+    ...(giftCard > 0 ? { gift_card_total: giftCard } : {}),
+    ...(loyalty > 0 ? { loyalty_total: loyalty } : {}),
+  }
+}
+
 const nameOf = (address: QueryAddress | undefined): string | null => {
   const name = [address?.last_name, address?.first_name]
     .map((part) => part?.trim())
@@ -282,6 +301,7 @@ export const projectOrderQueryRows = ({
         null,
       pickup_point: pickupPointOf(order),
       payment: paymentOf(order),
+      ...creditTotalsOf(order),
       related_order: relatedOrderOf(order),
       customer_signals: {
         is_new_customer: !!order.customer_id && customerOrders.length === 1,

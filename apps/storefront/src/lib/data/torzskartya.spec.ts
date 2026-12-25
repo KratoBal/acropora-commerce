@@ -51,13 +51,15 @@ describe("retrieveTorzskartya", () => {
       })
   })
 
-  it("a link that is not a full https address is dropped; a card with none left is none", async () => {
+  it("a link that is not a full https address is dropped; a card with none left is unavailable, never none", async () => {
     mock.fetch.mockResolvedValue({
       status: "card",
       apple: "http://x.y/z",
       google: "javascript:alert(1)",
     })
-    expect(await retrieveTorzskartya()).toEqual({ status: "none" })
+    expect(await retrieveTorzskartya()).toEqual({ status: "unavailable" })
+    mock.fetch.mockResolvedValue({ status: "card", apple: null, google: null })
+    expect(await retrieveTorzskartya()).toEqual({ status: "unavailable" })
     mock.fetch.mockResolvedValue({
       status: "card",
       apple: "http://x.y/z",
