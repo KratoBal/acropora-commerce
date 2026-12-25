@@ -13,6 +13,8 @@ import {
   LASSU_MS,
   SUTYERAK_UT,
   valaszOlvas,
+  vevoKorlatja,
+  type KorlatKi,
   type SutyerakBeallitas,
   type SutyerakKartya,
   type SutyerakUzenet,
@@ -25,8 +27,7 @@ export type AblakUzenet = SutyerakUzenet & {
 
 /** The question that has no answer (yet). It is not part of the history that travels with the next question. */
 export type Fuggo = { kerdes: string; termek?: string } & (
-  | { fazis: "var" | "lassu" | "hiba" }
-  | { fazis: "korlat"; ki: "vendeg" | "mindenki" | "vevo" }
+  { fazis: "var" | "lassu" | "hiba" } | { fazis: "korlat"; ki: KorlatKi }
 )
 
 export type Beszelgetes = {
@@ -168,7 +169,7 @@ export function torles(): void {
 /** A guest's limit does not hold for a signed-in visitor, however they signed in; the question waits in the field. */
 function korlatFelold(): void {
   const a = beszelgetes.most()
-  if (a.fuggo?.fazis !== "korlat" || a.fuggo.ki === "vevo") return
+  if (a.fuggo?.fazis !== "korlat" || vevoKorlatja(a.fuggo.ki)) return
   legyen({ ...a, fuggo: null, piszkozat: a.piszkozat || a.fuggo.kerdes })
 }
 

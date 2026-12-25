@@ -16,7 +16,11 @@ import {
   nezettTermek,
   termekcsikHelye,
 } from "@lib/sutyerak/allapot"
-import { KERDES_MAX } from "@lib/sutyerak/szerzodes"
+import {
+  KERDES_MAX,
+  vevoKorlatja,
+  type KorlatKi,
+} from "@lib/sutyerak/szerzodes"
 import { jogiOldal } from "@lib/util/fogyasztobarat"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
@@ -66,20 +70,19 @@ const zarjTelefonon = () => {
   if (telefonE()) zarj()
 }
 
-function KorlatDoboz({ ki }: { ki: "vendeg" | "mindenki" | "vevo" }) {
+const KORLAT_CIM: Record<KorlatKi, Key> = {
+  vendeg: "sutyerak.limitGuestTitle",
+  mindenki: "sutyerak.limitEveryoneTitle",
+  vevo: "sutyerak.limitCustomerTitle",
+  vevok: "sutyerak.limitCustomersTitle",
+}
+
+function KorlatDoboz({ ki }: { ki: KorlatKi }) {
   const t = useTranslate()
-  const vevo = ki === "vevo"
+  const vevo = vevoKorlatja(ki)
   return (
     <div className="sk-lab" data-testid="sutyerak-korlat">
-      <h3>
-        {t(
-          vevo
-            ? "sutyerak.limitCustomerTitle"
-            : ki === "mindenki"
-              ? "sutyerak.limitEveryoneTitle"
-              : "sutyerak.limitGuestTitle",
-        )}
-      </h3>
+      <h3>{t(KORLAT_CIM[ki])}</h3>
       <p>
         {t(vevo ? "sutyerak.limitCustomerText" : "sutyerak.limitGuestText")}
       </p>

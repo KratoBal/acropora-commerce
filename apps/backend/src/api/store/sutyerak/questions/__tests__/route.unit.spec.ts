@@ -179,6 +179,7 @@ describe("POST /store/sutyerak/questions", () => {
 
   it("a refused question never reaches the AI", async () => {
     expect((await ask({ settings: { ...SETTINGS, sutyerak_guests_daily: 0 } })).body).toEqual({ status: "limit", who: "all_guests" })
+    expect((await ask({ customer: "cus_all", settings: { ...SETTINGS, sutyerak_customers_daily: 0 } })).body).toEqual({ status: "limit", who: "all_customers" })
     expect(sent).toHaveLength(0)
   })
 

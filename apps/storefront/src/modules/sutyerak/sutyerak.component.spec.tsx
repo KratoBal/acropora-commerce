@@ -309,6 +309,7 @@ describe("open", () => {
     ["vendeg", "Vendégként most eddig tudtam segíteni", true],
     ["mindenki", "Mára sok kérdést kaptam", true],
     ["vevo", "Mára eddig tudtam segíteni", false],
+    ["vevok", "Mára sok kérdést kaptam, most nem tudok válaszolni", false],
   ])(
     "at the limit (%s) the field is gone and the box stands there",
     async (ki, cim, regisztracio) => {
@@ -322,6 +323,21 @@ describe("open", () => {
       expect(
         screen.queryByRole("link", { name: "Regisztrálok" }) !== null,
       ).toBe(regisztracio)
+    },
+  )
+
+  it.each(["vevo", "vevok"])(
+    "a signed-in customer's limit (%s) still stands at the next opening",
+    async (ki) => {
+      beallitas = { be: true, belepve: true }
+      valaszok = [{ allapot: "korlat", ki }]
+      await kirajzol()
+      await kinyit()
+      await kerdez("Mennyit?")
+      fireEvent.click(screen.getByRole("button", { name: "Bezárás" }))
+      await ures()
+      await kinyit()
+      expect(screen.getByTestId("sutyerak-korlat")).toBeInTheDocument()
     },
   )
 

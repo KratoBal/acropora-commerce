@@ -5,6 +5,7 @@ import { type CommerceSettingsService, getCommerceSettingValue } from "../../../
 import {
   SUTYERAK_ADDRESS_DAILY_SETTING_KEY,
   SUTYERAK_CUSTOMER_DAILY_SETTING_KEY,
+  SUTYERAK_CUSTOMERS_DAILY_SETTING_KEY,
   SUTYERAK_ENABLED_SETTING_KEY,
   SUTYERAK_GUEST_DAYS_SETTING_KEY,
   SUTYERAK_GUEST_QUESTIONS_SETTING_KEY,
@@ -19,6 +20,7 @@ export type SutyerakLimits = {
   addressDaily: number
   guestsDaily: number
   customerDaily: number
+  customersDaily: number
 }
 
 /**
@@ -35,12 +37,13 @@ export const sutyerakWhenOn = async (scope: Pick<MedusaContainer, "resolve">): P
 
 export const sutyerakLimits = async (scope: Pick<MedusaContainer, "resolve">): Promise<SutyerakLimits> => {
   const service = scope.resolve(COMMERCE_SETTINGS_MODULE) as CommerceSettingsService
-  const [guestQuestions, guestDays, addressDaily, guestsDaily, customerDaily] = await Promise.all([
+  const [guestQuestions, guestDays, addressDaily, guestsDaily, customerDaily, customersDaily] = await Promise.all([
     getCommerceSettingValue(service, SUTYERAK_GUEST_QUESTIONS_SETTING_KEY),
     getCommerceSettingValue(service, SUTYERAK_GUEST_DAYS_SETTING_KEY),
     getCommerceSettingValue(service, SUTYERAK_ADDRESS_DAILY_SETTING_KEY),
     getCommerceSettingValue(service, SUTYERAK_GUESTS_DAILY_SETTING_KEY),
     getCommerceSettingValue(service, SUTYERAK_CUSTOMER_DAILY_SETTING_KEY),
+    getCommerceSettingValue(service, SUTYERAK_CUSTOMERS_DAILY_SETTING_KEY),
   ])
-  return { guestQuestions, guestDays, addressDaily, guestsDaily, customerDaily }
+  return { guestQuestions, guestDays, addressDaily, guestsDaily, customerDaily, customersDaily }
 }

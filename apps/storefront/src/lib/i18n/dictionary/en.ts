@@ -692,6 +692,8 @@ export const en: Dictionary = {
       "I've had a lot of questions today, I can't answer guests right now",
     limitGuestText: "Register and we can carry on, or ask our colleagues.",
     limitCustomerTitle: "That's as far as I can help today",
+    limitCustomersTitle:
+      "I've had a lot of questions today, I can't answer right now",
     limitCustomerText: "We can carry on tomorrow, or ask our colleagues.",
     register: "Register",
     signIn: "Sign in",
