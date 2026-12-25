@@ -69,6 +69,6 @@ export const lemondvaCimke = (
   allapot: UzletiAllapot | null,
   penzNelkul: boolean,
 ): UzletiAllapot | null =>
-  penzNelkul
+  penzNelkul && allapot
     ? { ...allapot, status: "cancelled", label: "", payment_kind: null }
     : allapot
