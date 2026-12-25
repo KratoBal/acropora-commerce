@@ -165,6 +165,25 @@ describe("the Készletezés alatt and Sikertelenül lezárt mails", () => {
     expect(warn.mock.calls[0]![0]).not.toContain("titok")
   })
 
+  // red: a pickup half's mail saying that the hold is released while it stands for the shipped order (barracuda, 81899)
+  it("a mixed cart's pickup half: the shared hold is not its own to speak of, its own charge is", async () => {
+    const read = (payment: object, metadata: object | null) =>
+      statusMailOperations({
+        resolve: () => ({
+          graph: async () => ({
+            data: [{ id: "order_42", status: "canceled", metadata, credit_lines: [], payment_collections: [{ payments: [payment] }] }],
+          }),
+        }),
+      } as never).refundsOf("order_42")
+    const half = { acropora_parent_order_id: "order_41" }
+    const hold = { provider_id: "pp_stripe_stripe", amount: 12000, captures: [], refunds: [], canceled_at: "2026-12-25T10:00:00.000Z" }
+    const charged = { ...hold, captures: [{ amount: 12000 }], refunds: [{ amount: 12000 }], canceled_at: null }
+    expect(await read(hold, half)).toBeNull()
+    expect(await read({ ...hold, canceled_at: null }, half)).toBeNull()
+    expect(await read(hold, null)).toEqual([{ kind: "card_hold", amount: 12000, done: true }])
+    expect(await read(charged, half)).toEqual([{ kind: "card", amount: 12000, done: true }])
+  })
+
   it("a gift card whose ledger cannot be read: null, never the other part alone and never an empty list", async () => {
     const credit = { id: "cl_1", reference: "gift_card", reference_id: "gc_1", amount: 3000, metadata: { cart_id: "cart_1" } }
     const stripe = { provider_id: "pp_stripe_stripe", amount: 14000, captures: [{ amount: 14000 }], refunds: [], canceled_at: null }

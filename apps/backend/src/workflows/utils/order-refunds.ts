@@ -10,6 +10,7 @@ import { GIVEN_BACK_METADATA_KEY } from "./cancel-on-unsuccessful-close"
 import { amountOf, giftCardCredits, type CreditLineRow } from "./gift-card-credit"
 import { reverseReference } from "./loyalty/ledger-rules"
 import { loyaltyCredits, pointsOfCredit } from "./loyalty/loyalty-credit"
+import { PARENT_ORDER_METADATA_KEY } from "./split-completion"
 import { STRIPE_PROVIDER_ID } from "./stripe-config"
 import { refundedBeforeCancel, transferRefundMarkOf } from "./transfer-refund-mark"
 
@@ -108,6 +109,10 @@ const KIND_OF_PROVIDER: Record<string, OrderMoneyPart["kind"]> = {
 /**
  * Every part of a called-off order, `undefined` when it is not called off; empty when no money came (cash on delivery that was
  * never taken over). A part that is half done is two parts, the done one first.
+ *
+ * `undefined` also for a mixed cart's PICKUP half that has only a card hold. The hold is the shipped order's, for both: dropping
+ * the pickup half leaves it standing at Stripe (`cancelPayment` in `modules/stripe-capture`), though Medusa writes `canceled_at`,
+ * and the money of a payment link is on the shipped order too. This order alone cannot tell what becomes of it.
  */
 export const calledOffMoneyParts = (
   order: RefundOrder,
@@ -162,6 +167,7 @@ export const calledOffMoneyParts = (
       .filter((payment) => payment.provider_id === STRIPE_PROVIDER_ID)
       .sort((a, b) => time(a.created_at) - time(b.created_at))
       .at(-1)
+    if (hold && order.metadata?.[PARENT_ORDER_METADATA_KEY]) return undefined
     if (hold) add("card_hold", amountOf(hold.amount), hold.canceled_at ? amountOf(hold.amount) : 0)
   }
 
