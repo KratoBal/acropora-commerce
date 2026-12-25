@@ -43,6 +43,10 @@ export const ORDER_OVERVIEW_FIELDS = [
   // cash on delivery and bank transfer have no payment record, only a session
   "payment_collections.payment_sessions.provider_id",
   "payment_collections.payment_sessions.status",
+  // what a gift card and points paid (`gift_card_total`, `loyalty_total`)
+  "credit_lines.id",
+  "credit_lines.amount",
+  "credit_lines.reference",
 ]
 
 // the customer-wide signals need only who ordered and the order's own facts

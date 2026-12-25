@@ -64,7 +64,7 @@ describe("walletLinksOf", () => {
     ).toEqual({ status: "none" });
   });
 
-  it("a link that is not a full https address is dropped; a card with none left is none", async () => {
+  it("a link that is not a full https address is dropped; a card with none left is unavailable, never none", async () => {
     for (const bad of [
       "http://os.example.test/x",
       "javascript:alert(1)",
@@ -82,8 +82,16 @@ describe("walletLinksOf", () => {
           config,
           answer(200, { card: true, apple: bad, google: bad }) as never,
         ),
-      ).toEqual({ status: "none" });
+      ).toEqual({ status: "unavailable" });
     }
+    // the wallet is off in the OS (card 50df4bfe): the customer has a card, so they are not told there is none
+    expect(
+      await walletLinksOf(
+        "c",
+        config,
+        answer(200, { card: true, apple: null, google: null }) as never,
+      ),
+    ).toEqual({ status: "unavailable" });
     expect(
       await walletLinksOf(
         "c",

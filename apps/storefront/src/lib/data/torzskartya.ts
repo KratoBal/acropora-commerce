@@ -34,9 +34,10 @@ export const retrieveTorzskartya = async (): Promise<TorzskartyaAllapot> => {
     if (v.status !== "card") return { status: "unavailable" }
     const apple = link(v.apple)
     const google = link(v.google)
+    // kartya link nelkul is kartya (kikapcsolt wallet, card 50df4bfe): nem "nincs kartyad", hanem "most nem elerheto"
     return apple || google
       ? { status: "card", apple, google }
-      : { status: "none" }
+      : { status: "unavailable" }
   } catch {
     return { status: "unavailable" }
   }

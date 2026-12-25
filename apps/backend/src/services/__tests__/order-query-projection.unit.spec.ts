@@ -268,3 +268,25 @@ describe("order query projection", () => {
     expect(row({ gls_pickup_point: { id: "S1", name: "Régi mentés" } })?.type).toBeNull()
   })
 })
+
+describe("order query projection, credits", () => {
+  const rowOf = (credit_lines: unknown[]) =>
+    projectOrderQueryRows({
+      pageOrders: [{ ...order("order_gift", null), total: 0, credit_lines } as never],
+      customerOrders: [],
+      statuses: [],
+      history: [],
+    })[0]
+
+  it("says what a gift card and points paid, by kind, and nothing when there is none", () => {
+    const row = rowOf([
+      { id: "c1", amount: 10_000, reference: "gift_card" },
+      { id: "c2", amount: "700", reference: "gift_card" },
+      { id: "c3", amount: 300, reference: "loyalty_points" },
+      { id: "c4", amount: 999, reference: "something_else" },
+    ])
+    expect([row.gift_card_total, row.loyalty_total]).toEqual([10_700, 300])
+    expect(rowOf([])).not.toHaveProperty("gift_card_total")
+    expect(rowOf([])).not.toHaveProperty("loyalty_total")
+  })
+})
