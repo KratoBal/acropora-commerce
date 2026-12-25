@@ -17,9 +17,11 @@ import { STRIPE_PROVIDER_ID } from "./stripe-config"
  *  - bank card: Medusa's refund records on the Stripe payment (never Stripe's own list: a released hold shows there as a refund,
  *    see `order-cancel-guard-operations.ts`).
  *  - a card hold that was never captured: nothing was taken, so there is nothing to refund; done is the payment's `canceled_at`.
- *  - bank transfer, cash on delivery, paid in the store: A REFUND RECORD PROVES NOTHING HERE. The cancellation books it itself
- *    (`prepareOrderCancel`), and these providers move no money: a person sends it back. So it stays pending, until a person's
- *    mark says it was settled (`manual-refund-settle.ts`; today only an order that could not be cancelled can get that mark).
+ *  - bank transfer, cash on delivery, paid in the store: these providers move no money, a person sends it back. ON A CANCELLED
+ *    ORDER A REFUND RECORD PROVES NOTHING: the cancellation books it itself (`prepareOrderCancel`), so the part stays pending.
+ *    On an order closed as unsuccessful that could NOT be cancelled (the parcel came back, or the order was completed) the close
+ *    books nothing (`cancelOnUnsuccessfulClose` returns first), so a record there was written by a person, and it counts. So
+ *    does a person's mark (`manual-refund-settle.ts`), which only such an order can get.
  */
 export type OrderRefundKind = "gift_card" | "card" | "card_hold" | "transfer" | "other"
 export type OrderRefundPart = { kind: OrderRefundKind; amount: number; done: boolean }
@@ -125,6 +127,7 @@ export const orderRefundParts = (
     .flatMap((collection) => collection?.payments ?? [])
     .filter((payment): payment is PaymentRow => !!payment)
   const settled = settledByHand(order.metadata)
+  const bookedByCancel = order.status === "canceled"
   const money = new Map<OrderRefundKind, { whole: number; done: number }>()
   for (const payment of payments) {
     const captured = sum(payment.captures)
@@ -132,7 +135,7 @@ export const orderRefundParts = (
     const kind = KIND_OF_PROVIDER[payment.provider_id ?? ""] ?? "other"
     const so = money.get(kind) ?? { whole: 0, done: 0 }
     so.whole += captured
-    so.done += settled ? captured : kind === "card" ? Math.min(captured, sum(payment.refunds)) : 0
+    so.done += settled ? captured : kind === "card" || !bookedByCancel ? Math.min(captured, sum(payment.refunds)) : 0
     money.set(kind, so)
   }
   for (const [kind, { whole, done }] of money) add(kind, whole, done)

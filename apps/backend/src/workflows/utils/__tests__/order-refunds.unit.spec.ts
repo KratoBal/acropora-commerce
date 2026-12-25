@@ -6,7 +6,8 @@ import { orderRefundParts, orderRefundsOf, type GiftCardLedgerRow, type RefundOr
 
 /*
   WHAT TURNS THIS RED (card e909a98d). A part of a called-off order that is missing or without its amount; a state read from the
-  cancellation instead of the ledger or the refund record; a transfer called done because the cancellation booked a refund; an
+  cancellation instead of the ledger or the refund record; a transfer called done because the cancellation booked a refund, or
+  still pending although a person recorded the refund on an order that could not be cancelled; an
   order that is not called off, or one paid by bank card only, that grows the field; an order lost with an unreadable ledger.
 */
 const gift = (amount: number, id = "cl_1") => ({
@@ -75,6 +76,18 @@ describe("the parts of a called-off order", () => {
       amount: 5000,
       done: true,
     })
+  })
+
+  it.each(["completed", "pending"])("a refund recorded on an order that could not be cancelled (%s) is a person's: it counts, without a mark", (status) => {
+    const closed = (provider: string, refunded: number) =>
+      orderRefundParts(order({ status, credit_lines: [] }, [paid(provider, 5000, refunded)]), "closed_unsuccessfully", [])
+    expect(closed(TRANSFER, 5000)).toEqual([{ kind: "transfer", amount: 5000, done: true }])
+    expect(closed(TRANSFER, 2000)).toEqual([
+      { kind: "transfer", amount: 2000, done: true },
+      { kind: "transfer", amount: 3000, done: false },
+    ])
+    expect(closed(TRANSFER, 0)).toEqual([{ kind: "transfer", amount: 5000, done: false }])
+    expect(closed("pp_acropora_cod", 5000)).toEqual([{ kind: "other", amount: 5000, done: true }])
   })
 
   it("a half refund is two parts, the done one first", () => {
