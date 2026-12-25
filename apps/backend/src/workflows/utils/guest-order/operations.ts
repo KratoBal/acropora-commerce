@@ -28,12 +28,14 @@ import {
   type StoredWithdrawal,
 } from "./lookup"
 import { ORDER_MONEY_FIELDS, orderMoneyOf } from "../order-money"
+import { ORDER_REFUND_FIELDS, orderRefundsOf } from "../order-refunds"
 
 /**
  * The Medusa side of the guest order lookup. It asks for the fields the customer-safe view names and
  * for NO address, name or phone field: what is not requested cannot leak by a later edit of the view.
  */
 const ORDER_FIELDS = [
+  ...ORDER_REFUND_FIELDS,
   "id",
   "display_id",
   "email",
@@ -110,6 +112,13 @@ const sourceOf = (order: any): GuestOrderSource => {
     ...(money.gift_card ? { gift_card: money.gift_card } : {}),
     ...(money.points_credit ? { points_credit: money.points_credit } : {}),
     metadata: order.metadata ?? null,
+    refund_facts: {
+      id: order.id,
+      status: order.status,
+      metadata: order.metadata,
+      credit_lines: order.credit_lines,
+      payment_collections: order.payment_collections,
+    },
   }
 }
 
@@ -265,6 +274,10 @@ export const guestOrderOperations = (container: MedusaContainer): GuestOrderDeps
       }
     },
     liveAnimalOf: (orderId) => liveAnimalOfOrder(container, orderId),
+    refundsOf: async (source, business) =>
+      source.refund_facts
+        ? (await orderRefundsOf(container, [{ order: source.refund_facts, business }])).get(source.id)
+        : undefined,
     statusOf: async (orderId): Promise<GuestOrderStatus | null> => {
       const service = container.resolve<OrderBusinessStatusModuleService>(ORDER_BUSINESS_STATUS_MODULE)
       try {

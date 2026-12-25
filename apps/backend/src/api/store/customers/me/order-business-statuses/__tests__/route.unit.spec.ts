@@ -4,6 +4,7 @@ import {
   MedusaError,
 } from "@medusajs/framework/utils"
 
+import { GIFT_CARD_MODULE } from "../../../../../../modules/gift-card"
 import { ORDER_BUSINESS_STATUS_MODULE } from "../../../../../../modules/order-business-status"
 import { GET as getOne } from "../[order_id]/route"
 import { GET as getList } from "../route"
@@ -17,7 +18,7 @@ import { GET as getList } from "../route"
  * ord_b gets 404, and the business status module is never even asked.
  */
 
-const ORDERS: Record<string, string> = { ord_a: "cus_a", ord_b: "cus_b" }
+const ORDERS: Record<string, string> = { ord_a: "cus_a", ord_b: "cus_b", ord_c: "cus_c" }
 
 /**
  * The orders as the payment kind reads them (commerce #891, #894): ord_a a card order whose hold was released (no link yet),
@@ -40,6 +41,20 @@ const PAYMENT: Record<string, Record<string, unknown>> = {
     metadata: null,
     payment_collections: [{ payments: [{ provider_id: "pp_stripe_stripe", canceled_at: null }], payment_sessions: [] }],
   },
+  // a cancelled order, 3000 by gift card (back on it) and 5000 by bank card (not refunded yet)
+  ord_c: {
+    status: "canceled",
+    metadata: null,
+    credit_lines: [
+      { id: "cl_5", reference: "gift_card", reference_id: "gc_1", amount: 3000, metadata: { cart_id: "cart_1" } },
+    ],
+    payment_collections: [
+      {
+        payments: [{ provider_id: "pp_stripe_stripe", canceled_at: null, captures: [{ amount: 5000 }], refunds: [] }],
+        payment_sessions: [],
+      },
+    ],
+  },
 }
 
 function request(customerId: string | undefined, orderId?: string) {
@@ -50,6 +65,7 @@ function request(customerId: string | undefined, orderId?: string) {
   const statuses = [
     { order_id: "ord_a", status: "confirmed", updated_at: at },
     { order_id: "ord_b", status: "stocking", updated_at: at },
+    { order_id: "ord_c", status: "closed_unsuccessfully", updated_at: at },
   ]
   const req = {
     auth_context: customerId ? { actor_id: customerId } : undefined,
@@ -116,6 +132,13 @@ function request(customerId: string | undefined, orderId?: string) {
                 ],
               }
             },
+          }
+        if (key === GIFT_CARD_MODULE)
+          return {
+            listGiftCardTransactions: async () => [
+              { gift_card_id: "gc_1", kind: "redeem", amount: -3000, reference: "cart_1" },
+              { gift_card_id: "gc_1", kind: "refund", amount: 3000, reference: "cart_1" },
+            ],
           }
         throw new Error(`unexpected resolve ${key}`)
       },
@@ -227,6 +250,26 @@ describe("GET /store/customers/me/order-business-statuses", () => {
     expect(asked).toEqual(["ord_b"])
     // the payment kind reads only the ids the session's ownership filter gave, never another customer's order
     expect(graphFilters).toEqual([{ customer_id: "cus_b" }, { id: ["ord_b"] }])
+  })
+})
+
+describe("a called-off order's refunds (card e909a98d)", () => {
+  it("the list and the single order say the same parts, and the query names what the rule reads", async () => {
+    const refunds = [
+      { kind: "gift_card", amount: 3000, done: true },
+      { kind: "card", amount: 5000, done: false },
+    ]
+    const list = await run(getList, "cus_c")
+    expect(list.res.body).toMatchObject({ business_statuses: [{ order_id: "ord_c", refunds }] })
+    expect((await run(getOne, "cus_c", "ord_c")).res.body).toMatchObject({ business_status: { refunds } })
+    expect(list.graphFields).toEqual(
+      expect.arrayContaining([
+        "credit_lines.reference_id",
+        "credit_lines.metadata",
+        "payment_collections.payments.captures.amount",
+        "payment_collections.payments.refunds.amount",
+      ]),
+    )
   })
 })
 

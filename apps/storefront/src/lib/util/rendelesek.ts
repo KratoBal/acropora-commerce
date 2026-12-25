@@ -1,6 +1,7 @@
 import { translator, type Key, type Translate } from "@lib/i18n/dictionary"
 import { DEFAULT_LOCALE, type Locale } from "@lib/i18n/locale"
 import type { GuestPaymentKind } from "@lib/util/guest-order"
+import type { Visszajaro } from "@lib/util/visszajaro"
 import {
   fizetesiHelyzet,
   type FizetesiHelyzet,
@@ -31,6 +32,8 @@ export type UzletiAllapot = {
    */
   gift_card?: number
   points_credit?: number
+  /** lemondott rendelésen: mi jár vissza, fizetőeszközönként, és megtörtént-e (`visszajaro.ts`); régi bolt-válaszból hiányzik */
+  refunds?: Visszajaro[]
 }
 
 type Rendeles = { id: string; created_at?: string | Date | null }

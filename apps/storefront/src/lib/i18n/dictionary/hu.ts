@@ -1882,6 +1882,26 @@ export const hu = {
         text: "A visszatérítés egy része megtörtént. Hogy a bankod mikor írja jóvá a számládon, az a banktól függ.",
       },
     },
+    refunds: {
+      giftCard: {
+        done: "Visszaírtuk az ajándékkártyádra",
+        pending: "Visszaírjuk az ajándékkártyádra",
+      },
+      card: {
+        done: "Visszatérítettük a bankkártyádra",
+        pending: "Visszatérítjük a bankkártyádra",
+      },
+      cardHold: {
+        done: "Feloldottuk a zárolást a bankkártyádon",
+        pending: "Feloldódik a zárolás a bankkártyádon",
+      },
+      transfer: {
+        done: "Visszautaltuk a bankszámládra",
+        pending: "Visszautaljuk a bankszámládra",
+      },
+      other: { done: "Visszatérítettük", pending: "Visszatérítjük" },
+      bankNote: "Hogy a bankod mikor írja jóvá a számládon, az a banktól függ.",
+    },
     invoice: {
       button: "Számla letöltése",
       searching: "Számla keresése…",

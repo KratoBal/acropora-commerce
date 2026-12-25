@@ -58,6 +58,7 @@ const deps = (
     problemReportsOf: async () => [],
     withdrawalsOf: async () => [],
     liveAnimalOf: async () => false,
+    refundsOf: async () => undefined,
   }
 }
 

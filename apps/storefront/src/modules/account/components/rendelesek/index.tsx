@@ -22,6 +22,7 @@ import {
   type UzletiAllapot,
 } from "@lib/util/rendelesek"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import VisszajaroLista from "@modules/common/components/visszajaro"
 
 type Rendeles = HttpTypes.StoreOrder
 
@@ -95,7 +96,9 @@ function NyitottKartya({
       lemondott: rendeles.status === "canceled",
     },
   )
-  const fizetes = penzNelkul ? "" : fizetesiSzo
+  // a lemondott rendeles reszeit kulon sorok mondjak, a fizetesi allapot egy szava helyett (kartya e909a98d)
+  const visszajaro = allapot?.refunds
+  const fizetes = penzNelkul || visszajaro?.length ? "" : fizetesiSzo
   return (
     <article
       className="flex flex-col gap-[10px] border border-acr-line bg-acr-white p-[14px] small:gap-[14px] small:p-5"
@@ -125,6 +128,12 @@ function NyitottKartya({
         </span>
         {fizetes ? ` · ${fizetes}` : ""}
       </p>
+      <VisszajaroLista
+        refunds={visszajaro}
+        currencyCode={rendeles.currency_code}
+        t={t}
+        className="gap-[2px] text-[12.5px] leading-[16px] text-acr-ink"
+      />
       {kapcsolt ? (
         <p
           className="text-[12.5px] leading-[16px] text-acr-ink"
@@ -175,7 +184,10 @@ function KorabbiKartya({
     >
       <LocalizedClientLink
         href={reszletek(rendeles)}
-        className="flex h-[62px] items-center justify-between px-3 small:hidden"
+        className={
+          "flex items-center justify-between gap-3 px-3 small:hidden " +
+          (allapot?.refunds?.length ? "min-h-[62px] py-3" : "h-[62px]")
+        }
       >
         <span className="flex flex-col gap-[2px]">
           <span className="text-[13.5px] font-semibold leading-[18px] text-acr-ink">
@@ -184,8 +196,14 @@ function KorabbiKartya({
           <span className="text-[11.5px] leading-[15px] text-acr-slate">
             {cimke ? allapotFelirat(cimke, t) : ""}
           </span>
+          <VisszajaroLista
+            refunds={allapot?.refunds}
+            currencyCode={rendeles.currency_code}
+            t={t}
+            className="gap-[2px] text-[11.5px] leading-[15px] text-acr-ink"
+          />
         </span>
-        <span className="text-[13.5px] font-medium leading-[18px] text-acr-ink">
+        <span className="shrink-0 text-[13.5px] font-medium leading-[18px] text-acr-ink">
           {osszeg(rendeles)}
         </span>
       </LocalizedClientLink>
@@ -199,6 +217,12 @@ function KorabbiKartya({
             {osszeg(rendeles)}
           </span>
         </div>
+        <VisszajaroLista
+          refunds={allapot?.refunds}
+          currencyCode={rendeles.currency_code}
+          t={t}
+          className="gap-[2px] text-[12.5px] leading-[16px] text-acr-ink"
+        />
         <p className="text-[12.5px] leading-[16px] text-acr-slate">
           {rendelesDatum(rendeles.created_at, locale)} ·{" "}
           {t("account.orders.itemCount", { count: tetelSzam(rendeles) })} ·{" "}

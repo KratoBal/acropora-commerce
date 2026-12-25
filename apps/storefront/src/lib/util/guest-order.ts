@@ -2,6 +2,7 @@ import type { Key } from "@lib/i18n/dictionary"
 import { fizetesiHelyzet, type FizetesiHelyzet } from "./fizetesi-helyzet"
 
 import type { ProblemKind } from "./problem-report"
+import type { Visszajaro } from "./visszajaro"
 
 /**
  * THE GUEST ORDER PAGE'S SHAPES AND RULES (V1.1). The answer of `POST /store/guest-orders/lookup`
@@ -79,6 +80,8 @@ export type GuestOrder = {
   discount?: number
   gift_card?: number
   points_credit?: number
+  /** a called-off order: what goes back, by means of payment (`visszajaro.ts`); absent when the payment status says it all */
+  refunds?: Visszajaro[]
   shipping: {
     amount?: number
     original_amount?: number

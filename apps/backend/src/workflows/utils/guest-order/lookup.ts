@@ -23,6 +23,7 @@ import { storedOrderPaymentOf } from "../order-payment/state"
 import { BALANCE_REFERENCE_KEY } from "../order-payment/transfer-receipt"
 import type { PaymentRole } from "../payment-eligibility"
 import type { ProblemKind } from "../../../modules/order-problem-report/types"
+import type { OrderRefundPart, RefundOrder } from "../order-refunds"
 
 export type GuestOrderSource = {
   id: string
@@ -51,6 +52,8 @@ export type GuestOrderSource = {
     store_pickup: boolean
   } | null
   metadata: Record<string, unknown> | null
+  /** what the refund rule reads (`order-refunds.ts`); never part of the view */
+  refund_facts?: RefundOrder
 }
 
 export type GuestOrderStatus = {
@@ -121,6 +124,8 @@ export type GuestOrderView = {
   discount?: number
   gift_card?: number
   points_credit?: number
+  /** a called-off order: what goes back to the customer, by means of payment, and whether it did (`order-refunds.ts`) */
+  refunds?: OrderRefundPart[]
   shipping: {
     /** the shipping's price after a coupon, and before it when the two differ */
     amount?: number
@@ -256,6 +261,7 @@ export const guestOrderView = (
   reports: readonly StoredProblemReport[] = [],
   withdrawals: readonly StoredWithdrawal[] = [],
   liveAnimal = false,
+  refunds: OrderRefundPart[] | undefined = undefined,
 ): GuestOrderView => ({
   display_id: source.display_id,
   created_at: iso(source.created_at),
@@ -277,6 +283,7 @@ export const guestOrderView = (
   ...(source.discount ? { discount: source.discount } : {}),
   ...(source.gift_card ? { gift_card: source.gift_card } : {}),
   ...(source.points_credit ? { points_credit: source.points_credit } : {}),
+  ...(refunds ? { refunds } : {}),
   shipping: source.shipping_method
     ? {
         ...(source.shipping_method.amount === undefined ? {} : { amount: source.shipping_method.amount }),
@@ -305,6 +312,8 @@ export type GuestOrderDeps = {
   withdrawalsOf(orderId: string): Promise<StoredWithdrawal[]>
   /** Whether the order holds a live animal (false when it cannot be read: the page then offers the button). */
   liveAnimalOf(orderId: string): Promise<boolean>
+  /** What goes back to the customer of a called-off order, by means of payment; `undefined` when there is nothing to say. */
+  refundsOf(source: GuestOrderSource, businessStatus: string | null): Promise<OrderRefundPart[] | undefined>
 }
 
 /**
@@ -334,14 +343,16 @@ export const lookupGuestOrders = async (
     .filter((sibling) => sibling.id !== order.id && emailKey(sibling.email) === wanted)
     .sort((a, b) => Number(a.display_id) - Number(b.display_id))
   return Promise.all(
-    [order, ...siblings].map(async (source) =>
-      guestOrderView(
+    [order, ...siblings].map(async (source) => {
+      const status = await deps.statusOf(source.id)
+      return guestOrderView(
         source,
-        await deps.statusOf(source.id),
+        status,
         await deps.problemReportsOf(source.id),
         await deps.withdrawalsOf(source.id),
         await deps.liveAnimalOf(source.id),
-      ),
-    ),
+        await deps.refundsOf(source, status?.status ?? null),
+      )
+    }),
   )
 }

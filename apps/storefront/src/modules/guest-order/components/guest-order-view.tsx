@@ -16,8 +16,10 @@ import {
 import { penzNelkulLemondott } from "@lib/util/penz-nelkul"
 import { levonasSorok, sorAr } from "@lib/util/levonas-sorok"
 import { convertToLocale } from "@lib/util/money"
+import { mindVisszajart } from "@lib/util/visszajaro"
 import { submitWithdrawal } from "@lib/data/withdrawal"
 import { A2Button as Button } from "@modules/common/components/a2-button"
+import VisszajaroLista from "@modules/common/components/visszajaro"
 import { useState } from "react"
 
 import { kindKey } from "@lib/util/problem-report"
@@ -140,11 +142,17 @@ function OrderBlock({
     pontok: order.points_credit ?? 0,
     ajandekkartya: order.gift_card ?? 0,
   })
+  const allapot = order.business_status
+    ? statusTextKeys(order.business_status.status)
+    : null
+  // everything is back already: "visszatérítjük, 14 napon belül" would promise what has happened
   const status = penzNelkul
     ? CANCELLED_UNPAID_TEXT_KEYS
-    : order.business_status
-      ? statusTextKeys(order.business_status.status)
-      : null
+    : allapot &&
+        order.business_status?.status === "closed_unsuccessfully" &&
+        mindVisszajart(order.refunds)
+      ? { label: allapot.label, text: CANCELLED_UNPAID_TEXT_KEYS.text }
+      : allapot
   const fizetesiSor = paymentTextKeys(
     order.payment_status,
     order.payment_kind ?? null,
@@ -155,7 +163,8 @@ function OrderBlock({
       business: order.business_status?.status,
     },
   )
-  const payment = penzNelkul ? null : fizetesiSor
+  // a called-off order's parts are named one by one, in place of the payment status' one word (card e909a98d)
+  const payment = penzNelkul || order.refunds?.length ? null : fizetesiSor
   const placed = order.created_at
     ? new Intl.DateTimeFormat(locale === "hu" ? "hu-HU" : "en-GB", {
         timeZone: "Europe/Budapest",
@@ -243,6 +252,28 @@ function OrderBlock({
           )}
         </div>
       )}
+
+      {order.refunds?.length ? (
+        <div
+          className="flex flex-col gap-y-1"
+          data-testid="guest-order-refunds"
+        >
+          <p className="text-[11px] font-bold tracking-[0.08em] text-acr-slate">
+            {t("guestOrder.paymentHeading")}
+          </p>
+          <VisszajaroLista
+            refunds={order.refunds}
+            currencyCode={order.currency_code}
+            t={t}
+            className="gap-y-1 text-[16px] font-semibold text-acr-ink"
+          />
+          {order.refunds.some((part) => part.kind === "card" && part.done) && (
+            <p className="text-[14px] text-acr-ink">
+              {t("guestOrder.refunds.bankNote")}
+            </p>
+          )}
+        </div>
+      ) : null}
 
       <div className="flex flex-col gap-y-1" data-testid="guest-order-tracking">
         {order.shipping && !order.shipping.store_pickup && (

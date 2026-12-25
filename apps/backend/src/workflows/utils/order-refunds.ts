@@ -1,0 +1,190 @@
+import type { MedusaContainer } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+
+import { BANK_TRANSFER_PROVIDER_ID } from "../../modules/acropora-transfer"
+import { GIFT_CARD_MODULE } from "../../modules/gift-card"
+import type GiftCardModuleService from "../../modules/gift-card/service"
+import { GIVEN_BACK_METADATA_KEY } from "./cancel-on-unsuccessful-close"
+import { amountOf, giftCardCredits, type CreditLineRow } from "./gift-card-credit"
+import { STRIPE_PROVIDER_ID } from "./stripe-config"
+
+/**
+ * WHAT GOES BACK TO THE CUSTOMER OF A CALLED-OFF ORDER, PART BY PART (card e909a98d): each means of payment with its own amount
+ * and its own state. The account's list, the order's page and the guest page all show this one answer.
+ *
+ * THE STATE IS READ FROM WHAT HAPPENED, NEVER FROM THE CANCELLATION:
+ *  - gift card: the card's ledger. Done is what it no longer holds of the redemption; the rest is still to be written back.
+ *  - bank card: Medusa's refund records on the Stripe payment (never Stripe's own list: a released hold shows there as a refund,
+ *    see `order-cancel-guard-operations.ts`).
+ *  - a card hold that was never captured: nothing was taken, so there is nothing to refund; done is the payment's `canceled_at`.
+ *  - bank transfer, cash on delivery, paid in the store: these providers move no money, a person sends it back. ON A CANCELLED
+ *    ORDER A REFUND RECORD PROVES NOTHING: the cancellation books it itself (`prepareOrderCancel`), so the part stays pending.
+ *    On an order closed as unsuccessful that could NOT be cancelled (the parcel came back, or the order was completed) the close
+ *    books nothing (`cancelOnUnsuccessfulClose` returns first), so a record there was written by a person, and it counts. So
+ *    does a person's mark (`manual-refund-settle.ts`), which only such an order can get.
+ */
+export type OrderRefundKind = "gift_card" | "card" | "card_hold" | "transfer" | "other"
+export type OrderRefundPart = { kind: OrderRefundKind; amount: number; done: boolean }
+
+type PaymentRow = {
+  provider_id?: string | null
+  amount?: unknown
+  created_at?: Date | string | null
+  canceled_at?: Date | string | null
+  captures?: ({ amount?: unknown } | null)[] | null
+  refunds?: ({ amount?: unknown } | null)[] | null
+}
+
+export type RefundOrder = {
+  id: string
+  status?: string | null
+  metadata?: Record<string, unknown> | null
+  credit_lines?: (CreditLineRow | null)[] | null
+  payment_collections?: ({ payments?: (PaymentRow | null)[] | null } | null)[] | null
+}
+
+export type GiftCardLedgerRow = { gift_card_id: string; kind: string; amount: unknown; reference?: string | null }
+
+/** The `query.graph` fields the rule reads. */
+export const ORDER_REFUND_FIELDS = [
+  "id",
+  "status",
+  "metadata",
+  "credit_lines.id",
+  "credit_lines.amount",
+  "credit_lines.reference",
+  "credit_lines.reference_id",
+  "credit_lines.metadata",
+  "payment_collections.payments.provider_id",
+  "payment_collections.payments.amount",
+  "payment_collections.payments.created_at",
+  "payment_collections.payments.canceled_at",
+  "payment_collections.payments.captures.amount",
+  "payment_collections.payments.refunds.amount",
+]
+
+const calledOff = (order: RefundOrder, business: string | null) =>
+  order.status === "canceled" || business === "closed_unsuccessfully"
+
+const sum = (rows: ({ amount?: unknown } | null)[] | null | undefined) =>
+  (rows ?? []).reduce((total, row) => total + amountOf(row?.amount), 0)
+
+/** The card and the cart of every redemption on the order, once each (a new order version copies the credit lines). */
+const redemptionsOf = (order: RefundOrder) =>
+  [
+    ...new Map(
+      giftCardCredits(order.credit_lines)
+        .filter((line) => amountOf(line.amount) > 0)
+        .map((line) => {
+          const cart = line.metadata?.cart_id
+          return [`${line.reference_id}|${cart}`, { card: line.reference_id ?? null, cart: typeof cart === "string" ? cart : null }]
+        })
+    ).values(),
+  ]
+
+const settledByHand = (metadata: RefundOrder["metadata"]): boolean => {
+  const mark = metadata?.[GIVEN_BACK_METADATA_KEY] as { settled_at?: unknown } | null | undefined
+  return typeof mark?.settled_at === "string" && mark.settled_at !== ""
+}
+
+const KIND_OF_PROVIDER: Record<string, OrderRefundKind> = {
+  [STRIPE_PROVIDER_ID]: "card",
+  [BANK_TRANSFER_PROVIDER_ID]: "transfer",
+}
+
+/**
+ * The parts, or `undefined` when the order is not called off, or when the payment status alone already says the truth: an order
+ * paid by bank card only, where "refunded" is Stripe's refund. A part that is half done is two parts, the done one first.
+ */
+export const orderRefundParts = (
+  order: RefundOrder,
+  business: string | null,
+  ledger: readonly GiftCardLedgerRow[]
+): OrderRefundPart[] | undefined => {
+  if (!calledOff(order, business)) return undefined
+  const parts: OrderRefundPart[] = []
+  const add = (kind: OrderRefundKind, whole: number, done: number) => {
+    const back = Math.round(Math.min(Math.max(done, 0), whole))
+    const rest = Math.round(whole) - back
+    if (back > 0) parts.push({ kind, amount: back, done: true })
+    if (rest > 0) parts.push({ kind, amount: rest, done: false })
+  }
+
+  // what the card paid in the end: a surplus that went back earlier (a negative line) is not part of the cancellation
+  const paidByCard = sum(giftCardCredits(order.credit_lines))
+  if (Math.round(paidByCard) > 0) {
+    let left = 0
+    for (const { card, cart } of redemptionsOf(order)) {
+      const rows = ledger.filter((row) => card && cart && row.gift_card_id === card && row.reference === cart)
+      const redeemed = -sum(rows.filter((row) => row.kind === "redeem"))
+      // no redemption in the ledger: nothing proves that anything went back
+      left += redeemed > 0 ? Math.max(0, redeemed - sum(rows.filter((row) => row.kind === "refund"))) : paidByCard
+    }
+    add("gift_card", paidByCard, paidByCard - left)
+  }
+
+  const payments = (order.payment_collections ?? [])
+    .flatMap((collection) => collection?.payments ?? [])
+    .filter((payment): payment is PaymentRow => !!payment)
+  const settled = settledByHand(order.metadata)
+  const bookedByCancel = order.status === "canceled"
+  const money = new Map<OrderRefundKind, { whole: number; done: number }>()
+  for (const payment of payments) {
+    const captured = sum(payment.captures)
+    if (!(captured > 0)) continue
+    const kind = KIND_OF_PROVIDER[payment.provider_id ?? ""] ?? "other"
+    const so = money.get(kind) ?? { whole: 0, done: 0 }
+    so.whole += captured
+    so.done += settled ? captured : kind === "card" || !bookedByCancel ? Math.min(captured, sum(payment.refunds)) : 0
+    money.set(kind, so)
+  }
+  for (const [kind, { whole, done }] of money) add(kind, whole, done)
+
+  if (!money.size) {
+    // several holds: an edited order was authorized again; the last one is the one that stood
+    const time = (value: PaymentRow["created_at"]) => (value ? new Date(value).getTime() : 0)
+    const hold = payments
+      .filter((payment) => payment.provider_id === STRIPE_PROVIDER_ID)
+      .sort((a, b) => time(a.created_at) - time(b.created_at))
+      .at(-1)
+    if (hold) add("card_hold", amountOf(hold.amount), hold.canceled_at ? amountOf(hold.amount) : 0)
+  }
+
+  return parts.some((part) => part.kind !== "card" && part.kind !== "card_hold") ? parts : undefined
+}
+
+/**
+ * The parts of each given order, by order id; an order with nothing to say is left out. Reads the gift cards' ledger only for a
+ * called-off order a card paid on. When the ledger cannot be read those orders are left out with a log line: the page then
+ * keeps its general sentence, and the order is still shown.
+ */
+export const orderRefundsOf = async (
+  container: Pick<MedusaContainer, "resolve">,
+  orders: readonly { order: RefundOrder; business: string | null }[]
+): Promise<Map<string, OrderRefundPart[]>> => {
+  const off = orders.filter(({ order, business }) => calledOff(order, business))
+  const redemptions = off.flatMap(({ order }) => redemptionsOf(order))
+  let ledger: GiftCardLedgerRow[] | null = []
+  if (redemptions.length)
+    try {
+      ledger = (await container.resolve<GiftCardModuleService>(GIFT_CARD_MODULE).listGiftCardTransactions(
+        {
+          gift_card_id: [...new Set(redemptions.flatMap(({ card }) => card ?? []))],
+          reference: [...new Set(redemptions.flatMap(({ cart }) => cart ?? []))],
+          kind: ["redeem", "refund"],
+        },
+        { select: ["id", "gift_card_id", "kind", "amount", "reference"], take: null }
+      )) as unknown as GiftCardLedgerRow[]
+    } catch (error) {
+      ledger = null
+      const logger = container.resolve(ContainerRegistrationKeys.LOGGER) as { warn(message: string): void }
+      logger.warn(`called-off orders: the gift card ledger could not be read (${(error as Error)?.name ?? "error"})`)
+    }
+  const result = new Map<string, OrderRefundPart[]>()
+  for (const { order, business } of off) {
+    if (ledger === null && redemptionsOf(order).length) continue
+    const parts = orderRefundParts(order, business, ledger ?? [])
+    if (parts) result.set(order.id, parts)
+  }
+  return result
+}
