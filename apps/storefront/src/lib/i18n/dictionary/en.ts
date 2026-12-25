@@ -665,8 +665,9 @@ export const en: Dictionary = {
     hide: "Hide Sutyerák",
     close: "Close",
     noticeGuest:
-      "The answers come from an AI, so they can be wrong. Our shop does not store your conversation.",
-    notice: "The answers come from an AI, so they can be wrong.",
+      "The answers come from an AI, so they can be wrong. An outside AI provider processes your question; our shop does not store the conversation.",
+    notice:
+      "The answers come from an AI, so they can be wrong. An outside AI provider processes your question.",
     privacy: "Privacy",
     conversation: "Conversation",
     greeting: "Hi! I'm Sutyerák, I help you find your way.",

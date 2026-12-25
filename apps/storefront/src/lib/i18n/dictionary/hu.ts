@@ -682,8 +682,9 @@ export const hu = {
     hide: "Sutyerák elrejtése",
     close: "Bezárás",
     noticeGuest:
-      "AI válaszol, ezért tévedhet. A beszélgetésedet a webshopunk nem tárolja.",
-    notice: "AI válaszol, ezért tévedhet.",
+      "AI válaszol, ezért tévedhet. A kérdésedet egy külső AI-szolgáltató dolgozza fel, a webshopunk nem tárolja a beszélgetést.",
+    notice:
+      "AI válaszol, ezért tévedhet. A kérdésedet egy külső AI-szolgáltató dolgozza fel.",
     privacy: "Adatkezelés",
     conversation: "Beszélgetés",
     greeting: "Szia! Sutyerák vagyok, segítek eligazodni.",
