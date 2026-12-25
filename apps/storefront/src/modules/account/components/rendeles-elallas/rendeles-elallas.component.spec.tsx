@@ -56,6 +56,7 @@ const renderBlock = (
     created_at: string
     item_ids: string[]
   }[] = [],
+  cancelledBeforeDispatch = false,
 ) =>
   render(
     <RendelesElallas
@@ -64,6 +65,7 @@ const renderBlock = (
       items={items}
       liveAnimal={liveAnimal}
       initialWithdrawals={initialWithdrawals}
+      cancelledBeforeDispatch={cancelledBeforeDispatch}
     />,
   )
 
@@ -88,6 +90,27 @@ describe("the signed-in withdrawal block", () => {
     fireEvent.click(screen.getByTestId("rendeles-elallas-nyito"))
     expect(screen.queryByLabelText(/Korall A/)).toBeNull()
     expect(screen.getByLabelText(/Korall B/)).toBeTruthy()
+  })
+
+  it("draws no block for an order called off before dispatch, and only the list when a declaration stands", () => {
+    renderBlock(false, [], true)
+    expect(screen.queryByTestId("rendeles-elallas")).toBeNull()
+    cleanup()
+    renderBlock(
+      false,
+      [
+        {
+          id: "ordwd_old",
+          created_at: "2026-11-08T10:00:00.000Z",
+          item_ids: ["item_1"],
+        },
+      ],
+      true,
+    )
+    expect(screen.getByTestId("withdrawals-1043").textContent).toContain(
+      "ordwd_old",
+    )
+    expect(screen.queryByTestId("rendeles-elallas-nyito")).toBeNull()
   })
 
   it("draws no button when every line already has a declaration", () => {

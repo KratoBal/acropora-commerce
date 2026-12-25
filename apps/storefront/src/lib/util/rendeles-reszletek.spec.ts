@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
 
+import { translator } from "@lib/i18n/dictionary"
+
 import {
   dijSor,
   fizetesiMod,
@@ -86,6 +88,19 @@ describe("a rendelés részleteinek számai", () => {
         ],
       }),
     ).toBe("")
+  })
+
+  it("a kártyás fizetés a lap nyelvén áll, nem a sablon angol nevén", () => {
+    for (const provider_id of [
+      "pp_stripe_stripe",
+      "pp_medusa-payments_default",
+    ]) {
+      const rendeles = {
+        payment_collections: [{ payments: [{ provider_id }] }],
+      }
+      expect(fizetesiMod(rendeles)).toBe("Bankkártya")
+      expect(fizetesiMod(rendeles, translator("en"))).toBe("Card")
+    }
   })
 
   it("Fizetett összeg csak kifizetett rendelésnél, különben Végösszeg", () => {

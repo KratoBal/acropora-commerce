@@ -51,7 +51,7 @@ export const ORDER_OVERVIEW_FIELDS = [
 ]
 
 // the customer-wide signals need only who ordered and the order's own facts
-const CUSTOMER_ORDER_FIELDS = ["id", "customer_id", "display_id", "created_at", "total", "email"]
+const CUSTOMER_ORDER_FIELDS = ["id", "status", "customer_id", "display_id", "created_at", "total", "email"]
 
 /** Money comes back as a big-number object; the projection works with plain numbers. */
 const plain = (order: any) => ({

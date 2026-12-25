@@ -80,7 +80,12 @@ export const photoProblem = (file: {
 }
 
 export type ProblemFailure =
-  "not_found" | "too_many" | "invalid" | "duplicate" | "unavailable"
+  | "not_found"
+  | "too_many"
+  | "invalid"
+  | "duplicate"
+  | "cancelled"
+  | "unavailable"
 
 export const problemFailureOfStatus = (
   status: number | undefined,
@@ -93,7 +98,9 @@ export const problemFailureOfStatus = (
         ? "invalid"
         : status === 409
           ? "duplicate"
-          : "unavailable"
+          : status === 410
+            ? "cancelled"
+            : "unavailable"
 
 /** The text for each kind of failure: a lockout is not "not found", a problem already reported says so, all the rest tell the customer to retry. */
 export const problemFailureKey = (failure: ProblemFailure): Key =>
@@ -103,7 +110,9 @@ export const problemFailureKey = (failure: ProblemFailure): Key =>
       ? "guestOrder.errorNotFound"
       : failure === "duplicate"
         ? "guestOrder.problem.errorDuplicate"
-        : "guestOrder.problem.errorSend"
+        : failure === "cancelled"
+          ? "guestOrder.errorCancelled"
+          : "guestOrder.problem.errorSend"
 
 /** The local date-time field's value as the ISO time with the offset the backend asks for, or undefined. */
 export const receivedAtOf = (value: string): string | undefined => {

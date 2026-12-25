@@ -1,4 +1,9 @@
 const accessibleOrder = jest.fn()
+const cancelledBeforeDispatchOf = jest.fn()
+jest.mock("../../../../../workflows/utils/order-dispatch", () => ({
+  CANCELLED_BEFORE_DISPATCH: { type: "order_cancelled", message: "Lemondott rendelés." },
+  cancelledBeforeDispatchOf: (...args: unknown[]) => cancelledBeforeDispatchOf(...args),
+}))
 const createWithdrawal = jest.fn()
 const notifyWithdrawalReceived = jest.fn()
 const withdrawalLineTitles = jest.fn()
@@ -48,6 +53,7 @@ const run = async (over: Record<string, unknown> = {}) => {
 const standingList = [{ id: "ordwdr_1", created_at: "2026-11-05T18:00:00.000Z", item_ids: ["item_1"] }]
 
 beforeEach(() => {
+  cancelledBeforeDispatchOf.mockReset().mockResolvedValue(false)
   guestWithdrawalsOf.mockResolvedValue(standingList)
   accessibleOrder.mockResolvedValue({ id: "order_1", itemIds: ["item_1"], displayId: 1042, email: "vevo@example.hu" })
   createWithdrawal.mockResolvedValue({
@@ -78,6 +84,17 @@ describe("POST /store/guest-orders/withdrawal", () => {
     expect(status).toHaveBeenCalledWith(404)
     expect(json).toHaveBeenCalledWith({ message: "Nem találtuk a rendelést." })
     expect(createWithdrawal).not.toHaveBeenCalled()
+  })
+
+  it("an order called off before anything left the shop is a 410: nothing recorded, no acknowledgement", async () => {
+    cancelledBeforeDispatchOf.mockResolvedValue(true)
+    const { json, status } = await run()
+    expect(status).toHaveBeenCalledWith(410)
+    expect(json).toHaveBeenCalledWith(expect.objectContaining({ type: "order_cancelled" }))
+    expect(cancelledBeforeDispatchOf.mock.calls[0][1]).toBe("order_1")
+    expect(createWithdrawal).not.toHaveBeenCalled()
+    await settle()
+    expect(notifyWithdrawalReceived).not.toHaveBeenCalled()
   })
 
   it("records the declaration with the cleaned name and answers its id and time of receipt", async () => {

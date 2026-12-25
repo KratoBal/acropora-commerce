@@ -61,4 +61,12 @@ describe("medusaOrderQueryLoader", () => {
         ?.hold_expires_at
     ).toBeNull()
   })
+
+  it("reads the customer's other orders with Medusa's own status (a cancelled one is not open)", async () => {
+    const graph = jest.fn(async (_input: { fields: string[] }) => ({ data: [{ id: "order_2", status: "canceled", total: big(1) }] }))
+    const scope = { resolve: (key: string) => (key === "query" ? { graph } : {}) }
+    const rows = await medusaOrderQueryLoader(scope as never, { limit: 20, offset: 0 }).loadOrdersForCustomers(["customer_1"])
+    expect(graph.mock.calls[0][0].fields).toContain("status")
+    expect(rows[0]).toMatchObject({ id: "order_2", status: "canceled" })
+  })
 })

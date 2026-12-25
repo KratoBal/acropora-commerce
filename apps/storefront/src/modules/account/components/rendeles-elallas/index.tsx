@@ -29,6 +29,7 @@ export default function RendelesElallas({
   items,
   liveAnimal,
   initialWithdrawals = [],
+  cancelledBeforeDispatch = false,
 }: {
   orderId: string
   orderNumber: string
@@ -36,12 +37,15 @@ export default function RendelesElallas({
   liveAnimal: boolean
   /** the declarations the shop already holds for the order (read when the page was drawn) */
   initialWithdrawals?: GuestWithdrawal[]
+  /** called off before anything left the shop: only the declarations already made are shown */
+  cancelledBeforeDispatch?: boolean
 }) {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
   const [withdrawals, setWithdrawals] =
     useState<GuestWithdrawal[]>(initialWithdrawals)
   if (items.length === 0) return null
+  if (cancelledBeforeDispatch && withdrawals.length === 0) return null
   const offered = withdrawableItems({ items, withdrawals })
   return (
     <section
@@ -53,7 +57,7 @@ export default function RendelesElallas({
         withdrawals={withdrawals}
         items={items}
       />
-      {liveAnimal ? (
+      {cancelledBeforeDispatch ? null : liveAnimal ? (
         // a jogi szoveg meg hianyzik (helyorzo): ilyenkor a sor elmarad, az urlap sem jelenik meg (elo allatra nem kinaljuk)
         helyorzoNelkul(t("guestOrder.withdrawal.liveAnimal")) ? (
           <p
