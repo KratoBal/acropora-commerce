@@ -7,6 +7,7 @@ import {
   requestOrderEditRequestWorkflow,
 } from "@medusajs/medusa/core-flows"
 
+import { keepDiscountsOnEdit } from "./order-edit-discounts/operations"
 import { confirmKeepingHold, orderEditHoldDecision } from "./order-edit-hold"
 import { editHoldOperations } from "./order-edit-hold-operations"
 import { onlineCardProviderIds } from "./payment-providers"
@@ -34,6 +35,8 @@ export const runOrderEdit = async (
   try {
     await actions()
     await requestOrderEditRequestWorkflow(container).run({ input: { order_id: input.order_id, requested_by: input.actor } })
+    // the order's coupons over the new lines, before the new total is read (card 8580f7f4)
+    await keepDiscountsOnEdit(container, input.order_id)
 
     const ops = editHoldOperations(container)
     const decision = await orderEditHoldDecision(input.order_id, ops, onlineCardProviderIds())
