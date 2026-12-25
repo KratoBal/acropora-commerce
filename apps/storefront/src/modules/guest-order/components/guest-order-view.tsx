@@ -131,6 +131,7 @@ function OrderBlock({
   const payment = paymentTextKeys(
     order.payment_status,
     order.payment_kind ?? null,
+    order.total,
   )
   const placed = order.created_at
     ? new Intl.DateTimeFormat(locale === "hu" ? "hu-HU" : "en-GB", {

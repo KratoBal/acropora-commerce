@@ -16,6 +16,7 @@ import type { GuestPaymentKind } from "./guest-order"
  *   boltban         bolti fizetes: a boltban, atvetelkor fizet (a system provider azonnal authorized)
  *   lezart_zarolas  zarolas-allapot egy lezart rendelesen: a zarolas mar nem el
  *   eloleg_beerkezett  eloreutalas, az eloleg megjott, a hatralek meg nem (kartya d31a66a3, 2b; acrobot 61267): nem "kifizetve"
+ *   nincs_fizetendo  0 Ft-os rendeles (az ajandekkartya mindent fizetett): nincs mire varni, a "fizetesre var" hamis lenne
  *   null            a fajta nem mond semmi kulont: a nyers allapot beszel (kifizetve, visszateritve, ...)
  */
 export type FizetesiHelyzet =
@@ -28,6 +29,7 @@ export type FizetesiHelyzet =
   | "boltban"
   | "lezart_zarolas"
   | "eloleg_beerkezett"
+  | "nincs_fizetendo"
 
 const VARAKOZO = new Set(["not_paid", "awaiting"])
 const ZAROLAS = new Set(["authorized", "partially_authorized"])
@@ -35,15 +37,18 @@ const LEZARO = new Set(["closed", "closed_unsuccessfully"])
 
 /**
  * `state`: a Medusa fizetesi allapota; `kind`: a fizetes fajtaja (a bolt kuldi); `uzleti`: a rendeles uzleti allapota, ha a lap
- * ismeri (a vendeg-lapon a bolt mar a fajtaban szamol vele, #894).
+ * ismeri (a vendeg-lapon a bolt mar a fajtaban szamol vele, #894); `vegosszeg`: a rendeles fizetendoje, ha a lap ismeri.
  */
 export function fizetesiHelyzet(
   state: string | null | undefined,
   kind: GuestPaymentKind | null,
   uzleti: string | null = null,
+  vegosszeg: number | null = null,
 ): FizetesiHelyzet | null {
   if (!state) return null
   const var_ = VARAKOZO.has(state)
+  // nothing to pay, nothing to wait for (a gift card that paid all has no payment at all, so Medusa says not_paid)
+  if (var_ && vegosszeg === 0) return "nincs_fizetendo"
   // the released hold reads canceled: releasing it cancels the order's only collection (release-hold.ts; barracuda on #891 v2)
   if (kind === "card_released" && (var_ || state === "canceled"))
     return "feloldott"

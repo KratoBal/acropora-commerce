@@ -141,13 +141,15 @@ const GUEST_KEY: Record<FizetesiHelyzet, string | null> = {
   boltban: null,
   lezart_zarolas: null,
   eloleg_beerkezett: "advanceReceived",
+  nincs_fizetendo: "paid",
 }
 
 export const paymentTextKeys = (
   state: string | null,
   kind: GuestPaymentKind | null = null,
+  total: number | null = null,
 ): { label: Key; text: Key } | null => {
-  const helyzet = fizetesiHelyzet(state, kind)
+  const helyzet = fizetesiHelyzet(state, kind, null, total)
   const key = helyzet
     ? GUEST_KEY[helyzet]
     : state

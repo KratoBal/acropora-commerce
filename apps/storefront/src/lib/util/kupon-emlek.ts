@@ -67,7 +67,8 @@ export function kodElfelejt(
 
 /**
  * Az újraalkalmazás kódlistája: a kosáron lévők, utánuk a megjegyzettek közül azok, amik még nincsenek rajta. Ugyanaz a kód
- * nem kerül kétszer (a kis- és nagybetű nem számít, a Medusa sem különbözteti meg).
+ * nem kerül kétszer (a kis- és nagybetű itt nem számít; a Medusa a kódot betűre pontosan keresi, a kézzel beírt kódot ezért a
+ * mező az elutasítás után nagybetűvel is elküldi).
  */
 export function ujraAlkalmazandoKodok(
   kosaron: readonly string[],
