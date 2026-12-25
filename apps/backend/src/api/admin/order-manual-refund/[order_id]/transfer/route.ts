@@ -1,12 +1,27 @@
 import { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 
-import { recordTransferRefund } from "../../../../../workflows/utils/transfer-refund-mark"
+import { readTransferRefund, recordTransferRefund } from "../../../../../workflows/utils/transfer-refund-mark"
 import type { AdminPostTransferRefundType } from "../../validators"
 
 const REFUSED = {
   not_canceled: "Visszautalás csak lemondott rendelésen jelölhető.",
   nothing_received: "Ennél a rendelésnél nem érkezett be átutalás: nincs mit visszautalni.",
   bad_day: "A visszautalás napja létező, mai vagy korábbi dátum lehet.",
+}
+
+/**
+ * GET /admin/order-manual-refund/:order_id/transfer -> { recordable, amount, record }
+ *
+ * What the OS shows before the button: the amount that came in by transfer, the record if there is one (`amount`,
+ * `refunded_on`, `by`, `at`), and whether one can be made. Reads only. 404: no such order.
+ */
+export const GET = async (req: AuthenticatedMedusaRequest, res: MedusaResponse) => {
+  const state = await readTransferRefund(req.scope, req.params.order_id)
+  if (!state) {
+    res.status(404).json({ message: "Nincs ilyen rendelés." })
+    return
+  }
+  res.json(state)
 }
 
 /**

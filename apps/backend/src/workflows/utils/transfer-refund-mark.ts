@@ -1,10 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
-import { updateOrderWorkflow } from "@medusajs/medusa/core-flows"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
 import { BANK_TRANSFER_PROVIDER_ID } from "../../modules/acropora-transfer"
-import { ORDER_BUSINESS_STATUS_MODULE } from "../../modules/order-business-status"
-import type OrderBusinessStatusModuleService from "../../modules/order-business-status/service"
 import { cleanSettleText, SETTLED_BY_MAX } from "./manual-refund-settle"
 import { orderPaymentLock } from "./order-payment/lock"
 
@@ -14,13 +11,13 @@ import { orderPaymentLock } from "./order-payment/lock"
  * was sent (see `order-refunds.ts`). This is the person's record of it: the amount, the day it was sent, who recorded it and
  * when. IT MOVES NO MONEY.
  *
- * The rules are narrow: only a canceled order (the unsuccessful close has its own settle, `manual-refund-settle.ts`), only what
- * was captured by bank transfer (a gift card and a bank card part go back their own way), once. The amount is the shop's: the
+ * The rules are narrow: only a canceled order (the unsuccessful close of an unshipped order cancels it, so it counts; the one
+ * that cannot be canceled keeps its own settle, `manual-refund-settle.ts`), only what was captured by bank transfer (a gift card and a bank card part go back their own way), once. The amount is the shop's: the
  * caller sends the one it showed, and a different one is refused. A second press answers the first record and writes nothing.
  */
 export const TRANSFER_REFUND_METADATA_KEY = "acropora_transfer_refund"
 
-export type TransferRefundMark = { amount: number; refunded_on: string; by: string; at: string }
+export type TransferRefundMark = { amount: number; refunded_on: string; by: string; by_user_id: string; at: string }
 
 export const transferRefundMarkOf = (metadata: Record<string, unknown> | null | undefined): TransferRefundMark | null => {
   const mark = metadata?.[TRANSFER_REFUND_METADATA_KEY] as Partial<TransferRefundMark> | null | undefined
@@ -68,11 +65,12 @@ const isPastOrToday = (day: string, now: Date): boolean => {
 
 export const decideTransferRefund = (
   order: TransferRefundOrder,
-  business: string | null,
   input: TransferRefundInput,
+  /** The admin user who sent the request. */
+  userId: string,
   now: Date
 ): TransferRefundDecision => {
-  if (order.status !== "canceled" || business === "closed_unsuccessfully") return { action: "not_canceled" }
+  if (order.status !== "canceled") return { action: "not_canceled" }
   const first = transferRefundMarkOf(order.metadata)
   if (first) return { action: "already", mark: first }
   const received = capturedByTransfer(order)
@@ -80,19 +78,44 @@ export const decideTransferRefund = (
   if (input.amount !== received) return { action: "amount_differs", amount: received }
   if (!isPastOrToday(input.refunded_on, now)) return { action: "bad_day" }
   const by = cleanSettleText(input.by, SETTLED_BY_MAX) ?? "Acropora OS"
-  return { action: "record", mark: { amount: received, refunded_on: input.refunded_on, by, at: now.toISOString() } }
+  const mark = { amount: received, refunded_on: input.refunded_on, by, by_user_id: userId, at: now.toISOString() }
+  return { action: "record", mark }
 }
 
-const businessStatusOf = async (container: MedusaContainer, orderId: string): Promise<string | null> => {
-  try {
-    const { status } = await container
-      .resolve<OrderBusinessStatusModuleService>(ORDER_BUSINESS_STATUS_MODULE)
-      .retrieveOrderBusinessStatusForOrder(orderId)
-    return String(status.status)
-  } catch (error) {
-    if (error instanceof MedusaError && error.type === MedusaError.Types.NOT_FOUND) return null
-    throw error
-  }
+/**
+ * What the OS shows before the press (card 30372fb9): the amount that came in by transfer, the record if there is one, and
+ * whether one can be made. The amount is the same the record is checked against.
+ */
+export type TransferRefundState = { recordable: boolean; amount: number; record: TransferRefundMark | null }
+
+export const transferRefundStateOf = (order: TransferRefundOrder): TransferRefundState => {
+  const record = transferRefundMarkOf(order.metadata)
+  const amount = capturedByTransfer(order)
+  return { recordable: order.status === "canceled" && !record && amount > 0, amount, record }
+}
+
+const ORDER_FIELDS = [
+  "id",
+  "status",
+  "metadata",
+  "payment_collections.payments.provider_id",
+  "payment_collections.payments.captures.amount",
+]
+
+const loadOrder = async (container: MedusaContainer, orderId: string): Promise<TransferRefundOrder | null> => {
+  const { data } = await container
+    .resolve(ContainerRegistrationKeys.QUERY)
+    .graph({ entity: "order", filters: { id: orderId }, fields: ORDER_FIELDS })
+  return (data?.[0] as TransferRefundOrder | undefined) ?? null
+}
+
+/** The read side: `null` when there is no such order. */
+export const readTransferRefund = async (
+  container: MedusaContainer,
+  orderId: string
+): Promise<TransferRefundState | null> => {
+  const order = await loadOrder(container, orderId)
+  return order ? transferRefundStateOf(order) : null
 }
 
 export type TransferRefundResult =
@@ -100,35 +123,28 @@ export type TransferRefundResult =
   | { status: "not_found" | "not_canceled" | "nothing_received" | "bad_day" }
   | { status: "amount_differs"; amount: number }
 
-/** The write, under the order's payment lock, so two presses write one record. Only the mark's own key goes to Medusa. */
+/**
+ * The write, under the order's payment lock, so two presses write one record. THROUGH THE ORDER MODULE, NOT THE UPDATE
+ * WORKFLOW: `updateOrderWorkflow` refuses a canceled order, and a canceled order is all this writes to. Only the mark's own
+ * key goes in, the module merges it with the others.
+ */
 export const recordTransferRefund = async (
   container: MedusaContainer,
   orderId: string,
   input: TransferRefundInput,
-  /** The admin user: Medusa records the change under this id. */
+  /** The admin user, kept on the mark. */
   userId: string,
   now: Date = new Date()
 ): Promise<TransferRefundResult> =>
   orderPaymentLock(container)(orderId, async () => {
-    const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
-      entity: "order",
-      filters: { id: orderId },
-      fields: [
-        "id",
-        "status",
-        "metadata",
-        "payment_collections.payments.provider_id",
-        "payment_collections.payments.captures.amount",
-      ],
-    })
-    const order = data?.[0] as TransferRefundOrder | undefined
+    const order = await loadOrder(container, orderId)
     if (!order) return { status: "not_found" }
-    const decision = decideTransferRefund(order, await businessStatusOf(container, orderId), input, now)
+    const decision = decideTransferRefund(order, input, userId, now)
     if (decision.action === "amount_differs") return { status: "amount_differs", amount: decision.amount }
     if (decision.action === "already") return { status: "already", mark: decision.mark }
     if (decision.action !== "record") return { status: decision.action }
-    await updateOrderWorkflow(container).run({
-      input: { id: orderId, metadata: { [TRANSFER_REFUND_METADATA_KEY]: decision.mark }, user_id: userId },
-    })
+    await container
+      .resolve(Modules.ORDER)
+      .updateOrders([{ id: orderId, metadata: { [TRANSFER_REFUND_METADATA_KEY]: decision.mark } }])
     return { status: "recorded", mark: decision.mark }
   })
