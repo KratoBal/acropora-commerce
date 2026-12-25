@@ -30,7 +30,10 @@ export function penzNelkulLemondott(rendeles: {
   )
 }
 
-/** A fiók rendelés-objektumából (a lista és az adatlap ugyanezt kapja). */
+/**
+ * A fiók rendelés-objektumából. Az adatlapé hozza a `credit_lines` sorokat; a listáé NEM (a Medusa listája ezt a mezőt szó
+ * nélkül kidobja), ott a pont és az ajándékkártya összege a bolt üzleti állapotával jön.
+ */
 export function rendelesPenzNelkulLemondott(
   rendeles: {
     status?: string | null
@@ -45,7 +48,10 @@ export function rendelesPenzNelkulLemondott(
         } | null)[]
       | null
   },
-  uzleti: string | null | undefined,
+  allapot:
+    | Pick<UzletiAllapot, "status" | "gift_card" | "points_credit">
+    | null
+    | undefined,
 ): boolean {
   const levonas = (reference: string) =>
     (rendeles.credit_lines ?? [])
@@ -53,22 +59,34 @@ export function rendelesPenzNelkulLemondott(
       .reduce((o, s) => o + Number(s?.amount ?? 0), 0)
   return penzNelkulLemondott({
     lemondott:
-      rendeles.status === "canceled" || uzleti === "closed_unsuccessfully",
+      rendeles.status === "canceled" ||
+      allapot?.status === "closed_unsuccessfully",
     fizetesiAllapot: rendeles.payment_status,
     osszegek: [
       ...(rendeles.items ?? []).map((t) => t.total),
       ...(rendeles.shipping_methods ?? []).map((m) => m.total ?? m.amount),
     ],
-    pontok: levonas("loyalty_points"),
-    ajandekkartya: levonas("gift_card"),
+    pontok: rendeles.credit_lines
+      ? levonas("loyalty_points")
+      : (allapot?.points_credit ?? 0),
+    ajandekkartya: rendeles.credit_lines
+      ? levonas("gift_card")
+      : (allapot?.gift_card ?? 0),
   })
 }
 
-/** A címke állapota egy pénz nélkül lemondott rendelésen: "Lemondva" az üzleti állapot helyett. */
+/** A címke egy pénz nélkül lemondott rendelésen: "Lemondva" az üzleti állapot helyett, és akkor is, ha az nem jött meg. */
 export const lemondvaCimke = (
   allapot: UzletiAllapot | null,
   penzNelkul: boolean,
 ): UzletiAllapot | null =>
-  penzNelkul && allapot
-    ? { ...allapot, status: "cancelled", label: "", payment_kind: null }
+  penzNelkul
+    ? {
+        order_id: "",
+        updated_at: "",
+        ...allapot,
+        status: "cancelled",
+        label: "",
+        payment_kind: null,
+      }
     : allapot

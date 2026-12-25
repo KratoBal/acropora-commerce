@@ -258,8 +258,10 @@ describe("lemondott rendelés, amin pénz nem mozgott", () => {
     expect(document.body.textContent).toContain("Lemondva")
     expect(document.body.textContent).not.toContain("Sikertelenül")
     expect(document.body.textContent).not.toContain("kifizetve")
-    expect(screen.getByTestId("rendeles-osszesites").textContent).not.toContain(
-      "Fizetés",
-    )
+    const osszesites = screen.getByTestId("rendeles-osszesites").textContent
+    expect(osszesites).not.toContain("Fizetés")
+    // "Fizetett összeg" does not contain "Fizetés": asked by name
+    expect(osszesites).not.toContain("Fizetett összeg")
+    expect(osszesites).toContain("Végösszeg")
   })
 })

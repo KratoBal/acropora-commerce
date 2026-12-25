@@ -25,6 +25,12 @@ export type UzletiAllapot = {
    * nyers fizetesi allapot marad
    */
   payment_kind?: GuestPaymentKind | null
+  /**
+   * amit ajandekkartya es pont fizetett, ha volt: a rendelesek LISTAJA nem kapja a `credit_lines` sorokat (a Medusa listajan
+   * nincs ilyen mezo), ezert innen tudja; egy rendelesnel a sorok a rendelesen vannak
+   */
+  gift_card?: number
+  points_credit?: number
 }
 
 type Rendeles = { id: string; created_at?: string | Date | null }

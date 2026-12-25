@@ -109,7 +109,7 @@ export default function RendelesReszletek({
     },
   )
   // lemondott, es penz nem mozgott rajta: "Lemondva", fizetesi sor nelkul (kartya f1e2f861)
-  const penzNelkul = rendelesPenzNelkulLemondott(rendeles, allapot?.status)
+  const penzNelkul = rendelesPenzNelkulLemondott(rendeles, allapot)
   const fizetes = penzNelkul ? "" : fizetesiSzo
   const cimke = lemondvaCimke(allapot, penzNelkul)
   const szam = rendelesSzam(rendeles.display_id)
@@ -295,7 +295,11 @@ export default function RendelesReszletek({
             ))}
             <div className="h-px bg-acr-line" />
             <Sor
-              cimke={vegosszegCimke(rendeles.payment_status, t)}
+              // penz nem mozgott: a Medusa "captured" szava ellenere sincs mit "fizetettnek" mondani
+              cimke={vegosszegCimke(
+                penzNelkul ? null : rendeles.payment_status,
+                t,
+              )}
               ertek={penz(rendeles.total)}
             />
             {penzNelkul ? null : (

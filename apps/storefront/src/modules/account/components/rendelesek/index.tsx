@@ -81,7 +81,7 @@ function NyitottKartya({
   locale: Locale
 }) {
   const { rendeles, allapot } = sor
-  const penzNelkul = rendelesPenzNelkulLemondott(rendeles, allapot?.status)
+  const penzNelkul = rendelesPenzNelkulLemondott(rendeles, allapot)
   const cimke = lemondvaCimke(allapot, penzNelkul)
   const fizetesiSzo = fizetesiAllapot(
     rendeles.payment_status,
@@ -90,7 +90,8 @@ function NyitottKartya({
     allapot?.status ?? null,
     rendeles.total,
     {
-      ajandekkartya: !!ajandekkartyaJovairas(rendeles),
+      // a listan a rendelesnek nincs credit_lines sora: a kartyat a bolt allapota mondja meg
+      ajandekkartya: !!ajandekkartyaJovairas(rendeles) || !!allapot?.gift_card,
       lemondott: rendeles.status === "canceled",
     },
   )
@@ -165,7 +166,7 @@ function KorabbiKartya({
   const { rendeles, allapot } = sor
   const cimke = lemondvaCimke(
     allapot,
-    rendelesPenzNelkulLemondott(rendeles, allapot?.status),
+    rendelesPenzNelkulLemondott(rendeles, allapot),
   )
   return (
     <article

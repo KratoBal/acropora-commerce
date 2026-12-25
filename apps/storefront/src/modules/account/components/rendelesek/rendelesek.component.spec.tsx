@@ -125,3 +125,55 @@ describe("egy leadásból két rendelés", () => {
     expect(screen.queryByTestId("rendeles-kapcsolt")).toBeNull()
   })
 })
+
+/**
+ * LEMONDOTT RENDELÉS A LISTÁN. A lista rendelésén NINCS `credit_lines` mező (a Medusa listája eldobja), a pont és a kártya
+ * összege a bolt állapotával jön. MI PIROSÍT: "kifizetve" marad a ponttal fedezett, lemondott rendelésen; a kártyával
+ * fizetett nem mondja, hogy visszakerült a kártyára; állapot nélkül nincs "Lemondva".
+ */
+describe("lemondott rendelés a listán", () => {
+  const lemondott = (total: number) =>
+    rendeles("order_1", 12, {
+      status: "canceled",
+      total: 0,
+      items: [{ quantity: 1, total }],
+      shipping_methods: [{ total: 0 }],
+    })
+  const nyitva = (osszegek: Record<string, number> = {}) => [
+    { ...allapot("order_1", "confirmed", "Visszaigazolva"), ...osszegek },
+  ]
+  const kartya = () => screen.getByTestId("rendeles-nyitott")
+
+  it("ponttal fedezve: Lemondva, fizetési szó nélkül", () => {
+    render(
+      <Rendelesek
+        rendelesek={[lemondott(5000)]}
+        allapotok={nyitva({ points_credit: 5000 })}
+      />,
+    )
+    expect(within(kartya()).getByTestId("rendeles-allapot").textContent).toBe(
+      "Lemondva",
+    )
+    expect(kartya().textContent).not.toContain("kifizetve")
+  })
+
+  it("ajándékkártyával fizetve: visszakerült a kártyára, nem kifizetve", () => {
+    render(
+      <Rendelesek
+        rendelesek={[lemondott(8000)]}
+        allapotok={nyitva({ gift_card: 8000 })}
+      />,
+    )
+    expect(kartya().textContent).toContain(
+      "az összeget visszaírjuk az ajándékkártyára",
+    )
+    expect(kartya().textContent).not.toContain("kifizetve")
+  })
+
+  it("állapot nélkül is Lemondva", () => {
+    render(<Rendelesek rendelesek={[lemondott(0)]} allapotok={[]} />)
+    expect(within(kartya()).getByTestId("rendeles-allapot").textContent).toBe(
+      "Lemondva",
+    )
+  })
+})

@@ -5,6 +5,7 @@ import {
 } from "@medusajs/framework/utils"
 
 import { ORDER_BUSINESS_STATUS_MODULE } from "../../../../../modules/order-business-status"
+import { ORDER_MONEY_FIELDS, orderMoneyOf, type OrderMoney } from "../../../../../workflows/utils/order-money"
 import { guestPaymentKind, type GuestPaymentKind } from "../../../../../workflows/utils/guest-order/lookup"
 import { buildProviderRoleMap, orderPaymentRoleOf } from "../../../../../workflows/utils/payment-providers"
 import OrderBusinessStatusModuleService from "../../../../../modules/order-business-status/service"
@@ -37,9 +38,18 @@ export type StoreOrderBusinessStatus = {
    * vár". `null` when the shop cannot tell; absent from an older shop.
    */
   payment_kind: GuestPaymentKind | null
+  /**
+   * What a gift card and points paid, left out when nothing. Sent with the LIST only: Medusa's order list drops
+   * `credit_lines`, so the account's list cannot know them from the order; a single order carries its lines.
+   */
+  gift_card?: number
+  points_credit?: number
 }
 
-/** The fields the payment kind needs: Medusa's status, the stored payment state, the payment provider. No address or name. */
+/**
+ * The fields the payment facts need: Medusa's status, the stored payment state, the payment provider, the credit lines. No
+ * address or name.
+ */
 const PAYMENT_KIND_FIELDS = [
   "id",
   "status",
@@ -48,30 +58,39 @@ const PAYMENT_KIND_FIELDS = [
   "payment_collections.payments.provider_id",
   "payment_collections.payments.canceled_at",
   "payment_collections.payment_sessions.provider_id",
+  ...ORDER_MONEY_FIELDS.filter((field) => field.startsWith("credit_lines.")),
 ]
 
-/** The payment kind of each of the given own orders, by order id. */
-async function paymentKinds(
+type PaymentFacts = { payment_kind: GuestPaymentKind | null } & Pick<OrderMoney, "gift_card" | "points_credit">
+
+/** How each of the given own orders is paid, by order id. */
+async function paymentFacts(
   req: MedusaStoreRequest,
   orderIds: string[],
   businessStatus: (orderId: string) => string | null,
-): Promise<Map<string, GuestPaymentKind | null>> {
+): Promise<Map<string, PaymentFacts>> {
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({ entity: "order", fields: PAYMENT_KIND_FIELDS, filters: { id: orderIds } })
   const roles = buildProviderRoleMap()
   return new Map(
     ((data ?? []) as any[]).filter(Boolean).map((order) => {
       const status = businessStatus(order.id)
+      // only the credit sums: no lines or methods are read, so none is priced
+      const { gift_card, points_credit } = orderMoneyOf({ credit_lines: order.credit_lines })
       return [
         String(order.id),
-        guestPaymentKind(
-          {
-            metadata: order.metadata ?? null,
-            payment_role: orderPaymentRoleOf(order, roles),
-            order_status: typeof order.status === "string" ? order.status : null,
-          },
-          status ? { status } : null,
-        ),
+        {
+          payment_kind: guestPaymentKind(
+            {
+              metadata: order.metadata ?? null,
+              payment_role: orderPaymentRoleOf(order, roles),
+              order_status: typeof order.status === "string" ? order.status : null,
+            },
+            status ? { status } : null,
+          ),
+          ...(gift_card ? { gift_card } : {}),
+          ...(points_credit ? { points_credit } : {}),
+        },
       ]
     }),
   )
@@ -134,13 +153,14 @@ export async function listStatuses(
     order_id: orderIds,
   })
   const statusOf = new Map(statuses.map((row) => [row.order_id, String(row.status)]))
-  const kinds = await paymentKinds(req, orderIds, (id) => statusOf.get(id) ?? null)
+  const facts = await paymentFacts(req, orderIds, (id) => statusOf.get(id) ?? null)
   return statuses.map((row) => ({
     order_id: row.order_id,
     status: row.status as OrderBusinessStatus,
     label: label(row.status),
     updated_at: iso(row.updated_at),
-    payment_kind: kinds.get(row.order_id) ?? null,
+    payment_kind: null,
+    ...facts.get(row.order_id),
   }))
 }
 
@@ -152,13 +172,13 @@ export async function statusDetail(
   try {
     const { status, history } =
       await service(req).retrieveOrderBusinessStatusForOrder(orderId)
-    const kinds = await paymentKinds(req, [orderId], () => String(status.status))
+    const facts = await paymentFacts(req, [orderId], () => String(status.status))
     return {
       order_id: status.order_id,
       status: status.status as OrderBusinessStatus,
       label: label(status.status),
       updated_at: iso(status.updated_at),
-      payment_kind: kinds.get(orderId) ?? null,
+      payment_kind: facts.get(orderId)?.payment_kind ?? null,
       history: history.map((row) => ({
         from_status: (row.from_status as OrderBusinessStatus | null) ?? null,
         from_label: row.from_status ? label(row.from_status) : null,
