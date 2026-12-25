@@ -228,3 +228,40 @@ describe("az elállás blokk a rendelés részletein", () => {
     expect(document.body.textContent).not.toMatch(/KITÖLTENDŐ|TO BE FILLED/)
   })
 })
+
+// kártya f1e2f861: a 100%-os kupon fedezte, lemondott rendelés (teszt bolt, #336: "kifizetve" állt rajta)
+describe("lemondott rendelés, amin pénz nem mozgott", () => {
+  it("Lemondva, fizetési sor nélkül", () => {
+    render(
+      <RendelesReszletek
+        rendeles={
+          {
+            ...(RENDELES as object),
+            status: "canceled",
+            payment_status: "captured",
+            total: 0,
+            items: [
+              {
+                id: "i1",
+                title: "Haleledel",
+                quantity: 1,
+                total: 0,
+                metadata: {},
+              },
+            ],
+            shipping_methods: [{ name: "Bolti átvétel", total: 0 }],
+          } as never
+        }
+        allapot={{ ...ALLAPOT, status: "closed_unsuccessfully" }}
+      />,
+    )
+    expect(document.body.textContent).toContain("Lemondva")
+    expect(document.body.textContent).not.toContain("Sikertelenül")
+    expect(document.body.textContent).not.toContain("kifizetve")
+    const osszesites = screen.getByTestId("rendeles-osszesites").textContent
+    expect(osszesites).not.toContain("Fizetés")
+    // "Fizetett összeg" does not contain "Fizetés": asked by name
+    expect(osszesites).not.toContain("Fizetett összeg")
+    expect(osszesites).toContain("Végösszeg")
+  })
+})

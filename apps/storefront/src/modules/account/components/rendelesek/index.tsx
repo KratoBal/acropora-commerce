@@ -1,4 +1,8 @@
 import { ajandekkartyaJovairas } from "@lib/util/ajandekkartya"
+import {
+  lemondvaCimke,
+  rendelesPenzNelkulLemondott,
+} from "@lib/util/penz-nelkul"
 import { HttpTypes } from "@medusajs/types"
 
 import { translator, type Translate } from "@lib/i18n/dictionary"
@@ -77,17 +81,21 @@ function NyitottKartya({
   locale: Locale
 }) {
   const { rendeles, allapot } = sor
-  const fizetes = fizetesiAllapot(
+  const penzNelkul = rendelesPenzNelkulLemondott(rendeles, allapot)
+  const cimke = lemondvaCimke(allapot, penzNelkul)
+  const fizetesiSzo = fizetesiAllapot(
     rendeles.payment_status,
     t,
     allapot?.payment_kind ?? null,
     allapot?.status ?? null,
     rendeles.total,
     {
-      ajandekkartya: !!ajandekkartyaJovairas(rendeles),
+      // a listan a rendelesnek nincs credit_lines sora: a kartyat a bolt allapota mondja meg
+      ajandekkartya: !!ajandekkartyaJovairas(rendeles) || !!allapot?.gift_card,
       lemondott: rendeles.status === "canceled",
     },
   )
+  const fizetes = penzNelkul ? "" : fizetesiSzo
   return (
     <article
       className="flex flex-col gap-[10px] border border-acr-line bg-acr-white p-[14px] small:gap-[14px] small:p-5"
@@ -100,7 +108,7 @@ function NyitottKartya({
         >
           {rendelesSzam(rendeles.display_id)}
         </h3>
-        {allapot ? <AllapotCimke allapot={allapot} t={t} /> : null}
+        {cimke ? <AllapotCimke allapot={cimke} t={t} /> : null}
         <span
           className="ml-auto hidden text-[20px] font-bold leading-[26px] text-acr-ink small:inline"
           data-testid="rendeles-osszeg"
@@ -156,6 +164,10 @@ function KorabbiKartya({
   locale: Locale
 }) {
   const { rendeles, allapot } = sor
+  const cimke = lemondvaCimke(
+    allapot,
+    rendelesPenzNelkulLemondott(rendeles, allapot),
+  )
   return (
     <article
       className="border border-acr-line bg-acr-white"
@@ -170,7 +182,7 @@ function KorabbiKartya({
             {rendelesSzam(rendeles.display_id)}
           </span>
           <span className="text-[11.5px] leading-[15px] text-acr-slate">
-            {allapot ? allapotFelirat(allapot, t) : ""}
+            {cimke ? allapotFelirat(cimke, t) : ""}
           </span>
         </span>
         <span className="text-[13.5px] font-medium leading-[18px] text-acr-ink">
@@ -182,7 +194,7 @@ function KorabbiKartya({
           <h3 className="text-[15px] font-semibold leading-[20px] text-acr-ink">
             {rendelesSzam(rendeles.display_id)}
           </h3>
-          {allapot ? <AllapotCimke allapot={allapot} t={t} /> : null}
+          {cimke ? <AllapotCimke allapot={cimke} t={t} /> : null}
           <span className="ml-auto text-[16px] font-bold leading-[21px] text-acr-ink">
             {osszeg(rendeles)}
           </span>

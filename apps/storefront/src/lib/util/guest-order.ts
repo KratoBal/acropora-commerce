@@ -160,6 +160,12 @@ const GUEST_KEY: Record<FizetesiHelyzet, string | null> = {
   kartyara_vissza: "returnedToGiftCard",
 }
 
+/** The status of a called-off order no money moved on (`penz-nelkul.ts`): "Lemondva", with no sentence about a refund. */
+export const CANCELLED_UNPAID_TEXT_KEYS: { label: Key; text: Key } = {
+  label: "guestOrder.status.cancelled.label",
+  text: "guestOrder.status.cancelled.text",
+}
+
 export const paymentTextKeys = (
   state: string | null,
   kind: GuestPaymentKind | null = null,

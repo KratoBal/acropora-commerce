@@ -419,6 +419,7 @@ export const hu = {
       ready_for_pickup: "Átvehető",
       closed: "Megrendelés lezárva",
       closed_unsuccessfully: "Sikertelenül lezárt rendelés",
+      cancelled: "Lemondva",
     },
     paymentStatus: {
       not_paid: "fizetésre vár",
@@ -1839,6 +1840,10 @@ export const hu = {
       closedUnsuccessfully: {
         label: "Sikertelenül lezárt",
         text: "A rendelés nem teljesült. A kifizetett összeget ugyanazzal a fizetési móddal visszatérítjük, 14 napon belül.",
+      },
+      cancelled: {
+        label: "Lemondva",
+        text: "A rendelés nem teljesült.",
       },
     },
     payment: {

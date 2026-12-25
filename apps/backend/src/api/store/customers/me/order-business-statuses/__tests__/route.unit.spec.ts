@@ -31,6 +31,12 @@ const PAYMENT: Record<string, Record<string, unknown>> = {
   },
   ord_b: {
     status: "pending",
+    credit_lines: [
+      { id: "cl_1", reference: "gift_card", amount: 8000 },
+      { id: "cl_2", reference: "gift_card", amount: -1000 },
+      { id: "cl_3", reference: "loyalty_points", amount: 500 },
+      { id: "cl_4", reference: "payment_collection", amount: 9999 },
+    ],
     metadata: null,
     payment_collections: [{ payments: [{ provider_id: "pp_stripe_stripe", canceled_at: null }], payment_sessions: [] }],
   },
@@ -39,6 +45,7 @@ const PAYMENT: Record<string, Record<string, unknown>> = {
 function request(customerId: string | undefined, orderId?: string) {
   const asked: string[] = []
   const graphFilters: unknown[] = []
+  const graphFields: string[] = []
   const at = new Date("2026-09-29T10:00:00.000Z")
   const statuses = [
     { order_id: "ord_a", status: "confirmed", updated_at: at },
@@ -52,11 +59,14 @@ function request(customerId: string | undefined, orderId?: string) {
         if (key === ContainerRegistrationKeys.QUERY)
           return {
             graph: async ({
+              fields,
               filters,
             }: {
+              fields: string[]
               filters: { customer_id?: string; id?: string | string[] }
             }) => {
               graphFilters.push(filters)
+              graphFields.push(...fields)
               // the payment kind's read: by the own ids the ownership filter already gave
               if (Array.isArray(filters.id))
                 return {
@@ -117,7 +127,7 @@ function request(customerId: string | undefined, orderId?: string) {
       this.body = body
     },
   }
-  return { req, res, asked, graphFilters }
+  return { req, res, asked, graphFilters, graphFields }
 }
 
 const run = async (
@@ -197,7 +207,9 @@ describe("GET /store/customers/me/order-business-statuses/:order_id", () => {
 
 describe("GET /store/customers/me/order-business-statuses", () => {
   it("lists only the customer's own orders", async () => {
-    const { res, asked, graphFilters } = await run(getList, "cus_b")
+    const { res, asked, graphFilters, graphFields } = await run(getList, "cus_b")
+    // the fake returns what it holds whatever is asked: the real query returns the credit lines only when named
+    expect(graphFields).toEqual(expect.arrayContaining(["credit_lines.amount", "credit_lines.reference"]))
     expect(res.body).toEqual({
       business_statuses: [
         {
@@ -206,6 +218,9 @@ describe("GET /store/customers/me/order-business-statuses", () => {
           label: "Készletezés alatt",
           updated_at: "2026-09-29T10:00:00.000Z",
           payment_kind: "card",
+          // the list cannot read these from the order itself: net of the write-back, the payment line left out
+          gift_card: 7000,
+          points_credit: 500,
         },
       ],
     })
