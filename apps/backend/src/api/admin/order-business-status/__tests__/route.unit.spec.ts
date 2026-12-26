@@ -40,6 +40,8 @@ function run(orderId: string, found: boolean, mails: Mail[] | "no_module" = []) 
             },
           }
         }
+        // an ordinary order: no cart to ask the pickup part of
+        if (key === "query") return { graph: async () => ({ data: [] }) }
         expect(key).toBe(ORDER_BUSINESS_STATUS_MODULE)
         return {
           retrieveOrderBusinessStatusForOrder: async (id: string) => {
@@ -62,6 +64,39 @@ function run(orderId: string, found: boolean, mails: Mail[] | "no_module" = []) 
 }
 
 describe("GET /admin/order-business-status/:order_id", () => {
+  // card c550937d: the wiring of `pickup-missing.ts` into the read the OS makes
+  it("says that a mixed cart's pickup order is missing, and what a close would end", async () => {
+    const data = (q: { entity: string; filters: Record<string, unknown>; fields: string[] }) => {
+      if (q.entity === "order_cart") return q.filters.order_id ? [{ cart_id: "cart_A" }] : []
+      if (q.entity === "cart")
+        return q.filters.id === "cart_A"
+          ? [{ id: "cart_A", completed_at: at(0), metadata: { acropora_pickup_cart_id: "cart_B" } }]
+          : [{ id: "cart_B", completed_at: null, metadata: { acropora_parent_cart_id: "cart_A" }, items: [{ title: "Korall", quantity: 1 }] }]
+      return [{ id: "order_1", status: "pending", canceled_at: null, fulfillments: [], payment_collections: [] }]
+    }
+    const sent: any[] = []
+    const req = {
+      params: { order_id: "order_1" },
+      scope: {
+        resolve: (key: string) =>
+          key === "query"
+            ? { graph: async (q: never) => ({ data: data(q) }) }
+            : key === "notification"
+              ? { listNotifications: async () => [] }
+              : {
+                  listOrderBusinessStatusModels: async () => [],
+                  retrieveOrderBusinessStatusForOrder: async () => ({
+                    status: { order_id: "order_1", status: "stocking", updated_at: at(30) },
+                    history: [],
+                  }),
+                },
+      },
+    }
+    await GET(req as never, { json: (body: unknown) => void sent.push(body) } as never)
+    expect(sent[0].business_status.pickup_missing).toEqual({ card_held: false, close_cancels: true })
+  })
+
+
   it("gives the status, the admin's next steps and the history with who moved it", async () => {
     const { promise, sent } = run("order_1", true)
     await promise
@@ -78,6 +113,7 @@ describe("GET /admin/order-business-status/:order_id", () => {
             { status: "closed_unsuccessfully", label: "Sikertelenül lezárt rendelés" },
           ],
           reopen_refused: null,
+          pickup_missing: null,
           history: [
             {
               from_status: null,
@@ -125,7 +161,9 @@ describe("the history's mails (\"Értesítő email elküldve\")", () => {
       params: { order_id: "order_1" },
       scope: {
         resolve: (key: string) =>
-          key === "test_mail" && collected
+          key === "query"
+            ? { graph: async () => ({ data: [] }) }
+            : key === "test_mail" && collected
             ? { listTestMails: async (filters: Record<string, unknown>) => (filters.resource_id === "order_1" ? collected : []) }
             : key === "notification"
             ? mails === "no_module"

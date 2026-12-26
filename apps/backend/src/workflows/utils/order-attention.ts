@@ -48,6 +48,11 @@ export type AttentionItem = {
    * order, and releasing or refunding it is a person's decision.
    */
   retry_stopped: RetryStopped | null
+  /**
+   * The shipped order was canceled or closed as unsuccessful: no pickup order
+   * is coming, and the entry stays only because money is still on it.
+   */
+  parent_canceled: boolean
 }
 
 export type AttentionOperations = {
@@ -81,6 +86,7 @@ export const computeAttention = async (
       since: item.parent_completed_at.toISOString(),
       minutes: Math.floor(minutes),
       retry_stopped: item.retry_stopped ?? null,
+      parent_canceled: !!item.parent_canceled,
     })
   }
 

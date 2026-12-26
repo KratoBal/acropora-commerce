@@ -8,6 +8,7 @@ import { isCashOnDeliveryFeeLineItem } from "../cod-fee-line-item"
 import { medusaNumber, orderTotalNumber } from "../medusa-number"
 import { ORDER_MONEY_FIELDS, orderMoneyOf } from "../order-money"
 import { calledOffMoneyParts, ORDER_REFUND_FIELDS, orderRefundsOf, type RefundOrder } from "../order-refunds"
+import { computePickupState, pickupStateOperations } from "../pickup-state"
 import type { LoadedOrder, LoadedPayment, OrderMailDeps, RefundMailDeps } from "./prepare"
 import { categoryChains, type ShippedDeps, type ShippedOrder } from "./shipped"
 import type { OrderSplitMailDeps } from "./order-split-mail"
@@ -325,6 +326,16 @@ export const statusMailOperations = (container: MedusaContainer): StatusMailDeps
       const logger = container.resolve(ContainerRegistrationKeys.LOGGER) as { warn(message: string): void }
       logger.warn(`order ${orderId}: the closing mail's refunds could not be read (${(error as Error)?.name ?? "error"})`)
       return null
+    }
+  },
+  pickupDroppedOf: async (orderId) => {
+    try {
+      const pickup = await computePickupState(pickupStateOperations(container), orderId)
+      return (pickup.state === "preparing" || pickup.state === "contact") && pickup.items.length > 0
+    } catch (error) {
+      const logger = container.resolve(ContainerRegistrationKeys.LOGGER) as { warn(message: string): void }
+      logger.warn(`order ${orderId}: the closing mail's pickup part could not be read (${(error as Error)?.name ?? "error"})`)
+      return false
     }
   },
 })

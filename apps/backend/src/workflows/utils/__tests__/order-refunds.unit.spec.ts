@@ -132,6 +132,23 @@ describe("the parts of a called-off order", () => {
     expect(orderRefundParts(order({}, [...holds(null), paid(STRIPE, 7000, 7000)]), null, [redeem(3000)])).toHaveLength(2)
   })
 
+  // card c550937d: the bank shows the hold of both parts, the shipped order's payment carries only its own
+  it("the shared hold of a mixed cart is told whole while it carries the other part", () => {
+    const data = { stripe_share: { transactionId: "pi_1", own: 4700, total: 15700 } }
+    const held = (canceled_at: string | null, metadata: Record<string, unknown> | null) =>
+      calledOffMoneyParts(
+        order({ metadata, credit_lines: [] }, [paid(STRIPE, 0, 0, { amount: 4700, canceled_at, data })]),
+        null,
+        []
+      )
+    const made = { acropora_pickup_order_id: "o_2" }
+    expect(held("2026-12-26T00:00:00Z", null)).toEqual([{ kind: "card_hold", amount: 15700, done: true }])
+    expect(held("2026-12-26T00:00:00Z", made)).toEqual([{ kind: "card_hold", amount: 15700, done: true }])
+    expect(held(null, null)).toEqual([{ kind: "card_hold", amount: 15700, done: false }])
+    // closed without a cancel while the pickup order lives: what becomes of its part is not this order's to say
+    expect(held(null, made)).toEqual([{ kind: "card_hold", amount: 4700, done: false }])
+  })
+
   it("a surplus that went back before the cancellation: the net amount, pending until the rest is back too", () => {
     const edited = order({ credit_lines: [gift(5000), gift(-1000, "cl_2")] })
     expect(orderRefundParts(edited, null, [redeem(5000), refund(1000)])).toEqual([{ kind: "gift_card", amount: 4000, done: false }])

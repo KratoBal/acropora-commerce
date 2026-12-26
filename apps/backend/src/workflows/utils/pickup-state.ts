@@ -2,6 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { isSharedCardPayment, stripeShareFactsOf } from "../../modules/stripe-capture/share"
+import { closedUnsuccessfullyOf } from "./closed-unsuccessfully"
 import { ALERT_AFTER_MINUTES, retryStoppedOf } from "./pickup-retry"
 import { PARENT_CART_METADATA_KEY, PICKUP_CART_METADATA_KEY } from "./split-completion"
 
@@ -61,7 +62,8 @@ export type PickupStateOperations = {
   orderOfCart(cartId: string): Promise<string | null>
   /** The order has a live card payment that also covers the other part of a mixed cart. */
   sharedCardHold(orderId: string): Promise<boolean>
-  orderCanceled(orderId: string): Promise<boolean>
+  /** Canceled in Medusa, or closed as unsuccessful. */
+  orderCalledOff(orderId: string): Promise<boolean>
 }
 
 const MINUTE_MS = 60 * 1000
@@ -103,12 +105,12 @@ export const computePickupState = async (
       : { state: "none" }
   }
 
-  const canceled = await ops.orderCanceled(orderId)
+  const calledOff = await ops.orderCalledOff(orderId)
   const since = parent.completed_at ? new Date(parent.completed_at).getTime() : now.getTime()
   const late = now.getTime() - since >= ALERT_AFTER_MINUTES * MINUTE_MS
   return {
-    // a canceled order's pickup part is not going to be made
-    state: canceled || late || retryStoppedOf(parent.metadata) ? "contact" : "preparing",
+    // a called-off order's pickup part is not going to be made
+    state: calledOff || late || retryStoppedOf(parent.metadata) ? "contact" : "preparing",
     items,
     card_held: await ops.sharedCardHold(orderId),
   }
@@ -149,9 +151,10 @@ export const pickupStateOperations = (container: MedusaContainer): PickupStateOp
       })
       return (data?.[0] as { order_id?: string } | undefined)?.order_id ?? null
     },
-    orderCanceled: async (orderId) => {
+    orderCalledOff: async (orderId) => {
       const { data } = await query.graph({ entity: "order", filters: { id: orderId }, fields: ["canceled_at"] })
-      return !!(data?.[0] as { canceled_at?: unknown } | undefined)?.canceled_at
+      if ((data?.[0] as { canceled_at?: unknown } | undefined)?.canceled_at) return true
+      return (await closedUnsuccessfullyOf(container, [orderId])).has(orderId)
     },
     sharedCardHold: async (orderId) => {
       const { data } = await query.graph({

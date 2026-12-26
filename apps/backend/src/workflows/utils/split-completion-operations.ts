@@ -42,6 +42,7 @@ import {
   sessionStartFacts,
   shippingProfileGaps,
 } from "./split-completion"
+import { closedUnsuccessfullyOf } from "./closed-unsuccessfully"
 
 type Container = MedusaContainer
 
@@ -189,6 +190,8 @@ export const splitCompletionOperations = (
       })
       return result.id
     },
+
+    closedUnsuccessfully: async (orderId) => (await closedUnsuccessfullyOf(container, [orderId])).has(orderId),
 
     unlinkPickupCart: async (cartId) => {
       const raw = await loadRawCart(container, cartId)
@@ -376,8 +379,8 @@ export const splitCompletionOperations = (
     refreshPrices: (cartId) => refreshCartPrices(cartPriceDeps(container), cartId),
 
     // Redis-backed on stage (medusa-config: locking-redis). A second call
-    // waits up to a minute; the lock also expires after a minute, so a crashed
-    // job cannot hold the cart for good.
+    // waits up to a minute. The lock is renewed while the job runs
+    // (locking-redis 2.24.2), so it runs out only when the process stops.
     withLock: (cartId, job) =>
       container.resolve(Modules.LOCKING).execute(SPLIT_LOCK_KEY(cartId), job, { timeout: 60 }),
 

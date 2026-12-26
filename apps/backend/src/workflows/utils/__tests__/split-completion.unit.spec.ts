@@ -54,6 +54,8 @@ type Shop = {
   repriced: string[]
   /** The carts whose prices moved since the customer's last cart operation: the re-check stops them. */
   priceMoved: Set<string>
+  /** The orders closed as unsuccessful. */
+  closed: Set<string>
   ops: SharedPaymentOperations
 }
 
@@ -90,6 +92,7 @@ const makeShop = (carts: SplitCart[], split: Record<string, string[]>): Shop => 
     locks: [] as string[],
     repriced: [] as string[],
     priceMoved: new Set<string>(),
+    closed: new Set<string>(),
   } as Shop
   // A real mutex per key: a second job waits for the first to finish.
   const queues = new Map<string, Promise<unknown>>()
@@ -183,6 +186,7 @@ const makeShop = (carts: SplitCart[], split: Record<string, string[]>): Shop => 
       c.order_id = `order_${++orderSeq}`
       return c.order_id
     },
+    closedUnsuccessfully: async (orderId) => shop.closed.has(orderId),
     linkOrders: async (parent, pickup) => {
       step(`linkOrders ${parent} ${pickup}`)
       shop.links.push([parent, pickup])
@@ -540,6 +544,20 @@ describe("when a step fails", () => {
 
     expect(shop.log).toContain("complete cart_pickup_1")
     expect(shop.log.filter((l) => l.startsWith("takeUsesBack"))).toEqual([])
+  })
+
+  // card c550937d: a close that could not cancel (a parcel is out) leaves no `canceled_at` to stop the retry
+  it("an order closed as unsuccessful without a cancel gets no pickup order", async () => {
+    const shop = vegyes()
+    shop.failOn.add("complete cart_pickup_1")
+    const first = await completeSplitCart("cart_1", shop.ops, config)
+    expect(first.pending_pickup_cart_id).toBe("cart_pickup_1")
+    shop.failOn.clear()
+    shop.log.length = 0
+    shop.closed.add(first.order_ids[0]!)
+
+    expect(await completeSplitCart("cart_1", shop.ops, config)).toEqual({ order_ids: first.order_ids, pending_pickup_cart_id: null })
+    expect(shop.log.filter((l) => l.startsWith("complete "))).toEqual([])
   })
 
   it("calling again after that finishes the pickup order, without a second shipped order", async () => {

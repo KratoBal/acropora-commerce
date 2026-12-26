@@ -2,6 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { BANK_TRANSFER_PROVIDER_ID } from "../../modules/acropora-transfer"
+import { isSharedCardPayment, stripeShareFactsOf } from "../../modules/stripe-capture/share"
 import { GIFT_CARD_MODULE } from "../../modules/gift-card"
 import type GiftCardModuleService from "../../modules/gift-card/service"
 import { LOYALTY_MODULE } from "../../modules/loyalty"
@@ -10,7 +11,7 @@ import { isCalledOff, settledByHand } from "./called-off"
 import { amountOf, giftCardCredits, type CreditLineRow } from "./gift-card-credit"
 import { reverseReference } from "./loyalty/ledger-rules"
 import { loyaltyCredits, pointsOfCredit } from "./loyalty/loyalty-credit"
-import { PARENT_ORDER_METADATA_KEY } from "./split-completion"
+import { PARENT_ORDER_METADATA_KEY, PICKUP_ORDER_METADATA_KEY } from "./split-completion"
 import { STRIPE_PROVIDER_ID } from "./stripe-config"
 import { refundedBeforeCancel, refundedByPerson, transferRefundMarkOf } from "./transfer-refund-mark"
 
@@ -43,6 +44,7 @@ export type OrderMoneyPart = OrderRefundPart & { kind: Exclude<OrderRefundKind, 
 type PaymentRow = {
   provider_id?: string | null
   amount?: unknown
+  data?: unknown
   created_at?: Date | string | null
   canceled_at?: Date | string | null
   captures?: ({ amount?: unknown } | null)[] | null
@@ -71,6 +73,8 @@ export const ORDER_REFUND_FIELDS = [
   "credit_lines.metadata",
   "payment_collections.payments.provider_id",
   "payment_collections.payments.amount",
+  // the shared card hold of a mixed cart is bigger than the shipped order's own part
+  "payment_collections.payments.data",
   "payment_collections.payments.created_at",
   "payment_collections.payments.canceled_at",
   "payment_collections.payments.captures.amount",
@@ -163,10 +167,26 @@ export const calledOffMoneyParts = (
       .sort((a, b) => time(a.created_at) - time(b.created_at))
       .at(-1)
     if (hold && order.metadata?.[PARENT_ORDER_METADATA_KEY]) return parts.length ? parts : undefined
-    if (hold) add("card_hold", amountOf(hold.amount), hold.canceled_at ? amountOf(hold.amount) : 0)
+    if (hold) {
+      const held = heldAmountOf(order, hold)
+      add("card_hold", held, hold.canceled_at ? held : 0)
+    }
   }
 
   return parts
+}
+
+/**
+ * THE HOLD AS THE BANK SHOWS IT. The shipped order of a mixed cart paid together carries its own part as the payment's amount,
+ * while the one intent holds both parts; releasing it releases the whole. Said whole when the release took it all
+ * (`canceled_at`), or when no pickup order was ever made to carry the other part.
+ */
+const heldAmountOf = (order: RefundOrder, hold: PaymentRow): number => {
+  const share = stripeShareFactsOf(hold.data)
+  const whole = !!share && !share.joined && isSharedCardPayment(share)
+  return whole && (hold.canceled_at || !order.metadata?.[PICKUP_ORDER_METADATA_KEY])
+    ? amountOf(share.total)
+    : amountOf(hold.amount)
 }
 
 /**

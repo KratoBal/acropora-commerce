@@ -40,8 +40,26 @@ describe("the attention list", () => {
         since: minutesAgo(ALERT_AFTER_MINUTES + 5).toISOString(),
         minutes: ALERT_AFTER_MINUTES + 5,
         retry_stopped: null,
+        parent_canceled: false,
       },
     ])
+  })
+
+  it("says that the shipped order of a listed entry is called off", async () => {
+    const [item] = await computeAttention(
+      ops({
+        stuckPickups: async () => [
+          {
+            pickup_cart_id: "cart_p",
+            parent_cart_id: "cart_s",
+            parent_completed_at: minutesAgo(ALERT_AFTER_MINUTES + 5),
+            parent_canceled: { money_live: true },
+          },
+        ],
+      }),
+      NOW
+    )
+    expect(item?.parent_canceled).toBe(true)
   })
 
   // acrobot, 2026-10-27 20:51 UTC: the mark stops only the retry, the card may still be held

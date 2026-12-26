@@ -9,6 +9,11 @@ import {
   OrderBusinessStatus,
 } from "../../../modules/order-business-status/types"
 import { reopenRefusalOf } from "../../../workflows/utils/cancel-on-unsuccessful-close"
+import {
+  computePickupMissing,
+  pickupMissingOperations,
+  type PickupMissing,
+} from "../../../workflows/utils/pickup-missing"
 import { reopenOperations } from "../../../workflows/utils/reopen-operations"
 import { statusMailTrigger } from "../../../workflows/utils/webshop-mail/status-mail"
 import { TEST_MAIL_MODULE } from "../../../modules/test-mail"
@@ -34,6 +39,8 @@ export type AdminOrderBusinessStatusDetail = {
    * the same sentence the transition answers), or null. Only ever set on that status.
    */
   reopen_refused: string | null
+  /** The pickup order of a mixed cart does not exist yet: what a close would end with it (`pickup-missing.ts`). */
+  pickup_missing: PickupMissing | null
   history: {
     from_status: OrderBusinessStatus | null
     from_label: string | null
@@ -158,6 +165,9 @@ export async function adminStatusDetail(
     const mails = await orderNotifications(scope, orderId)
     // the status table still has the way back (an old label-only close may be reopened); an order the close MOVED something on may not
     const reopenRefused = current === "closed_unsuccessfully" ? await reopenRefusalOf(orderId, reopenOperations(scope)) : null
+    // a closed order has nothing left to close; the question costs an ordinary order two small reads
+    const pickupMissing =
+      current === "closed_unsuccessfully" ? null : await computePickupMissing(pickupMissingOperations(scope), orderId)
     return {
       order_id: status.order_id,
       status: current,
@@ -171,6 +181,7 @@ export async function adminStatusDetail(
           label: label(to),
         })),
       reopen_refused: reopenRefused,
+      pickup_missing: pickupMissing,
       history: history.map((row) => ({
         from_status: (row.from_status as OrderBusinessStatus | null) ?? null,
         from_label: row.from_status ? label(row.from_status) : null,
