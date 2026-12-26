@@ -4346,6 +4346,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "The order was not placed and the card hold was cancelled. Your cart is kept, please try again."
   },
   {
+    "key": "checkoutPayment.returnBeingChecked",
+    "group": "penztar",
+    "hu": "A fizetésedet ellenőrizzük. Ne fizess újra azonnal: ha a rendelés létrejött, e-mailben elküldjük. Ha néhány percen belül nem jön levél, nyomd meg a Megrendel gombot: előbb megnézzük, nem jött-e már létre.",
+    "en": "We are checking your payment. Do not pay again right away: if the order was placed, we send it by e-mail. If no e-mail arrives within a few minutes, press the order button: we first check whether it has already been placed."
+  },
+  {
     "key": "checkoutPayment.errNotPlacedHoldKept",
     "group": "penztar",
     "hu": "Nem tudjuk biztosan, hogy a rendelésed létrejött-e, és a kártyádon zárolás maradhat. Menj végig újra a pénztáron: a Megrendel gomb előbb ellenőrzi, nem jött-e már létre. Ha egy tétel hiányzik a kosaradból, nem veszett el. Ha elakadsz, írj nekünk.",

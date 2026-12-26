@@ -69,11 +69,17 @@ const KARTYA = {
   data: { id: "pi_1" },
 }
 
-const rajzol = (munkamenetek: unknown[] = [KARTYA], vegyes = false) =>
+// `megerositve` is the page's answer from its uncached read; `munkamenetek` is what the cached cart shows
+const rajzol = (
+  munkamenetek: unknown[] = [KARTYA],
+  vegyes = false,
+  megerositve = true,
+) =>
   render(
     <StripeContext.Provider value={true}>
       <Payment
         vegyes={vegyes}
+        visszateresMegerositve={megerositve}
         cart={kosar(munkamenetek)}
         availablePaymentMethods={[{ id: STRIPE }]}
         engedelyezettModok={[{ id: STRIPE, role: "ONLINE_CARD" }]}
@@ -168,53 +174,51 @@ describe("a fizetési lépés a 3DS után", () => {
   })
 })
 
-// b3ac8a37: the address alone never places an order, only a confirmed card payment the cart still has
-describe("leadás Megrendel gomb nélkül csak a megerősített kártyás visszatérésre", () => {
-  const UTANVET = {
-    id: "ps-2",
-    provider_id: "pp_system_default",
-    status: "pending",
-    data: {},
-  }
+// b3ac8a37: the address alone never places an order, the page's answer on an uncached read does
+describe("leadás Megrendel gomb nélkül csak a megerősített 3DS visszatérésre", () => {
   const vissza = "ellenorzes=1&payment_intent=pi_1"
 
-  it.each([
-    [
-      "utánvétet választott, az ellenőrzés lépésén",
-      `step=review&${vissza}`,
-      [UTANVET],
-    ],
-    [
-      "utánvétet választott, újratöltötte a fizetést",
-      "step=payment&ellenorzes=1",
-      [UTANVET],
-    ],
-    ["nincs fizetési munkamenet", `step=payment&${vissza}`, []],
-    [
-      "más fizetés vár a kosáron",
-      `step=payment&${vissza}`,
-      [{ ...KARTYA, status: "error" }, UTANVET],
-    ],
-    [
-      "másik fizetés azonosítója",
-      `step=payment&${vissza}`,
-      [{ ...KARTYA, data: { id: "pi_2" } }],
-    ],
-    ["azonosító nélkül", "step=payment&ellenorzes=1", [KARTYA]],
-  ])("nem ad le: %s", async (_nev, ertek, munkamenetek) => {
-    kereso.ertek = ertek
-    rajzol(munkamenetek)
-    await new Promise((r) => setTimeout(r, 0))
-    expect(placeOrder).not.toHaveBeenCalled()
-    expect(screen.queryByText("Fizetés ellenőrzése…")).toBeNull()
-  })
-
-  it("a két paraméter a leadás indulásakor kikerül a címből, a lépés marad", async () => {
-    window.history.replaceState(null, "", `/hu/checkout?step=payment&${vissza}`)
+  it("a tárazott kosáron még nincs munkamenet, a lap megerősítette: a leadás elindul", async () => {
     kereso.ertek = `step=payment&${vissza}`
     vi.mocked(placeOrder).mockReturnValue(new Promise(() => {}))
+    rajzol([])
+    await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(1))
+  })
+
+  it.each([
+    ["utánvétet választott, az ellenőrzés lépésén", `step=review&${vissza}`],
+    ["újratöltötte a fizetést", "step=payment&ellenorzes=1"],
+    ["a lap nem erősítette meg", `step=payment&${vissza}`],
+  ])(
+    "meg nem erősítve nem ad le, szól, és kitisztítja a címet: %s",
+    async (_nev, ertek) => {
+      window.history.replaceState(null, "", `/hu/checkout?${ertek}`)
+      kereso.ertek = ertek
+      rajzol([KARTYA], false, false)
+      await waitFor(() =>
+        expect(window.location.search).not.toContain("ellenorzes"),
+      )
+      expect(placeOrder).not.toHaveBeenCalled()
+      expect(screen.queryByText("Fizetés ellenőrzése…")).toBeNull()
+      expect(screen.getByRole("status").textContent).toContain(
+        "A fizetésedet ellenőrizzük.",
+      )
+    },
+  )
+
+  it("leadás közben a cím marad (egy újratöltés ugyanezt ellenőrzi), elbukás után kitisztul", async () => {
+    window.history.replaceState(null, "", `/hu/checkout?step=payment&${vissza}`)
+    kereso.ertek = `step=payment&${vissza}`
+    let felelet: (v: unknown) => void = () => {}
+    vi.mocked(placeOrder).mockReturnValue(
+      new Promise((resolve) => {
+        felelet = resolve as (v: unknown) => void
+      }) as ReturnType<typeof placeOrder>,
+    )
     rajzol()
     await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(1))
-    expect(window.location.search).toBe("?step=payment")
+    expect(window.location.search).toContain("ellenorzes=1")
+    felelet({ ok: false, uzenet: "nem" })
+    await waitFor(() => expect(window.location.search).toBe("?step=payment"))
   })
 })

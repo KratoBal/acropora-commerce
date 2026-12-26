@@ -1,4 +1,5 @@
 import { retrieveCart } from "@lib/data/cart"
+import { visszateresMegerositve } from "@lib/data/visszateres"
 import { getPenztarUzenet } from "@lib/data/cookies"
 import PenztarUzenet from "@modules/checkout/components/penztar-uzenet"
 import { kosarEsemeny } from "@lib/util/merokod-tetelek"
@@ -69,10 +70,14 @@ export async function generateMetadata(props: {
  */
 export default async function Checkout(props: {
   params: Promise<{ countryCode: string }>
-  searchParams?: Promise<{ step?: string }>
+  searchParams?: Promise<{
+    step?: string
+    ellenorzes?: string
+    payment_intent?: string
+  }>
 }) {
   const { countryCode } = await props.params
-  const { step } = (await props.searchParams) ?? {}
+  const { step, ellenorzes, payment_intent } = (await props.searchParams) ?? {}
   const cart = await retrieveCart()
 
   // A KET AGAT EGYUTT KEZELJUK, mert a vevo szamara ugyanaz: nincs mit fizetni.
@@ -104,6 +109,9 @@ export default async function Checkout(props: {
   const uzenet = await getPenztarUzenet(cart.id)
 
   if (step === "payment") {
+    // the 3-D Secure return places the order without a press: decided here, on a read without the cache
+    const megerositve =
+      ellenorzes === "1" && (await visszateresMegerositve(payment_intent))
     return (
       <>
         <CimLepesVedo kosarId={cart.id} vanMentettCim={vanMentettCim} />
@@ -118,7 +126,11 @@ export default async function Checkout(props: {
               <PenztarUzenet fajta={uzenet} />
             </div>
           ) : null}
-          <FizetesiOldal cart={cart} countryCode={countryCode} />
+          <FizetesiOldal
+            cart={cart}
+            countryCode={countryCode}
+            visszateresMegerositve={megerositve}
+          />
         </PaymentWrapper>
       </>
     )

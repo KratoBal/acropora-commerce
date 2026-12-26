@@ -66,30 +66,13 @@ const SOR = "text-[14px] leading-[22px] text-acr-ink"
 // A v2: mondatkezdo cimke szerep, halvany (nem ritkitott nagybetu)
 const KICSI_CIM_A2 = "mb-1 font-text text-label text-tk-muted"
 
-/** The 3-D Secure return is for the payment the cart has now: a card session with that intent, and no other one waiting. */
-function megerositettVisszateres(
-  cart:
-    | {
-        payment_collection?: {
-          payment_sessions?: HttpTypes.StorePaymentSession[]
-        } | null
-      }
-    | null
-    | undefined,
-  paymentIntent: string | null,
-): boolean {
-  const munkamenetek = cart?.payment_collection?.payment_sessions ?? []
-  const sajat = munkamenetek.find(
-    (m) =>
-      !!paymentIntent &&
-      m.data?.id === paymentIntent &&
-      isStripeLike(m.provider_id),
-  )
-  return (
-    !!sajat &&
-    sajat.status !== "canceled" &&
-    !munkamenetek.some((m) => m !== sajat && m.status === "pending")
-  )
+/** `ellenorzes` and `payment_intent` leave the address, so neither a reload nor the next step carries them. */
+function cimTisztitasa() {
+  const cim = new URL(window.location.href)
+  if (!cim.searchParams.has("ellenorzes")) return
+  cim.searchParams.delete("ellenorzes")
+  cim.searchParams.delete("payment_intent")
+  window.history.replaceState(null, "", cim)
 }
 
 const Payment = ({
@@ -100,6 +83,7 @@ const Payment = ({
   vegyes = false,
   oldal = false,
   halasztott = false,
+  visszateresMegerositve = false,
 }: {
   /**
    * Minden kartyas fizetes a halasztott uton megy (acrobot 26333, A ut): a
@@ -128,6 +112,8 @@ const Payment = ({
    * irjuk ("+450 Ft"), mert a dij nem kosar-tetel (Balazs, 2026-12-14, 0a1b0ee6). 0 vagy null: nincs felirat.
    */
   utanvetDijAjanlat?: number | null
+  /** A lap tar nelkuli olvasasa szerint a 3DS visszateres a kosar mostani kartyas fizetesehez tartozik. */
+  visszateresMegerositve?: boolean
 }) => {
   const t = useTranslate()
   const a2 = useA2()
@@ -199,14 +185,14 @@ const Payment = ({
       ellenorzes=1          a bank jovahagyta, a leadas most jon ("Ellenőrzés…")
       redirect_status=failed a bank elutasitotta ("Próbáld újra")
 
-    AZ ADDRESS NEM ELEG A LEADASHOZ (b3ac8a37, merve a teszt bolton: utanvet
+    A CIM NEM ELEG A LEADASHOZ (b3ac8a37, merve a teszt bolton: utanvet
     valasztasa utan a cimben maradt `ellenorzes=1` Megrendel gomb nelkul
-    leadta a rendelest). Csak a kosar MOSTANI kartyas munkamenetere, amelyikhez
-    a visszateres tartozik.
+    leadta a rendelest). A lap donti el, tar nelkuli olvasasbol, hogy a
+    visszateres a kosar mostani kartyas fizetesehez tartozik-e
+    (`visszateresMegerositve`).
   */
   const [stripeAllapot, setStripeAllapot] = useState<StripeAllapot>(() =>
-    searchParams.get("ellenorzes") === "1" &&
-    megerositettVisszateres(cart, searchParams.get("payment_intent"))
+    searchParams.get("ellenorzes") === "1" && visszateresMegerositve
       ? "ellenorzes"
       : searchParams.get("redirect_status") === "failed"
         ? "elutasitva"
@@ -447,15 +433,13 @@ const Payment = ({
   */
   const ellenorzesFut = useRef(false)
 
-  // the two parameters leave the address as soon as they are read: a reload, the back button or the next step must not
-  // carry a "place it now" with them
+  // a return the page did not confirm places nothing; the buyer is told the payment is being looked at
+  const [varakozik] = useState(
+    () => searchParams.get("ellenorzes") === "1" && !visszateresMegerositve,
+  )
   useEffect(() => {
-    const cim = new URL(window.location.href)
-    if (!cim.searchParams.has("ellenorzes")) return
-    cim.searchParams.delete("ellenorzes")
-    cim.searchParams.delete("payment_intent")
-    window.history.replaceState(null, "", cim)
-  }, [])
+    if (varakozik) cimTisztitasa()
+  }, [varakozik])
 
   useEffect(() => {
     if (stripeAllapot !== "ellenorzes" || ellenorzesFut.current) {
@@ -465,6 +449,8 @@ const Payment = ({
     placeOrder(undefined, String(countryCode), { megerositettKartya: true })
       .then((eredmeny) => {
         if (!eredmeny.ok) {
+          // until here a reload repeats the same check; after a refusal it must not
+          cimTisztitasa()
           setError(hibaSzoveg(t, eredmeny))
           setStripeAllapot("alap")
         }
@@ -477,6 +463,7 @@ const Payment = ({
           if (allas.hiba) setError(hibaSzoveg(t, allas.hiba))
           return
         }
+        cimTisztitasa()
         setError(t("checkoutPayment.errOrderFailed"))
         setStripeAllapot("alap")
       })
@@ -719,6 +706,15 @@ const Payment = ({
             </p>
           )}
 
+          {varakozik && (
+            <p
+              role="status"
+              className="mt-3 text-[14px] leading-[20px] text-acr-ink"
+              data-testid="fizetes-ellenorzese-folyamatban"
+            >
+              {t("checkoutPayment.returnBeingChecked")}
+            </p>
+          )}
           <ErrorMessage
             error={error}
             data-testid="payment-method-error-message"
