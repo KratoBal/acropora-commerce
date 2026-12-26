@@ -1,6 +1,7 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { MedusaError } from "@medusajs/framework/utils"
 
+import { onlineCardProviderIds } from "../../../../../workflows/utils/payment-providers"
 import { resolveShippingOptionRoleBindings } from "../../../../../workflows/utils/shipping-option-roles"
 import { rejoinAndClearSharedSplit } from "../../../../../workflows/utils/split-completion"
 import { sharedPaymentOperations } from "../../../../../workflows/utils/split-completion-operations"
@@ -17,7 +18,9 @@ import { sharedPaymentOperations } from "../../../../../workflows/utils/split-co
  *
  * Also called after a placement refused once the card was confirmed. Safe on a
  * cart that is not split, completed, or not shared: nothing moves.
- * The request carries nothing but the cart id.
+ * `{ release_card: true }` is sent after a placement refused once the card was
+ * confirmed: then the hold of a cart that shares nothing is released too, under
+ * the same lock. Without it such a cart is left alone.
  */
 export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
   const storePickup = resolveShippingOptionRoleBindings().find(
@@ -31,11 +34,14 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
     )
   }
 
+  const releaseCard = (req.body as { release_card?: unknown } | undefined)?.release_card === true
+
   // `order_id`: the cart is already an order (the webhook placed it), so nothing was touched
   res.json(
     await rejoinAndClearSharedSplit(
       req.params.id,
-      sharedPaymentOperations(req.scope, { storePickupOptionId: storePickup.id })
+      sharedPaymentOperations(req.scope, { storePickupOptionId: storePickup.id }),
+      releaseCard ? { providerIds: onlineCardProviderIds() } : undefined
     )
   )
 }

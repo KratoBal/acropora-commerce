@@ -233,7 +233,7 @@ export const StripeKozosGomb = ({
   const lead = async () => {
     try {
       const eredmeny = await placeOrder(undefined, String(countryCode), {
-        kozosKartya: true,
+        megerositettKartya: true,
       })
       if (!eredmeny.ok) {
         setErrorMessage(hibaSzoveg(t, eredmeny))
@@ -425,7 +425,9 @@ export const StripePaymentButton = ({
 
   const onPaymentCompleted = async () => {
     try {
-      const eredmeny = await placeOrder(undefined, String(countryCode))
+      const eredmeny = await placeOrder(undefined, String(countryCode), {
+        megerositettKartya: true,
+      })
 
       if (!eredmeny.ok) {
         setErrorMessage(hibaSzoveg(t, eredmeny))

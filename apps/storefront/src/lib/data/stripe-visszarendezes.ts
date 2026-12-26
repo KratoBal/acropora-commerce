@@ -9,7 +9,7 @@ import { getAuthHeaders } from "./cookies"
  * visszatérés után szerverhibát kapna a fizetési lépésre irányítás helyett. Nem dob: a hiba naplóba megy, a hívó mindenképp folytatja.
  */
 export type Visszarendezes =
-  /** A zárolás elengedve, a sorok vissza a kosárban. */
+  /** A zárolás elengedve (bontott kosárnál a sorok is vissza a kosárban). */
   | "elengedve"
   /** A kosár már rendelés (a webhook leadta): a háttér semmihez nem nyúlt. */
   | "leadva"
@@ -20,17 +20,21 @@ export type Visszarendezes =
 
 export async function stripeVisszarendezesHivas(
   cartId: string,
+  // after a placement refused once the card was confirmed: a plain cart's own hold goes too
+  opciok?: { kartyaElengedes?: boolean },
 ): Promise<Visszarendezes> {
   try {
     const valasz = await sdk.client.fetch<{
       rejoined?: boolean
+      released?: boolean
       order_id?: string
     }>(`/store/carts/${cartId}/stripe-rejoin`, {
       method: "POST",
+      ...(opciok?.kartyaElengedes ? { body: { release_card: true } } : {}),
       headers: { ...(await getAuthHeaders()) },
     })
     if (valasz?.order_id) return "leadva"
-    return valasz?.rejoined ? "elengedve" : "valtozatlan"
+    return valasz?.rejoined || valasz?.released ? "elengedve" : "valtozatlan"
   } catch (hiba) {
     console.error(
       "A kosár visszarendezése nem sikerült:",

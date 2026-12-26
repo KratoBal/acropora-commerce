@@ -207,7 +207,7 @@ export const removeCartId = async () => {
  * whichever step is drawn.
  */
 const PENZTAR_UZENET_SUTI = "_acropora_penztar_uzenet"
-export type PenztarUzenetFajta = "elengedve" | "sikertelen"
+export type PenztarUzenetFajta = "elengedve" | "sikertelen" | "leadva"
 
 export const setPenztarUzenet = async (
   kosarId: string,
@@ -229,7 +229,8 @@ export const getPenztarUzenet = async (
   const [kosar, fajta] = (cookies.get(PENZTAR_UZENET_SUTI)?.value ?? "").split(
     ":",
   )
-  return kosar === kosarId && (fajta === "elengedve" || fajta === "sikertelen")
+  return kosar === kosarId &&
+    (fajta === "elengedve" || fajta === "sikertelen" || fajta === "leadva")
     ? fajta
     : null
 }

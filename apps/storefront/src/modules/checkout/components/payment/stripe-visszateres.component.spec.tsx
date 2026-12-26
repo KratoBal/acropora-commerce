@@ -21,6 +21,9 @@ vi.mock("@lib/data/cart", () => ({
   initiatePaymentSession: vi.fn().mockResolvedValue({ ok: true }),
   placeOrder: vi.fn(),
 }))
+vi.mock("@modules/checkout/components/payment-button/kosar-mar-leadva", () => ({
+  kosarMarLeadva: vi.fn(async () => ({ leadva: false })),
+}))
 vi.mock("@lib/data/payment", () => ({
   egyeztesdAzUtanvetDijat: vi.fn(),
 }))
@@ -34,6 +37,7 @@ vi.mock("@stripe/react-stripe-js", () => ({
 }))
 
 import { placeOrder } from "@lib/data/cart"
+import { kosarMarLeadva } from "@modules/checkout/components/payment-button/kosar-mar-leadva"
 import { StripeContext } from "../payment-wrapper/stripe-wrapper"
 import Payment from "./index"
 
@@ -97,18 +101,18 @@ describe("a fizetési lépés a 3DS után", () => {
     rajzol()
     await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(1))
     expect(placeOrder).toHaveBeenCalledWith(undefined, "en-hu", {
-      kozosKartya: false,
+      megerositettKartya: true,
     })
   })
 
-  // a 3DS utani leadas is kozos fizetes vegyes kosarnal: elbukva a zarolas nem maradhat (2dbd6e5f)
-  it("vegyes kosárnál a leadás közös kártyásként indul", async () => {
+  // a 3DS utani leadas megerositett kartyas: elbukva a zarolas nem maradhat (2dbd6e5f, nem vegyesnel is: 9162016f)
+  it("vegyes kosárnál is megerősített kártyásként indul a leadás", async () => {
     kereso.ertek = "step=payment&ellenorzes=1"
     vi.mocked(placeOrder).mockReturnValue(new Promise(() => {}))
     rajzol([], true)
     await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(1))
     expect(placeOrder).toHaveBeenCalledWith(undefined, "hu", {
-      kozosKartya: true,
+      megerositettKartya: true,
     })
   })
 
@@ -123,6 +127,17 @@ describe("a fizetési lépés a 3DS után", () => {
       await screen.findByText("A rendelést most nem sikerült leadni."),
     ).toBeInTheDocument()
     expect(screen.queryByText("Fizetés ellenőrzése…")).toBeNull()
+  })
+
+  it("elveszett válasznál előbb a kosárra kérdez rá, és leadottnál nem ír hibát", async () => {
+    kereso.ertek = "step=payment&ellenorzes=1"
+    vi.mocked(placeOrder).mockRejectedValue(new Error("fetch failed"))
+    vi.mocked(kosarMarLeadva).mockResolvedValue({ leadva: true })
+    rajzol()
+    await waitFor(() => expect(kosarMarLeadva).toHaveBeenCalledWith("hu"))
+    expect(
+      screen.queryByText(/A rendelés leadása most nem sikerült/),
+    ).toBeNull()
   })
 
   it("redirect_status=failed: a rögzített mondat a mező alatt, a gomb „Próbáld újra”", () => {

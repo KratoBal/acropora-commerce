@@ -12,6 +12,8 @@ import { listCartShippingOptionsFresh } from "@lib/data/fulfillment"
 import { kosarSzallitasiSorok } from "@lib/data/product-shipping"
 import { a2Aktiv } from "@lib/util/a2-kapcsolo"
 import { ELKELT_PARAM, elkeltKezelok } from "@lib/util/elkelt-darab"
+import { getPenztarUzenet } from "@lib/data/cookies"
+import PenztarUzenet from "@modules/checkout/components/penztar-uzenet"
 import CartTemplate from "@modules/cart/templates"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -107,17 +109,27 @@ export default async function Cart(props: {
         }
       : undefined
 
+  // a refused placement that sent the buyer back here still says what happened to the card
+  const uzenet = cart?.id ? await getPenztarUzenet(cart.id) : null
+
   return (
-    <CartTemplate
-      a2={a2}
-      szallitasiOpciok={szallitasiOpciok}
-      szallitasiOsztaly={szallitasiOsztaly}
-      cart={cart}
-      customer={customer}
-      shippingClass={shippingClass}
-      countryCode={countryCode}
-      elkeltKezelok={elkelt}
-      foglalasok={foglalasok}
-    />
+    <>
+      {uzenet ? (
+        <div className="mx-auto max-w-[1440px] px-4 pt-8 small:px-16">
+          <PenztarUzenet fajta={uzenet} />
+        </div>
+      ) : null}
+      <CartTemplate
+        a2={a2}
+        szallitasiOpciok={szallitasiOpciok}
+        szallitasiOsztaly={szallitasiOsztaly}
+        cart={cart}
+        customer={customer}
+        shippingClass={shippingClass}
+        countryCode={countryCode}
+        elkeltKezelok={elkelt}
+        foglalasok={foglalasok}
+      />
+    </>
   )
 }

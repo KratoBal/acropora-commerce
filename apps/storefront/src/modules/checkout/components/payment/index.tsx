@@ -40,6 +40,7 @@ import {
 } from "@modules/checkout/components/payment-button"
 import StripeAllapotPanel from "@modules/checkout/components/stripe-allapot"
 import ExpressFizetes from "@modules/checkout/components/payment-button/express"
+import { kosarMarLeadva } from "@modules/checkout/components/payment-button/kosar-mar-leadva"
 import { StripeContext } from "@modules/checkout/components/payment-wrapper/stripe-wrapper"
 import { A2Button as Button } from "@modules/common/components/a2-button"
 import { clx } from "@modules/common/components/ui"
@@ -416,19 +417,25 @@ const Payment = ({
       return
     }
     ellenorzesFut.current = true
-    placeOrder(undefined, String(countryCode), { kozosKartya: vegyes })
+    placeOrder(undefined, String(countryCode), { megerositettKartya: true })
       .then((eredmeny) => {
         if (!eredmeny.ok) {
           setError(hibaSzoveg(t, eredmeny))
           setStripeAllapot("alap")
         }
       })
-      .catch((hiba) => {
+      .catch(async (hiba) => {
         unstable_rethrow(hiba)
+        // a valasz veszhetett el: a kosar lehet mar rendeles, akkor a visszaigazolasra visz
+        const allas = await kosarMarLeadva(String(countryCode))
+        if (allas.leadva) {
+          if (allas.hiba) setError(hibaSzoveg(t, allas.hiba))
+          return
+        }
         setError(t("checkoutPayment.errOrderFailed"))
         setStripeAllapot("alap")
       })
-  }, [stripeAllapot, t, countryCode, vegyes])
+  }, [stripeAllapot, t, countryCode])
 
   /** Az "Egy fizetés" sor: mindig a kosar teljes fizetendo osszege. */
   const egyFizetes = t(

@@ -98,7 +98,7 @@ describe("StripeKozosGomb", () => {
     lead()
     await waitFor(() => expect(placeOrder).toHaveBeenCalled())
     expect(placeOrder).toHaveBeenCalledWith(undefined, "en-hu", {
-      kozosKartya: true,
+      megerositettKartya: true,
     })
   })
 
