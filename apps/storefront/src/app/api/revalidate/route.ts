@@ -84,7 +84,12 @@ export async function POST(request: NextRequest) {
       new Promise((kesz) => setTimeout(kesz, SZERKEZET_VARAS_MS)),
     ])
 
-  // route handler: az `updateTag` csak szerver-akcióban él; az azonnali lejárat (`expire: 0`) a Next 15 egyargumentumú `revalidateTag`-jének viselkedése
-  for (const cimke of cimkek) revalidateTag(cimke, { expire: 0 })
+  /*
+    route handler: az `updateTag` csak szerver-akcióban él; az azonnali lejárat (`expire: 0`) a Next 15 egyargumentumú `revalidateTag`-jének viselkedése.
+    `categories` IS THE EXCEPTION (card a0f0f728): "max" keeps the old copy until a new one renders. Expired, a failing backend
+    turned every page into a 500 (the header reads the categories too); measured 2026-12-26, a rename still shows on the first request.
+  */
+  for (const cimke of cimkek)
+    revalidateTag(cimke, cimke === "categories" ? "max" : { expire: 0 })
   return NextResponse.json({ revalidated: cimkek })
 }

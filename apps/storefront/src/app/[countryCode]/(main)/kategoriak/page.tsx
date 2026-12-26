@@ -43,7 +43,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 /*
   ISR (FE-7), mint a markalista: igeny szerint epul, 300 mp-ig tarolt. A HIBA TOVABBMEGY (card a0f0f728): egy elkapott hiba ures lapot
-  tarolna ot percre a jo helyere; a tovabbdobott hibanal a Next az utolso jo lapot adja, es ha meg nincs, az `error.tsx` all.
+  tarolna ot percre a jo helyere; a tovabbdobott hibanal a Next az utolso jo lapot adja. Ha meg nincs: ez az `error.tsx`, ha csak a lap
+  olvasasa hibazik; ha a fejlece is (ugyanaz a lista), az altalanos hibalap.
 */
 export const revalidate = 300
 
