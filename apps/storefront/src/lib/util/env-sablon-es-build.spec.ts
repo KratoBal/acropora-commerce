@@ -46,7 +46,6 @@ export const EPITESKOR_IS_KELL: Record<string, string> = {
   ACROPORA_A2_AKTIV: "az elore epitett lapok fejlece",
   CSP_ERVENYESITES: "a next.config fejlecei",
   ACROPORA_OS_KEP_ORIGIN: "a next.config fejlecei",
-  FOGYASZTOBARAT_REFERER: "az elore epitett jogi lapok letoltese",
 }
 
 const KIHAGY = new Set([
