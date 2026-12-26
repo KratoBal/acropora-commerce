@@ -9,6 +9,7 @@ import {
 import { holdExpiresAt, type OrderPaymentFacts } from "../workflows/utils/order-payment/state"
 import { amountOf, giftCardCredits, type CreditLineRow } from "../workflows/utils/gift-card-credit"
 import { loyaltyCredits } from "../workflows/utils/loyalty/loyalty-credit"
+import { isCalledOff } from "../workflows/utils/called-off"
 import { transferRefundStateOf } from "../workflows/utils/transfer-refund-mark"
 
 type QueryAddress = {
@@ -121,8 +122,9 @@ export type OrderQueryRow = {
   /** `canceled` for an order cancelled in Medusa, left out otherwise: its business status need not say so. */
   status?: "canceled"
   /**
-   * A canceled order whose bank transfer had come in (card 3aa69811): `due` until a person records that they sent it back,
-   * `sent` afterwards; left out on every other order. The same rule as the record itself (`transfer-refund-mark.ts`).
+   * A called-off order (canceled, or closed as unsuccessful) whose bank transfer had come in (cards 3aa69811, 33b57a00): `due`
+   * until a person records that they sent it back, `sent` afterwards; left out on every other order. The same rule as the record
+   * itself (`transfer-refund-mark.ts`).
    */
   transfer_refund?: "due" | "sent"
   /** With `transfer_refund`: what is owed back, or what the record says was sent. A canceled order's `total` reads 0. */
@@ -219,9 +221,12 @@ const paymentOf = (order: QueryOrder): OrderQueryRow["payment"] => {
   }
 }
 
-const transferRefundOf = (order: QueryOrder): Pick<OrderQueryRow, "transfer_refund" | "transfer_refund_amount"> => {
-  if (order.status !== "canceled") return {}
-  const { record, amount } = transferRefundStateOf(order)
+const transferRefundOf = (
+  order: QueryOrder,
+  business: OrderBusinessStatus | null
+): Pick<OrderQueryRow, "transfer_refund" | "transfer_refund_amount"> => {
+  if (!isCalledOff(order, business)) return {}
+  const { record, amount } = transferRefundStateOf(order, business)
   if (record) return { transfer_refund: "sent", transfer_refund_amount: amount }
   return amount > 0 ? { transfer_refund: "due", transfer_refund_amount: amount } : {}
 }
@@ -328,7 +333,7 @@ export const projectOrderQueryRows = ({
       payment: paymentOf(order),
       ...creditTotalsOf(order),
       ...(order.status === "canceled" ? { status: "canceled" as const } : {}),
-      ...transferRefundOf(order),
+      ...transferRefundOf(order, status ?? null),
       related_order: relatedOrderOf(order),
       customer_signals: {
         is_new_customer: !!order.customer_id && customerOrders.length === 1,

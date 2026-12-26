@@ -4,7 +4,8 @@ import { readTransferRefund, recordTransferRefund } from "../../../../../workflo
 import type { AdminPostTransferRefundType } from "../../validators"
 
 const REFUSED = {
-  not_canceled: "Visszautalás csak lemondott rendelésen jelölhető.",
+  not_called_off: "Visszautalás csak lemondott vagy sikertelenül lezárt rendelésen jelölhető.",
+  settled_by_hand: "Ennél a rendelésnél a visszatérítést már rendezettnek jelölték.",
   nothing_received: "Ennél a rendelésnél nem érkezett be átutalás: nincs mit visszautalni.",
   bad_day: "A visszautalás napja létező, mai vagy korábbi dátum lehet.",
 }
@@ -27,9 +28,10 @@ export const GET = async (req: AuthenticatedMedusaRequest, res: MedusaResponse) 
 /**
  * POST /admin/order-manual-refund/:order_id/transfer { by, refunded_on, amount }
  *
- * The OS's "Visszautaltuk" button (card 30372fb9): the bank transfer of a canceled order was sent back by hand. It records
- * the amount, the day and who; it moves no money. 404: no such order. 409: not a canceled order, nothing came in by transfer,
- * the amount is not what came in, or the day is not a past one. Pressing it again answers the FIRST record.
+ * The OS's "Visszautaltuk" button (card 30372fb9): the bank transfer of a called-off order was sent back by hand. It records
+ * the amount, the day and who; it moves no money. 404: no such order. 409: an order neither canceled nor closed as
+ * unsuccessful, a hand refund already settled, nothing came in by transfer, the amount is not what came in, or the day is not a
+ * past one. Pressing it again answers the FIRST record.
  */
 export const POST = async (req: AuthenticatedMedusaRequest<AdminPostTransferRefundType>, res: MedusaResponse) => {
   const result = await recordTransferRefund(req.scope, req.params.order_id, req.validatedBody, req.auth_context.actor_id)

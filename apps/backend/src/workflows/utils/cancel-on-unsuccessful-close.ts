@@ -35,8 +35,9 @@ import { prepareOrderCancel, type OrderCancelOperations } from "./order-cancel-g
  * go back to `stocking`, and a reopened order whose cancel freed the stock, refunded the money and gave the points and the card
  * back would be a canceled order shipping again, earning points on closing. So the reopening is refused by the server
  * (`refuseReopenAfterMovement`) when the order is canceled, or when the close gave points or the card back (a marker on the
- * order says so). An order the close moved nothing on (an old label-only close, or no points, card or cancelable order) can
- * still be reopened, as before. The sentence tells the operator what to do: a new order.
+ * order says so), or when a person recorded sending its bank transfer back (card 33b57a00): reopened, it would ship unpaid
+ * goods. An order the close moved nothing on (an old label-only close, or no points, card or cancelable order) can still be
+ * reopened, as before. The sentence tells the operator what to do: a new order.
  */
 export const CANCEL_ON_STATUS = "closed_unsuccessfully"
 /** The order metadata key the close leaves when it gave credits back (the reopening checks it). */
@@ -127,6 +128,8 @@ export type ReopenOperations = {
   orderStatus(orderId: string): Promise<string | null>
   /** The close gave credits back on this order (the marker `markGivenBack` leaves). */
   givenBackMarker(orderId: string): Promise<boolean>
+  /** A person recorded sending the order's bank transfer back (`transfer-refund-mark.ts`). */
+  transferSentBack(orderId: string): Promise<boolean>
 }
 
 export const refuseReopenAfterMovement = async (input: { order_id: string; to: string }, ops: ReopenOperations): Promise<void> => {
@@ -141,6 +144,11 @@ export const refuseReopenAfterMovement = async (input: { order_id: string; to: s
     throw new MedusaError(
       MedusaError.Types.NOT_ALLOWED,
       "Ennél a rendelésnél a sikertelen lezáráskor a pont és az ajándékkártya visszajárt, ezért nem nyitható újra. Újraküldéshez új rendelés kell."
+    )
+  if (await ops.transferSentBack(input.order_id))
+    throw new MedusaError(
+      MedusaError.Types.NOT_ALLOWED,
+      "Ennél a rendelésnél az átutalás már visszament a vevőnek, ezért nem nyitható újra. Újraküldéshez új rendelés kell."
     )
 }
 

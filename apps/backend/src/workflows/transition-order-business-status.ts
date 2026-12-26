@@ -35,7 +35,19 @@ export const transitionOrderBusinessStatusStep = createStep(
     const service = container.resolve<OrderBusinessStatusModuleService>(
       ORDER_BUSINESS_STATUS_MODULE,
     )
-    const status = await service.transitionOrderBusinessStatus(input)
+    const move = () => service.transitionOrderBusinessStatus(input)
+    /*
+      THE WAY BACK (`closed_unsuccessfully` -> `stocking`) is refused once the close moved something or the transfer was sent back
+      (`refuseReopenAfterMovement`). The check and the move run under the order's payment lock, the one the record of a transfer
+      sent back writes under (card 33b57a00): pressed at once, one of the two finds the other done.
+    */
+    const status =
+      input.to === REOPEN_TO_STATUS
+        ? await orderPaymentLock(container)(input.order_id, async () => {
+            await refuseReopenAfterMovement(input, reopenOperations(container))
+            return move()
+          })
+        : await move()
 
     return new StepResponse(status)
   },
@@ -73,8 +85,7 @@ export const captureSharedStripePaymentStep = createStep(
 /**
  * "SIKERTELENÜL LEZÁRT" CANCELS THE ORDER FIRST (card dfb79916; see `cancelOnUnsuccessfulClose`): the refund guard and
  * Medusa's cancel run BEFORE the status changes, so a refusal stops the move, and the points and the gift card come back
- * through `order.canceled`. The same step refuses the way BACK (`closed_unsuccessfully` -> `stocking`) once the close moved something
- * (the order is canceled, or the points or the card went back): see `refuseReopenAfterMovement`. Any other status passes.
+ * through `order.canceled`. The way BACK is refused by the step that moves the status. Any other status passes.
  */
 type OrderQuery = { graph(args: { entity: string; fields: string[]; filters: Record<string, unknown> }): Promise<{ data: unknown[] }> }
 
@@ -109,10 +120,6 @@ export const cancelOrderOnUnsuccessfulCloseStep = createStep(
       },
       () => service.assertTransitionAllowed(input),
     )
-    // the way back: a close that moved something is not reopened (the same step, before the status changes)
-    if (input.to === REOPEN_TO_STATUS) {
-      await refuseReopenAfterMovement(input, reopenOperations(container))
-    }
     if (result.action === "credits_given_back")
       container
         .resolve<{ warn(message: string): void }>(ContainerRegistrationKeys.LOGGER)
