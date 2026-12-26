@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 const tar = vi.hoisted(() => new Map<string, string>())
 const set = vi.hoisted(() => vi.fn())
+vi.mock("server-only", () => ({}))
 vi.mock("next/headers", () => ({
   cookies: async () => ({
     get: (nev: string) =>
