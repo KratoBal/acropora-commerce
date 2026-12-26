@@ -121,6 +121,8 @@ export const toSplitCart = (raw: any): SplitCart => ({
   })),
   payment_provider_id:
     raw.payment_collection?.payment_sessions?.[0]?.provider_id ?? null,
+  payment_intent_id:
+    (raw.payment_collection?.payment_sessions?.[0]?.data?.id as string | undefined) ?? null,
   pickup_promo_codes: pickupPromoCodes(
     (raw.promotions ?? []).filter(Boolean).map((promotion: any) => ({
       code: promotion.code ?? null,

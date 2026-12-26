@@ -19,6 +19,15 @@ const feliratkozas = (figyelo: () => void) => {
   }
 }
 
+/**
+ * The box into view, and the focus on it: a second refusal leaves its text as it
+ * was, so a screen reader would not say the alert again (barracuda, #1281).
+ */
+export function mutasdADobozt(elem: HTMLElement) {
+  elem.scrollIntoView?.({ block: "center" })
+  elem.focus({ preventScroll: true })
+}
+
 export function dobozBe(uj: Doboz): () => void {
   doboz = uj
   ertesit()
@@ -42,7 +51,7 @@ export function useSajatSor(hiba: string | null): string | null {
   )
   const aDobozban = !!hiba && hiba === mondat
   useEffect(() => {
-    if (aDobozban) doboz?.elem.scrollIntoView?.({ block: "center" })
+    if (aDobozban && doboz) mutasdADobozt(doboz.elem)
   }, [aDobozban])
   return aDobozban ? null : hiba
 }

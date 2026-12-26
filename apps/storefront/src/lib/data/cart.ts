@@ -959,7 +959,11 @@ export async function placeOrder(
   // the page's own first path segment (`en-hu` on the English checkout): the language of the pages this redirects to
   oldalSzegmens?: string,
   // a kartyafizetes MEGEROSITESE UTAN: ha a leadas elbukik, a zarolas (es vegyes kosarnal a bontas) nem maradhat
-  opciok?: { megerositettKartya?: boolean },
+  // `gombNelkul`: senki nem nyomott gombot (3DS-visszateres), tehat csak erre a fizetesre adhato le
+  opciok?: {
+    megerositettKartya?: boolean
+    gombNelkul?: { paymentIntent: string }
+  },
 ): Promise<PenztarEredmeny> {
   const id = cartId || (await getCartId())
 
@@ -970,6 +974,21 @@ export async function placeOrder(
       ok: false,
       uzenet: rendelesUzenet(undefined),
       kod: rendelesUzenetKod(undefined),
+    }
+  }
+
+  const fizetesMegvaltozott: PenztarEredmeny = {
+    ok: false,
+    uzenet:
+      "A fizetés időközben megváltozott, ezért a rendelést nem adtuk le. Ellenőrizd a kosarat és a fizetési módot, majd nyomd meg a Megrendel gombot.",
+    kod: "checkoutPayment.errPaymentChanged",
+  }
+  // another cart since the page was drawn (another tab): that one was never confirmed, and placing the old one would drop it
+  if (opciok?.gombNelkul) {
+    const mostani = await getCartId()
+    if (mostani && mostani !== id) {
+      updateTag(await getCacheTag("carts"))
+      return fizetesMegvaltozott
     }
   }
 
@@ -999,6 +1018,9 @@ export async function placeOrder(
     sdk.client.fetch<Leadas>(`/store/carts/${id}/complete-split`, {
       method: "POST",
       headers,
+      ...(opciok?.gombNelkul
+        ? { body: { payment_intent: opciok.gombNelkul.paymentIntent } }
+        : {}),
     })
 
   let valasz: Leadas | undefined
@@ -1011,6 +1033,11 @@ export async function placeOrder(
     valasz = await bont()
   } catch (elso) {
     hiba = elso
+    // nothing was placed and nothing may be released: the cart's payment is someone else's choice now
+    if (elso instanceof Error && elso.message.includes("payment_changed")) {
+      updateTag(await getCacheTag("carts"))
+      return fizetesMegvaltozott
+    }
     if (opciok?.megerositettKartya) {
       /*
         MEGEROSITETT KARTYA, ELBUKOTT LEADAS (2dbd6e5f, merve a teszt bolton
