@@ -24,7 +24,8 @@ import {
  *   minutes; this is the entry for the person who can look (the same threshold
  *   as its ERROR log line).
  * - `closed_pickup_live`: a mixed cart's shipped order is closed as
- *   unsuccessful, its pickup order is still alive (`closed-with-live-pickup.ts`);
+ *   unsuccessful, its pickup order is still alive and either unpaid by the
+ *   shared card or made after the close (`closed-with-live-pickup.ts`);
  *   listed for `CLOSED_LOOK_BACK_DAYS` after the close, or until the pickup
  *   order is closed or canceled.
  *
@@ -71,7 +72,7 @@ export type AttentionOperations = {
   closedWithLivePickup(since: Date): Promise<LivePickup[]>
 }
 
-/** A returned parcel is closed weeks after the order; after this the pickup order is only on the OS's order list. */
+/** How long after the close the pair is listed; after this the pickup order is only on the OS's order list. */
 export const CLOSED_LOOK_BACK_DAYS = 30
 const DAY_MS = 24 * 60 * 60 * 1000
 const MINUTE_MS = 60 * 1000
