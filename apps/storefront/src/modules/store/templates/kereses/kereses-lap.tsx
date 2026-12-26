@@ -323,7 +323,10 @@ export default async function KeresesLap({
           sorrendek felirata 16 kepponton levagodott (360-on 142 kellett, 104 volt).
         */}
         <div className="relative flex gap-2 small:hidden">
-          <details className="group w-[104px] shrink-0" data-testid="kereses-szurok-mobil">
+          <details
+            className="group w-[104px] shrink-0"
+            data-testid="kereses-szurok-mobil"
+          >
             <summary className="flex h-[42px] cursor-pointer list-none items-center justify-center border border-acr-line bg-acr-white text-[12.5px] font-medium leading-[16px] text-acr-ink [&::-webkit-details-marker]:hidden">
               {t("search.filtersButton")}
               {aktivSzurok > 0 ? ` ${aktivSzurok}` : ""}
