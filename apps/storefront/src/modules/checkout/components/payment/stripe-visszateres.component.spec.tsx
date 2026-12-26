@@ -56,10 +56,11 @@ const kosar = (munkamenetek: unknown[]) =>
     payment_collection: { payment_sessions: munkamenetek },
   }) as unknown as HttpTypes.StoreCart
 
-const rajzol = (munkamenetek: unknown[] = []) =>
+const rajzol = (munkamenetek: unknown[] = [], vegyes = false) =>
   render(
     <StripeContext.Provider value={true}>
       <Payment
+        vegyes={vegyes}
         cart={kosar(munkamenetek)}
         availablePaymentMethods={[{ id: STRIPE }]}
         engedelyezettModok={[{ id: STRIPE, role: "ONLINE_CARD" }]}
@@ -95,7 +96,20 @@ describe("a fizetési lépés a 3DS után", () => {
     vi.mocked(placeOrder).mockReturnValue(new Promise(() => {}))
     rajzol()
     await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(1))
-    expect(placeOrder).toHaveBeenCalledWith(undefined, "en-hu")
+    expect(placeOrder).toHaveBeenCalledWith(undefined, "en-hu", {
+      kozosKartya: false,
+    })
+  })
+
+  // a 3DS utani leadas is kozos fizetes vegyes kosarnal: elbukva a zarolas nem maradhat (2dbd6e5f)
+  it("vegyes kosárnál a leadás közös kártyásként indul", async () => {
+    kereso.ertek = "step=payment&ellenorzes=1"
+    vi.mocked(placeOrder).mockReturnValue(new Promise(() => {}))
+    rajzol([], true)
+    await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(1))
+    expect(placeOrder).toHaveBeenCalledWith(undefined, "hu", {
+      kozosKartya: true,
+    })
   })
 
   it("ha a leadás nem sikerül, az ellenőrzés nem ragad be, és a hiba látszik", async () => {

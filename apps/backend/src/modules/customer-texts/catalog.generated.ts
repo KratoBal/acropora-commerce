@@ -4340,6 +4340,18 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "We could not place the order. Check your cart and the details you gave."
   },
   {
+    "key": "checkoutPayment.errNotPlacedReleased",
+    "group": "penztar",
+    "hu": "A rendelés nem jött létre, a kártyás zárolást visszavontuk. A kosarad megmaradt, próbáld újra.",
+    "en": "The order was not placed and the card hold was cancelled. Your cart is kept, please try again."
+  },
+  {
+    "key": "checkoutPayment.errNotPlacedHoldKept",
+    "group": "penztar",
+    "hu": "A rendelés nem jött létre, és a fizetést nem tudtuk visszaállítani: a kártyádon zárolás maradhat, a boltban átvehető tétel pedig most nem látszik a kosárban (nem veszett el). Próbáld újra a Megrendel gombbal, vagy írj nekünk.",
+    "en": "The order was not placed and we could not undo the payment: a hold may remain on your card, and the item to collect in the shop does not show in the cart right now (it is not lost). Try again with the order button, or write to us."
+  },
+  {
     "key": "checkoutPayment.errOrderFailed",
     "group": "penztar",
     "hu": "A rendelés leadása most nem sikerült. Mielőtt újra próbálod, nézd meg a rendeléseid között, hogy megérkezett-e.",

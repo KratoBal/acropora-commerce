@@ -2,6 +2,7 @@
 
 import { isManual, isStripeLike } from "@lib/constants"
 import { placeOrder } from "@lib/data/cart"
+import { kosarMarLeadva } from "./kosar-mar-leadva"
 import type { FizetesiSzerepValasz } from "@lib/data/payment"
 import {
   jelentKartyaElutasitast,
@@ -231,7 +232,9 @@ export const StripeKozosGomb = ({
 
   const lead = async () => {
     try {
-      const eredmeny = await placeOrder(undefined, String(countryCode))
+      const eredmeny = await placeOrder(undefined, String(countryCode), {
+        kozosKartya: true,
+      })
       if (!eredmeny.ok) {
         setErrorMessage(hibaSzoveg(t, eredmeny))
         jelez("alap")
@@ -239,9 +242,20 @@ export const StripeKozosGomb = ({
     } catch (hiba) {
       // a sikeres leadas `redirect`-tel zarul (lasd fent): azt atengedjuk
       unstable_rethrow(hiba)
+      // a valasz veszhetett el: a kosar lehet mar rendeles
+      if (await marLeadva()) return
       setErrorMessage(t("checkoutPayment.errOrderFailed"))
       jelez("alap")
     }
+  }
+
+  const marLeadva = async () => {
+    const allas = await kosarMarLeadva(String(countryCode))
+    if (allas.hiba) {
+      setErrorMessage(hibaSzoveg(t, allas.hiba))
+      jelez("alap")
+    }
+    return allas.leadva
   }
 
   const elutasitva = () => {
@@ -264,6 +278,8 @@ export const StripeKozosGomb = ({
     mezoZarolasa(elements, true)
 
     try {
+      // egy korabbi nyomas mar leadta (a valasz elveszett): nem indul uj fizetes
+      if (await marLeadva()) return
       if (elotte) {
         const elozetes = await elotte()
         if (!elozetes.ok) {
@@ -398,6 +414,15 @@ export const StripePaymentButton = ({
     A SIKER NEM IDE TER VISSZA: a `placeOrder` atiranyit a visszaigazolo
     lapra. Ha ez a fuggveny egyaltalan visszater, az kudarc.
   */
+  const marLeadva = async () => {
+    const allas = await kosarMarLeadva(String(countryCode))
+    if (allas.hiba) {
+      setErrorMessage(hibaSzoveg(t, allas.hiba))
+      jelez("alap")
+    }
+    return allas.leadva
+  }
+
   const onPaymentCompleted = async () => {
     try {
       const eredmeny = await placeOrder(undefined, String(countryCode))
@@ -413,6 +438,8 @@ export const StripePaymentButton = ({
         nem csinal semmit.
       */
       unstable_rethrow(hiba)
+      // a valasz veszhetett el: a kosar lehet mar rendeles
+      if (await marLeadva()) return
       setErrorMessage(t("checkoutPayment.errOrderFailed"))
       jelez("alap")
     }
@@ -433,6 +460,8 @@ export const StripePaymentButton = ({
     mezoZarolasa(elements, true)
 
     try {
+      // egy korabbi nyomas mar leadta (a valasz elveszett): nem indul uj fizetes
+      if (await marLeadva()) return
       if (elotte) {
         const elozetes = await elotte()
         if (!elozetes.ok) {
@@ -552,7 +581,11 @@ const KozvetlenRendelesGomb = ({ notReady }: { notReady: boolean }) => {
         Nem-Next hibara ez a hivas nem csinal semmit.
       */
       unstable_rethrow(hiba)
-      setErrorMessage(t("checkoutPayment.errOrderFailed"))
+      // a valasz veszhetett el: a kosar lehet mar rendeles
+      const allas = await kosarMarLeadva(String(countryCode))
+      if (allas.hiba) setErrorMessage(hibaSzoveg(t, allas.hiba))
+      else if (!allas.leadva)
+        setErrorMessage(t("checkoutPayment.errOrderFailed"))
     } finally {
       setSubmitting(false)
     }

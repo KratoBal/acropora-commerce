@@ -1701,6 +1701,10 @@ export const hu = {
       "A fizetés előkészítése most nem sikerült. Próbáld meg újra.",
     errOrderRejected:
       "A rendelést nem tudtuk leadni. Nézd át a kosarat és a megadott adatokat.",
+    errNotPlacedReleased:
+      "A rendelés nem jött létre, a kártyás zárolást visszavontuk. A kosarad megmaradt, próbáld újra.",
+    errNotPlacedHoldKept:
+      "A rendelés nem jött létre, és a fizetést nem tudtuk visszaállítani: a kártyádon zárolás maradhat, a boltban átvehető tétel pedig most nem látszik a kosárban (nem veszett el). Próbáld újra a Megrendel gombbal, vagy írj nekünk.",
     errOrderFailed:
       "A rendelés leadása most nem sikerült. Mielőtt újra próbálod, nézd meg a rendeléseid között, hogy megérkezett-e.",
     errPieceHeld:
