@@ -1,6 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
+import { closedWithLivePickup, type LivePickup } from "./closed-with-live-pickup"
 import {
   ALERT_AFTER_MINUTES,
   pickupRetryOperations,
@@ -15,13 +16,17 @@ import {
  * it"). The OS pulls from Medusa and has no push channel from here, so the
  * list is a read, not a notification.
  *
- * ONE KIND TODAY, only reported, nothing is done or closed:
+ * TWO KINDS, only reported, nothing is done or closed:
  *
  * - `pickup_missing`: a mixed cart's shipped order exists, its pickup
  *   (live-animal) order does not, for at least `ALERT_AFTER_MINUTES` after the
  *   shipped cart was completed. The `pickup-retry` job keeps trying every ten
  *   minutes; this is the entry for the person who can look (the same threshold
  *   as its ERROR log line).
+ * - `closed_pickup_live`: a mixed cart's shipped order is closed as
+ *   unsuccessful, its pickup order is still alive (`closed-with-live-pickup.ts`);
+ *   listed for `CLOSED_LOOK_BACK_DAYS` after the close, or until the pickup
+ *   order is closed or canceled.
  *
  * WHY NOT THE UNPAID BANK-TRANSFER ORDERS (audit F3), which an earlier version
  * of this file also listed: the OS already tracks the proforma's own 8-day
@@ -34,7 +39,7 @@ import {
  * proforma was never issued, and that is the OS's data, not this backend's.
  */
 export type AttentionItem = {
-  kind: "pickup_missing"
+  kind: "pickup_missing" | "closed_pickup_live"
   /** The shipped order that exists; null if the cart's order cannot be found. */
   order_id: string | null
   display_id: number | null
@@ -53,14 +58,21 @@ export type AttentionItem = {
    * is coming, and the entry stays only because money is still on it.
    */
   parent_canceled: boolean
+  /** `closed_pickup_live` only: the live pickup order. */
+  pickup_order?: { order_id: string; display_id: number | null }
+  /** `closed_pickup_live` only: paid together by card, and nothing was taken. */
+  card_unpaid?: boolean
 }
 
 export type AttentionOperations = {
   stuckPickups(since: Date): Promise<StuckPickup[]>
   /** The shipped order a cart became, or null. */
   orderOfCart(cartId: string): Promise<{ order_id: string; display_id: number | null } | null>
+  closedWithLivePickup(since: Date): Promise<LivePickup[]>
 }
 
+/** A returned parcel is closed weeks after the order; after this the pickup order is only on the OS's order list. */
+export const CLOSED_LOOK_BACK_DAYS = 30
 const DAY_MS = 24 * 60 * 60 * 1000
 const MINUTE_MS = 60 * 1000
 
@@ -90,6 +102,22 @@ export const computeAttention = async (
     })
   }
 
+  for (const pair of await ops.closedWithLivePickup(new Date(now.getTime() - CLOSED_LOOK_BACK_DAYS * DAY_MS))) {
+    items.push({
+      kind: "closed_pickup_live",
+      order_id: pair.order_id,
+      display_id: pair.display_id,
+      parent_cart_id: pair.parent_cart_id,
+      pickup_cart_id: pair.pickup_cart_id,
+      since: pair.closed_at.toISOString(),
+      minutes: Math.floor((now.getTime() - pair.closed_at.getTime()) / MINUTE_MS),
+      retry_stopped: null,
+      parent_canceled: true,
+      pickup_order: pair.pickup_order,
+      card_unpaid: pair.card_unpaid,
+    })
+  }
+
   // oldest first: the longest wait is the first thing to look at
   return items.sort((a, b) => a.since.localeCompare(b.since))
 }
@@ -99,6 +127,7 @@ export const attentionOperations = (container: MedusaContainer): AttentionOperat
   const pickups = pickupRetryOperations(container)
   return {
     stuckPickups: (since) => pickups.stuck(since),
+    closedWithLivePickup: (since) => closedWithLivePickup(container, since),
     orderOfCart: async (cartId) => {
       const { data } = await query.graph({
         entity: "order_cart",
