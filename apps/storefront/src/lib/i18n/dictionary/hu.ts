@@ -1760,7 +1760,8 @@ export const hu = {
       "Felvesszük veled a kapcsolatot. Kérjük, ne rendeld meg újra.",
     pickupDoneTitle: "A bolti átvételes rendelésed is létrejött",
     pickupUnknownTitle: "A rendelésed részleteit még ellenőrizzük",
-    pickupUnknownText: "Ez a lap magától frissül. Kérjük, ne rendeld meg újra.",
+    pickupUnknownText:
+      "Ha egy kis idő múlva is ezt látod, töltsd újra a lapot. Kérjük, ne rendeld meg újra.",
     pickupNotInTotal:
       "A bolti átvételes rész összege nincs benne a végösszegben.",
     pickupCardHeld: "A kártyádon a két rész összege együtt van zárolva.",

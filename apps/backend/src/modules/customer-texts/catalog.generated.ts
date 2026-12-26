@@ -4582,8 +4582,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "orderConfirmed.pickupUnknownText",
     "group": "rendeles-leadva",
-    "hu": "Ez a lap magától frissül. Kérjük, ne rendeld meg újra.",
-    "en": "This page updates by itself. Please do not order it again."
+    "hu": "Ha egy kis idő múlva is ezt látod, töltsd újra a lapot. Kérjük, ne rendeld meg újra.",
+    "en": "If you still see this in a little while, reload the page. Please do not order it again."
   },
   {
     "key": "orderConfirmed.pickupNotInTotal",

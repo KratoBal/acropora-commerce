@@ -19,7 +19,8 @@ import { PARENT_CART_METADATA_KEY, PICKUP_CART_METADATA_KEY } from "./split-comp
  * being made or that the shop will get in touch, never why.
  *
  * - `none`: nothing to say (no mixed cart, or the pickup lines went back to the
- *   cart after a failed placement and the emptied pickup cart stayed linked);
+ *   cart after a failed placement and the emptied pickup cart stayed linked;
+ *   but with a live shared card hold that is `contact`, without lines);
  * - `preparing`: no pickup order yet, for less than `ALERT_AFTER_MINUTES` (the
  *   time the retry job has before the shop is alerted, the same constant);
  * - `contact`: longer than that, or a person stopped the retry;
@@ -94,7 +95,12 @@ export const computePickupState = async (
   const items = (pickup.items ?? []).flatMap((line) =>
     line ? [{ title: lineTitle(line), quantity: Number(line.quantity ?? 1) }] : []
   )
-  if (!items.length) return { state: "none" }
+  if (!items.length) {
+    // placed, and the shared card payment still holds the emptied part (its link is kept then): a person has to sort it out
+    return parent.completed_at && (await ops.sharedCardHold(orderId))
+      ? { state: "contact", items: [], card_held: true }
+      : { state: "none" }
+  }
 
   const since = parent.completed_at ? new Date(parent.completed_at).getTime() : now.getTime()
   const late = now.getTime() - since >= ALERT_AFTER_MINUTES * MINUTE_MS

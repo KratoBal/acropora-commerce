@@ -1713,7 +1713,7 @@ export const en: Dictionary = {
     pickupDoneTitle: "Your store pick-up order has been created too",
     pickupUnknownTitle: "We are still checking the details of your order",
     pickupUnknownText:
-      "This page updates by itself. Please do not order it again.",
+      "If you still see this in a little while, reload the page. Please do not order it again.",
     pickupNotInTotal:
       "The total does not include the amount of the store pick-up part.",
     pickupCardHeld: "The amounts of both parts are held together on your card.",

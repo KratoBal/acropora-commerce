@@ -286,11 +286,13 @@ function BoltiReszBlokk({
                 : "orderConfirmed.pickupContactText",
             )}
           </p>
-          <ul className="mt-3 text-[13px] text-acr-ink">
-            {resz.items.map((tetel, i) => (
-              <li key={i}>{t("orderConfirmed.itemLine", tetel)}</li>
-            ))}
-          </ul>
+          {resz.items.length ? (
+            <ul className="mt-3 text-[13px] text-acr-ink">
+              {resz.items.map((tetel, i) => (
+                <li key={i}>{t("orderConfirmed.itemLine", tetel)}</li>
+              ))}
+            </ul>
+          ) : null}
         </>
       ) : null}
     </div>
