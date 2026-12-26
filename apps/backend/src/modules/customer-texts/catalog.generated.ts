@@ -4340,6 +4340,18 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "We could not place the order. Check your cart and the details you gave."
   },
   {
+    "key": "checkoutPayment.errNotPlacedReleased",
+    "group": "penztar",
+    "hu": "A rendelés nem jött létre, a kártyás zárolást visszavontuk. A kosarad megmaradt, próbáld újra.",
+    "en": "The order was not placed and the card hold was cancelled. Your cart is kept, please try again."
+  },
+  {
+    "key": "checkoutPayment.errNotPlacedHoldKept",
+    "group": "penztar",
+    "hu": "A rendelés nem jött létre, és a fizetést nem tudtuk visszaállítani: a kártyádon zárolás maradhat, a boltban átvehető tétel pedig most nem látszik a kosárban (nem veszett el). Próbáld újra a Megrendel gombbal, vagy írj nekünk.",
+    "en": "The order was not placed and we could not undo the payment: a hold may remain on your card, and the item to collect in the shop does not show in the cart right now (it is not lost). Try again with the order button, or write to us."
+  },
+  {
     "key": "checkoutPayment.errOrderFailed",
     "group": "penztar",
     "hu": "A rendelés leadása most nem sikerült. Mielőtt újra próbálod, nézd meg a rendeléseid között, hogy megérkezett-e.",
@@ -4524,6 +4536,66 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "rendeles-leadva",
     "hu": "Az üzletben átvehető. Fizetés átvételkor.",
     "en": "Available for pick-up in the store. Payment at pick-up."
+  },
+  {
+    "key": "orderConfirmed.pickupPartLabel",
+    "group": "rendeles-leadva",
+    "hu": "Bolti átvételes rész",
+    "en": "Store pick-up part"
+  },
+  {
+    "key": "orderConfirmed.pickupPreparingTitle",
+    "group": "rendeles-leadva",
+    "hu": "A bolti átvételes rendelésed még készül",
+    "en": "Your store pick-up order is still being prepared"
+  },
+  {
+    "key": "orderConfirmed.pickupPreparingText",
+    "group": "rendeles-leadva",
+    "hu": "Ez a lap magától frissül. Kérjük, ne rendeld meg újra.",
+    "en": "This page updates by itself. Please do not order it again."
+  },
+  {
+    "key": "orderConfirmed.pickupContactTitle",
+    "group": "rendeles-leadva",
+    "hu": "A bolti átvételes rendelésed feldolgozás alatt van",
+    "en": "Your store pick-up order is being processed"
+  },
+  {
+    "key": "orderConfirmed.pickupContactText",
+    "group": "rendeles-leadva",
+    "hu": "Felvesszük veled a kapcsolatot. Kérjük, ne rendeld meg újra.",
+    "en": "We will contact you. Please do not order it again."
+  },
+  {
+    "key": "orderConfirmed.pickupDoneTitle",
+    "group": "rendeles-leadva",
+    "hu": "A bolti átvételes rendelésed is létrejött",
+    "en": "Your store pick-up order has been created too"
+  },
+  {
+    "key": "orderConfirmed.pickupUnknownTitle",
+    "group": "rendeles-leadva",
+    "hu": "A rendelésed részleteit még ellenőrizzük",
+    "en": "We are still checking the details of your order"
+  },
+  {
+    "key": "orderConfirmed.pickupUnknownText",
+    "group": "rendeles-leadva",
+    "hu": "Ha egy kis idő múlva is ezt látod, töltsd újra a lapot. Kérjük, ne rendeld meg újra.",
+    "en": "If you still see this in a little while, reload the page. Please do not order it again."
+  },
+  {
+    "key": "orderConfirmed.pickupNotInTotal",
+    "group": "rendeles-leadva",
+    "hu": "A bolti átvételes rész összege nincs benne a végösszegben.",
+    "en": "The total does not include the amount of the store pick-up part."
+  },
+  {
+    "key": "orderConfirmed.pickupCardHeld",
+    "group": "rendeles-leadva",
+    "hu": "A kártyádon a két rész összege együtt van zárolva.",
+    "en": "The amounts of both parts are held together on your card."
   },
   {
     "key": "orderConfirmed.summary",

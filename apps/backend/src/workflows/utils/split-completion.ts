@@ -1,4 +1,6 @@
 import { MedusaError } from "@medusajs/framework/utils"
+
+import type { CodeUses } from "./split-code-uses"
 import { parseOrderLocale, STOREFRONT_LOCALE_KEY } from "./order-locale"
 import {
   STRIPE_JOINED_KEY,
@@ -28,6 +30,9 @@ import {
  *
  * Every step is safe to run again: a second call after any failure picks up
  * from the state it finds, and never makes a third cart or a second order.
+ * An emptied pickup cart left linked by a refused placement is reused while
+ * the cart still has pickup lines, and unlinked once it has none
+ * (`dropEmptiedPickupLink`).
  *
  * The Medusa calls sit behind `SplitOperations`, so this order can be tested
  * without a database; the wrappers are in `split-completion-operations.ts`.
@@ -85,6 +90,8 @@ export type SplitCart = {
   completed_at: string | Date | null
   /** The order made from this cart, once completed. */
   order_id: string | null
+  /** The cart's order has been canceled. */
+  order_canceled?: boolean
   metadata: Record<string, unknown> | null
   items: SplitLine[]
   /** The provider of the payment session the customer chose, if any. */
@@ -129,6 +136,8 @@ export const pickupPromoCodes = (promotions: CartPromotion[]): string[] =>
 
 export type SplitOperations = {
   loadCart(cartId: string): Promise<SplitCart | null>
+  /** The cart no longer names a pickup cart (`dropEmptiedPickupLink`). */
+  unlinkPickupCart(cartId: string): Promise<void>
   /** The lines that go to the pickup order (`pickupSplit`), by line id. */
   splitLineIds(cartId: string): Promise<string[]>
   /** A new cart like `from` (customer, region, addresses), linked both ways. */
@@ -149,6 +158,16 @@ export type SplitOperations = {
   /** A payment session with this provider, and its fee lines in line with it. */
   ensurePayment(cartId: string, providerId: string): Promise<void>
   complete(cartId: string): Promise<string>
+  /** Writes on the pickup cart which codes discount it, right after the split. */
+  recordPickupCodes(pickupCartId: string): Promise<void>
+  /**
+   * ONE PURCHASE IS ONE USE OF A CODE (card 5e0756d5). Medusa counts a use per
+   * order, so a single-use code taken by the shipped order is exhausted for
+   * the pickup cart, and the next re-pricing drops it. Gives back the use for
+   * the codes written at the split, keeps their discount on the pickup cart,
+   * and throws when that cannot be done (`split-code-uses.ts`).
+   */
+  releaseSharedCodeUses(shippedCartId: string, pickupCartId: string, sharedPayment: boolean): Promise<CodeUses>
   /**
    * Re-prices the cart at the moment the order is placed or the card payment is started, and throws `CART_PRICE_CHANGED_CODE` when any
    * line's price moved (a sale ended or started since the customer's last cart operation: `cart-price-guard.ts`).
@@ -173,6 +192,23 @@ export type SplitOperations = {
  * here would block Medusa's completion inside it).
  */
 export const SPLIT_LOCK_KEY = (cartId: string) => `split:${cartId}`
+
+/**
+ * The time the cancel of the cart's order was let through (`parent-cancel.ts`
+ * writes it, under this lock). Short-lived: it covers the gap until the order's
+ * own `canceled_at` is there, and a cancel that fails after it leaves nothing
+ * to clean up.
+ */
+export const PARENT_CANCEL_METADATA_KEY = "acropora_parent_cancel_at"
+export const CANCEL_MARK_MINUTES = 10
+
+export const cancelPendingOn = (
+  metadata: Record<string, unknown> | null | undefined,
+  now: Date = new Date()
+): boolean => {
+  const at = Date.parse(String(metadata?.[PARENT_CANCEL_METADATA_KEY] ?? ""))
+  return Number.isFinite(at) && now.getTime() - at < CANCEL_MARK_MINUTES * 60_000
+}
 
 export type SplitResult = {
   /** The shipped order first, then the pickup order. */
@@ -227,6 +263,28 @@ const linkedPickupCartId = async (ops: SplitOperations, cart: SplitCart): Promis
 }
 
 /**
+ * THE LEFTOVER OF A REFUSED PLACEMENT (card 2dbd6e5f): the lines went back and
+ * the emptied pickup cart stayed linked. With nothing to split and nothing in
+ * it, there is no pickup part: the link goes, and the cart is placed like any
+ * other. Measured on the test shop 2026-12-26, after the customer dropped the
+ * pickup item: a card was started and then refused ("starts split; this one
+ * was not"), and cash on delivery made an order that waited for a pickup order
+ * from an empty cart.
+ */
+const dropEmptiedPickupLink = async (
+  ops: SplitOperations,
+  cartId: string,
+  pickupId: string | null,
+  hasPickupLines: boolean
+): Promise<string | null> => {
+  if (!pickupId || hasPickupLines) return pickupId
+  const pickup = await mustLoad(ops, pickupId)
+  if (pickup.completed_at || pickup.items.length) return pickupId
+  await ops.unlinkPickupCart(cartId)
+  return null
+}
+
+/**
  * The pickup cart's payment: the shared PaymentIntent when the split was
  * paid together (P4-3c), otherwise payment in the shop.
  */
@@ -238,16 +296,24 @@ const pickupProviderOf = (pickup: SplitCart, payAtStoreProviderId: string) =>
 const finishPickup = async (
   ops: SplitOperations,
   parentOrderId: string,
+  parentCartId: string,
   pickupCartId: string,
   payAtStoreProviderId: string
 ): Promise<SplitResult> => {
+  let uses: CodeUses | null = null
   try {
     const pickup = await mustLoad(ops, pickupCartId)
+    uses = await ops.releaseSharedCodeUses(parentCartId, pickupCartId, pickup.shared_payment)
     await ops.ensurePayment(pickupCartId, pickupProviderOf(pickup, payAtStoreProviderId))
+    // the payment step re-prices too: without the discount there is no pickup order
+    await uses.assertDiscounted()
     const pickupOrderId = await ops.complete(pickupCartId)
+    // the pickup order's completion counted the use again
+    uses = null
     await ops.linkOrders(parentOrderId, pickupOrderId)
     return { order_ids: [parentOrderId, pickupOrderId], pending_pickup_cart_id: null }
   } catch (error) {
+    await uses?.takeBack()
     ops.warn(
       `Split completion: the shipped order ${parentOrderId} exists, the pickup cart ${pickupCartId} is not completed yet: ${
         error instanceof Error ? error.message : String(error)
@@ -280,7 +346,7 @@ const completeSplitCartLocked = async (
   config: SplitCompletionConfig
 ): Promise<SplitResult> => {
   const cart = await mustLoad(ops, cartId)
-  const pickupCartId = await linkedPickupCartId(ops, cart)
+  let pickupCartId = await linkedPickupCartId(ops, cart)
 
   // A REPEATED CALL after the shipped order was made: only the pickup part is
   // left, if anything.
@@ -290,6 +356,10 @@ const completeSplitCartLocked = async (
         MedusaError.Types.UNEXPECTED_STATE,
         `Cart ${cartId} is completed but has no order`
       )
+    }
+    // a shared payment holds the pickup part on the card: its link stays for a person (the OS lists it)
+    if (!cart.shared_payment) {
+      pickupCartId = await dropEmptiedPickupLink(ops, cartId, pickupCartId, false)
     }
     if (!pickupCartId) {
       return { order_ids: [cart.order_id], pending_pickup_cart_id: null }
@@ -302,7 +372,11 @@ const completeSplitCartLocked = async (
         pending_pickup_cart_id: null,
       }
     }
-    return finishPickup(ops, cart.order_id, pickupCartId, config.payAtStoreProviderId)
+    // a canceled shipped order gets no pickup order (`parent-cancel.ts`)
+    if (cart.order_canceled || cancelPendingOn(cart.metadata)) {
+      return { order_ids: [cart.order_id], pending_pickup_cart_id: null }
+    }
+    return finishPickup(ops, cart.order_id, cartId, pickupCartId, config.payAtStoreProviderId)
   }
 
   // THE PRICES AT THE MOMENT OF PLACING (card ae3b5c4d): an ended or started sale must not be charged at the old price. A card payment
@@ -318,6 +392,11 @@ const completeSplitCartLocked = async (
 
   const splitIds = new Set(await ops.splitLineIds(cartId))
   const pickupLines = cart.items.filter((line) => splitIds.has(line.id))
+
+  // a shared payment is for these two carts as they are: it is refused below, not unlinked
+  if (!cart.shared_payment) {
+    pickupCartId = await dropEmptiedPickupLink(ops, cartId, pickupCartId, pickupLines.length > 0)
+  }
 
   // NOTHING TO SPLIT, and no earlier split waiting: an ordinary completion.
   if (!pickupLines.length && !pickupCartId) {
@@ -344,7 +423,7 @@ const completeSplitCartLocked = async (
     }
     await ops.ensurePayment(cartId, providerId)
     const parentOrderId = await ops.complete(cartId)
-    return finishPickup(ops, parentOrderId, pickupCartId, config.payAtStoreProviderId)
+    return finishPickup(ops, parentOrderId, cartId, pickupCartId, config.payAtStoreProviderId)
   }
 
   if (!providerId) {
@@ -384,7 +463,7 @@ const completeSplitCartLocked = async (
     throw error
   }
 
-  return finishPickup(ops, parentOrderId, pickupId, config.payAtStoreProviderId)
+  return finishPickup(ops, parentOrderId, cartId, pickupId, config.payAtStoreProviderId)
 }
 
 /**
@@ -461,6 +540,8 @@ const moveToPickupCart = async (
     }
   }
 
+  await ops.recordPickupCodes(pickupId)
+
   return pickupId
 }
 
@@ -535,6 +616,8 @@ export type SharedPaymentOperations = SplitOperations & {
   dropCashOnDeliveryFee(cartId: string): Promise<void>
   /** Deletes the cart's payment sessions (the customer is changing method). */
   clearPayment(cartId: string): Promise<void>
+  /** The lock Medusa's cart completion takes (keyed by the cart id): while held, no order can be made of the cart. */
+  withCartLock<T>(cartId: string, job: () => Promise<T>): Promise<T>
 }
 
 export type SharedPaymentStart = {
@@ -623,9 +706,10 @@ const startCardPaymentLocked = async (
   // BEFORE ANY INTENT OR HOLD EXISTS (card ae3b5c4d): re-priced now, so the card is never held for an expired sale's total.
   await ops.refreshPrices(cartId)
 
-  const pickupCartId = await linkedPickupCartId(ops, cart)
+  const linked = await linkedPickupCartId(ops, cart)
   const splitIds = new Set(await ops.splitLineIds(cartId))
   const pickupLines = cart.items.filter((line) => splitIds.has(line.id))
+  const pickupCartId = await dropEmptiedPickupLink(ops, cartId, linked, pickupLines.length > 0)
 
   // Checked before anything changes (the fee, the lines): a refused split
   // leaves the cart as it was.
@@ -678,12 +762,21 @@ const startCardPaymentLocked = async (
 }
 
 /**
- * A SHARED CARD PAYMENT THAT DID NOT HAPPEN (P4-3c3): the card was refused or
- * the customer gave up. The lines go back to the cart the customer chose them
- * in, so the cart is whole again, as before the payment started, and both
- * carts' payment sessions are dropped. The shipped session's drop cancels the
- * joint intent (no hold stays on the card); the pickup session only joined,
- * its drop touches nothing.
+ * A SHARED CARD PAYMENT THAT DID NOT HAPPEN (P4-3c3): the card was refused, the
+ * customer gave up, or the placement was refused after the card was confirmed
+ * (card 2dbd6e5f). The hold is released, the lines go back to the cart the
+ * customer chose them in, so the cart is whole again, and both carts' payment
+ * sessions are dropped. The shipped session's drop cancels the joint intent;
+ * the pickup session only joined, its drop touches nothing.
+ *
+ * NOT AGAINST AN ORDER BEING MADE. The Stripe webhook places the cart through
+ * Medusa's completion, which does not take the split's lock but the cart's own.
+ * So the order is looked for, and the hold released, under that lock: either the
+ * completion ran first (its order stays, nothing is touched, its id comes back),
+ * or it runs after and finds no payment session, so it makes no order.
+ *
+ * MEDUSA'S SESSION DELETION SWALLOWS A FAILED CANCEL and keeps the session, so
+ * the release is read back; while the hold stands nothing moves.
  *
  * Only for a split whose payment was shared and not completed; anything else
  * is left as it is. Safe to run again.
@@ -691,42 +784,43 @@ const startCardPaymentLocked = async (
 export const rejoinAndClearSharedSplit = (
   cartId: string,
   ops: SharedPaymentOperations
-): Promise<{ rejoined: boolean }> =>
+): Promise<{ rejoined: boolean; order_id?: string }> =>
   ops.withLock(cartId, async () => {
-    const cart = await mustLoad(ops, cartId)
-    const pickupCartId = await linkedPickupCartId(ops, cart)
-    const { rejoined } = await rejoinSharedSplitLocked(cartId, ops)
+    const released = await ops.withCartLock(cartId, async () => {
+      const cart = await mustLoad(ops, cartId)
 
-    if (rejoined) {
-      await ops.clearPayment(cartId)
-      if (pickupCartId) {
-        await ops.clearPayment(pickupCartId)
+      if (cart.completed_at || cart.order_id) {
+        return { orderId: cart.order_id }
       }
+
+      const pickupCartId = await linkedPickupCartId(ops, cart)
+
+      if (!pickupCartId || !cart.shared_payment || (await mustLoad(ops, pickupCartId)).completed_at) {
+        return {}
+      }
+
+      await ops.clearPayment(cartId)
+
+      if ((await mustLoad(ops, cartId)).payment_provider_id) {
+        throw new MedusaError(
+          MedusaError.Types.UNEXPECTED_STATE,
+          `The card hold of cart ${cartId} could not be released, so nothing was moved`
+        )
+      }
+
+      return { pickupCartId }
+    })
+
+    if (!released.pickupCartId) {
+      return { rejoined: false, ...(released.orderId ? { order_id: released.orderId } : {}) }
     }
 
-    return { rejoined }
+    // outside the cart's lock: Medusa's line workflows take it themselves
+    await movePickupLinesBack(ops, cartId, released.pickupCartId)
+    await ops.clearPayment(released.pickupCartId)
+
+    return { rejoined: true }
   })
-
-const rejoinSharedSplitLocked = async (
-  cartId: string,
-  ops: SplitOperations
-): Promise<{ rejoined: boolean }> => {
-  const cart = await mustLoad(ops, cartId)
-  const pickupCartId = await linkedPickupCartId(ops, cart)
-
-  if (cart.completed_at || !pickupCartId || !cart.shared_payment) {
-    return { rejoined: false }
-  }
-
-  const pickup = await mustLoad(ops, pickupCartId)
-
-  if (pickup.completed_at) {
-    return { rejoined: false }
-  }
-
-  await movePickupLinesBack(ops, cartId, pickupCartId)
-  return { rejoined: true }
-}
 
 /**
  * THE CUSTOMER CHOSE CARD PAYMENT FOR A MIXED CART, before any intent: the

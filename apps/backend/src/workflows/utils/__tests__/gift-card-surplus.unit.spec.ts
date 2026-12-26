@@ -27,6 +27,7 @@ const world = (over: Partial<SurplusOrder> = {}, fail: { line?: boolean; refund?
   const calls: string[] = []
   const refunds = new Map<string, number>()
   const errors: string[] = []
+  const mails: { card: string; amount: number; key: string }[] = []
   let refundFailures = fail.refund ?? 0
   let version = 1
   /* EVERY new order version copies the credit lines under NEW ids (an edit, a fulfillment, a shipment, a delivery, a return):
@@ -63,9 +64,12 @@ const world = (over: Partial<SurplusOrder> = {}, fail: { line?: boolean; refund?
       order.metadata = { ...order.metadata, [SURPLUS_FAILURES_KEY]: failures }
     },
     lock: (_id, job) => job(),
+    notify: async (_order, back) => {
+      mails.push(back)
+    },
     log: { info: () => undefined, error: (message) => errors.push(message) },
   }
-  return { order, ops, calls, errors, newVersion }
+  return { order, ops, calls, errors, mails, newVersion }
 }
 
 describe("returnGiftCardSurplus", () => {
@@ -145,6 +149,49 @@ describe("returnGiftCardSurplus", () => {
       expect(await returnGiftCardSurplus("order_1", ops)).toBe("nothing")
       expect(calls).toEqual([])
     }
+  })
+})
+
+// card 8580f7f4: the customer is told what went back to which card, once
+describe("returnGiftCardSurplus, the customer's mail", () => {
+  const back = { card: "gc_1", amount: 500, key: "surplus:order_1:gc_1:v2" }
+
+  it("is asked for once, by the run that put the money on the card", async () => {
+    const { ops, mails, newVersion } = world()
+    await returnGiftCardSurplus("order_1", ops)
+    expect(mails).toEqual([back])
+    newVersion()
+    await returnGiftCardSurplus("order_1", ops)
+    expect(mails).toEqual([back])
+  })
+
+  it("waits for the money: none when the ledger is away, one when a later run gets it there", async () => {
+    const { ops, mails } = world({}, { refund: 1 })
+    await returnGiftCardSurplus("order_1", ops)
+    expect(mails).toEqual([])
+    await returnGiftCardSurplus("order_1", ops)
+    expect(mails).toEqual([back])
+  })
+
+  it("is still asked for the card whose money got there when the next card's fails", async () => {
+    const { ops, mails } = world({ credit_lines: [card("cl_1", 100), card("cl_2", 12000, "gc_2")], total: -600 })
+    const refundCard = ops.refundCard
+    ops.refundCard = async (input) => {
+      if (input.gift_card_id === "gc_2") throw new Error("the ledger is away")
+      return refundCard(input)
+    }
+    expect(await returnGiftCardSurplus("order_1", ops)).toBe("failed")
+    expect(mails.map((mail) => [mail.card, mail.amount])).toEqual([["gc_1", 100]])
+  })
+
+  it("that fails is logged and is no failure of the write-back", async () => {
+    const { ops, order, errors } = world()
+    ops.notify = async () => {
+      throw new Error("no mail server")
+    }
+    expect(await returnGiftCardSurplus("order_1", ops)).toBe("done")
+    expect(order.metadata?.[SURPLUS_FAILURES_KEY]).toBeUndefined()
+    expect(errors).toEqual([expect.stringContaining("the mail about it was not sent (no mail server)")])
   })
 })
 

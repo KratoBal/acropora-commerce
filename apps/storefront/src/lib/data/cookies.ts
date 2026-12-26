@@ -5,6 +5,7 @@ import {
   MEGTEKINTES_ELETTARTAM_MP,
   MEGTEKINTES_SUTI,
   alairtMegtekintesSuti,
+  bovitettMegtekintesSuti,
 } from "@lib/util/rendeles-megtekintes"
 import {
   cacheAzonositoSutiBeallitas,
@@ -199,6 +200,48 @@ export const removeCartId = async () => {
 }
 
 /**
+ * WHAT HAPPENED TO A REFUSED PLACEMENT, KEPT OUTSIDE THE BUTTON. After the card
+ * hold is released the lines come back under new ids, so the checkout asks for
+ * the shipping method again and draws another step: the button that held the
+ * sentence is gone. A short-lived cookie, bound to the cart, carries it to
+ * whichever step is drawn.
+ */
+const PENZTAR_UZENET_SUTI = "_acropora_penztar_uzenet"
+export type PenztarUzenetFajta = "elengedve" | "sikertelen"
+
+export const setPenztarUzenet = async (
+  kosarId: string,
+  fajta: PenztarUzenetFajta,
+) => {
+  const cookies = await nextCookies()
+  cookies.set(PENZTAR_UZENET_SUTI, `${kosarId}:${fajta}`, {
+    maxAge: 60 * 10,
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+  })
+}
+
+export const getPenztarUzenet = async (
+  kosarId: string,
+): Promise<PenztarUzenetFajta | null> => {
+  const cookies = await nextCookies()
+  const [kosar, fajta] = (cookies.get(PENZTAR_UZENET_SUTI)?.value ?? "").split(
+    ":",
+  )
+  return kosar === kosarId && (fajta === "elengedve" || fajta === "sikertelen")
+    ? fajta
+    : null
+}
+
+// only when there is one: writing a cookie in an action redraws the page
+export const removePenztarUzenet = async () => {
+  const cookies = await nextCookies()
+  if (!cookies.get(PENZTAR_UZENET_SUTI)) return
+  cookies.set(PENZTAR_UZENET_SUTI, "", { maxAge: -1 })
+}
+
+/**
  * A most leadott rendelesek megtekintesi sutije (rendeles-megtekintes.ts):
  * alairt, egy oras, csak a szerver olvassa. Titok nelkul nem ad sutit.
  */
@@ -214,6 +257,30 @@ export const setRendelesMegtekintes = async (
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
   })
+}
+
+/**
+ * A suti egy ujabb rendelessel bovitve (a kesobb letrejott bolti resz,
+ * `bolti-resz.ts`), a regi lejarattal. Csak szerver-muveletbol hivhato.
+ */
+export const bovitsdRendelesMegtekintest = async (
+  meglevoId: string,
+  ujId: string,
+): Promise<boolean> => {
+  const cookies = await nextCookies()
+  const uj = bovitettMegtekintesSuti(
+    cookies.get(MEGTEKINTES_SUTI)?.value,
+    meglevoId,
+    ujId,
+  )
+  if (!uj) return false
+  cookies.set(MEGTEKINTES_SUTI, uj.ertek, {
+    maxAge: uj.maxAge,
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+  })
+  return true
 }
 
 export const getRendelesMegtekintes = async (): Promise<string | undefined> => {

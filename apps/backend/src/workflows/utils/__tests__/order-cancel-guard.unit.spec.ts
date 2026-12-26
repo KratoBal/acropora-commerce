@@ -27,10 +27,14 @@ const order = (over: Partial<CancelOrderFacts> = {}): CancelOrderFacts => ({
 const opsFor = (facts: CancelOrderFacts | null, fail?: string) => {
   const refunds: string[] = []
   const marked: string[] = []
+  const announced: string[][] = []
   return {
     refunds,
     marked,
+    announced,
     ops: {
+      underPickupLock: <T,>(_orderId: string, job: (announce: () => Promise<void>) => Promise<T>) =>
+        job(async () => void announced.push([...refunds, ...marked])),
       load: async () => facts,
       refund: async (id: string, amount: number) => {
         if (fail) throw new Error(fail)
@@ -115,5 +119,24 @@ describe("prepareOrderCancel", () => {
   it("the pickup order itself is not held back", async () => {
     const { ops } = opsFor(order({ payments: [payment({ data: JOINED })], pickupPaymentLive: false }))
     expect((await prepareOrderCancel("order_1", ops)).action).toBe("pass")
+  })
+})
+
+// the pickup completion must learn of the cancel before anything moves, and not at all when the cancel is refused
+describe("announcing the cancel to the pickup completion", () => {
+  it("is done before the first refund", async () => {
+    const world = opsFor(order({ payments: [payment({ captured: 100, outstanding: 100 })] }))
+    await prepareOrderCancel("order_1", world.ops)
+    expect(world.announced).toEqual([[]])
+    expect(world.refunds).toEqual(["pay_1 100"])
+  })
+
+  it.each([
+    ["the pickup part rides on the hold", order({ pickupPaymentLive: true, payments: [payment({ data: JOINT })] })],
+    ["Medusa refuses it: fulfilled", order({ openFulfillments: 1 })],
+  ])("is not done when %s", async (_name, facts) => {
+    const world = opsFor(facts)
+    await prepareOrderCancel("order_1", world.ops)
+    expect(world.announced).toEqual([])
   })
 })

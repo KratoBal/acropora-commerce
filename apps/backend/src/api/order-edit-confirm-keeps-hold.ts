@@ -9,6 +9,7 @@ import {
   confirmKeepingHold,
   orderEditHoldDecision,
 } from "../workflows/utils/order-edit-hold"
+import { keepDiscountsOnEdit } from "../workflows/utils/order-edit-discounts/operations"
 import { editHoldOperations } from "../workflows/utils/order-edit-hold-operations"
 import { orderPaymentLock } from "../workflows/utils/order-payment/lock"
 import { onlineCardProviderIds } from "../workflows/utils/payment-providers"
@@ -39,6 +40,8 @@ export const orderEditConfirmKeepsHold = async (
     workflow, the same input, the same answer) runs here, under the lock.
   */
   const outcome = await orderPaymentLock(req.scope)(req.params.id, async () => {
+    // the order's coupons over the new lines, before the new total is read (card 8580f7f4)
+    await keepDiscountsOnEdit(req.scope, req.params.id)
     const decision = await orderEditHoldDecision(req.params.id, ops, onlineCardProviderIds())
     if (decision.action === "refuse") return { kind: "refused" as const, message: decision.message }
     const confirm = () =>

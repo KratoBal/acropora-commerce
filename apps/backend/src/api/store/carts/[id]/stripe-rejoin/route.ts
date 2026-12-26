@@ -15,7 +15,8 @@ import { sharedPaymentOperations } from "../../../../../workflows/utils/split-co
  * hold stays on the card; the pickup session's drop touches nothing (it only
  * joined). Then any payment method can be chosen again, on the whole cart.
  *
- * Safe on a cart that is not split, completed, or not shared: nothing moves.
+ * Also called after a placement refused once the card was confirmed. Safe on a
+ * cart that is not split, completed, or not shared: nothing moves.
  * The request carries nothing but the cart id.
  */
 export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
@@ -30,10 +31,11 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
     )
   }
 
-  const { rejoined } = await rejoinAndClearSharedSplit(
-    req.params.id,
-    sharedPaymentOperations(req.scope, { storePickupOptionId: storePickup.id })
+  // `order_id`: the cart is already an order (the webhook placed it), so nothing was touched
+  res.json(
+    await rejoinAndClearSharedSplit(
+      req.params.id,
+      sharedPaymentOperations(req.scope, { storePickupOptionId: storePickup.id })
+    )
   )
-
-  res.json({ rejoined })
 }

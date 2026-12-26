@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { refundPaymentWorkflow } from "@medusajs/medusa/core-flows"
 
 import { CANCEL_REFUND_NOTE, CANCEL_REFUNDS_NOTED_KEY, type CancelOrderFacts, type OrderCancelOperations } from "./order-cancel-guard"
+import { underPickupLock } from "./parent-cancel"
 import { PICKUP_ORDER_METADATA_KEY } from "./split-completion"
 
 const sum = (rows: any[] | undefined) =>
@@ -19,6 +20,8 @@ export const orderCancelOperations = (
     )
 
   return {
+    underPickupLock: underPickupLock(container),
+
     load: async (orderId): Promise<CancelOrderFacts | null> => {
       const query = container.resolve(ContainerRegistrationKeys.QUERY)
       const fields = [

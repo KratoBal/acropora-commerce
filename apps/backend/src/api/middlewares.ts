@@ -267,6 +267,16 @@ export default defineMiddlewares({
       ],
     },
     {
+      // the pickup half of a mixed cart, for the shipped order's confirmation page
+      // (card a4be01b3): the same readers as the order itself
+      matcher: "/store/order-pickup-state/:id",
+      method: "GET",
+      middlewares: [
+        authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }),
+        guardOrderRead,
+      ],
+    },
+    {
       // "Do not retry this pickup order" (audit P1/6; pickup-retry-skip.ts).
       matcher: "/admin/order-attention/pickup-skip",
       method: "POST",

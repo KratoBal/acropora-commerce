@@ -76,6 +76,11 @@ export type StuckPickup = {
   parent_completed_at: Date
   /** Set when a person stopped the retry: the job leaves the cart alone, the OS list still shows it. */
   retry_stopped?: RetryStopped | null
+  /**
+   * Set when the shipped order was canceled: the job leaves the cart alone, and
+   * the OS list keeps it only while money is still on that order.
+   */
+  parent_canceled?: { money_live: boolean }
 }
 
 export type PickupRetryOperations = {
@@ -108,8 +113,9 @@ export const runPickupRetry = async (
 ): Promise<PickupRetryReport> => {
   const report: PickupRetryReport = { finished: [], pending: [], failed: [] }
   // a cart whose retry a person stopped is not touched, and writes no line
+  // nor a cart whose shipped order was canceled: there is nothing to finish
   const found = (await ops.stuck(new Date(now.getTime() - LOOK_BACK_DAYS * DAY_MS))).filter(
-    (item) => !item.retry_stopped
+    (item) => !item.retry_stopped && !item.parent_canceled
   )
   // a cart that finished, was marked or aged out is forgotten, so the map stays as small as the list
   for (const cartId of Array.from(memory.keys())) {
@@ -164,6 +170,20 @@ const alert = (
   )
 }
 
+/** A hold not released, or captured money not given back, on any of the order's payments. */
+const moneyLive = (collections: unknown): boolean => {
+  type Amounts = ({ amount?: unknown } | null)[] | null | undefined
+  type Payment = { canceled_at?: unknown; captures?: Amounts; refunds?: Amounts } | null
+  const sum = (rows: Amounts) => (rows ?? []).reduce((total, row) => total + Number(row?.amount ?? 0), 0)
+  return ((collections ?? []) as ({ payments?: Payment[] | null } | null)[])
+    .flatMap((collection) => collection?.payments ?? [])
+    .some((payment) => {
+      if (!payment || payment.canceled_at) return false
+      const captured = sum(payment.captures)
+      return captured === 0 || captured - sum(payment.refunds) > 0
+    })
+}
+
 export const pickupRetryOperations = (container: MedusaContainer): PickupRetryOperations => {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
@@ -201,6 +221,26 @@ export const pickupRetryOperations = (container: MedusaContainer): PickupRetryOp
           parent_completed_at: new Date(cart.completed_at as string | Date),
           retry_stopped: retryStoppedOf(cart.metadata),
         })
+      }
+      if (!stuck.length) return stuck
+
+      // the shipped orders of these: a canceled one is not retried
+      const { data: orders } = await query.graph({
+        entity: "order_cart",
+        filters: { cart_id: stuck.map((item) => item.parent_cart_id) },
+        fields: [
+          "cart_id",
+          "order.canceled_at",
+          "order.payment_collections.payments.canceled_at",
+          "order.payment_collections.payments.captures.amount",
+          "order.payment_collections.payments.refunds.amount",
+        ],
+      })
+      type OrderRow = { cart_id?: string; order?: { canceled_at?: unknown; payment_collections?: unknown } | null }
+      const orderOf = new Map((orders as OrderRow[]).map((row) => [row.cart_id, row.order]))
+      for (const item of stuck) {
+        const order = orderOf.get(item.parent_cart_id)
+        if (order?.canceled_at) item.parent_canceled = { money_live: moneyLive(order.payment_collections) }
       }
       return stuck
     },

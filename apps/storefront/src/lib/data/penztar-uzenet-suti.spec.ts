@@ -1,0 +1,44 @@
+import { afterEach, describe, expect, it, vi } from "vitest"
+
+const tar = vi.hoisted(() => new Map<string, string>())
+const set = vi.hoisted(() => vi.fn())
+vi.mock("server-only", () => ({}))
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    get: (nev: string) =>
+      tar.has(nev) ? { name: nev, value: tar.get(nev)! } : undefined,
+    set: (nev: string, ertek: string, opt?: { maxAge?: number }) => {
+      set(nev, ertek, opt)
+      if (opt?.maxAge === -1) tar.delete(nev)
+      else tar.set(nev, ertek)
+    },
+  }),
+}))
+
+import {
+  getPenztarUzenet,
+  removePenztarUzenet,
+  setPenztarUzenet,
+} from "./cookies"
+
+afterEach(() => {
+  tar.clear()
+  set.mockClear()
+})
+
+describe("the notice cookie of a refused placement", () => {
+  it("is read back for its own cart only, and lives for minutes", async () => {
+    await setPenztarUzenet("cart_1", "elengedve")
+    expect(await getPenztarUzenet("cart_1")).toBe("elengedve")
+    expect(await getPenztarUzenet("cart_2")).toBeNull()
+    expect(set.mock.calls[0]![2]).toMatchObject({ maxAge: 600, httpOnly: true })
+  })
+
+  it("is removed only when there is one: a cookie write redraws the page", async () => {
+    await removePenztarUzenet()
+    expect(set).not.toHaveBeenCalled()
+    await setPenztarUzenet("cart_1", "sikertelen")
+    await removePenztarUzenet()
+    expect(await getPenztarUzenet("cart_1")).toBeNull()
+  })
+})

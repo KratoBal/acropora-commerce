@@ -108,6 +108,31 @@ describe("the attention list", () => {
   })
 })
 
+describe("a canceled shipped order", () => {
+  const canceled = (money_live: boolean) =>
+    computeAttention(
+      ops({
+        stuckPickups: async () => [
+          {
+            pickup_cart_id: "cart_p",
+            parent_cart_id: "cart_s",
+            parent_completed_at: minutesAgo(ALERT_AFTER_MINUTES + 5),
+            parent_canceled: { money_live },
+          },
+        ],
+      }),
+      NOW
+    )
+
+  it("leaves the list once nothing is held or owed on it", async () => {
+    expect(await canceled(false)).toEqual([])
+  })
+
+  it("stays while money is still on it: it must not vanish silently", async () => {
+    expect((await canceled(true)).map((item) => item.pickup_cart_id)).toEqual(["cart_p"])
+  })
+})
+
 describe("the real operations on a fake container", () => {
   it("asks the order link for the cart's order and its display number", async () => {
     const asked: unknown[] = []

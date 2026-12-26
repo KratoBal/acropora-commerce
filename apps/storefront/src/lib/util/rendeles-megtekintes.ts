@@ -62,11 +62,44 @@ export function alairtMegtekintesSuti(
   most: Date = new Date(),
   kulcs: string | null = titok(),
 ): string | null {
-  const idk = rendelesIdk.filter((id) => /^[A-Za-z0-9_]+$/.test(id))
+  const idk = rendelesIdk.filter(ervenyesId)
   if (!kulcs || !idk.length) return null
   const lejarat = Math.floor(most.getTime() / 1000) + MEGTEKINTES_ELETTARTAM_MP
+  return alairtErtek(idk, lejarat, kulcs)
+}
+
+const ervenyesId = (id: string) => /^[A-Za-z0-9_]+$/.test(id)
+
+const alairtErtek = (
+  idk: readonly string[],
+  lejarat: number,
+  kulcs: string,
+) => {
   const szoveg = `${lejarat}.${idk.join(",")}`
   return `${szoveg}.${alairas(kulcs, szoveg)}`
+}
+
+/**
+ * A MEGLEVO SUTI MEG EGY RENDELESSEL: a vegyes kosar bolti resze kesobb is
+ * letrejohet, mint a leadas. CSAK ervenyes sutit bovit, ami mar megnevezi a
+ * `meglevoId`-t, es a LEJARAT MARAD: a bovites nem ad uj idot. A sorrend az
+ * ujat a vegere teszi (elol a kiszallitott, `sutiPar`). `null`, ha nincs mit.
+ */
+export function bovitettMegtekintesSuti(
+  suti: string | undefined | null,
+  meglevoId: string,
+  ujId: string,
+  most: Date = new Date(),
+  kulcs: string | null = titok(),
+): { ertek: string; maxAge: number } | null {
+  const idk = megtekinthetoRendelesek(suti, most, kulcs)
+  if (!kulcs || !idk.includes(meglevoId)) return null
+  if (idk.includes(ujId) || !ervenyesId(ujId)) return null
+  const lejarat = Number(suti!.split(".")[0])
+  return {
+    ertek: alairtErtek([...idk, ujId], lejarat, kulcs),
+    maxAge: lejarat - Math.floor(most.getTime() / 1000),
+  }
 }
 
 /** Igaz, ha a suti ervenyes, nem jart le, es megnevezi ezt a rendelest. */

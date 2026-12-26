@@ -1,4 +1,4 @@
-import type { Logger, MedusaContainer } from "@medusajs/framework/types"
+import type { ICartModuleService, Logger, MedusaContainer } from "@medusajs/framework/types"
 import {
   ContainerRegistrationKeys,
   MedusaError,
@@ -27,6 +27,7 @@ import { cartPriceDeps, refreshCartPrices } from "./cart-price-guard"
 import { planCashOnDeliveryFee } from "./cod-fee-reconciliation"
 import { loadCartCashOnDeliveryFeeState } from "./load-cart-cod-fee-state"
 import { loadCartShippingDecision } from "./load-cart-shipping-decision"
+import { recordPickupCodes, releaseSharedCodeUses } from "./split-code-uses"
 import {
   PARENT_CART_METADATA_KEY,
   PARENT_ORDER_METADATA_KEY,
@@ -93,6 +94,7 @@ export const CART_FIELDS = [
   "shipping_methods.id",
   // The cart-order link's field alias (link-modules, definitions/order-cart).
   "order.id",
+  "order.canceled_at",
 ]
 
 const loadRawCart = async (container: Container, cartId: string) => {
@@ -109,6 +111,7 @@ export const toSplitCart = (raw: any): SplitCart => ({
   id: raw.id,
   completed_at: raw.completed_at ?? null,
   order_id: raw.order?.id ?? null,
+  order_canceled: !!raw.order?.canceled_at,
   metadata: raw.metadata ?? null,
   items: (raw.items ?? []).filter(Boolean).map((item: any) => ({
     id: item.id,
@@ -183,6 +186,14 @@ export const splitCompletionOperations = (
         },
       })
       return result.id
+    },
+
+    unlinkPickupCart: async (cartId) => {
+      const raw = await loadRawCart(container, cartId)
+      // through the cart module: the cart may already be completed, which the workflow refuses
+      await container.resolve<ICartModuleService>(Modules.CART).updateCarts(cartId, {
+        metadata: { ...(raw?.metadata ?? {}), [PICKUP_CART_METADATA_KEY]: null },
+      })
     },
 
     addLines: async (cartId, lines) => {
@@ -320,6 +331,11 @@ export const splitCompletionOperations = (
       )
     },
 
+    recordPickupCodes: (pickupCartId) => recordPickupCodes(container, pickupCartId),
+
+    releaseSharedCodeUses: (shippedCartId, pickupCartId, sharedPayment) =>
+      releaseSharedCodeUses(container, shippedCartId, pickupCartId, sharedPayment),
+
     complete: async (cartId) => {
       const { result } = await completeCartWorkflow(container).run({
         input: { id: cartId },
@@ -441,6 +457,10 @@ export const sharedPaymentOperations = (
       })
     }
   },
+
+  // the key `completeCartWorkflow` locks on (`acquireLockStep({ key: cart id })`)
+  withCartLock: (cartId, job) =>
+    container.resolve(Modules.LOCKING).execute(cartId, job, { timeout: 60 }),
 
   clearPayment: async (cartId) => {
     const raw = await loadRawCart(container, cartId)

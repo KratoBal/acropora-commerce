@@ -1701,6 +1701,10 @@ export const hu = {
       "A fizetés előkészítése most nem sikerült. Próbáld meg újra.",
     errOrderRejected:
       "A rendelést nem tudtuk leadni. Nézd át a kosarat és a megadott adatokat.",
+    errNotPlacedReleased:
+      "A rendelés nem jött létre, a kártyás zárolást visszavontuk. A kosarad megmaradt, próbáld újra.",
+    errNotPlacedHoldKept:
+      "A rendelés nem jött létre, és a fizetést nem tudtuk visszaállítani: a kártyádon zárolás maradhat, a boltban átvehető tétel pedig most nem látszik a kosárban (nem veszett el). Próbáld újra a Megrendel gombbal, vagy írj nekünk.",
     errOrderFailed:
       "A rendelés leadása most nem sikerült. Mielőtt újra próbálod, nézd meg a rendeléseid között, hogy megérkezett-e.",
     errPieceHeld:
@@ -1747,6 +1751,20 @@ export const hu = {
       "A díjbekérőt e-mailben küldjük, 8 napos fizetési határidővel. A csomagot a befizetés beérkezése után állítjuk össze; a követési szám akkor jelenik meg, amikor feladtuk.",
     pickupWhere: "Az átvétel helye: {name}, {address}.",
     pickupPayAtStore: "Az üzletben átvehető. Fizetés átvételkor.",
+    pickupPartLabel: "Bolti átvételes rész",
+    pickupPreparingTitle: "A bolti átvételes rendelésed még készül",
+    pickupPreparingText:
+      "Ez a lap magától frissül. Kérjük, ne rendeld meg újra.",
+    pickupContactTitle: "A bolti átvételes rendelésed feldolgozás alatt van",
+    pickupContactText:
+      "Felvesszük veled a kapcsolatot. Kérjük, ne rendeld meg újra.",
+    pickupDoneTitle: "A bolti átvételes rendelésed is létrejött",
+    pickupUnknownTitle: "A rendelésed részleteit még ellenőrizzük",
+    pickupUnknownText:
+      "Ha egy kis idő múlva is ezt látod, töltsd újra a lapot. Kérjük, ne rendeld meg újra.",
+    pickupNotInTotal:
+      "A bolti átvételes rész összege nincs benne a végösszegben.",
+    pickupCardHeld: "A kártyádon a két rész összege együtt van zárolva.",
     summary: "Rendelés összesítő",
     orderNumber: "Rendelésszám",
     payment: "Fizetés",

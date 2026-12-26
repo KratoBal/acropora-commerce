@@ -28,6 +28,11 @@ jest.mock("../../workflows/utils/order-payment/lock", () => ({
   },
 }))
 const run = jest.fn()
+// card 8580f7f4: the order's coupons are put on the edit first
+const keepDiscounts = jest.fn(async (_scope: unknown, _orderId: string) => 0)
+jest.mock("../../workflows/utils/order-edit-discounts/operations", () => ({
+  keepDiscountsOnEdit: (scope: unknown, orderId: string) => keepDiscounts(scope, orderId),
+}))
 jest.mock("@medusajs/medusa/core-flows", () => ({
   confirmOrderEditRequestWorkflow: jest.fn(() => ({ run })),
 }))
@@ -89,6 +94,11 @@ describe("the admin order edit confirm", () => {
   // card f3b62beb: the decision, the confirm and the closing run under the order's payment lock
   it("decides, confirms and closes under the order's payment lock", async () => {
     const inside: string[] = []
+    // the coupons go on the edit BEFORE the decision reads its new total (card 8580f7f4)
+    keepDiscounts.mockImplementationOnce(async (_scope, orderId) => {
+      inside.push(`discounts ${orderId} ${lockState.held}`)
+      return 1
+    })
     decide.mockImplementationOnce(async () => {
       inside.push(`decide ${lockState.held}`)
       return { action: "keep_hold", collectionId: "col_1", newTotal: 100 }
@@ -100,7 +110,7 @@ describe("the admin order edit confirm", () => {
     ops.closeOthers.mockImplementationOnce(async () => void inside.push(`close ${lockState.held}`))
     await call()
     expect(lockState.taken).toEqual(["order_1"])
-    expect(inside).toEqual(["decide true", "confirm true", "close true"])
+    expect(inside).toEqual(["discounts order_1 true", "decide true", "confirm true", "close true"])
   })
 
   // barracuda on commerce #910: a transfer order's confirm moves its collection too, so it must not race the transfer receipt

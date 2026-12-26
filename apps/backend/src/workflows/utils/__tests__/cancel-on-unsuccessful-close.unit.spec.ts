@@ -29,6 +29,7 @@ const setup = (
 ) => {
   const calls: string[] = []
   const ops: CancelOnCloseOperations = {
+    underPickupLock: (_orderId, job) => job(async () => {}),
     load: async () => facts,
     refund: async (id, amount) => {
       calls.push(`refund ${id} ${amount}`)

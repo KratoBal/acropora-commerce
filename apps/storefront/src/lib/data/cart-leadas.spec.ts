@@ -4,7 +4,10 @@ const sdk = vi.hoisted(() => ({ client: { fetch: vi.fn() } }))
 vi.mock("@lib/config", () => ({ sdk }))
 const nav = vi.hoisted(() => ({ redirect: vi.fn() }))
 vi.mock("next/navigation", () => nav)
+const sutik = vi.hoisted(() => ({ set: vi.fn(), remove: vi.fn() }))
 vi.mock("./cookies", () => ({
+  setPenztarUzenet: sutik.set,
+  removePenztarUzenet: sutik.remove,
   getAuthHeaders: vi.fn(async () => ({ authorization: "Bearer x" })),
   getCacheOptions: vi.fn(async () => ({})),
   getCacheTag: vi.fn(async () => "tag"),
@@ -17,7 +20,7 @@ vi.mock("next/cache", () => ({ updateTag: vi.fn() }))
 
 import { RENDELES_KEDVEZMENY_BONTAS } from "@lib/util/penztar-uzenet"
 
-import { placeOrder } from "./cart"
+import { placeOrder, tovabbHaMarLeadva } from "./cart"
 
 const valaszok = (split: unknown) =>
   sdk.client.fetch.mockImplementation(async (ut: string) => {
@@ -149,5 +152,121 @@ describe("a rendelés leadása", () => {
     expect(RENDELES_KEDVEZMENY_BONTAS).toContain("külön kosárban")
     expect(RENDELES_KEDVEZMENY_BONTAS).toContain("kupon")
     expect(nav.redirect).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * MEGERŐSÍTETT KÖZÖS KÁRTYÁS FIZETÉS UTÁN ELBUKOTT LEADÁS (2dbd6e5f). MI PIROSIT: ha a zárolás és a bontás a helyén marad; ha a
+ * visszarendezés a lezárás kérdése ELŐTT indul; ha egy közben leadott kosárnál nem a visszaigazolás jön; ha a sikertelen
+ * visszarendezés ugyanazt mondja, mint a sikeres; ha a jelző nélkül is visszarendez.
+ */
+type Lekeres = { query?: { fields?: string } }
+
+describe("elbukott leadás a kártya megerősítése után", () => {
+  const vilag = (o: {
+    bontas: unknown[]
+    lezart?: boolean
+    rejoin?: unknown
+  }) => {
+    const bontas = [...o.bontas]
+    sdk.client.fetch.mockImplementation(async (ut: string, opt?: Lekeres) => {
+      if (ut.endsWith("/complete-split")) {
+        const kovetkezo = bontas.shift()
+        if (kovetkezo instanceof Error) throw kovetkezo
+        return kovetkezo
+      }
+      if (ut.endsWith("/stripe-rejoin")) {
+        if (o.rejoin instanceof Error) throw o.rejoin
+        return o.rejoin ?? { rejoined: true }
+      }
+      if (opt?.query?.fields === "id,completed_at")
+        return { cart: { id: "cart_1", completed_at: o.lezart ? "x" : null } }
+      return {
+        cart: { id: "cart_1", shipping_address: { country_code: "HU" } },
+      }
+    })
+  }
+  const utak = () => sdk.client.fetch.mock.calls.map(([ut]) => String(ut))
+  const RENDELES = {
+    orders: [{ id: "order_1", display_id: 12 }],
+    pending_pickup_cart_id: null,
+  }
+  const kozos = { kozosKartya: true }
+
+  it("nincs rendelés: visszarendez, és megmondja, hogy a zárolást visszavontuk", async () => {
+    vilag({ bontas: [new Error("nem sikerult")] })
+
+    const eredmeny = await placeOrder("cart_1", "hu", kozos)
+
+    expect(eredmeny).toMatchObject({
+      ok: false,
+      kod: "checkoutPayment.errNotPlacedReleased",
+    })
+    // the sentence also goes where a redrawn checkout finds it
+    expect(sutik.set).toHaveBeenCalledWith("cart_1", "elengedve")
+    expect(sutik.remove.mock.invocationCallOrder[0]).toBeLessThan(
+      sutik.set.mock.invocationCallOrder[0]!,
+    )
+    const kerdes = sdk.client.fetch.mock.calls.findIndex(
+      ([, opt]: unknown[]) =>
+        (opt as Lekeres | undefined)?.query?.fields === "id,completed_at",
+    )
+    expect(kerdes).toBeLessThan(
+      utak().indexOf("/store/carts/cart_1/stripe-rejoin"),
+    )
+    expect(nav.redirect).not.toHaveBeenCalled()
+  })
+
+  it("a kosár közben lezárult: nincs visszarendezés, a visszaigazolásra visz", async () => {
+    vilag({ bontas: [new Error("valasz"), RENDELES], lezart: true })
+
+    await placeOrder("cart_1", "hu", kozos)
+
+    expect(utak()).not.toContain("/store/carts/cart_1/stripe-rejoin")
+    expect(nav.redirect).toHaveBeenCalledWith("/hu/order/order_1/confirmed")
+  })
+
+  it("a háttér a zár alatt már rendelést talált: a visszaigazolásra visz", async () => {
+    vilag({
+      bontas: [new Error("webhook"), RENDELES],
+      rejoin: { rejoined: false, order_id: "order_1" },
+    })
+
+    await placeOrder("cart_1", "hu", kozos)
+
+    expect(nav.redirect).toHaveBeenCalledWith("/hu/order/order_1/confirmed")
+  })
+
+  it("a visszarendezés is elbukik: külön mondat, a zárolásról és a hiányzó tételről", async () => {
+    vilag({ bontas: [new Error("nem")], rejoin: new Error("500") })
+
+    const eredmeny = await placeOrder("cart_1", "hu", kozos)
+
+    expect(eredmeny).toMatchObject({
+      ok: false,
+      kod: "checkoutPayment.errNotPlacedHoldKept",
+    })
+    if (!eredmeny.ok) expect(eredmeny.uzenet).toContain("zárolás maradhat")
+    expect(sutik.set).toHaveBeenCalledWith("cart_1", "sikertelen")
+  })
+
+  it("jelző nélkül (nem közös kártya) nem rendez vissza semmit", async () => {
+    vilag({ bontas: [new Error("nem")] })
+
+    await placeOrder("cart_1", "hu")
+
+    expect(utak()).not.toContain("/store/carts/cart_1/stripe-rejoin")
+    expect(sutik.set).not.toHaveBeenCalled()
+  })
+
+  it("a már leadott kosár a visszaigazolásra visz; a nyitottnál nem történik semmi", async () => {
+    vilag({ bontas: [RENDELES], lezart: true })
+    expect((await tovabbHaMarLeadva("hu")).leadva).toBe(true)
+    expect(nav.redirect).toHaveBeenCalledWith("/hu/order/order_1/confirmed")
+
+    vi.clearAllMocks()
+    vilag({ bontas: [] })
+    expect(await tovabbHaMarLeadva("hu")).toEqual({ leadva: false })
+    expect(utak()).not.toContain("/store/carts/cart_1/complete-split")
   })
 })

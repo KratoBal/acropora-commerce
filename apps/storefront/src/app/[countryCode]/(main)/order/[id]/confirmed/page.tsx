@@ -2,6 +2,8 @@ import { getRendelesMegtekintes } from "@lib/data/cookies"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { retrieveCustomer } from "@lib/data/customer"
 import { retrieveOrder } from "@lib/data/orders"
+import { retrievePickupState } from "@lib/data/bolti-resz"
+import type { BoltiResz } from "@lib/util/bolti-resz"
 import { rendelesEsemeny } from "@lib/util/merokod-tetelek"
 import { MerokodVasarlas } from "@modules/suti/merokod-kibocsatok"
 import {
@@ -56,7 +58,18 @@ export default async function OrderConfirmedPage(props: Props) {
   // A pár is csak akkor, ha az is a látogatóé. A metadata-kulcs a háttérből ma
   // nem jön vissza (kártya d0d177a6, `sutiPar`): ilyenkor a leadáskor kapott
   // aláírt süti nevezi meg a párt.
-  const par = kapcsoltRendeles(order.metadata) ?? sutiPar(suti, order.id)
+  const ismertPar = kapcsoltRendeles(order.metadata) ?? sutiPar(suti, order.id)
+  // a4be01b3: ha par nincs, a hatter mondja meg, hogy var-e meg bolti resz. Az
+  // adat a szallitott rendeles kosarabol jon, nem a sutibol es nem a vevotol.
+  // hibas lekerdezes nem "nincs bolti resz": `unknown`, es a lap tovabb figyel
+  const boltiResz: BoltiResz | null = ismertPar
+    ? null
+    : ((await retrievePickupState(order.id)) ?? { state: "unknown" })
+  const par =
+    ismertPar ??
+    (boltiResz?.state === "done"
+      ? { id: boltiResz.order_id, bolti: true }
+      : null)
   const talaltPar = par ? await retrieveOrder(par.id).catch(() => null) : null
   const parRendeles = talaltPar && sajat(talaltPar) ? talaltPar : null
 
@@ -71,6 +84,7 @@ export default async function OrderConfirmedPage(props: Props) {
         order={order}
         par={parRendeles}
         parBolti={par?.bolti ?? false}
+        boltiResz={parRendeles ? null : boltiResz}
         countryCode={countryCode}
         vendeg={!vevo}
       />

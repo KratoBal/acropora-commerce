@@ -27,6 +27,7 @@ vi.mock("next/navigation", () => ({
   unstable_rethrow: () => {},
 }))
 vi.mock("@lib/data/cart", () => ({
+  tovabbHaMarLeadva: vi.fn(async () => ({ leadva: false })),
   placeOrder: vi.fn(async () => {
     sorrend.log.push("placeOrder")
     return { ok: true }
@@ -50,7 +51,7 @@ import {
   jelentKartyaElutasitast,
   stripeVisszarendezes,
 } from "@lib/data/stripe"
-import { placeOrder } from "@lib/data/cart"
+import { placeOrder, tovabbHaMarLeadva } from "@lib/data/cart"
 import PaymentButton from "./index"
 import { MEGRENDEL_GOMB_FELIRAT } from "@lib/util/megrendeles"
 
@@ -96,7 +97,9 @@ describe("StripeKozosGomb", () => {
     })
     lead()
     await waitFor(() => expect(placeOrder).toHaveBeenCalled())
-    expect(placeOrder).toHaveBeenCalledWith(undefined, "en-hu")
+    expect(placeOrder).toHaveBeenCalledWith(undefined, "en-hu", {
+      kozosKartya: true,
+    })
   })
 
   it("ellenőriz, bont és közös intentet kér, a titkával erősít meg, aztán lead", async () => {
@@ -241,5 +244,36 @@ describe("StripeKozosGomb", () => {
     expect(inditsStripeKozosFizetest).toHaveBeenCalledTimes(1)
     expect(stripe.confirmPayment).toHaveBeenCalledTimes(1)
     expect(mezo.update).toHaveBeenLastCalledWith({ readOnly: false })
+  })
+})
+
+/**
+ * A LEADÁS VÁLASZA ELVESZETT (2dbd6e5f, mérve a teszt kirakaton 2026-12-26). MI PIROSIT: ha a vevő hibát lát egy leadott
+ * rendelésre; ha a következő nyomás új fizetést indít egy már leadott kosárra.
+ */
+describe("a már leadott kosár", () => {
+  it("elveszett válasz után a kosár állapotát kérdezi, és nem ír ki hibát", async () => {
+    elements.submit.mockImplementation(async () => ({}))
+    stripe.confirmPayment.mockResolvedValue({
+      paymentIntent: { status: "requires_capture" },
+    })
+    vi.mocked(placeOrder).mockRejectedValueOnce(new Error("network"))
+    vi.mocked(tovabbHaMarLeadva)
+      .mockResolvedValueOnce({ leadva: false })
+      .mockResolvedValueOnce({ leadva: true })
+    lead()
+    await waitFor(() => expect(tovabbHaMarLeadva).toHaveBeenCalledTimes(2))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(screen.queryByTestId("stripe-payment-error-message")).toBeNull()
+  })
+
+  it("újabb nyomás egy leadott kosáron nem indít fizetést", async () => {
+    vi.mocked(tovabbHaMarLeadva).mockResolvedValueOnce({ leadva: true })
+    lead()
+    await waitFor(() => expect(tovabbHaMarLeadva).toHaveBeenCalled())
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(inditsStripeKozosFizetest).not.toHaveBeenCalled()
+    expect(stripe.confirmPayment).not.toHaveBeenCalled()
+    expect(placeOrder).not.toHaveBeenCalled()
   })
 })

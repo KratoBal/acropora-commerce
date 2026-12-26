@@ -7,6 +7,7 @@ import {
   SharedPaymentOperations,
   SplitOperations,
   SPLIT_LOCK_KEY,
+  PARENT_CANCEL_METADATA_KEY,
   STRIPE_SHARE,
   rejoinAndClearSharedSplit,
   chooseCardPayment,
@@ -100,12 +101,23 @@ const makeShop = (carts: SplitCart[], split: Record<string, string[]>): Shop => 
     if (shop.failOn.has(name)) throw new Error(`${name} failed`)
   }
   const get = (id: string) => shop.carts.get(id)!
+  // a pickup product stays one after its line is moved back under a new id, as with the real shipping classes
+  const pickupVariants = new Map(
+    carts.map((c) => [c.id, new Set(c.items.filter((l) => (split[c.id] ?? []).includes(l.id)).map((l) => l.variant_id))])
+  )
 
   shop.ops = {
     loadCart: async (id) => structuredClone(shop.carts.get(id) ?? null),
     splitLineIds: async (id) => {
       const lines = new Set(get(id).items.map((l) => l.id))
-      return (shop.split.get(id) ?? []).filter((l) => lines.has(l))
+      const movedBack = get(id)
+        .items.filter((l) => l.id.startsWith("line_new_") && pickupVariants.get(id)?.has(l.variant_id))
+        .map((l) => l.id)
+      return [...(shop.split.get(id) ?? []).filter((l) => lines.has(l)), ...movedBack]
+    },
+    unlinkPickupCart: async (id) => {
+      step(`unlinkPickupCart ${id}`)
+      get(id).metadata = { ...get(id).metadata, [PICKUP_CART_METADATA_KEY]: null }
     },
     createPickupCart: async (from) => {
       step(`createPickupCart ${from.id}`)
@@ -151,6 +163,18 @@ const makeShop = (carts: SplitCart[], split: Record<string, string[]>): Shop => 
       step(`ensurePayment ${id} ${provider}`)
       get(id).payment_provider_id = provider
     },
+    recordPickupCodes: async (pickupId) => {
+      step(`recordPickupCodes ${pickupId}`)
+    },
+    releaseSharedCodeUses: async (shippedId, pickupId, sharedPayment) => {
+      step(`releaseSharedCodeUses ${shippedId} ${pickupId}${sharedPayment ? " shared" : ""}`)
+      return {
+        assertDiscounted: async () => step(`assertDiscounted ${pickupId}`),
+        takeBack: async () => {
+          shop.log.push(`takeUsesBack ${pickupId}`)
+        },
+      }
+    },
     complete: async (id) => {
       step(`complete ${id}`)
       const c = get(id)
@@ -180,6 +204,14 @@ const makeShop = (carts: SplitCart[], split: Record<string, string[]>): Shop => 
     withLock: async (id, job) => {
       const key = SPLIT_LOCK_KEY(id)
       shop.locks.push(key)
+      const before = queues.get(key) ?? Promise.resolve()
+      const run = before.then(job, job)
+      queues.set(key, run.catch(() => undefined))
+      return run
+    },
+    // the lock Medusa's completion takes (the cart's id): the completion, the webhook and the hold release queue on it
+    withCartLock: async (id, job) => {
+      const key = `cart:${id}`
       const before = queues.get(key) ?? Promise.resolve()
       const run = before.then(job, job)
       queues.set(key, run.catch(() => undefined))
@@ -246,9 +278,12 @@ describe("completing a mixed cart", () => {
       "deleteLines cart_1 l2",
       "applyPromotions cart_pickup_1 TAVASZ",
       "setStorePickup cart_pickup_1",
+      "recordPickupCodes cart_pickup_1",
       `ensurePayment cart_1 ${COD}`,
       "complete cart_1",
+      "releaseSharedCodeUses cart_1 cart_pickup_1",
       `ensurePayment cart_pickup_1 ${PAY_AT_STORE}`,
+      "assertDiscounted cart_pickup_1",
       "complete cart_pickup_1",
       "linkOrders order_1 order_2",
     ])
@@ -369,6 +404,73 @@ describe("when a step fails", () => {
     expect(shop.links).toEqual([])
   })
 
+  /*
+    THE CUSTOMER DROPS THE PICKUP ITEM AFTER A REFUSED PLACEMENT (card 2dbd6e5f; measured on the test shop 2026-12-26: the card
+    was confirmed and then refused, cash on delivery made an order that waited for an empty pickup one).
+  */
+  const refusedThenDropped = async () => {
+    const shop = vegyes()
+    shop.failOn.add("complete cart_1")
+    await expect(completeSplitCart("cart_1", shop.ops, config)).rejects.toThrow()
+    shop.failOn.clear()
+    const main = shop.carts.get("cart_1")!
+    main.items = main.items.filter((l) => l.variant_id !== "v_korall")
+    shop.log.length = 0
+    return shop
+  }
+
+  it.each([
+    ["cash on delivery", COD],
+    ["card", STRIPE],
+  ])("with the pickup item dropped it is an ordinary order, paid by %s", async (_name, provider) => {
+    const shop = await refusedThenDropped()
+    shop.carts.get("cart_1")!.payment_provider_id = provider
+
+    const result = await completeSplitCart("cart_1", shop.ops, config)
+
+    expect(result).toEqual({ order_ids: ["order_1"], pending_pickup_cart_id: null })
+    expect(shop.log).toEqual(["unlinkPickupCart cart_1", "complete cart_1"])
+    expect(shop.carts.get("cart_1")!.metadata?.[PICKUP_CART_METADATA_KEY]).toBeNull()
+  })
+
+  it("with the pickup item dropped a card starts as a plain payment", async () => {
+    const shop = await refusedThenDropped()
+
+    const started = await startCardPayment("cart_1", shop.ops, { ...CARD, allowSplit: false })
+
+    expect(started).toMatchObject({ pickup_cart_id: null, pickup_total: 0 })
+    expect(shop.log).toContain("unlinkPickupCart cart_1")
+    expect(shop.log.filter((l) => l.startsWith("startPayment"))).toEqual([`startPayment cart_1 ${STRIPE} []`])
+  })
+
+  // a cart already placed with the leftover link (before this fix): the retry job's call ends it
+  it("a placed cart that names an emptied pickup cart has one order, and the link goes", async () => {
+    const shop = await refusedThenDropped()
+    Object.assign(shop.carts.get("cart_1")!, { completed_at: "2026-12-26T00:00:00Z", order_id: "order_9" })
+
+    const result = await completeSplitCart("cart_1", shop.ops, config)
+
+    expect(result).toEqual({ order_ids: ["order_9"], pending_pickup_cart_id: null })
+    expect(shop.log).toEqual(["unlinkPickupCart cart_1"])
+  })
+
+  // barracuda, #1274: with a shared payment the card holds the pickup part too, so the link (and the OS entry with it) stays
+  it("a placed cart with a shared payment keeps the link to an emptied pickup cart", async () => {
+    const shop = await refusedThenDropped()
+    Object.assign(shop.carts.get("cart_1")!, {
+      completed_at: "2026-12-26T00:00:00Z",
+      order_id: "order_9",
+      shared_payment: true,
+    })
+    // Medusa does not place an empty cart (measured on the test shop, 2026-12-26)
+    shop.failOn.add("complete cart_pickup_1")
+
+    const result = await completeSplitCart("cart_1", shop.ops, config)
+
+    expect(result.pending_pickup_cart_id).toBe("cart_pickup_1")
+    expect(shop.log).not.toContain("unlinkPickupCart cart_1")
+  })
+
   it("the next attempt reuses the emptied pickup cart, and succeeds", async () => {
     const shop = vegyes()
     shop.failOn.add("complete cart_1")
@@ -382,6 +484,9 @@ describe("when a step fails", () => {
     expect([...shop.carts.keys()].filter((k) => k.startsWith("cart_pickup"))).toEqual([
       "cart_pickup_1",
     ])
+    // the animal is on the reused cart again, not an empty order
+    expect(shop.carts.get("cart_pickup_1")!.items.map((l) => l.variant_id)).toEqual(["v_korall"])
+    expect(shop.log).not.toContain("unlinkPickupCart cart_1")
   })
 
   // A move that stopped half way (added to the pickup cart, not yet removed
@@ -411,6 +516,29 @@ describe("when a step fails", () => {
 
     expect(result).toEqual({ order_ids: ["order_1"], pending_pickup_cart_id: "cart_pickup_1" })
     expect(shop.warnings[0]).toContain("cart_pickup_1")
+  })
+
+  // ONE PURCHASE IS ONE USE OF A CODE (card 5e0756d5): the use given back for the pickup cart is counted by its
+  // completion; without a pickup order it has to be taken again, or a single-use code is usable once more.
+  it("takes the code's use back only when the pickup order was not made", async () => {
+    const failed = vegyes()
+    failed.failOn.add("complete cart_pickup_1")
+    await completeSplitCart("cart_1", failed.ops, config)
+    expect(failed.log.filter((l) => l.startsWith("takeUsesBack"))).toEqual(["takeUsesBack cart_pickup_1"])
+
+    const made = vegyes()
+    await completeSplitCart("cart_1", made.ops, config)
+    expect(made.log.filter((l) => l.startsWith("takeUsesBack"))).toEqual([])
+  })
+
+  it("leaves the use counted by the completion when only the linking fails", async () => {
+    const shop = vegyes()
+    shop.failOn.add("linkOrders order_1 order_2")
+
+    await completeSplitCart("cart_1", shop.ops, config)
+
+    expect(shop.log).toContain("complete cart_pickup_1")
+    expect(shop.log.filter((l) => l.startsWith("takeUsesBack"))).toEqual([])
   })
 
   it("calling again after that finishes the pickup order, without a second shipped order", async () => {
@@ -571,6 +699,7 @@ describe("starting one card payment for a mixed cart", () => {
       "deleteLines cart_1 l2",
       "applyPromotions cart_pickup_1 TAVASZ",
       "setStorePickup cart_pickup_1",
+      "recordPickupCodes cart_pickup_1",
       `startPayment cart_1 ${STRIPE} ["stripe_joint"] 21950`,
       `startPayment cart_pickup_1 ${STRIPE} ["stripe_joined"]`,
     ])
@@ -637,6 +766,7 @@ describe("starting one card payment for a mixed cart", () => {
     expect(shop.log).toEqual([
       "dropCashOnDeliveryFee cart_1",
       "applyPromotions cart_pickup_1 TAVASZ",
+      "recordPickupCodes cart_pickup_1",
       `startPayment cart_1 ${STRIPE} ["stripe_joint"] 21950`,
       `startPayment cart_pickup_1 ${STRIPE} ["stripe_joined"]`,
     ])
@@ -661,7 +791,9 @@ describe("completing a split paid together", () => {
     expect(shop.log).toEqual([
       `ensurePayment cart_1 ${STRIPE}`,
       "complete cart_1",
+      "releaseSharedCodeUses cart_1 cart_pickup_1 shared",
       `ensurePayment cart_pickup_1 ${STRIPE}`,
+      "assertDiscounted cart_pickup_1",
       "complete cart_pickup_1",
       "linkOrders order_1 order_2",
     ])
@@ -697,7 +829,9 @@ describe("completing a split paid together", () => {
 
     expect(result.order_ids).toHaveLength(2)
     expect(shop.log).toEqual([
+      "releaseSharedCodeUses cart_1 cart_pickup_1 shared",
       `ensurePayment cart_pickup_1 ${STRIPE}`,
+      "assertDiscounted cart_pickup_1",
       "complete cart_pickup_1",
       "linkOrders order_1 order_2",
     ])
@@ -864,6 +998,87 @@ describe("choosing card payment", () => {
  * fail: the lines left split, a session left on either cart (the joint one
  * would keep a hold on the card), or a cart that is not shared touched.
  */
+/*
+  A PLACEMENT REFUSED AFTER THE CARD WAS CONFIRMED (card 2dbd6e5f, measured on the test shop 2026-12-26: the hold stayed, no
+  order, the pickup item gone from the cart). The storefront releases it here, while the Stripe webhook may be placing the same
+  cart: its completion (`completeCartWorkflow`) runs under the cart's own lock, not the split's.
+*/
+describe("releasing a confirmed hold against the webhook's completion", () => {
+  const confirmed = async () => {
+    const shop = vegyes()
+    await startCardPayment("cart_1", shop.ops, CARD)
+    shop.log.length = 0
+    return shop
+  }
+  // what Medusa does on the webhook: under the cart's lock, the cart is completed if it still has a payment
+  const webhook = (shop: Shop) => shop.ops.withCartLock("cart_1", () => shop.ops.complete("cart_1")).catch(() => null)
+
+  it("webhook first: the order stays, nothing is released or moved, and the order's id comes back", async () => {
+    const shop = await confirmed()
+    await webhook(shop)
+
+    const result = await rejoinAndClearSharedSplit("cart_1", shop.ops)
+
+    expect(result).toEqual({ rejoined: false, order_id: "order_1" })
+    expect(shop.log).toEqual(["complete cart_1"])
+    expect(shop.carts.get("cart_1")!.payment_provider_id).toBe(STRIPE)
+  })
+
+  it("release first: the webhook finds no payment and makes no order", async () => {
+    const shop = await confirmed()
+
+    expect(await rejoinAndClearSharedSplit("cart_1", shop.ops)).toEqual({ rejoined: true })
+    await webhook(shop)
+
+    expect(shop.carts.get("cart_1")!.order_id).toBeNull()
+    expect(shop.carts.get("cart_1")!.items.map((l) => l.variant_id).sort()).toEqual(["v_eszkoz", "v_korall"])
+  })
+
+  it("webhook while the hold is being released: it waits, then makes no order", async () => {
+    const shop = await confirmed()
+    const clear = shop.ops.clearPayment
+    let late: Promise<unknown> | null = null
+    shop.ops.clearPayment = async (id) => {
+      late ??= webhook(shop)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      await clear(id)
+    }
+
+    expect(await rejoinAndClearSharedSplit("cart_1", shop.ops)).toEqual({ rejoined: true })
+    await late
+
+    expect(shop.carts.get("cart_1")!.order_id).toBeNull()
+  })
+
+  it("webhook already completing: the release waits for it and then leaves the order alone", async () => {
+    const shop = await confirmed()
+    const complete = shop.ops.complete
+    shop.ops.complete = async (id) => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      return complete(id)
+    }
+    const running = webhook(shop)
+
+    const result = await rejoinAndClearSharedSplit("cart_1", shop.ops)
+    await running
+
+    expect(result).toEqual({ rejoined: false, order_id: "order_1" })
+    expect(shop.log.filter((e) => e.startsWith("clearPayment") || e.startsWith("addLines"))).toEqual([])
+  })
+
+  // Medusa's session deletion swallows a failed cancel at Stripe and keeps the session: that is not a release
+  it("the hold that could not be released moves nothing and says so", async () => {
+    const shop = await confirmed()
+    shop.ops.clearPayment = async (id) => {
+      shop.log.push(`clearPayment ${id}`)
+    }
+
+    await expect(rejoinAndClearSharedSplit("cart_1", shop.ops)).rejects.toThrow("could not be released")
+
+    expect(shop.log).toEqual(["clearPayment cart_1"])
+  })
+})
+
 describe("rejoinAndClearSharedSplit", () => {
   it("puts the lines back and drops both carts' payment sessions", async () => {
     const shop = vegyes()
@@ -1020,5 +1235,50 @@ describe("the prices at the moment of placing", () => {
     expect(started.client_secret).toBeTruthy()
     expect(shop.repriced).toEqual(["cart_1"])
     expect(shop.log.findIndex((entry) => entry.startsWith("startPayment"))).toBeGreaterThanOrEqual(0)
+  })
+})
+
+// card 44a49325: a canceled shipped order gets no pickup order, whichever side comes first
+describe("the shipped order canceled while the pickup order is missing", () => {
+  const stuckShop = async () => {
+    const shop = vegyes()
+    shop.failOn.add("complete cart_pickup_1")
+    await completeSplitCart("cart_1", shop.ops, config)
+    shop.failOn.clear()
+    shop.log.length = 0
+    return shop
+  }
+  const ordersOf = async (shop: Awaited<ReturnType<typeof stuckShop>>) =>
+    (await completeSplitCart("cart_1", shop.ops, config)).order_ids
+
+  it("control: without a cancel the next run makes it", async () => {
+    expect(await ordersOf(await stuckShop())).toHaveLength(2)
+  })
+
+  it.each([
+    ["the order is canceled", { order_canceled: true }],
+    ["the cancel was just let through", { metadata: { [PARENT_CANCEL_METADATA_KEY]: new Date().toISOString() } }],
+  ])("makes none when %s", async (_name, over) => {
+    const shop = await stuckShop()
+    const main = shop.carts.get("cart_1")!
+    Object.assign(main, over, { metadata: { ...main.metadata, ...("metadata" in over ? over.metadata : {}) } })
+    expect(await ordersOf(shop)).toEqual([main.order_id])
+    expect(shop.carts.get("cart_pickup_1")!.completed_at).toBeFalsy()
+    expect(shop.log.filter((entry) => entry.startsWith("complete "))).toEqual([])
+  })
+
+  it("a retry that waits for the cancel's checks sees the mark", async () => {
+    const shop = await stuckShop()
+    let release = () => {}
+    const cancel = shop.ops.withLock("cart_1", async () => {
+      await new Promise<void>((resolve) => (release = resolve))
+      const main = shop.carts.get("cart_1")!
+      main.metadata = { ...main.metadata, [PARENT_CANCEL_METADATA_KEY]: new Date().toISOString() }
+    })
+    const retry = ordersOf(shop)
+    await new Promise((resolve) => setImmediate(resolve))
+    release()
+    await cancel
+    expect(await retry).toHaveLength(1)
   })
 })
