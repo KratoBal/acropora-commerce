@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
 import { isSharedCardPayment, stripeShareFactsOf } from "../../../modules/stripe-capture/share"
 import { closedUnsuccessfullyOf } from "../closed-unsuccessfully"
+import { SPLIT_LOCK_KEY } from "../split-completion"
 import { cartOfOrder, completeSplitForCart } from "../complete-split-for-cart"
 import type { PaymentRole } from "../payment-eligibility"
 import { buildProviderRoleMap, orderPaymentRoleOf } from "../payment-providers"
@@ -88,9 +89,11 @@ export const orderMailOperations = (container: MedusaContainer, cancelledFromRow
     const { data } = await query.graph({ entity: "order_cart", filters: { cart_id: cartId }, fields: ["order_id"] })
     return (data?.[0] as { order_id?: string } | undefined)?.order_id ?? null
   },
-  markWithoutPickup: async (orderId, without) => {
-    await container.resolve(Modules.ORDER).updateOrders([{ id: orderId, metadata: { [CONFIRMED_WITHOUT_PICKUP_KEY]: without } }])
+  markWithoutPickup: async (orderId) => {
+    await container.resolve(Modules.ORDER).updateOrders([{ id: orderId, metadata: { [CONFIRMED_WITHOUT_PICKUP_KEY]: true } }])
   },
+  // the split completion's own key and wait (`split-completion-operations.ts`)
+  withSplitLock: (cartId, job) => container.resolve(Modules.LOCKING).execute(SPLIT_LOCK_KEY(cartId), job, { timeout: 60 }),
   shippedOrderOf: async (orderId) => {
     const query = container.resolve(ContainerRegistrationKeys.QUERY)
     const { data } = await query.graph({ entity: "order", filters: { id: orderId }, fields: ["canceled_at", "metadata"] })
@@ -113,7 +116,7 @@ export const orderMailOperations = (container: MedusaContainer, cancelledFromRow
       .flatMap((collection) => collection?.payments ?? [])
       .flatMap((payment) => (payment && !payment.canceled_at ? [stripeShareFactsOf(payment.data)] : []))
       .find((share) => isSharedCardPayment(share))
-    return facts ? { total: Number(facts.total) } : null
+    return facts ? { total: Number(facts.total), own: Number(facts.own) } : null
   },
   livestockKinds: (orderId) => livestockKindsOfOrder(container, orderId),
   buyerCompany: (orderId) => buyerCompanyOfOrder(container, orderId),

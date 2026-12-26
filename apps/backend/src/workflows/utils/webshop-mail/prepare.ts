@@ -93,12 +93,14 @@ export type OrderMailDeps = {
   completeSplit(cartId: string): Promise<{ order_ids: string[]; pending_pickup_cart_id?: string | null }>
   /** The order a cart became, or null. */
   orderOfCart(cartId: string): Promise<string | null>
-  /** Marks (or unmarks) the shipped order: its confirmation went without the pickup order. */
-  markWithoutPickup(orderId: string, without: boolean): Promise<void>
+  /** Marks the shipped order: its confirmation goes without the pickup order. */
+  markWithoutPickup(orderId: string): Promise<void>
+  /** The split's own lock (`SPLIT_LOCK_KEY`): no completion makes or links the pickup order while it is held. */
+  withSplitLock<T>(cartId: string, job: () => Promise<T>): Promise<T>
   /** What the pickup half's late confirmation asks of the shipped order. */
   shippedOrderOf(orderId: string): Promise<{ without_pickup: boolean; called_off: boolean }>
-  /** The shared card payment of an order's mixed cart: the intent's whole amount; null if the order has none. */
-  sharedHoldOf(orderId: string): Promise<{ total: number } | null>
+  /** The shared card payment of an order's mixed cart: the intent's whole amount and this order's part; null if none. */
+  sharedHoldOf(orderId: string): Promise<{ total: number; own: number } | null>
   loadOrder(orderId: string): Promise<LoadedOrder | null>
   /**
    * The kinds of live animal in an order (V2.6), for the OS's acclimatisation
@@ -130,6 +132,10 @@ export type OrderMailDeps = {
  * shipped order is marked. The pickup order's own `order.placed` (the retry
  * job made it) then sends its confirmation, once (its key is the pickup
  * order's). A pickup order that is never made sends nothing.
+ *
+ * NOTHING HERE MAY STOP THE SHIPPED ORDER'S LETTER (nothing tries it again):
+ * without the mark it promises no second letter, without the hold it names no
+ * amounts.
  */
 /**
  * THE LEGAL VERSION THE CUSTOMER ACCEPTED (P0 #2): the `verzio` of the ASZF
@@ -172,21 +178,25 @@ export const prepareOrderPlacedMail = async (
   if (cart && typeof pickupCart === "string" && pickupCart) {
     const split = await deps.completeSplit(cart.id)
     ids = [orderId, ...split.order_ids.filter((id) => id !== orderId)]
-    if (split.pending_pickup_cart_id) {
-      // marked first, then looked for again: a pickup order made in between is named here, not sent a second time
-      await deps.markWithoutPickup(orderId, true)
-      const late = await deps.orderOfCart(split.pending_pickup_cart_id)
-      if (late) {
-        ids.push(late)
-        await deps.markWithoutPickup(orderId, false)
-      } else pickupPending = true
+    const pending = split.pending_pickup_cart_id
+    if (pending) {
+      // searched and marked under the split's lock, so no completion can come in between; null: still missing and marked
+      const late = await optionalRead(orderId, "pickup order mark", () =>
+        deps.withSplitLock(cart.id, async () => {
+          const made = await deps.orderOfCart(pending)
+          if (!made) await deps.markWithoutPickup(orderId)
+          return { made }
+        })
+      )
+      if (late?.made) ids.push(late.made)
+      else pickupPending = !!late
     }
   }
 
-  const held = pickupPending ? await deps.sharedHoldOf(orderId) : null
+  const held = pickupPending ? await optionalRead(orderId, "shared card hold", () => deps.sharedHoldOf(orderId)) : null
   return confirmationOf(orderId, ids, cart?.metadata, deps, {
     key: orderPlacedKey(orderId, resendAt),
-    extra: pickupPending ? { pickup_pending: held ? { held_total: held.total } : {} } : {},
+    extra: () => (pickupPending ? { pickup_pending: held ? { held_total: held.total, shipped_part: held.own } : {} } : {}),
   })
 }
 
@@ -203,10 +213,10 @@ const prepareLatePickupMail = async (
   if (!parent?.without_pickup) return { action: "skip", reason: "pickup_half" }
   if (parent.called_off) return { action: "skip", reason: "parent_called_off" }
 
-  const shared = await deps.sharedHoldOf(orderId)
   return confirmationOf(orderId, [orderId], metadata, deps, {
     key: latePickupKey(orderId, resendAt),
-    extra: { pickup_followup: { shared_card: !!shared } },
+    // a mixed cart is paid by card only together: a card pickup order is paid from the shared hold
+    extra: ([order]) => ({ pickup_followup: { shared_card: order!.payment === "ONLINE_CARD" } }),
     pickup: true,
   })
 }
@@ -216,7 +226,7 @@ const confirmationOf = async (
   ids: string[],
   metadata: Record<string, unknown> | null | undefined,
   deps: OrderMailDeps,
-  options: { key: string; extra: OrderPlacedExtra; pickup?: boolean }
+  options: { key: string; extra: (orders: LoadedOrder[]) => OrderPlacedExtra; pickup?: boolean }
 ): Promise<PrepareResult> => {
   const loaded = await Promise.all(ids.map((id) => deps.loadOrder(id)))
   if (loaded.some((order) => !order)) return { action: "skip", reason: "order_missing" }
@@ -225,6 +235,7 @@ const confirmationOf = async (
   const to = orders[0].email?.trim()
   if (!to) return { action: "skip", reason: "no_email" }
 
+  const extra = options.extra(orders)
   const { livestockKinds, buyerCompany } = deps
   const kinds = await Promise.all(
     orders.map((order) => (livestockKinds ? optionalRead(order.id, "livestock kinds", () => livestockKinds(order.id)) : null))
@@ -243,7 +254,7 @@ const confirmationOf = async (
       template: "order-placed",
       idempotency_key: options.key,
       resource_id: orderId,
-      content: renderOrderPlacedMail(mailOrders, company, options.extra),
+      content: renderOrderPlacedMail(mailOrders, company, extra),
       render: {
         template: "order-placed",
         // `buyer_company` is absent for a private purchase: the request to the OS is then what it was
@@ -251,7 +262,7 @@ const confirmationOf = async (
           orders: mailOrders,
           legal_version: legalVersionOf(metadata),
           ...(company ? { buyer_company: company } : {}),
-          ...options.extra,
+          ...extra,
         },
       },
     },

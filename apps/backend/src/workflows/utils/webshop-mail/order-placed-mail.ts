@@ -59,7 +59,7 @@ export type MailContent = { subject: string; text: string; html: string }
  * pickup order's own, later one. Absent otherwise.
  */
 export type OrderPlacedExtra = {
-  pickup_pending?: { held_total?: number }
+  pickup_pending?: { held_total?: number; shipped_part?: number }
   pickup_followup?: { shared_card: boolean }
 }
 
@@ -92,9 +92,10 @@ const orderTitle = (order: MailOrder) =>
 
 /** The card sentence when the pickup part is not made yet, or is confirmed afterwards; otherwise the usual one. */
 const sentenceOf = (order: MailOrder, extra: OrderPlacedExtra): string | null => {
-  const held = extra.pickup_pending?.held_total
-  if (order.payment === "ONLINE_CARD" && held !== undefined) {
-    return `A kártyádon most zároltuk a teljes összeget: ${forint(held)}, ebből a kiszállítandó rész ${forint(order.total)}, a bolti átvételes rész ${forint(held - order.total)}. A terhelés akkor történik, amikor a rendelést teljesítjük.`
+  const { held_total: held, shipped_part: shipped } = extra.pickup_pending ?? {}
+  if (order.payment === "ONLINE_CARD" && held !== undefined && shipped !== undefined) {
+    // the parts are the payment's own: the order may have been edited since
+    return `A kártyádon most zároltuk a teljes összeget: ${forint(held)}, ebből a kiszállítandó rész ${forint(shipped)}, a bolti átvételes rész ${forint(held - shipped)}. A terhelés akkor történik, amikor a rendelést teljesítjük.`
   }
   if (extra.pickup_followup?.shared_card) return "A fizetése a korábban zárolt összegből történik, új zárolás nincs."
   return paymentSentence(order.payment)

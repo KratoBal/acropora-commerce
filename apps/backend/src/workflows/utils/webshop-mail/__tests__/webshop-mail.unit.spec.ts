@@ -175,8 +175,9 @@ describe("when the order confirmation goes", () => {
         completeSplit,
         orderOfCart: async (): Promise<string | null> => "order_ship",
         markWithoutPickup: async () => {},
+        withSplitLock: async <T>(_cartId: string, job: () => Promise<T>): Promise<T> => job(),
         shippedOrderOf: async () => ({ without_pickup: false, called_off: false }),
-        sharedHoldOf: async (): Promise<{ total: number } | null> => null,
+        sharedHoldOf: async (): Promise<{ total: number; own: number } | null> => null,
         loadOrder: async (id: string) =>
           ({ order_ship: order("order_ship", 37), order_pick: order("order_pick", 38), order_1: order("order_1", 36) })[
             id
@@ -218,18 +219,25 @@ describe("when the order confirmation goes", () => {
   */
   describe("the pickup order that could not be made at placement", () => {
     const pendingSplit = (over: Record<string, unknown> = {}) => {
-      const marked: boolean[] = []
+      const marked: string[] = []
+      const locked: string[] = []
       const { deps: base } = deps({ [PICKUP_CART_METADATA_KEY]: "cart_2" })
       return {
         marked,
+        locked,
         deps: {
           ...base,
           completeSplit: async () => ({ order_ids: ["order_ship"], pending_pickup_cart_id: "cart_2" }),
           orderOfCart: async (): Promise<string | null> => null,
-          markWithoutPickup: async (_id: string, without: boolean) => {
-            marked.push(without)
+          markWithoutPickup: async (id: string) => {
+            marked.push(id)
           },
-          sharedHoldOf: async (): Promise<{ total: number } | null> => ({ total: 4000 }),
+          withSplitLock: async <T>(cartId: string, job: () => Promise<T>): Promise<T> => {
+            locked.push(cartId)
+            return job()
+          },
+          // the payment's own part, not the order's total (an edited order)
+          sharedHoldOf: async (): Promise<{ total: number; own: number } | null> => ({ total: 4000, own: 900 }),
           ...over,
         },
       }
@@ -238,14 +246,15 @@ describe("when the order confirmation goes", () => {
       (result as { mail: { idempotency_key: string; content: { subject: string; text: string }; render: { facts: Record<string, any> } } }).mail
 
     it("says the whole shared hold with both parts and that the pickup part is still being made", async () => {
-      const { deps: d, marked } = pendingSplit()
+      const { deps: d, marked, locked } = pendingSplit()
       const mail = sent(await prepareOrderPlacedMail("order_ship", d))
       expect(mail.content.text).toContain(
-        `A kártyádon most zároltuk a teljes összeget: ${ft("4 000")}, ebből a kiszállítandó rész ${ft("1 000")}, a bolti átvételes rész ${ft("3 000")}.`
+        `A kártyádon most zároltuk a teljes összeget: ${ft("4 000")}, ebből a kiszállítandó rész ${ft("900")}, a bolti átvételes rész ${ft("3 100")}.`
       )
       expect(mail.content.text).toContain("A bolti átvételes (élő állatos) rész rendelése még készül, arról külön visszaigazolást küldünk.")
-      expect(mail.render.facts.pickup_pending).toEqual({ held_total: 4000 })
-      expect(marked).toEqual([true])
+      expect(mail.render.facts.pickup_pending).toEqual({ held_total: 4000, shipped_part: 900 })
+      expect(marked).toEqual(["order_ship"])
+      expect(locked).toEqual(["cart_1"])
     })
 
     it("without a shared card it names no amounts, only the pickup part to come", async () => {
@@ -256,18 +265,41 @@ describe("when the order confirmation goes", () => {
       expect(mail.render.facts.pickup_pending).toEqual({})
     })
 
-    it("a pickup order made in between is named here, and the mark is taken back", async () => {
+    it("a pickup order made in between is named here, and nothing is marked", async () => {
       const { deps: d, marked } = pendingSplit({ orderOfCart: async () => "order_pick" })
       const mail = sent(await prepareOrderPlacedMail("order_ship", d))
       expect(mail.content.subject).toBe("Rendeléseid visszaigazolása (#37 és #38)")
       expect(mail.render.facts.pickup_pending).toBeUndefined()
-      expect(marked).toEqual([true, false])
+      expect(marked).toEqual([])
+    })
+
+    it.each([
+      ["the mark cannot be saved", { markWithoutPickup: async () => Promise.reject(new Error("db")) }],
+      ["the lock is not given", { withSplitLock: async () => Promise.reject(new Error("Timed-out acquiring lock")) }],
+    ])("the letter still goes, promising no second one, when %s", async (_name, over) => {
+      const warn = jest.spyOn(console, "warn").mockImplementation(() => {})
+      const { deps: d } = pendingSplit(over)
+      const mail = sent(await prepareOrderPlacedMail("order_ship", d))
+      expect(mail.content.subject).toBe("Rendelésed visszaigazolása (#37)")
+      expect(mail.content.text).not.toContain("külön visszaigazolást")
+      expect(mail.render.facts.pickup_pending).toBeUndefined()
+      expect(warn).toHaveBeenCalled()
+      warn.mockRestore()
+    })
+
+    it("the letter still goes, without amounts, when the hold cannot be read", async () => {
+      const warn = jest.spyOn(console, "warn").mockImplementation(() => {})
+      const { deps: d } = pendingSplit({ sharedHoldOf: async () => Promise.reject(new Error("read failed")) })
+      const mail = sent(await prepareOrderPlacedMail("order_ship", d))
+      expect(mail.content.text).not.toContain("teljes összeget")
+      expect(mail.content.text).toContain("arról külön visszaigazolást küldünk")
+      expect(mail.render.facts.pickup_pending).toEqual({})
+      warn.mockRestore()
     })
 
     const lateDeps = (parent: { without_pickup: boolean; called_off: boolean }) => ({
       ...deps({ [PARENT_CART_METADATA_KEY]: "cart_1" }).deps,
       shippedOrderOf: async () => parent,
-      sharedHoldOf: async () => ({ total: 4000 }),
     })
 
     it("the pickup order made later sends its own confirmation, under one key however often it is asked", async () => {
