@@ -1,3 +1,4 @@
+import { lepesCim } from "@lib/util/lepes-cim"
 import { retrieveCartShippingClass } from "@lib/data/cart"
 import { a2Aktiv } from "@lib/util/a2-kapcsolo"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
@@ -84,6 +85,7 @@ export async function FizetesiOldalNezet({
           </p>
         )}
         <h1
+          {...lepesCim("payment")}
           className={
             a2
               ? "font-text text-h1 text-tk-ink"

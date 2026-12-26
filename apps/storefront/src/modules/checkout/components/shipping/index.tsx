@@ -7,6 +7,7 @@ import {
   mentsMegjegyzeseket,
   setShippingMethod,
 } from "@lib/data/cart"
+import { lepesCim } from "@lib/util/lepes-cim"
 import { calculatePriceForShippingOption } from "@lib/data/fulfillment"
 import {
   searchFoxpostPickupPoints,
@@ -592,6 +593,7 @@ const Shipping: React.FC<ShippingProps> = ({
     >
       <div className="mb-4 flex flex-row items-center justify-between">
         <h2
+          {...lepesCim("delivery")}
           className={clx(
             a2
               ? "flex flex-row items-center gap-x-2 font-text text-h2 text-tk-ink"

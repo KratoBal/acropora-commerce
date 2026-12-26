@@ -2,6 +2,7 @@
 
 import { useA2 } from "@modules/common/a2-context"
 import { KARTYA } from "@modules/common/megjelenes"
+import { lepesCim } from "@lib/util/lepes-cim"
 import { useTranslate } from "@lib/i18n/use-translate"
 import { ajandekkartyavalFizetve } from "@lib/util/ajandekkartya"
 import { szallitasKesz } from "@lib/util/ajandekkartya-vasarlas"
@@ -51,6 +52,7 @@ const Review = ({
     >
       <div className="mb-4 flex flex-row items-center justify-between">
         <h2
+          {...lepesCim("review")}
           className={clx(
             a2
               ? "flex flex-row items-center gap-x-2 font-text text-h2 text-tk-ink"

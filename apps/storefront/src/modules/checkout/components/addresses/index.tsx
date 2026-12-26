@@ -1,4 +1,5 @@
 "use client"
+import { lepesCim } from "@lib/util/lepes-cim"
 import { setAddresses } from "@lib/data/cart"
 import useToggleState from "@lib/hooks/use-toggle-state"
 import { useLocale, useTranslate } from "@lib/i18n/use-translate"
@@ -147,6 +148,7 @@ const Addresses = ({
     >
       <div className="mb-4 flex flex-row items-center justify-between">
         <h2
+          {...lepesCim("address")}
           className={
             a2
               ? "flex flex-row items-center gap-x-2 font-text text-h2 text-tk-ink"
