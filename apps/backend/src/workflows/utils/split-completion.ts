@@ -346,6 +346,16 @@ const completeSplitCartLocked = async (
   config: SplitCompletionConfig
 ): Promise<SplitResult> => {
   const cart = await mustLoad(ops, cartId)
+
+  // the pickup half of a mixed cart is finished through the cart it belongs to:
+  // placed by its own id it would become an order linked to nothing
+  if (cart.metadata?.[PARENT_CART_METADATA_KEY]) {
+    throw new MedusaError(
+      MedusaError.Types.NOT_ALLOWED,
+      "Ez a kosár egy vegyes rendelés bolti átvételes része: önmagában nem adható le."
+    )
+  }
+
   let pickupCartId = await linkedPickupCartId(ops, cart)
 
   // A REPEATED CALL after the shipped order was made: only the pickup part is

@@ -1327,3 +1327,19 @@ describe("releasing the confirmed hold of a plain cart", () => {
     await expect(rejoinAndClearSharedSplit("cart_1", shop.ops, OWN)).rejects.toThrow("could not be released")
   })
 })
+
+// a pickup cart is finished through its parent only (barracuda on #1278)
+describe("completing by the pickup cart's own id", () => {
+  it("is refused, and nothing is placed or moved", async () => {
+    const shop = vegyes()
+    shop.failOn.add("complete cart_pickup_1")
+    await completeSplitCart("cart_1", shop.ops, config)
+    shop.failOn.clear()
+    shop.log.length = 0
+
+    await expect(completeSplitCart("cart_pickup_1", shop.ops, config)).rejects.toThrow("önmagában nem adható le")
+
+    expect(shop.log).toEqual([])
+    expect(shop.carts.get("cart_pickup_1")!.completed_at).toBeFalsy()
+  })
+})
