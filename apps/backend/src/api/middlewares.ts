@@ -180,6 +180,19 @@ export default defineMiddlewares({
       middlewares: [validateAndTransformBody(AdminPostCustomerText)],
     },
     {
+      // the OS sends a product's two texts twice (joined in `description`, each
+      // again in `metadata`): 20 000 characters each come to 160-240 kB, over
+      // the default 100 kB. 2 MB is Medusa's own limit for its batch routes.
+      matcher: "/admin/products",
+      method: "POST",
+      bodyParser: { sizeLimit: "2mb" },
+    },
+    {
+      matcher: "/admin/products/:id",
+      method: "POST",
+      bodyParser: { sizeLimit: "2mb" },
+    },
+    {
       matcher: "/admin/product-knowledge/:product_id",
       method: "PUT",
       middlewares: [validateAndTransformBody(AdminPutProductKnowledge)],
