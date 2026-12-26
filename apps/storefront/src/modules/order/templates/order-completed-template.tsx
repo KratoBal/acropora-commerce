@@ -4,10 +4,12 @@ import { localeOf } from "@lib/i18n/locale"
 import { HttpTypes } from "@medusajs/types"
 
 import { arSzoveg } from "@lib/util/ar-szoveg"
+import type { BoltiResz } from "@lib/util/bolti-resz"
 import { convertToLocale } from "@lib/util/money"
 import { type Teljesites, boltiLepesek, sikeroldal } from "@lib/util/sikeroldal"
 import FoxpostLogo from "@modules/checkout/components/foxpost-logo"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import BoltiReszFigyelo from "@modules/order/components/bolti-resz-figyelo"
 import { clx } from "@modules/common/components/ui"
 
 type OrderCompletedTemplateProps = {
@@ -24,6 +26,12 @@ type OrderCompletedTemplateProps = {
    * oldal hianylistaja). Bejelentkezve a fiok rendelesei a bejarat, ott nincs szukseg erre.
    */
   vendeg?: boolean
+  /**
+   * Vegyes kosar, amelynek a bolti rendelese meg nincs itt (a4be01b3): a lap
+   * kiirja, hogy keszul, vagy hogy felvesszuk a kapcsolatot, es magatol
+   * frissul. `par` mellett mindig `null`.
+   */
+  boltiResz?: BoltiResz | null
 }
 
 /**
@@ -41,12 +49,15 @@ export default async function OrderCompletedTemplate({
   parBolti = false,
   countryCode,
   vendeg = false,
+  boltiResz = null,
 }: OrderCompletedTemplateProps) {
   const t = await vevoiForditas(localeOf(countryCode))
   const lap = sikeroldal(order, par, parBolti, t)
   const boltiSorok = lap.teljesitesek.flatMap((tj) => boltiLepesek(tj, t))
   const penz = (amount: number) =>
     convertToLocale({ amount, currency_code: order.currency_code })
+  const bolti = boltiResz && boltiResz.state !== "none" ? boltiResz : null
+  const boltiHianyzik = !!bolti && bolti.state !== "done"
 
   return (
     <div className="min-h-[calc(100vh-64px)] bg-acr-mist py-10 small:py-14">
@@ -101,6 +112,15 @@ export default async function OrderCompletedTemplate({
                   t={t}
                 />
               ))}
+              {bolti ? (
+                <>
+                  <BoltiReszBlokk resz={bolti} t={t} />
+                  <BoltiReszFigyelo
+                    orderId={order.id}
+                    kesz={bolti.state === "done"}
+                  />
+                </>
+              ) : null}
               {lap.rendelesekSzama > 1 ? (
                 <p
                   className="text-[13px] text-acr-ink"
@@ -171,6 +191,14 @@ export default async function OrderCompletedTemplate({
                 cimke={t("orderConfirmed.total")}
                 ertek={penz(lap.vegosszeg)}
               />
+              {boltiHianyzik ? (
+                <p
+                  className="text-[12px] text-acr-ink"
+                  data-testid="bolti-resz-nincs-benne"
+                >
+                  {t("orderConfirmed.pickupNotInTotal")}
+                </p>
+              ) : null}
               <Sor
                 cimke={t("orderConfirmed.orders")}
                 ertek={t("orderConfirmed.ordersCount", {
@@ -203,6 +231,53 @@ export default async function OrderCompletedTemplate({
           </aside>
         </div>
       </div>
+    </div>
+  )
+}
+
+/** A meg hianyzo (vagy epp most letrejott) bolti resz, okot nem mond. */
+function BoltiReszBlokk({
+  resz,
+  t,
+}: {
+  resz: Exclude<BoltiResz, { state: "none" }>
+  t: Translate
+}) {
+  return (
+    <div
+      className="border-2 border-acr-heritage bg-acr-mist px-4 py-4"
+      data-testid="bolti-resz"
+      data-allapot={resz.state}
+      role="status"
+    >
+      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-acr-heritage">
+        {t("orderConfirmed.pickupPartLabel")}
+      </p>
+      <p className="mt-1 text-[15px] font-medium text-acr-ink">
+        {t(
+          resz.state === "preparing"
+            ? "orderConfirmed.pickupPreparingTitle"
+            : resz.state === "contact"
+              ? "orderConfirmed.pickupContactTitle"
+              : "orderConfirmed.pickupDoneTitle",
+        )}
+      </p>
+      {resz.state !== "done" ? (
+        <>
+          <p className="mt-1 text-[13px] text-acr-ink">
+            {t(
+              resz.state === "preparing"
+                ? "orderConfirmed.pickupPreparingText"
+                : "orderConfirmed.pickupContactText",
+            )}
+          </p>
+          <ul className="mt-3 text-[13px] text-acr-ink">
+            {resz.items.map((tetel, i) => (
+              <li key={i}>{t("orderConfirmed.itemLine", tetel)}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </div>
   )
 }

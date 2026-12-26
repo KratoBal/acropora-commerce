@@ -19,6 +19,14 @@ vi.mock("@modules/checkout/components/foxpost-logo", () => ({
   default: () => <span data-testid="foxpost-logo" />,
 }))
 
+vi.mock("@modules/order/components/bolti-resz-figyelo", () => ({
+  default: ({ orderId, kesz }: { orderId: string; kesz: boolean }) => (
+    <span data-testid="figyelo" data-rendeles={orderId} data-kesz={`${kesz}`} />
+  ),
+}))
+
+import type { BoltiResz } from "@lib/util/bolti-resz"
+
 import OrderCompletedTemplate from "./order-completed-template"
 
 /*
@@ -341,4 +349,69 @@ describe("előre utalás és céges vásárlás a visszaigazoló lapon", () => {
     expect(o).toContain("CompanyTeszt Kft.")
     expect(o).toContain("Tax number12345676-2-13")
   })
+})
+
+/*
+  A HIANYZO BOLTI RESZ (a4be01b3). MI PIROSIT: a lap teljesnek latszik, mikozben
+  a bolti rendeles hianyzik; a ket allapot szovege felcserelodik; a vegosszeg
+  melle nem kerul oda, hogy a bolti resz nincs benne; a figyelo nem fut.
+*/
+const vegyesLap = async (boltiResz: BoltiResz | null) =>
+  render(
+    await OrderCompletedTemplate({
+      order: rendeles({ name: "Házhozszállítás" }),
+      countryCode: "hu",
+      boltiResz,
+    }),
+  )
+
+const tetelek = [{ title: "Bohóchal", quantity: 2 }]
+
+describe("a sikeroldal hiányzó bolti résznél", () => {
+  it("készül: ezt írja, a tételekkel, és figyel", async () => {
+    await vegyesLap({ state: "preparing", items: tetelek })
+    const blokk = screen.getByTestId("bolti-resz")
+    expect(blokk.textContent).toContain(
+      "A bolti átvételes rendelésed még készül",
+    )
+    expect(blokk.textContent).toContain("ne rendeld meg újra")
+    expect(blokk.textContent).toContain("Bohóchal · 2 db")
+    expect(screen.getByTestId("bolti-resz-nincs-benne")).toBeTruthy()
+    expect(screen.getByTestId("figyelo").getAttribute("data-kesz")).toBe(
+      "false",
+    )
+    expect(screen.getByTestId("figyelo").getAttribute("data-rendeles")).toBe(
+      "order_50",
+    )
+  })
+
+  it("késik: feldolgozás alatt, felvesszük a kapcsolatot, és tovább figyel", async () => {
+    await vegyesLap({ state: "contact", items: tetelek })
+    const blokk = screen.getByTestId("bolti-resz")
+    expect(blokk.textContent).toContain("feldolgozás alatt")
+    expect(blokk.textContent).toContain("Felvesszük veled a kapcsolatot")
+    expect(blokk.textContent).toContain("ne rendeld meg újra")
+    expect(screen.getByTestId("figyelo").getAttribute("data-kesz")).toBe(
+      "false",
+    )
+  })
+
+  it("létrejött, de a lap még nem látja: ezt mondja, és a figyelő bővít", async () => {
+    await vegyesLap({ state: "done", order_id: "order_51" })
+    expect(screen.getByTestId("bolti-resz").textContent).toContain(
+      "is létrejött",
+    )
+    expect(screen.queryByTestId("bolti-resz-nincs-benne")).toBeNull()
+    expect(screen.getByTestId("figyelo").getAttribute("data-kesz")).toBe("true")
+  })
+
+  it.each([null, { state: "none" } as const])(
+    "bolti rész nélkül (%j) se blokk, se figyelő",
+    async (resz) => {
+      await vegyesLap(resz)
+      expect(screen.queryByTestId("bolti-resz")).toBeNull()
+      expect(screen.queryByTestId("figyelo")).toBeNull()
+      expect(screen.queryByTestId("bolti-resz-nincs-benne")).toBeNull()
+    },
+  )
 })

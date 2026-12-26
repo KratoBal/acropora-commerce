@@ -1700,6 +1700,15 @@ export const en: Dictionary = {
       "We send the proforma invoice by e-mail, with an 8-day payment deadline. We pack your parcel once the payment has arrived; the tracking number appears when we have dispatched it.",
     pickupWhere: "Pick-up location: {name}, {address}.",
     pickupPayAtStore: "Available for pick-up in the store. Payment at pick-up.",
+    pickupPartLabel: "Store pick-up part",
+    pickupPreparingTitle: "Your store pick-up order is still being prepared",
+    pickupPreparingText:
+      "This page updates by itself. Please do not order it again.",
+    pickupContactTitle: "Your store pick-up order is being processed",
+    pickupContactText: "We will contact you. Please do not order it again.",
+    pickupDoneTitle: "Your store pick-up order has been created too",
+    pickupNotInTotal:
+      "The total does not include the amount of the store pick-up part.",
     summary: "Order summary",
     orderNumber: "Order number",
     payment: "Payment",

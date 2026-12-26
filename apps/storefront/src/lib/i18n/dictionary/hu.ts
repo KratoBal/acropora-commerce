@@ -1747,6 +1747,16 @@ export const hu = {
       "A díjbekérőt e-mailben küldjük, 8 napos fizetési határidővel. A csomagot a befizetés beérkezése után állítjuk össze; a követési szám akkor jelenik meg, amikor feladtuk.",
     pickupWhere: "Az átvétel helye: {name}, {address}.",
     pickupPayAtStore: "Az üzletben átvehető. Fizetés átvételkor.",
+    pickupPartLabel: "Bolti átvételes rész",
+    pickupPreparingTitle: "A bolti átvételes rendelésed még készül",
+    pickupPreparingText:
+      "Ez a lap magától frissül. Kérjük, ne rendeld meg újra.",
+    pickupContactTitle: "A bolti átvételes rendelésed feldolgozás alatt van",
+    pickupContactText:
+      "Felvesszük veled a kapcsolatot. Kérjük, ne rendeld meg újra.",
+    pickupDoneTitle: "A bolti átvételes rendelésed is létrejött",
+    pickupNotInTotal:
+      "A bolti átvételes rész összege nincs benne a végösszegben.",
     summary: "Rendelés összesítő",
     orderNumber: "Rendelésszám",
     payment: "Fizetés",

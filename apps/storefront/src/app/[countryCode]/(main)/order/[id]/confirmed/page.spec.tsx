@@ -7,6 +7,14 @@ const adat = vi.hoisted(() => ({
   suti: undefined as string | undefined,
   vevo: null as { id: string } | null,
   rendelesek: {} as Record<string, unknown>,
+  bolti: null as unknown,
+  boltiKerdes: [] as string[],
+}))
+vi.mock("@lib/data/bolti-resz", () => ({
+  retrievePickupState: async (id: string) => {
+    adat.boltiKerdes.push(id)
+    return adat.bolti
+  },
 }))
 vi.mock("@lib/data/cookies", () => ({
   getRendelesMegtekintes: async () => adat.suti,
@@ -40,14 +48,17 @@ vi.mock("@modules/order/templates/order-completed-template", () => ({
     par,
     parBolti,
     vendeg,
+    boltiResz,
   }: {
     order: { email: string }
     par: { id: string } | null
     parBolti?: boolean
     vendeg?: boolean
+    boltiResz?: { state: string } | null
   }) => (
     <div
       data-testid="reszletes"
+      data-bolti={boltiResz?.state ?? ""}
       data-par={par?.id ?? ""}
       data-par-bolti={String(parBolti ?? false)}
       data-vendeg={String(vendeg ?? false)}
@@ -66,6 +77,8 @@ afterEach(() => {
   adat.suti = undefined
   adat.vevo = null
   adat.rendelesek = {}
+  adat.bolti = null
+  adat.boltiKerdes = []
   delete process.env.ORDER_VIEW_SECRET
 })
 
@@ -196,6 +209,70 @@ describe("a rendelés-visszaigazoló lap", () => {
     expect(screen.getByTestId("reszletes").getAttribute("data-par-bolti")).toBe(
       "false",
     )
+  })
+
+  /*
+    A VEGYES KOSAR HIANYZO BOLTI RESZE (a4be01b3). MI PIROSIT: a lap nem adja
+    at a hatter allapotat a sablonnak; a meglevo parnal megis kerdez; a
+    letrejott bolti rendelest a tulajdonos nem kapja parkent; a meg be nem
+    bovitett sutivel az idegen-or kimarad.
+  */
+  const bejelentkezett = () => {
+    process.env.ORDER_VIEW_SECRET = "proba-titok-nem-valodi"
+    adat.suti = alairtMegtekintesSuti(["order_A"])!
+    adat.rendelesek = { order_A: rendeles("order_A") }
+  }
+
+  it.each(["preparing", "contact"])(
+    "a hiányzó bolti rész (%s) a sablonhoz jut, vendégnél is",
+    async (state) => {
+      bejelentkezett()
+      adat.bolti = { state, items: [] }
+      await lap("order_A")
+      expect(screen.getByTestId("reszletes").getAttribute("data-bolti")).toBe(
+        state,
+      )
+      expect(screen.getByTestId("reszletes").getAttribute("data-par")).toBe("")
+    },
+  )
+
+  it("ismert párnál nem kérdez rá a bolti részre", async () => {
+    bejelentkezett()
+    adat.suti = alairtMegtekintesSuti(["order_A", "order_P"])!
+    adat.rendelesek.order_P = rendeles("order_P")
+    await lap("order_A")
+    expect(adat.boltiKerdes).toEqual([])
+    expect(screen.getByTestId("reszletes").getAttribute("data-bolti")).toBe("")
+  })
+
+  it("idegennek a bolti részt sem kérdezi le", async () => {
+    adat.rendelesek = { order_A: rendeles("order_A") }
+    await lap("order_A")
+    expect(adat.boltiKerdes).toEqual([])
+  })
+
+  it("a létrejött bolti rendelés a tulajdonosnak azonnal pár", async () => {
+    adat.vevo = { id: "cus_1" }
+    adat.rendelesek = {
+      order_A: rendeles("order_A"),
+      order_B: rendeles("order_B"),
+    }
+    adat.bolti = { state: "done", order_id: "order_B" }
+    await lap("order_A")
+    const sablon = screen.getByTestId("reszletes")
+    expect(sablon.getAttribute("data-par")).toBe("order_B")
+    expect(sablon.getAttribute("data-par-bolti")).toBe("true")
+    expect(sablon.getAttribute("data-bolti")).toBe("")
+  })
+
+  it("a vendég a még be nem bővített sütivel a kész jelzést kapja, a párt még nem", async () => {
+    bejelentkezett()
+    adat.rendelesek.order_B = rendeles("order_B")
+    adat.bolti = { state: "done", order_id: "order_B" }
+    await lap("order_A")
+    const sablon = screen.getByTestId("reszletes")
+    expect(sablon.getAttribute("data-par")).toBe("")
+    expect(sablon.getAttribute("data-bolti")).toBe("done")
   })
 
   it("a nem létező, az idegen és a lejárt rendelés ugyanazt az oldalt adja", async () => {

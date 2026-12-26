@@ -4526,6 +4526,48 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Available for pick-up in the store. Payment at pick-up."
   },
   {
+    "key": "orderConfirmed.pickupPartLabel",
+    "group": "rendeles-leadva",
+    "hu": "Bolti átvételes rész",
+    "en": "Store pick-up part"
+  },
+  {
+    "key": "orderConfirmed.pickupPreparingTitle",
+    "group": "rendeles-leadva",
+    "hu": "A bolti átvételes rendelésed még készül",
+    "en": "Your store pick-up order is still being prepared"
+  },
+  {
+    "key": "orderConfirmed.pickupPreparingText",
+    "group": "rendeles-leadva",
+    "hu": "Ez a lap magától frissül. Kérjük, ne rendeld meg újra.",
+    "en": "This page updates by itself. Please do not order it again."
+  },
+  {
+    "key": "orderConfirmed.pickupContactTitle",
+    "group": "rendeles-leadva",
+    "hu": "A bolti átvételes rendelésed feldolgozás alatt van",
+    "en": "Your store pick-up order is being processed"
+  },
+  {
+    "key": "orderConfirmed.pickupContactText",
+    "group": "rendeles-leadva",
+    "hu": "Felvesszük veled a kapcsolatot. Kérjük, ne rendeld meg újra.",
+    "en": "We will contact you. Please do not order it again."
+  },
+  {
+    "key": "orderConfirmed.pickupDoneTitle",
+    "group": "rendeles-leadva",
+    "hu": "A bolti átvételes rendelésed is létrejött",
+    "en": "Your store pick-up order has been created too"
+  },
+  {
+    "key": "orderConfirmed.pickupNotInTotal",
+    "group": "rendeles-leadva",
+    "hu": "A bolti átvételes rész összege nincs benne a végösszegben.",
+    "en": "The total does not include the amount of the store pick-up part."
+  },
+  {
     "key": "orderConfirmed.summary",
     "group": "rendeles-leadva",
     "hu": "Rendelés összesítő",

@@ -1,0 +1,110 @@
+import { ALERT_AFTER_MINUTES, PICKUP_RETRY_SKIP_METADATA_KEY } from "../pickup-retry"
+import { computePickupState, pickupStateOperations, type PickupStateOperations } from "../pickup-state"
+
+const NOW = new Date("2026-12-26T12:00:00Z")
+const ago = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString()
+
+type Cart = NonNullable<Awaited<ReturnType<PickupStateOperations["cart"]>>>
+
+/** A shipped order (order_A, cart_A) whose pickup cart is still open. */
+const world = (over: { parent?: Partial<Cart>; pickup?: Partial<Cart> | null; pickupOrder?: string | null } = {}) => {
+  const parent: Cart = {
+    id: "cart_A",
+    completed_at: ago(5),
+    metadata: { acropora_pickup_cart_id: "cart_B" },
+    ...over.parent,
+  }
+  const pickup: Cart | null =
+    over.pickup === null
+      ? null
+      : {
+          id: "cart_B",
+          completed_at: null,
+          metadata: { acropora_parent_cart_id: "cart_A" },
+          items: [{ product_title: "Bohóchal", title: "M", quantity: 2 }],
+          ...over.pickup,
+        }
+  const ops: PickupStateOperations = {
+    cartOfOrder: async (id) => (id === "order_A" ? "cart_A" : null),
+    cart: async (id) => (id === "cart_A" ? parent : id === "cart_B" ? pickup : null),
+    orderOfCart: async (id) => (id === "cart_B" ? (over.pickupOrder ?? null) : null),
+  }
+  return ops
+}
+
+const stateOf = async (ops: PickupStateOperations) => (await computePickupState(ops, "order_A", NOW)).state
+
+describe("computePickupState", () => {
+  it("is preparing while the pickup order is missing for less than the alert time, with the lines", async () => {
+    expect(await computePickupState(world(), "order_A", NOW)).toEqual({
+      state: "preparing",
+      items: [{ title: "Bohóchal", quantity: 2 }],
+    })
+    expect(await stateOf(world({ parent: { completed_at: ago(ALERT_AFTER_MINUTES - 1) } }))).toBe("preparing")
+  })
+
+  it("asks for patience from the alert time on, the same constant as the retry job", async () => {
+    expect(await stateOf(world({ parent: { completed_at: ago(ALERT_AFTER_MINUTES) } }))).toBe("contact")
+    expect(await stateOf(world({ parent: { completed_at: ago(9 * 24 * 60) } }))).toBe("contact")
+  })
+
+  it("says contact at once when a person stopped the retry, and tells no reason", async () => {
+    const answer = await computePickupState(
+      world({
+        parent: {
+          metadata: {
+            acropora_pickup_cart_id: "cart_B",
+            [PICKUP_RETRY_SKIP_METADATA_KEY]: { at: ago(1), reason: "elfogyott", by: "Bolti Béla" },
+          },
+        },
+      }),
+      "order_A",
+      NOW
+    )
+    expect(answer.state).toBe("contact")
+    expect(JSON.stringify(answer)).not.toMatch(/elfogyott|Béla/)
+  })
+
+  it("a cleared stop mark does not count", async () => {
+    const metadata = { acropora_pickup_cart_id: "cart_B", [PICKUP_RETRY_SKIP_METADATA_KEY]: null }
+    expect(await stateOf(world({ parent: { metadata } }))).toBe("preparing")
+  })
+
+  it("names the pickup order once it exists, even long after", async () => {
+    const ops = world({
+      parent: { completed_at: ago(600) },
+      pickup: { completed_at: ago(1) },
+      pickupOrder: "order_B",
+    })
+    expect(await computePickupState(ops, "order_A", NOW)).toEqual({ state: "done", order_id: "order_B" })
+  })
+
+  it("says nothing for an ordinary order", async () => {
+    expect(await stateOf(world({ parent: { metadata: null } }))).toBe("none")
+    expect((await computePickupState(world(), "order_X", NOW)).state).toBe("none")
+  })
+
+  it("says nothing for a linked pickup cart that was emptied (failed placement, lines moved back)", async () => {
+    expect(await stateOf(world({ pickup: { items: [] } }))).toBe("none")
+  })
+
+  it("says nothing unless the pickup cart names the shipped cart back", async () => {
+    expect(await stateOf(world({ pickup: { metadata: { acropora_parent_cart_id: "cart_Z" } } }))).toBe("none")
+    expect(await stateOf(world({ pickup: null }))).toBe("none")
+  })
+})
+
+describe("pickupStateOperations", () => {
+  it("goes from the order to its cart and from the pickup cart to its order", async () => {
+    const asked: any[] = []
+    const graph = async (query: any) => {
+      asked.push(query)
+      return { data: [query.filters.order_id ? { cart_id: "cart_1" } : { order_id: "o_2" }] }
+    }
+    const ops = pickupStateOperations({ resolve: () => ({ graph }) } as never)
+    expect(await ops.cartOfOrder("o_1")).toBe("cart_1")
+    expect(await ops.orderOfCart("cart_2")).toBe("o_2")
+    expect(asked[0]).toMatchObject({ entity: "order_cart", filters: { order_id: "o_1" } })
+    expect(asked[1]).toMatchObject({ entity: "order_cart", filters: { cart_id: "cart_2" } })
+  })
+})
