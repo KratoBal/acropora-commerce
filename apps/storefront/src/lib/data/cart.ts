@@ -464,6 +464,21 @@ export async function initiatePaymentSession(
     ...(await getAuthHeaders()),
   }
 
+  // BACK FROM THE BANK, THEN ANOTHER WAY TO PAY: a split made for a shared card payment is undone first, and the buyer is
+  // told. No new session on half a cart: if that fails, the change stops here.
+  const vissza = await stripeVisszarendezesHivas(cart.id)
+  if (vissza === "sikertelen") {
+    return {
+      ok: false,
+      uzenet: fizetesHibaUzenet(undefined),
+      kod: fizetesHibaKod(undefined),
+    }
+  }
+  if (vissza === "elengedve") {
+    await setPenztarUzenet(cart.id, "visszakerult")
+    updateTag(await getCacheTag("carts"))
+  }
+
   try {
     await sdk.store.payment.initiatePaymentSession(cart, data, {}, headers)
   } catch (hiba) {
@@ -1033,6 +1048,17 @@ export async function placeOrder(
     valasz = await bont()
   } catch (elso) {
     hiba = elso
+    // the pickup lines came back from a dead shared payment: nothing was placed, the buyer checks the cart again
+    if (elso instanceof Error && elso.message.includes("pickup_lines_back")) {
+      await setPenztarUzenet(id, "visszakerult")
+      updateTag(await getCacheTag("carts"))
+      return {
+        ok: false,
+        uzenet:
+          "A bolti átvételes tételeidet visszatettük a kosárba, a rendelést még nem adtuk le. Nézd meg a végösszeget és a szállítást, mielőtt megrendeled.",
+        kod: "checkoutPayment.pickupLinesBack",
+      }
+    }
     // nothing was placed and nothing may be released: the cart's payment is someone else's choice now
     if (elso instanceof Error && elso.message.includes("payment_changed")) {
       updateTag(await getCacheTag("carts"))

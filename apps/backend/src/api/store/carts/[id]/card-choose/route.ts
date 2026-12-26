@@ -23,10 +23,11 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
     throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "The store pickup option is not bound")
   }
 
-  await chooseCardPayment(
+  const { rejoined } = await chooseCardPayment(
     req.params.id,
     sharedPaymentOperations(req.scope, { storePickupOptionId: storePickup.id })
   )
 
-  res.json({ ok: true })
+  // `rejoined`: the pickup lines came back to the cart, which the buyer is told
+  res.json({ ok: true, rejoined })
 }

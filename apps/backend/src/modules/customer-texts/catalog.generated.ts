@@ -4358,6 +4358,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "We cannot tell for sure whether your order was placed, and a hold may remain on your card. Go through the checkout again: the order button first checks whether it has already been placed. If an item is missing from your cart, it is not lost. If you get stuck, write to us."
   },
   {
+    "key": "checkoutPayment.pickupLinesBack",
+    "group": "penztar",
+    "hu": "A bolti átvételes tételeidet visszatettük a kosárba, a rendelést még nem adtuk le. Nézd meg a végösszeget és a szállítást, mielőtt megrendeled.",
+    "en": "We have put your in-store pickup items back into the cart, and your order has not been placed yet. Check the total and the delivery before you order."
+  },
+  {
     "key": "checkoutPayment.errPaymentChanged",
     "group": "penztar",
     "hu": "A fizetés időközben megváltozott, ezért a rendelést nem adtuk le. Ellenőrizd a kosarat és a fizetési módot, majd nyomd meg a Megrendel gombot.",
