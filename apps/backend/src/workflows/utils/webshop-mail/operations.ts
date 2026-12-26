@@ -1,6 +1,8 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
+import { isSharedCardPayment, stripeShareFactsOf } from "../../../modules/stripe-capture/share"
+import { closedUnsuccessfullyOf } from "../closed-unsuccessfully"
 import { cartOfOrder, completeSplitForCart } from "../complete-split-for-cart"
 import type { PaymentRole } from "../payment-eligibility"
 import { buildProviderRoleMap, orderPaymentRoleOf } from "../payment-providers"
@@ -36,6 +38,9 @@ export const mplPointOf = (data: unknown): { name: string; address: string; type
     (p.kind === "locker" ? "MPL csomagautomata" : p.kind === "postapont" ? "MPL Postapont" : null)
   return { name: p.name, address: typeof p.address === "string" ? p.address : "", type }
 }
+
+/** On a mixed cart's shipped order: its confirmation went without the pickup order (card 9bd4da02). */
+export const CONFIRMED_WITHOUT_PICKUP_KEY = "acropora_confirmation_without_pickup"
 
 const ORDER_FIELDS = [
   "id",
@@ -78,6 +83,38 @@ const sumOf = (amounts: number[]) => amounts.reduce((sum, amount) => sum + amoun
 export const orderMailOperations = (container: MedusaContainer, cancelledFromRows = false): OrderMailDeps => ({
   cartOf: (orderId) => cartOfOrder(container, orderId),
   completeSplit: (cartId) => completeSplitForCart(container, cartId),
+  orderOfCart: async (cartId) => {
+    const query = container.resolve(ContainerRegistrationKeys.QUERY)
+    const { data } = await query.graph({ entity: "order_cart", filters: { cart_id: cartId }, fields: ["order_id"] })
+    return (data?.[0] as { order_id?: string } | undefined)?.order_id ?? null
+  },
+  markWithoutPickup: async (orderId, without) => {
+    await container.resolve(Modules.ORDER).updateOrders([{ id: orderId, metadata: { [CONFIRMED_WITHOUT_PICKUP_KEY]: without } }])
+  },
+  shippedOrderOf: async (orderId) => {
+    const query = container.resolve(ContainerRegistrationKeys.QUERY)
+    const { data } = await query.graph({ entity: "order", filters: { id: orderId }, fields: ["canceled_at", "metadata"] })
+    const order = data?.[0] as { canceled_at?: unknown; metadata?: Record<string, unknown> | null } | undefined
+    return {
+      without_pickup: order?.metadata?.[CONFIRMED_WITHOUT_PICKUP_KEY] === true,
+      called_off: !!order?.canceled_at || (await closedUnsuccessfullyOf(container, [orderId])).has(orderId),
+    }
+  },
+  sharedHoldOf: async (orderId) => {
+    const query = container.resolve(ContainerRegistrationKeys.QUERY)
+    const { data } = await query.graph({
+      entity: "order",
+      filters: { id: orderId },
+      fields: ["payment_collections.payments.data", "payment_collections.payments.canceled_at"],
+    })
+    type Payment = { data?: unknown; canceled_at?: unknown } | null
+    const order = data?.[0] as { payment_collections?: ({ payments?: Payment[] | null } | null)[] | null } | undefined
+    const facts = (order?.payment_collections ?? [])
+      .flatMap((collection) => collection?.payments ?? [])
+      .flatMap((payment) => (payment && !payment.canceled_at ? [stripeShareFactsOf(payment.data)] : []))
+      .find((share) => isSharedCardPayment(share))
+    return facts ? { total: Number(facts.total) } : null
+  },
   livestockKinds: (orderId) => livestockKindsOfOrder(container, orderId),
   buyerCompany: (orderId) => buyerCompanyOfOrder(container, orderId),
   loadOrder: async (orderId): Promise<LoadedOrder | null> => {

@@ -173,6 +173,10 @@ describe("when the order confirmation goes", () => {
       deps: {
         cartOf: async () => ({ id: "cart_1", metadata }),
         completeSplit,
+        orderOfCart: async (): Promise<string | null> => "order_ship",
+        markWithoutPickup: async () => {},
+        shippedOrderOf: async () => ({ without_pickup: false, called_off: false }),
+        sharedHoldOf: async (): Promise<{ total: number } | null> => null,
         loadOrder: async (id: string) =>
           ({ order_ship: order("order_ship", 37), order_pick: order("order_pick", 38), order_1: order("order_1", 36) })[
             id
@@ -205,6 +209,85 @@ describe("when the order confirmation goes", () => {
     const mail = (result as { mail: { content: { subject: string; text: string } } }).mail
     expect(mail.content.subject).toBe("Rendeléseid visszaigazolása (#37 és #38)")
     expect(mail.content.text).toContain("Rendelés #38 (átvétel a boltban)")
+  })
+
+  /*
+    Card 9bd4da02: the pickup order could not be made at placement. What turns it red: the letter saying only the shipped
+    part is held, or nothing of the animal; the pickup letter not going when it is made later, going under a key that
+    can send it twice, or going for a called-off order; a pickup made in between named twice.
+  */
+  describe("the pickup order that could not be made at placement", () => {
+    const pendingSplit = (over: Record<string, unknown> = {}) => {
+      const marked: boolean[] = []
+      const { deps: base } = deps({ [PICKUP_CART_METADATA_KEY]: "cart_2" })
+      return {
+        marked,
+        deps: {
+          ...base,
+          completeSplit: async () => ({ order_ids: ["order_ship"], pending_pickup_cart_id: "cart_2" }),
+          orderOfCart: async (): Promise<string | null> => null,
+          markWithoutPickup: async (_id: string, without: boolean) => {
+            marked.push(without)
+          },
+          sharedHoldOf: async (): Promise<{ total: number } | null> => ({ total: 4000 }),
+          ...over,
+        },
+      }
+    }
+    const sent = (result: unknown) =>
+      (result as { mail: { idempotency_key: string; content: { subject: string; text: string }; render: { facts: Record<string, any> } } }).mail
+
+    it("says the whole shared hold with both parts and that the pickup part is still being made", async () => {
+      const { deps: d, marked } = pendingSplit()
+      const mail = sent(await prepareOrderPlacedMail("order_ship", d))
+      expect(mail.content.text).toContain(
+        `A kártyádon most zároltuk a teljes összeget: ${ft("4 000")}, ebből a kiszállítandó rész ${ft("1 000")}, a bolti átvételes rész ${ft("3 000")}.`
+      )
+      expect(mail.content.text).toContain("A bolti átvételes (élő állatos) rész rendelése még készül, arról külön visszaigazolást küldünk.")
+      expect(mail.render.facts.pickup_pending).toEqual({ held_total: 4000 })
+      expect(marked).toEqual([true])
+    })
+
+    it("without a shared card it names no amounts, only the pickup part to come", async () => {
+      const { deps: d } = pendingSplit({ sharedHoldOf: async () => null })
+      const mail = sent(await prepareOrderPlacedMail("order_ship", d))
+      expect(mail.content.text).not.toContain("teljes összeget")
+      expect(mail.content.text).toContain("arról külön visszaigazolást küldünk")
+      expect(mail.render.facts.pickup_pending).toEqual({})
+    })
+
+    it("a pickup order made in between is named here, and the mark is taken back", async () => {
+      const { deps: d, marked } = pendingSplit({ orderOfCart: async () => "order_pick" })
+      const mail = sent(await prepareOrderPlacedMail("order_ship", d))
+      expect(mail.content.subject).toBe("Rendeléseid visszaigazolása (#37 és #38)")
+      expect(mail.render.facts.pickup_pending).toBeUndefined()
+      expect(marked).toEqual([true, false])
+    })
+
+    const lateDeps = (parent: { without_pickup: boolean; called_off: boolean }) => ({
+      ...deps({ [PARENT_CART_METADATA_KEY]: "cart_1" }).deps,
+      shippedOrderOf: async () => parent,
+      sharedHoldOf: async () => ({ total: 4000 }),
+    })
+
+    it("the pickup order made later sends its own confirmation, under one key however often it is asked", async () => {
+      const d = lateDeps({ without_pickup: true, called_off: false })
+      const first = sent(await prepareOrderPlacedMail("order_pick", d))
+      const again = sent(await prepareOrderPlacedMail("order_pick", d))
+      expect([first.idempotency_key, again.idempotency_key]).toEqual(["order-placed-pickup:order_pick", "order-placed-pickup:order_pick"])
+      expect(first.content.text).toContain("Elkészült a bolti átvételes (élő állatos) rész rendelése is.")
+      expect(first.content.text).toContain("A fizetése a korábban zárolt összegből történik, új zárolás nincs.")
+      expect(first.content.text).not.toContain("zároltuk")
+      expect(first.render.facts.pickup_followup).toEqual({ shared_card: true })
+      expect(first.render.facts.orders).toMatchObject([{ display_id: 38, pickup: true }])
+    })
+
+    it.each([
+      ["the shipped letter named it", { without_pickup: false, called_off: false }, "pickup_half"],
+      ["the shipped order is called off", { without_pickup: true, called_off: true }, "parent_called_off"],
+    ])("sends nothing when %s", async (_name, parent, reason) => {
+      expect(await prepareOrderPlacedMail("order_pick", lateDeps(parent))).toEqual({ action: "skip", reason })
+    })
   })
 
   // MI PIROSÍT: ha az OS újraküldése (Feldolgozásra vár sor) a régi kulcson menne, és így elnyelné a modul
