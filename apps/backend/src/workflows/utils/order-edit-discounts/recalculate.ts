@@ -10,6 +10,9 @@
  *   - a fixed sum over the order (`across`, `once`) stays that sum, spread over the lines that had it, never more than they cost;
  *   - a buy-get reward and a coupon no longer readable are never more than their line costs (the line's share by pieces).
  *
+ * The piece limit of a percentage coupon allocated `once` holds for the whole order, so after a partial reduction its discount
+ * can come out smaller than it should.
+ *
  * A line added by the edit gets none, as before. No rule of the coupon is checked again (a minimum cart value among them: the
  * order met it when it was placed).
  */
