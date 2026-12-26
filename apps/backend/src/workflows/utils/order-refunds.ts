@@ -6,13 +6,15 @@ import { GIFT_CARD_MODULE } from "../../modules/gift-card"
 import type GiftCardModuleService from "../../modules/gift-card/service"
 import { LOYALTY_MODULE } from "../../modules/loyalty"
 import type LoyaltyModuleService from "../../modules/loyalty/service"
-import { GIVEN_BACK_METADATA_KEY } from "./cancel-on-unsuccessful-close"
+import { isCalledOff, settledByHand } from "./called-off"
 import { amountOf, giftCardCredits, type CreditLineRow } from "./gift-card-credit"
 import { reverseReference } from "./loyalty/ledger-rules"
 import { loyaltyCredits, pointsOfCredit } from "./loyalty/loyalty-credit"
 import { PARENT_ORDER_METADATA_KEY } from "./split-completion"
 import { STRIPE_PROVIDER_ID } from "./stripe-config"
-import { refundedBeforeCancel, transferRefundMarkOf } from "./transfer-refund-mark"
+import { refundedBeforeCancel, refundedByPerson, transferRefundMarkOf } from "./transfer-refund-mark"
+
+export { isCalledOff }
 
 /**
  * WHAT GOES BACK TO THE CUSTOMER OF A CALLED-OFF ORDER, PART BY PART (card e909a98d): each means of payment with its own amount
@@ -76,10 +78,6 @@ export const ORDER_REFUND_FIELDS = [
   "payment_collections.payments.refunds.note",
 ]
 
-/** Cancelled in Medusa, or closed as unsuccessful (which may not cancel: a shipped parcel's order). */
-export const isCalledOff = (order: { status?: string | null }, business: string | null): boolean =>
-  order.status === "canceled" || business === "closed_unsuccessfully"
-
 const sum = (rows: ({ amount?: unknown } | null)[] | null | undefined) =>
   (rows ?? []).reduce((total, row) => total + amountOf(row?.amount), 0)
 
@@ -95,11 +93,6 @@ const redemptionsOf = (order: RefundOrder) =>
         })
     ).values(),
   ]
-
-const settledByHand = (metadata: RefundOrder["metadata"]): boolean => {
-  const mark = metadata?.[GIVEN_BACK_METADATA_KEY] as { settled_at?: unknown } | null | undefined
-  return typeof mark?.settled_at === "string" && mark.settled_at !== ""
-}
 
 const KIND_OF_PROVIDER: Record<string, OrderMoneyPart["kind"]> = {
   [STRIPE_PROVIDER_ID]: "card",
@@ -152,7 +145,10 @@ export const calledOffMoneyParts = (
     const kind = KIND_OF_PROVIDER[payment.provider_id ?? ""] ?? "other"
     const so = money.get(kind) ?? { whole: 0, done: 0 }
     so.whole += captured
-    so.done += settled ? captured : Math.min(captured, kind === "card" || !bookedByCancel ? sum(payment.refunds) : refundedBeforeCancel(payment.refunds, order.metadata))
+    // a card refund is Stripe's money whoever booked it; another kind's booking by a cancellation moved nothing
+    const wentBack =
+      kind === "card" ? sum(payment.refunds) : bookedByCancel ? refundedBeforeCancel(payment.refunds, order.metadata) : refundedByPerson(payment.refunds)
+    so.done += settled ? captured : Math.min(captured, wentBack)
     money.set(kind, so)
   }
   // a person's record of the transfer sent back (`transfer-refund-mark.ts`) speaks for the transfer part only

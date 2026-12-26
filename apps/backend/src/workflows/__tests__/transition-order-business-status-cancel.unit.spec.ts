@@ -57,6 +57,8 @@ const run = async (
       },
     }),
     query: asValue({ graph: async () => ({ data: order ? [order] : [] }) }),
+    // a move into Készletezés runs under the order's payment lock (card 33b57a00)
+    [Modules.LOCKING]: asValue({ execute: async (_key: string, job: () => Promise<unknown>) => job() }),
     [Modules.ORDER]: asValue({
       updateOrders: async (rows: { id: string; metadata: Record<string, unknown> }[]) => {
         calls.push("mark")
