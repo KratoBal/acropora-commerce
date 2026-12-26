@@ -4,9 +4,9 @@ import {
   listCategories,
   listNonEmptyRootCategories,
 } from "@lib/data/categories"
-import { getRegion } from "@lib/data/regions"
+import { getRegion, listRegions } from "@lib/data/regions"
 import { translator } from "@lib/i18n/dictionary"
-import { localeOf } from "@lib/i18n/locale"
+import { LOCALES, localeOf, segmentFor } from "@lib/i18n/locale"
 import { indexelhetoRobots, lapCim, openGraph } from "@lib/seo/oldal-metaadat"
 import { kategoriaListaCanonical } from "@lib/util/lap-canonical"
 import { uresKategoriak } from "@lib/util/ures-kategoriak"
@@ -48,8 +48,25 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 */
 export const revalidate = 300
 
+/*
+  Built with the image in both languages (card a0f0f728): a new server starts with a good page, so a failing read keeps it. The page's
+  reads are done here first: if the backend does not answer, the page is left out of the image (built on demand) instead of failing it.
+*/
 export async function generateStaticParams() {
-  return []
+  try {
+    const regions = await listRegions()
+    const countries = (regions ?? []).flatMap(
+      (r) => r.countries?.flatMap((c) => (c.iso_2 ? [c.iso_2] : [])) ?? [],
+    )
+    const segments = countries.flatMap((country) =>
+      LOCALES.map((locale) => segmentFor(country, locale)),
+    )
+    await Promise.all(segments.map(kategoriaCsoportok))
+    return segments.map((countryCode) => ({ countryCode }))
+  } catch (error) {
+    console.warn("[kategoriak] not built with the image:", error)
+    return []
+  }
 }
 
 async function kategoriaCsoportok(
