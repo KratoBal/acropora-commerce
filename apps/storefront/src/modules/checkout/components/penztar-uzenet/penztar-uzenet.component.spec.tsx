@@ -15,6 +15,8 @@ describe("the sentence of a refused placement", () => {
     ["sikertelen", "checkoutPayment.errNotPlacedHoldKept"],
     ["leadva", "checkoutPayment.errOrderMadeNoPage"],
     ["visszakerult", "checkoutPayment.pickupLinesBack"],
+    ["masikKosar", "checkoutPayment.otherCartStarted"],
+    ["masikKosarLevelNelkul", "checkoutPayment.otherCartStartedNoMail"],
   ] as const)("says it as an alert: %s", (fajta, kulcs) => {
     render(<PenztarUzenet fajta={fajta} />)
     expect(screen.getByRole("alert").textContent).toBe(kulcs)

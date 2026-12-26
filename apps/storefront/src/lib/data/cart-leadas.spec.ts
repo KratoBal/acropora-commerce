@@ -385,13 +385,49 @@ describe("leadás gombnyomás nélkül", () => {
     expect(sutik.set).not.toHaveBeenCalled()
   })
 
-  it("közben másik kosár lett a sütiben: a régit nem adja le", async () => {
-    valaszok(RENDELES)
+  // mi pirosít: ha a régit leadja; ha azt mondja, hogy nem adtuk le; ha levelet ígér egy levél nélküli boltban
+  it.each([
+    [
+      "levelező bolt",
+      { mail_on: true },
+      "masikKosar",
+      "otherCartStarted",
+      true,
+    ],
+    [
+      "kikapcsolt levelek",
+      { mail_on: false },
+      "masikKosarLevelNelkul",
+      "otherCartStartedNoMail",
+      false,
+    ],
+    [
+      "nem olvasható állapot",
+      new Error("502"),
+      "masikKosarLevelNelkul",
+      "otherCartStartedNoMail",
+      false,
+    ],
+  ] as const)(
+    "közben másik kosár lett a sütiben: a régit nem adja le (%s)",
+    async (_nev, allapot, fajta, kulcs, level) => {
+      sdk.client.fetch.mockImplementation(async (ut: string) => {
+        if (ut !== "/health/mail-redirect")
+          throw new Error(`váratlan út: ${ut}`)
+        if (allapot instanceof Error) throw allapot
+        return allapot
+      })
 
-    expect(await placeOrder("cart_regi", "hu", gombNelkul)).toMatchObject({
-      kod: "checkoutPayment.errPaymentChanged",
-    })
+      const eredmeny = await placeOrder("cart_regi", "hu", gombNelkul)
 
-    expect(hivas("/complete-split")).toHaveLength(0)
-  })
+      expect(eredmeny).toMatchObject({
+        ok: false,
+        kod: `checkoutPayment.${kulcs}`,
+      })
+      expect(/e-mail/.test(eredmeny.ok ? "" : eredmeny.uzenet)).toBe(level)
+      // the sentence is bound to the cart the buyer now has
+      expect(sutik.set).toHaveBeenCalledWith("cart_1", fajta)
+      expect(hivas("/complete-split")).toHaveLength(0)
+    },
+  )
 })
