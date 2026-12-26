@@ -58,7 +58,9 @@ import {
   getCacheTag,
   getCartId,
   removeCartId,
+  removePenztarUzenet,
   setCartId,
+  setPenztarUzenet,
   setRendelesMegtekintes,
 } from "./cookies"
 import { getRegion } from "./regions"
@@ -971,6 +973,9 @@ export async function placeOrder(
     }
   }
 
+  // the last attempt's sentence does not stay beside the new one
+  await removePenztarUzenet()
+
   const headers = {
     ...(await getAuthHeaders()),
   }
@@ -1044,6 +1049,8 @@ export async function placeOrder(
       redirect(
         `/${segmentInLanguageOf(orszag ?? "hu", oldalSzegmens)}/cart?${ELKELT_PARAM}=${encodeURIComponent(elkeltParam(elkeltek))}`,
       )
+    if (visszarendezes === "elengedve" || visszarendezes === "sikertelen")
+      await setPenztarUzenet(id, visszarendezes)
     if (visszarendezes === "elengedve")
       return {
         ok: false,
