@@ -1305,3 +1305,26 @@ a:has(> [data-link-folyamatban]) {
 body:has([data-testid="shipping-valassz-pont-uzenet"]) .cart-shipping-fuggoben {
   display: block;
 }
+
+/*
+ * ON A PHONE EVERY FIELD IS 16 PX OR MORE (card 48cc30fb): iOS Safari zooms the whole page into a field whose text is smaller
+ * than 16 px as soon as it takes the focus, and leaves it zoomed. Measured at 390 wide before this rule: 41 of 45 fields were
+ * 12.5 to 15 px. One rule for all of them, so a new field needs nothing; `!important` because a field states its size with a
+ * utility class (`text-[15px]`) that must lose here and keep winning on a desktop. The buyer can still pinch: the viewport
+ * meta sets no `maximum-scale` and must not.
+ */
+@media (max-width: 1023.98px) {
+  input:not(
+    [type="checkbox"],
+    [type="radio"],
+    [type="range"],
+    [type="button"],
+    [type="submit"],
+    [type="reset"]
+  ),
+  select,
+  textarea,
+  [contenteditable="true"] {
+    font-size: 16px !important;
+  }
+}
