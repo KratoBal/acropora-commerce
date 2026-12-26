@@ -232,6 +232,7 @@ const makeShop = (carts: SplitCart[], split: Record<string, string[]>): Shop => 
       const c = get(id)
       c.payment_provider_id = provider
       c.shared_payment = true
+      c.payment_intent_id = "pi_1"
       if (joined) {
         return { ...(joined as object), joined: true }
       }
@@ -1378,5 +1379,58 @@ describe("a placement that names the confirmed payment", () => {
     const first = await completeSplitCart("cart_1", shop.ops, onlineCard)
 
     expect(await completeSplitCart("cart_1", shop.ops, onlineCard, { paymentIntent: "pi_2" })).toEqual(first)
+  })
+})
+
+// t-20261226-vegyes-vissza: back from the bank page of a shared card payment the cart stays split
+describe("a shared payment left at the bank, then another way to pay", () => {
+  const onlineCard = { ...config, onlineCardProviderIds: [STRIPE] }
+  /** The split made and shared, then the shipped session replaced (Medusa's payment-sessions route, unaware of the split). */
+  const leftAtTheBank = async () => {
+    const shop = vegyes()
+    await startCardPayment("cart_1", shop.ops, CARD)
+    const shipped = shop.carts.get("cart_1")!
+    shipped.payment_provider_id = COD
+    shipped.payment_intent_id = null
+    shipped.shared_payment = false
+    shop.log.length = 0
+    return shop
+  }
+  const lines = (shop: Shop) => shop.carts.get("cart_1")!.items.map((l) => l.variant_id).sort()
+
+  it("the completion places nothing: the pickup lines come back first", async () => {
+    const shop = await leftAtTheBank()
+
+    await expect(completeSplitCart("cart_1", shop.ops, onlineCard)).rejects.toThrow("pickup_lines_back")
+
+    expect(shop.carts.get("cart_1")!.order_id).toBeNull()
+    expect(lines(shop)).toEqual(["v_eszkoz", "v_korall"])
+    expect(shop.carts.get("cart_1")!.payment_provider_id).toBe(COD)
+  })
+
+  it("and placed again it is two orders, the whole cart", async () => {
+    const shop = await leftAtTheBank()
+    await completeSplitCart("cart_1", shop.ops, onlineCard).catch(() => undefined)
+
+    expect((await completeSplitCart("cart_1", shop.ops, onlineCard)).order_ids).toHaveLength(2)
+  })
+
+  it("the rejoin brings them back too, and leaves the chosen payment", async () => {
+    const shop = await leftAtTheBank()
+
+    expect(await rejoinAndClearSharedSplit("cart_1", shop.ops)).toEqual({ rejoined: true })
+
+    expect(lines(shop)).toEqual(["v_eszkoz", "v_korall"])
+    expect(shop.carts.get("cart_1")!.payment_provider_id).toBe(COD)
+  })
+
+  it("card again (card-choose) shows the whole cart before the button", async () => {
+    const shop = vegyes()
+    await startCardPayment("cart_1", shop.ops, CARD)
+
+    await chooseCardPayment("cart_1", shop.ops)
+
+    expect(lines(shop)).toEqual(["v_eszkoz", "v_korall"])
+    expect(shop.carts.get("cart_1")!.payment_provider_id).toBeNull()
   })
 })

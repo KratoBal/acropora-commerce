@@ -182,6 +182,10 @@ export type SplitOperations = {
    * finds the state it left (`SPLIT_LOCK_KEY`).
    */
   withLock<T>(cartId: string, job: () => Promise<T>): Promise<T>
+  /** Deletes the cart's payment sessions (the customer is changing method). */
+  clearPayment(cartId: string): Promise<void>
+  /** The lock Medusa's cart completion takes (keyed by the cart id): while held, no order can be made of the cart. */
+  withCartLock<T>(cartId: string, job: () => Promise<T>): Promise<T>
 }
 
 /**
@@ -353,6 +357,9 @@ export const completeSplitCart = (
   expected?: ExpectedPayment
 ): Promise<SplitResult> => ops.withLock(cartId, () => completeSplitCartLocked(cartId, ops, config, expected))
 
+/** The marker the storefront reads: it redraws the cart, says what happened, and asks for the button again. */
+export const PICKUP_LINES_CAME_BACK = "pickup_lines_back: the pickup items are back in the cart, so it was not placed"
+
 const completeSplitCartLocked = async (
   cartId: string,
   ops: SplitOperations,
@@ -410,6 +417,16 @@ const completeSplitCartLocked = async (
       return { order_ids: [cart.order_id], pending_pickup_cart_id: null }
     }
     return finishPickup(ops, cart.order_id, cartId, pickupCartId, config.payAtStoreProviderId)
+  }
+
+  // THE SHARED PAYMENT DIED AND THE CART STAYED SPLIT (measured: back from the bank, then cash on delivery): placing now would
+  // make the shipped order without the pickup lines, and a pickup order that can never be paid. They come back, nothing is
+  // placed, and the buyer sees the whole cart again.
+  if (pickupCartId && !cart.shared_payment) {
+    const pickup = await mustLoad(ops, pickupCartId)
+    if (!pickup.completed_at && leftBehind(cart, pickup) && (await rejoinSharedSplitUnderLock(cartId, ops)).rejoined) {
+      throw new MedusaError(MedusaError.Types.NOT_ALLOWED, PICKUP_LINES_CAME_BACK)
+    }
   }
 
   // THE PRICES AT THE MOMENT OF PLACING (card ae3b5c4d): an ended or started sale must not be charged at the old price. A card payment
@@ -647,10 +664,6 @@ export type SharedPaymentOperations = SplitOperations & {
   ): Promise<Record<string, unknown>>
   /** Removes the cash-on-delivery fee lines, if any: a card payment owes none. */
   dropCashOnDeliveryFee(cartId: string): Promise<void>
-  /** Deletes the cart's payment sessions (the customer is changing method). */
-  clearPayment(cartId: string): Promise<void>
-  /** The lock Medusa's cart completion takes (keyed by the cart id): while held, no order can be made of the cart. */
-  withCartLock<T>(cartId: string, job: () => Promise<T>): Promise<T>
 }
 
 export type SharedPaymentStart = {
@@ -825,56 +838,74 @@ export const rejoinAndClearSharedSplit = (
    */
   ownCard?: { providerIds: string[] }
 ): Promise<{ rejoined: boolean; order_id?: string; released?: boolean }> =>
-  ops.withLock(cartId, async () => {
-    const outcome = await ops.withCartLock(cartId, async () => {
-      const cart = await mustLoad(ops, cartId)
+  ops.withLock(cartId, () => rejoinSharedSplitUnderLock(cartId, ops, ownCard))
 
-      if (cart.completed_at || cart.order_id) {
-        return { orderId: cart.order_id }
-      }
+/**
+ * The pickup half still carries the shared intent and the shipped cart does not
+ * any more: that payment is dead. Both halves of a live one name the same intent
+ * (also when the pickup part is 0 Ft, and the shipped session looks unshared).
+ */
+const leftBehind = (cart: SplitCart, pickup: SplitCart): boolean =>
+  pickup.shared_payment &&
+  !(pickup.payment_intent_id && cart.payment_intent_id === pickup.payment_intent_id)
 
-      const release = async () => {
-        await ops.clearPayment(cartId)
-        if ((await mustLoad(ops, cartId)).payment_provider_id) {
-          throw new MedusaError(
-            MedusaError.Types.UNEXPECTED_STATE,
-            `The card hold of cart ${cartId} could not be released, so nothing was moved`
-          )
-        }
-      }
+/** `rejoinAndClearSharedSplit` for a caller that already holds the split's lock. */
+export const rejoinSharedSplitUnderLock = async (
+  cartId: string,
+  ops: SplitOperations,
+  ownCard?: { providerIds: string[] }
+): Promise<{ rejoined: boolean; order_id?: string; released?: boolean }> => {
+  const outcome = await ops.withCartLock(cartId, async () => {
+    const cart = await mustLoad(ops, cartId)
 
-      const pickupCartId = await linkedPickupCartId(ops, cart)
-      const pickupPlaced = pickupCartId ? !!(await mustLoad(ops, pickupCartId)).completed_at : false
+    if (cart.completed_at || cart.order_id) {
+      return { orderId: cart.order_id }
+    }
 
-      // a placed pickup order rides on the same intent: its money is left alone
-      if (pickupPlaced) return {}
-
-      if (pickupCartId && cart.shared_payment) {
-        await release()
-        return { pickupCartId }
-      }
-
-      if (!cart.payment_provider_id || !ownCard?.providerIds.includes(cart.payment_provider_id)) {
-        return {}
-      }
-      await release()
-      return { releasedOwn: true }
-    })
-
-    if (!outcome.pickupCartId) {
-      return {
-        rejoined: false,
-        ...(outcome.orderId ? { order_id: outcome.orderId } : {}),
-        ...(outcome.releasedOwn ? { released: true } : {}),
+    const release = async () => {
+      await ops.clearPayment(cartId)
+      if ((await mustLoad(ops, cartId)).payment_provider_id) {
+        throw new MedusaError(
+          MedusaError.Types.UNEXPECTED_STATE,
+          `The card hold of cart ${cartId} could not be released, so nothing was moved`
+        )
       }
     }
 
-    // outside the cart's lock: Medusa's line workflows take it themselves
-    await movePickupLinesBack(ops, cartId, outcome.pickupCartId)
-    await ops.clearPayment(outcome.pickupCartId)
+    const pickupCartId = await linkedPickupCartId(ops, cart)
+    const pickup = pickupCartId ? await mustLoad(ops, pickupCartId) : null
 
-    return { rejoined: true }
+    // a placed pickup order rides on the same intent: its money is left alone
+    if (pickup?.completed_at) return {}
+
+    // the pickup half alone still carries it when the buyer came back from the bank and chose another way: its lines
+    // come back all the same, and the shipped cart keeps what was chosen
+    if (pickupCartId && pickup && (cart.shared_payment || leftBehind(cart, pickup))) {
+      if (cart.shared_payment) await release()
+      return { pickupCartId }
+    }
+
+    if (!cart.payment_provider_id || !ownCard?.providerIds.includes(cart.payment_provider_id)) {
+      return {}
+    }
+    await release()
+    return { releasedOwn: true }
   })
+
+  if (!outcome.pickupCartId) {
+    return {
+      rejoined: false,
+      ...(outcome.orderId ? { order_id: outcome.orderId } : {}),
+      ...(outcome.releasedOwn ? { released: true } : {}),
+    }
+  }
+
+  // outside the cart's lock: Medusa's line workflows take it themselves
+  await movePickupLinesBack(ops, cartId, outcome.pickupCartId)
+  await ops.clearPayment(outcome.pickupCartId)
+
+  return { rejoined: true }
+}
 
 /**
  * THE CUSTOMER CHOSE CARD PAYMENT FOR A MIXED CART, before any intent: the
@@ -882,8 +913,10 @@ export const rejoinAndClearSharedSplit = (
  * the amount the card will be charged, and nothing is started yet. The intent
  * starts at placement (`startCardPayment`).
  */
-export const chooseCardPayment = (cartId: string, ops: SharedPaymentOperations): Promise<void> =>
+export const chooseCardPayment = (cartId: string, ops: SharedPaymentOperations): Promise<{ rejoined: boolean }> =>
   ops.withLock(cartId, async () => {
+    // after a shared payment left at the bank the cart is still split: the review must show all of it
+    const { rejoined } = await rejoinSharedSplitUnderLock(cartId, ops)
     const cart = await mustLoad(ops, cartId)
 
     if (cart.completed_at) {
@@ -892,6 +925,7 @@ export const chooseCardPayment = (cartId: string, ops: SharedPaymentOperations):
 
     await ops.clearPayment(cartId)
     await ops.dropCashOnDeliveryFee(cartId)
+    return { rejoined }
   })
 
 /**

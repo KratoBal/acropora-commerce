@@ -381,6 +381,20 @@ export const splitCompletionOperations = (
     withLock: (cartId, job) =>
       container.resolve(Modules.LOCKING).execute(SPLIT_LOCK_KEY(cartId), job, { timeout: 60 }),
 
+    // the key `completeCartWorkflow` locks on (`acquireLockStep({ key: cart id })`)
+    withCartLock: (cartId, job) =>
+      container.resolve(Modules.LOCKING).execute(cartId, job, { timeout: 60 }),
+
+    clearPayment: async (cartId) => {
+      const raw = await loadRawCart(container, cartId)
+      const sessions = (raw?.payment_collection?.payment_sessions ?? []) as { id?: string }[]
+      const ids = sessions.map((session) => session?.id).filter((id): id is string => !!id)
+
+      if (ids.length) {
+        await deletePaymentSessionsWorkflow(container).run({ input: { ids } })
+      }
+    },
+
     warn: (message) => logger.warn(message),
   }
 }
@@ -457,20 +471,6 @@ export const sharedPaymentOperations = (
       await deleteLineItemsWorkflow(container).run({
         input: { cart_id: cartId, ids: plan.removeIds },
       })
-    }
-  },
-
-  // the key `completeCartWorkflow` locks on (`acquireLockStep({ key: cart id })`)
-  withCartLock: (cartId, job) =>
-    container.resolve(Modules.LOCKING).execute(cartId, job, { timeout: 60 }),
-
-  clearPayment: async (cartId) => {
-    const raw = await loadRawCart(container, cartId)
-    const sessions = (raw?.payment_collection?.payment_sessions ?? []) as { id?: string }[]
-    const ids = sessions.map((session) => session?.id).filter((id): id is string => !!id)
-
-    if (ids.length) {
-      await deletePaymentSessionsWorkflow(container).run({ input: { ids } })
     }
   },
 })

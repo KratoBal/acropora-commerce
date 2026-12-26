@@ -1,4 +1,4 @@
-const chooseCardPayment = jest.fn(async () => undefined)
+const chooseCardPayment = jest.fn(async () => ({ rejoined: true }))
 const sharedPaymentOperations = jest.fn(() => ({ ops: true }))
 jest.mock("../../../../../../workflows/utils/split-completion", () => ({
   chooseCardPayment: (...a: unknown[]) => (chooseCardPayment as any)(...a),
@@ -25,6 +25,6 @@ describe("POST /store/carts/:id/card-choose", () => {
     }
     expect((chooseCardPayment.mock.calls[0] as unknown[])[0]).toBe("cart_1")
     expect((sharedPaymentOperations.mock.calls[0] as unknown[])[1]).toEqual({ storePickupOptionId: "so_bolt" })
-    expect(res.json).toHaveBeenCalledWith({ ok: true })
+    expect(res.json).toHaveBeenCalledWith({ ok: true, rejoined: true })
   })
 })
