@@ -23,7 +23,9 @@ import { updateCartPromotionsWorkflow } from "@medusajs/medusa/core-flows"
  * AND THE PICKUP ORDER IS NEVER DEARER THAN ACCEPTED (acrobot, 82380): the
  * codes that discounted the pickup cart at the split are written on it, and
  * without their discount there is no pickup order; the cart stays pending and
- * the OS lists it for a person.
+ * the OS lists it for a person. The same when a campaign budget that counts
+ * MONEY runs out with the shipped order: nothing is given back for it, the
+ * pickup cart stays pending, and a person decides.
  */
 
 /** On the pickup cart: the codes that gave it a discount when the cart was split. */
