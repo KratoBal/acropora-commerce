@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest"
 /**
  * A LEIRASOKBA AGYAZOTT, A REGI PLATFORMRÓL MENTETT KEPEK A KIRAKATBAN (K4, card c49fa456, 2026-12-18).
  *
- * Az OS a vetitesnel a regi platform (shop.unas.hu) ot kepenek cimet a bolt sajat utjara irja at (`/images/leiras/unas-<nev>`): ez a
+ * Az OS a vetitesnel a regi platform (shop.unas.hu) hat kepenek cimet a bolt sajat utjara irja at (`/images/leiras/unas-<nev>`): ez a
  * fajlok oldala. PAR: acropora-os `apps/api/src/integrations/medusa/medusa-description-images.ts`, `SAVED_IMAGE_COPIES`. Ket repo, kozos
  * csomag nelkul: ha egy nev ott elter az itteni fajlnevtol, a kep CSENDBEN eltorik azon az egy lapon. A lenyomat a 2026-09-07-i mentes
  * jegyzekebol valo (a mentett fajlok sha256-ja): igy egy cserelt vagy csonkolt fajl is pirosit.
@@ -16,6 +16,8 @@ import { describe, expect, it } from "vitest"
 const MAPPA = join(__dirname, "../../../public/images/leiras")
 
 const MENTETT: Record<string, string> = {
+  "unas-aquaforest-bio-sand-75kg.png":
+    "3ce5465840ee9dde6131eb3da54cdb2077ff950be5f079775c1a48c6ee6a6091",
   "unas-catalog-07.jpeg":
     "0092de44f7b94a136e94999a54eb97d6c03482c893cf41e10c51497e75b75a06",
   "unas-catalog-08.jpeg":
