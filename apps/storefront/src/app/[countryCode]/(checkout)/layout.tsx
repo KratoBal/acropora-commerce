@@ -5,6 +5,7 @@ import { STORE_NAME } from "@lib/store"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import ChevronDown from "@modules/common/icons/chevron-down"
 import Footer from "@modules/layout/templates/footer"
+import LepesGorditas from "@modules/checkout/components/lepes-gorditas"
 
 /**
  * A PENZTAR SAJAT, SZUKITETT FEJLECE MARAD (fizetesnel bevett: nincs menu, ami elvinne a vevot), DE A VALODI LOGOVAL, ES A
@@ -60,6 +61,7 @@ export default async function CheckoutLayout({
         </div>
         <div className="relative" data-testid="checkout-container">
           {children}
+          <LepesGorditas />
         </div>
       </div>
       <Footer countryCode={countryCode} szukitett />

@@ -40,6 +40,7 @@ export default function PenztarUzenet({
       tabIndex={-1}
       className="mb-6 border border-red-700 bg-red-50 px-4 py-3 text-[14px] leading-[20px] text-red-700"
       data-testid="penztar-uzenet"
+      data-penztar-uzenet=""
     >
       {mondat}
     </p>
