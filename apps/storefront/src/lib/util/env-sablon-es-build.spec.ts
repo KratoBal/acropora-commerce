@@ -41,6 +41,14 @@ export const NEM_KELL_ARG: Record<string, string> = {
     "Medusa Payments maradvany, nem hasznaljuk",
 }
 
+/** Szerveroldali kapcsolok, amelyeket az EPITES olvas (elore epitett lapok, next.config fejlecei): nekik is ARG + ENV kell. */
+export const EPITESKOR_IS_KELL: Record<string, string> = {
+  ACROPORA_A2_AKTIV: "az elore epitett lapok fejlece",
+  CSP_ERVENYESITES: "a next.config fejlecei",
+  ACROPORA_OS_KEP_ORIGIN: "a next.config fejlecei",
+  FOGYASZTOBARAT_REFERER: "az elore epitett jogi lapok letoltese",
+}
+
 const KIHAGY = new Set([
   "node_modules",
   ".next",
@@ -140,6 +148,16 @@ describe("a Dockerfile epito szakasza minden olvasott NEXT_PUBLIC_ valtozohoz AR
           `${nev} (olvassa: ${fajl}; ARG ${arg ? "van" : "NINCS"}, ENV ${env ? "van" : "NINCS"})`,
         )
     }
+    expect(hianyos).toEqual([])
+  })
+
+  it("a build altal olvasott szerveroldali kapcsolok is kapnak ARG-ot es ENV-et", () => {
+    const sorok = epitoSzakasz().split("\n")
+    const hianyos = Object.keys(EPITESKOR_IS_KELL).filter(
+      (nev) =>
+        !sorok.includes("ARG " + nev + "=") ||
+        !sorok.includes("ENV " + nev + "=$" + nev),
+    )
     expect(hianyos).toEqual([])
   })
 
