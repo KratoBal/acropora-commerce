@@ -1,4 +1,5 @@
 import { PICKUP_RETRY_SKIP_METADATA_KEY, pickupRetryOperations } from "../pickup-retry"
+import { ORDER_BUSINESS_STATUS_MODULE } from "../../../modules/order-business-status"
 import { PARENT_CART_METADATA_KEY, PICKUP_CART_METADATA_KEY } from "../split-completion"
 
 /**
@@ -80,24 +81,31 @@ describe("the pickup retry's candidate query", () => {
 })
 
 describe("the shipped order's state", () => {
-  const found = async (order: unknown) => {
+  const found = async (order: Record<string, unknown>, status: string | null = null) => {
     const rows = [
       [parent("p1", "k1")],
       [pickupCart("k1", "p1")],
-      [{ cart_id: "p1", order }],
+      [{ cart_id: "p1", order: { id: "o1", ...order } }],
     ]
     let call = 0
     const container = {
       resolve: (key: string) =>
-        key === "query" ? { graph: async () => ({ data: rows[call++] }) } : { info: jest.fn(), error: jest.fn() },
+        key === "query"
+          ? { graph: async () => ({ data: rows[call++] }) }
+          : key === ORDER_BUSINESS_STATUS_MODULE
+            ? { listOrderBusinessStatusModels: async () => (status ? [{ order_id: "o1", status }] : []) }
+            : { info: jest.fn(), error: jest.fn() },
     }
     const [item] = await pickupRetryOperations(container as never).stuck(SINCE)
     return item!.parent_canceled
   }
-  const canceledWith = (payment: unknown) => ({ canceled_at: DONE, payment_collections: [{ payments: [payment] }] })
+  const payments = (payment: unknown) => ({ payment_collections: [{ payments: [payment] }] })
+  const canceledWith = (payment: unknown) => ({ canceled_at: DONE, ...payments(payment) })
+  const share = (own: number, total: number) => ({ stripe_share: { transactionId: "pi_1", own, total } })
 
-  it("says nothing for an order that is not canceled", async () => {
+  it("says nothing for an order that is neither canceled nor closed as unsuccessful", async () => {
     expect(await found({ canceled_at: null })).toBeUndefined()
+    expect(await found({ canceled_at: null }, "stocking")).toBeUndefined()
   })
 
   it.each([
@@ -107,5 +115,22 @@ describe("the shipped order's state", () => {
     ["taken and not given back", { canceled_at: null, captures: [{ amount: 100 }], refunds: [{ amount: 40 }] }, true],
   ])("says whether money is still on a canceled order: %s", async (_name, payment, live) => {
     expect(await found(canceledWith(payment))).toEqual({ money_live: live })
+  })
+
+  // card c550937d: closed without a cancel, every payment still stands
+  it.each([
+    ["the shared card hold", { captures: [], data: share(4700, 15700) }, {}, true],
+    ["cash not taken over", { captures: [], data: {} }, {}, false],
+    ["money taken", { captures: [{ amount: 100 }], refunds: [] }, {}, true],
+    [
+      "money taken, sent back by hand",
+      { captures: [{ amount: 100 }], refunds: [] },
+      { unsuccessful_close_credits_given_back: { settled_at: DONE } },
+      false,
+    ],
+  ])("treats a close without a cancel as called off: %s", async (_name, payment, metadata, live) => {
+    expect(await found({ canceled_at: null, metadata, ...payments(payment) }, "closed_unsuccessfully")).toEqual({
+      money_live: live,
+    })
   })
 })

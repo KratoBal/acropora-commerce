@@ -160,6 +160,8 @@ export type SplitOperations = {
   /** A payment session with this provider, and its fee lines in line with it. */
   ensurePayment(cartId: string, providerId: string): Promise<void>
   complete(cartId: string): Promise<string>
+  /** The order was closed as unsuccessful (`closed-unsuccessfully.ts`). */
+  closedUnsuccessfully(orderId: string): Promise<boolean>
   /** Writes on the pickup cart which codes discount it, right after the split. */
   recordPickupCodes(pickupCartId: string): Promise<void>
   /**
@@ -412,8 +414,8 @@ const completeSplitCartLocked = async (
         pending_pickup_cart_id: null,
       }
     }
-    // a canceled shipped order gets no pickup order (`parent-cancel.ts`)
-    if (cart.order_canceled || cancelPendingOn(cart.metadata)) {
+    // a canceled shipped order gets no pickup order (`parent-cancel.ts`), nor one closed without a cancel
+    if (cart.order_canceled || cancelPendingOn(cart.metadata) || (await ops.closedUnsuccessfully(cart.order_id))) {
       return { order_ids: [cart.order_id], pending_pickup_cart_id: null }
     }
     return finishPickup(ops, cart.order_id, cartId, pickupCartId, config.payAtStoreProviderId)

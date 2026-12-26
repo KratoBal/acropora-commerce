@@ -4364,6 +4364,18 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "We have put your in-store pickup items back into the cart, and your order has not been placed yet. Check the total and the delivery before you order."
   },
   {
+    "key": "checkoutPayment.otherCartStarted",
+    "group": "penztar",
+    "hu": "Közben új kosarat kezdtél. Az előző kosárhoz tartozó fizetésedet ellenőrizzük: ha a rendelés létrejött, e-mailben elküldjük. Ne rendeld meg újra.",
+    "en": "You have started a new cart in the meantime. We are checking the payment of the previous one: if the order was placed, we will send it by e-mail. Please do not order it again."
+  },
+  {
+    "key": "checkoutPayment.otherCartStartedNoMail",
+    "group": "penztar",
+    "hu": "Közben új kosarat kezdtél. Az előző kosárhoz tartozó fizetésedet ellenőrizzük. Ne rendeld meg újra: ha kérdésed van, írj nekünk.",
+    "en": "You have started a new cart in the meantime. We are checking the payment of the previous one. Please do not order it again: write to us if you have a question."
+  },
+  {
     "key": "checkoutPayment.errPaymentChanged",
     "group": "penztar",
     "hu": "A fizetés időközben megváltozott, ezért a rendelést nem adtuk le. Ellenőrizd a kosarat és a fizetési módot, majd nyomd meg a Megrendel gombot.",

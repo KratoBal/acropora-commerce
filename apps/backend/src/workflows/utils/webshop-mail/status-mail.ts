@@ -91,7 +91,15 @@ export const refundLines = (refunds: readonly OrderMoneyPart[] | null): string[]
 
 type StatusCopy = { eyebrow: string; title: string; subject: string; lead: string[] }
 
-const copy = (status: StatusMailStatus, order: LoadedOrder, refunds: readonly OrderMoneyPart[] | null): StatusCopy => {
+/** Ours, a proposal (Balázs approves, before the letters go live): the live-animal part of a mixed cart that was never made. */
+export const PICKUP_DROPPED_LINE = "A bolti átvételes rész rendelése nem jött létre, ezért az is elmarad."
+
+const copy = (
+  status: StatusMailStatus,
+  order: LoadedOrder,
+  refunds: readonly OrderMoneyPart[] | null,
+  pickupDropped: boolean
+): StatusCopy => {
   const id = `#${order.display_id}`
   const method = order.shipping.map((method) => method.name).filter(Boolean)[0]
   switch (status) {
@@ -146,7 +154,11 @@ const copy = (status: StatusMailStatus, order: LoadedOrder, refunds: readonly Or
         title: "A rendelésedet nem tudtuk teljesíteni",
         subject: `A rendelésedet nem tudtuk teljesíteni (${id})`,
         // ours, a proposal (Balázs approves); then what goes back, part by part, and nothing when no money came
-        lead: ["A rendelésedet sajnos nem tudtuk teljesíteni, ezért lezártuk.", ...refundLines(refunds)],
+        lead: [
+          "A rendelésedet sajnos nem tudtuk teljesíteni, ezért lezártuk.",
+          ...(pickupDropped ? [PICKUP_DROPPED_LINE] : []),
+          ...refundLines(refunds),
+        ],
       }
   }
 }
@@ -161,9 +173,10 @@ const dueOnPickup = (status: StatusMailStatus, order: LoadedOrder): number | nul
 export const renderStatusMail = (
   status: StatusMailStatus,
   order: LoadedOrder,
-  refunds: readonly OrderMoneyPart[] | null = null
+  refunds: readonly OrderMoneyPart[] | null = null,
+  pickupDropped = false
 ): MailContent => {
-  const words = copy(status, order, refunds)
+  const words = copy(status, order, refunds, pickupDropped)
   const due = dueOnPickup(status, order)
   const lines = [
     ...orderMoneyLines(order),
@@ -211,6 +224,8 @@ export type StatusMailDeps = {
   shippedMailSent(orderId: string): Promise<boolean>
   /** Every part of the money of an order just closed as unsuccessful; `null` when it cannot be read. Never throws. */
   refundsOf(orderId: string): Promise<OrderMoneyPart[] | null>
+  /** The order is the shipped part of a mixed cart whose pickup order was never made. Never throws. */
+  pickupDroppedOf(orderId: string): Promise<boolean>
 }
 
 export type StatusMailSkip =
@@ -252,6 +267,7 @@ export const prepareStatusMail = async (
   const to = order.email?.trim()
   if (!to) return { status: "skip", reason: "no_email" }
   const refunds = status === "closed_unsuccessfully" ? await deps.refundsOf(order.id) : null
+  const pickupDropped = status === "closed_unsuccessfully" && (await deps.pickupDroppedOf(order.id))
 
   return {
     status: "send",
@@ -261,10 +277,13 @@ export const prepareStatusMail = async (
       trigger: statusMailTrigger(input.historyId),
       idempotency_key: key,
       resource_id: order.id,
-      content: renderStatusMail(status, order, refunds),
+      content: renderStatusMail(status, order, refunds, pickupDropped),
       render:
         status === "closed_unsuccessfully"
-          ? { template: statusMailTemplate(status), facts: { order, refunds } }
+          ? {
+              template: statusMailTemplate(status),
+              facts: { order, refunds, ...(pickupDropped ? { pickup_dropped: true } : {}) },
+            }
           : { template: statusMailTemplate(status), facts: { order } },
     },
   }

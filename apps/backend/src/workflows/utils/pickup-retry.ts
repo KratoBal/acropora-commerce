@@ -1,6 +1,9 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
+import { isSharedCardPayment, stripeShareFactsOf } from "../../modules/stripe-capture/share"
+import { settledByHand } from "./called-off"
+import { closedUnsuccessfullyOf } from "./closed-unsuccessfully"
 import { completeSplitForCart } from "./complete-split-for-cart"
 import { PARENT_CART_METADATA_KEY, PICKUP_CART_METADATA_KEY } from "./split-completion"
 
@@ -77,8 +80,9 @@ export type StuckPickup = {
   /** Set when a person stopped the retry: the job leaves the cart alone, the OS list still shows it. */
   retry_stopped?: RetryStopped | null
   /**
-   * Set when the shipped order was canceled: the job leaves the cart alone, and
-   * the OS list keeps it only while money is still on that order.
+   * Set when the shipped order was canceled, or closed as unsuccessful (which
+   * does not always cancel it): the job leaves the cart alone, and the OS list
+   * keeps it only while money is still on that order.
    */
   parent_canceled?: { money_live: boolean }
 }
@@ -113,7 +117,7 @@ export const runPickupRetry = async (
 ): Promise<PickupRetryReport> => {
   const report: PickupRetryReport = { finished: [], pending: [], failed: [] }
   // a cart whose retry a person stopped is not touched, and writes no line
-  // nor a cart whose shipped order was canceled: there is nothing to finish
+  // nor a cart whose shipped order was called off: there is nothing to finish
   const found = (await ops.stuck(new Date(now.getTime() - LOOK_BACK_DAYS * DAY_MS))).filter(
     (item) => !item.retry_stopped && !item.parent_canceled
   )
@@ -170,19 +174,35 @@ const alert = (
   )
 }
 
-/** A hold not released, or captured money not given back, on any of the order's payments. */
-const moneyLive = (collections: unknown): boolean => {
-  type Amounts = ({ amount?: unknown } | null)[] | null | undefined
-  type Payment = { canceled_at?: unknown; captures?: Amounts; refunds?: Amounts } | null
-  const sum = (rows: Amounts) => (rows ?? []).reduce((total, row) => total + Number(row?.amount ?? 0), 0)
-  return ((collections ?? []) as ({ payments?: Payment[] | null } | null)[])
+type Amounts = ({ amount?: unknown } | null)[] | null | undefined
+type Payment = { canceled_at?: unknown; data?: unknown; captures?: Amounts; refunds?: Amounts } | null
+
+const sum = (rows: Amounts) => (rows ?? []).reduce((total, row) => total + Number(row?.amount ?? 0), 0)
+
+const paymentsIn = (collections: unknown): NonNullable<Payment>[] =>
+  ((collections ?? []) as ({ payments?: Payment[] | null } | null)[])
     .flatMap((collection) => collection?.payments ?? [])
-    .some((payment) => {
-      if (!payment || payment.canceled_at) return false
-      const captured = sum(payment.captures)
-      return captured === 0 || captured - sum(payment.refunds) > 0
-    })
-}
+    .filter((payment): payment is NonNullable<Payment> => !!payment && !payment.canceled_at)
+
+/** A hold not released, or captured money not given back, on any of a canceled order's payments. */
+const moneyLive = (collections: unknown): boolean =>
+  paymentsIn(collections).some((payment) => {
+    const captured = sum(payment.captures)
+    return captured === 0 || captured - sum(payment.refunds) > 0
+  })
+
+/**
+ * The same for an order closed as unsuccessful WITHOUT a cancel, whose payments
+ * all stand: an untaken cash or in-store payment is no money, so only the
+ * shared card hold and money taken and not given back (by hand: `settledByHand`)
+ * count.
+ */
+const moneyLiveUncanceled = (collections: unknown, metadata: Record<string, unknown> | null | undefined): boolean =>
+  paymentsIn(collections).some((payment) => {
+    const captured = sum(payment.captures)
+    if (captured === 0) return isSharedCardPayment(stripeShareFactsOf(payment.data))
+    return !settledByHand(metadata) && captured - sum(payment.refunds) > 0
+  })
 
 export const pickupRetryOperations = (container: MedusaContainer): PickupRetryOperations => {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
@@ -230,17 +250,34 @@ export const pickupRetryOperations = (container: MedusaContainer): PickupRetryOp
         filters: { cart_id: stuck.map((item) => item.parent_cart_id) },
         fields: [
           "cart_id",
+          "order.id",
           "order.canceled_at",
+          "order.metadata",
           "order.payment_collections.payments.canceled_at",
+          "order.payment_collections.payments.data",
           "order.payment_collections.payments.captures.amount",
           "order.payment_collections.payments.refunds.amount",
         ],
       })
-      type OrderRow = { cart_id?: string; order?: { canceled_at?: unknown; payment_collections?: unknown } | null }
+      type OrderRow = {
+        cart_id?: string
+        order?: {
+          id?: string
+          canceled_at?: unknown
+          metadata?: Record<string, unknown> | null
+          payment_collections?: unknown
+        } | null
+      }
       const orderOf = new Map((orders as OrderRow[]).map((row) => [row.cart_id, row.order]))
+      const closed = await closedUnsuccessfullyOf(
+        container,
+        [...orderOf.values()].flatMap((order) => (order?.id ? [order.id] : []))
+      )
       for (const item of stuck) {
         const order = orderOf.get(item.parent_cart_id)
         if (order?.canceled_at) item.parent_canceled = { money_live: moneyLive(order.payment_collections) }
+        else if (order?.id && closed.has(order.id))
+          item.parent_canceled = { money_live: moneyLiveUncanceled(order.payment_collections, order.metadata) }
       }
       return stuck
     },

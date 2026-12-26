@@ -1663,6 +1663,10 @@ export const en: Dictionary = {
       "We cannot tell for sure whether your order was placed, and a hold may remain on your card. Go through the checkout again: the order button first checks whether it has already been placed. If an item is missing from your cart, it is not lost. If you get stuck, write to us.",
     pickupLinesBack:
       "We have put your in-store pickup items back into the cart, and your order has not been placed yet. Check the total and the delivery before you order.",
+    otherCartStarted:
+      "You have started a new cart in the meantime. We are checking the payment of the previous one: if the order was placed, we will send it by e-mail. Please do not order it again.",
+    otherCartStartedNoMail:
+      "You have started a new cart in the meantime. We are checking the payment of the previous one. Please do not order it again: write to us if you have a question.",
     errPaymentChanged:
       "The payment has changed in the meantime, so your order was not placed. Check your cart and the payment method, then press the order button.",
     errOrderMadeNoPage:

@@ -9,6 +9,7 @@ import { orderMailOperations, statusMailOperations } from "../operations"
 import type { LoadedOrder } from "../prepare"
 import {
   isStatusMailStatus,
+  PICKUP_DROPPED_LINE,
   prepareStatusMail,
   refundLines,
   renderStatusMail,
@@ -50,11 +51,15 @@ const rendeles = (over: Partial<LoadedOrder> = {}): LoadedOrder => ({
   ...over,
 })
 
-const deps = (order: LoadedOrder | null, { sent = false, shipped = false, refunds = null as OrderMoneyPart[] | null } = {}) => ({
+const deps = (
+  order: LoadedOrder | null,
+  { sent = false, shipped = false, refunds = null as OrderMoneyPart[] | null, dropped = false } = {}
+) => ({
   loadOrder: jest.fn(async () => order),
   alreadySent: jest.fn(async () => sent),
   shippedMailSent: jest.fn(async () => shipped),
   refundsOf: jest.fn(async () => refunds),
+  pickupDroppedOf: jest.fn(async () => dropped),
 })
 
 type Sent = { template: string; trigger?: string; idempotency_key: string; content: { subject: string; text: string; html: string } }
@@ -141,6 +146,25 @@ describe("the Készletezés alatt and Sikertelenül lezárt mails", () => {
         expect(words).toContain(`${done ? "done" : "pending"}: "${label}"`)
       }
     expect(words).toContain(refundLines([{ kind: "card", amount: 1, done: true }])[1])
+  })
+
+  // card c550937d
+  it("says that the pickup part of a mixed cart is not coming, and tells the OS's renderer", async () => {
+    const mail = async (dropped: boolean) => {
+      const result = await prepareStatusMail(
+        { orderId: "order_42", status: "closed_unsuccessfully", historyId: "h15" },
+        deps(rendeles(), { refunds: [], dropped }),
+        ON
+      )
+      if (result.status !== "send") throw new Error(result.status)
+      return result.mail
+    }
+    const said = await mail(true)
+    expect(said.content.text).toContain(PICKUP_DROPPED_LINE)
+    expect(said.render).toMatchObject({ facts: { pickup_dropped: true } })
+    const plain = await mail(false)
+    expect(plain.content.text).not.toContain("bolti átvételes rész")
+    expect((plain.render as { facts: object }).facts).not.toHaveProperty("pickup_dropped")
   })
 
   it("no other status asks for the money", async () => {

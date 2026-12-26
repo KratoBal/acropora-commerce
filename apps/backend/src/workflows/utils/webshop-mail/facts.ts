@@ -180,7 +180,12 @@ export type WebshopMailFactsOf = {
    * then says nothing about money; NULL when it could not be read. ADDED WITHOUT RAISING THE VERSION: an older OS ignores the
    * key and writes its old sentence, so the OS and this shop deploy in either order.
    */
-  "order-status-closed_unsuccessfully": CommonFacts & { order: LoadedOrder; refunds: OrderMoneyPart[] | null }
+  "order-status-closed_unsuccessfully": CommonFacts & {
+    order: LoadedOrder
+    refunds: OrderMoneyPart[] | null
+    /** Only when true: the pickup order of this mixed cart was never made and is not coming (card c550937d). */
+    pickup_dropped?: boolean
+  }
   "order-shipped": CommonFacts & { shipped: ShippedMailFacts }
   "order-payment-delayed": CommonFacts & {
     order: LoadedOrder

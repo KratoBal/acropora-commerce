@@ -1,3 +1,4 @@
+import { ORDER_BUSINESS_STATUS_MODULE } from "../../../modules/order-business-status"
 import { ALERT_AFTER_MINUTES, PICKUP_RETRY_SKIP_METADATA_KEY } from "../pickup-retry"
 import { computePickupState, pickupStateOperations, type PickupStateOperations } from "../pickup-state"
 
@@ -31,7 +32,7 @@ const world = (
     cart: async (id) => (id === "cart_A" ? parent : id === "cart_B" ? pickup : null),
     orderOfCart: async (id) => (id === "cart_B" ? (over.pickupOrder ?? null) : null),
     sharedCardHold: async (id) => id === "order_A" && !!over.held,
-    orderCanceled: async (id) => id === "order_A" && !!over.canceled,
+    orderCalledOff: async (id) => id === "order_A" && !!over.canceled,
   }
   return ops
 }
@@ -163,5 +164,22 @@ describe("the shared card hold", () => {
     expect(await held([{ data: {}, canceled_at: null }])).toBe(false)
     expect(await held([{ data: share(9800, 21800), canceled_at: "2026-12-27T00:00:00Z" }])).toBe(false)
     expect(await held([])).toBe(false)
+  })
+})
+
+describe("a called-off order", () => {
+  const calledOff = (canceled_at: string | null, status: string | null) =>
+    pickupStateOperations({
+      resolve: (key: string) =>
+        key === ORDER_BUSINESS_STATUS_MODULE
+          ? { listOrderBusinessStatusModels: async () => (status ? [{ order_id: "order_A", status }] : []) }
+          : { graph: async () => ({ data: [{ canceled_at }] }) },
+    } as never).orderCalledOff("order_A")
+
+  it("is one canceled, or closed as unsuccessful", async () => {
+    expect(await calledOff("2026-12-26T00:00:00Z", null)).toBe(true)
+    expect(await calledOff(null, "closed_unsuccessfully")).toBe(true)
+    expect(await calledOff(null, "stocking")).toBe(false)
+    expect(await calledOff(null, null)).toBe(false)
   })
 })

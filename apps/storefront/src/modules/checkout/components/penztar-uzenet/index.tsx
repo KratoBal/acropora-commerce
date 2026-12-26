@@ -10,6 +10,8 @@ const MONDAT = {
   sikertelen: "checkoutPayment.errNotPlacedHoldKept",
   leadva: "checkoutPayment.errOrderMadeNoPage",
   visszakerult: "checkoutPayment.pickupLinesBack",
+  masikKosar: "checkoutPayment.otherCartStarted",
+  masikKosarLevelNelkul: "checkoutPayment.otherCartStartedNoMail",
 } as const
 
 /**

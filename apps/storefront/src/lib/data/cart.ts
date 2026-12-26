@@ -969,6 +969,15 @@ export async function mentsRendelesiNyelvet(
   }
 }
 
+/** Whether the shop sends its letters at all (`/health/mail-redirect`); unknown reads as no, so nothing is promised. */
+const boltLevelez = async (): Promise<boolean> =>
+  sdk.client
+    .fetch<{ mail_on?: boolean }>("/health/mail-redirect", {
+      cache: "no-store",
+    })
+    .then((allapot) => allapot?.mail_on === true)
+    .catch(() => false)
+
 export async function placeOrder(
   cartId?: string,
   // the page's own first path segment (`en-hu` on the English checkout): the language of the pages this redirects to
@@ -998,12 +1007,33 @@ export async function placeOrder(
       "A fizetés időközben megváltozott, ezért a rendelést nem adtuk le. Ellenőrizd a kosarat és a fizetési módot, majd nyomd meg a Megrendel gombot.",
     kod: "checkoutPayment.errPaymentChanged",
   }
-  // another cart since the page was drawn (another tab): that one was never confirmed, and placing the old one would drop it
+  /*
+    Another cart since the page was drawn (another tab): that one was never confirmed, and placing the old one would drop it.
+    Most often the old cart has become an order by then (the other tab, or the webhook), so "it was not placed" would send the
+    buyer to order it again: the sentence says it is being checked, on the step drawn for the new cart.
+  */
   if (opciok?.gombNelkul) {
     const mostani = await getCartId()
     if (mostani && mostani !== id) {
+      const levelez = await boltLevelez()
+      await setPenztarUzenet(
+        mostani,
+        levelez ? "masikKosar" : "masikKosarLevelNelkul",
+      )
       updateTag(await getCacheTag("carts"))
-      return fizetesMegvaltozott
+      return levelez
+        ? {
+            ok: false,
+            uzenet:
+              "Közben új kosarat kezdtél. Az előző kosárhoz tartozó fizetésedet ellenőrizzük: ha a rendelés létrejött, e-mailben elküldjük. Ne rendeld meg újra.",
+            kod: "checkoutPayment.otherCartStarted",
+          }
+        : {
+            ok: false,
+            uzenet:
+              "Közben új kosarat kezdtél. Az előző kosárhoz tartozó fizetésedet ellenőrizzük. Ne rendeld meg újra: ha kérdésed van, írj nekünk.",
+            kod: "checkoutPayment.otherCartStartedNoMail",
+          }
     }
   }
 
