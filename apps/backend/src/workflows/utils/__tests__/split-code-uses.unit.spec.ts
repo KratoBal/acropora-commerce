@@ -101,6 +101,30 @@ describe("releaseSharedCodeUses", () => {
     expect(shop.carts.cart_p.metadata[RELEASED_USES_KEY]).toEqual([])
   })
 
+  it("does not fail when the mark cannot be written or cleared, and says so", async () => {
+    const shop = make([{ code: "TIZ", limit: 1, used: 1 }], ["TIZ"], ["TIZ"])
+    const uses = await release(shop)
+    const broken = { updateCarts: async () => Promise.reject(new Error("connection lost")) }
+    const resolve = shop.container.resolve
+    shop.container.resolve = (key: string) => (key === "cart" ? broken : resolve(key))
+
+    await expect(uses.takeBack()).resolves.toBeUndefined()
+
+    expect(shop.by("TIZ").used).toBe(1)
+    expect(shop.calls.filter((call) => call.startsWith("warn"))).toEqual([expect.stringContaining("stayed on pickup cart cart_p")])
+  })
+
+  it("counts the use again at once when the given back use cannot be marked", async () => {
+    const shop = make([{ code: "TIZ", limit: 1, used: 1 }], ["TIZ"], ["TIZ"])
+    const resolve = shop.container.resolve
+    const broken = { updateCarts: async () => Promise.reject(new Error("connection lost")) }
+    shop.container.resolve = (key: string) => (key === "cart" ? broken : resolve(key))
+
+    await expect(release(shop)).rejects.toThrow("connection lost")
+
+    expect(shop.by("TIZ").used).toBe(1)
+  })
+
   // barracuda 82378/1
   it("makes no dearer order when another customer takes the use in between, and finishes on the next attempt", async () => {
     // an earlier re-pricing already dropped the code
