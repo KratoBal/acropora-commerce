@@ -1326,5 +1326,7 @@ body:has([data-testid="shipping-valassz-pont-uzenet"]) .cart-shipping-fuggoben {
   textarea,
   [contenteditable="true"] {
     font-size: 16px !important;
+    /* the larger text no longer fits every box (the header search's sample line): cut it with an ellipsis */
+    text-overflow: ellipsis;
   }
 }
