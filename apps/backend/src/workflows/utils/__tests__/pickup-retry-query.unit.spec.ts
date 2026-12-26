@@ -78,3 +78,34 @@ describe("the pickup retry's candidate query", () => {
     expect(asked).toHaveLength(1)
   })
 })
+
+describe("the shipped order's state", () => {
+  const found = async (order: unknown) => {
+    const rows = [
+      [parent("p1", "k1")],
+      [pickupCart("k1", "p1")],
+      [{ cart_id: "p1", order }],
+    ]
+    let call = 0
+    const container = {
+      resolve: (key: string) =>
+        key === "query" ? { graph: async () => ({ data: rows[call++] }) } : { info: jest.fn(), error: jest.fn() },
+    }
+    const [item] = await pickupRetryOperations(container as never).stuck(SINCE)
+    return item!.parent_canceled
+  }
+  const canceledWith = (payment: unknown) => ({ canceled_at: DONE, payment_collections: [{ payments: [payment] }] })
+
+  it("says nothing for an order that is not canceled", async () => {
+    expect(await found({ canceled_at: null })).toBeUndefined()
+  })
+
+  it.each([
+    ["the hold released", { canceled_at: DONE }, false],
+    ["a hold still standing", { canceled_at: null, captures: [], refunds: [] }, true],
+    ["taken and given back", { canceled_at: null, captures: [{ amount: 100 }], refunds: [{ amount: 100 }] }, false],
+    ["taken and not given back", { canceled_at: null, captures: [{ amount: 100 }], refunds: [{ amount: 40 }] }, true],
+  ])("says whether money is still on a canceled order: %s", async (_name, payment, live) => {
+    expect(await found(canceledWith(payment))).toEqual({ money_live: live })
+  })
+})

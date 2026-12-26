@@ -94,6 +94,7 @@ export const CART_FIELDS = [
   "shipping_methods.id",
   // The cart-order link's field alias (link-modules, definitions/order-cart).
   "order.id",
+  "order.canceled_at",
 ]
 
 const loadRawCart = async (container: Container, cartId: string) => {
@@ -110,6 +111,7 @@ export const toSplitCart = (raw: any): SplitCart => ({
   id: raw.id,
   completed_at: raw.completed_at ?? null,
   order_id: raw.order?.id ?? null,
+  order_canceled: !!raw.order?.canceled_at,
   metadata: raw.metadata ?? null,
   items: (raw.items ?? []).filter(Boolean).map((item: any) => ({
     id: item.id,

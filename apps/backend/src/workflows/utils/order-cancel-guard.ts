@@ -1,4 +1,5 @@
 import { stripeShareFactsOf } from "../../modules/stripe-capture/share"
+import type { UnderPickupLock } from "./parent-cancel"
 
 /**
  * AN ORDER IS CANCELED ONLY ONCE ITS CAPTURED MONEY IS BACK (acrobot 25694 and
@@ -47,6 +48,8 @@ export type OrderCancelOperations = {
   refund(paymentId: string, amount: number): Promise<void>
   /** Writes `CANCEL_REFUNDS_NOTED_KEY` on the order. */
   markSentBackBefore(orderId: string): Promise<void>
+  /** The checks run alone with the pickup completion of a mixed cart (`parent-cancel.ts`). */
+  underPickupLock: UnderPickupLock
 }
 
 export type OrderCancelResult =
@@ -66,9 +69,16 @@ export const CANCEL_REFUND_NOTE = "booked by the cancellation"
  */
 export const CANCEL_REFUNDS_NOTED_KEY = "acropora_cancel_refunds_noted"
 
-export const prepareOrderCancel = async (
+export const prepareOrderCancel = (
   orderId: string,
   ops: OrderCancelOperations
+): Promise<OrderCancelResult> =>
+  ops.underPickupLock(orderId, (announceCancel) => prepareLocked(orderId, ops, announceCancel))
+
+const prepareLocked = async (
+  orderId: string,
+  ops: OrderCancelOperations,
+  announceCancel: () => Promise<void>
 ): Promise<OrderCancelResult> => {
   const order = await ops.load(orderId)
   // an unknown order: Medusa answers it
@@ -90,6 +100,9 @@ export const prepareOrderCancel = async (
         "Ez a rendelés egy vegyes kosár szállított része, és a kártyás zároláson a bolti (élő állatos) rendelés része is rajta van. Előbb a bolti rendelést töröld; utána ez a rendelés is törölhető.",
     }
   }
+
+  // before any refund, as the mark below: from here on the pickup order is not to be made
+  await announceCancel()
 
   // before any refund: if it cannot be written, nothing has moved and the cancel can be tried again
   if (order.payments.some((payment) => !payment.canceled && payment.captured > 0 && !(payment.outstanding > 0))) {

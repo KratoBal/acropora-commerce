@@ -69,6 +69,8 @@ export const computeAttention = async (
   for (const item of stuck) {
     const minutes = (now.getTime() - item.parent_completed_at.getTime()) / MINUTE_MS
     if (minutes < ALERT_AFTER_MINUTES) continue
+    // a canceled purchase leaves the list once nothing is held or owed on it
+    if (item.parent_canceled && !item.parent_canceled.money_live) continue
     const order = await ops.orderOfCart(item.parent_cart_id)
     items.push({
       kind: "pickup_missing",

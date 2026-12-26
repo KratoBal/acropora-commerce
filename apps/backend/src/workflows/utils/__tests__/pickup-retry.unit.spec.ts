@@ -192,3 +192,19 @@ describe("a cart whose retry a person stopped", () => {
     expect(Array.from(memory.keys())).toEqual([])
   })
 })
+
+describe("a cart whose shipped order was canceled", () => {
+  it("is not completed and writes no line, whether money is still on the order or not", async () => {
+    const world_ = world(
+      [
+        { ...stuck("p1", ALERT_AFTER_MINUTES + 5), parent_canceled: { money_live: false } },
+        { ...stuck("p2", ALERT_AFTER_MINUTES + 5), parent_canceled: { money_live: true } },
+      ],
+      {}
+    )
+    const report = await runPickupRetry(world_.ops, NOW, new Map())
+    expect(world_.calls).toEqual([])
+    expect(world_.errors).toEqual([])
+    expect(report).toEqual({ finished: [], pending: [], failed: [] })
+  })
+})

@@ -8,7 +8,7 @@ type Cart = NonNullable<Awaited<ReturnType<PickupStateOperations["cart"]>>>
 
 /** A shipped order (order_A, cart_A) whose pickup cart is still open. */
 const world = (
-  over: { parent?: Partial<Cart>; pickup?: Partial<Cart> | null; pickupOrder?: string | null; held?: boolean } = {}
+  over: { parent?: Partial<Cart>; pickup?: Partial<Cart> | null; pickupOrder?: string | null; held?: boolean; canceled?: boolean } = {}
 ) => {
   const parent: Cart = {
     id: "cart_A",
@@ -31,6 +31,7 @@ const world = (
     cart: async (id) => (id === "cart_A" ? parent : id === "cart_B" ? pickup : null),
     orderOfCart: async (id) => (id === "cart_B" ? (over.pickupOrder ?? null) : null),
     sharedCardHold: async (id) => id === "order_A" && !!over.held,
+    orderCanceled: async (id) => id === "order_A" && !!over.canceled,
   }
   return ops
 }
@@ -50,6 +51,10 @@ describe("computePickupState", () => {
   it("asks for patience from the alert time on, the same constant as the retry job", async () => {
     expect(await stateOf(world({ parent: { completed_at: ago(ALERT_AFTER_MINUTES) } }))).toBe("contact")
     expect(await stateOf(world({ parent: { completed_at: ago(9 * 24 * 60) } }))).toBe("contact")
+  })
+
+  it("says contact at once when the shipped order was canceled: the pickup part is not coming", async () => {
+    expect(await stateOf(world({ canceled: true }))).toBe("contact")
   })
 
   it("says contact at once when a person stopped the retry, and tells no reason", async () => {
