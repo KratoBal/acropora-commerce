@@ -4,7 +4,10 @@ const sdk = vi.hoisted(() => ({ client: { fetch: vi.fn() } }))
 vi.mock("@lib/config", () => ({ sdk }))
 const nav = vi.hoisted(() => ({ redirect: vi.fn() }))
 vi.mock("next/navigation", () => nav)
+const sutik = vi.hoisted(() => ({ set: vi.fn(), remove: vi.fn() }))
 vi.mock("./cookies", () => ({
+  setPenztarUzenet: sutik.set,
+  removePenztarUzenet: sutik.remove,
   getAuthHeaders: vi.fn(async () => ({ authorization: "Bearer x" })),
   getCacheOptions: vi.fn(async () => ({})),
   getCacheTag: vi.fn(async () => "tag"),
@@ -199,6 +202,11 @@ describe("elbukott leadás a kártya megerősítése után", () => {
       ok: false,
       kod: "checkoutPayment.errNotPlacedReleased",
     })
+    // the sentence also goes where a redrawn checkout finds it
+    expect(sutik.set).toHaveBeenCalledWith("cart_1", "elengedve")
+    expect(sutik.remove.mock.invocationCallOrder[0]).toBeLessThan(
+      sutik.set.mock.invocationCallOrder[0]!,
+    )
     const kerdes = sdk.client.fetch.mock.calls.findIndex(
       ([, opt]: unknown[]) =>
         (opt as Lekeres | undefined)?.query?.fields === "id,completed_at",
@@ -239,6 +247,7 @@ describe("elbukott leadás a kártya megerősítése után", () => {
       kod: "checkoutPayment.errNotPlacedHoldKept",
     })
     if (!eredmeny.ok) expect(eredmeny.uzenet).toContain("zárolás maradhat")
+    expect(sutik.set).toHaveBeenCalledWith("cart_1", "sikertelen")
   })
 
   it("jelző nélkül (nem közös kártya) nem rendez vissza semmit", async () => {
@@ -247,6 +256,7 @@ describe("elbukott leadás a kártya megerősítése után", () => {
     await placeOrder("cart_1", "hu")
 
     expect(utak()).not.toContain("/store/carts/cart_1/stripe-rejoin")
+    expect(sutik.set).not.toHaveBeenCalled()
   })
 
   it("a már leadott kosár a visszaigazolásra visz; a nyitottnál nem történik semmi", async () => {

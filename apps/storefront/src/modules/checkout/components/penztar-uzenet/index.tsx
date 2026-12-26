@@ -1,0 +1,37 @@
+"use client"
+
+import type { PenztarUzenetFajta } from "@lib/data/cookies"
+import { useTranslate } from "@lib/i18n/use-translate"
+import { useEffect, useRef } from "react"
+
+/**
+ * WHY THE CHECKOUT IS WHERE IT IS after a refused placement with a confirmed
+ * card: said above whichever step is drawn (see `setPenztarUzenet`), and
+ * brought into view, because the buyer was at the bottom of the page.
+ */
+export default function PenztarUzenet({
+  fajta,
+}: {
+  fajta: PenztarUzenetFajta | null
+}) {
+  const t = useTranslate()
+  const elem = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (fajta) elem.current?.scrollIntoView?.({ block: "center" })
+  }, [fajta])
+  if (!fajta) return null
+  return (
+    <p
+      ref={elem}
+      role="alert"
+      className="mb-6 border border-red-700 bg-red-50 px-4 py-3 text-[14px] leading-[20px] text-red-700"
+      data-testid="penztar-uzenet"
+    >
+      {t(
+        fajta === "elengedve"
+          ? "checkoutPayment.errNotPlacedReleased"
+          : "checkoutPayment.errNotPlacedHoldKept",
+      )}
+    </p>
+  )
+}
