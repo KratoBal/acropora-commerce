@@ -1434,3 +1434,67 @@ describe("a shared payment left at the bank, then another way to pay", () => {
     expect(shop.carts.get("cart_1")!.payment_provider_id).toBeNull()
   })
 })
+
+// card 9162016f: the webhook's completion holds the cart's lock, and card-choose must not take the payment from under it
+describe("card-choose against a running completion", () => {
+  const flush = () => new Promise((resolve) => setImmediate(resolve))
+  const plain = () =>
+    makeShop([cart("cart_1", [line("l1", "v_eszkoz")], { payment_provider_id: STRIPE, payment_intent_id: "pi_1" })], {})
+
+  it("waits for it, and drops nothing from a cart that became an order", async () => {
+    const shop = plain()
+    let finish: () => void = () => {}
+    const gate = new Promise<void>((resolve) => (finish = resolve))
+    const running = shop.ops.withCartLock("cart_1", async () => {
+      await gate
+      return shop.ops.complete("cart_1")
+    })
+
+    const refused = expect(chooseCardPayment("cart_1", shop.ops)).rejects.toThrow("already completed")
+    await flush()
+    expect(shop.log).toEqual([])
+
+    finish()
+    await running
+    await refused
+    expect(shop.log).toEqual(["complete cart_1"])
+    expect(shop.carts.get("cart_1")!.payment_provider_id).toBe(STRIPE)
+  })
+
+  // the gap the rejoin before it does not cover: the webhook starts after card-choose has read the cart
+  it("a completion starting after the read runs only once the payment is dropped", async () => {
+    const shop = plain()
+    const load = shop.ops.loadCart
+    let reads = 0
+    let running: Promise<unknown> = Promise.resolve()
+    shop.ops.loadCart = async (id) => {
+      const found = await load(id)
+      // the second read is card-choose's own, after the rejoin's
+      if (++reads === 2) {
+        running = shop.ops.withCartLock("cart_1", () => shop.ops.complete("cart_1")).catch(() => null)
+        await flush()
+      }
+      return found
+    }
+
+    await chooseCardPayment("cart_1", shop.ops)
+    await running
+
+    expect(shop.log.indexOf("clearPayment cart_1")).toBeGreaterThanOrEqual(0)
+    expect(shop.log.indexOf("clearPayment cart_1")).toBeLessThan(shop.log.indexOf("complete cart_1"))
+  })
+
+  // Medusa's line workflows take the cart's lock themselves: dropping the fee inside it would never get it
+  it("drops the fee outside the cart's lock", async () => {
+    const shop = plain()
+    let dropped = false
+    shop.ops.dropCashOnDeliveryFee = (id) =>
+      shop.ops.withCartLock(id, async () => {
+        dropped = true
+      })
+
+    await chooseCardPayment("cart_1", shop.ops)
+
+    expect(dropped).toBe(true)
+  }, 1000)
+})

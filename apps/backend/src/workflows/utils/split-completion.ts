@@ -917,13 +917,17 @@ export const chooseCardPayment = (cartId: string, ops: SharedPaymentOperations):
   ops.withLock(cartId, async () => {
     // after a shared payment left at the bank the cart is still split: the review must show all of it
     const { rejoined } = await rejoinSharedSplitUnderLock(cartId, ops)
-    const cart = await mustLoad(ops, cartId)
+    // under the lock Medusa's completion takes: a webhook completing the cart keeps its payment
+    await ops.withCartLock(cartId, async () => {
+      const cart = await mustLoad(ops, cartId)
 
-    if (cart.completed_at) {
-      throw new MedusaError(MedusaError.Types.NOT_ALLOWED, `Cart ${cartId} is already completed`)
-    }
+      if (cart.completed_at) {
+        throw new MedusaError(MedusaError.Types.NOT_ALLOWED, `Cart ${cartId} is already completed`)
+      }
 
-    await ops.clearPayment(cartId)
+      await ops.clearPayment(cartId)
+    })
+    // outside the cart's lock: Medusa's line workflows take it themselves
     await ops.dropCashOnDeliveryFee(cartId)
     return { rejoined }
   })
