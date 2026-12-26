@@ -295,7 +295,7 @@ describe("the refusal sentence is said once", () => {
     })
   }
 
-  it("with the box on the page: one copy, and the box is brought into view on every refusal", async () => {
+  it("with the box on the page: one copy, and every refusal brings the box into view with the focus", async () => {
     const gorget = vi.fn()
     Element.prototype.scrollIntoView = gorget
     elbukik()
@@ -306,15 +306,21 @@ describe("the refusal sentence is said once", () => {
       </>,
     )
     expect(gorget).toHaveBeenCalledTimes(1)
+    const doboz = screen.getByTestId("penztar-uzenet")
 
+    ;(document.activeElement as HTMLElement | null)?.blur()
     fireEvent.click(screen.getByTestId("submit"))
     await waitFor(() => expect(gorget).toHaveBeenCalledTimes(2))
     expect(screen.getAllByText(MONDAT)).toHaveLength(1)
+    expect(document.activeElement).toBe(doboz)
 
     // the second refusal changes nothing in the box, the button still takes the buyer there
+    doboz.blur()
+    expect(document.activeElement).not.toBe(doboz)
     fireEvent.click(screen.getByTestId("submit"))
     await waitFor(() => expect(gorget).toHaveBeenCalledTimes(3))
     expect(screen.getAllByText(MONDAT)).toHaveLength(1)
+    expect(document.activeElement).toBe(doboz)
   })
 
   it("without the box the line under the button says it", async () => {

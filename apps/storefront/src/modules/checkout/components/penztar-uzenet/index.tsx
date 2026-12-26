@@ -3,7 +3,7 @@
 import type { PenztarUzenetFajta } from "@lib/data/cookies"
 import { useTranslate } from "@lib/i18n/use-translate"
 import { useEffect, useRef } from "react"
-import { dobozBe } from "./doboz"
+import { dobozBe, mutasdADobozt } from "./doboz"
 
 const MONDAT = {
   elengedve: "checkoutPayment.errNotPlacedReleased",
@@ -26,7 +26,7 @@ export default function PenztarUzenet({
   const mondat = fajta ? t(MONDAT[fajta]) : null
   useEffect(() => {
     if (!mondat || !elem.current) return
-    elem.current.scrollIntoView?.({ block: "center" })
+    mutasdADobozt(elem.current)
     return dobozBe({ mondat, elem: elem.current })
   }, [mondat])
   if (!fajta) return null
@@ -34,6 +34,7 @@ export default function PenztarUzenet({
     <p
       ref={elem}
       role="alert"
+      tabIndex={-1}
       className="mb-6 border border-red-700 bg-red-50 px-4 py-3 text-[14px] leading-[20px] text-red-700"
       data-testid="penztar-uzenet"
     >
