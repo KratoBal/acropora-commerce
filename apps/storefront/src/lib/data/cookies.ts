@@ -208,10 +208,7 @@ export const removeCartId = async () => {
  */
 const PENZTAR_UZENET_SUTI = "_acropora_penztar_uzenet"
 export type PenztarUzenetFajta =
-  | "elengedve"
-  | "sikertelen"
-  | "leadva"
-  | "visszakerult"
+  "elengedve" | "sikertelen" | "leadva" | "visszakerult"
 
 export const setPenztarUzenet = async (
   kosarId: string,

@@ -49,10 +49,14 @@ describe("a közös fizetés bontása visszarendeződik a módváltásnál", () 
   it("visszarendez, mielőtt munkamenetet indít, és megmondja, hogy a tételek visszakerültek", async () => {
     valasz({ "stripe-rejoin": { rejoined: true } })
 
-    expect(await initiatePaymentSession(kosar, { provider_id: "pp_acropora_cod" })).toEqual({ ok: true })
+    expect(
+      await initiatePaymentSession(kosar, { provider_id: "pp_acropora_cod" }),
+    ).toEqual({ ok: true })
 
     expect(utak()).toContain("/store/carts/cart_1/stripe-rejoin")
-    expect(sdk.client.fetch.mock.invocationCallOrder[0]).toBeLessThan(inditas().mock.invocationCallOrder[0]!)
+    expect(sdk.client.fetch.mock.invocationCallOrder[0]).toBeLessThan(
+      inditas().mock.invocationCallOrder[0]!,
+    )
     expect(sutik.set).toHaveBeenCalledWith("cart_1", "visszakerult")
   })
 
@@ -68,7 +72,9 @@ describe("a közös fizetés bontása visszarendeződik a módváltásnál", () 
   it("ha a visszarendezés elbukik, nem indul munkamenet", async () => {
     valasz({ "stripe-rejoin": new Error("500") })
 
-    expect(await initiatePaymentSession(kosar, { provider_id: "pp_acropora_cod" })).toMatchObject({ ok: false })
+    expect(
+      await initiatePaymentSession(kosar, { provider_id: "pp_acropora_cod" }),
+    ).toMatchObject({ ok: false })
 
     expect(inditas()).not.toHaveBeenCalled()
   })
@@ -87,7 +93,10 @@ describe("a közös fizetés bontása visszarendeződik a módváltásnál", () 
   it("`pickup_lines_back` a leadásnál: nincs rendelés, semmit nem old fel, és a mondat a lapon marad", async () => {
     valasz({ "complete-split": new Error("pickup_lines_back: nothing placed") })
 
-    expect(await placeOrder("cart_1", "hu")).toMatchObject({ ok: false, kod: "checkoutPayment.pickupLinesBack" })
+    expect(await placeOrder("cart_1", "hu")).toMatchObject({
+      ok: false,
+      kod: "checkoutPayment.pickupLinesBack",
+    })
 
     expect(sutik.set).toHaveBeenCalledWith("cart_1", "visszakerult")
     expect(utak()).not.toContain("/store/carts/cart_1/stripe-rejoin")
