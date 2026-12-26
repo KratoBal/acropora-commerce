@@ -960,7 +960,10 @@ export async function placeOrder(
   oldalSzegmens?: string,
   // a kartyafizetes MEGEROSITESE UTAN: ha a leadas elbukik, a zarolas (es vegyes kosarnal a bontas) nem maradhat
   // `gombNelkul`: senki nem nyomott gombot (3DS-visszateres), tehat csak erre a fizetesre adhato le
-  opciok?: { megerositettKartya?: boolean; gombNelkul?: { paymentIntent: string } },
+  opciok?: {
+    megerositettKartya?: boolean
+    gombNelkul?: { paymentIntent: string }
+  },
 ): Promise<PenztarEredmeny> {
   const id = cartId || (await getCartId())
 
