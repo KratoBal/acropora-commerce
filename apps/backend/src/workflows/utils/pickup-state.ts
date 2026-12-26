@@ -1,6 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
+import { isSharedCardPayment, stripeShareFactsOf } from "../../modules/stripe-capture/share"
 import { ALERT_AFTER_MINUTES, retryStoppedOf } from "./pickup-retry"
 import { PARENT_CART_METADATA_KEY, PICKUP_CART_METADATA_KEY } from "./split-completion"
 
@@ -23,19 +24,32 @@ import { PARENT_CART_METADATA_KEY, PICKUP_CART_METADATA_KEY } from "./split-comp
  *   time the retry job has before the shop is alerted, the same constant);
  * - `contact`: longer than that, or a person stopped the retry;
  * - `done`: the pickup order exists.
+ *
+ * `card_held`: paid together by card (P4-3c), so the customer's bank shows a
+ * hold of BOTH parts, more than the page's total. The pickup part cannot be
+ * taken while its order is missing (`captureSharedStripePayment` refuses), and
+ * the page says so. Read from the shipped order's live payment, so it is gone
+ * once a person releases the hold.
  */
 export type PickupStateLine = { title: string; quantity: number }
 
 export type PickupState =
   | { state: "none" }
-  | { state: "preparing" | "contact"; items: PickupStateLine[] }
+  | { state: "preparing" | "contact"; items: PickupStateLine[]; card_held: boolean }
   | { state: "done"; order_id: string }
 
 type CartFacts = {
   id: string
   metadata?: Record<string, unknown> | null
   completed_at?: string | Date | null
-  items?: ({ product_title?: string | null; title?: string | null; quantity?: unknown } | null)[] | null
+  items?:
+    | ({
+        product_title?: string | null
+        variant_title?: string | null
+        title?: string | null
+        quantity?: unknown
+      } | null)[]
+    | null
 }
 
 export type PickupStateOperations = {
@@ -44,9 +58,19 @@ export type PickupStateOperations = {
   cart(cartId: string): Promise<CartFacts | null>
   /** The order made from a cart, or null. */
   orderOfCart(cartId: string): Promise<string | null>
+  /** The order has a live card payment that also covers the other part of a mixed cart. */
+  sharedCardHold(orderId: string): Promise<boolean>
 }
 
 const MINUTE_MS = 60 * 1000
+
+/** The product's name, with the variant when it says something (two sizes must not read the same). */
+const lineTitle = (line: { product_title?: string | null; variant_title?: string | null; title?: string | null }) => {
+  const product = (line.product_title ?? line.title ?? "").trim()
+  const variant = (line.variant_title ?? "").trim()
+  if (!variant || variant === product || /^default( (variant|title))?$/i.test(variant)) return product
+  return `${product} (${variant})`
+}
 
 export const computePickupState = async (
   ops: PickupStateOperations,
@@ -68,13 +92,17 @@ export const computePickupState = async (
   }
 
   const items = (pickup.items ?? []).flatMap((line) =>
-    line ? [{ title: line.product_title ?? line.title ?? "", quantity: Number(line.quantity ?? 1) }] : []
+    line ? [{ title: lineTitle(line), quantity: Number(line.quantity ?? 1) }] : []
   )
   if (!items.length) return { state: "none" }
 
   const since = parent.completed_at ? new Date(parent.completed_at).getTime() : now.getTime()
   const late = now.getTime() - since >= ALERT_AFTER_MINUTES * MINUTE_MS
-  return { state: late || retryStoppedOf(parent.metadata) ? "contact" : "preparing", items }
+  return {
+    state: late || retryStoppedOf(parent.metadata) ? "contact" : "preparing",
+    items,
+    card_held: await ops.sharedCardHold(orderId),
+  }
 }
 
 export const pickupStateOperations = (container: MedusaContainer): PickupStateOperations => {
@@ -92,7 +120,15 @@ export const pickupStateOperations = (container: MedusaContainer): PickupStateOp
       const { data } = await query.graph({
         entity: "cart",
         filters: { id: cartId },
-        fields: ["id", "metadata", "completed_at", "items.product_title", "items.title", "items.quantity"],
+        fields: [
+          "id",
+          "metadata",
+          "completed_at",
+          "items.product_title",
+          "items.variant_title",
+          "items.title",
+          "items.quantity",
+        ],
       })
       return (data?.[0] as CartFacts | undefined) ?? null
     },
@@ -103,6 +139,18 @@ export const pickupStateOperations = (container: MedusaContainer): PickupStateOp
         fields: ["order_id"],
       })
       return (data?.[0] as { order_id?: string } | undefined)?.order_id ?? null
+    },
+    sharedCardHold: async (orderId) => {
+      const { data } = await query.graph({
+        entity: "order",
+        filters: { id: orderId },
+        fields: ["payment_collections.payments.data", "payment_collections.payments.canceled_at"],
+      })
+      type Payment = { data?: unknown; canceled_at?: unknown } | null
+      const order = data?.[0] as { payment_collections?: ({ payments?: Payment[] | null } | null)[] | null } | undefined
+      return (order?.payment_collections ?? [])
+        .flatMap((collection) => collection?.payments ?? [])
+        .some((payment) => !!payment && !payment.canceled_at && isSharedCardPayment(stripeShareFactsOf(payment.data)))
     },
   }
 }

@@ -4562,10 +4562,28 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Your store pick-up order has been created too"
   },
   {
+    "key": "orderConfirmed.pickupUnknownTitle",
+    "group": "rendeles-leadva",
+    "hu": "A rendelésed részleteit még ellenőrizzük",
+    "en": "We are still checking the details of your order"
+  },
+  {
+    "key": "orderConfirmed.pickupUnknownText",
+    "group": "rendeles-leadva",
+    "hu": "Ez a lap magától frissül. Kérjük, ne rendeld meg újra.",
+    "en": "This page updates by itself. Please do not order it again."
+  },
+  {
     "key": "orderConfirmed.pickupNotInTotal",
     "group": "rendeles-leadva",
     "hu": "A bolti átvételes rész összege nincs benne a végösszegben.",
     "en": "The total does not include the amount of the store pick-up part."
+  },
+  {
+    "key": "orderConfirmed.pickupCardHeld",
+    "group": "rendeles-leadva",
+    "hu": "A kártyádon a két rész összege együtt van zárolva.",
+    "en": "The amounts of both parts are held together on your card."
   },
   {
     "key": "orderConfirmed.summary",

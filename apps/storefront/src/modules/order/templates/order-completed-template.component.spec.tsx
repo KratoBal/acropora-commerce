@@ -396,6 +396,18 @@ describe("a sikeroldal hiányzó bolti résznél", () => {
     )
   })
 
+  it("közös kártyás fizetésnél megmondja, hogy a bankban a két rész van zárolva", async () => {
+    await vegyesLap({ state: "contact", items: tetelek, card_held: true })
+    expect(screen.getByTestId("bolti-resz-nincs-benne").textContent).toContain(
+      "a két rész összege együtt van zárolva",
+    )
+    cleanup()
+    await vegyesLap({ state: "contact", items: tetelek, card_held: false })
+    expect(
+      screen.getByTestId("bolti-resz-nincs-benne").textContent,
+    ).not.toContain("zárolva")
+  })
+
   it("létrejött, de a lap még nem látja: ezt mondja, és a figyelő bővít", async () => {
     await vegyesLap({ state: "done", order_id: "order_51" })
     expect(screen.getByTestId("bolti-resz").textContent).toContain(
@@ -403,6 +415,30 @@ describe("a sikeroldal hiányzó bolti résznél", () => {
     )
     expect(screen.queryByTestId("bolti-resz-nincs-benne")).toBeNull()
     expect(screen.getByTestId("figyelo").getAttribute("data-kesz")).toBe("true")
+  })
+
+  // barracuda, #1273: preparing, hiba, preparing sorrendben a blokk visszajon, es a figyelo vegig fut
+  it("ha a lekérdezés hibázik, nem látszik teljesnek, figyel, és utána visszajön a blokk", async () => {
+    const sablon = async (boltiResz: BoltiResz) =>
+      await OrderCompletedTemplate({
+        order: rendeles({ name: "Házhozszállítás" }),
+        countryCode: "hu",
+        boltiResz,
+      })
+    const preparing: BoltiResz = { state: "preparing", items: tetelek }
+    const { rerender } = render(await sablon(preparing))
+    rerender(await sablon({ state: "unknown" }))
+    const blokk = screen.getByTestId("bolti-resz")
+    expect(blokk.textContent).toContain("még ellenőrizzük")
+    expect(blokk.textContent).toContain("ne rendeld meg újra")
+    // a hiba nem allitja, hogy van bolti resz
+    expect(blokk.textContent).not.toContain("Bolti átvételes rész")
+    expect(screen.queryByTestId("bolti-resz-nincs-benne")).toBeNull()
+    expect(screen.getByTestId("figyelo").getAttribute("data-kesz")).toBe(
+      "false",
+    )
+    rerender(await sablon(preparing))
+    expect(screen.getByTestId("bolti-resz").textContent).toContain("még készül")
   })
 
   it.each([null, { state: "none" } as const])(
