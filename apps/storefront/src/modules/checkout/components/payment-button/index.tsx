@@ -3,6 +3,7 @@
 import { isManual, isStripeLike } from "@lib/constants"
 import { placeOrder } from "@lib/data/cart"
 import { kosarMarLeadva } from "./kosar-mar-leadva"
+import { useSajatSor } from "../penztar-uzenet/doboz"
 import type { FizetesiSzerepValasz } from "@lib/data/payment"
 import {
   jelentKartyaElutasitast,
@@ -225,6 +226,7 @@ export const StripeKozosGomb = ({
 }: StripeGombProps) => {
   const t = useTranslate()
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const sajatSor = useSajatSor(errorMessage)
   const { allapot, jelez, futRef } = useStripeAllapot(onAllapot, kezdoAllapot)
   const stripe = useStripe()
   const elements = useElements()
@@ -377,7 +379,7 @@ export const StripeKozosGomb = ({
         {stripeGombFelirat(allapot, t)}
       </Button>
       <ErrorMessage
-        error={errorMessage}
+        error={sajatSor}
         data-testid="stripe-payment-error-message"
       />
     </>
@@ -402,6 +404,7 @@ export const StripePaymentButton = ({
 }: StripeGombProps) => {
   const t = useTranslate()
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const sajatSor = useSajatSor(errorMessage)
   const { allapot, jelez, futRef } = useStripeAllapot(onAllapot, kezdoAllapot)
 
   /*
@@ -543,7 +546,7 @@ export const StripePaymentButton = ({
         {stripeGombFelirat(allapot, t)}
       </Button>
       <ErrorMessage
-        error={errorMessage}
+        error={sajatSor}
         data-testid="stripe-payment-error-message"
       />
     </>
@@ -555,6 +558,7 @@ const KozvetlenRendelesGomb = ({ notReady }: { notReady: boolean }) => {
   const { countryCode } = useParams()
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const sajatSor = useSajatSor(errorMessage)
 
   /*
     A HIBA A MUVELET VALASZABOL JON, NEM A KIVETELBOL.
@@ -611,7 +615,7 @@ const KozvetlenRendelesGomb = ({ notReady }: { notReady: boolean }) => {
         {t("checkoutPayment.placeOrder")}
       </Button>
       <ErrorMessage
-        error={errorMessage}
+        error={sajatSor}
         data-testid="manual-payment-error-message"
       />
     </>
