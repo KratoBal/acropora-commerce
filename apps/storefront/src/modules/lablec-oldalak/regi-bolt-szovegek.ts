@@ -10,7 +10,8 @@
  * gepeltem. A MAI BOLT ELTERHET A PILLANATKEPTOL; az ismert eltereseket (arak,
  * szolgaltatok) a PR leirasa listazza, a szoveget itt nem javitottam.
  *
- * AZ EGYETLEN ELTERES A SZO SZERINTI ATVETELTOL (acrobot 2026-10-27 19:57 UTC,
+ * A SZO SZERINTI ATVETELTOL KET ELTERES VAN. A Foxpost kiszallitasi ideje "1–2 munkanap" (a regi oldalon "1 munkanap"): a penztar is ezt
+ * irja (Luca keresere, kartya 7043f17b). A masik (acrobot 2026-10-27 19:57 UTC,
  * Balazs: "CSAK Stripe, a SimplePay kikerul", msg 1556600276499308556): a
  * "Kedvezményes SIMPLEPAY Bankkártyás fizetés (-2% kedvezmény)" sor es a hozza
  * tartozo "Vásárló tájékoztató" link NINCS itt, mert az uj bolt nem kinal
@@ -79,7 +80,7 @@ export const SZALLITASI_MODOK: readonly SzallitasiMod[] = [
   {
     nev: "Foxpost csomagautomaták",
     leiras: [
-      "A FOXPOST egy egyszerű, rugalmas, érintkezésmentes és környezettudatos csomagátvételi és -küldési mód. Ha megrendelésed bármely FOXPOST csomagautomata egyikébe kéred, nem kell egész nap a futárra várnod. Az országos, folyamatosan bővülő csomagautomata-hálózat automatái könnyen hozzáférhetőek az ország számos pontján, hol beltérben, hol kültéren, és reggeltől estig elérhetőek. Miután átadtuk a FOXPOST-nak a csomagot, ők 1 munkanap alatt kiszállítják az automatába, majd sms-ben küldenek egy értesítőt és egy egyedi kódot, mellyel 3 napig átveheted. Fontos: az automatáknál csak bankkártyával tudsz fizetni. Csomagodat 14 napon belül a webshop kondíciói szerint visszaküldheted. Ezt bármelyik FOXPOST automatánál egyszerűen megteheted az egyedi csomagátvételi kód újbóli megadásával. Az automaták listáját és további információt ",
+      "A FOXPOST egy egyszerű, rugalmas, érintkezésmentes és környezettudatos csomagátvételi és -küldési mód. Ha megrendelésed bármely FOXPOST csomagautomata egyikébe kéred, nem kell egész nap a futárra várnod. Az országos, folyamatosan bővülő csomagautomata-hálózat automatái könnyen hozzáférhetőek az ország számos pontján, hol beltérben, hol kültéren, és reggeltől estig elérhetőek. Miután átadtuk a FOXPOST-nak a csomagot, ők 1–2 munkanap alatt kiszállítják az automatába, majd sms-ben küldenek egy értesítőt és egy egyedi kódot, mellyel 3 napig átveheted. Fontos: az automatáknál csak bankkártyával tudsz fizetni. Csomagodat 14 napon belül a webshop kondíciói szerint visszaküldheted. Ezt bármelyik FOXPOST automatánál egyszerűen megteheted az egyedi csomagátvételi kód újbóli megadásával. Az automaták listáját és további információt ",
       { link: "itt", href: "https://www.foxpost.hu/csomagautomatak" },
       " találsz.",
     ],
