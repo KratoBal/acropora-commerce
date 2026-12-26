@@ -133,8 +133,17 @@ export const releaseSharedCodeUses = async (
         }`
       )
     }
-    // cleared even when it could not be counted: a mark left behind would stop the next attempt from giving it back
-    await writeOnCart(container, pickupCartId, RELEASED_USES_KEY, [])
+    // cleared even when it could not be counted: a mark left behind would stop the next attempt from giving it back.
+    // Not clearing it must not fail the customer either: the shipped order exists by now.
+    try {
+      await writeOnCart(container, pickupCartId, RELEASED_USES_KEY, [])
+    } catch (error) {
+      logger.warn(
+        `Split completion: the mark of the given back use of ${given.join(", ")} stayed on pickup cart ${pickupCartId}, and the next attempt takes it as still given back: ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      )
+    }
   }
 
   const missing = async () => {
@@ -152,12 +161,11 @@ export const releaseSharedCodeUses = async (
     }
   }
 
-  if (counting.length) {
-    await promotions.revertUsage(actions(counting), context)
-    await writeOnCart(container, pickupCartId, RELEASED_USES_KEY, given)
-  }
+  if (counting.length) await promotions.revertUsage(actions(counting), context)
 
   try {
+    // inside the try: a use given back and not marked is counted again right away
+    if (counting.length) await writeOnCart(container, pickupCartId, RELEASED_USES_KEY, given)
     const lost = await missing()
     if (lost.length) {
       // an earlier re-pricing dropped it while it was used up
