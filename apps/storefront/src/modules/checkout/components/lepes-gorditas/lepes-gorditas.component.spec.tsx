@@ -4,9 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 let lepes: string | null = "delivery"
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(lepes ? `step=${lepes}` : ""),
+  useParams: () => ({ countryCode: "hu" }),
 }))
 
 import { lepesCim } from "@lib/util/lepes-cim"
+import PenztarUzenet from "@modules/checkout/components/penztar-uzenet"
 
 import LepesGorditas from "./index"
 
@@ -101,5 +103,27 @@ describe("the new checkout step is brought into view", () => {
       lap.container.querySelectorAll("[data-lepes-cim]"),
     ))
       expect(cim.getAttribute("tabindex")).toBe("-1")
+  })
+
+  it("the checkout's message keeps the page and the focus when it arrives with the step", () => {
+    // the layout's order: the page (message above the step) first, the scroller after it
+    const Penztar = ({ uzenet }: { uzenet: boolean }) => (
+      <>
+        <main>
+          {uzenet && <PenztarUzenet fajta="visszakerult" />}
+          <h2 {...lepesCim(lepes as "delivery")}>Cím</h2>
+        </main>
+        <LepesGorditas />
+      </>
+    )
+    lepes = "payment"
+    const lap = render(<Penztar uzenet={false} />)
+    fireEvent.pointerDown(document.body)
+    lepes = "delivery"
+    lap.rerender(<Penztar uzenet />)
+    expect((document.activeElement as HTMLElement).dataset.testid).toBe(
+      "penztar-uzenet",
+    )
+    expect(gordit.mock.calls.map(([cim]) => cim)).not.toContain("delivery")
   })
 })

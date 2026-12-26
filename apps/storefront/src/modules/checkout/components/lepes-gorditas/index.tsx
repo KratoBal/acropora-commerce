@@ -12,6 +12,10 @@ import { Suspense, useEffect, useRef } from "react"
  * caused: not on the first load (the return from the bank is one), not on the guard redirect that follows a load, not on the
  * browser's Back and Forward (the browser restores its own position), and not on anything that leaves the step as it was.
  *
+ * THE CHECKOUT'S MESSAGE OUTRANKS THE TITLE (barracuda, #1297): when `PenztarUzenet` is on the page it says why the buyer
+ * is on this step, and it brings itself into view and takes the focus. This component runs after it (it stands later in the
+ * layout), so it would take both away: it does nothing while the message is up.
+ *
  * It lives in the checkout LAYOUT: the payment step draws a different tree from the other three, so a component inside the
  * page would mount again on the change it has to see.
  */
@@ -43,6 +47,7 @@ function Gorditas() {
     if (elozo.current === lepes) return
     elozo.current = lepes
     if (!lepes || !vevoNyultHozza.current || elozmenybol.current) return
+    if (document.querySelector("[data-penztar-uzenet]")) return
 
     const cim = document.querySelector<HTMLElement>(
       `[data-lepes-cim="${CSS.escape(lepes)}"]`,
