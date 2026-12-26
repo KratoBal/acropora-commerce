@@ -3,7 +3,8 @@ import { MedusaError } from "@medusajs/framework/utils"
 import { loadCartShippingDecision } from "./load-cart-shipping-decision"
 import { providersForMixedCart, type AllowedPaymentProvider } from "./payment-providers"
 import type { CartPaymentContext } from "./resolve-cart-payment-context"
-import { PARENT_CART_METADATA_KEY, PICKUP_CART_METADATA_KEY } from "./split-completion"
+import { hasPickupPart } from "./pickup-part"
+import { PARENT_CART_METADATA_KEY } from "./split-completion"
 
 /**
  * THE PAYMENT METHOD IS CHECKED WHERE THE ORDER IS PLACED (task commerce-fizetesi-mod-lezaras-20261125, card d31a66a3, slice 0; acrobot
@@ -65,7 +66,7 @@ export const assertPaymentAllowedForCart = async (
   if (pickupHalf) return
   // the same "mixed" the offer computes (payment-options/route.ts): lines that will split, or a cart already split
   const decision = await loadCartShippingDecision(cart.id, container)
-  const mixed = !!decision?.split_line_ids.length || !!metadata?.[PICKUP_CART_METADATA_KEY]
+  const mixed = await hasPickupPart(container, metadata, decision?.split_line_ids)
   const refusal = paymentRefusalOf({
     sessions: cart.payment_collection?.payment_sessions ?? [],
     offered: providersForMixedCart(context.allowed_payment_providers, mixed),

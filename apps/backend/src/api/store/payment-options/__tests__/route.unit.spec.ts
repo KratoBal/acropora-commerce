@@ -22,7 +22,8 @@ const KINALAT = [
 
 const call = async (
   splitLineIds: string[],
-  metadata: Record<string, unknown> | null = null
+  metadata: Record<string, unknown> | null = null,
+  pickupLines: number = 1
 ) => {
   resolveCartPaymentContext.mockResolvedValue({
     allowed_payment_roles: ["ONLINE_CARD", "PAY_AT_STORE"],
@@ -31,7 +32,13 @@ const call = async (
     cash_on_delivery_fee: 0,
   })
   loadCartShippingDecision.mockResolvedValue({ split_line_ids: splitLineIds })
-  const graph = jest.fn(async () => ({ data: [{ id: "cart_1", metadata }] }))
+  // the cart itself, then (when it names one) the linked pickup cart
+  const graph = jest.fn(async (query: { filters: { id: string } }) => ({
+    data:
+      query.filters.id === "cart_1"
+        ? [{ id: "cart_1", metadata }]
+        : [{ id: query.filters.id, completed_at: null, items: Array.from({ length: pickupLines }, (_, i) => ({ id: `l${i}` })) }],
+  }))
   const res = { json: jest.fn() }
   await GET(
     {
@@ -77,6 +84,8 @@ describe("GET /store/payment-options", () => {
 
   it("an already split shipped cart is not offered Stripe either", async () => {
     expect(await call([], { acropora_pickup_cart_id: "cart_2" })).toEqual([KINALAT[1]])
+    // the pickup item dropped after a refused placement: the emptied, still linked cart narrows nothing (card 2dbd6e5f)
+    expect(await call([], { acropora_pickup_cart_id: "cart_2" }, 0)).toEqual(KINALAT)
   })
 
   /*
