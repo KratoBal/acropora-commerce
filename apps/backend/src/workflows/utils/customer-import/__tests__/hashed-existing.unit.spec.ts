@@ -97,7 +97,7 @@ describe("the K6 dry run's hashed list", () => {
               (config.skip ?? 0) > 0
                 ? []
                 : filters.email
-                  ? [{ id: "cus_unverified", email: "fiok@pelda.invalid", has_account: true, metadata: null, first_name: "Titkos", last_name: "Név", phone: "+36" }]
+                  ? [{ id: "cus_unverified", email: "fiok@pelda.invalid", has_account: true, metadata: null, first_name: "Titkos", last_name: "Név", phone: "+36201234567" }]
                   : [{ email: "fiok@pelda.invalid" }],
           }
         if (name === "auth") return { listProviderIdentities: async () => [], listAuthIdentities: async () => [] }
@@ -110,6 +110,7 @@ describe("the K6 dry run's hashed list", () => {
     const out = readFileSync(file, "utf8")
     expect(out).toMatch(/^SEALED-RESULT v1\.\S+\n$/)
     expect(out).not.toContain("MEASURE-RESULT")
-    for (const leak of ["fiok@", "pelda", "Titkos", "+36"]) expect(out).not.toContain(leak)
+    // long enough not to turn up by chance in the sealed base64 ("+36" alone did)
+    for (const leak of ["fiok@", "pelda", "Titkos", "+36201234567"]) expect(out).not.toContain(leak)
   })
 })
