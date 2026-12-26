@@ -66,6 +66,32 @@ const SOR = "text-[14px] leading-[22px] text-acr-ink"
 // A v2: mondatkezdo cimke szerep, halvany (nem ritkitott nagybetu)
 const KICSI_CIM_A2 = "mb-1 font-text text-label text-tk-muted"
 
+/** The 3-D Secure return is for the payment the cart has now: a card session with that intent, and no other one waiting. */
+function megerositettVisszateres(
+  cart:
+    | {
+        payment_collection?: {
+          payment_sessions?: HttpTypes.StorePaymentSession[]
+        } | null
+      }
+    | null
+    | undefined,
+  paymentIntent: string | null,
+): boolean {
+  const munkamenetek = cart?.payment_collection?.payment_sessions ?? []
+  const sajat = munkamenetek.find(
+    (m) =>
+      !!paymentIntent &&
+      m.data?.id === paymentIntent &&
+      isStripeLike(m.provider_id),
+  )
+  return (
+    !!sajat &&
+    sajat.status !== "canceled" &&
+    !munkamenetek.some((m) => m !== sajat && m.status === "pending")
+  )
+}
+
 const Payment = ({
   cart,
   availablePaymentMethods,
@@ -172,9 +198,15 @@ const Payment = ({
     A 3DS utani visszateres (`payment-return`) az URL-ben hozza:
       ellenorzes=1          a bank jovahagyta, a leadas most jon ("Ellenőrzés…")
       redirect_status=failed a bank elutasitotta ("Próbáld újra")
+
+    AZ ADDRESS NEM ELEG A LEADASHOZ (b3ac8a37, merve a teszt bolton: utanvet
+    valasztasa utan a cimben maradt `ellenorzes=1` Megrendel gomb nelkul
+    leadta a rendelest). Csak a kosar MOSTANI kartyas munkamenetere, amelyikhez
+    a visszateres tartozik.
   */
   const [stripeAllapot, setStripeAllapot] = useState<StripeAllapot>(() =>
-    searchParams.get("ellenorzes") === "1"
+    searchParams.get("ellenorzes") === "1" &&
+    megerositettVisszateres(cart, searchParams.get("payment_intent"))
       ? "ellenorzes"
       : searchParams.get("redirect_status") === "failed"
         ? "elutasitva"
@@ -326,6 +358,8 @@ const Payment = ({
     const params = new URLSearchParams(searchParams)
     params.set("step", "review")
     params.delete("fizetes")
+    params.delete("ellenorzes")
+    params.delete("payment_intent")
     return params.toString()
   }
 
@@ -412,6 +446,17 @@ const Payment = ({
     a `placeOrder` atiranyit a visszaigazolo lapra; ha visszater, az kudarc.
   */
   const ellenorzesFut = useRef(false)
+
+  // the two parameters leave the address as soon as they are read: a reload, the back button or the next step must not
+  // carry a "place it now" with them
+  useEffect(() => {
+    const cim = new URL(window.location.href)
+    if (!cim.searchParams.has("ellenorzes")) return
+    cim.searchParams.delete("ellenorzes")
+    cim.searchParams.delete("payment_intent")
+    window.history.replaceState(null, "", cim)
+  }, [])
+
   useEffect(() => {
     if (stripeAllapot !== "ellenorzes" || ellenorzesFut.current) {
       return

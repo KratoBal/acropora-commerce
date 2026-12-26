@@ -207,23 +207,20 @@ describe("elbukott leadás a kártya megerősítése után", () => {
     expect(sutik.remove.mock.invocationCallOrder[0]).toBeLessThan(
       sutik.set.mock.invocationCallOrder[0]!,
     )
-    const kerdes = sdk.client.fetch.mock.calls.findIndex(
-      ([, opt]: unknown[]) =>
-        (opt as Lekeres | undefined)?.query?.fields === "id,completed_at",
-    )
-    expect(kerdes).toBeLessThan(
-      utak().indexOf("/store/carts/cart_1/stripe-rejoin"),
-    )
     expect(nav.redirect).not.toHaveBeenCalled()
   })
 
-  it("a kosár közben lezárult: nincs visszarendezés, a visszaigazolásra visz", async () => {
-    vilag({ bontas: [new Error("valasz"), RENDELES], lezart: true })
+  // b3ac8a37: `completed_at` read without the cart's lock is also set while a completion that then fails is running
+  it("a zár nélkül lezártnak látszó kosár nem elég: a háttér zár alatti válasza dönt", async () => {
+    vilag({ bontas: [new Error("nem")], lezart: true })
 
-    await placeOrder("cart_1", "hu", kozos)
+    const eredmeny = await placeOrder("cart_1", "hu", kozos)
 
-    expect(utak()).not.toContain("/store/carts/cart_1/stripe-rejoin")
-    expect(nav.redirect).toHaveBeenCalledWith("/hu/order/order_1/confirmed")
+    expect(eredmeny).toMatchObject({
+      ok: false,
+      kod: "checkoutPayment.errNotPlacedReleased",
+    })
+    expect(nav.redirect).not.toHaveBeenCalled()
   })
 
   it("a háttér a zár alatt már rendelést talált: a visszaigazolásra visz", async () => {
@@ -314,7 +311,6 @@ describe("elbukott leadás a nem vegyes kártyás kosárnál", () => {
   })
 
   it.each([
-    ["a kosár már le volt zárva", { lezart: true }],
     [
       "a háttér a zár alatt talált rendelést",
       { rejoin: { rejoined: false, order_id: "order_1" } },

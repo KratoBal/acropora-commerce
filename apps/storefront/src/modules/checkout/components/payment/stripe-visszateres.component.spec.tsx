@@ -2,7 +2,9 @@ import { HttpTypes } from "@medusajs/types"
 import { cleanup, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-const kereso = vi.hoisted(() => ({ ertek: "step=payment&ellenorzes=1" }))
+const kereso = vi.hoisted(() => ({
+  ertek: "step=payment&ellenorzes=1&payment_intent=pi_1",
+}))
 const oldal = vi.hoisted(() => ({ szegmens: "hu" }))
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }))
 vi.mock("next/navigation", () => ({
@@ -60,7 +62,14 @@ const kosar = (munkamenetek: unknown[]) =>
     payment_collection: { payment_sessions: munkamenetek },
   }) as unknown as HttpTypes.StoreCart
 
-const rajzol = (munkamenetek: unknown[] = [], vegyes = false) =>
+const KARTYA = {
+  id: "ps-1",
+  provider_id: STRIPE,
+  status: "pending",
+  data: { id: "pi_1" },
+}
+
+const rajzol = (munkamenetek: unknown[] = [KARTYA], vegyes = false) =>
   render(
     <StripeContext.Provider value={true}>
       <Payment
@@ -81,7 +90,7 @@ const rajzol = (munkamenetek: unknown[] = [], vegyes = false) =>
  */
 describe("a fizetési lépés a 3DS után", () => {
   it("ellenorzes=1: „Fizetés ellenőrzése…”, a gomb „Ellenőrzés…”, és a leadás indul", async () => {
-    kereso.ertek = "step=payment&ellenorzes=1"
+    kereso.ertek = "step=payment&ellenorzes=1&payment_intent=pi_1"
     vi.mocked(placeOrder).mockReturnValue(new Promise(() => {}))
     rajzol()
     expect(screen.getByText("Fizetés ellenőrzése…")).toBeInTheDocument()
@@ -95,7 +104,7 @@ describe("a fizetési lépés a 3DS után", () => {
 
   // A NYELV A LEADASSAL UTAZIK (angol nezet, 2026-11-19): az angol oldal szegmense eljut a szerver-muveletig, kulonben a visszaigazolas magyarul nyilna
   it("a leadás megkapja az oldal szegmensét (angol oldalon `en-hu`)", async () => {
-    kereso.ertek = "step=payment&ellenorzes=1"
+    kereso.ertek = "step=payment&ellenorzes=1&payment_intent=pi_1"
     oldal.szegmens = "en-hu"
     vi.mocked(placeOrder).mockReturnValue(new Promise(() => {}))
     rajzol()
@@ -107,9 +116,9 @@ describe("a fizetési lépés a 3DS után", () => {
 
   // a 3DS utani leadas megerositett kartyas: elbukva a zarolas nem maradhat (2dbd6e5f, nem vegyesnel is: 9162016f)
   it("vegyes kosárnál is megerősített kártyásként indul a leadás", async () => {
-    kereso.ertek = "step=payment&ellenorzes=1"
+    kereso.ertek = "step=payment&ellenorzes=1&payment_intent=pi_1"
     vi.mocked(placeOrder).mockReturnValue(new Promise(() => {}))
-    rajzol([], true)
+    rajzol([KARTYA], true)
     await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(1))
     expect(placeOrder).toHaveBeenCalledWith(undefined, "hu", {
       megerositettKartya: true,
@@ -117,7 +126,7 @@ describe("a fizetési lépés a 3DS után", () => {
   })
 
   it("ha a leadás nem sikerül, az ellenőrzés nem ragad be, és a hiba látszik", async () => {
-    kereso.ertek = "step=payment&ellenorzes=1"
+    kereso.ertek = "step=payment&ellenorzes=1&payment_intent=pi_1"
     vi.mocked(placeOrder).mockResolvedValue({
       ok: false,
       uzenet: "A rendelést most nem sikerült leadni.",
@@ -130,7 +139,7 @@ describe("a fizetési lépés a 3DS után", () => {
   })
 
   it("elveszett válasznál előbb a kosárra kérdez rá, és leadottnál nem ír hibát", async () => {
-    kereso.ertek = "step=payment&ellenorzes=1"
+    kereso.ertek = "step=payment&ellenorzes=1&payment_intent=pi_1"
     vi.mocked(placeOrder).mockRejectedValue(new Error("fetch failed"))
     vi.mocked(kosarMarLeadva).mockResolvedValue({ leadva: true })
     rajzol()
@@ -156,5 +165,56 @@ describe("a fizetési lépés a 3DS után", () => {
     expect(screen.getByTestId("submit-order-button")).toHaveTextContent(
       "Próbáld újra",
     )
+  })
+})
+
+// b3ac8a37: the address alone never places an order, only a confirmed card payment the cart still has
+describe("leadás Megrendel gomb nélkül csak a megerősített kártyás visszatérésre", () => {
+  const UTANVET = {
+    id: "ps-2",
+    provider_id: "pp_system_default",
+    status: "pending",
+    data: {},
+  }
+  const vissza = "ellenorzes=1&payment_intent=pi_1"
+
+  it.each([
+    [
+      "utánvétet választott, az ellenőrzés lépésén",
+      `step=review&${vissza}`,
+      [UTANVET],
+    ],
+    [
+      "utánvétet választott, újratöltötte a fizetést",
+      "step=payment&ellenorzes=1",
+      [UTANVET],
+    ],
+    ["nincs fizetési munkamenet", `step=payment&${vissza}`, []],
+    [
+      "más fizetés vár a kosáron",
+      `step=payment&${vissza}`,
+      [{ ...KARTYA, status: "error" }, UTANVET],
+    ],
+    [
+      "másik fizetés azonosítója",
+      `step=payment&${vissza}`,
+      [{ ...KARTYA, data: { id: "pi_2" } }],
+    ],
+    ["azonosító nélkül", "step=payment&ellenorzes=1", [KARTYA]],
+  ])("nem ad le: %s", async (_nev, ertek, munkamenetek) => {
+    kereso.ertek = ertek
+    rajzol(munkamenetek)
+    await new Promise((r) => setTimeout(r, 0))
+    expect(placeOrder).not.toHaveBeenCalled()
+    expect(screen.queryByText("Fizetés ellenőrzése…")).toBeNull()
+  })
+
+  it("a két paraméter a leadás indulásakor kikerül a címből, a lépés marad", async () => {
+    window.history.replaceState(null, "", `/hu/checkout?step=payment&${vissza}`)
+    kereso.ertek = `step=payment&${vissza}`
+    vi.mocked(placeOrder).mockReturnValue(new Promise(() => {}))
+    rajzol()
+    await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(1))
+    expect(window.location.search).toBe("?step=payment")
   })
 })

@@ -1015,19 +1015,15 @@ export async function placeOrder(
       /*
         MEGEROSITETT KARTYA, ELBUKOTT LEADAS (2dbd6e5f, merve a teszt bolton
         2026-12-26: 52 010 Ft zarolva maradt, rendeles nem lett, az elo allat
-        eltunt a kosarbol). ELOBB A LEZARAST kerdezzuk (a webhook is leadhatta a
-        kosarat), es csak ha nincs lezarva, kerunk visszarendezest; a hatter a
-        kosar zarja alatt meg egyszer megnezi. A nem vegyes kosar zarolasa is
-        itt enged el (9162016f).
+        eltunt a kosarbol). Visszarendezest kerunk, es a hatter a kosar ZARJA
+        ALATT nezi meg, lett-e rendeles (a webhook is leadhatta): egy zar
+        nelkuli olvasas egy epp futo, majd elbuko lezarast is rendelesnek lathat
+        (b3ac8a37). A nem vegyes kosar zarolasa is itt enged el (9162016f).
       */
-      if (await kosarLezarult(id)) {
-        rendelesVan = true
-      } else {
-        visszarendezes = await stripeVisszarendezesHivas(id, {
-          kartyaElengedes: true,
-        })
-        rendelesVan = visszarendezes === "leadva"
-      }
+      visszarendezes = await stripeVisszarendezesHivas(id, {
+        kartyaElengedes: true,
+      })
+      rendelesVan = visszarendezes === "leadva"
       if (rendelesVan) {
         valasz = await bont().catch((masodik) => {
           hiba = masodik

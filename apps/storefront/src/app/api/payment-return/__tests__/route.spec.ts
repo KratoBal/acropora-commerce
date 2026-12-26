@@ -79,6 +79,10 @@ describe("GET /api/payment-return", () => {
     expect(cel.pathname).toBe("/hu/checkout")
     expect(cel.searchParams.get("step")).toBe("payment")
     expect(cel.searchParams.get("ellenorzes")).toBe("1")
+    // the step places only for this payment (b3ac8a37)
+    expect(cel.searchParams.get("payment_intent")).toBe(
+      keres("succeeded").nextUrl.searchParams.get("payment_intent"),
+    )
   })
 
   /*
