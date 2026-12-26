@@ -207,4 +207,14 @@ describe("the wiring", () => {
     expect(route?.middlewares).toHaveLength(2)
     expect(route?.middlewares?.[1]).toBe(guardOrderRead)
   })
+
+  it("guards the pickup state of an order the same way", () => {
+    const route = middlewares.routes?.find(
+      (r) =>
+        r.matcher === "/store/order-pickup-state/:id" &&
+        ((r as { methods?: string[] }).methods ?? []).includes("GET")
+    )
+    expect(route?.middlewares).toHaveLength(2)
+    expect(route?.middlewares?.[1]).toBe(guardOrderRead)
+  })
 })

@@ -22,6 +22,11 @@ vi.mock("@modules/checkout/components/foxpost-logo", () => ({
 }))
 
 import OrderNotShown from "./order-not-shown"
+// a bolti resz figyeloje szerver-muveletet hivna (sajat tesztje van)
+vi.mock("@modules/order/components/bolti-resz-figyelo", () => ({
+  default: () => null,
+}))
+
 import OrderCompletedTemplate from "./order-completed-template"
 
 afterEach(cleanup)

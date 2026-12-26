@@ -5,6 +5,7 @@ import {
   MEGTEKINTES_ELETTARTAM_MP,
   MEGTEKINTES_SUTI,
   alairtMegtekintesSuti,
+  bovitettMegtekintesSuti,
 } from "@lib/util/rendeles-megtekintes"
 import {
   cacheAzonositoSutiBeallitas,
@@ -214,6 +215,30 @@ export const setRendelesMegtekintes = async (
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
   })
+}
+
+/**
+ * A suti egy ujabb rendelessel bovitve (a kesobb letrejott bolti resz,
+ * `bolti-resz.ts`), a regi lejarattal. Csak szerver-muveletbol hivhato.
+ */
+export const bovitsdRendelesMegtekintest = async (
+  meglevoId: string,
+  ujId: string,
+): Promise<boolean> => {
+  const cookies = await nextCookies()
+  const uj = bovitettMegtekintesSuti(
+    cookies.get(MEGTEKINTES_SUTI)?.value,
+    meglevoId,
+    ujId,
+  )
+  if (!uj) return false
+  cookies.set(MEGTEKINTES_SUTI, uj.ertek, {
+    maxAge: uj.maxAge,
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+  })
+  return true
 }
 
 export const getRendelesMegtekintes = async (): Promise<string | undefined> => {
