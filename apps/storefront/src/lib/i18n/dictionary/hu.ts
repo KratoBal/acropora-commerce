@@ -1707,6 +1707,8 @@ export const hu = {
       "A fizetésedet ellenőrizzük. Ne fizess újra azonnal: ha a rendelés létrejött, e-mailben elküldjük. Ha néhány percen belül nem jön levél, nyomd meg a Megrendel gombot: előbb megnézzük, nem jött-e már létre.",
     errNotPlacedHoldKept:
       "Nem tudjuk biztosan, hogy a rendelésed létrejött-e, és a kártyádon zárolás maradhat. Menj végig újra a pénztáron: a Megrendel gomb előbb ellenőrzi, nem jött-e már létre. Ha egy tétel hiányzik a kosaradból, nem veszett el. Ha elakadsz, írj nekünk.",
+    pickupLinesBack:
+      "A bolti átvételes tételeidet visszatettük a kosárba, a rendelést még nem adtuk le. Nézd meg a végösszeget és a szállítást, mielőtt megrendeled.",
     errPaymentChanged:
       "A fizetés időközben megváltozott, ezért a rendelést nem adtuk le. Ellenőrizd a kosarat és a fizetési módot, majd nyomd meg a Megrendel gombot.",
     errOrderMadeNoPage:

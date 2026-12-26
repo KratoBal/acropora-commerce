@@ -133,6 +133,7 @@ import {
   aszfBeforeCardStart,
   aszfBeforePlaceOrder,
 } from "./require-aszf-acceptance";
+import { paymentSessionUnderSplitLock } from "./payment-session-split-lock";
 
 export default defineMiddlewares({
   routes: [
@@ -739,7 +740,7 @@ export default defineMiddlewares({
     {
       matcher: "/store/payment-collections/:id/payment-sessions",
       method: "POST",
-      middlewares: [refuseClientSessionData, aszfBeforeCardSession],
+      middlewares: [refuseClientSessionData, aszfBeforeCardSession, paymentSessionUnderSplitLock],
     },
     {
       matcher: "/store/shipping-class",

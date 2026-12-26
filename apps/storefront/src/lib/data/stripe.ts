@@ -12,7 +12,7 @@ import {
   rendelesHibaUzenet,
 } from "@lib/util/penztar-uzenet"
 import { updateTag } from "next/cache"
-import { getAuthHeaders, getCacheTag } from "./cookies"
+import { getAuthHeaders, getCacheTag, setPenztarUzenet } from "./cookies"
 import { stripeVisszarendezesHivas } from "./stripe-visszarendezes"
 
 /**
@@ -33,10 +33,14 @@ export async function valasszKartyatVegyesKosarra(cartId: string): Promise<
     }
 > {
   try {
-    await sdk.client.fetch(`/store/carts/${cartId}/card-choose`, {
-      method: "POST",
-      headers: { ...(await getAuthHeaders()) },
-    })
+    const valasz = await sdk.client.fetch<{ rejoined?: boolean }>(
+      `/store/carts/${cartId}/card-choose`,
+      {
+        method: "POST",
+        headers: { ...(await getAuthHeaders()) },
+      },
+    )
+    if (valasz?.rejoined) await setPenztarUzenet(cartId, "visszakerult")
   } catch (hiba) {
     console.error(
       "A bankkártyás fizetés választása nem sikerült:",

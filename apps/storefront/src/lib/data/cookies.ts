@@ -207,7 +207,11 @@ export const removeCartId = async () => {
  * whichever step is drawn.
  */
 const PENZTAR_UZENET_SUTI = "_acropora_penztar_uzenet"
-export type PenztarUzenetFajta = "elengedve" | "sikertelen" | "leadva"
+export type PenztarUzenetFajta =
+  | "elengedve"
+  | "sikertelen"
+  | "leadva"
+  | "visszakerult"
 
 export const setPenztarUzenet = async (
   kosarId: string,
@@ -230,7 +234,10 @@ export const getPenztarUzenet = async (
     ":",
   )
   return kosar === kosarId &&
-    (fajta === "elengedve" || fajta === "sikertelen" || fajta === "leadva")
+    (fajta === "elengedve" ||
+      fajta === "sikertelen" ||
+      fajta === "leadva" ||
+      fajta === "visszakerult")
     ? fajta
     : null
 }
