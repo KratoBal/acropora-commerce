@@ -96,6 +96,8 @@ export type SplitCart = {
   items: SplitLine[]
   /** The provider of the payment session the customer chose, if any. */
   payment_provider_id: string | null
+  /** The intent of that session, when it is a Stripe one. */
+  payment_intent_id?: string | null
   /**
    * The cart's promotion codes that also go on the pickup cart
    * (`pickupPromoCodes`); the shipped cart keeps all of its own.
@@ -334,16 +336,28 @@ export type SplitCompletionConfig = {
   onlineCardProviderIds: readonly string[]
 }
 
+/**
+ * The payment a placement nobody pressed is for (card b3ac8a37): the return
+ * from 3-D Secure places the order by itself, for the intent the customer
+ * confirmed and no other.
+ */
+export type ExpectedPayment = { paymentIntent: string }
+
+/** The marker the storefront reads: nothing was placed, and nothing may be released for it. */
+export const PAYMENT_CHANGED = "payment_changed: the cart's payment is not the confirmed one, so it was not placed"
+
 export const completeSplitCart = (
   cartId: string,
   ops: SplitOperations,
-  config: SplitCompletionConfig
-): Promise<SplitResult> => ops.withLock(cartId, () => completeSplitCartLocked(cartId, ops, config))
+  config: SplitCompletionConfig,
+  expected?: ExpectedPayment
+): Promise<SplitResult> => ops.withLock(cartId, () => completeSplitCartLocked(cartId, ops, config, expected))
 
 const completeSplitCartLocked = async (
   cartId: string,
   ops: SplitOperations,
-  config: SplitCompletionConfig
+  config: SplitCompletionConfig,
+  expected?: ExpectedPayment
 ): Promise<SplitResult> => {
   const cart = await mustLoad(ops, cartId)
 
@@ -354,6 +368,15 @@ const completeSplitCartLocked = async (
       MedusaError.Types.NOT_ALLOWED,
       "Ez a kosár egy vegyes rendelés bolti átvételes része: önmagában nem adható le."
     )
+  }
+
+  // read under the split's lock: another tab may have chosen another way to pay since the confirmation. A cart that is
+  // already an order is only answered with it, below.
+  if (expected && !cart.completed_at) {
+    const card = !!cart.payment_provider_id && config.onlineCardProviderIds.includes(cart.payment_provider_id)
+    if (!card || cart.payment_intent_id !== expected.paymentIntent) {
+      throw new MedusaError(MedusaError.Types.NOT_ALLOWED, PAYMENT_CHANGED)
+    }
   }
 
   let pickupCartId = await linkedPickupCartId(ops, cart)

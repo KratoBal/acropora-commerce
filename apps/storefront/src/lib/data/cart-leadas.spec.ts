@@ -345,3 +345,53 @@ describe("elbukott leadás a nem vegyes kártyás kosárnál", () => {
     expect(sutik.set).toHaveBeenCalledWith("cart_1", "elengedve")
   })
 })
+
+// b3ac8a37: a placement nobody pressed names the cart and the intent, and places nothing on any difference
+describe("leadás gombnyomás nélkül", () => {
+  const RENDELES = {
+    orders: [{ id: "order_1", display_id: 12 }],
+    pending_pickup_cart_id: null,
+  }
+  const gombNelkul = {
+    megerositettKartya: true,
+    gombNelkul: { paymentIntent: "pi_1" },
+  }
+  const hivas = (vege: string) =>
+    sdk.client.fetch.mock.calls.filter(([ut]) => String(ut).endsWith(vege))
+  beforeEach(() => {
+    nav.redirect.mockReset()
+  })
+
+  it("a fizetés azonosítója a kéréssel megy, gombnyomásnál nem", async () => {
+    valaszok(RENDELES)
+    await placeOrder("cart_1", "hu", gombNelkul)
+    await placeOrder("cart_1", "hu", { megerositettKartya: true })
+
+    const [elso, masodik] = hivas("/complete-split")
+    expect(elso![1]).toMatchObject({ body: { payment_intent: "pi_1" } })
+    expect(masodik![1]).not.toHaveProperty("body")
+  })
+
+  it("`payment_changed`: semmit nem old fel, és megmondja, miért nem adta le", async () => {
+    valaszok(new Error("payment_changed: not the confirmed one"))
+
+    expect(await placeOrder("cart_1", "hu", gombNelkul)).toMatchObject({
+      ok: false,
+      kod: "checkoutPayment.errPaymentChanged",
+    })
+
+    expect(hivas("/stripe-rejoin")).toHaveLength(0)
+    expect(nav.redirect).not.toHaveBeenCalled()
+    expect(sutik.set).not.toHaveBeenCalled()
+  })
+
+  it("közben másik kosár lett a sütiben: a régit nem adja le", async () => {
+    valaszok(RENDELES)
+
+    expect(await placeOrder("cart_regi", "hu", gombNelkul)).toMatchObject({
+      kod: "checkoutPayment.errPaymentChanged",
+    })
+
+    expect(hivas("/complete-split")).toHaveLength(0)
+  })
+})

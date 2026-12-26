@@ -48,9 +48,13 @@ async function mixedCartWithGiftCard(scope: MedusaRequest["scope"], cartId: stri
  * The answer lists the orders, the shipped one first. `pending_pickup_cart_id`
  * is set when the shipped order exists but the pickup one does not yet:
  * calling again finishes it, and never makes a second shipped order.
+ *
+ * `payment_intent` in the body (the 3-D Secure return, which places without a
+ * press): placed only if that is still the cart's card payment.
  */
 export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
   const cartId = req.params.id
+  const paymentIntent = (req.body as { payment_intent?: unknown } | undefined)?.payment_intent
 
   const storePickup = resolveShippingOptionRoleBindings().find(
     (binding) => binding.env === "ACROPORA_SO_PICKUP"
@@ -79,7 +83,8 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
         payAtStoreProviderId:
           process.env[PAYMENT_ROLE_PROVIDER_ENV.PAY_AT_STORE]?.trim() ?? "",
         onlineCardProviderIds: onlineCardProviderIds(),
-      }
+      },
+      typeof paymentIntent === "string" && paymentIntent ? { paymentIntent } : undefined
     )
   } catch (error) {
     // A unique piece sold while it was in the cart (V2.5): name it, so the storefront can say so. Any other failure goes on

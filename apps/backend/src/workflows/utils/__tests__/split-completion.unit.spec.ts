@@ -1343,3 +1343,40 @@ describe("completing by the pickup cart's own id", () => {
     expect(shop.carts.get("cart_pickup_1")!.completed_at).toBeFalsy()
   })
 })
+
+// card b3ac8a37: the 3-D Secure return places for the confirmed intent only, read under the split's lock
+describe("a placement that names the confirmed payment", () => {
+  const plain = (over: Partial<Parameters<typeof cart>[2]> = {}) =>
+    makeShop(
+      [cart("cart_1", [line("l1", "v_eszkoz")], { payment_provider_id: STRIPE, payment_intent_id: "pi_1", ...over })],
+      {}
+    )
+  const onlineCard = { ...config, onlineCardProviderIds: [STRIPE] }
+
+  it("places it when the cart still has that intent", async () => {
+    const shop = plain()
+    expect((await completeSplitCart("cart_1", shop.ops, onlineCard, { paymentIntent: "pi_1" })).order_ids).toHaveLength(1)
+  })
+
+  it.each([
+    ["another way to pay was chosen", { payment_provider_id: COD, payment_intent_id: null }],
+    ["another card intent", { payment_intent_id: "pi_2" }],
+    ["no payment at all", { payment_provider_id: null, payment_intent_id: null }],
+  ])("places nothing: %s", async (_name, over) => {
+    const shop = plain(over)
+
+    await expect(completeSplitCart("cart_1", shop.ops, onlineCard, { paymentIntent: "pi_1" })).rejects.toThrow(
+      "payment_changed"
+    )
+
+    expect(shop.log).toEqual([])
+    expect(shop.carts.get("cart_1")!.order_id).toBeNull()
+  })
+
+  it("an already placed cart is answered with its order, whatever the call names", async () => {
+    const shop = plain()
+    const first = await completeSplitCart("cart_1", shop.ops, onlineCard)
+
+    expect(await completeSplitCart("cart_1", shop.ops, onlineCard, { paymentIntent: "pi_2" })).toEqual(first)
+  })
+})

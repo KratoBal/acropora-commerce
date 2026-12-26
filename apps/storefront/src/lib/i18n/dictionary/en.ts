@@ -1661,6 +1661,8 @@ export const en: Dictionary = {
       "We are checking your payment. Do not pay again right away: if the order was placed, we send it by e-mail. If no e-mail arrives within a few minutes, press the order button: we first check whether it has already been placed.",
     errNotPlacedHoldKept:
       "We cannot tell for sure whether your order was placed, and a hold may remain on your card. Go through the checkout again: the order button first checks whether it has already been placed. If an item is missing from your cart, it is not lost. If you get stuck, write to us.",
+    errPaymentChanged:
+      "The payment has changed in the meantime, so your order was not placed. Check your cart and the payment method, then press the order button.",
     errOrderMadeNoPage:
       "Your order was placed, we only could not load the confirmation. Please do not order again: we also send it by e-mail.",
     errOrderFailed:

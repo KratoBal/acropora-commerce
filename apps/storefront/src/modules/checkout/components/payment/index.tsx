@@ -179,6 +179,15 @@ const Payment = ({
     if (oldal) setCtaHely(document.getElementById(PENZTAR_CTA_HELY))
   }, [oldal])
 
+  // a return the page did not confirm places nothing; the buyer is told the payment is being looked at
+  // it goes once the buyer acts (another method, a press) or an error stands there
+  const [varakozik, setVarakozik] = useState(
+    () => searchParams.get("ellenorzes") === "1" && !visszateresMegerositve,
+  )
+  const [visszateroIntent] = useState(
+    () => searchParams.get("payment_intent") ?? "",
+  )
+
   /*
     A STRIPE-FIZETES ALLAPOTA (a keretek 477:*): a gomb jelzi, a panel mutatja.
     A 3DS utani visszateres (`payment-return`) az URL-ben hozza:
@@ -223,8 +232,15 @@ const Payment = ({
    * A harmadik lepes nelkul a lanc NEM HIBAZIK, csak elromlik: a vevo latna a
    * dijat, es a fizetese kozben tunne el alola a munkamenet.
    */
+  // a card button's own state: it only changes when the buyer presses
+  const gombAllapot = (uj: StripeAllapot) => {
+    setVarakozik(false)
+    setStripeAllapot(uj)
+  }
+
   const setPaymentMethod = async (method: string) => {
     setError(null)
+    setVarakozik(false)
     setSelectedPaymentMethod(method)
     setUtanvetDij(0)
     setStripeAllapot("alap")
@@ -433,10 +449,6 @@ const Payment = ({
   */
   const ellenorzesFut = useRef(false)
 
-  // a return the page did not confirm places nothing; the buyer is told the payment is being looked at
-  const [varakozik] = useState(
-    () => searchParams.get("ellenorzes") === "1" && !visszateresMegerositve,
-  )
   useEffect(() => {
     if (varakozik) cimTisztitasa()
   }, [varakozik])
@@ -446,7 +458,11 @@ const Payment = ({
       return
     }
     ellenorzesFut.current = true
-    placeOrder(undefined, String(countryCode), { megerositettKartya: true })
+    // nobody pressed: only this cart, and only for the payment the bank page confirmed (the server compares under its lock)
+    placeOrder(cart.id, String(countryCode), {
+      megerositettKartya: true,
+      gombNelkul: { paymentIntent: visszateroIntent },
+    })
       .then((eredmeny) => {
         if (!eredmeny.ok) {
           // until here a reload repeats the same check; after a refusal it must not
@@ -467,7 +483,7 @@ const Payment = ({
         setError(t("checkoutPayment.errOrderFailed"))
         setStripeAllapot("alap")
       })
-  }, [stripeAllapot, t, countryCode])
+  }, [stripeAllapot, t, countryCode, cart.id, visszateroIntent])
 
   /** Az "Egy fizetés" sor: mindig a kosar teljes fizetendo osszege. */
   const egyFizetes = t(
@@ -613,7 +629,7 @@ const Payment = ({
                                 elotte={aszfRogzites}
                                 vegyes={!!stripeKozosValasztva}
                                 tiltva={nemElfogadva}
-                                onAllapot={setStripeAllapot}
+                                onAllapot={gombAllapot}
                                 onHiba={setError}
                               />
                             ) : undefined
@@ -706,7 +722,7 @@ const Payment = ({
             </p>
           )}
 
-          {varakozik && (
+          {varakozik && !error && (
             <p
               role="status"
               className="mt-3 text-[14px] leading-[20px] text-acr-ink"
@@ -790,7 +806,7 @@ const Payment = ({
                             aszfAkadaly={aszfAkadaly}
                             onAszfAkadaly={aszfraUgrik}
                             data-testid="submit-order-button"
-                            onAllapot={setStripeAllapot}
+                            onAllapot={gombAllapot}
                             kezdoAllapot={stripeAllapot}
                             className={ctaOsztaly}
                           />
@@ -806,7 +822,7 @@ const Payment = ({
                             aszfAkadaly={aszfAkadaly}
                             onAszfAkadaly={aszfraUgrik}
                             data-testid="submit-order-button"
-                            onAllapot={setStripeAllapot}
+                            onAllapot={gombAllapot}
                             kezdoAllapot={stripeAllapot}
                             className={ctaOsztaly}
                           />

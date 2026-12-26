@@ -1,5 +1,11 @@
 import { HttpTypes } from "@medusajs/types"
-import { cleanup, render, screen, waitFor } from "@testing-library/react"
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 const kereso = vi.hoisted(() => ({
@@ -35,7 +41,10 @@ vi.mock("@lib/util/stripe-kulcs", () => ({
 vi.mock("@stripe/react-stripe-js", () => ({
   PaymentElement: () => <div data-testid="kartyamezo" />,
   useStripe: () => ({}),
-  useElements: () => ({}),
+  useElements: () => ({
+    getElement: () => null,
+    submit: async () => ({ error: { message: "Hiányos kártyaadat." } }),
+  }),
 }))
 
 import { placeOrder } from "@lib/data/cart"
@@ -115,8 +124,9 @@ describe("a fizetési lépés a 3DS után", () => {
     vi.mocked(placeOrder).mockReturnValue(new Promise(() => {}))
     rajzol()
     await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(1))
-    expect(placeOrder).toHaveBeenCalledWith(undefined, "en-hu", {
+    expect(placeOrder).toHaveBeenCalledWith("cart-1", "en-hu", {
       megerositettKartya: true,
+      gombNelkul: { paymentIntent: "pi_1" },
     })
   })
 
@@ -126,8 +136,9 @@ describe("a fizetési lépés a 3DS után", () => {
     vi.mocked(placeOrder).mockReturnValue(new Promise(() => {}))
     rajzol([KARTYA], true)
     await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(1))
-    expect(placeOrder).toHaveBeenCalledWith(undefined, "hu", {
+    expect(placeOrder).toHaveBeenCalledWith("cart-1", "hu", {
       megerositettKartya: true,
+      gombNelkul: { paymentIntent: "pi_1" },
     })
   })
 
@@ -220,5 +231,49 @@ describe("leadás Megrendel gomb nélkül csak a megerősített 3DS visszatéré
     expect(window.location.search).toContain("ellenorzes=1")
     felelet({ ok: false, uzenet: "nem" })
     await waitFor(() => expect(window.location.search).toBe("?step=payment"))
+  })
+})
+
+// "A fizetésedet ellenőrizzük" goes once the buyer does something else (barracuda, #1280)
+describe("a meg nem erősített visszatérés mondata", () => {
+  const COD = "pp_acropora_cod"
+  const meg_nem_erositett = () => {
+    kereso.ertek = "step=payment&ellenorzes=1&payment_intent=pi_1"
+    render(
+      <StripeContext.Provider value={true}>
+        <Payment
+          visszateresMegerositve={false}
+          cart={kosar([KARTYA])}
+          availablePaymentMethods={[{ id: STRIPE }, { id: COD }]}
+          engedelyezettModok={[
+            { id: STRIPE, role: "ONLINE_CARD" },
+            { id: COD, role: "COD" },
+          ]}
+        />
+      </StripeContext.Provider>,
+    )
+    expect(
+      screen.getByTestId("fizetes-ellenorzese-folyamatban"),
+    ).toBeInTheDocument()
+  }
+
+  it("másik fizetési mód választásakor eltűnik", async () => {
+    meg_nem_erositett()
+    fireEvent.click(screen.getByRole("radio", { name: /Utánvét/ }))
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId("fizetes-ellenorzese-folyamatban"),
+      ).toBeNull(),
+    )
+  })
+
+  it("a kártyás gomb megnyomásakor is eltűnik, a gomb hibája egyedül áll", async () => {
+    meg_nem_erositett()
+    fireEvent.click(screen.getByTestId("submit-order-button"))
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId("fizetes-ellenorzese-folyamatban"),
+      ).toBeNull(),
+    )
   })
 })

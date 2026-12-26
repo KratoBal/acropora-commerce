@@ -4358,6 +4358,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "We cannot tell for sure whether your order was placed, and a hold may remain on your card. Go through the checkout again: the order button first checks whether it has already been placed. If an item is missing from your cart, it is not lost. If you get stuck, write to us."
   },
   {
+    "key": "checkoutPayment.errPaymentChanged",
+    "group": "penztar",
+    "hu": "A fizetés időközben megváltozott, ezért a rendelést nem adtuk le. Ellenőrizd a kosarat és a fizetési módot, majd nyomd meg a Megrendel gombot.",
+    "en": "The payment has changed in the meantime, so your order was not placed. Check your cart and the payment method, then press the order button."
+  },
+  {
     "key": "checkoutPayment.errOrderMadeNoPage",
     "group": "penztar",
     "hu": "A rendelésed létrejött, csak a visszaigazolást nem tudtuk betölteni. Ne rendeld meg újra: e-mailben is elküldjük.",
