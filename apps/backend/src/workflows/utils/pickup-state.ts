@@ -61,6 +61,7 @@ export type PickupStateOperations = {
   orderOfCart(cartId: string): Promise<string | null>
   /** The order has a live card payment that also covers the other part of a mixed cart. */
   sharedCardHold(orderId: string): Promise<boolean>
+  orderCanceled(orderId: string): Promise<boolean>
 }
 
 const MINUTE_MS = 60 * 1000
@@ -102,10 +103,12 @@ export const computePickupState = async (
       : { state: "none" }
   }
 
+  const canceled = await ops.orderCanceled(orderId)
   const since = parent.completed_at ? new Date(parent.completed_at).getTime() : now.getTime()
   const late = now.getTime() - since >= ALERT_AFTER_MINUTES * MINUTE_MS
   return {
-    state: late || retryStoppedOf(parent.metadata) ? "contact" : "preparing",
+    // a canceled order's pickup part is not going to be made
+    state: canceled || late || retryStoppedOf(parent.metadata) ? "contact" : "preparing",
     items,
     card_held: await ops.sharedCardHold(orderId),
   }
@@ -145,6 +148,10 @@ export const pickupStateOperations = (container: MedusaContainer): PickupStateOp
         fields: ["order_id"],
       })
       return (data?.[0] as { order_id?: string } | undefined)?.order_id ?? null
+    },
+    orderCanceled: async (orderId) => {
+      const { data } = await query.graph({ entity: "order", filters: { id: orderId }, fields: ["canceled_at"] })
+      return !!(data?.[0] as { canceled_at?: unknown } | undefined)?.canceled_at
     },
     sharedCardHold: async (orderId) => {
       const { data } = await query.graph({

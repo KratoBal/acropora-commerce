@@ -7,6 +7,7 @@ import {
   SharedPaymentOperations,
   SplitOperations,
   SPLIT_LOCK_KEY,
+  PARENT_CANCEL_METADATA_KEY,
   STRIPE_SHARE,
   rejoinAndClearSharedSplit,
   chooseCardPayment,
@@ -1234,5 +1235,50 @@ describe("the prices at the moment of placing", () => {
     expect(started.client_secret).toBeTruthy()
     expect(shop.repriced).toEqual(["cart_1"])
     expect(shop.log.findIndex((entry) => entry.startsWith("startPayment"))).toBeGreaterThanOrEqual(0)
+  })
+})
+
+// card 44a49325: a canceled shipped order gets no pickup order, whichever side comes first
+describe("the shipped order canceled while the pickup order is missing", () => {
+  const stuckShop = async () => {
+    const shop = vegyes()
+    shop.failOn.add("complete cart_pickup_1")
+    await completeSplitCart("cart_1", shop.ops, config)
+    shop.failOn.clear()
+    shop.log.length = 0
+    return shop
+  }
+  const ordersOf = async (shop: Awaited<ReturnType<typeof stuckShop>>) =>
+    (await completeSplitCart("cart_1", shop.ops, config)).order_ids
+
+  it("control: without a cancel the next run makes it", async () => {
+    expect(await ordersOf(await stuckShop())).toHaveLength(2)
+  })
+
+  it.each([
+    ["the order is canceled", { order_canceled: true }],
+    ["the cancel was just let through", { metadata: { [PARENT_CANCEL_METADATA_KEY]: new Date().toISOString() } }],
+  ])("makes none when %s", async (_name, over) => {
+    const shop = await stuckShop()
+    const main = shop.carts.get("cart_1")!
+    Object.assign(main, over, { metadata: { ...main.metadata, ...("metadata" in over ? over.metadata : {}) } })
+    expect(await ordersOf(shop)).toEqual([main.order_id])
+    expect(shop.carts.get("cart_pickup_1")!.completed_at).toBeFalsy()
+    expect(shop.log.filter((entry) => entry.startsWith("complete "))).toEqual([])
+  })
+
+  it("a retry that waits for the cancel's checks sees the mark", async () => {
+    const shop = await stuckShop()
+    let release = () => {}
+    const cancel = shop.ops.withLock("cart_1", async () => {
+      await new Promise<void>((resolve) => (release = resolve))
+      const main = shop.carts.get("cart_1")!
+      main.metadata = { ...main.metadata, [PARENT_CANCEL_METADATA_KEY]: new Date().toISOString() }
+    })
+    const retry = ordersOf(shop)
+    await new Promise((resolve) => setImmediate(resolve))
+    release()
+    await cancel
+    expect(await retry).toHaveLength(1)
   })
 })

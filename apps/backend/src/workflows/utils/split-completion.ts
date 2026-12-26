@@ -90,6 +90,8 @@ export type SplitCart = {
   completed_at: string | Date | null
   /** The order made from this cart, once completed. */
   order_id: string | null
+  /** The cart's order has been canceled. */
+  order_canceled?: boolean
   metadata: Record<string, unknown> | null
   items: SplitLine[]
   /** The provider of the payment session the customer chose, if any. */
@@ -190,6 +192,23 @@ export type SplitOperations = {
  * here would block Medusa's completion inside it).
  */
 export const SPLIT_LOCK_KEY = (cartId: string) => `split:${cartId}`
+
+/**
+ * The time the cancel of the cart's order was let through (`parent-cancel.ts`
+ * writes it, under this lock). Short-lived: it covers the gap until the order's
+ * own `canceled_at` is there, and a cancel that fails after it leaves nothing
+ * to clean up.
+ */
+export const PARENT_CANCEL_METADATA_KEY = "acropora_parent_cancel_at"
+export const CANCEL_MARK_MINUTES = 10
+
+export const cancelPendingOn = (
+  metadata: Record<string, unknown> | null | undefined,
+  now: Date = new Date()
+): boolean => {
+  const at = Date.parse(String(metadata?.[PARENT_CANCEL_METADATA_KEY] ?? ""))
+  return Number.isFinite(at) && now.getTime() - at < CANCEL_MARK_MINUTES * 60_000
+}
 
 export type SplitResult = {
   /** The shipped order first, then the pickup order. */
@@ -352,6 +371,10 @@ const completeSplitCartLocked = async (
         order_ids: [cart.order_id, pickup.order_id],
         pending_pickup_cart_id: null,
       }
+    }
+    // a canceled shipped order gets no pickup order (`parent-cancel.ts`)
+    if (cart.order_canceled || cancelPendingOn(cart.metadata)) {
+      return { order_ids: [cart.order_id], pending_pickup_cart_id: null }
     }
     return finishPickup(ops, cart.order_id, cartId, pickupCartId, config.payAtStoreProviderId)
   }
