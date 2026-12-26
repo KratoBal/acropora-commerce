@@ -104,6 +104,8 @@ export async function GET(req: NextRequest) {
     `${prefix}/checkout?${new URLSearchParams({
       step: "payment",
       ellenorzes: "1",
+      // which payment was confirmed: the step places the order only for this one
+      payment_intent: paymentIntent,
     })}`,
   )
 }

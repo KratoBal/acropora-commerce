@@ -52,7 +52,9 @@ export async function FizetesiOldalNezet({
   lehetosegek,
   osztaly,
   szemelyesAtvetel = false,
+  visszateresMegerositve,
 }: {
+  visszateresMegerositve?: boolean
   cart: HttpTypes.StoreCart
   /** the first path segment: `hu` (Hungarian) or `en-hu` (English) */
   countryCode: string
@@ -106,6 +108,7 @@ export async function FizetesiOldalNezet({
               data-testid="fizetesi-mod-kartya"
             >
               <Payment
+                visszateresMegerositve={visszateresMegerositve}
                 cart={cart}
                 oldal
                 halasztott
@@ -161,10 +164,13 @@ export async function FizetesiOldalNezet({
 export default async function FizetesiOldal({
   cart,
   countryCode,
+  visszateresMegerositve,
 }: {
   cart: HttpTypes.StoreCart
   /** the first path segment: `hu` (Hungarian) or `en-hu` (English) */
   countryCode: string
+  /** the 3-D Secure return matches the cart's current card payment (`visszateresMegerositve`) */
+  visszateresMegerositve?: boolean
 }) {
   const paymentMethods = await listCartPaymentMethods(cart.region?.id ?? "")
   const lehetosegek = await getCartPaymentOptions(cart.id)
@@ -181,6 +187,7 @@ export default async function FizetesiOldal({
 
   return (
     <FizetesiOldalNezet
+      visszateresMegerositve={visszateresMegerositve}
       cart={cart}
       countryCode={countryCode}
       paymentMethods={paymentMethods}

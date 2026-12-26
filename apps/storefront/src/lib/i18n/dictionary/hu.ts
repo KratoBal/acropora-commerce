@@ -1703,6 +1703,8 @@ export const hu = {
       "A rendelést nem tudtuk leadni. Nézd át a kosarat és a megadott adatokat.",
     errNotPlacedReleased:
       "A rendelés nem jött létre, a kártyás zárolást visszavontuk. A kosarad megmaradt, próbáld újra.",
+    returnBeingChecked:
+      "A fizetésedet ellenőrizzük. Ne fizess újra azonnal: ha a rendelés létrejött, e-mailben elküldjük. Ha néhány percen belül nem jön levél, nyomd meg a Megrendel gombot: előbb megnézzük, nem jött-e már létre.",
     errNotPlacedHoldKept:
       "Nem tudjuk biztosan, hogy a rendelésed létrejött-e, és a kártyádon zárolás maradhat. Menj végig újra a pénztáron: a Megrendel gomb előbb ellenőrzi, nem jött-e már létre. Ha egy tétel hiányzik a kosaradból, nem veszett el. Ha elakadsz, írj nekünk.",
     errOrderMadeNoPage:
