@@ -11,18 +11,13 @@ import { lepesCim } from "@lib/util/lepes-cim"
 import LepesGorditas from "./index"
 
 const gordit = vi.fn()
-let csokkentett = false
 
 beforeEach(() => {
   lepes = "delivery"
-  csokkentett = false
   gordit.mockReset()
   Element.prototype.scrollIntoView = function (arg) {
     gordit((this as HTMLElement).dataset.lepesCim, arg)
   }
-  window.matchMedia = ((q: string) => ({
-    matches: q.includes("reduce") && csokkentett,
-  })) as unknown as typeof window.matchMedia
   if (!globalThis.CSS?.escape)
     vi.stubGlobal("CSS", { escape: (s: string) => s })
 })
@@ -59,7 +54,7 @@ describe("the new checkout step is brought into view", () => {
       fireEvent.pointerDown(document.body)
       lep(lap, cel)
       expect(gordit.mock.calls).toEqual([
-        [cel, { behavior: "smooth", block: "start" }],
+        [cel, { behavior: "instant", block: "start" }],
       ])
       expect((document.activeElement as HTMLElement).dataset.lepesCim).toBe(cel)
     },
@@ -70,17 +65,6 @@ describe("the new checkout step is brought into view", () => {
     fireEvent.keyDown(document.body, { key: "Enter" })
     lep(lap, "payment")
     expect(gordit).toHaveBeenCalledTimes(1)
-  })
-
-  it("nothing is animated for a buyer who asks for less motion", () => {
-    csokkentett = true
-    const lap = render(<Lap />)
-    fireEvent.pointerDown(document.body)
-    lep(lap, "review")
-    expect(gordit).toHaveBeenCalledWith("review", {
-      behavior: "auto",
-      block: "start",
-    })
   })
 
   it("the first load moves nothing, and neither does the redirect that follows it", () => {

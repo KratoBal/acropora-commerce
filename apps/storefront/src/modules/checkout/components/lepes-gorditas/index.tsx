@@ -49,11 +49,9 @@ function Gorditas() {
     )
     if (!cim) return
 
-    const nyugodt = window.matchMedia("(prefers-reduced-motion: reduce)")
-    cim.scrollIntoView({
-      behavior: nyugodt.matches ? "auto" : "smooth",
-      block: "start",
-    })
+    // At once, never animated: the step swaps the content under the page, and WebKit drops a smooth scroll when the document
+    // shrinks on the way (measured at 1440: it stopped at the new bottom, the payment title 698 px above the screen).
+    cim.scrollIntoView({ behavior: "instant", block: "start" })
     cim.focus({ preventScroll: true })
   }, [lepes])
 
