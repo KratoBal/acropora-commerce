@@ -113,7 +113,9 @@ describe("the new checkout step is brought into view", () => {
 
   it("every title is a focus target outside the tab order", () => {
     const lap = render(<Lap />)
-    for (const cim of lap.container.querySelectorAll("[data-lepes-cim]"))
+    for (const cim of Array.from(
+      lap.container.querySelectorAll("[data-lepes-cim]"),
+    ))
       expect(cim.getAttribute("tabindex")).toBe("-1")
   })
 })
