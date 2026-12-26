@@ -53,6 +53,7 @@ import {
 } from "@lib/data/stripe"
 import { placeOrder, tovabbHaMarLeadva } from "@lib/data/cart"
 import PaymentButton from "./index"
+import PenztarUzenet from "../penztar-uzenet"
 import { MEGRENDEL_GOMB_FELIRAT } from "@lib/util/megrendeles"
 
 afterEach(() => {
@@ -275,5 +276,50 @@ describe("a már leadott kosár", () => {
     expect(inditsStripeKozosFizetest).not.toHaveBeenCalled()
     expect(stripe.confirmPayment).not.toHaveBeenCalled()
     expect(placeOrder).not.toHaveBeenCalled()
+  })
+})
+
+// the box above the step says why; the line under the button does not say it a second time
+describe("the refusal sentence is said once", () => {
+  const MONDAT =
+    "A rendelés nem jött létre, a kártyás zárolást visszavontuk. A kosarad megmaradt, próbáld újra."
+  const elbukik = () => {
+    elements.submit.mockImplementation(async () => ({}))
+    stripe.confirmPayment.mockResolvedValue({
+      paymentIntent: { status: "requires_capture" },
+    })
+    vi.mocked(placeOrder).mockResolvedValue({
+      ok: false,
+      uzenet: MONDAT,
+      kod: "checkoutPayment.errNotPlacedReleased",
+    })
+  }
+
+  it("with the box on the page: one copy, and the box is brought into view on every refusal", async () => {
+    const gorget = vi.fn()
+    Element.prototype.scrollIntoView = gorget
+    elbukik()
+    render(
+      <>
+        <PenztarUzenet fajta="elengedve" />
+        <PaymentButton cart={kosar} stripeKozos data-testid="submit" />
+      </>,
+    )
+    expect(gorget).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(screen.getByTestId("submit"))
+    await waitFor(() => expect(gorget).toHaveBeenCalledTimes(2))
+    expect(screen.getAllByText(MONDAT)).toHaveLength(1)
+
+    // the second refusal changes nothing in the box, the button still takes the buyer there
+    fireEvent.click(screen.getByTestId("submit"))
+    await waitFor(() => expect(gorget).toHaveBeenCalledTimes(3))
+    expect(screen.getAllByText(MONDAT)).toHaveLength(1)
+  })
+
+  it("without the box the line under the button says it", async () => {
+    elbukik()
+    lead()
+    await waitFor(() => expect(screen.getByText(MONDAT)).toBeInTheDocument())
   })
 })

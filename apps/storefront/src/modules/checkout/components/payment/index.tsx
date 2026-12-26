@@ -41,6 +41,7 @@ import {
 import StripeAllapotPanel from "@modules/checkout/components/stripe-allapot"
 import ExpressFizetes from "@modules/checkout/components/payment-button/express"
 import { kosarMarLeadva } from "@modules/checkout/components/payment-button/kosar-mar-leadva"
+import { useSajatSor } from "@modules/checkout/components/penztar-uzenet/doboz"
 import { StripeContext } from "@modules/checkout/components/payment-wrapper/stripe-wrapper"
 import { A2Button as Button } from "@modules/common/components/a2-button"
 import { clx } from "@modules/common/components/ui"
@@ -134,6 +135,7 @@ const Payment = ({
 
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const sajatSor = useSajatSor(error)
   const [paymentComplete, setPaymentComplete] = useState(false)
   /**
    * A DIJ A HATTER VALASZABOL JON, ES CSAK ONNAN. Nulla addig, amig a vegpont
@@ -732,7 +734,7 @@ const Payment = ({
             </p>
           )}
           <ErrorMessage
-            error={error}
+            error={sajatSor}
             data-testid="payment-method-error-message"
           />
 
