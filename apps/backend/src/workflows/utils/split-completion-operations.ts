@@ -456,6 +456,10 @@ export const sharedPaymentOperations = (
     }
   },
 
+  // the key `completeCartWorkflow` locks on (`acquireLockStep({ key: cart id })`)
+  withCartLock: (cartId, job) =>
+    container.resolve(Modules.LOCKING).execute(cartId, job, { timeout: 60 }),
+
   clearPayment: async (cartId) => {
     const raw = await loadRawCart(container, cartId)
     const sessions = (raw?.payment_collection?.payment_sessions ?? []) as { id?: string }[]

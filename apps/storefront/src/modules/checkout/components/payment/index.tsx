@@ -416,7 +416,7 @@ const Payment = ({
       return
     }
     ellenorzesFut.current = true
-    placeOrder(undefined, String(countryCode))
+    placeOrder(undefined, String(countryCode), { kozosKartya: vegyes })
       .then((eredmeny) => {
         if (!eredmeny.ok) {
           setError(hibaSzoveg(t, eredmeny))
@@ -428,7 +428,7 @@ const Payment = ({
         setError(t("checkoutPayment.errOrderFailed"))
         setStripeAllapot("alap")
       })
-  }, [stripeAllapot, t, countryCode])
+  }, [stripeAllapot, t, countryCode, vegyes])
 
   /** Az "Egy fizetés" sor: mindig a kosar teljes fizetendo osszege. */
   const egyFizetes = t(

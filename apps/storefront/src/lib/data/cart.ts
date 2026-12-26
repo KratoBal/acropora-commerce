@@ -62,6 +62,10 @@ import {
   setRendelesMegtekintes,
 } from "./cookies"
 import { getRegion } from "./regions"
+import {
+  stripeVisszarendezesHivas,
+  type Visszarendezes,
+} from "./stripe-visszarendezes"
 
 /**
  * Retrieves a cart by its ID. If no ID is provided, it will use the cart ID from the cookies.
@@ -952,6 +956,8 @@ export async function placeOrder(
   cartId?: string,
   // the page's own first path segment (`en-hu` on the English checkout): the language of the pages this redirects to
   oldalSzegmens?: string,
+  // a kozos (vegyes kosaras) kartyafizetes MEGEROSITESE UTAN: ha a leadas elbukik, a zarolas es a bontas nem maradhat
+  opciok?: { kozosKartya?: boolean },
 ): Promise<PenztarEredmeny> {
   const id = cartId || (await getCartId())
 
@@ -980,17 +986,45 @@ export async function placeOrder(
     mas kosar egy, pontosan ugy, mint a gyari lezarasnal. A gyari ut a vegyes
     kosarat elutasitja, tehat egyetlen utunk van.
   */
-  let valasz: {
+  type Leadas = {
     orders: { id: string; display_id: number | null }[]
     pending_pickup_cart_id: string | null
   }
-
-  try {
-    valasz = await sdk.client.fetch(`/store/carts/${id}/complete-split`, {
+  const bont = (): Promise<Leadas> =>
+    sdk.client.fetch<Leadas>(`/store/carts/${id}/complete-split`, {
       method: "POST",
       headers,
     })
-  } catch (hiba) {
+
+  let valasz: Leadas | undefined
+  let hiba: unknown
+  let visszarendezes: Visszarendezes | undefined
+
+  try {
+    valasz = await bont()
+  } catch (elso) {
+    hiba = elso
+    if (opciok?.kozosKartya) {
+      /*
+        MEGEROSITETT KARTYA, ELBUKOTT LEADAS (2dbd6e5f, merve a teszt bolton
+        2026-12-26: 52 010 Ft zarolva maradt, rendeles nem lett, az elo allat
+        eltunt a kosarbol). ELOBB A LEZARAST kerdezzuk (a webhook is leadhatta a
+        kosarat), es csak ha nincs lezarva, kerunk visszarendezest; a hatter a
+        kosar zarja alatt meg egyszer megnezi.
+      */
+      if (!(await kosarLezarult(id))) {
+        visszarendezes = await stripeVisszarendezesHivas(id)
+      }
+      if (!visszarendezes || visszarendezes === "leadva") {
+        valasz = await bont().catch((masodik) => {
+          hiba = masodik
+          return undefined
+        })
+      }
+    }
+  }
+
+  if (!valasz) {
     const allapot = hibaAllapota(hiba)
     console.error(
       "A rendelés leadása nem sikerült:",
@@ -1000,7 +1034,9 @@ export async function placeOrder(
     // Egy egyedi darab kozben elkelt (V2.5): a vevo a kosarhoz kerul, ahol az ertesites all. A sikeres leadashoz hasonloan
     // `redirect` zarja, amit a fizeto gombok mar atengednek (`unstable_rethrow`).
     // A KOSAR ARA KOZBEN MEGVALTOZOTT (ae3b5c4d): a hatter ujraarazta a kosarat; a gyorsitotarazott nezetet frissitjuk, hogy az uj osszeg lasson
-    if (arValtozottAzUzenetben(hiba)) updateTag(await getCacheTag("carts"))
+    // a visszarendezes (vagy a kiserlete) utan a kosar mas, mint a lapon
+    if (arValtozottAzUzenetben(hiba) || visszarendezes)
+      updateTag(await getCacheTag("carts"))
     const elkeltek = elkeltDarabokAzUzenetbol(
       hiba instanceof Error ? hiba.message : String(hiba),
     )
@@ -1008,6 +1044,20 @@ export async function placeOrder(
       redirect(
         `/${segmentInLanguageOf(orszag ?? "hu", oldalSzegmens)}/cart?${ELKELT_PARAM}=${encodeURIComponent(elkeltParam(elkeltek))}`,
       )
+    if (visszarendezes === "elengedve")
+      return {
+        ok: false,
+        uzenet:
+          "A rendelés nem jött létre, a kártyás zárolást visszavontuk. A kosarad megmaradt, próbáld újra.",
+        kod: "checkoutPayment.errNotPlacedReleased",
+      }
+    if (visszarendezes === "sikertelen")
+      return {
+        ok: false,
+        uzenet:
+          "A rendelés nem jött létre, és a fizetést nem tudtuk visszaállítani: a kártyádon zárolás maradhat, a boltban átvehető tétel pedig most nem látszik a kosárban (nem veszett el). Próbáld újra a Megrendel gombbal, vagy írj nekünk.",
+        kod: "checkoutPayment.errNotPlacedHoldKept",
+      }
     return {
       ok: false,
       uzenet: rendelesHibaUzenet(hiba),
@@ -1067,6 +1117,33 @@ export async function placeOrder(
     uzenet: rendelesUzenet(undefined),
     kod: rendelesUzenetKod(undefined),
   }
+}
+
+// a cart that is already an order; a read that fails is "not known to be one"
+async function kosarLezarult(id: string): Promise<boolean> {
+  return await sdk.client
+    .fetch<{ cart?: { completed_at?: string | null } }>(`/store/carts/${id}`, {
+      method: "GET",
+      query: { fields: "id,completed_at" },
+      headers: { ...(await getAuthHeaders()) },
+      cache: "no-store",
+    })
+    .then((valasz) => !!valasz?.cart?.completed_at)
+    .catch(() => false)
+}
+
+/**
+ * A LEADOTT KOSAR, AMIROL A BONGESZO MEG NEM TUD (2dbd6e5f): a leadas valasza
+ * elveszett, vagy a webhook adta le a kosarat, es a suti meg ra mutat. A
+ * `placeOrder` egy lezart kosaron a meglevo rendelest adja vissza, beallitja a
+ * megtekintesi sutit, es a visszaigazolasra visz; uj rendeles nem lesz.
+ */
+export async function tovabbHaMarLeadva(
+  oldalSzegmens?: string,
+): Promise<{ leadva: boolean; eredmeny?: PenztarEredmeny }> {
+  const id = await getCartId()
+  if (!id || !(await kosarLezarult(id))) return { leadva: false }
+  return { leadva: true, eredmeny: await placeOrder(id, oldalSzegmens) }
 }
 
 /**

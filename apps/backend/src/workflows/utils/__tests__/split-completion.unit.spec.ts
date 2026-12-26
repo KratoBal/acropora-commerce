@@ -208,6 +208,14 @@ const makeShop = (carts: SplitCart[], split: Record<string, string[]>): Shop => 
       queues.set(key, run.catch(() => undefined))
       return run
     },
+    // the lock Medusa's completion takes (the cart's id): the completion, the webhook and the hold release queue on it
+    withCartLock: async (id, job) => {
+      const key = `cart:${id}`
+      const before = queues.get(key) ?? Promise.resolve()
+      const run = before.then(job, job)
+      queues.set(key, run.catch(() => undefined))
+      return run
+    },
     cartTotal: async (id) =>
       get(id).items.reduce((sum, l) => sum + (PRICE[l.variant_id ?? ""] ?? 0) * l.quantity, 0),
     startPayment: async (id, provider, data, factsKey) => {
@@ -989,6 +997,87 @@ describe("choosing card payment", () => {
  * fail: the lines left split, a session left on either cart (the joint one
  * would keep a hold on the card), or a cart that is not shared touched.
  */
+/*
+  A PLACEMENT REFUSED AFTER THE CARD WAS CONFIRMED (card 2dbd6e5f, measured on the test shop 2026-12-26: the hold stayed, no
+  order, the pickup item gone from the cart). The storefront releases it here, while the Stripe webhook may be placing the same
+  cart: its completion (`completeCartWorkflow`) runs under the cart's own lock, not the split's.
+*/
+describe("releasing a confirmed hold against the webhook's completion", () => {
+  const confirmed = async () => {
+    const shop = vegyes()
+    await startCardPayment("cart_1", shop.ops, CARD)
+    shop.log.length = 0
+    return shop
+  }
+  // what Medusa does on the webhook: under the cart's lock, the cart is completed if it still has a payment
+  const webhook = (shop: Shop) => shop.ops.withCartLock("cart_1", () => shop.ops.complete("cart_1")).catch(() => null)
+
+  it("webhook first: the order stays, nothing is released or moved, and the order's id comes back", async () => {
+    const shop = await confirmed()
+    await webhook(shop)
+
+    const result = await rejoinAndClearSharedSplit("cart_1", shop.ops)
+
+    expect(result).toEqual({ rejoined: false, order_id: "order_1" })
+    expect(shop.log).toEqual(["complete cart_1"])
+    expect(shop.carts.get("cart_1")!.payment_provider_id).toBe(STRIPE)
+  })
+
+  it("release first: the webhook finds no payment and makes no order", async () => {
+    const shop = await confirmed()
+
+    expect(await rejoinAndClearSharedSplit("cart_1", shop.ops)).toEqual({ rejoined: true })
+    await webhook(shop)
+
+    expect(shop.carts.get("cart_1")!.order_id).toBeNull()
+    expect(shop.carts.get("cart_1")!.items.map((l) => l.variant_id).sort()).toEqual(["v_eszkoz", "v_korall"])
+  })
+
+  it("webhook while the hold is being released: it waits, then makes no order", async () => {
+    const shop = await confirmed()
+    const clear = shop.ops.clearPayment
+    let late: Promise<unknown> | null = null
+    shop.ops.clearPayment = async (id) => {
+      late ??= webhook(shop)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      await clear(id)
+    }
+
+    expect(await rejoinAndClearSharedSplit("cart_1", shop.ops)).toEqual({ rejoined: true })
+    await late
+
+    expect(shop.carts.get("cart_1")!.order_id).toBeNull()
+  })
+
+  it("webhook already completing: the release waits for it and then leaves the order alone", async () => {
+    const shop = await confirmed()
+    const complete = shop.ops.complete
+    shop.ops.complete = async (id) => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      return complete(id)
+    }
+    const running = webhook(shop)
+
+    const result = await rejoinAndClearSharedSplit("cart_1", shop.ops)
+    await running
+
+    expect(result).toEqual({ rejoined: false, order_id: "order_1" })
+    expect(shop.log.filter((e) => e.startsWith("clearPayment") || e.startsWith("addLines"))).toEqual([])
+  })
+
+  // Medusa's session deletion swallows a failed cancel at Stripe and keeps the session: that is not a release
+  it("the hold that could not be released moves nothing and says so", async () => {
+    const shop = await confirmed()
+    shop.ops.clearPayment = async (id) => {
+      shop.log.push(`clearPayment ${id}`)
+    }
+
+    await expect(rejoinAndClearSharedSplit("cart_1", shop.ops)).rejects.toThrow("could not be released")
+
+    expect(shop.log).toEqual(["clearPayment cart_1"])
+  })
+})
+
 describe("rejoinAndClearSharedSplit", () => {
   it("puts the lines back and drops both carts' payment sessions", async () => {
     const shop = vegyes()

@@ -8,16 +8,34 @@ import { getAuthHeaders } from "./cookies"
  * route handler `revalidateTag(tag, { expire: 0 })`-val érvényteleníti a kosár cimkéjét: az `updateTag` route handlerben hibát dob, és a vevő a sikertelen 3-D Secure
  * visszatérés után szerverhibát kapna a fizetési lépésre irányítás helyett. Nem dob: a hiba naplóba megy, a hívó mindenképp folytatja.
  */
-export async function stripeVisszarendezesHivas(cartId: string): Promise<void> {
+export type Visszarendezes =
+  /** A zárolás elengedve, a sorok vissza a kosárban. */
+  | "elengedve"
+  /** A kosár már rendelés (a webhook leadta): a háttér semmihez nem nyúlt. */
+  | "leadva"
+  /** Nem volt mit visszarendezni. */
+  | "valtozatlan"
+  /** A hívás nem sikerült: a zárolás és a bontás állhat még. */
+  | "sikertelen"
+
+export async function stripeVisszarendezesHivas(
+  cartId: string,
+): Promise<Visszarendezes> {
   try {
-    await sdk.client.fetch(`/store/carts/${cartId}/stripe-rejoin`, {
+    const valasz = await sdk.client.fetch<{
+      rejoined?: boolean
+      order_id?: string
+    }>(`/store/carts/${cartId}/stripe-rejoin`, {
       method: "POST",
       headers: { ...(await getAuthHeaders()) },
     })
+    if (valasz?.order_id) return "leadva"
+    return valasz?.rejoined ? "elengedve" : "valtozatlan"
   } catch (hiba) {
     console.error(
       "A kosár visszarendezése nem sikerült:",
       hibaAllapota(hiba) ?? "(nincs állapotkód)",
     )
+    return "sikertelen"
   }
 }

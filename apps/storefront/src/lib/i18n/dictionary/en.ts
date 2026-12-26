@@ -1655,6 +1655,10 @@ export const en: Dictionary = {
     errPaymentFailed: "Preparing the payment failed just now. Try again.",
     errOrderRejected:
       "We could not place the order. Check your cart and the details you gave.",
+    errNotPlacedReleased:
+      "The order was not placed and the card hold was cancelled. Your cart is kept, please try again.",
+    errNotPlacedHoldKept:
+      "The order was not placed and we could not undo the payment: a hold may remain on your card, and the item to collect in the shop does not show in the cart right now (it is not lost). Try again with the order button, or write to us.",
     errOrderFailed:
       "Placing the order failed just now. Before you try again, check your orders to see whether it arrived.",
     errPieceHeld:
@@ -1709,7 +1713,7 @@ export const en: Dictionary = {
     pickupDoneTitle: "Your store pick-up order has been created too",
     pickupUnknownTitle: "We are still checking the details of your order",
     pickupUnknownText:
-      "This page updates by itself. Please do not order it again.",
+      "If you still see this in a little while, reload the page. Please do not order it again.",
     pickupNotInTotal:
       "The total does not include the amount of the store pick-up part.",
     pickupCardHeld: "The amounts of both parts are held together on your card.",

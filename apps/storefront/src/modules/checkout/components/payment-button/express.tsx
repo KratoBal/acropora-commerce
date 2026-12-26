@@ -1,6 +1,7 @@
 "use client"
 
 import { placeOrder } from "@lib/data/cart"
+import { kosarMarLeadva } from "./kosar-mar-leadva"
 import {
   inditsStripeKozosFizetest,
   stripeVisszarendezes,
@@ -87,15 +88,27 @@ export default function ExpressFizetes({
   const [lathato, setLathato] = useState(false)
   const fut = useRef(false)
 
+  const marLeadva = async () => {
+    const allas = await kosarMarLeadva(String(countryCode))
+    if (allas.hiba) {
+      onHiba(hibaSzoveg(t, allas.hiba))
+      onAllapot("alap")
+    }
+    return allas.leadva
+  }
+
   const lead = async () => {
     try {
-      const eredmeny = await placeOrder(undefined, String(countryCode))
+      const eredmeny = await placeOrder(undefined, String(countryCode), {
+        kozosKartya: vegyes,
+      })
       if (!eredmeny.ok) {
         onHiba(hibaSzoveg(t, eredmeny))
         onAllapot("alap")
       }
     } catch (hiba) {
       unstable_rethrow(hiba)
+      if (await marLeadva()) return
       onHiba(t("checkoutPayment.errOrderFailed"))
       onAllapot("alap")
     }
@@ -109,6 +122,10 @@ export default function ExpressFizetes({
     onHiba(null)
     onAllapot("feldolgozas")
     try {
+      if (await marLeadva()) {
+        esemeny.paymentFailed({ reason: "fail" })
+        return
+      }
       if (elotte) {
         const elozetes = await elotte()
         if (!elozetes.ok) {

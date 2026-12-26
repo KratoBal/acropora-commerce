@@ -95,6 +95,17 @@ describe("computePickupState", () => {
     })
   })
 
+  // barracuda, #1275: a shared payment keeps the link to an emptied pickup cart, and the card still holds that part
+  it("an emptied pickup cart of a shared card payment asks to get in touch, without lines", async () => {
+    expect(await computePickupState(world({ held: true, pickup: { items: [] } }), "order_A", NOW)).toEqual({
+      state: "contact",
+      items: [],
+      card_held: true,
+    })
+    expect(await stateOf(world({ pickup: { items: [] } }))).toBe("none")
+    expect(await stateOf(world({ held: true, pickup: { items: [] }, parent: { completed_at: null } }))).toBe("none")
+  })
+
   it("says that the card holds both parts, while the pickup order is missing", async () => {
     expect(await computePickupState(world({ held: true }), "order_A", NOW)).toMatchObject({ card_held: true })
     const late = world({ held: true, parent: { completed_at: ago(600) } })
