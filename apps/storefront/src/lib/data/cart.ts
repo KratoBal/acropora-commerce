@@ -958,8 +958,8 @@ export async function placeOrder(
   cartId?: string,
   // the page's own first path segment (`en-hu` on the English checkout): the language of the pages this redirects to
   oldalSzegmens?: string,
-  // a kozos (vegyes kosaras) kartyafizetes MEGEROSITESE UTAN: ha a leadas elbukik, a zarolas es a bontas nem maradhat
-  opciok?: { kozosKartya?: boolean },
+  // a kartyafizetes MEGEROSITESE UTAN: ha a leadas elbukik, a zarolas (es vegyes kosarnal a bontas) nem maradhat
+  opciok?: { megerositettKartya?: boolean },
 ): Promise<PenztarEredmeny> {
   const id = cartId || (await getCartId())
 
@@ -1004,23 +1004,31 @@ export async function placeOrder(
   let valasz: Leadas | undefined
   let hiba: unknown
   let visszarendezes: Visszarendezes | undefined
+  // tudjuk, hogy a kosarbol rendeles lett (a webhook leadta)
+  let rendelesVan = false
 
   try {
     valasz = await bont()
   } catch (elso) {
     hiba = elso
-    if (opciok?.kozosKartya) {
+    if (opciok?.megerositettKartya) {
       /*
         MEGEROSITETT KARTYA, ELBUKOTT LEADAS (2dbd6e5f, merve a teszt bolton
         2026-12-26: 52 010 Ft zarolva maradt, rendeles nem lett, az elo allat
         eltunt a kosarbol). ELOBB A LEZARAST kerdezzuk (a webhook is leadhatta a
         kosarat), es csak ha nincs lezarva, kerunk visszarendezest; a hatter a
-        kosar zarja alatt meg egyszer megnezi.
+        kosar zarja alatt meg egyszer megnezi. A nem vegyes kosar zarolasa is
+        itt enged el (9162016f).
       */
-      if (!(await kosarLezarult(id))) {
-        visszarendezes = await stripeVisszarendezesHivas(id)
+      if (await kosarLezarult(id)) {
+        rendelesVan = true
+      } else {
+        visszarendezes = await stripeVisszarendezesHivas(id, {
+          kartyaElengedes: true,
+        })
+        rendelesVan = visszarendezes === "leadva"
       }
-      if (!visszarendezes || visszarendezes === "leadva") {
+      if (rendelesVan) {
         valasz = await bont().catch((masodik) => {
           hiba = masodik
           return undefined
@@ -1042,6 +1050,21 @@ export async function placeOrder(
     // a visszarendezes (vagy a kiserlete) utan a kosar mas, mint a lapon
     if (arValtozottAzUzenetben(hiba) || visszarendezes)
       updateTag(await getCacheTag("carts"))
+    // the sentence also goes where a redrawn page finds it, the cart page included
+    const fajta = rendelesVan
+      ? "leadva"
+      : visszarendezes === "elengedve" || visszarendezes === "sikertelen"
+        ? visszarendezes
+        : undefined
+    if (fajta) await setPenztarUzenet(id, fajta)
+    // van rendeles: nem mondhatjuk, hogy nem jott letre
+    if (rendelesVan)
+      return {
+        ok: false,
+        uzenet:
+          "A rendelésed létrejött, csak a visszaigazolást nem tudtuk betölteni. Ne rendeld meg újra: e-mailben is elküldjük.",
+        kod: "checkoutPayment.errOrderMadeNoPage",
+      }
     const elkeltek = elkeltDarabokAzUzenetbol(
       hiba instanceof Error ? hiba.message : String(hiba),
     )
@@ -1049,8 +1072,6 @@ export async function placeOrder(
       redirect(
         `/${segmentInLanguageOf(orszag ?? "hu", oldalSzegmens)}/cart?${ELKELT_PARAM}=${encodeURIComponent(elkeltParam(elkeltek))}`,
       )
-    if (visszarendezes === "elengedve" || visszarendezes === "sikertelen")
-      await setPenztarUzenet(id, visszarendezes)
     if (visszarendezes === "elengedve")
       return {
         ok: false,
@@ -1062,7 +1083,7 @@ export async function placeOrder(
       return {
         ok: false,
         uzenet:
-          "A rendelés nem jött létre, és a fizetést nem tudtuk visszaállítani: a kártyádon zárolás maradhat, a boltban átvehető tétel pedig most nem látszik a kosárban (nem veszett el). Próbáld újra a Megrendel gombbal, vagy írj nekünk.",
+          "Nem tudjuk biztosan, hogy a rendelés létrejött-e, és a kártyádon zárolás maradhat. Nyomd meg újra a Megrendel gombot: előbb ellenőrizzük. Ha valami hiányzik a kosárból, nem veszett el. Ha elakadsz, írj nekünk.",
         kod: "checkoutPayment.errNotPlacedHoldKept",
       }
     return {

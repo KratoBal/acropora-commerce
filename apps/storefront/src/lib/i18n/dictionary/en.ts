@@ -1658,7 +1658,9 @@ export const en: Dictionary = {
     errNotPlacedReleased:
       "The order was not placed and the card hold was cancelled. Your cart is kept, please try again.",
     errNotPlacedHoldKept:
-      "The order was not placed and we could not undo the payment: a hold may remain on your card, and the item to collect in the shop does not show in the cart right now (it is not lost). Try again with the order button, or write to us.",
+      "We cannot tell for sure whether your order was placed, and a hold may remain on your card. Go through the checkout again: the order button first checks whether it has already been placed. If an item is missing from your cart, it is not lost. If you get stuck, write to us.",
+    errOrderMadeNoPage:
+      "Your order was placed, we only could not load the confirmation. Please do not order again: we also send it by e-mail.",
     errOrderFailed:
       "Placing the order failed just now. Before you try again, check your orders to see whether it arrived.",
     errPieceHeld:

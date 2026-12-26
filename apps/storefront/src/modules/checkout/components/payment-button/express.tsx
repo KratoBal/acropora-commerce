@@ -100,7 +100,7 @@ export default function ExpressFizetes({
   const lead = async () => {
     try {
       const eredmeny = await placeOrder(undefined, String(countryCode), {
-        kozosKartya: vegyes,
+        megerositettKartya: true,
       })
       if (!eredmeny.ok) {
         onHiba(hibaSzoveg(t, eredmeny))

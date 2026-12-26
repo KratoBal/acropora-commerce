@@ -1282,3 +1282,64 @@ describe("the shipped order canceled while the pickup order is missing", () => {
     expect(await retry).toHaveLength(1)
   })
 })
+
+// card 9162016f: a cart that shares nothing keeps no hold either, when the refused placement asks
+describe("releasing the confirmed hold of a plain cart", () => {
+  const OWN = { providerIds: [STRIPE] }
+  const plain = (provider: string = STRIPE) =>
+    makeShop([cart("cart_1", [line("l1", "v_eszkoz")], { payment_provider_id: provider })], {})
+  const webhook = (shop: Shop) =>
+    shop.ops.withCartLock("cart_1", () => shop.ops.complete("cart_1")).catch(() => null)
+
+  it("releases it, and the webhook after it makes no order", async () => {
+    const shop = plain()
+
+    expect(await rejoinAndClearSharedSplit("cart_1", shop.ops, OWN)).toEqual({ rejoined: false, released: true })
+    await webhook(shop)
+
+    expect(shop.carts.get("cart_1")!.payment_provider_id).toBeNull()
+    expect(shop.carts.get("cart_1")!.order_id).toBeNull()
+    expect(shop.log.filter((entry) => entry.startsWith("clearPayment"))).toEqual(["clearPayment cart_1"])
+  })
+
+  it("webhook first: the order stays and nothing is released", async () => {
+    const shop = plain()
+    await webhook(shop)
+
+    expect(await rejoinAndClearSharedSplit("cart_1", shop.ops, OWN)).toEqual({ rejoined: false, order_id: "order_1" })
+    expect(shop.carts.get("cart_1")!.payment_provider_id).toBe(STRIPE)
+  })
+
+  it.each([
+    ["without being asked", STRIPE, undefined],
+    ["for a payment that is no card", COD, OWN],
+  ])("leaves the session alone %s", async (_name, provider, own) => {
+    const shop = plain(provider)
+
+    expect(await rejoinAndClearSharedSplit("cart_1", shop.ops, own)).toEqual({ rejoined: false })
+    expect(shop.carts.get("cart_1")!.payment_provider_id).toBe(provider)
+  })
+
+  it("says so when the hold could not be released", async () => {
+    const shop = plain()
+    shop.ops.clearPayment = async () => {}
+
+    await expect(rejoinAndClearSharedSplit("cart_1", shop.ops, OWN)).rejects.toThrow("could not be released")
+  })
+})
+
+// a pickup cart is finished through its parent only (barracuda on #1278)
+describe("completing by the pickup cart's own id", () => {
+  it("is refused, and nothing is placed or moved", async () => {
+    const shop = vegyes()
+    shop.failOn.add("complete cart_pickup_1")
+    await completeSplitCart("cart_1", shop.ops, config)
+    shop.failOn.clear()
+    shop.log.length = 0
+
+    await expect(completeSplitCart("cart_pickup_1", shop.ops, config)).rejects.toThrow("önmagában nem adható le")
+
+    expect(shop.log).toEqual([])
+    expect(shop.carts.get("cart_pickup_1")!.completed_at).toBeFalsy()
+  })
+})

@@ -191,7 +191,7 @@ describe("elbukott leadás a kártya megerősítése után", () => {
     orders: [{ id: "order_1", display_id: 12 }],
     pending_pickup_cart_id: null,
   }
-  const kozos = { kozosKartya: true }
+  const kozos = { megerositettKartya: true }
 
   it("nincs rendelés: visszarendez, és megmondja, hogy a zárolást visszavontuk", async () => {
     vilag({ bontas: [new Error("nem sikerult")] })
@@ -268,5 +268,84 @@ describe("elbukott leadás a kártya megerősítése után", () => {
     vilag({ bontas: [] })
     expect(await tovabbHaMarLeadva("hu")).toEqual({ leadva: false })
     expect(utak()).not.toContain("/store/carts/cart_1/complete-split")
+  })
+})
+
+// 9162016f: a plain card cart too, and no sentence says "not placed" where an order exists
+describe("elbukott leadás a nem vegyes kártyás kosárnál", () => {
+  const vilag = (o: {
+    bontas: unknown[]
+    lezart?: boolean
+    rejoin?: unknown
+  }) => {
+    const bontas = [...o.bontas]
+    sdk.client.fetch.mockImplementation(
+      async (ut: string, opt?: { query?: { fields?: string } }) => {
+        if (ut.endsWith("/complete-split")) {
+          const kovetkezo = bontas.shift()
+          if (kovetkezo instanceof Error) throw kovetkezo
+          return kovetkezo
+        }
+        if (ut.endsWith("/stripe-rejoin"))
+          return o.rejoin ?? { rejoined: false, released: true }
+        if (opt?.query?.fields === "id,completed_at")
+          return { cart: { id: "cart_1", completed_at: o.lezart ? "x" : null } }
+        return {
+          cart: { id: "cart_1", shipping_address: { country_code: "HU" } },
+        }
+      },
+    )
+  }
+  const kartya = { megerositettKartya: true }
+
+  it("a visszarendezés a zárolás elengedését kéri, és az elengedettet mondja", async () => {
+    vilag({ bontas: [new Error("nem")] })
+
+    const eredmeny = await placeOrder("cart_1", "hu", kartya)
+
+    expect(eredmeny).toMatchObject({
+      ok: false,
+      kod: "checkoutPayment.errNotPlacedReleased",
+    })
+    expect(sdk.client.fetch).toHaveBeenCalledWith(
+      "/store/carts/cart_1/stripe-rejoin",
+      expect.objectContaining({ body: { release_card: true } }),
+    )
+  })
+
+  it.each([
+    ["a kosár már le volt zárva", { lezart: true }],
+    [
+      "a háttér a zár alatt talált rendelést",
+      { rejoin: { rejoined: false, order_id: "order_1" } },
+    ],
+  ])(
+    "ha van rendelés, de a visszaigazolás nem jön meg, nem mondja, hogy nem jött létre: %s",
+    async (_nev, o) => {
+      vilag({ bontas: [new Error("egy"), new Error("ketto")], ...o })
+
+      const eredmeny = await placeOrder("cart_1", "hu", kartya)
+
+      expect(eredmeny).toMatchObject({
+        ok: false,
+        kod: "checkoutPayment.errOrderMadeNoPage",
+      })
+      expect(sutik.set).toHaveBeenCalledWith("cart_1", "leadva")
+    },
+  )
+
+  it("elkelt darabnál is megmarad a mondat a zárolásról, mielőtt a kosárhoz visz", async () => {
+    vilag({
+      bontas: [
+        new Error('unique_piece_sold:[{"title":"Korall","handle":"korall-1"}]'),
+      ],
+    })
+    nav.redirect.mockImplementation(() => {
+      throw new Error("REDIRECT")
+    })
+
+    await expect(placeOrder("cart_1", "hu", kartya)).rejects.toThrow("REDIRECT")
+
+    expect(sutik.set).toHaveBeenCalledWith("cart_1", "elengedve")
   })
 })

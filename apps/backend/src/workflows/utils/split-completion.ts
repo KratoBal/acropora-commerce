@@ -346,6 +346,16 @@ const completeSplitCartLocked = async (
   config: SplitCompletionConfig
 ): Promise<SplitResult> => {
   const cart = await mustLoad(ops, cartId)
+
+  // the pickup half of a mixed cart is finished through the cart it belongs to:
+  // placed by its own id it would become an order linked to nothing
+  if (cart.metadata?.[PARENT_CART_METADATA_KEY]) {
+    throw new MedusaError(
+      MedusaError.Types.NOT_ALLOWED,
+      "Ez a kosár egy vegyes rendelés bolti átvételes része: önmagában nem adható le."
+    )
+  }
+
   let pickupCartId = await linkedPickupCartId(ops, cart)
 
   // A REPEATED CALL after the shipped order was made: only the pickup part is
@@ -778,46 +788,67 @@ const startCardPaymentLocked = async (
  * MEDUSA'S SESSION DELETION SWALLOWS A FAILED CANCEL and keeps the session, so
  * the release is read back; while the hold stands nothing moves.
  *
- * Only for a split whose payment was shared and not completed; anything else
- * is left as it is. Safe to run again.
+ * For a split whose payment was shared and not completed. A cart with a hold of
+ * its own is released only when the caller asks (`ownCard`); anything else is
+ * left as it is. Safe to run again.
  */
 export const rejoinAndClearSharedSplit = (
   cartId: string,
-  ops: SharedPaymentOperations
-): Promise<{ rejoined: boolean; order_id?: string }> =>
+  ops: SharedPaymentOperations,
+  /**
+   * A placement refused after the card was confirmed: a hold the cart has on its
+   * own (one that shares nothing) is released too, if it is one of these
+   * providers'. Without it only a shared payment is touched.
+   */
+  ownCard?: { providerIds: string[] }
+): Promise<{ rejoined: boolean; order_id?: string; released?: boolean }> =>
   ops.withLock(cartId, async () => {
-    const released = await ops.withCartLock(cartId, async () => {
+    const outcome = await ops.withCartLock(cartId, async () => {
       const cart = await mustLoad(ops, cartId)
 
       if (cart.completed_at || cart.order_id) {
         return { orderId: cart.order_id }
       }
 
-      const pickupCartId = await linkedPickupCartId(ops, cart)
+      const release = async () => {
+        await ops.clearPayment(cartId)
+        if ((await mustLoad(ops, cartId)).payment_provider_id) {
+          throw new MedusaError(
+            MedusaError.Types.UNEXPECTED_STATE,
+            `The card hold of cart ${cartId} could not be released, so nothing was moved`
+          )
+        }
+      }
 
-      if (!pickupCartId || !cart.shared_payment || (await mustLoad(ops, pickupCartId)).completed_at) {
+      const pickupCartId = await linkedPickupCartId(ops, cart)
+      const pickupPlaced = pickupCartId ? !!(await mustLoad(ops, pickupCartId)).completed_at : false
+
+      // a placed pickup order rides on the same intent: its money is left alone
+      if (pickupPlaced) return {}
+
+      if (pickupCartId && cart.shared_payment) {
+        await release()
+        return { pickupCartId }
+      }
+
+      if (!cart.payment_provider_id || !ownCard?.providerIds.includes(cart.payment_provider_id)) {
         return {}
       }
-
-      await ops.clearPayment(cartId)
-
-      if ((await mustLoad(ops, cartId)).payment_provider_id) {
-        throw new MedusaError(
-          MedusaError.Types.UNEXPECTED_STATE,
-          `The card hold of cart ${cartId} could not be released, so nothing was moved`
-        )
-      }
-
-      return { pickupCartId }
+      await release()
+      return { releasedOwn: true }
     })
 
-    if (!released.pickupCartId) {
-      return { rejoined: false, ...(released.orderId ? { order_id: released.orderId } : {}) }
+    if (!outcome.pickupCartId) {
+      return {
+        rejoined: false,
+        ...(outcome.orderId ? { order_id: outcome.orderId } : {}),
+        ...(outcome.releasedOwn ? { released: true } : {}),
+      }
     }
 
     // outside the cart's lock: Medusa's line workflows take it themselves
-    await movePickupLinesBack(ops, cartId, released.pickupCartId)
-    await ops.clearPayment(released.pickupCartId)
+    await movePickupLinesBack(ops, cartId, outcome.pickupCartId)
+    await ops.clearPayment(outcome.pickupCartId)
 
     return { rejoined: true }
   })

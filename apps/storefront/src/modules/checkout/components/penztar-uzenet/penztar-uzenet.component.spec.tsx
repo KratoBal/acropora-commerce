@@ -13,6 +13,7 @@ describe("the sentence of a refused placement", () => {
   it.each([
     ["elengedve", "checkoutPayment.errNotPlacedReleased"],
     ["sikertelen", "checkoutPayment.errNotPlacedHoldKept"],
+    ["leadva", "checkoutPayment.errOrderMadeNoPage"],
   ] as const)("says it as an alert: %s", (fajta, kulcs) => {
     render(<PenztarUzenet fajta={fajta} />)
     expect(screen.getByRole("alert").textContent).toBe(kulcs)

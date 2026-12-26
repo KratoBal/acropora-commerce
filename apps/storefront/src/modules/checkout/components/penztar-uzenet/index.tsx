@@ -4,6 +4,12 @@ import type { PenztarUzenetFajta } from "@lib/data/cookies"
 import { useTranslate } from "@lib/i18n/use-translate"
 import { useEffect, useRef } from "react"
 
+const MONDAT = {
+  elengedve: "checkoutPayment.errNotPlacedReleased",
+  sikertelen: "checkoutPayment.errNotPlacedHoldKept",
+  leadva: "checkoutPayment.errOrderMadeNoPage",
+} as const
+
 /**
  * WHY THE CHECKOUT IS WHERE IT IS after a refused placement with a confirmed
  * card: said above whichever step is drawn (see `setPenztarUzenet`), and
@@ -27,11 +33,7 @@ export default function PenztarUzenet({
       className="mb-6 border border-red-700 bg-red-50 px-4 py-3 text-[14px] leading-[20px] text-red-700"
       data-testid="penztar-uzenet"
     >
-      {t(
-        fajta === "elengedve"
-          ? "checkoutPayment.errNotPlacedReleased"
-          : "checkoutPayment.errNotPlacedHoldKept",
-      )}
+      {t(MONDAT[fajta])}
     </p>
   )
 }
