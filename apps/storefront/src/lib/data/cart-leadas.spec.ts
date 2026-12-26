@@ -157,6 +157,8 @@ describe("a rendelés leadása", () => {
  * visszarendezés a lezárás kérdése ELŐTT indul; ha egy közben leadott kosárnál nem a visszaigazolás jön; ha a sikertelen
  * visszarendezés ugyanazt mondja, mint a sikeres; ha a jelző nélkül is visszarendez.
  */
+type Lekeres = { query?: { fields?: string } }
+
 describe("elbukott leadás a kártya megerősítése után", () => {
   const vilag = (o: {
     bontas: unknown[]
@@ -164,7 +166,7 @@ describe("elbukott leadás a kártya megerősítése után", () => {
     rejoin?: unknown
   }) => {
     const bontas = [...o.bontas]
-    sdk.client.fetch.mockImplementation(async (ut: string, opt?: any) => {
+    sdk.client.fetch.mockImplementation(async (ut: string, opt?: Lekeres) => {
       if (ut.endsWith("/complete-split")) {
         const kovetkezo = bontas.shift()
         if (kovetkezo instanceof Error) throw kovetkezo
@@ -198,7 +200,8 @@ describe("elbukott leadás a kártya megerősítése után", () => {
       kod: "checkoutPayment.errNotPlacedReleased",
     })
     const kerdes = sdk.client.fetch.mock.calls.findIndex(
-      ([, opt]: any[]) => opt?.query?.fields === "id,completed_at",
+      ([, opt]: unknown[]) =>
+        (opt as Lekeres | undefined)?.query?.fields === "id,completed_at",
     )
     expect(kerdes).toBeLessThan(
       utak().indexOf("/store/carts/cart_1/stripe-rejoin"),

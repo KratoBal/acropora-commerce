@@ -1047,13 +1047,15 @@ export async function placeOrder(
     if (visszarendezes === "elengedve")
       return {
         ok: false,
-        uzenet: "A rendelés nem jött létre, a kártyás zárolást visszavontuk. A kosarad megmaradt, próbáld újra.",
+        uzenet:
+          "A rendelés nem jött létre, a kártyás zárolást visszavontuk. A kosarad megmaradt, próbáld újra.",
         kod: "checkoutPayment.errNotPlacedReleased",
       }
     if (visszarendezes === "sikertelen")
       return {
         ok: false,
-        uzenet: "A rendelés nem jött létre, és a fizetést nem tudtuk visszaállítani: a kártyádon zárolás maradhat, a boltban átvehető tétel pedig most nem látszik a kosárban (nem veszett el). Próbáld újra a Megrendel gombbal, vagy írj nekünk.",
+        uzenet:
+          "A rendelés nem jött létre, és a fizetést nem tudtuk visszaállítani: a kártyádon zárolás maradhat, a boltban átvehető tétel pedig most nem látszik a kosárban (nem veszett el). Próbáld újra a Megrendel gombbal, vagy írj nekünk.",
         kod: "checkoutPayment.errNotPlacedHoldKept",
       }
     return {
