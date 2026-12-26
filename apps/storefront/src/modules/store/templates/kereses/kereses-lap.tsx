@@ -319,9 +319,14 @@ export default async function KeresesLap({
           rendezes; a panel a racs fole nyilik. Natív <details>, JS nelkul. Az
           asztali oszlop ugyanazt a tartalmat rajzolja; a ket peldany a
           lathatosagban kulonbozik, nem a tartalomban.
+          A gomb rovid, a rendezo kapja a maradekot: felszeles dobozban a
+          sorrendek felirata 16 kepponton levagodott (360-on 142 kellett, 104 volt).
         */}
         <div className="relative flex gap-2 small:hidden">
-          <details className="group w-1/2" data-testid="kereses-szurok-mobil">
+          <details
+            className="group w-[104px] shrink-0"
+            data-testid="kereses-szurok-mobil"
+          >
             <summary className="flex h-[42px] cursor-pointer list-none items-center justify-center border border-acr-line bg-acr-white text-[12.5px] font-medium leading-[16px] text-acr-ink [&::-webkit-details-marker]:hidden">
               {t("search.filtersButton")}
               {aktivSzurok > 0 ? ` ${aktivSzurok}` : ""}
@@ -331,7 +336,7 @@ export default async function KeresesLap({
             </div>
           </details>
           {count > 1 ? (
-            <div className="w-1/2 [&_label]:h-[42px] [&_label]:border-acr-line [&_select]:w-full [&_select]:text-[12.5px]">
+            <div className="min-w-0 flex-1 [&_label]:h-[42px] [&_label]:border-acr-line [&_select]:w-full [&_select]:text-[12.5px]">
               <CommerceRendezes sortBy={sortBy ?? "relevance"} relevancia />
             </div>
           ) : null}
