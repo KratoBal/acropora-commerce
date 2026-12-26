@@ -9,6 +9,7 @@ import { translator } from "@lib/i18n/dictionary"
 import { localeOf } from "@lib/i18n/locale"
 import { indexelhetoRobots, lapCim, openGraph } from "@lib/seo/oldal-metaadat"
 import { kategoriaListaCanonical } from "@lib/util/lap-canonical"
+import { uresKategoriak } from "@lib/util/ures-kategoriak"
 import { OsszesKategoriaLap } from "@modules/categories/osszes-kategoria"
 import { osszesKategoriaCsoportok } from "@modules/categories/osszes-kategoria/csoportok"
 import type { KategoriaCsoport } from "@modules/categories/osszes-kategoria/csoportok"
@@ -65,7 +66,8 @@ async function kategoriaCsoportok(
     szamok,
     nevek,
   )
-  return osszesKategoriaCsoportok(fa, mind)
+  // empty categories are left out here as in the header menu; their own page stays reachable
+  return osszesKategoriaCsoportok(fa, mind, uresKategoriak(gyokerek))
 }
 
 export default async function OsszesKategoriaOldal(props: Props) {

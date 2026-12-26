@@ -68,6 +68,15 @@ describe("osszesKategoriaCsoportok", () => {
     expect(ki[0]!.csempek.map((c: { id: string }) => c.id)).toEqual(["a"])
   })
 
+  it("an empty category gets no tile, and the empty ids go on to the tiles' own lists", async () => {
+    const fa = [cs("termekek", "Termékek", [cs("a", "A"), cs("acropora", "B")])]
+    const mind = ["termekek", "a", "acropora"].map((i) => kat(i))
+    const uresek = new Set(["acropora", "kagylok"])
+    const ki = await osszesKategoriaCsoportok(fa, mind, uresek)
+    expect(ki[0]!.csempek.map((c: { id: string }) => c.id)).toEqual(["a"])
+    expect(mock.csempek.mock.calls[0]![1]).toBe(uresek)
+  })
+
   it("a child missing from the full list gets no tile (no metadata to judge it by)", async () => {
     const fa = [cs("termekek", "Termékek", [cs("a", "A"), cs("x", "X")])]
     const ki = await osszesKategoriaCsoportok(fa, [kat("termekek"), kat("a")])

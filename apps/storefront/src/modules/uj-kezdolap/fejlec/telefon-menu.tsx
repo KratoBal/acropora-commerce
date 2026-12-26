@@ -206,7 +206,8 @@ export function TelefonMenu({ pontok }: { pontok: TelefonMenuPont[] }) {
                             className={`${SOR} font-semibold`}
                             onClick={bezar}
                           >
-                            {pont.osszes.nev} →
+                            {/* the OS text may carry the arrow itself: one, never two */}
+                            {pont.osszes.nev.replace(/\s*→\s*$/, "")} →
                           </LocalizedClientLink>
                         ) : null}
                       </div>
