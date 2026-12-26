@@ -100,6 +100,8 @@ export function hamarosanCim(tema: string, t: Translate): string | undefined {
 
 type Kategoria = {
   handle?: string | null
+  /** No published product in or below it (`listNonEmptyRootCategories`). */
+  empty?: boolean
   category_children?: readonly Kategoria[] | null
 }
 
@@ -121,9 +123,10 @@ export function fejlecMenuPontok<T extends Kategoria>(
   t: Translate = translator("hu"),
   locale: Locale = DEFAULT_LOCALE,
 ): FejlecMenuPont<T>[] {
-  const alkategoriak = gyokerek.flatMap((gyoker) => [
-    ...(gyoker.category_children ?? []),
-  ])
+  // an empty subcategory counts as missing, as an empty root does (that one is not in the list at all)
+  const alkategoriak = gyokerek
+    .flatMap((gyoker) => [...(gyoker.category_children ?? [])])
+    .filter((k) => !k.empty)
   /*
     A SAJAT UTVONALU PONT (Tudastar) CSAK MAGYARUL LETEZIK, MINT A TARTALMA (barracuda, #943): az `/en-hu/tudastar` 404, ezert az angol menube
     NEM kerul be (a lablec Rolunk es Cegtortenet linkje is `csakMagyar`). Az angol menu hetpontos.

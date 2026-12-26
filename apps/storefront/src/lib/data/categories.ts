@@ -285,6 +285,8 @@ export const listNonEmptyRootCategories = async (): Promise<{
    * is arra megy. A kozvetlenul a gyokerhez kotott termekek szama mas -- merve
    * 2026-09-14 a teszt bolton: Korallok kozvetlenul 8, reszfaval is 8, de a
    * Vizkezeles kozvetlenul 120, reszfaval 128.
+   *
+   * Empty when the count could not be read: a missing number, not a zero.
    */
   szamok: Map<string, number>
 }> => {
@@ -353,12 +355,32 @@ export const listNonEmptyRootCategories = async (): Promise<{
     a gyoker NEVEBOL: egy beegetett "ha Termekek" a katalogus elso
     atrendezesenel csendben rossz lapot adna.
   */
-  const gyokerek = gyokerekKetSzintel(mind)
+  /*
+    WHICH CATEGORIES ARE EMPTY (task t-20261226-ures-menupont, 2026-12-26): no published product in or below them, from the same structure
+    in memory, so no new request. On the new shop 3 of the menu's 77 links opened an empty page. Only MARKED here (`empty`), the menu
+    leaves them out: a named category missing from the tree would read as a mistyped one and lead to `/store`. Sold out is not empty,
+    the count does not look at the stock.
 
-  const szerkezet = await katalogusSzerkezet()
-  const szamok = gyokerek.map((gy) =>
-    szerkezet.darab(leszarmazottAzonositok(mind, gy.id)),
-  )
+    WHEN THE COUNT CANNOT BE READ (a new server's first seconds) EVERYTHING STAYS: an extra link is a smaller fault than a missing menu,
+    and a page that fails over a number.
+  */
+  const szerkezet = await katalogusSzerkezet().catch((hiba) => {
+    console.warn(
+      "[categories] no product count, the menu keeps every category:",
+      hiba,
+    )
+    return null
+  })
+  const darab = (id: string) =>
+    szerkezet?.darab(leszarmazottAzonositok(mind, id))
+  const jelolt = (
+    k: HttpTypes.StoreProductCategory,
+  ): HttpTypes.StoreProductCategory & { empty: boolean } => ({
+    ...k,
+    empty: darab(k.id) === 0,
+    category_children: (k.category_children ?? []).map(jelolt),
+  })
+  const gyokerek = gyokerekKetSzintel(mind).map(jelolt)
 
   /*
     A SORREND A BOLT SAJAT `rank` MEZOJEBOL JON, NEM EGY BEEGETETT LISTABOL.
@@ -378,7 +400,7 @@ export const listNonEmptyRootCategories = async (): Promise<{
   */
   return {
     gyokerek: gyokerek
-      .filter((_, i) => szamok[i] > 0)
+      .filter((gy) => !gy.empty)
       .sort((a, b) => {
         const ra = (a as { rank?: number | null }).rank ?? 0
         const rb = (b as { rank?: number | null }).rank ?? 0
@@ -391,6 +413,11 @@ export const listNonEmptyRootCategories = async (): Promise<{
       utkozo tarsa nem fer be a menube.
     */
     nevek: megjelenitendoNevek(mind),
-    szamok: new Map(gyokerek.map((gy, i) => [gy.id, szamok[i]])),
+    szamok: new Map(
+      gyokerek.flatMap((gy) => {
+        const szam = darab(gy.id)
+        return szam === undefined ? [] : [[gy.id, szam] as const]
+      }),
+    ),
   }
 }

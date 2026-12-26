@@ -8,7 +8,7 @@ import {
   fejlecMenuPontok,
 } from "./fejlec-menu-pontok"
 
-type K = { handle: string; category_children?: K[] }
+type K = { handle: string; empty?: boolean; category_children?: K[] }
 const k = (handle: string, category_children: K[] = []): K => ({
   handle,
   category_children,
@@ -96,6 +96,14 @@ describe("fejlecMenuPontok", () => {
       )
     // csak a MASIK szulo alkategoriaja all: nincs ismert alak, a Hamarosan lap
     expect(alak(fejlecMenuPontok([k("halak", [halak])]))[4]).toBe(
+      "Vízkezelés>hamarosan:vizkezeles",
+    )
+  })
+
+  // WHAT TURNS IT RED: the point opening an empty category page (task t-20261226-ures-menupont); an empty root already leads there
+  it("an empty subcategory counts as missing, like an empty root", () => {
+    const fa = [k("termekek", [{ ...k("vizkezeles"), empty: true }])]
+    expect(alak(fejlecMenuPontok(fa))[4]).toBe(
       "Vízkezelés>hamarosan:vizkezeles",
     )
   })

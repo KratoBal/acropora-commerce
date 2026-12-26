@@ -597,3 +597,70 @@ describe("show_in_menu", () => {
     )
   })
 })
+
+/**
+ * EMPTY CATEGORIES (task t-20261226-ures-menupont): no published product in or below them, marked by the data layer. WHAT TURNS IT RED: an
+ * empty category shown as a column or a link; an empty one taking a place of the eight links; a point naming only empty categories
+ * leading to the whole catalogue, or logged as missing from the shop; an unmarked category (the count could not be read) left out.
+ */
+describe("empty categories", () => {
+  const ures = (k: MenuKategoria): MenuKategoria => ({ ...k, empty: true })
+
+  it("an empty child is not a link, an empty named category is not a column", () => {
+    const fa = [
+      kat("gerinctelenek", "Gerinctelenek", [
+        ures(kat("kagylok", "Kagylók")),
+        kat("garnelak", "Garnélák"),
+      ]),
+      kat("halak", "Halak"),
+      ures(kat("korallok", "Korallok")),
+    ]
+    const o = menuOszlopok(fa, NEVEK, ["gerinctelenek", "halak", "korallok"])
+    expect(o.map((c) => c.cim)).toEqual(["Gerinctelenek", "Halak"])
+    expect(o[0]?.linkek.map((l) => l.nev)).toEqual(["Garnélák"])
+  })
+
+  it("the deep tree: an empty child is not a column, an empty grandchild is not a link", () => {
+    const fa = [
+      kat("technika", "Technika", [
+        kat("lehabzok", "Lehabzók", [
+          ures(kat("atb-lehabzok", "ATB")),
+          kat("nyos-lehabzok", "Nyos"),
+        ]),
+        ures(kat("acropora", "Acropora")),
+      ]),
+    ]
+    const o = menuOszlopok(fa, NEVEK, ["technika"])
+    expect(o.map((c) => c.cim)).toEqual(["Lehabzók"])
+    expect(o[0]?.linkek.map((l) => l.nev)).toEqual(["Nyos"])
+  })
+
+  it("an empty category does not take one of the eight places", () => {
+    const gyerekek = Array.from({ length: MAX_OSZLOP_LINK + 1 }, (_, i) =>
+      kat(`k${i}`, `K${i}`),
+    )
+    const fa = [kat("g", "G", [ures(gyerekek[0]!), ...gyerekek.slice(1)])]
+    const linkek = menuOszlopok(fa, NEVEK, ["g"])[0]?.linkek
+    expect(linkek).toHaveLength(MAX_OSZLOP_LINK)
+    expect(linkek?.at(-1)?.nev).toBe(`K${MAX_OSZLOP_LINK}`)
+  })
+
+  it("a point naming only empty or hidden categories drops out, and is not logged as missing from the shop", () => {
+    const fa = [
+      kat("gerinctelenek", "Gerinctelenek", [
+        ures(kat("kagylok", "Kagylók")),
+        { ...kat("csigak", "Csigák"), metadata: { show_in_menu: false } },
+      ]),
+    ]
+    const s = szovegek({
+      "fejlec.1.felirat": "Kagyló",
+      "fejlec.1.kategoriak": "kagylok, csigak",
+    })
+    expect(menuPontok(s, fa, NEVEK).map((p) => p.felirat)).not.toContain(
+      "Kagyló",
+    )
+    expect(
+      feloldatlanKategoriak(s, fa, NEVEK).filter((f) => f.pont === 1),
+    ).toEqual([])
+  })
+})

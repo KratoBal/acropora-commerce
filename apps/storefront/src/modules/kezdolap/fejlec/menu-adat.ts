@@ -31,6 +31,8 @@ export type MenuKategoria = {
   handle?: string | null
   /** A kategoria-kezelo jelzoi (`show_in_menu`); hianyaban a kategoria a menuben latszik. */
   metadata?: Record<string, unknown> | null
+  /** No published product in or below it (`listNonEmptyRootCategories`); missing or false: it shows. */
+  empty?: boolean
   category_children?: readonly MenuKategoria[] | null
 }
 
@@ -77,11 +79,17 @@ const nevenek = (k: MenuKategoria, nevek: ReadonlyMap<string, string>) =>
 const hasznalhato = (k: MenuKategoria) => Boolean(k.handle)
 
 /**
+ * NOT HIDDEN AND NOT EMPTY: an empty category (task t-20261226-ures-menupont) is treated like a hidden one, found but left out, and it
+ * comes back by itself with its first product.
+ */
+const latszik = (k: MenuKategoria) => menubenLathato(k) && !k.empty
+
+/**
  * A MENUBEN MEGJELENHET (card adf9ee85): van handle-je, es az OS kategoria-kezeloje nem vette ki a menubol (`show_in_menu: false`).
  * A KERESES a teljes fan megy (`kategoriaKeres`), igy egy rejtett kategoriat megnevezo menupont nem "nem talalt" lesz (az a
  * `/store`-ra mutatna es figyelmeztetest naplozna), hanem kimarad; a rejtett kategoria oszlopkent es linkkent sem all ki.
  */
-const menuben = (k: MenuKategoria) => hasznalhato(k) && menubenLathato(k)
+const menuben = (k: MenuKategoria) => hasznalhato(k) && latszik(k)
 
 /**
  * A KATEGORIA KERESESE A FA HARMADIK SZINTJEIG (barracuda es acrobot, 2026-10-20:
@@ -135,7 +143,7 @@ export function menuOszlopok(
     if (talalt && !forrasok.some((f) => f.id === talalt.id))
       forrasok.push(talalt)
   }
-  const lathatok = forrasok.filter(menubenLathato)
+  const lathatok = forrasok.filter(latszik)
   if (!lathatok.length) return []
 
   const oszlop = (k: MenuKategoria): MenuOszlop => ({
@@ -205,12 +213,12 @@ export function menuPontok(
     const handlek = handleLista(s.szoveg(`fejlec.${n}.kategoriak`))
     // egy megadott, de a boltban nem talalt kategoria NEM viszi el a fopontot:
     // a teljes katalogusra mutat (es a fejlec naploz, `feloldatlanKategoriak`)
-    // minden megnevezett kategoria megvan a boltban, de az OS mind kivette a menubol: a pont kimarad (sajat linkje csak a kifejezett `link`)
+    // minden megnevezett kategoria megvan a boltban, de az OS mind kivette a menubol vagy ures: a pont kimarad (sajat linkje csak a kifejezett `link`)
     const mindRejtett =
       handlek.length > 0 &&
       handlek.every((h) => {
         const k = kategoriaKeres(gyokerek, nevek, h)
-        return k !== undefined && !menubenLathato(k)
+        return k !== undefined && !latszik(k)
       })
     const cim =
       s.link(`fejlec.${n}.link`) ??
