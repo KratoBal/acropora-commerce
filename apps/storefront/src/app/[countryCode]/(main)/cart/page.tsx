@@ -115,8 +115,10 @@ export default async function Cart(props: {
   return (
     <>
       {uzenet ? (
-        <div className="mx-auto max-w-[1440px] px-4 pt-8 small:px-16">
-          <PenztarUzenet fajta={uzenet} />
+        <div className="bg-tk-bg font-text">
+          <div className="mx-auto max-w-[1440px] px-4 pt-8 small:px-16 [&>p]:mb-0">
+            <PenztarUzenet fajta={uzenet} />
+          </div>
         </div>
       ) : null}
       <CartTemplate
