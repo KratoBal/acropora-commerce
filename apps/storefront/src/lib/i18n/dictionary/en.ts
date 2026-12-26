@@ -78,6 +78,7 @@ export const en: Dictionary = {
     crumb: "Categories",
     title: "All categories",
     empty: "There are no categories to show at the moment.",
+    loadError: "The categories did not load just now; try again in a minute.",
     metaDescription:
       "Every Acropora category in one place: livestock, equipment, chemicals and supplies for the marine aquarium.",
   },

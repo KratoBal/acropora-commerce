@@ -49,6 +49,18 @@ describe("kategoriaCsempek", () => {
     expect(adat.listCategories).not.toHaveBeenCalled()
   })
 
+  it("leaves the given ids out of a tile's subcategory list (the all-categories page's empty ones)", async () => {
+    adat.listCategories.mockResolvedValue([
+      kat("a"),
+      kat("tele", { parent_category_id: "a" }),
+      kat("ures", { parent_category_id: "a" }),
+    ])
+    const [csempe] = await kategoriaCsempek([gyerek("a")], new Set(["ures"]))
+    expect(csempe!.alkategoriak.map((k) => k.id)).toEqual(["tele"])
+    const [minden] = await kategoriaCsempek([gyerek("a")])
+    expect(minden!.alkategoriak.map((k) => k.id)).toEqual(["tele", "ures"])
+  })
+
   it("the category's own image wins and asks for no product", async () => {
     const [csempe] = await kategoriaCsempek([
       gyerek("a", { metadata: { image_url: "https://x.test/a.jpg" } }),

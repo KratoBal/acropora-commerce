@@ -41,7 +41,10 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   }
 }
 
-/* ISR (FE-7), mint a markalista: igeny szerint epul, 300 mp-ig tarolt. */
+/*
+  ISR (FE-7), mint a markalista: igeny szerint epul, 300 mp-ig tarolt. A HIBA TOVABBMEGY (card a0f0f728): egy elkapott hiba ures lapot
+  tarolna ot percre a jo helyere; a tovabbdobott hibanal a Next az utolso jo lapot adja, es ha meg nincs, az `error.tsx` all.
+*/
 export const revalidate = 300
 
 export async function generateStaticParams() {
@@ -72,10 +75,6 @@ async function kategoriaCsoportok(
 
 export default async function OsszesKategoriaOldal(props: Props) {
   const { countryCode } = await props.params
-  /* egy atmeneti bolti hiba ne adjon hibalapot (a markalista szabalya): ures lista es naplosor, a kovetkezo revalidalas ujra probalja */
-  const csoportok = await kategoriaCsoportok(countryCode).catch((hiba) => {
-    console.warn("[kategoriak] a kategoria-fa nem jott meg:", hiba)
-    return []
-  })
+  const csoportok = await kategoriaCsoportok(countryCode)
   return <OsszesKategoriaLap csoportok={csoportok} countryCode={countryCode} />
 }
