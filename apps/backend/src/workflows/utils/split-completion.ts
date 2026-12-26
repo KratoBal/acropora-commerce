@@ -30,6 +30,9 @@ import {
  *
  * Every step is safe to run again: a second call after any failure picks up
  * from the state it finds, and never makes a third cart or a second order.
+ * An emptied pickup cart left linked by a refused placement is reused while
+ * the cart still has pickup lines, and unlinked once it has none
+ * (`dropEmptiedPickupLink`).
  *
  * The Medusa calls sit behind `SplitOperations`, so this order can be tested
  * without a database; the wrappers are in `split-completion-operations.ts`.
@@ -131,6 +134,8 @@ export const pickupPromoCodes = (promotions: CartPromotion[]): string[] =>
 
 export type SplitOperations = {
   loadCart(cartId: string): Promise<SplitCart | null>
+  /** The cart no longer names a pickup cart (`dropEmptiedPickupLink`). */
+  unlinkPickupCart(cartId: string): Promise<void>
   /** The lines that go to the pickup order (`pickupSplit`), by line id. */
   splitLineIds(cartId: string): Promise<string[]>
   /** A new cart like `from` (customer, region, addresses), linked both ways. */
@@ -239,6 +244,28 @@ const linkedPickupCartId = async (ops: SplitOperations, cart: SplitCart): Promis
 }
 
 /**
+ * THE LEFTOVER OF A REFUSED PLACEMENT (card 2dbd6e5f): the lines went back and
+ * the emptied pickup cart stayed linked. With nothing to split and nothing in
+ * it, there is no pickup part: the link goes, and the cart is placed like any
+ * other. Measured on the test shop 2026-12-26, after the customer dropped the
+ * pickup item: a card was started and then refused ("starts split; this one
+ * was not"), and cash on delivery made an order that waited for a pickup order
+ * from an empty cart.
+ */
+const dropEmptiedPickupLink = async (
+  ops: SplitOperations,
+  cartId: string,
+  pickupId: string | null,
+  hasPickupLines: boolean
+): Promise<string | null> => {
+  if (!pickupId || hasPickupLines) return pickupId
+  const pickup = await mustLoad(ops, pickupId)
+  if (pickup.completed_at || pickup.items.length) return pickupId
+  await ops.unlinkPickupCart(cartId)
+  return null
+}
+
+/**
  * The pickup cart's payment: the shared PaymentIntent when the split was
  * paid together (P4-3c), otherwise payment in the shop.
  */
@@ -300,7 +327,7 @@ const completeSplitCartLocked = async (
   config: SplitCompletionConfig
 ): Promise<SplitResult> => {
   const cart = await mustLoad(ops, cartId)
-  const pickupCartId = await linkedPickupCartId(ops, cart)
+  let pickupCartId = await linkedPickupCartId(ops, cart)
 
   // A REPEATED CALL after the shipped order was made: only the pickup part is
   // left, if anything.
@@ -311,6 +338,7 @@ const completeSplitCartLocked = async (
         `Cart ${cartId} is completed but has no order`
       )
     }
+    pickupCartId = await dropEmptiedPickupLink(ops, cartId, pickupCartId, false)
     if (!pickupCartId) {
       return { order_ids: [cart.order_id], pending_pickup_cart_id: null }
     }
@@ -338,6 +366,11 @@ const completeSplitCartLocked = async (
 
   const splitIds = new Set(await ops.splitLineIds(cartId))
   const pickupLines = cart.items.filter((line) => splitIds.has(line.id))
+
+  // a shared payment is for these two carts as they are: it is refused below, not unlinked
+  if (!cart.shared_payment) {
+    pickupCartId = await dropEmptiedPickupLink(ops, cartId, pickupCartId, pickupLines.length > 0)
+  }
 
   // NOTHING TO SPLIT, and no earlier split waiting: an ordinary completion.
   if (!pickupLines.length && !pickupCartId) {
@@ -645,9 +678,10 @@ const startCardPaymentLocked = async (
   // BEFORE ANY INTENT OR HOLD EXISTS (card ae3b5c4d): re-priced now, so the card is never held for an expired sale's total.
   await ops.refreshPrices(cartId)
 
-  const pickupCartId = await linkedPickupCartId(ops, cart)
+  const linked = await linkedPickupCartId(ops, cart)
   const splitIds = new Set(await ops.splitLineIds(cartId))
   const pickupLines = cart.items.filter((line) => splitIds.has(line.id))
+  const pickupCartId = await dropEmptiedPickupLink(ops, cartId, linked, pickupLines.length > 0)
 
   // Checked before anything changes (the fee, the lines): a refused split
   // leaves the cart as it was.

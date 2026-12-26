@@ -100,12 +100,23 @@ const makeShop = (carts: SplitCart[], split: Record<string, string[]>): Shop => 
     if (shop.failOn.has(name)) throw new Error(`${name} failed`)
   }
   const get = (id: string) => shop.carts.get(id)!
+  // a pickup product stays one after its line is moved back under a new id, as with the real shipping classes
+  const pickupVariants = new Map(
+    carts.map((c) => [c.id, new Set(c.items.filter((l) => (split[c.id] ?? []).includes(l.id)).map((l) => l.variant_id))])
+  )
 
   shop.ops = {
     loadCart: async (id) => structuredClone(shop.carts.get(id) ?? null),
     splitLineIds: async (id) => {
       const lines = new Set(get(id).items.map((l) => l.id))
-      return (shop.split.get(id) ?? []).filter((l) => lines.has(l))
+      const movedBack = get(id)
+        .items.filter((l) => l.id.startsWith("line_new_") && pickupVariants.get(id)?.has(l.variant_id))
+        .map((l) => l.id)
+      return [...(shop.split.get(id) ?? []).filter((l) => lines.has(l)), ...movedBack]
+    },
+    unlinkPickupCart: async (id) => {
+      step(`unlinkPickupCart ${id}`)
+      get(id).metadata = { ...get(id).metadata, [PICKUP_CART_METADATA_KEY]: null }
     },
     createPickupCart: async (from) => {
       step(`createPickupCart ${from.id}`)
@@ -384,6 +395,56 @@ describe("when a step fails", () => {
     expect(shop.links).toEqual([])
   })
 
+  /*
+    THE CUSTOMER DROPS THE PICKUP ITEM AFTER A REFUSED PLACEMENT (card 2dbd6e5f; measured on the test shop 2026-12-26: the card
+    was confirmed and then refused, cash on delivery made an order that waited for an empty pickup one).
+  */
+  const refusedThenDropped = async () => {
+    const shop = vegyes()
+    shop.failOn.add("complete cart_1")
+    await expect(completeSplitCart("cart_1", shop.ops, config)).rejects.toThrow()
+    shop.failOn.clear()
+    const main = shop.carts.get("cart_1")!
+    main.items = main.items.filter((l) => l.variant_id !== "v_korall")
+    shop.log.length = 0
+    return shop
+  }
+
+  it.each([
+    ["cash on delivery", COD],
+    ["card", STRIPE],
+  ])("with the pickup item dropped it is an ordinary order, paid by %s", async (_name, provider) => {
+    const shop = await refusedThenDropped()
+    shop.carts.get("cart_1")!.payment_provider_id = provider
+
+    const result = await completeSplitCart("cart_1", shop.ops, config)
+
+    expect(result).toEqual({ order_ids: ["order_1"], pending_pickup_cart_id: null })
+    expect(shop.log).toEqual(["unlinkPickupCart cart_1", "complete cart_1"])
+    expect(shop.carts.get("cart_1")!.metadata?.[PICKUP_CART_METADATA_KEY]).toBeNull()
+  })
+
+  it("with the pickup item dropped a card starts as a plain payment", async () => {
+    const shop = await refusedThenDropped()
+
+    const started = await startCardPayment("cart_1", shop.ops, { ...CARD, allowSplit: false })
+
+    expect(started).toMatchObject({ pickup_cart_id: null, pickup_total: 0 })
+    expect(shop.log).toContain("unlinkPickupCart cart_1")
+    expect(shop.log.filter((l) => l.startsWith("startPayment"))).toEqual([`startPayment cart_1 ${STRIPE} []`])
+  })
+
+  // a cart already placed with the leftover link (before this fix): the retry job's call ends it
+  it("a placed cart that names an emptied pickup cart has one order, and the link goes", async () => {
+    const shop = await refusedThenDropped()
+    Object.assign(shop.carts.get("cart_1")!, { completed_at: "2026-12-26T00:00:00Z", order_id: "order_9" })
+
+    const result = await completeSplitCart("cart_1", shop.ops, config)
+
+    expect(result).toEqual({ order_ids: ["order_9"], pending_pickup_cart_id: null })
+    expect(shop.log).toEqual(["unlinkPickupCart cart_1"])
+  })
+
   it("the next attempt reuses the emptied pickup cart, and succeeds", async () => {
     const shop = vegyes()
     shop.failOn.add("complete cart_1")
@@ -397,6 +458,9 @@ describe("when a step fails", () => {
     expect([...shop.carts.keys()].filter((k) => k.startsWith("cart_pickup"))).toEqual([
       "cart_pickup_1",
     ])
+    // the animal is on the reused cart again, not an empty order
+    expect(shop.carts.get("cart_pickup_1")!.items.map((l) => l.variant_id)).toEqual(["v_korall"])
+    expect(shop.log).not.toContain("unlinkPickupCart cart_1")
   })
 
   // A move that stopped half way (added to the pickup cart, not yet removed
