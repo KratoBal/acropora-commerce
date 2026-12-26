@@ -4348,8 +4348,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "checkoutPayment.errNotPlacedHoldKept",
     "group": "penztar",
-    "hu": "Nem tudjuk biztosan, hogy a rendelés létrejött-e, és a kártyádon zárolás maradhat. Nyomd meg újra a Megrendel gombot: előbb ellenőrizzük. Ha valami hiányzik a kosárból, nem veszett el. Ha elakadsz, írj nekünk.",
-    "en": "We cannot tell for sure whether the order was placed, and a hold may remain on your card. Press the order button again: we check first. If something is missing from the cart, it is not lost. If you get stuck, write to us."
+    "hu": "Nem tudjuk biztosan, hogy a rendelésed létrejött-e, és a kártyádon zárolás maradhat. Menj végig újra a pénztáron: a Megrendel gomb előbb ellenőrzi, nem jött-e már létre. Ha egy tétel hiányzik a kosaradból, nem veszett el. Ha elakadsz, írj nekünk.",
+    "en": "We cannot tell for sure whether your order was placed, and a hold may remain on your card. Go through the checkout again: the order button first checks whether it has already been placed. If an item is missing from your cart, it is not lost. If you get stuck, write to us."
   },
   {
     "key": "checkoutPayment.errOrderMadeNoPage",
