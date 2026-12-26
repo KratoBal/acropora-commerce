@@ -43,6 +43,22 @@ describe("TelefonMenu", () => {
   const gomb = () => screen.getByTestId("uj-telefon-menu-gomb")
   const panel = () => screen.getByTestId("uj-telefon-menu-panel")
 
+  // the OS text of the link may end in an arrow; the menu draws its own
+  it.each(["Összes kategória →", "Összes kategória", "Összes kategória  → "])(
+    'the "all" link carries one arrow, whatever the text: %j',
+    (nev) => {
+      render(
+        <TelefonMenu
+          pontok={[{ ...PONTOK[0]!, osszes: { nev, href: "/categories/elo" } }]}
+        />,
+      )
+      const link = screen
+        .getByTestId("uj-telefon-menu-panel")
+        .querySelector('a[href$="/categories/elo"]')!
+      expect(link.textContent).toBe("Összes kategória →")
+    },
+  )
+
   it("closed at first: the button announces it, the panel is hidden", () => {
     render(<TelefonMenu pontok={PONTOK} />)
     expect(gomb().getAttribute("aria-expanded")).toBe("false")

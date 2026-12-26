@@ -31,6 +31,8 @@ export async function kategoriaCsempek(
     kategoria: HttpTypes.StoreProductCategory
     nev: string
   }[],
+  /** left out of the tiles' subcategory lists (the all-categories page); the category page passes none */
+  kihagy: ReadonlySet<string> = new Set(),
 ): Promise<Csempe[]> {
   if (gyerekek.length === 0) return []
   const mind = await listCategories({
@@ -61,7 +63,8 @@ export async function kategoriaCsempek(
         (k) =>
           k.parent_category_id === kategoria.id &&
           Boolean(k.handle) &&
-          menubenLathato(k),
+          menubenLathato(k) &&
+          !kihagy.has(k.id),
       )
       .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
       .slice(0, CSEMPE_ALKATEGORIA_MAX)

@@ -23,19 +23,23 @@ export type KategoriaCsoport = {
 export async function osszesKategoriaCsoportok(
   fa: readonly FaCsomopont[],
   mind: readonly HttpTypes.StoreProductCategory[],
+  /** categories without a product: no tile and no line in a tile's list, their own page stays */
+  uresek: ReadonlySet<string> = new Set(),
 ): Promise<KategoriaCsoport[]> {
   const szerintId = new Map(mind.map((k) => [k.id, k]))
   return Promise.all(
     fa.map(async (gyoker) => {
       const gyerekek = gyoker.gyerekek.flatMap((gyerek) => {
         const kategoria = szerintId.get(gyerek.id)
-        return kategoria && menubenLathato(kategoria)
+        return kategoria &&
+          menubenLathato(kategoria) &&
+          !uresek.has(kategoria.id)
           ? [{ kategoria, nev: gyerek.nev }]
           : []
       })
       return {
         gyoker,
-        csempek: await kategoriaCsempek(gyerekek),
+        csempek: await kategoriaCsempek(gyerekek, uresek),
       }
     }),
   )
