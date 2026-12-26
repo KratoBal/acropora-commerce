@@ -115,7 +115,8 @@ describe("POST /api/revalidate", () => {
     expect(valasz.status).toBe(200)
     expect(await valasz.json()).toEqual({ revalidated: ["categories"] })
     expect(cache.revalidateTag.mock.calls).toEqual([
-      ["categories", { expire: 0 }],
+      // "max": the last good pages stay while the backend fails (card a0f0f728)
+      ["categories", "max"],
     ])
   })
 

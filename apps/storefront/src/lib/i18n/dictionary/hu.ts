@@ -84,6 +84,8 @@ export const hu = {
     crumb: "Kategóriák",
     title: "Összes kategória",
     empty: "Jelenleg nincs megjeleníthető kategória.",
+    loadError:
+      "A kategóriák most nem töltődtek be, próbáld újra egy perc múlva.",
     metaDescription:
       "Az Acropora összes kategóriája egy helyen: élőállat, technika, vegyszer és fogyóanyag a tengeri akváriumhoz.",
   },
