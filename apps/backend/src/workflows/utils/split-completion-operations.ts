@@ -1,4 +1,4 @@
-import type { Logger, MedusaContainer } from "@medusajs/framework/types"
+import type { ICartModuleService, Logger, MedusaContainer } from "@medusajs/framework/types"
 import {
   ContainerRegistrationKeys,
   MedusaError,
@@ -184,6 +184,14 @@ export const splitCompletionOperations = (
         },
       })
       return result.id
+    },
+
+    unlinkPickupCart: async (cartId) => {
+      const raw = await loadRawCart(container, cartId)
+      // through the cart module: the cart may already be completed, which the workflow refuses
+      await container.resolve<ICartModuleService>(Modules.CART).updateCarts(cartId, {
+        metadata: { ...(raw?.metadata ?? {}), [PICKUP_CART_METADATA_KEY]: null },
+      })
     },
 
     addLines: async (cartId, lines) => {
