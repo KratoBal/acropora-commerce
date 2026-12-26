@@ -445,6 +445,23 @@ describe("when a step fails", () => {
     expect(shop.log).toEqual(["unlinkPickupCart cart_1"])
   })
 
+  // barracuda, #1274: with a shared payment the card holds the pickup part too, so the link (and the OS entry with it) stays
+  it("a placed cart with a shared payment keeps the link to an emptied pickup cart", async () => {
+    const shop = await refusedThenDropped()
+    Object.assign(shop.carts.get("cart_1")!, {
+      completed_at: "2026-12-26T00:00:00Z",
+      order_id: "order_9",
+      shared_payment: true,
+    })
+    // Medusa does not place an empty cart (measured on the test shop, 2026-12-26)
+    shop.failOn.add("complete cart_pickup_1")
+
+    const result = await completeSplitCart("cart_1", shop.ops, config)
+
+    expect(result.pending_pickup_cart_id).toBe("cart_pickup_1")
+    expect(shop.log).not.toContain("unlinkPickupCart cart_1")
+  })
+
   it("the next attempt reuses the emptied pickup cart, and succeeds", async () => {
     const shop = vegyes()
     shop.failOn.add("complete cart_1")

@@ -1707,8 +1707,12 @@ export const en: Dictionary = {
     pickupContactTitle: "Your store pick-up order is being processed",
     pickupContactText: "We will contact you. Please do not order it again.",
     pickupDoneTitle: "Your store pick-up order has been created too",
+    pickupUnknownTitle: "We are still checking the details of your order",
+    pickupUnknownText:
+      "This page updates by itself. Please do not order it again.",
     pickupNotInTotal:
       "The total does not include the amount of the store pick-up part.",
+    pickupCardHeld: "The amounts of both parts are held together on your card.",
     summary: "Order summary",
     orderNumber: "Order number",
     payment: "Payment",

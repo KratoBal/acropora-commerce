@@ -8,7 +8,7 @@ import { loadCartCashOnDeliveryFeeState } from "../../../workflows/utils/load-ca
 import { loadCartShippingDecision } from "../../../workflows/utils/load-cart-shipping-decision"
 import { providersForMixedCart } from "../../../workflows/utils/payment-providers"
 import { resolveCartPaymentContext } from "../../../workflows/utils/resolve-cart-payment-context"
-import { PICKUP_CART_METADATA_KEY } from "../../../workflows/utils/split-completion"
+import { hasPickupPart } from "../../../workflows/utils/pickup-part"
 
 /**
  * Which payment methods a cart may use, and what the cash-on-delivery fee would
@@ -79,9 +79,7 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
   // A cart that will be split (pickup-only lines), or already is, gets card
   // payment only where a split can be paid (`providersForMixedCart`).
   const decision = await loadCartShippingDecision(cart_id, req.scope)
-  const mixed =
-    !!decision?.split_line_ids.length ||
-    !!(cart.metadata as Record<string, unknown> | null)?.[PICKUP_CART_METADATA_KEY]
+  const mixed = await hasPickupPart(req.scope, cart.metadata as Record<string, unknown> | null, decision?.split_line_ids)
 
   res.json({
     payment_options: {

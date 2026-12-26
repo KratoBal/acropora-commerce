@@ -75,7 +75,11 @@ const context = (providers: AllowedPaymentProvider[] = OFFER) =>
 const run = async (cart: Record<string, unknown>, providers = OFFER, decision: unknown = { split_line_ids: [] }) => {
   loadDecision.mockReset().mockResolvedValue(decision)
   const warnings: string[] = []
-  const container = { resolve: () => ({ warn: (message: string) => warnings.push(message) }) }
+  // the linked pickup cart still holds its line, unless the test names it emptied
+  const graph = async (query: { filters: { id: string } }) => ({
+    data: [{ id: query.filters.id, completed_at: null, items: query.filters.id === "cart_emptied" ? [] : [{ id: "l1" }] }],
+  })
+  const container = { resolve: () => ({ warn: (message: string) => warnings.push(message), graph }) }
   const outcome = await assertPaymentAllowedForCart(cart as never, context(providers), container).then(
     () => null,
     (error: unknown) => error
@@ -120,6 +124,9 @@ describe("assertPaymentAllowedForCart", () => {
     expect((split.outcome as MedusaError | null)?.message).toBe(PAYMENT_NOT_ALLOWED_MESSAGE)
     const already = await run({ ...cart, metadata: { [PICKUP_CART_METADATA_KEY]: "cart_2" } }, OFFER)
     expect((already.outcome as MedusaError | null)?.message).toBe(PAYMENT_NOT_ALLOWED_MESSAGE)
+    // an emptied, still linked pickup cart is no pickup part (card 2dbd6e5f)
+    const leftover = await run({ ...cart, metadata: { [PICKUP_CART_METADATA_KEY]: "cart_emptied" } }, OFFER)
+    expect(leftover.outcome).toBeNull()
     // the shop payment / cash on delivery of a mixed cart stay as the offer leaves them
     const cod = await run({ ...cart, payment_collection: { payment_sessions: [session("pp_acropora_cod")] } }, OFFER, { split_line_ids: ["line_1"] })
     expect(cod.outcome).toBeNull()

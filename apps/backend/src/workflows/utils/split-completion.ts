@@ -338,7 +338,10 @@ const completeSplitCartLocked = async (
         `Cart ${cartId} is completed but has no order`
       )
     }
-    pickupCartId = await dropEmptiedPickupLink(ops, cartId, pickupCartId, false)
+    // a shared payment holds the pickup part on the card: its link stays for a person (the OS lists it)
+    if (!cart.shared_payment) {
+      pickupCartId = await dropEmptiedPickupLink(ops, cartId, pickupCartId, false)
+    }
     if (!pickupCartId) {
       return { order_ids: [cart.order_id], pending_pickup_cart_id: null }
     }

@@ -7,7 +7,9 @@ const ago = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toIS
 type Cart = NonNullable<Awaited<ReturnType<PickupStateOperations["cart"]>>>
 
 /** A shipped order (order_A, cart_A) whose pickup cart is still open. */
-const world = (over: { parent?: Partial<Cart>; pickup?: Partial<Cart> | null; pickupOrder?: string | null } = {}) => {
+const world = (
+  over: { parent?: Partial<Cart>; pickup?: Partial<Cart> | null; pickupOrder?: string | null; held?: boolean } = {}
+) => {
   const parent: Cart = {
     id: "cart_A",
     completed_at: ago(5),
@@ -28,6 +30,7 @@ const world = (over: { parent?: Partial<Cart>; pickup?: Partial<Cart> | null; pi
     cartOfOrder: async (id) => (id === "order_A" ? "cart_A" : null),
     cart: async (id) => (id === "cart_A" ? parent : id === "cart_B" ? pickup : null),
     orderOfCart: async (id) => (id === "cart_B" ? (over.pickupOrder ?? null) : null),
+    sharedCardHold: async (id) => id === "order_A" && !!over.held,
   }
   return ops
 }
@@ -39,6 +42,7 @@ describe("computePickupState", () => {
     expect(await computePickupState(world(), "order_A", NOW)).toEqual({
       state: "preparing",
       items: [{ title: "Bohóchal", quantity: 2 }],
+      card_held: false,
     })
     expect(await stateOf(world({ parent: { completed_at: ago(ALERT_AFTER_MINUTES - 1) } }))).toBe("preparing")
   })
@@ -79,6 +83,24 @@ describe("computePickupState", () => {
     expect(await computePickupState(ops, "order_A", NOW)).toEqual({ state: "done", order_id: "order_B" })
   })
 
+  it("names the variant, so two sizes do not read the same", async () => {
+    const items = [
+      { product_title: "Bohóchal", variant_title: "M", quantity: 1 },
+      { product_title: "Bohóchal", variant_title: "L", quantity: 1 },
+      { product_title: "Garnéla", variant_title: "Default variant", quantity: 1 },
+      { product_title: "Csiga", variant_title: "Csiga", quantity: 1 },
+    ]
+    expect(await computePickupState(world({ pickup: { items } }), "order_A", NOW)).toMatchObject({
+      items: [{ title: "Bohóchal (M)" }, { title: "Bohóchal (L)" }, { title: "Garnéla" }, { title: "Csiga" }],
+    })
+  })
+
+  it("says that the card holds both parts, while the pickup order is missing", async () => {
+    expect(await computePickupState(world({ held: true }), "order_A", NOW)).toMatchObject({ card_held: true })
+    const late = world({ held: true, parent: { completed_at: ago(600) } })
+    expect(await computePickupState(late, "order_A", NOW)).toMatchObject({ state: "contact", card_held: true })
+  })
+
   it("says nothing for an ordinary order", async () => {
     expect(await stateOf(world({ parent: { metadata: null } }))).toBe("none")
     expect((await computePickupState(world(), "order_X", NOW)).state).toBe("none")
@@ -106,5 +128,24 @@ describe("pickupStateOperations", () => {
     expect(await ops.orderOfCart("cart_2")).toBe("o_2")
     expect(asked[0]).toMatchObject({ entity: "order_cart", filters: { order_id: "o_1" } })
     expect(asked[1]).toMatchObject({ entity: "order_cart", filters: { cart_id: "cart_2" } })
+  })
+})
+
+describe("the shared card hold", () => {
+  const share = (own: number, total: number) => ({ stripe_share: { transactionId: "pi_1", own, total } })
+  const held = (payments: unknown[]) =>
+    pickupStateOperations({
+      resolve: () => ({ graph: async () => ({ data: [{ payment_collections: [{ payments }] }] }) }),
+    } as never).sharedCardHold("order_A")
+
+  it("is a live card payment covering more than this order", async () => {
+    expect(await held([{ data: share(9800, 21800), canceled_at: null }])).toBe(true)
+  })
+
+  it("is not a plain card payment, cash on delivery, a released hold, or no payment", async () => {
+    expect(await held([{ data: share(9800, 9800), canceled_at: null }])).toBe(false)
+    expect(await held([{ data: {}, canceled_at: null }])).toBe(false)
+    expect(await held([{ data: share(9800, 21800), canceled_at: "2026-12-27T00:00:00Z" }])).toBe(false)
+    expect(await held([])).toBe(false)
   })
 })

@@ -57,7 +57,8 @@ export default async function OrderCompletedTemplate({
   const penz = (amount: number) =>
     convertToLocale({ amount, currency_code: order.currency_code })
   const bolti = boltiResz && boltiResz.state !== "none" ? boltiResz : null
-  const boltiHianyzik = !!bolti && bolti.state !== "done"
+  const boltiHianyzik =
+    bolti?.state === "preparing" || bolti?.state === "contact"
 
   return (
     <div className="min-h-[calc(100vh-64px)] bg-acr-mist py-10 small:py-14">
@@ -197,6 +198,11 @@ export default async function OrderCompletedTemplate({
                   data-testid="bolti-resz-nincs-benne"
                 >
                   {t("orderConfirmed.pickupNotInTotal")}
+                  {(bolti?.state === "preparing" ||
+                    bolti?.state === "contact") &&
+                  bolti.card_held
+                    ? ` ${t("orderConfirmed.pickupCardHeld")}`
+                    : null}
                 </p>
               ) : null}
               <Sor
@@ -250,19 +256,28 @@ function BoltiReszBlokk({
       data-allapot={resz.state}
       role="status"
     >
-      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-acr-heritage">
-        {t("orderConfirmed.pickupPartLabel")}
-      </p>
+      {resz.state !== "unknown" ? (
+        <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-acr-heritage">
+          {t("orderConfirmed.pickupPartLabel")}
+        </p>
+      ) : null}
       <p className="mt-1 text-[15px] font-medium text-acr-ink">
         {t(
           resz.state === "preparing"
             ? "orderConfirmed.pickupPreparingTitle"
             : resz.state === "contact"
               ? "orderConfirmed.pickupContactTitle"
-              : "orderConfirmed.pickupDoneTitle",
+              : resz.state === "done"
+                ? "orderConfirmed.pickupDoneTitle"
+                : "orderConfirmed.pickupUnknownTitle",
         )}
       </p>
-      {resz.state !== "done" ? (
+      {resz.state === "unknown" ? (
+        <p className="mt-1 text-[13px] text-acr-ink">
+          {t("orderConfirmed.pickupUnknownText")}
+        </p>
+      ) : null}
+      {resz.state === "preparing" || resz.state === "contact" ? (
         <>
           <p className="mt-1 text-[13px] text-acr-ink">
             {t(

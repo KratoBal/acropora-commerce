@@ -3,6 +3,7 @@ import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { retrieveCustomer } from "@lib/data/customer"
 import { retrieveOrder } from "@lib/data/orders"
 import { retrievePickupState } from "@lib/data/bolti-resz"
+import type { BoltiResz } from "@lib/util/bolti-resz"
 import { rendelesEsemeny } from "@lib/util/merokod-tetelek"
 import { MerokodVasarlas } from "@modules/suti/merokod-kibocsatok"
 import {
@@ -60,7 +61,10 @@ export default async function OrderConfirmedPage(props: Props) {
   const ismertPar = kapcsoltRendeles(order.metadata) ?? sutiPar(suti, order.id)
   // a4be01b3: ha par nincs, a hatter mondja meg, hogy var-e meg bolti resz. Az
   // adat a szallitott rendeles kosarabol jon, nem a sutibol es nem a vevotol.
-  const boltiResz = ismertPar ? null : await retrievePickupState(order.id)
+  // hibas lekerdezes nem "nincs bolti resz": `unknown`, es a lap tovabb figyel
+  const boltiResz: BoltiResz | null = ismertPar
+    ? null
+    : ((await retrievePickupState(order.id)) ?? { state: "unknown" })
   const par =
     ismertPar ??
     (boltiResz?.state === "done"

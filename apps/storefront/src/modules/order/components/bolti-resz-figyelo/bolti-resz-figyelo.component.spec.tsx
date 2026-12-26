@@ -64,10 +64,18 @@ describe("a bolti rész figyelője", () => {
     expect(hivas.refresh).toHaveBeenCalledTimes(1)
   })
 
-  it("ha a bővítés nem sikerül, nem rajzol újra", async () => {
+  it("ha a bővítés egyszer nem sikerül, a következő körben újra próbálja", async () => {
     hivas.bovit.mockResolvedValueOnce(false)
+    hivas.bovit.mockRejectedValueOnce(new Error("a háttér újraindul"))
     render(<BoltiReszFigyelo orderId="order_A" kesz />)
+    await teljen(0)
+    expect(hivas.refresh).not.toHaveBeenCalled()
     await teljen(FRISSITES_MS)
     expect(hivas.refresh).not.toHaveBeenCalled()
+    await teljen(FRISSITES_MS)
+    expect(hivas.refresh).toHaveBeenCalledTimes(1)
+    await teljen(FRISSITES_MS * 3)
+    expect(hivas.bovit).toHaveBeenCalledTimes(3)
+    expect(hivas.refresh).toHaveBeenCalledTimes(1)
   })
 })

@@ -236,6 +236,16 @@ describe("a rendelés-visszaigazoló lap", () => {
     },
   )
 
+  // barracuda, #1273: a hiba nem "nincs bolti resz", mert akkor a lap teljesnek latszana es nem figyelne tovabb
+  it("hibás lekérdezésnél (már elsőre is) a sablon ismeretlen állapotot kap", async () => {
+    bejelentkezett()
+    adat.bolti = null
+    await lap("order_A")
+    expect(screen.getByTestId("reszletes").getAttribute("data-bolti")).toBe(
+      "unknown",
+    )
+  })
+
   it("ismert párnál nem kérdez rá a bolti részre", async () => {
     bejelentkezett()
     adat.suti = alairtMegtekintesSuti(["order_A", "order_P"])!
