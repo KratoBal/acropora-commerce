@@ -52,6 +52,17 @@ export type MailOrder = {
 
 export type MailContent = { subject: string; text: string; html: string }
 
+/**
+ * A MIXED CART WHOSE PICKUP ORDER COULD NOT BE MADE AT PLACEMENT (card
+ * 9bd4da02): `pickup_pending` on the shipped order's confirmation (with the
+ * whole shared card hold, when the card was shared), `pickup_followup` on the
+ * pickup order's own, later one. Absent otherwise.
+ */
+export type OrderPlacedExtra = {
+  pickup_pending?: { held_total?: number; shipped_part?: number }
+  pickup_followup?: { shared_card: boolean }
+}
+
 const PAYMENT_LABEL: Record<PaymentRole, string> = {
   ONLINE_CARD: "Bankkártya",
   COD: "Utánvét",
@@ -79,7 +90,22 @@ const paymentSentence = (role: PaymentRole | null): string | null => {
 const orderTitle = (order: MailOrder) =>
   `Rendelés #${order.display_id}${order.pickup ? " (átvétel a boltban)" : ""}`
 
-export const renderOrderPlacedMail = (orders: MailOrder[], company: BuyerCompany | null = null): MailContent => {
+/** The card sentence when the pickup part is not made yet, or is confirmed afterwards; otherwise the usual one. */
+const sentenceOf = (order: MailOrder, extra: OrderPlacedExtra): string | null => {
+  const { held_total: held, shipped_part: shipped } = extra.pickup_pending ?? {}
+  if (order.payment === "ONLINE_CARD" && held !== undefined && shipped !== undefined) {
+    // the parts are the payment's own: the order may have been edited since
+    return `A kártyádon most zároltuk a teljes összeget: ${forint(held)}, ebből a kiszállítandó rész ${forint(shipped)}, a bolti átvételes rész ${forint(held - shipped)}. A terhelés akkor történik, amikor a rendelést teljesítjük.`
+  }
+  if (extra.pickup_followup?.shared_card) return "A fizetése a korábban zárolt összegből történik, új zárolás nincs."
+  return paymentSentence(order.payment)
+}
+
+export const renderOrderPlacedMail = (
+  orders: MailOrder[],
+  company: BuyerCompany | null = null,
+  extra: OrderPlacedExtra = {}
+): MailContent => {
   if (!orders.length) throw new Error("An order confirmation needs at least one order")
 
   const mixed = orders.length > 1
@@ -89,6 +115,10 @@ export const renderOrderPlacedMail = (orders: MailOrder[], company: BuyerCompany
     : `Rendelésed visszaigazolása (${ids[0]})`
 
   const intro: string[] = ["Köszönjük a rendelésedet!"]
+  if (extra.pickup_followup) intro.push("Elkészült a bolti átvételes (élő állatos) rész rendelése is.")
+  if (extra.pickup_pending) {
+    intro.push("A bolti átvételes (élő állatos) rész rendelése még készül, arról külön visszaigazolást küldünk.")
+  }
   if (mixed) {
     intro.push(
       "Az élő állat miatt két rendelés lett belőle: a kiszállítandó tételeké, és a boltban átvehetőké."
@@ -105,7 +135,7 @@ export const renderOrderPlacedMail = (orders: MailOrder[], company: BuyerCompany
       ...(order.payment ? [`Fizetés: ${PAYMENT_LABEL[order.payment]}`] : []),
       ...(paidByGiftCardAlone(order) ? ["Fizetés: Ajándékkártya"] : []),
     ]
-    const sentence = paymentSentence(order.payment)
+    const sentence = sentenceOf(order, extra)
     return { title: orderTitle(order), lines, sentence }
   })
 

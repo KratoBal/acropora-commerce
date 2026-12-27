@@ -44,7 +44,11 @@ export const notifyStatusChange = async (
       if (!operationsOrSkip()) return { sent: false, reason: "mail_off" }
       const result = await prepareOrderPlacedMail(input.orderId, orderMailOperations(container), input.resendAt)
       if (result.action === "skip") {
-        const reason = result.reason === "pickup_half" || result.reason === "no_email" ? result.reason : "order_missing"
+        const reason = result.reason === "pickup_half" || result.reason === "parent_called_off"
+          ? "pickup_half"
+          : result.reason === "no_email"
+            ? result.reason
+            : "order_missing"
         return { sent: false, reason }
       }
       return outcome(await deliverShopMail(container, result.mail))
