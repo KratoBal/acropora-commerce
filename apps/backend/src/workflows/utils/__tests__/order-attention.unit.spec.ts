@@ -16,6 +16,7 @@ const minutesAgo = (m: number) => new Date(NOW.getTime() - m * 60 * 1000)
 const ops = (parts: Partial<AttentionOperations>): AttentionOperations => ({
   stuckPickups: async () => [],
   orderOfCart: async () => null,
+  closedWithLivePickup: async () => [],
   ...parts,
 })
 
@@ -122,7 +123,7 @@ describe("the attention list", () => {
   })
 
   it("is a read: the operations offer no way to write", () => {
-    expect(Object.keys(ops({})).sort()).toEqual(["orderOfCart", "stuckPickups"])
+    expect(Object.keys(ops({})).sort()).toEqual(["closedWithLivePickup", "orderOfCart", "stuckPickups"])
   })
 })
 
@@ -148,6 +149,47 @@ describe("a canceled shipped order", () => {
 
   it("stays while money is still on it: it must not vanish silently", async () => {
     expect((await canceled(true)).map((item) => item.pickup_cart_id)).toEqual(["cart_p"])
+  })
+})
+
+describe("a closed shipped order with a live pickup order", () => {
+  it("is listed with both orders, since the close, asked back thirty days", async () => {
+    const asked: Date[] = []
+    const items = await computeAttention(
+      ops({
+        closedWithLivePickup: async (since) => {
+          asked.push(since)
+          return [
+            {
+              order_id: "order_s",
+              display_id: 60,
+              parent_cart_id: "cart_s",
+              pickup_cart_id: "cart_p",
+              pickup_order: { order_id: "order_p", display_id: 61 },
+              closed_at: minutesAgo(5),
+              card_unpaid: true,
+            },
+          ]
+        },
+      }),
+      NOW
+    )
+    expect(asked).toEqual([new Date(NOW.getTime() - 30 * 24 * 60 * 60 * 1000)])
+    expect(items).toEqual([
+      {
+        kind: "closed_pickup_live",
+        order_id: "order_s",
+        display_id: 60,
+        parent_cart_id: "cart_s",
+        pickup_cart_id: "cart_p",
+        since: minutesAgo(5).toISOString(),
+        minutes: 5,
+        retry_stopped: null,
+        parent_canceled: true,
+        pickup_order: { order_id: "order_p", display_id: 61 },
+        card_unpaid: true,
+      },
+    ])
   })
 })
 
