@@ -105,7 +105,7 @@ function NyitottKartya({
   const fizetes = penzNelkul || visszajaro?.length ? "" : fizetesiSzo
   return (
     <article
-      className="flex flex-col gap-[10px] border border-acr-line bg-acr-white p-[14px] small:gap-[14px] small:p-5"
+      className="fiok-kartya flex flex-col gap-[10px] border border-acr-line bg-acr-white p-[14px] small:gap-[14px] small:p-5"
       data-testid="rendeles-nyitott"
     >
       <div className="flex items-center gap-2 small:gap-3">
@@ -151,7 +151,7 @@ function NyitottKartya({
       </p>
       <LocalizedClientLink
         href={reszletek(rendeles)}
-        className="flex h-[44px] w-full items-center justify-center bg-acr-heritage text-[13.5px] font-semibold text-acr-white small:h-[42px] small:w-[150px]"
+        className="fiok-gomb-halk flex h-[44px] w-full items-center justify-center bg-acr-heritage text-[13.5px] font-semibold text-acr-white small:h-[42px] small:w-[150px]"
         data-testid="rendeles-reszletek"
       >
         {t("account.orders.details")}
@@ -184,7 +184,7 @@ function KorabbiKartya({
   )
   return (
     <article
-      className="border border-acr-line bg-acr-white"
+      className="fiok-kartya border border-acr-line bg-acr-white"
       data-testid="rendeles-korabbi"
     >
       <LocalizedClientLink
@@ -279,7 +279,7 @@ export default function Rendelesek({
         </p>
         <LocalizedClientLink
           href="/store"
-          className="flex h-[44px] items-center justify-center bg-acr-heritage px-6 text-[13.5px] font-semibold text-acr-white"
+          className="fiok-gomb flex h-[44px] items-center justify-center bg-acr-heritage px-6 text-[13.5px] font-semibold text-acr-white"
           data-testid="continue-shopping-button"
         >
           {t("account.orders.shop")}

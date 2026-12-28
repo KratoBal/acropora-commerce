@@ -49,7 +49,7 @@ export function Torzskartya({
 
   return (
     <section
-      className="mt-3 flex max-w-[842px] flex-col gap-3 border border-acr-line bg-acr-white p-4 font-acr-sans small:mt-0 small:p-5"
+      className="fiok-kartya mt-3 flex max-w-[842px] flex-col gap-3 border border-acr-line bg-acr-white p-4 font-acr-sans small:mt-0 small:p-5"
       aria-labelledby="torzskartya-cim"
       data-testid="torzskartya-szakasz"
     >
@@ -99,7 +99,7 @@ export function Torzskartya({
                   key={g.id}
                   href={g.href}
                   rel="noopener"
-                  className="inline-flex min-h-[44px] items-center border border-acr-ink bg-acr-ink px-4 text-[14px] font-semibold text-acr-white hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                  className="fiok-sarok inline-flex min-h-[44px] items-center border border-acr-ink bg-acr-ink px-4 text-[14px] font-semibold text-acr-white hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
                   data-testid={`torzskartya-${g.id}`}
                 >
                   {g.szoveg}

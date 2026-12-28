@@ -54,7 +54,7 @@ const AddAddress = ({
       {/* Az "Új cím" gomb (257:85; mobilon a lista alatt, 257:267). */}
       <button
         type="button"
-        className="flex h-[46px] w-full items-center justify-center bg-acr-heritage font-acr-sans text-[13.5px] font-semibold text-acr-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--acr-color-heritage)] small:h-[44px] small:w-[120px]"
+        className="fiok-gomb flex h-[46px] w-full items-center justify-center bg-acr-heritage font-acr-sans text-[13.5px] font-semibold text-acr-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--acr-color-heritage)] small:h-[44px] small:w-[120px]"
         onClick={open}
         data-testid="add-address-button"
       >

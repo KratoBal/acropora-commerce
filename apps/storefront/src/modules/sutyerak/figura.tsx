@@ -1,5 +1,6 @@
 "use client"
 
+import { usePathname } from "next/navigation"
 import { useEffect, useRef } from "react"
 
 import { useTranslate } from "@lib/i18n/use-translate"
@@ -11,13 +12,23 @@ import { useTar, useTelefon } from "./hasznalat"
 import { IkonKisX } from "./ikonok"
 import { Rajz } from "./rajz"
 
-/** The closed figure in the bottom right corner: it sits still; a tap opens the window, the X hides it. */
+/** The pages that are forms: sign-in, registration, the account, the password and address-verification pages. */
+const URLAP_LAP =
+  /^\/[^/]+\/(account|elfelejtett-jelszo|uj-jelszo|verify-account)(\/|$)/
+
+/**
+ * The closed figure in the bottom right corner: it sits still; a tap opens the window, the X hides it. ON A PHONE'S FORM PAGE it
+ * is a small button without the label and the X, and it is not there at all while the cookie banner is (the stylesheet): the
+ * big figure covered the "forgotten password" link and the save button (Picasso 2026-12-28, row 2).
+ */
 export function Figura({ fokusz }: { fokusz: boolean }) {
   const t = useTranslate()
   const termek = useTar(nezettTermek)
   const telefon = useTelefon()
   const { hely, felreall } = useAlsoHely(termek ? (telefon ? 124 : 136) : 0)
   const gomb = useRef<HTMLButtonElement>(null)
+  const utvonal = usePathname() ?? ""
+  const kicsi = telefon && URLAP_LAP.test(utvonal)
 
   // the window was closed: the focus goes back to where it was opened from
   useEffect(() => {
@@ -26,7 +37,7 @@ export function Figura({ fokusz }: { fokusz: boolean }) {
 
   return (
     <div
-      className="sk-sarok"
+      className={kicsi ? "sk-sarok sk-kicsi" : "sk-sarok"}
       data-testid="sutyerak-figura"
       data-felreall={felreall ? "igen" : undefined}
       style={hely ? { bottom: hely + 12 } : undefined}
@@ -39,18 +50,20 @@ export function Figura({ fokusz }: { fokusz: boolean }) {
         onClick={() => ablakNyitva.legyen(true)}
       >
         <Rajz poz="pihen" />
-        <b aria-hidden="true">{t("sutyerak.badge")}</b>
+        {kicsi ? null : <b aria-hidden="true">{t("sutyerak.badge")}</b>}
       </button>
-      <button
-        type="button"
-        className="sk-rejt"
-        aria-label={t("sutyerak.hide")}
-        onClick={elrejtes}
-      >
-        <i>
-          <IkonKisX />
-        </i>
-      </button>
+      {kicsi ? null : (
+        <button
+          type="button"
+          className="sk-rejt"
+          aria-label={t("sutyerak.hide")}
+          onClick={elrejtes}
+        >
+          <i>
+            <IkonKisX />
+          </i>
+        </button>
+      )}
     </div>
   )
 }

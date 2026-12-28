@@ -2,6 +2,7 @@ import { digitalisKosar } from "@lib/util/ajandekkartya-vasarlas"
 import { lepesCim } from "@lib/util/lepes-cim"
 import { retrieveCartShippingClass } from "@lib/data/cart"
 import { a2Aktiv } from "@lib/util/a2-kapcsolo"
+import { engedelyezettFizetesiModok } from "@lib/util/fizetesi-modok"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { listCartShippingMethods } from "@lib/data/fulfillment"
 import {
@@ -153,6 +154,10 @@ export async function FizetesiOldalNezet({
               cart={cart}
               t={t}
               a2={a2}
+              utanvetValaszthato={engedelyezettFizetesiModok(
+                paymentMethods ?? [],
+                lehetosegek?.allowed_payment_providers ?? [],
+              ).some((mod) => mod.role === "COD")}
               ertesites={
                 <SplitNotice
                   {...splitNoticeProps(

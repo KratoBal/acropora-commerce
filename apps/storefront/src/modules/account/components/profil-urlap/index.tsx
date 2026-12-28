@@ -32,7 +32,7 @@ export default function ProfilUrlap({
   return (
     <form
       action={mentes}
-      className="flex max-w-[842px] flex-col gap-3 border border-acr-line bg-acr-white p-4 font-acr-sans small:gap-[14px] small:p-5"
+      className="fiok-kartya flex max-w-[842px] flex-col gap-3 border border-acr-line bg-acr-white p-4 font-acr-sans small:gap-[14px] small:p-5"
       data-testid="profile-page-wrapper"
     >
       <div className="grid gap-3 small:grid-cols-2">
@@ -89,7 +89,7 @@ export default function ProfilUrlap({
       <div className="flex flex-col gap-2 small:flex-row small:items-center small:gap-4">
         <button
           type="submit"
-          className="flex h-[46px] w-full items-center justify-center bg-acr-heritage text-[13.5px] font-semibold text-acr-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--acr-color-heritage)] small:h-[44px] small:w-[180px]"
+          className="fiok-gomb flex h-[46px] w-full items-center justify-center bg-acr-heritage text-[13.5px] font-semibold text-acr-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--acr-color-heritage)] small:h-[44px] small:w-[180px]"
           data-testid="profile-save-button"
         >
           {t("account.profile.save")}

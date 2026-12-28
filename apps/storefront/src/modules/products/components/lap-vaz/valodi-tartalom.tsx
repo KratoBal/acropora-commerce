@@ -33,6 +33,8 @@ import {
 } from "../product-actions/minimum-order-quantity"
 import {
   anyVariantPurchasable,
+  availabilityOf,
+  inventoryKnownOf,
   scarcityCountOf,
   uniquePieceOf,
 } from "../stock-state/availability"
@@ -394,18 +396,25 @@ export const Foto = ({
    * (egyedi darab -> jelveny plusz igeret) egy helyen all.
    */
   const egyedi = uniquePieceOf(termek.metadata)
+  // ugyanaz a dontes, mint a lap tobbi reszen: elkelt darabon szurke jelveny, igeret nelkul
+  const elkelt =
+    availabilityOf({
+      inStock: anyVariantPurchasable(termek),
+      uniquePiece: egyedi,
+      inventoryKnown: inventoryKnownOf(termek),
+    }) === "ELADVA"
 
   return (
     <>
       <div className="relative">
-        {egyedi && <UniquePieceBadge locale={locale} />}
+        {egyedi && <UniquePieceBadge locale={locale} elkelt={elkelt} />}
         <KepBlokk
           kepek={teljes}
           alt={termek.title ?? ""}
           altok={kepAltok(termek.metadata)}
         />
       </div>
-      {egyedi && (
+      {egyedi && !elkelt && (
         <UniquePiecePromise className="mt-1 max-lg:px-4" locale={locale} />
       )}
     </>

@@ -44,7 +44,7 @@ const Kartya = ({
 }: React.HTMLAttributes<HTMLElement>) => (
   <section
     className={
-      "flex flex-col border border-acr-line bg-acr-white p-[14px] small:p-[18px] " +
+      "fiok-kartya flex flex-col border border-acr-line bg-acr-white p-[14px] small:p-[18px] " +
       className
     }
     {...props}
@@ -392,7 +392,7 @@ export default function RendelesReszletek({
           </section>
           <a
             href={levelCim}
-            className="flex h-[44px] items-center justify-center bg-acr-heritage text-[13px] font-semibold text-acr-white small:hidden"
+            className="fiok-gomb flex h-[44px] items-center justify-center bg-acr-heritage text-[13px] font-semibold text-acr-white small:hidden"
             data-testid="rendeles-kerdes"
           >
             {t("account.orderDetails.questionButton")}

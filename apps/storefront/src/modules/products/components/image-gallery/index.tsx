@@ -25,6 +25,8 @@ type ImageGalleryProps = {
    * hanem díszítés, és a lefelé görgető vevő ugyanazt olvasná ötször.
    */
   uniquePiece?: boolean
+  /** Az egyedi darab elkelt: a jelveny szurke "Elkelt", a kep alatti igeret elmarad. */
+  elkelt?: boolean
   /** a kepek sajat alt-ja URL szerint (`kepAltok`, SEO P0 PR 9) */
   altok?: Record<string, string>
   /**
@@ -80,6 +82,7 @@ type ImageGalleryProps = {
 const ImageGallery = ({
   images,
   uniquePiece = false,
+  elkelt = false,
   nev,
   altok,
   igeretOsztaly = "",
@@ -138,7 +141,9 @@ const ImageGallery = ({
             id={nagy.id}
             data-testid="nagy-kep"
           >
-            {uniquePiece && <UniquePieceBadge locale={locale} />}
+            {uniquePiece && (
+              <UniquePieceBadge locale={locale} elkelt={elkelt} />
+            )}
             {!!nagy.url && (
               <Image
                 src={nagy.url}
@@ -210,7 +215,7 @@ const ImageGallery = ({
           A jelvény a kép sarkában, ez a galéria alatt: a kettő külön helyen, mert
           a jelvény jelöl, ez pedig magyaráz.
         */}
-        {uniquePiece && (
+        {uniquePiece && !elkelt && (
           <UniquePiecePromise
             className={`mt-1 ${igeretOsztaly}`.trim()}
             locale={locale}

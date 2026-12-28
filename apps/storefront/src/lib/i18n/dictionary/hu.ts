@@ -171,6 +171,8 @@ export const hu = {
     cartText:
       "A keresett kosár nem található. Töröld a böngésző sütijeit, és próbáld újra.",
     back: "Vissza a főoldalra",
+    search: "Keresés a boltban",
+    searchButton: "Keresés",
   },
   /**
    * A NYILVÁNOS LAPOK HIBAOLDALA (`(main)/error.tsx`). NEM szerkeszthető vevői szöveg (az `errorPage` nincs a katalógus csoportjai között),
@@ -1023,6 +1025,7 @@ export const hu = {
     similarItems: "Hasonló példányok megnézése",
     badgeHead: "1 db · Egyedi",
     badgeTail: "példány",
+    badgeSold: "Elkelt",
     unavailable: "Nem elérhető",
     stockLabel: "Készlet",
     lastOne: "1 db · utolsó",

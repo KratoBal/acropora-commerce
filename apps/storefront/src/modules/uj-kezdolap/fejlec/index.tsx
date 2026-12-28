@@ -12,6 +12,7 @@ import type { Szovegek } from "@modules/kezdolap/szovegek"
 import CartButton from "@modules/layout/components/cart-button"
 import { KosarLink } from "@modules/layout/components/cart-dropdown/kosar-link"
 
+import { MenuPontJelzo } from "@modules/common/components/nincs-oldal/menu-jelzo"
 import { TelefonMenu, type TelefonMenuPont } from "./telefon-menu"
 
 /** Egy kategoria-sor pont: 44 px magas, mondatkezdo, a ralepett/aktualis pont alatt narancs csik csuszik be (csak transform), a fokusz befele. */
@@ -57,6 +58,13 @@ export default async function UjFejlec({
 
   return (
     <div className="sticky inset-x-0 top-0 z-50" data-testid="uj-fejlec">
+      {/* the 404 below offers the same categories */}
+      <MenuPontJelzo
+        pontok={[
+          { felirat: t("ujKezdolap.allProducts"), href: "/store" },
+          ...pontok.map((p) => ({ felirat: p.felirat, href: pontCel(p) })),
+        ]}
+      />
       <InfoSav s={s} egySor />
       <header className="bg-tk-navy font-text text-white">
         {/* TELEFONON KET SOR (Picasso 72163): elol a logo, a fiok-jel es a kosar, alatta a kereso TELJES szelessegben (46 px, a gomb mellette); a kereso a forrasban a logo utan all, a `order-last` teszi a masodik sorba. Asztalin egy sor, 72 px. */}

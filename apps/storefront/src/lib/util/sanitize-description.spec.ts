@@ -242,16 +242,14 @@ describe("leírás-tisztítás: amit nem szabad átengednie", () => {
    * ÉS a lapunkon is értelmes. Egyik sem tud elemet a lap fölé pozicionálni vagy
    * URL-t betölteni.
    *
-   * A `color` itt azért marad meg, mert a #ff0000 a skála KÖZEPÉN áll (HSL
-   * világosság 0.5), tehát mind a két világunkban olvasható. A szélein álló
-   * színek külön blokkban, lentebb.
+   * A `color` NEM marad meg (lásd a lenti blokkot); ami marad, azt a `text-align` mutatja.
    */
-  it("a ráfedésre alkalmas CSS kiesik, a színezés marad", () => {
+  it("a ráfedésre alkalmas CSS kiesik, az ártalmatlan marad", () => {
     const ki = sanitizeDescription(
-      '<div style="position:fixed;top:0;color:#ff0000">szoveg</div>',
+      '<div style="position:fixed;top:0;text-align:center">szoveg</div>',
     )!
     expect(ki).toContain("szoveg")
-    expect(ki).toContain("color")
+    expect(ki).toContain("text-align:center")
     expect(ki).not.toContain("position")
   })
 
@@ -309,61 +307,18 @@ describe("leírás-tisztítás: a lap világa adja a színt", () => {
   })
 
   /**
-   * A fekete szövegszín eltávolítása NEM esztétikai: a fixtúrában a magyar név
-   * cellája fekete, és a sötét lapon a háttér elvétele után LÁTHATATLAN lenne.
-   * A javítás, ami ezt bent hagyja, rosszabb hibát csinál, mint amit javít.
+   * A SAJÁT SZÖVEGSZÍN NEM JÖN ÁT (Picasso 2026-12-28, 9. sor): sem a fekete (a sötét lapon láthatatlan lenne), sem a
+   * piros figyelmeztetés (hibaüzenetnek látszott), sem a nevesített alak.
    */
-  it("a sötét szövegszín kiesik, a szövege megmarad", () => {
+  it("semmilyen szövegszín nem marad, a szöveg megmarad", () => {
     const ki = fixturaSzinekkel()
     expect(ki).not.toContain("#000000")
+    expect(ki).not.toContain("#ff0000")
     expect(ki).toContain("Sárga ajakoshal")
-  })
-
-  /**
-   * A piros a jogi figyelmeztetéseké (a mérésben 216 előfordulás, ebből 153
-   * ugyanaz a "Felhívjuk szíves figyelmét..." mondat). Jelentést hordoz, és a
-   * skála közepén áll, tehát marad.
-   */
-  it("a piros figyelmeztetés színe megmarad", () => {
-    expect(fixturaSzinekkel()).toContain("#ff0000")
-  })
-
-  it("a fehér szövegszín kiesik, mert a világos lapon tűnne el", () => {
-    const ki = sanitizeDescription('<p style="color:#ffffff">szoveg</p>')!
-    expect(ki).toContain("szoveg")
-    expect(ki).not.toContain("#ffffff")
-  })
-
-  /**
-   * A rövid alak ugyanaz a szín. Ha csak a hatjegyűt néznénk, egy `#000`
-   * átcsúszna -- és pontosan úgy tűnne el a lapon, mint a hatjegyű.
-   */
-  it("a rövid hex alakra is áll a szabály", () => {
-    const ki = sanitizeDescription('<p style="color:#000">szoveg</p>')!
-    expect(ki).toContain("szoveg")
-    expect(ki).not.toContain("#000")
-  })
-
-  /**
-   * AMIT SZÁNDÉKOSAN NEM CSINÁL. A nevesített színek és az `rgb()` alak ma
-   * NULLA előfordulással áll az exportban, tehát nincs mérésünk arról, mit
-   * jelentenek. Egy szabály, ami nem tudja megmérni az értéket, ne nyúljon
-   * hozzá: a `black` így bent marad, és ez tudatos, nem kifelejtés.
-   */
-  it("a nem mérhető színalakot érintetlenül hagyja", () => {
-    const ki = sanitizeDescription('<p style="color:black">szoveg</p>')!
-    expect(ki).toContain("color")
-  })
-
-  /**
-   * A style attribútum akkor is eltűnik, ha a szín volt az egyetlen tartalma --
-   * egy üres `style=""` a lapon semmit nem csinál, de minden mérésben úgy
-   * néz ki, mintha a szabály nem futott volna le.
-   */
-  it("az üresen maradt style attribútum eltűnik", () => {
-    const ki = sanitizeDescription('<p style="color:#000000">szoveg</p>')!
-    expect(ki).toContain("szoveg")
-    expect(ki).not.toContain("style")
+    for (const szin of ["#ffffff", "#000", "black", "rgb(255,0,0)"]) {
+      const egy = sanitizeDescription(`<p style="color:${szin}">szoveg</p>`)!
+      expect(egy).toBe("<p>szoveg</p>")
+    }
   })
 
   /**
@@ -377,6 +332,36 @@ describe("leírás-tisztítás: a lap világa adja a színt", () => {
     )!
     expect(ki).toContain("width:114px")
     expect(ki).not.toContain("#000000")
+  })
+})
+
+/*
+  A JOGI SOR (Picasso 2026-12-28, 9. sor): a régi bolt táblázatának utolsó sora, üres címke-cella mellett. MI PIROSÍT: a sor
+  bent marad; a címkés sor vagy a bekezdésben álló ugyanaz a mondat eltűnik; a többi sor elvész.
+*/
+describe("leírás-tisztítás: az élőállat jogi sora a táblázatban", () => {
+  const MONDAT =
+    "Felhívjuk szíves figyelmét, hogy a jelen hatályos törvények értelmében élő állatot (gerincest és gerinctelent egyaránt) nem áll módunkban házhoz szállítani."
+  const tabla = (bal: string, jobb: string) =>
+    `<table><tbody><tr><td><b>Érzékenység:</b></td><td>Nem érzékeny</td></tr><tr style="height:69px"><td>${bal}</td><td>${jobb}</td></tr></tbody></table>`
+
+  it("az üres címke melletti jogi sor kimarad, a többi sor marad", () => {
+    const ki = sanitizeDescription(
+      tabla(
+        "<span>&nbsp;</span>",
+        `<p></p>\n<p><span style="color:#ff0000">${MONDAT}</span></p>`,
+      ),
+    )!
+    expect(ki).not.toContain("Felhívjuk")
+    expect(ki).toContain("Nem érzékeny")
+    expect(ki.match(/<tr/g)).toHaveLength(1)
+  })
+
+  it("címkével álló sor és a táblázaton kívüli mondat marad", () => {
+    expect(sanitizeDescription(tabla("Fontos:", MONDAT))!).toContain(
+      "Felhívjuk",
+    )
+    expect(sanitizeDescription(`<p>${MONDAT}</p>`)!).toContain("Felhívjuk")
   })
 })
 

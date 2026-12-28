@@ -54,6 +54,10 @@ import { helyorzokraCsereli, youtubeAzonosito } from "./youtube-helyorzo"
  * where it is drawn from `--terv-hatter-halvany` and therefore follows the
  * world of the page. What is dropped is the hard-coded colour, not the banding.
  *
+ * THE TEXT COLOUR WENT THE SAME WAY (Picasso 2026-12-28, row 9): a description's own colour was chosen for the old shop's
+ * page, and the bright red legal line at the end of a table read like an error message. No `color` survives; the text takes
+ * the page's ink.
+ *
  * TWO NON-ZEBRA VALUES GO WITH IT, and naming them is the honest part: one
  * #003366 heading band and one #ffff00 warning highlight, one product each.
  * Their text stays; only their fill goes. A rule that kept them would have to
@@ -64,8 +68,6 @@ const ALLOWED_STYLES = {
   "*": {
     width: [/^\d+(\.\d+)?(px|%|em|rem)$/],
     height: [/^\d+(\.\d+)?(px|%|em|rem)$/],
-    color: [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/i, /^[a-z]+$/i],
-    "caret-color": [/^#[0-9a-f]{3,8}$/i, /^[a-z]+$/i],
     "font-weight": [/^(\d{3}|normal|bold|bolder|lighter)$/i],
     "font-size": [/^\d+(\.\d+)?(px|%|em|rem|pt)$/],
     "font-family": [/^[\w\s,'"-]+$/],
@@ -99,6 +101,19 @@ function isOwnShopLink(href: string): boolean {
   } catch {
     return false
   }
+}
+
+/**
+ * THE OLD SHOP'S LEGAL LINE IN A TABLE ROW (Picasso 2026-12-28, row 9): "Felhívjuk szíves figyelmét, hogy ... élő állatot ...
+ * nem áll módunkban házhoz szállítani" sits in the right cell of the last row beside an EMPTY left cell (measured: 142 rows
+ * in the test catalogue). The product page says the same thing in its own box, so the row goes. The row's text starting with
+ * the sentence means the label cell was empty; a row with a label keeps its place.
+ */
+const LEGAL_ROW =
+  /^Felhívjuk (szíves )?figyelmét, hogy a jelen hatályos törvények értelmében élő állat/
+
+function isLegalWarningRow(text: string): boolean {
+  return LEGAL_ROW.test(text.replace(/&nbsp;|\s+/g, " ").trim())
 }
 
 const OPTIONS: sanitizeHtml.IOptions = {
@@ -235,81 +250,10 @@ const OPTIONS: sanitizeHtml.IOptions = {
   // `frame.tag` is the tag AS WRITTEN: a YouTube iframe rewritten to the placeholder div is still "iframe" here, and it has no
   // `src` by design, so it is told apart by the marker (an invalid embed keeps no marker and goes).
   exclusiveFilter: (frame) =>
-    (frame.tag === "iframe" || frame.tag === "img") &&
-    !frame.attribs.src &&
-    !frame.attribs["data-yt-embed"],
-}
-
-/**
- * A text colour survives only if it stays readable on BOTH of our pages.
- *
- * This is the other half of dropping `background-color`, and it exists because
- * the first half creates the problem. Measured 2026-09-14 over the same 1494
- * products: 167 of them set a text colour, 216 times #ff0000 and 17 times
- * #000000. The black is not decoration -- on 17 livestock products it colours
- * the Hungarian-name cell, and it was readable ONLY because a #d9d9d9 band sat
- * behind it. Take the band away and leave the black, and those cells turn
- * invisible on the dark page: a fix that creates a worse defect than the one it
- * removes.
- *
- * So the rule is about the two ends of the scale, not about a list of colours.
- * A page of ours is either oklch(0.17) dark or oklch(0.99) light, so a near
- * black and a near white each disappear on one of them. Anything in between --
- * the 216 red legal warnings, a blue tip -- carries meaning and stays.
- *
- * The thresholds are HSL lightness, which keeps a saturated colour where it
- * belongs: #ff0000 is 0.5 and survives, while #000000 (0) and #ffffff (1) go.
- * A value we cannot parse (a named colour, an rgb() call -- zero occurrences
- * today) is left alone: a rule that cannot measure something should not act on
- * it.
- */
-const SOTET_HATAR = 0.25
-const VILAGOS_HATAR = 0.8
-
-function hslLightness(value: string): number | null {
-  const hex = value.trim().replace(/^#/, "")
-  if (!/^[0-9a-f]+$/i.test(hex)) {
-    return null
-  }
-
-  let r: number, g: number, b: number
-  if (hex.length === 3 || hex.length === 4) {
-    r = parseInt(hex[0] + hex[0], 16)
-    g = parseInt(hex[1] + hex[1], 16)
-    b = parseInt(hex[2] + hex[2], 16)
-  } else if (hex.length === 6 || hex.length === 8) {
-    r = parseInt(hex.slice(0, 2), 16)
-    g = parseInt(hex.slice(2, 4), 16)
-    b = parseInt(hex.slice(4, 6), 16)
-  } else {
-    return null
-  }
-
-  const max = Math.max(r, g, b) / 255
-  const min = Math.min(r, g, b) / 255
-  return (max + min) / 2
-}
-
-function dropUnreadableColors(html: string): string {
-  return html.replace(/ style="([^"]*)"/gi, (whole, body: string) => {
-    const kept = body
-      .split(";")
-      .filter((declaration) => {
-        const [name, ...rest] = declaration.split(":")
-        if (name.trim().toLowerCase() !== "color") {
-          return true
-        }
-        const lightness = hslLightness(rest.join(":"))
-        if (lightness === null) {
-          return true
-        }
-        return lightness > SOTET_HATAR && lightness < VILAGOS_HATAR
-      })
-      .filter((declaration) => declaration.trim().length > 0)
-      .join(";")
-
-    return kept ? ` style="${kept}"` : ""
-  })
+    ((frame.tag === "iframe" || frame.tag === "img") &&
+      !frame.attribs.src &&
+      !frame.attribs["data-yt-embed"]) ||
+    (frame.tag === "tr" && isLegalWarningRow(frame.text)),
 }
 
 /**
@@ -327,9 +271,7 @@ export function sanitizeDescription(
     return null
   }
 
-  const clean = helyorzokraCsereli(
-    dropUnreadableColors(sanitizeHtml(description, OPTIONS)),
-  ).trim()
+  const clean = helyorzokraCsereli(sanitizeHtml(description, OPTIONS)).trim()
 
   if (!clean) {
     return null

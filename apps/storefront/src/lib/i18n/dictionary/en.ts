@@ -165,6 +165,8 @@ export const en: Dictionary = {
     cartText:
       "The cart you are looking for does not exist. Clear your browser cookies and try again.",
     back: "Back to the home page",
+    search: "Search the shop",
+    searchButton: "Search",
   },
   /** The public pages' error page (`(main)/error.tsx`): a translation, not an editable customer text (see `hu.ts`). */
   errorPage: {
@@ -982,6 +984,7 @@ export const en: Dictionary = {
     similarItems: "See similar pieces",
     badgeHead: "1 pc · One-of-a-kind",
     badgeTail: "piece",
+    badgeSold: "Sold",
     unavailable: "Not available",
     stockLabel: "Stock",
     lastOne: "1 pc · the last one",

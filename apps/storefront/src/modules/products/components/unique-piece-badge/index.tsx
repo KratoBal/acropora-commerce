@@ -108,12 +108,31 @@ import { DEFAULT_LOCALE, type Locale } from "@lib/i18n/locale"
 export default function UniquePieceBadge({
   className = "",
   locale = DEFAULT_LOCALE,
+  elkelt = false,
 }: {
   className?: string
   /** A lap nyelve; alapertek magyar. */
   locale?: Locale
+  /** A darab mar nem veheto meg (a lap `ELADVA` allapota): szurke "Elkelt", nem a WYSIWYG-igeret (Picasso 2026-12-28, 3. sor). */
+  elkelt?: boolean
 }) {
   const t = translator(locale)
+  if (elkelt)
+    return (
+      <span
+        data-testid="unique-piece-badge"
+        data-elkelt="igen"
+        className={
+          "absolute left-3 top-3 z-10 px-3 py-1 " +
+          "text-xs font-semibold uppercase tracking-wide shadow-sm " +
+          className
+        }
+        // a fixed neutral grey, not a world token: it stands on the photo, and white on it measures 5,4:1
+        style={{ background: "#5f6b76", color: "#fff" }}
+      >
+        {t("product.badgeSold")}
+      </span>
+    )
   return (
     <span
       data-testid="unique-piece-badge"

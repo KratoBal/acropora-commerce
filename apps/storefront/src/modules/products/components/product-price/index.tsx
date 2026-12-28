@@ -9,11 +9,14 @@ export default function ProductPrice({
   product,
   variant,
   locale = DEFAULT_LOCALE,
+  halvany = false,
 }: {
   product: HttpTypes.StoreProduct
   variant?: HttpTypes.StoreProductVariant
   /** A lap nyelve; alapertek magyar. */
   locale?: Locale
+  /** Elkelt darab: az ar megmarad, de halvanyabb (Picasso 2026-12-28, 3. sor). */
+  halvany?: boolean
 }) {
   const t = translator(locale)
   // "{price}-tól" magyarul (utotag), "from {price}" angolul (elotag): a szotar sablonja dönti el, melyik oldalra kerul a szo
@@ -114,7 +117,9 @@ export default function ProductPrice({
     <div
       data-testid="product-price-doboz"
       className="flex flex-col"
-      style={{ color: "var(--terv-szoveg)" }}
+      style={{
+        color: halvany ? "var(--terv-szoveg-halvany)" : "var(--terv-szoveg)",
+      }}
     >
       {/*
         AZ AKCIOS AR NEM REZ, ES AZ INDOK NEM SZINIZLES (picasso dontese,
