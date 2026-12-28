@@ -42,6 +42,15 @@ export type SzallitasiMod = {
 
 export const SZALLITASI_MODOK_CIM = "Szállítási módok"
 export const SZALLITASI_KOLTSEG_FELIRAT = "Szállítási költség"
+
+/*
+  NEM A REGI OLDAL SZOVEGE (2026-12-28, kartya 09c25059): ez a ket mondat, es a ket nehez aru mod leirasa. A lap nem mondta ki,
+  hogy elo allat csak szemelyesen veheto at, sem azt, hogy a nehez aru dijat az ingyenes hatar nem erinti; a regi "20 kg feletti"
+  leiras pedig hamis volt, mert a pontosan 20 kg-os so is nehez aru.
+*/
+export const ELO_ALLAT_MONDAT =
+  "Élő állatot csak személyesen, az üzletünkben adunk át."
+export const ERTEKHATARTOL_FUGGETLEN = "értékhatártól függetlenül"
 export const MEGRENDELES_VEGOSSZEG_FELIRAT = "Megrendelés végösszeg"
 
 export const SZALLITASI_MODOK: readonly SzallitasiMod[] = [
@@ -64,13 +73,13 @@ export const SZALLITASI_MODOK: readonly SzallitasiMod[] = [
     mod: "GLS_HEAVY_HOME",
     szerep: "GLS_HEAVY",
     nev: "Nehéz áru házhozszállítása GLS futárszolgálattal",
-    leiras: ["20 kg feletti termékek esetében alkalmazott szállítási mód"],
+    leiras: ["Nagy súlyú termékek, például a 20 kg-os sók szállítási módja."],
   },
   {
     mod: "GLS_HEAVY_POINT",
     szerep: "GLS_HEAVY",
     nev: "Nehéz áru GLS csomagpontra szállítása",
-    leiras: ["20 kg feletti termékek esetében alkalmazott szállítási mód"],
+    leiras: ["Nagy súlyú termékek, például a 20 kg-os sók szállítási módja."],
   },
   {
     mod: "FOXPOST",

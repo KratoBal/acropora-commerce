@@ -119,7 +119,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
         "Kezelő termék csak a mérések és a teendők után, és kérdezz minket előtte.",
       ],
       bevezeto:
-        "A boltunk kínálatából azok, amelyeknek a bolti szövege megnevezi ezt a tünetet; a hatás gyártói állítás, nem garancia.",
+        "A boltunk kínálatából azok, amelyeknek a leírása megnevezi ezt a tünetet; a hatás gyártói állítás, nem garancia.",
       kezelok: [
         {
           termekek: [
@@ -129,7 +129,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
             },
           ],
           megjegyzes:
-            "A bolti szöveg szerint „csökkenti a kovamoszat növekedését, ha a csapvízben túl magas a szilikátszint”, a fordított ozmózis egység utolsó lépéseként.",
+            "A leírás szerint „csökkenti a kovamoszat növekedését, ha a csapvízben túl magas a szilikátszint”, a fordított ozmózis egység utolsó lépéseként.",
         },
         {
           termekek: [
@@ -139,7 +139,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
             },
           ],
           megjegyzes:
-            "A bolti szöveg szerint „hatékonyan küzd az algák fejlődése és a kovamoszat terjedése ellen”.",
+            "A leírás szerint „hatékonyan küzd az algák fejlődése és a kovamoszat terjedése ellen”.",
         },
       ],
       utolso: [],
@@ -199,7 +199,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
         "Kezelő termék csak a mérések és a teendők után, és kérdezz minket előtte.",
       ],
       bevezeto:
-        "A boltunk kínálatából azok, amelyeknek a bolti szövege megnevezi a cianobaktériumot; a hatás gyártói állítás, nem garancia.",
+        "A boltunk kínálatából azok, amelyeknek a leírása megnevezi a cianobaktériumot; a hatás gyártói állítás, nem garancia.",
       kezelok: [
         {
           termekek: [
@@ -218,7 +218,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
             },
           ],
           megjegyzes:
-            "A bolti szöveg szerint „a cianobaktérium eltávolításának leggyorsabb és legbiztonságosabb módja”.",
+            "A leírás szerint „a cianobaktérium eltávolításának leggyorsabb és legbiztonságosabb módja”.",
         },
         {
           termekek: [
@@ -248,7 +248,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
             },
           ],
           megjegyzes:
-            "A bolti szöveg szerint „ideális problémák esetén, pl. cianobaktériumoknál”.",
+            "A leírás szerint „ideális problémák esetén, pl. cianobaktériumoknál”.",
         },
         {
           termekek: [
@@ -258,7 +258,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
             },
           ],
           megjegyzes:
-            "A bolti szöveg szerint megelőzhető vele „a cyano megjelenése”.",
+            "A leírás szerint megelőzhető vele „a cyano megjelenése”.",
         },
       ],
       utolso: [],
@@ -318,7 +318,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
         "Kezelő termék csak a mérések és a teendők után, és kérdezz minket előtte.",
       ],
       bevezeto:
-        "A boltunk kínálatából azok, amelyeknek a bolti szövege megnevezi a dinoflagellatát; a hatás gyártói állítás, nem garancia.",
+        "A boltunk kínálatából azok, amelyeknek a leírása megnevezi a dinoflagellatát; a hatás gyártói állítás, nem garancia.",
       kezelok: [
         {
           termekek: [
@@ -332,7 +332,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
             },
           ],
           megjegyzes:
-            "A bolti szöveg szerint „speciális folyékony algicide arany alga és más dinoflagelláták ellen”.",
+            "A leírás szerint „speciális folyékony algicide arany alga és más dinoflagelláták ellen”.",
         },
         {
           termekek: [
@@ -343,7 +343,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
             },
           ],
           megjegyzes:
-            "A bolti szöveg szerint „különösen hatékony az egysejtű algák, például dinoflagelláták és aranyalga ellen”.",
+            "A leírás szerint „különösen hatékony az egysejtű algák, például dinoflagelláták és aranyalga ellen”.",
         },
         {
           termekek: [
@@ -353,7 +353,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
             },
           ],
           megjegyzes:
-            "A bolti szöveg szerint hatékony többek között „enyhe dinoflagelláták” ellen (a cianobaktériumok mellett).",
+            "A leírás szerint hatékony többek között „enyhe dinoflagelláták” ellen (a cianobaktériumok mellett).",
         },
       ],
       utolso: [],
@@ -413,7 +413,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
         "Kezelő termék csak a mérések és a teendők után, és kérdezz minket előtte.",
       ],
       bevezeto:
-        "A boltunk kínálatából azok, amelyeknek a bolti szövege megnevezi ezt a tünetet; a hatás gyártói állítás, nem garancia.",
+        "A boltunk kínálatából azok, amelyeknek a leírása megnevezi ezt a tünetet; a hatás gyártói állítás, nem garancia.",
       kezelok: [
         {
           termekek: [
@@ -423,7 +423,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
             },
           ],
           megjegyzes:
-            "Korall-fürdető. A bolti (angol) szöveg szerint „aids in the treatment of: filamentous hair algae”. Korallra készült, nem a medence kezelésére.",
+            "Korall-fürdető. Az angol leírás szerint „aids in the treatment of: filamentous hair algae”. Korallra készült, nem a medence kezelésére.",
         },
         {
           termekek: [
@@ -433,7 +433,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
             },
           ],
           megjegyzes:
-            "Korall-fürdető. A bolti szöveg a „fonalas hínáralgákat” is említi. Korallra készült, nem a medence kezelésére.",
+            "Korall-fürdető. A leírás a „fonalas hínáralgákat” is említi. Korallra készült, nem a medence kezelésére.",
         },
       ],
       utolso: [],
@@ -488,7 +488,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
       meroTovabba: "",
       eszkozMondat: "Eszköz a teendőkhöz: csipesz.",
       ovatossag: [
-        "A bolti szövegek egyik vegyszere sem nevezi meg a hólyagos algát, ezért vegyszert nem ajánlok.",
+        "Egyik vegyszer leírása sem nevezi meg a hólyagos algát, ezért vegyszert nem ajánlunk.",
       ],
       bevezeto: null,
       kezelok: [],
@@ -614,7 +614,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
         "Szűrőanyag és kezelő termék csak a mérések és a teendők után, és kérdezz minket előtte.",
       ],
       bevezeto:
-        "A boltunk kínálatából azok, amelyeknek a bolti szövege a zavarosságot vagy a tiszta vizet említi; a hatás gyártói állítás, nem garancia.",
+        "A boltunk kínálatából azok, amelyeknek a leírása a zavarosságot vagy a tiszta vizet említi; a hatás gyártói állítás, nem garancia.",
       kezelok: [
         {
           termekek: [
@@ -624,7 +624,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
             },
           ],
           megjegyzes:
-            "Mechanikus szűrőanyag, a bolti szöveg szerint „a víz gyorsan tisztává és kristálytisztává válik”.",
+            "Mechanikus szűrőanyag, a leírás szerint „a víz gyorsan tisztává és kristálytisztává válik”.",
         },
         {
           termekek: [
@@ -634,7 +634,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
             },
           ],
           megjegyzes:
-            "A bolti szöveg szerint „kristálytiszta tengeri akváriumvízért”.",
+            "A leírás szerint „kristálytiszta tengeri akváriumvízért”.",
         },
         {
           termekek: [
@@ -644,7 +644,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
             },
           ],
           megjegyzes:
-            "A bolti szöveg szerint többek között „a zavarosodást” is megköti.",
+            "A leírás szerint többek között „a zavarosodást” is megköti.",
         },
         {
           termekek: [
@@ -654,7 +654,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
             },
           ],
           megjegyzes:
-            "A bolti szöveg szerint „kristálytiszta vizet biztosít”. Baktériumkultúra: új medencében a zavarosság magától is elmúlhat, ezért előbb várj és mérj.",
+            "A leírás szerint „kristálytiszta vizet biztosít”. Baktériumkultúra: új medencében a zavarosság magától is elmúlhat, ezért előbb várj és mérj.",
         },
       ],
       utolso: [],
@@ -762,7 +762,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
         "A korrekciós termékek csak a mérések és a teendők után, és kérdezz minket előtte.",
       ],
       bevezeto:
-        "A boltunk kínálatából azok, amelyeknek a bolti szövege a KH vagy a kalcium emelését írja: ezek emelők, a szövegek az ingadozás megszüntetését nem állítják, és a pH-ra a listán nincs termék.",
+        "A boltunk kínálatából azok, amelyeknek a leírása a KH vagy a kalcium emelését írja: ezek emelők, a leírások az ingadozás megszüntetését nem állítják, és a pH-ra a listán nincs termék.",
       kezelok: [
         {
           termekek: [
@@ -860,7 +860,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
         "A tápanyagcsökkentő termékek csak a mérések és a teendők után, és kérdezz minket előtte.",
       ],
       bevezeto:
-        "A boltunk kínálatából azok, amelyeknek a bolti szövege a nitrát vagy a foszfát csökkentését írja; a hatás gyártói állítás, nem garancia. Két típus van: biológiai szénforrások (a baktériumok anyagcseréjét serkentik) és adszorbensek (megkötik).",
+        "A boltunk kínálatából azok, amelyeknek a leírása a nitrát vagy a foszfát csökkentését írja; a hatás gyártói állítás, nem garancia. Két típus van: biológiai szénforrások (a baktériumok anyagcseréjét serkentik) és adszorbensek (megkötik).",
       kezelok: [
         {
           termekek: [
@@ -889,7 +889,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
             },
           ],
           megjegyzes:
-            "A bolti szöveg szerint biológiailag csökkenti a nitrátot és a foszfátot.",
+            "A leírás szerint biológiailag csökkenti a nitrátot és a foszfátot.",
         },
         {
           termekek: [

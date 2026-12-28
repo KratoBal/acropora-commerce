@@ -4,6 +4,8 @@ import MintaJelzo from "@modules/kezdolap/components/minta-jelzo"
 
 import { lablecMinta } from "./minta-allapot"
 import {
+  ELO_ALLAT_MONDAT,
+  ERTEKHATARTOL_FUGGETLEN,
   MEGRENDELES_VEGOSSZEG_FELIRAT,
   SZALLITASI_KOLTSEG_FELIRAT,
   SZALLITASI_MODOK,
@@ -59,6 +61,7 @@ function Koltseg({
           {SZALLITASI_KOLTSEG_FELIRAT}
         </span>{" "}
         <span className="font-semibold">{penz(osszeg)}</span>
+        {mod.szerep === "GLS_HEAVY" ? `, ${ERTEKHATARTOL_FUGGETLEN}` : null}
       </p>
     )
   const savok = [
@@ -138,6 +141,9 @@ export function SzallitasLap({
         <h2 className="text-[22px] font-normal text-acr-ink">
           {SZALLITASI_MODOK_CIM}
         </h2>
+        <p className="text-[15px] text-acr-ink" data-testid="elo-allat">
+          {ELO_ALLAT_MONDAT}
+        </p>
         <ul className="flex flex-col gap-4">
           {SZALLITASI_MODOK.filter((mod) => kinalva(mod, adatok)).map((mod) => (
             <li

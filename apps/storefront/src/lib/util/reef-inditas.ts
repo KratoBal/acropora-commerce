@@ -22,7 +22,7 @@ export type ReefTermek = {
 export type ReefTermekCsoport = {
   /** a csoport cime, h3 */
   cim: string
-  /** a bolti szoveg szo szerinti allitasa vagy a figyelmeztetes, a csoport elott */
+  /** a gyartoi szoveg idezete vagy figyelmeztetes, a csoport elott */
   megjegyzes?: string
   termekek: readonly ReefTermek[]
 }
@@ -46,8 +46,8 @@ export const REEF_BEVEZETO =
   "A tengeri akvárium akkor működik hosszú távon, ha előbb a víz és a biológiai szűrő érik meg, és csak utána jönnek az állatok. A legtöbb kezdő hiba abból jön, hogy az állatok túl korán kerülnek a medencébe. Ez az útmutató sorrendet ad, és minden lépés végén megmondja, mikor léphetsz tovább."
 export const REEF_ZARSZO =
   "A korallos akvárium nem készül el, hanem érik. A legjobb eszköz továbbra is a türelem és a rendszeres mérés. Ha elakadtál, kérdezz a boltban."
-export const REEF_TERMEK_MEGJEGYZES =
-  "A bolti szövegek szerint; a hatás gyártói állítás, nem garancia."
+/** Egyszer, a lap vegen (2026-12-28, kartya 09c25059): csoportonkent ismetelve belso szerkesztoi megjegyzesnek olvasodott. */
+export const REEF_TERMEK_MEGJEGYZES = "A termékhatások a gyártók állításai."
 
 export const REEF_LEPESEK: readonly ReefLepes[] = [
   {
@@ -56,7 +56,7 @@ export const REEF_LEPESEK: readonly ReefLepes[] = [
     bekezdesek: [
       [
         "Mi kell",
-        "Medence a szekrénnyel, lehabzó (skimmer), áramoltatók, fűtő (és szükség esetén hűtő), világítás, RO/DI víz (ozmózis víz), utántöltő (ATO), refraktométer, tesztek (NH3/NH4, NO2, NO3, PO4, KH, Ca, Mg), tengeri só.",
+        "Medence a szekrénnyel, lehabzó (skimmer), áramoltatók, fűtő (és szükség esetén hűtő), világítás, RO/DI víz (ozmózisvíz), utántöltő (ATO), refraktométer, tesztek (NH3/NH4, NO2, NO3, PO4, KH, Ca, Mg), tengeri só.",
       ],
       [
         "Tipp",
@@ -64,12 +64,10 @@ export const REEF_LEPESEK: readonly ReefLepes[] = [
       ],
     ],
     kategoriak:
-      "Kategóriák a kínálatunkban: Lehabzók, Áramoltatók, Fűtés/Hűtés, Világítástechnika (LED), RO-vízlágyítás (ozmózis készülékek), Vízutántöltő (ATO), Refraktométerek, Tesztek és mérés (a Víztesztek és a TDS, pH mérők alkategóriák). A kiválasztás a medence méretétől és a tervezett állatoktól függ, ebben a bolt tanácsa segít.",
+      "Kategóriák a kínálatunkban: Lehabzók, Áramoltatók, Fűtés/Hűtés, Világítástechnika (LED), RO-vízkészítés, Vízutántöltő (ATO), Refraktométerek, Tesztek és mérés (a Víztesztek és a TDS, pH mérők alkategóriák). A kiválasztás a medence méretétől és a tervezett állatoktól függ, ebben a bolt tanácsa segít.",
     csoportok: [
       {
         cim: "TDS mérő az RO/DI víz ellenőrzéséhez",
-        megjegyzes:
-          "A D-D bolti leírása szerint „a fordított ozmózissal tisztított víz TDS értéke 0 és 10 között van”.",
         termekek: [
           { sku: "5060078021142", handle: "d-d-tds-meter" },
           { sku: "8023222196186", handle: "amtra-tds-ec-digitalis-tds-mero" },
@@ -107,7 +105,6 @@ export const REEF_LEPESEK: readonly ReefLepes[] = [
     csoportok: [
       {
         cim: "Tengeri só",
-        megjegyzes: "A bolti szövegek az új akvárium indítását említik.",
         termekek: [
           {
             sku: "5902026739269",
@@ -135,7 +132,7 @@ export const REEF_LEPESEK: readonly ReefLepes[] = [
       {
         cim: "Aljzat",
         megjegyzes:
-          "Az Aquaforest Bio Sand bolti szövege szerint baktériummal dúsított: „gyorsabb nitrogénciklus, biztonságosabb indulás”.",
+          "Az Aquaforest Bio Sand leírása szerint baktériummal dúsított: „gyorsabb nitrogénciklus, biztonságosabb indulás”.",
         termekek: [
           {
             sku: "AFO-10108062",
@@ -146,7 +143,6 @@ export const REEF_LEPESEK: readonly ReefLepes[] = [
       },
       {
         cim: "Kő szirtépítéshez",
-        megjegyzes: "A bolti szövegek a szirtépítést nevezik meg.",
         termekek: [
           {
             sku: "arka_reefrock",
@@ -193,7 +189,7 @@ export const REEF_LEPESEK: readonly ReefLepes[] = [
       {
         cim: "Ammóniaforrás",
         megjegyzes:
-          "A Modern Reef AmmoMix bolti szövege szerint „a hal nélküli biológiai szűrés elindítására szolgál új, száraz kövekkel rendelkező akváriumokban”.",
+          "A Modern Reef AmmoMix leírása szerint „a hal nélküli biológiai szűrés elindítására szolgál új, száraz kövekkel rendelkező akváriumokban”.",
         termekek: [
           {
             sku: "9770208379581",
@@ -203,7 +199,6 @@ export const REEF_LEPESEK: readonly ReefLepes[] = [
       },
       {
         cim: "Indító baktériumok",
-        megjegyzes: "A bolti szövegek az új akvárium indítását említik.",
         termekek: [
           { sku: "5902026731256", handle: "aquaforest-bio-s-10ml" },
           {
@@ -281,7 +276,7 @@ export const REEF_LEPESEK: readonly ReefLepes[] = [
     bekezdesek: [
       [
         "Mit csinálsz",
-        "Lágykorallokkal és LPS korallokkal kezdd, az SPS-t hagyd a medence érettebb szakaszára. Új korallt nézz át nagyító alatt kártevőkre, fürdesd meg, és tedd karanténba, mielőtt a medencébe kerül. Csak a korall menjen be, a talp vagy a kő, amin érkezett, ne.",
+        "Lágykorallokkal és LPS korallokkal kezdj, az SPS-t hagyd a medence érettebb szakaszára. Új korallt nézz át nagyító alatt kártevőkre, fürdesd meg, és tedd karanténba, mielőtt a medencébe kerül. Csak a korall menjen be, a talp vagy a kő, amin érkezett, ne.",
       ],
       [
         "Miért",
@@ -297,8 +292,7 @@ export const REEF_LEPESEK: readonly ReefLepes[] = [
     csoportok: [
       {
         cim: "Korallfürdő",
-        megjegyzes:
-          "A bolti szövegek az új korall fürdetését vagy beszoktatását nevezik meg. A fürdetés nem helyettesíti a karantént.",
+        megjegyzes: "A fürdetés nem helyettesíti a karantént.",
         termekek: [
           { sku: "5902026735322", handle: "aquaforest-protect-dip-50ml" },
           {

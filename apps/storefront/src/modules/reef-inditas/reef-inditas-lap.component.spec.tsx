@@ -95,19 +95,22 @@ describe("az indítsd el a korallos akváriumodat lap", () => {
     expect(szoveg).not.toMatch(/készlet:/i)
   })
 
-  // barracuda 51900/1 (V4.4): a gyartoi-allitas sor csak ott all, ahol a bolti idezet is (nem a meroeszkoz-csoportnal)
-  it("RL-MEGJEGYZES: a 'gyártói állítás' sor csak a megjegyzéssel (bolti idézettel) rendelkező csoportnál áll", () => {
+  // 2026-12-28 (kartya 09c25059): a gyartoi-allitas mondat egyszer all, a lap vegen, es a belso "bolti szovegek" hang nem
+  // kerul a vevo ele
+  it("RL-MEGJEGYZES: a gyártói állítások mondata egyszer áll, a lap végén, belső 'bolti szövegek' mondat nélkül", () => {
     render(<ReefInditasLap termekek={mind} />)
-    const csoportok = screen.getAllByTestId("reef-csoport")
-    const sotartalom = csoportok.find((c) =>
-      c.textContent?.startsWith("Sótartalom mérése"),
-    )!
-    expect(within(sotartalom).queryByTestId("reef-megjegyzes")).toBeNull()
-    const tds = csoportok.find((c) =>
-      c.textContent?.startsWith("TDS mérő az RO/DI víz ellenőrzéséhez"),
-    )!
-    expect(within(tds).getByTestId("reef-megjegyzes").textContent).toContain(
-      "a hatás gyártói állítás, nem garancia",
+    const lap = screen.getByTestId("reef-inditas")
+    const szoveg = lap.textContent ?? ""
+    expect(szoveg.split("A termékhatások a gyártók állításai.")).toHaveLength(2)
+    expect(lap.lastElementChild?.textContent).toBe(
+      "A termékhatások a gyártók állításai.",
+    )
+    expect(szoveg).not.toMatch(/bolti szöveg/i)
+    const furdo = screen
+      .getAllByTestId("reef-csoport")
+      .find((c) => c.textContent?.startsWith("Korallfürdő"))!
+    expect(within(furdo).getByTestId("reef-megjegyzes").textContent).toBe(
+      "A fürdetés nem helyettesíti a karantént.",
     )
   })
 })
