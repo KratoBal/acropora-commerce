@@ -4736,6 +4736,24 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "{n}. Order to be delivered"
   },
   {
+    "key": "orderConfirmed.labelGiftCard",
+    "group": "rendeles-leadva",
+    "hu": "{n}. Ajándékkártya",
+    "en": "{n}. Gift card"
+  },
+  {
+    "key": "orderConfirmed.giftCardByEmail",
+    "group": "rendeles-leadva",
+    "hu": "E-mailben küldjük",
+    "en": "Sent by e-mail"
+  },
+  {
+    "key": "orderConfirmed.nextStepGiftCard",
+    "group": "rendeles-leadva",
+    "hu": "Az ajándékkártyát e-mailben küldjük el. Ha időpontot választottál, akkor érkezik meg.",
+    "en": "We send the gift card by e-mail. If you chose a time, it arrives then."
+  },
+  {
     "key": "orderConfirmed.shopName",
     "group": "rendeles-leadva",
     "hu": "Acropora üzlet",

@@ -53,7 +53,10 @@ export default async function OrderCompletedTemplate({
 }: OrderCompletedTemplateProps) {
   const t = await vevoiForditas(localeOf(countryCode))
   const lap = sikeroldal(order, par, parBolti, t)
-  const boltiSorok = lap.teljesitesek.flatMap((tj) => boltiLepesek(tj, t))
+  // both halves of a mixed cart collected in the store say the same place: once is enough
+  const boltiSorok = Array.from(
+    new Set(lap.teljesitesek.flatMap((tj) => boltiLepesek(tj, t))),
+  )
   const penz = (amount: number) =>
     convertToLocale({ amount, currency_code: order.currency_code })
   const bolti = boltiResz && boltiResz.state !== "none" ? boltiResz : null
@@ -139,12 +142,17 @@ export default async function OrderCompletedTemplate({
                   <p className="text-[14px] font-medium text-acr-ink">
                     {t("orderConfirmed.whatNext")}
                   </p>
-                  {lap.teljesitesek.some((tj) => tj.szallito !== "bolt") ? (
+                  {lap.teljesitesek.some(
+                    (tj) => tj.szallito === "ajandekkartya",
+                  ) ? (
+                    <p className="mt-1 text-[13px] text-acr-slate">
+                      {t("orderConfirmed.nextStepGiftCard")}
+                    </p>
+                  ) : null}
+                  {lap.teljesitesek.some(csomag) ? (
                     <p className="mt-1 text-[13px] text-acr-slate">
                       {lap.teljesitesek.some(
-                        (tj) =>
-                          tj.szallito !== "bolt" &&
-                          tj.fizetesMod === "elore-utalas",
+                        (tj) => csomag(tj) && tj.fizetesMod === "elore-utalas",
                       )
                         ? t("orderConfirmed.nextStepTransfer")
                         : lap.teljesitesek.some((tj) => tj.szallito === "gls")
@@ -308,6 +316,10 @@ function Sor({ cimke, ertek }: { cimke: string; ertek: string }) {
   )
 }
 
+/** A parcel is sent: not collected in the store, and not a gift card that goes by e-mail. */
+const csomag = (tj: Teljesites) =>
+  tj.szallito !== "bolt" && tj.szallito !== "ajandekkartya"
+
 function TeljesitesBlokk({
   tj,
   penz,
@@ -371,7 +383,7 @@ function TeljesitesBlokk({
           <li key={sor}>{sor}</li>
         ))}
       </ul>
-      {tj.szallito !== "bolt" ? (
+      {csomag(tj) ? (
         <p className="mt-2 text-[13px] text-acr-ink">
           {t("orderConfirmed.shippingFee", {
             amount: arSzoveg(tj.szallitasiDij, currencyCode, t),

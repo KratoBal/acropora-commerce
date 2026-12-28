@@ -457,3 +457,44 @@ describe("az ajándékkártya két helye", () => {
     )
   })
 })
+
+// card 125456f5: a gift card goes by e-mail, so the cart says nothing about shipping and its button skips the delivery step
+describe("a csak ajándékkártyás kosár összegzése", () => {
+  const kartya = {
+    items: [
+      {
+        id: "li_1",
+        metadata: { acropora_line_item_kind: "gift_card" },
+      },
+    ],
+  }
+
+  it("no shipping row and no 'without shipping' note", () => {
+    render(<Summary cart={kosar(kartya)} />)
+    expect(screen.queryByTestId("cart-shipping")).toBeNull()
+    expect(screen.queryByTestId("cart-total-note")).toBeNull()
+    expect(document.body.textContent).not.toContain("Szállítás")
+  })
+
+  it("with the address given the button goes to payment, without it to the address", () => {
+    render(
+      <Summary
+        cart={kosar({
+          ...kartya,
+          email: "a@example.test",
+          shipping_address: { address_1: "Fő utca 1." },
+        })}
+      />,
+    )
+    expect(screen.getByTestId("checkout-button").closest("a")).toHaveAttribute(
+      "href",
+      "/checkout?step=payment",
+    )
+    cleanup()
+    render(<Summary cart={kosar(kartya)} />)
+    expect(screen.getByTestId("checkout-button").closest("a")).toHaveAttribute(
+      "href",
+      "/checkout?step=address",
+    )
+  })
+})

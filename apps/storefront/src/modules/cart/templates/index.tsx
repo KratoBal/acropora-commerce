@@ -15,6 +15,7 @@ import type { FoglalasValasz } from "@lib/util/kosar-foglalas"
 import { elkeltATetelek } from "@lib/util/elkelt-darab"
 import ItemsTemplate from "./items"
 import Summary from "./summary"
+import { digitalisKosar } from "@lib/util/ajandekkartya-vasarlas"
 import EmptyCartMessage from "../components/empty-cart-message"
 import SignInPrompt from "../components/sign-in-prompt"
 import { HttpTypes } from "@medusajs/types"
@@ -81,8 +82,10 @@ const CartTemplate = ({
     A SZALLITASI MOD VALASZTOJA (A v2, acrobot 73256 "(A)"): a bolt sajat opcioibol, a bolt hatarabol es a Korall-szovegekkel; ELOVALASZTAS, a kosar nem allit be szallitasi modot. Nincs opcio / nincs valasz: nincs valaszto, az
     "Atvetel" doboz marad. Ha van, az "Atvetel" resz a valasztoba olvad (a Fizetes mondat marad a dobozban).
   */
+  // a gift card goes by e-mail (card 125456f5): no free-shipping bar, no delivery box, no shipping choice
+  const digitalis = digitalisKosar(cart)
   const valasztoSorok =
-    a2 && cart && szallitasiOpciok
+    a2 && cart && szallitasiOpciok && !digitalis
       ? szallitasValasztoSorok({
           opciok: szallitasiOpciok,
           osztaly: szallitasiOsztaly,
@@ -141,7 +144,7 @@ const CartTemplate = ({
                 cart={cart}
                 countryCode={countryCode}
                 sav={
-                  a2 ? (
+                  a2 && !digitalis ? (
                     <IngyenesSzallitasSav
                       sorok={a2.szallitas?.sorok ?? null}
                       arukOsszege={a2.szallitas?.arukOsszege ?? 0}
@@ -183,7 +186,7 @@ const CartTemplate = ({
             </div>
             <div className="relative mt-8 small:mt-0">
               <div className="sticky top-12 flex flex-col gap-y-4">
-                {cart && (
+                {cart && !digitalis && (
                   <AtvetelFizetes
                     ingyenes={
                       a2?.szallitas

@@ -106,3 +106,30 @@ describe("the money lines of the order mail", () => {
     expect(lines(order)).toEqual(["- Haleledel × 1: 8 000 Ft", "- Szállítás: GLS házhozszállítás, 3 500 Ft", "- Fizetendő: 11 500 Ft"])
   })
 })
+
+/*
+  A GIFT-CARD ORDER'S LETTER SPEAKS OF NO PARCEL (card 125456f5). Red when the loader does not mark a gift-card-only order,
+  marks one with goods, or the letter still says it is packed or that a tracking number comes.
+*/
+describe("the confirmation of a gift-card order", () => {
+  const card = { id: "i1", title: "Ajándékkártya", quantity: 1, total: 10000, original_total: 10000, metadata: { acropora_line_item_kind: "gift_card" } }
+
+  it("is marked digital, says it goes by e-mail, and nothing of a parcel", async () => {
+    const order = await load({ total: 10000, items: [card], shipping_methods: [] })
+    expect(order.digital).toBe(true)
+    const { text, html } = renderOrderPlacedMail([order])
+    for (const body of [text, html]) {
+      expect(body).toContain("Az ajándékkártyát e-mailben küldjük el.")
+      for (const word of ["Összekészítjük", "Követési szám", "Szállítás", "csomag"]) expect(body).not.toContain(word)
+    }
+  })
+
+  it("goods (also beside a card) keep the packing sentence and are not marked", async () => {
+    const goods = { id: "i2", title: "Haleledel", quantity: 1, total: 8000, original_total: 8000 }
+    for (const items of [[goods], [card, goods]]) {
+      const order = await load({ total: 11500, items })
+      expect(order.digital).toBeUndefined()
+      expect(renderOrderPlacedMail([order]).text).toContain("Összekészítjük a rendelésedet.")
+    }
+  })
+})

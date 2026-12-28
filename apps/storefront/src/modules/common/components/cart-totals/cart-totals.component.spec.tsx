@@ -249,3 +249,14 @@ describe("the line about the earlier shipping method", () => {
     expect(screen.getByTestId("cart-shipping-fuggoben")).toBeInTheDocument()
   })
 })
+
+// card 125456f5: nothing to deliver (a gift card): no shipping row, no discount of it, no note about it
+describe("a kosár összegzése, ha nincs mit szállítani", () => {
+  it("says nothing about shipping, even while no method is chosen", () => {
+    render(<CartTotals totals={MERT} szallitasKesobb nincsSzallitas />)
+    expect(screen.queryByTestId("cart-shipping")).toBeNull()
+    expect(screen.queryByTestId("cart-shipping-kesobb")).toBeNull()
+    expect(screen.queryByTestId("cart-total-szallitas-nelkul")).toBeNull()
+    expect(screen.getByTestId("cart-total")).toBeTruthy()
+  })
+})

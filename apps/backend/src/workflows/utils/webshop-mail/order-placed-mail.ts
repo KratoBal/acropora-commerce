@@ -48,6 +48,8 @@ export type MailOrder = {
    * (its acclimatisation section): the built-in text does not use it.
    */
   livestock_kinds?: readonly LivestockKind[]
+  /** Gift cards only: they go by e-mail, nothing is packed or sent (card 125456f5). Absent otherwise. */
+  digital?: boolean
 }
 
 export type MailContent = { subject: string; text: string; html: string }
@@ -143,7 +145,10 @@ export const renderOrderPlacedMail = (
   if (mixed) {
     outro.push(`Összesen: ${forint(orders.reduce((sum, order) => sum + order.total, 0))}`)
   }
-  const shipped = orders.filter((order) => !order.pickup)
+  if (orders.some((order) => order.digital)) {
+    outro.push("Az ajándékkártyát e-mailben küldjük el. Ha időpontot választottál, akkor érkezik meg.")
+  }
+  const shipped = orders.filter((order) => !order.pickup && !order.digital)
   if (shipped.length) {
     // an advance bank transfer is packed only after the money has arrived: "we pack your order" would promise it too early
     const transfer = shipped.filter((order) => order.payment === "BANK_TRANSFER")

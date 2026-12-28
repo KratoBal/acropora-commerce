@@ -9,6 +9,7 @@ import ItemsPreviewTemplate from "@modules/cart/templates/preview"
 import DiscountCode from "@modules/checkout/components/discount-code"
 import GiftCardCode from "@modules/checkout/components/gift-card-code"
 import CartTotals from "@modules/common/components/cart-totals"
+import { digitalisKosar } from "@lib/util/ajandekkartya-vasarlas"
 import { KARTYA } from "@modules/common/megjelenes"
 
 /**
@@ -63,6 +64,7 @@ export async function CheckoutSummaryView({
           totals={cart}
           szallitasKesobb={a2 && (cart.shipping_methods?.length ?? 0) === 0}
           vanSzallitasiMod={(cart.shipping_methods?.length ?? 0) > 0}
+          nincsSzallitas={digitalisKosar(cart)}
         />
       </div>
       {savMutat ? (

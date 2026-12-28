@@ -451,3 +451,53 @@ describe("a sikeroldal hiányzó bolti résznél", () => {
     },
   )
 })
+
+// card 125456f5: nothing on the page speaks of a parcel, a shipping fee or a tracking number for a gift card
+describe("a sikeroldal ajándékkártyánál", () => {
+  it("says it is sent by e-mail, and nothing of a parcel", async () => {
+    const order = {
+      ...(rendeles({}) as object),
+      items: [
+        {
+          id: "i1",
+          product_title: "Acropora ajándékkártya",
+          quantity: 1,
+          metadata: { acropora_line_item_kind: "gift_card" },
+        },
+      ],
+      shipping_methods: [],
+    }
+    render(
+      await OrderCompletedTemplate({
+        order: order as never,
+        countryCode: "hu",
+      }),
+    )
+    const lapSzovege = screen.getByTestId("teljesites").textContent ?? ""
+    expect(lapSzovege).toContain("Az ajándékkártyát e-mailben küldjük el.")
+    for (const szo of ["csomag", "Szállítás", "követési", "Kiszállítandó"]) {
+      expect(lapSzovege).not.toContain(szo)
+    }
+  })
+})
+
+// the buyer walk of 2026-12-28: a mixed cart collected in the store named the place twice, one line under the other
+describe("a vegyes kosár, ha mindkét rész az üzletben vehető át", () => {
+  it("says the place once", async () => {
+    const bolti = rendeles({ name: "Személyes átvétel", total: 0 })
+    render(
+      await OrderCompletedTemplate({
+        order: bolti,
+        par: { ...(bolti as object), id: "order_51", display_id: 51 } as never,
+        parBolti: true,
+        countryCode: "hu",
+      }),
+    )
+    const sorok = screen
+      .getAllByTestId("bolti-lepes")
+      .map((e) => e.textContent ?? "")
+    expect(sorok.filter((s) => s.startsWith("Az átvétel helye:"))).toHaveLength(
+      1,
+    )
+  })
+})

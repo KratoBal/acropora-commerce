@@ -17,6 +17,8 @@ type CartTotalsProps = {
   szallitasKesobb?: boolean
   /** The cart already has a shipping method, so the sums count it: only then can the "still the earlier method" line be true. */
   vanSzallitasiMod?: boolean
+  /** Nothing to deliver (a gift-card-only cart): no shipping row and no line about it (card 125456f5). */
+  nincsSzallitas?: boolean
 }
 
 /**
@@ -36,6 +38,7 @@ const CartTotals: React.FC<CartTotalsProps> = ({
   totals,
   szallitasKesobb = false,
   vanSzallitasiMod = false,
+  nincsSzallitas = false,
 }) => {
   const t = useTranslate()
   const o = kosarOsszegek(totals)
@@ -60,18 +63,20 @@ const CartTotals: React.FC<CartTotalsProps> = ({
             </span>
           </div>
         )}
-        <div className="flex items-center justify-between gap-4">
-          <span>{t("cartPage.shipping")}</span>
-          {szallitasKesobb ? (
-            <span className="text-right" data-testid="cart-shipping-kesobb">
-              {t("cartPage.shippingNextStep")}
-            </span>
-          ) : (
-            <span data-testid="cart-shipping" data-value={o.shippingGross}>
-              {penz(o.shippingGross)}
-            </span>
-          )}
-        </div>
+        {nincsSzallitas ? null : (
+          <div className="flex items-center justify-between gap-4">
+            <span>{t("cartPage.shipping")}</span>
+            {szallitasKesobb ? (
+              <span className="text-right" data-testid="cart-shipping-kesobb">
+                {t("cartPage.shippingNextStep")}
+              </span>
+            ) : (
+              <span data-testid="cart-shipping" data-value={o.shippingGross}>
+                {penz(o.shippingGross)}
+              </span>
+            )}
+          </div>
+        )}
         {!!o.shippingDiscount && (
           <div className="flex items-center justify-between">
             <span>{t("cartPage.shippingDiscount")}</span>
@@ -133,7 +138,7 @@ const CartTotals: React.FC<CartTotalsProps> = ({
           {t("cartPage.shippingPending")}
         </p>
       )}
-      {szallitasKesobb && (
+      {szallitasKesobb && !nincsSzallitas && (
         <p
           className="mt-1 text-right text-[14px] leading-[22px] text-acr-slate"
           data-testid="cart-total-szallitas-nelkul"

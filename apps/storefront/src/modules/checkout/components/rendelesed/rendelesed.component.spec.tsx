@@ -330,3 +330,24 @@ describe("a végösszeg alatti mondat", () => {
     expect(screen.queryByTestId("vegosszeg-tajekoztato")).toBeNull()
   })
 })
+
+// card 125456f5: a gift-card cart has no shipping row ("Szállítás: Ingyenes" read as a free parcel)
+describe("a Rendelésed összesítő ajándékkártyánál", () => {
+  it("has no shipping row; a goods cart keeps it", () => {
+    const kartya = sor("kartya", 10000, 1, {
+      acropora_line_item_kind: "gift_card",
+    })
+    const { unmount } = render(
+      <Rendelesed cart={kosar([kartya], 10000)} t={t} />,
+    )
+    expect(document.body.textContent).not.toContain("Szállítás")
+    unmount()
+    render(
+      <Rendelesed
+        cart={kosar([sor("power-food", 3680, 1, null)], 7180)}
+        t={t}
+      />,
+    )
+    expect(document.body.textContent).toContain("Szállítás")
+  })
+})

@@ -1747,6 +1747,10 @@ export const en: Dictionary = {
     payAtStore: "Pay on pickup",
     labelStore: "{n}. Pickup in the store",
     labelDelivery: "{n}. Order to be delivered",
+    labelGiftCard: "{n}. Gift card",
+    giftCardByEmail: "Sent by e-mail",
+    nextStepGiftCard:
+      "We send the gift card by e-mail. If you chose a time, it arrives then.",
     shopName: "Acropora store",
     itemLine: "{title} · qty {quantity}",
   },

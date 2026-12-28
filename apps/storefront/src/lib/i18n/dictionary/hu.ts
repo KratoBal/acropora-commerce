@@ -1797,6 +1797,10 @@ export const hu = {
     payAtStore: "Fizetés átvételkor",
     labelStore: "{n}. Személyes átvétel",
     labelDelivery: "{n}. Kiszállítandó rendelés",
+    labelGiftCard: "{n}. Ajándékkártya",
+    giftCardByEmail: "E-mailben küldjük",
+    nextStepGiftCard:
+      "Az ajándékkártyát e-mailben küldjük el. Ha időpontot választottál, akkor érkezik meg.",
     shopName: "Acropora üzlet",
     itemLine: "{title} · {quantity} db",
   },

@@ -15,6 +15,7 @@ import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import DiscountCode from "@modules/checkout/components/discount-code"
 import GiftCardCode from "@modules/checkout/components/gift-card-code"
+import { digitalisKosar } from "@lib/util/ajandekkartya-vasarlas"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { BTN_PRIMARY, KARTYA } from "@modules/common/megjelenes"
 import { useParams } from "next/navigation"
@@ -55,6 +56,8 @@ function getCheckoutStep(
   if (!cart?.shipping_address?.address_1 || !cart.email) {
     return "address"
   }
+  // a gift-card cart has no delivery step (card 125456f5)
+  if (digitalisKosar(cart)) return "payment"
   const mod = cart.shipping_methods?.at(-1)?.shipping_option_id
   if (!mod || mod !== megerositett) return "delivery"
   return "payment"
@@ -184,28 +187,30 @@ const Summary = ({ cart, szallitas }: SummaryProps) => {
             </span>
           </div>
         )}
-        <div className="flex items-center justify-between gap-4">
-          <span>{t("cartPage.shipping")}</span>
-          <span
-            className="text-right font-num font-semibold"
-            data-testid="cart-shipping"
-            data-value={o.shippingGross}
-          >
-            {/* no shipping method chosen yet: no price to name (the "0 Ft" read as "free"); the checkout is where it is chosen */}
-            {!valasztoLatszik && cart.shipping_methods?.length
-              ? penz(o.shippingGross)
-              : szallitas
-                ? kivalasztottSor
-                  ? (kivalasztottSor.jobb?.szoveg ??
-                    t("cartPage.shippingSeenAtCheckout"))
-                  : szallitas.csakBolti
-                    ? t("cartPage.shippingPickupOnly")
-                    : szallitas.szetvalasztott
-                      ? t("cartPage.shippingAtCheckoutSplit")
-                      : t("cartPage.shippingAtCheckout")
-                : t("cartPage.shippingAtCheckout")}
-          </span>
-        </div>
+        {digitalisKosar(cart) ? null : (
+          <div className="flex items-center justify-between gap-4">
+            <span>{t("cartPage.shipping")}</span>
+            <span
+              className="text-right font-num font-semibold"
+              data-testid="cart-shipping"
+              data-value={o.shippingGross}
+            >
+              {/* no shipping method chosen yet: no price to name (the "0 Ft" read as "free"); the checkout is where it is chosen */}
+              {!valasztoLatszik && cart.shipping_methods?.length
+                ? penz(o.shippingGross)
+                : szallitas
+                  ? kivalasztottSor
+                    ? (kivalasztottSor.jobb?.szoveg ??
+                      t("cartPage.shippingSeenAtCheckout"))
+                    : szallitas.csakBolti
+                      ? t("cartPage.shippingPickupOnly")
+                      : szallitas.szetvalasztott
+                        ? t("cartPage.shippingAtCheckoutSplit")
+                        : t("cartPage.shippingAtCheckout")
+                  : t("cartPage.shippingAtCheckout")}
+            </span>
+          </div>
+        )}
         {szallitas && !megerositett ? (
           <SzallitasValaszto
             sorok={szallitas.sorok}
@@ -271,7 +276,7 @@ const Summary = ({ cart, szallitas }: SummaryProps) => {
         </span>
       </div>
       {/* no shipping method chosen: the total has no shipping fee in it, and the buyer should not read it as the final amount (Picasso 71975) */}
-      {szallitasBenne ? null : (
+      {szallitasBenne || digitalisKosar(cart) ? null : (
         <p
           className="-mt-2 text-right text-small text-tk-muted"
           data-testid="cart-total-note"
