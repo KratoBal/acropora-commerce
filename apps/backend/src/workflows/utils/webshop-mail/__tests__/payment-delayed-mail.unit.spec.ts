@@ -51,7 +51,7 @@ describe("renderPaymentDelayedMail", () => {
     const { subject, text, html } = renderPaymentDelayedMail(rendeles(), { amount: 22150, pickupDisplayId: null })
     expect(subject).toBe("Csúszik a rendelésed szállítása (#45)")
     expect(text).toContain("A kártyádat NEM terheltük meg.")
-    expect(text).toContain(`A rendeléskor zárolt 22${NBSP}150 Ft zárolását feloldottuk`)
+    expect(text).toContain(`A rendeléskor zárolt összeget (22${NBSP}150 Ft) feloldottuk`)
     expect(text).toContain("fizetési linket")
     expect(text).toContain("A csomagot a fizetés után indítjuk.")
     expect(text).toContain(`Hanna HI780-25 × 2: 21${NBSP}000 Ft`)

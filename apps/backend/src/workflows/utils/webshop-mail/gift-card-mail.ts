@@ -113,8 +113,8 @@ export const renderGiftCardCodeMail = (facts: GiftCardCodeFacts): MailContent =>
   const where = english
     ? `At checkout in the ${address}webshop enter the code, and the card's balance comes off the price of the order.`
     : facts.shop_url
-      ? `A ${facts.shop_url} webshopban a pénztárnál add meg a kódot, és a kártya egyenlege a rendelés árából lejön.`
-      : "A webshopban a pénztárnál add meg a kódot, és a kártya egyenlege a rendelés árából lejön."
+      ? `A ${facts.shop_url} webshopban a kosárban vagy a pénztárban add meg a kódot, és a kártya egyenlegét levonjuk a rendelés árából.`
+      : "A webshopban a kosárban vagy a pénztárban add meg a kódot, és a kártya egyenlegét levonjuk a rendelés árából."
   const head = [
     english
       ? `A gift card worth ${forint(facts.amount)}${from ? `, from: ${from}` : ""}.`
@@ -157,7 +157,7 @@ export const renderGiftCardDeliveredMail = (facts: GiftCardDeliveredFacts): Mail
       ]
     : [
         `${capital(huArticle(facts.amount))} ${forint(facts.amount)} értékű ajándékkártyát elküldtük a(z) ${facts.recipient_email} címre.`,
-        "Ha a címzett nem találja, nézze meg a levélszemét mappát is, vagy írj nekünk.",
+        "Ha a címzett nem találja a levelet, kérd meg, hogy nézze meg a levélszemét mappát is, vagy írj nekünk.",
         `Kérdésed van? Írj nekünk: ${SHOP_CONTACT}`,
       ]
   return {

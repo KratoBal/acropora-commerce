@@ -113,7 +113,7 @@ const copy = (
       }
     case "stocking":
       return {
-        eyebrow: "KÉSZLETEZÉS",
+        eyebrow: "FELDOLGOZÁS ALATT",
         title: "A rendelésed egy lépéssel közelebb került",
         subject: `Egy lépéssel közelebb a rendelésed (${id})`,
         // Balázs's UNAS status text (2026-12-17, text 6), word for word, the typo included: it is on his list
@@ -124,7 +124,7 @@ const copy = (
       }
     case "out_for_delivery":
       return {
-        eyebrow: "KISZÁLLÍTÁS",
+        eyebrow: "ÚTON VAN",
         title: "Úton van a rendelésed",
         subject: `Úton van a rendelésed (${id})`,
         lead: [

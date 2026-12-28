@@ -44,7 +44,7 @@ export const renderRefundMail = (facts: RefundMailFacts): MailContent => {
   const lines = [
     `Visszatérítettünk ${forint(facts.amount)} összeget${card} a #${facts.display_id} rendelésedről.`,
     ...(facts.refunded_total > facts.amount
-      ? [`Erről a rendelésről eddig összesen ${forint(facts.refunded_total)} visszatérítés ment.`]
+      ? [`Ebből a rendelésből eddig visszatérített összeg: ${forint(facts.refunded_total)}.`]
       : []),
     "A jóváírás ideje a bankodtól függ.",
   ]

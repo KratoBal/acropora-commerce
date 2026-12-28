@@ -126,7 +126,7 @@ describe("the confirmation of a gift-card order", () => {
     const { text, html } = renderOrderPlacedMail([order])
     for (const body of [text, html]) {
       expect(body).toContain("Az ajándékkártyát e-mailben küldjük el: azonnal, vagy a választott időpontban.")
-      for (const word of ["Összekészítjük", "Követési szám", "Szállítás", "csomag"]) expect(body).not.toContain(word)
+      for (const word of ["Összekészítjük", "csomagszám", "Szállítás", "csomag"]) expect(body).not.toContain(word)
     }
   })
 

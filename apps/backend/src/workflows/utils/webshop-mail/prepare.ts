@@ -285,7 +285,7 @@ export type LoadedPayment = {
   captured_at?: string | Date | null
   session_data: Record<string, unknown> | null
   payment_data: Record<string, unknown> | null
-  order: { id: string; display_id: number | string; email: string | null; digital?: boolean } | null
+  order: { id: string; display_id: number | string; email: string | null; digital?: boolean; store_pickup?: boolean } | null
 }
 
 export type RefundMailDeps = { loadPayment(paymentId: string): Promise<LoadedPayment | null> }
@@ -342,7 +342,12 @@ export const preparePaymentSucceededMail = async (
       content: { subject: "", text: "", html: "" },
       render: {
         template: "payment-succeeded",
-        facts: { display_id: payment.order.display_id, amount, ...(payment.order.digital ? { digital: true as const } : {}) },
+        facts: {
+          display_id: payment.order.display_id,
+          amount,
+          ...(payment.order.digital ? { digital: true as const } : {}),
+          ...(payment.order.store_pickup ? { store_pickup: true as const } : {}),
+        },
       },
     },
   }

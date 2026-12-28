@@ -61,9 +61,9 @@ describe("when the shipping mail goes", () => {
     expect(mail.template).toBe("order-shipped")
     expect(mail.idempotency_key).toBe(shippedKey("order_42", "CLFOX123456789"))
     expect(mail.content.subject).toBe("Feladtuk a csomagodat (#42)")
-    expect(mail.content.text).toContain("FOXPOST – Packeta Group")
+    expect(mail.content.text).toContain("Foxpost átvételi pont")
     expect(mail.content.text).toContain("FOXPOST A-BOX Bp. 02. ker. Budagyöngye · 1026 Budapest, Szilágyi E. fasor 121.")
-    expect(mail.content.text).toContain("Követési szám: CLFOX123456789")
+    expect(mail.content.text).toContain("Csomagszám: CLFOX123456789")
     expect(mail.content.text).toContain(`ÁTVÉTELKOR FIZETENDŐ: 12${NBSP}100 Ft`)
     expect(mail.content.text).toContain("- Hanna HI780-25 × 1")
     expect(mail.content.text).not.toContain("kezelési díj ×")
@@ -123,8 +123,8 @@ describe("when the shipping mail goes", () => {
       gls_point: { name: "Pont", address: "1111 Budapest, X u. 1.", type },
     })
     const base = new URL(ON.ACROPORA_WEBSHOP_URL!).origin
-    expect(await html(pont("parcel-locker"))).toContain(`<img src="${base}/images/gls-automata.png" alt="GLS Automata"`)
-    expect(await html(pont("parcel-shop"))).toContain(`<img src="${base}/images/gls-csomagpont.png" alt="GLS Csomagpont"`)
+    expect(await html(pont("parcel-locker"))).toContain(`<img src="${base}/images/gls-automata.png" alt="GLS automata"`)
+    expect(await html(pont("parcel-shop"))).toContain(`<img src="${base}/images/gls-csomagpont.png" alt="GLS csomagpont"`)
     // an order saved before the kind was stored: the Csomagpont logo
     expect(await html(pont(null))).toContain("/images/gls-csomagpont.png")
     expect(await html({ foxpost_point: null, method_name: "GLS házhozszállítás" })).toContain(

@@ -19,7 +19,7 @@ export type GiftCardSurplusFacts = {
 export const renderGiftCardSurplusMail = (facts: GiftCardSurplusFacts, now: Date) => {
   const subject = `Visszaírás az ajándékkártyádra (#${facts.display_id})`
   const lines = [
-    `A #${facts.display_id} rendelésed kevesebbe került, mint amennyit az ajándékkártyáddal fizettél rá, ezért a különbözetet, ${forint(facts.amount)} összeget visszaírtunk a kártyára (a kód vége: ${facts.code_last4}).`,
+    `A #${facts.display_id} rendelésed kevesebbe került, mint amennyit az ajándékkártyáddal fizettél rá, ezért a különbözetet (${forint(facts.amount)}) visszaírtuk a kártyára (a kód vége: ${facts.code_last4}).`,
     "Az összeget ugyanazzal a kóddal használhatod fel a webshop pénztárában.",
     ...(facts.expires_at && facts.expires_at > now ? [`A kártya ${giftCardUntil(facts.expires_at)} használható.`] : []),
     `Kérdésed van? Írj nekünk: ${SHOP_CONTACT}`,

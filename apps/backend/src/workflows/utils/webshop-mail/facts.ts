@@ -260,6 +260,8 @@ export type WebshopMailFactsOf = {
     amount: number
     /** Gift cards only (card 125456f5): sent only then; an OS that does not know it renders as before. */
     digital?: boolean
+    /** Collected in the shop: sent only then, like `digital`. */
+    store_pickup?: boolean
   }
   /**
    * THE CUSTOMER REGISTERED (card cdb171a9; Balázs's UNAS text 1): the data the account holds, and the loyalty bonus the shop REALLY credited for the
