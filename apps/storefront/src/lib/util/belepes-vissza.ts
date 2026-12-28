@@ -16,3 +16,19 @@ export const visszaUt = (kulcs: unknown): string | null =>
 
 /** The cookie that keeps the key while the buyer is at Google (the Google callback's address is fixed). */
 export const VISSZA_SUTI = "_belepes_vissza"
+
+/**
+ * The account page's address with the outcome and, when it is a listed key, the way back: no error or dead end loses where
+ * the buyer came from. `vissza` is whatever the form sent.
+ */
+export const fiokCim = (
+  kozeg: string,
+  vissza: unknown,
+  google?: string,
+): string => {
+  const kerdes = new URLSearchParams()
+  if (google) kerdes.set("google", google)
+  if (visszaKulcsE(vissza)) kerdes.set("vissza", vissza)
+  const szoveg = kerdes.toString()
+  return `/${kozeg}/account${szoveg ? `?${szoveg}` : ""}`
+}
