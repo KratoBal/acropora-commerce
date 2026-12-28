@@ -119,9 +119,17 @@ describe("the confirmation of a gift-card order", () => {
     expect(order.digital).toBe(true)
     const { text, html } = renderOrderPlacedMail([order])
     for (const body of [text, html]) {
-      expect(body).toContain("Az ajándékkártyát e-mailben küldjük el.")
+      expect(body).toContain("Az ajándékkártyát e-mailben küldjük el: azonnal, vagy a választott időpontban.")
       for (const word of ["Összekészítjük", "Követési szám", "Szállítás", "csomag"]) expect(body).not.toContain(word)
     }
+  })
+
+  // the card is captured right after the order (gift-card-purchase-run.ts), not when something is fulfilled
+  it("a card payment: it says the price is charged at once, not at fulfilment", async () => {
+    const order = await load({ total: 10000, items: [card], shipping_methods: [] })
+    const { text } = renderOrderPlacedMail([{ ...order, payment: "ONLINE_CARD" }])
+    expect(text).toContain("Az ajándékkártya árát a rendelés után azonnal levonjuk a kártyádról.")
+    expect(text).not.toContain("amikor a rendelést teljesítjük")
   })
 
   it("goods (also beside a card) keep the packing sentence and are not marked", async () => {

@@ -4780,8 +4780,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "orderConfirmed.nextStepGiftCard",
     "group": "rendeles-leadva",
-    "hu": "Az ajándékkártyát e-mailben küldjük el. Ha időpontot választottál, akkor érkezik meg.",
-    "en": "We send the gift card by e-mail. If you chose a time, it arrives then."
+    "hu": "Az ajándékkártyát e-mailben küldjük el: azonnal, vagy a választott időpontban.",
+    "en": "We send the gift card by e-mail: right away, or at the time you chose."
   },
   {
     "key": "orderConfirmed.shopName",

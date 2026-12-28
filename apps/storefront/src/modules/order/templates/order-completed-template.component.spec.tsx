@@ -474,7 +474,9 @@ describe("a sikeroldal ajándékkártyánál", () => {
       }),
     )
     const lapSzovege = screen.getByTestId("teljesites").textContent ?? ""
-    expect(lapSzovege).toContain("Az ajándékkártyát e-mailben küldjük el.")
+    expect(lapSzovege).toContain(
+      "Az ajándékkártyát e-mailben küldjük el: azonnal",
+    )
     for (const szo of ["csomag", "Szállítás", "követési", "Kiszállítandó"]) {
       expect(lapSzovege).not.toContain(szo)
     }

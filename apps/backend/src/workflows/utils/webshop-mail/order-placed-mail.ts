@@ -99,6 +99,8 @@ const sentenceOf = (order: MailOrder, extra: OrderPlacedExtra): string | null =>
     // the parts are the payment's own: the order may have been edited since
     return `A kártyádon most zároltuk a teljes összeget: ${forint(held)}, ebből a kiszállítandó rész ${forint(shipped)}, a bolti átvételes rész ${forint(held - shipped)}. A terhelés akkor történik, amikor a rendelést teljesítjük.`
   }
+  // a gift card is charged right after the order (`gift-card-purchase-run.ts`, step 2), not when it is fulfilled
+  if (order.payment === "ONLINE_CARD" && order.digital) return "Az ajándékkártya árát a rendelés után azonnal levonjuk a kártyádról."
   if (extra.pickup_followup?.shared_card) return "A fizetése a korábban zárolt összegből történik, új zárolás nincs."
   return paymentSentence(order.payment)
 }
@@ -146,7 +148,7 @@ export const renderOrderPlacedMail = (
     outro.push(`Összesen: ${forint(orders.reduce((sum, order) => sum + order.total, 0))}`)
   }
   if (orders.some((order) => order.digital)) {
-    outro.push("Az ajándékkártyát e-mailben küldjük el. Ha időpontot választottál, akkor érkezik meg.")
+    outro.push("Az ajándékkártyát e-mailben küldjük el: azonnal, vagy a választott időpontban.")
   }
   const shipped = orders.filter((order) => !order.pickup && !order.digital)
   if (shipped.length) {

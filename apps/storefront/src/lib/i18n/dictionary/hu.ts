@@ -1807,7 +1807,7 @@ export const hu = {
     labelGiftCard: "{n}. Ajándékkártya",
     giftCardByEmail: "E-mailben küldjük",
     nextStepGiftCard:
-      "Az ajándékkártyát e-mailben küldjük el. Ha időpontot választottál, akkor érkezik meg.",
+      "Az ajándékkártyát e-mailben küldjük el: azonnal, vagy a választott időpontban.",
     shopName: "Acropora üzlet",
     itemLine: "{title} · {quantity} db",
   },

@@ -1757,7 +1757,7 @@ export const en: Dictionary = {
     labelGiftCard: "{n}. Gift card",
     giftCardByEmail: "Sent by e-mail",
     nextStepGiftCard:
-      "We send the gift card by e-mail. If you chose a time, it arrives then.",
+      "We send the gift card by e-mail: right away, or at the time you chose.",
     shopName: "Acropora store",
     itemLine: "{title} · qty {quantity}",
   },
