@@ -202,8 +202,8 @@ describe("Acropora calculated fulfillment provider", () => {
   // szerepel: pontosan ez a helyzet all fenn, amikor egy uj mod eloszor kapja
   // meg a sajat azonositojat, mert a valtozo ERTEKE lenne ez az azonosito.
   //
-  // A masik harom azt rogziti, hogy ez nem szabad ajto: idegen, hianyzo es nem
-  // szoveges ertek tovabbra sem megy at.
+  // A masik harom azt rogziti, hogy ez nem szabad ajto: idegen, azonosito nelkuli
+  // es nem szoveges ertek tovabbra sem megy at.
   it("accepts the self-reference write-back on an option no env var binds yet", async () => {
     const service = new AcroporaFulfillmentService(
       cradleWith(configuredSettings),
@@ -237,6 +237,28 @@ describe("Acropora calculated fulfillment provider", () => {
         data: { id: 42 },
       } as any),
     ).toBe(false)
+  })
+
+  // What Medusa hands the check on an UPDATE: the request's fields, the id and the stored price type, never the stored data
+  // (2.24.2). The Admin's edit drawer sends name, price type, profile, type and rules.
+  it("lets an update that names no data through, and checks data that is named", async () => {
+    const service = new AcroporaFulfillmentService(
+      cradleWith(configuredSettings),
+    )
+    const update = {
+      id: "so_stored_option",
+      price_type: "calculated",
+      name: "Foxpost csomagautomata",
+      rules: [{ attribute: "enabled_in_store", operator: "eq", value: "true" }],
+    }
+
+    expect(await service.canCalculate(update as any)).toBe(true)
+    expect(
+      await service.canCalculate({ ...update, price_type: "flat" } as any),
+    ).toBe(false)
+    for (const data of [null, {}, { id: "" }, { id: idFor("FOXPOST") }]) {
+      expect(await service.canCalculate({ ...update, data } as any)).toBe(false)
+    }
   })
 
   it("does not expose Foxpost as a selectable fulfillment option when unavailable", async () => {
