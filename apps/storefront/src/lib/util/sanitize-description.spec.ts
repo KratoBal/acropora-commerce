@@ -1,6 +1,6 @@
 import { readFileSync } from "fs"
 import { join } from "path"
-import { describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { sanitizeDescription } from "./sanitize-description"
 
@@ -421,5 +421,107 @@ describe("leírás-tisztítás: a fejlécek egy szinttel lejjebb", () => {
     expect(ki).toContain(
       '<h2 style="text-align:center" class="cim">Nagy cím</h2>',
     )
+  })
+})
+
+/**
+ * A SAJÁT BOLT LINKJE (kártya 838f5567). A `rel` az egyetlen, ami változik: hogy
+ * egy link megmarad-e, arról ugyanaz dönt, mint eddig.
+ *
+ * MI PIROSÍT: a saját útra vagy a bolt saját hosztjára `nofollow` kerül; vagy
+ * egy idegen, hasonló vagy kétséges cím elveszti a `noopener noreferrer
+ * nofollow` értéket.
+ */
+describe("leírás-tisztítás: a saját bolt linkje", () => {
+  const IDEGEN = "noopener noreferrer nofollow"
+
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_BASE_URL", "https://shop.example.hu")
+  })
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  /** A megmaradt link `rel`-je; `null`, ha nincs rajta. */
+  const relje = (href: string, egyeb = "") => {
+    const doboz = document.createElement("div")
+    doboz.innerHTML =
+      sanitizeDescription(`<p><a href="${href}"${egyeb}>link</a></p>`) ?? ""
+    const link = doboz.querySelector("a")
+    expect(link, href).not.toBeNull()
+    return link!.getAttribute("rel")
+  }
+
+  it("a bolti útvonal és a bolt saját hosztja nem kap rel-t", () => {
+    for (const href of [
+      "/",
+      "/hu/termek/reef-elixir",
+      "/hu/kategoria/sok#tetejere",
+      "https://shop.example.hu",
+      "https://shop.example.hu/hu/termek/reef-elixir?v=2",
+      "HTTPS://SHOP.EXAMPLE.HU/hu",
+      "http://shop.example.hu/hu",
+      "https://shop.example.hu:443/hu",
+    ])
+      expect(relje(href), href).toBeNull()
+  })
+
+  it("a saját link a forrásban írt rel-t sem tartja meg, a többi attribútum marad", () => {
+    expect(relje("/hu/termek/x", ' rel="nofollow sponsored"')).toBeNull()
+    expect(
+      sanitizeDescription(
+        '<p><a href="/hu/termek/x" title="X" target="_blank">x</a></p>',
+      ),
+    ).toBe('<p><a href="/hu/termek/x" title="X" target="_blank">x</a></p>')
+  })
+
+  it("a szűrt listára mutató saját link nofollow marad (a szűrő-linkek boltszintű szabálya)", () => {
+    expect(relje("/hu/store?marka=pcol_1")).toBe("nofollow")
+    expect(relje("https://shop.example.hu/hu/search?q=hanna")).toBe("nofollow")
+  })
+
+  it("minden más megtartja a noopener noreferrer nofollow értéket", () => {
+    for (const href of [
+      // idegen és hasonló hoszt
+      "https://example.com/hu/termek/x",
+      "https://shop.example.hu.evil.com/",
+      "https://evilshop.example.hu/",
+      "https://www.shop.example.hu/",
+      "https://example.hu/",
+      "https://shop.example.hu./",
+      "https://shop.example.hu:8443/",
+      "https://evil.com/https://shop.example.hu/",
+      "https://evil.com/?u=//shop.example.hu",
+      // protokoll-relatív, a saját hosztra is
+      "//evil.com/x",
+      "//shop.example.hu/x",
+      // felhasználó-adat a hoszt előtt
+      "https://shop.example.hu@evil.com/",
+      "https://evil.com@shop.example.hu/",
+      "https://a:b@shop.example.hu/",
+      // backslash és térköz: a böngésző mást olvashat ki belőlük
+      "/\\evil.com",
+      "\\\\evil.com",
+      "https://shop.example.hu\\@evil.com/",
+      "https:/\\evil.com/",
+      "/&#9;/evil.com",
+      "/&#10;/evil.com",
+      "/ x",
+      " /hu",
+      // nem útvonal és nem értelmezhető cím
+      "hu/termek/x",
+      "#resz",
+      "?v=2",
+      "https://",
+      "https://[rossz/",
+      "https:shop.example.hu",
+    ])
+      expect(relje(href), JSON.stringify(href)).toBe(IDEGEN)
+  })
+
+  it("ha a bolt címe nincs beállítva, csak az útvonal saját", () => {
+    vi.stubEnv("NEXT_PUBLIC_BASE_URL", "")
+    expect(relje("/hu/termek/x")).toBeNull()
+    expect(relje("https://shop.example.hu/hu")).toBe(IDEGEN)
   })
 })
