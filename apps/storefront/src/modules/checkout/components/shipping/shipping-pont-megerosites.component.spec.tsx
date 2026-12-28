@@ -215,3 +215,73 @@ describe.each(PONTOS)("$nev: a kosarban mar all a mod", (pont) => {
     expect(window.sessionStorage.length).toBe(0)
   })
 })
+
+/**
+ * CSAK CSOMAGBOLTBA MEHETO KOSAR (barracuda 84299): a korabban valasztott GLS automata nem pont, mert a hatter a kartyas zarolas elott nem nezi ujra. MI PIROSIT: ha a katt az automatat megerositi.
+ */
+describe("GLS pickup point with a cart that fits parcel shops only", () => {
+  const gls = PONTOS[1]!
+  const modja = (type: string) => ({
+    opcio: gls.opcio,
+    adat: { gls_pickup_point: { id: "P1", name: "Proba pont", type } },
+  })
+  const rajzol = (type: string) =>
+    render(
+      <Shipping
+        cart={kosar(modja(type), EGY)}
+        availableShippingMethods={[mod(gls.opcio, gls.nev)]}
+        glsOptions={[{ option_id: gls.opcio, heavy: false }]}
+        csakCsomagbolt
+      />,
+    )
+
+  it("a LOCKER left in the cart is not a point: the click confirms nothing and asks for a point", async () => {
+    rajzol("parcel-locker")
+    await act(async () => undefined)
+    fireEvent.click(pontRadio())
+    await act(async () => undefined)
+    expect(gomb().disabled).toBe(true)
+    expect(vedoAtengedi(gls.opcio, EGY)).toBe(false)
+    expect(screen.getByTestId("shipping-valassz-pont-uzenet")).toBeTruthy()
+  })
+
+  it("a parcel SHOP in the cart is confirmed by the click", async () => {
+    rajzol("parcel-shop")
+    await act(async () => undefined)
+    fireEvent.click(pontRadio())
+    await waitFor(() => expect(gomb().disabled).toBe(false))
+    expect(vedoAtengedi(gls.opcio, EGY)).toBe(true)
+  })
+})
+
+describe("store pickup, then the contents change while the step is open", () => {
+  const bolt = {
+    ...mod("so-bolt", "Acropora uzlet"),
+    service_zone: {
+      fulfillment_set: { type: "pickup", location: { address: {} } },
+    },
+  } as unknown as HttpTypes.StoreCartShippingOption
+  const elemBolt = (tetelek: unknown[]) => (
+    <Shipping
+      cart={kosar({ opcio: "so-bolt" }, tetelek)}
+      availableShippingMethods={[bolt, mod("so-haz", "Házhoz")]}
+    />
+  )
+
+  it("neither the store nor the pickup card stays selected", async () => {
+    mentMegerositest(
+      window.sessionStorage,
+      "cart_1",
+      "so-bolt",
+      kosarTetelUjjlenyomat(EGY),
+    )
+    const { rerender, container } = render(elemBolt(EGY))
+    const jelolt = () =>
+      container.querySelectorAll('[role="radio"][aria-checked="true"]').length
+    await waitFor(() => expect(jelolt()).toBeGreaterThan(0))
+
+    rerender(elemBolt(KETTO))
+    await waitFor(() => expect(jelolt()).toBe(0))
+    expect(gomb().disabled).toBe(true)
+  })
+})

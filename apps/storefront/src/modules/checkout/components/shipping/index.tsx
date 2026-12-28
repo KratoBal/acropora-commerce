@@ -204,13 +204,6 @@ const Shipping: React.FC<ShippingProps> = ({
     cart.shipping_methods?.at(-1)?.shipping_option_id || null
   const [shippingMethodId, setShippingMethodId] = useState<string | null>(null)
   const tetelUjjlenyomat = kosarTetelUjjlenyomat(cart.items)
-  // a tartalom valtozott a lepes nyitva tartasa alatt (masik lap): a korabbi kijeloles sem all meg, kulonben ugyanarra a radiora ujra kattintani nem lehetne
-  const elozoUjjlenyomat = useRef(tetelUjjlenyomat)
-  useEffect(() => {
-    if (elozoUjjlenyomat.current === tetelUjjlenyomat) return
-    elozoUjjlenyomat.current = tetelUjjlenyomat
-    setShippingMethodId(null)
-  }, [tetelUjjlenyomat])
 
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -305,6 +298,16 @@ const Shipping: React.FC<ShippingProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [availableShippingMethods, shippingMethodId])
 
+  // UTANA ALL az atveteli lista effektje utan: ugyanabban a kommitban az meg a regi modot latja, es visszakapcsolna a listat.
+  // a tartalom valtozott a lepes nyitva tartasa alatt (masik lap): a korabbi kijeloles sem all meg, kulonben ugyanarra a radiora ujra kattintani nem lehetne
+  const elozoUjjlenyomat = useRef(tetelUjjlenyomat)
+  useEffect(() => {
+    if (elozoUjjlenyomat.current === tetelUjjlenyomat) return
+    elozoUjjlenyomat.current = tetelUjjlenyomat
+    setShippingMethodId(null)
+    setShowPickupOptions(PICKUP_OPTION_OFF)
+  }, [tetelUjjlenyomat])
+
   const handleEdit = () => {
     router.push(pathname + "?step=delivery", { scroll: false })
   }
@@ -347,6 +350,26 @@ const Shipping: React.FC<ShippingProps> = ({
     }
   }
 
+  /**
+   * A kosarban allo, HASZNALHATO csomagpont ehhez a modhoz, vagy `undefined`. A csak csomagboltba mehető kosárnál (`csakCsomagbolt`) a korábban választott GLS automata nem pont (barracuda 84299):
+   * a háttér a módot csak a beállításkor és a rendelés lezárásakor nézi, a kártyás zárolás közben nem, tehát itt kell kiszűrni.
+   */
+  const kosarbanAlloPont = (opcioId: string, pontMod: PontMod) => {
+    const kosarban = cart.shipping_methods?.at(-1)
+    if (kosarban?.shipping_option_id !== opcioId) return undefined
+    const pont = (kosarban.data as Record<string, unknown> | undefined)?.[
+      pontMod.adatKulcs
+    ] as FoxpostKivalasztott | undefined
+    if (
+      pont &&
+      csakCsomagbolt &&
+      pontMod.adatKulcs === "gls_pickup_point" &&
+      (pont as GlsKivalasztott).type !== "parcel-shop"
+    )
+      return undefined
+    return pont
+  }
+
   const handleSetShippingMethod = async (
     id: string,
     variant: "shipping" | "pickup",
@@ -368,10 +391,7 @@ const Shipping: React.FC<ShippingProps> = ({
         HA A KOSARBAN MAR EZ A MOD ALL A PONTJAVAL, A KATTINTAS A VEVO VALASZTASA (hibakereses, acrobot 84199): a valaszto a pontot "Kivalasztva" mutatja, a "Tovabb" mehet, tehat a
         megerositest is menteni kell. Kulonben a fizetesi oldal vedoje visszadobott, es ugyanaz a kattintas ujra ugyanoda vitt (hurok). Pont nelkul elobb pontot kell valasztani.
       */
-      const kosarban = cart.shipping_methods?.at(-1)
-      const kosarAdat = kosarban?.data as Record<string, unknown> | undefined
-      if (kosarban?.shipping_option_id === id && kosarAdat?.[pontMod.adatKulcs])
-        megerosit(id)
+      if (kosarbanAlloPont(id, pontMod)) megerosit(id)
       return
     }
 
@@ -515,10 +535,8 @@ const Shipping: React.FC<ShippingProps> = ({
   // tenyleg a kosarban all. Foxpostnal a pont kivalasztasaig nem all ott.
   const kosarMod = cart.shipping_methods?.at(-1)
   const kosarPont =
-    aktivPontMod && kosarMod?.shipping_option_id === shippingMethodId
-      ? ((kosarMod?.data as Record<string, unknown> | undefined)?.[
-          aktivPontMod.adatKulcs
-        ] as FoxpostKivalasztott | undefined)
+    aktivPontMod && shippingMethodId
+      ? kosarbanAlloPont(shippingMethodId, aktivPontMod)
       : undefined
   // A "Tovabb" UGYANAZT kerdezi, amit a fizetesi oldal vedoje (`megerositettMod`): nem lehet aktiv ugy, hogy a vedo visszadob.
   const megerositve =
@@ -1053,7 +1071,7 @@ const Shipping: React.FC<ShippingProps> = ({
               className="mt-2"
               onClick={handleSubmit}
               loading={isLoading}
-              disabled={!megerositve}
+              disabled={!megerositve || (!!aktivPontMod && !kosarPont)}
               data-testid="submit-delivery-option-button"
             >
               {t("checkoutShipping.toPayment")}
