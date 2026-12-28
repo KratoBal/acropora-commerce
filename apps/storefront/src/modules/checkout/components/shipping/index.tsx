@@ -59,7 +59,7 @@ import {
 import { boltiAtvetelAlcim } from "@lib/ceg"
 import { clx } from "@modules/common/components/ui"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import {
   olvasElovalasztast,
@@ -203,6 +203,14 @@ const Shipping: React.FC<ShippingProps> = ({
   const kosarModOpcio =
     cart.shipping_methods?.at(-1)?.shipping_option_id || null
   const [shippingMethodId, setShippingMethodId] = useState<string | null>(null)
+  const tetelUjjlenyomat = kosarTetelUjjlenyomat(cart.items)
+  // a tartalom valtozott a lepes nyitva tartasa alatt (masik lap): a korabbi kijeloles sem all meg, kulonben ugyanarra a radiora ujra kattintani nem lehetne
+  const elozoUjjlenyomat = useRef(tetelUjjlenyomat)
+  useEffect(() => {
+    if (elozoUjjlenyomat.current === tetelUjjlenyomat) return
+    elozoUjjlenyomat.current = tetelUjjlenyomat
+    setShippingMethodId(null)
+  }, [tetelUjjlenyomat])
 
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -215,7 +223,7 @@ const Shipping: React.FC<ShippingProps> = ({
         bongeszoTarolo(),
         cart.id,
         kosarModOpcio,
-        kosarTetelUjjlenyomat(cart.items),
+        tetelUjjlenyomat,
       )
     } catch {
       // nincs tarolo: nincs megerosites
@@ -353,8 +361,20 @@ const Shipping: React.FC<ShippingProps> = ({
 
     // CSOMAGPONTOS MOD (Foxpost, GLS): csak ponttal allithato be. A valaszto
     // nyilik meg, es a pont kivalasztasa allitja be a modot (`handlePont`).
-    if (pontModok.has(id)) {
+    const pontMod = pontModok.get(id)
+    if (pontMod) {
       setShippingMethodId(id)
+      /*
+        HA A KOSARBAN MAR EZ A MOD ALL A PONTJAVAL, A KATTINTAS A VEVO VALASZTASA (hibakereses, acrobot 84199): a valaszto a pontot "Kivalasztva" mutatja, a "Tovabb" mehet, tehat a
+        megerositest is menteni kell. Kulonben a fizetesi oldal vedoje visszadobott, es ugyanaz a kattintas ujra ugyanoda vitt (hurok). Pont nelkul elobb pontot kell valasztani.
+      */
+      const kosarban = cart.shipping_methods?.at(-1)
+      const kosarAdat = kosarban?.data as Record<string, unknown> | undefined
+      if (
+        kosarban?.shipping_option_id === id &&
+        kosarAdat?.[pontMod.adatKulcs]
+      )
+        megerosit(id)
       return
     }
 
@@ -503,6 +523,15 @@ const Shipping: React.FC<ShippingProps> = ({
           aktivPontMod.adatKulcs
         ] as FoxpostKivalasztott | undefined)
       : undefined
+  // A "Tovabb" UGYANAZT kerdezi, amit a fizetesi oldal vedoje (`megerositettMod`): nem lehet aktiv ugy, hogy a vedo visszadob.
+  const megerositve =
+    !!shippingMethodId &&
+    megerositettMod(
+      bongeszoTarolo(),
+      cart.id,
+      kosarMod?.shipping_option_id,
+      tetelUjjlenyomat,
+    ) === shippingMethodId
   // Egy atveteli hely eseten a kosarban allo atvetel adatai (a lezart lepes osszegzesehez): az opcio a kinalatbol jon,
   // mert a kosar modja csak a nevet hordozza, a bolt cimet nem.
   const egyAtvetelAdatai =
@@ -1011,16 +1040,23 @@ const Shipping: React.FC<ShippingProps> = ({
               >
                 {t("checkoutShipping.choosePointFirst")}
               </p>
+            ) : !isLoading &&
+              kosarMod?.shipping_option_id === shippingMethodId &&
+              !megerositve ? (
+              <p
+                className="pt-2 text-[13px] leading-5 text-acr-slate"
+                role="status"
+                data-testid="shipping-valassz-uzenet"
+              >
+                {t("checkoutShipping.chooseFirst")}
+              </p>
             ) : null}
             <PenztarGomb
               type="button"
               className="mt-2"
               onClick={handleSubmit}
               loading={isLoading}
-              disabled={
-                !cart.shipping_methods?.[0] ||
-                kosarMod?.shipping_option_id !== shippingMethodId
-              }
+              disabled={!megerositve}
               data-testid="submit-delivery-option-button"
             >
               {t("checkoutShipping.toPayment")}
