@@ -136,6 +136,7 @@ export const en: Dictionary = {
     notOrderable: "Currently not orderable",
   },
   meta: {
+    homeTitle: "Acropora: marine aquarium web shop",
     storeDescription:
       "Marine aquarium web shop: corals, fish, invertebrates, equipment, chemicals and food.",
     categoryDescription:
