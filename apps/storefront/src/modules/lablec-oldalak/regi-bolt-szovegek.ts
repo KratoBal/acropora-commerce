@@ -73,13 +73,13 @@ export const SZALLITASI_MODOK: readonly SzallitasiMod[] = [
     mod: "GLS_HEAVY_HOME",
     szerep: "GLS_HEAVY",
     nev: "Nehéz áru házhozszállítása GLS futárszolgálattal",
-    leiras: ["Nagy súlyú termékek, például a 20 kg-os sók szállítási módja."],
+    leiras: ["Nagy súlyú termékek, például 20 kg-os sók szállítási módja."],
   },
   {
     mod: "GLS_HEAVY_POINT",
     szerep: "GLS_HEAVY",
     nev: "Nehéz áru GLS csomagpontra szállítása",
-    leiras: ["Nagy súlyú termékek, például a 20 kg-os sók szállítási módja."],
+    leiras: ["Nagy súlyú termékek, például 20 kg-os sók szállítási módja."],
   },
   {
     mod: "FOXPOST",

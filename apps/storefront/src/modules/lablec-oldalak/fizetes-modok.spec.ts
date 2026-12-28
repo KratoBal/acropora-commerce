@@ -131,7 +131,7 @@ describe("modNeve", () => {
   it("the other rows keep their one name", () => {
     expect(nev("FOXPOST", bolt(MIND))).toBe("Foxpost csomagautomata")
     expect(nev("GLS_HEAVY", bolt(["GLS_HEAVY_HOME"]))).toBe(
-      "Nehéz áru GLS-szel (20 kg felett)",
+      "Nehéz áru GLS-szel (nagy súlyú termékek)",
     )
   })
 })

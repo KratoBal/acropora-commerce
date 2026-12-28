@@ -57,7 +57,7 @@ export const ATVETELI_MODOK: readonly AtvetelFizetes[] = [
   },
   {
     szerep: "GLS_HEAVY",
-    nev: "Nehéz áru GLS-szel (20 kg felett)",
+    nev: "Nehéz áru GLS-szel (nagy súlyú termékek)",
   },
 ]
 
