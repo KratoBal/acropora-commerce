@@ -1,5 +1,8 @@
 import sanitizeHtml from "sanitize-html"
 
+import { szuroLinkRel } from "@lib/seo/szuro-link"
+
+import { getBaseURL } from "./env"
 import { helyorzokraCsereli, youtubeAzonosito } from "./youtube-helyorzo"
 
 /**
@@ -70,6 +73,32 @@ const ALLOWED_STYLES = {
     "text-align": [/^(left|right|center|justify)$/i],
     "border-collapse": [/^(collapse|separate)$/i],
   },
+}
+
+/**
+ * A LINK TO OUR OWN SHOP (card 838f5567): a path (one slash, then neither a slash nor a backslash), or an http(s) address on the
+ * host the shop is configured with (`NEXT_PUBLIC_BASE_URL`). It decides the `rel` value only, never whether a link stays.
+ *
+ * Everything doubtful is NOT ours, so it keeps the foreign `rel`: whitespace (the browser strips a tab or a newline, and
+ * `/<tab>/host` becomes `//host`), a backslash (the browser reads it as a slash), a protocol-relative address, user info before
+ * the host, another port, an address that does not parse.
+ */
+const SHOP_PATH = /^\/(?![/\\])[^\s\\]*$/
+const HTTP_ADDRESS = /^https?:\/\/[^\s\\]+$/i
+
+function isOwnShopLink(href: string): boolean {
+  if (SHOP_PATH.test(href)) return true
+  if (!HTTP_ADDRESS.test(href)) return false
+  try {
+    const link = new URL(href)
+    return (
+      !link.username &&
+      !link.password &&
+      link.host === new URL(getBaseURL()).host
+    )
+  } catch {
+    return false
+  }
 }
 
 const OPTIONS: sanitizeHtml.IOptions = {
@@ -156,7 +185,7 @@ const OPTIONS: sanitizeHtml.IOptions = {
     "www.youtube-nocookie.com",
   ],
   // A description is not trusted content, so outbound links do not get to reach
-  // back into the page that opened them.
+  // back into the page that opened them. A link to our own shop is not outbound.
   transformTags: {
     // A YOUTUBE EMBED BECOMES A PLACEHOLDER (card dc8cabd2): the iframe itself would call YouTube and Google's ad hosts and set
     // five cookies before any consent (measured). A valid embed keeps only its video id, an invalid one stays an iframe with no
@@ -180,9 +209,16 @@ const OPTIONS: sanitizeHtml.IOptions = {
         ? { tagName: "div", attribs: { "data-yt-embed": azonosito } }
         : { tagName, attribs: {} }
     },
-    a: sanitizeHtml.simpleTransform("a", {
-      rel: "noopener noreferrer nofollow",
-    }),
+    // Our own link carries no `rel` of its own, whatever the source wrote there; a link to a filtered list keeps the
+    // shop-wide `nofollow` of filter links (lib/seo/szuro-link.ts). Every other link stays closed as before.
+    a: (tagName, attribs) => {
+      const href = attribs.href ?? ""
+      const { rel: _sourceRel, ...rest } = attribs
+      const rel = isOwnShopLink(href)
+        ? szuroLinkRel(href)
+        : "noopener noreferrer nofollow"
+      return { tagName, attribs: rel ? { ...rest, rel } : rest }
+    },
     // ONE h1 PER PAGE (card 4ea3d5cf): the product page's own title is the h1, so a description heading moves one
     // level down, all of them, so their order stays (h1 -> h2 ... h5 -> h6). A source h6 stays an h6.
     h1: "h2",
