@@ -20,6 +20,8 @@ export type AtvetelFizetes = {
   szerep: AtvetelSzerep
   nev: string
   megjegyzes?: string
+  /** The shop's options behind the role (`offered_modes` of `/store/shipping-lines`), each with its own name, where one row stands for more than one. */
+  opciok?: readonly { kod: string; nev: string }[]
 }
 
 /** The shop's payment role (the rule table) to the page's key; a role the page does not know is not listed. */
@@ -43,6 +45,11 @@ export const ATVETELI_MODOK: readonly AtvetelFizetes[] = [
   {
     szerep: "GLS_NORMAL",
     nev: "GLS házhozszállítás és csomagpont",
+    // the checkout's own names (`modeGlsHome`, `modeGlsPoint`)
+    opciok: [
+      { kod: "GLS_HOME", nev: "GLS házhozszállítás" },
+      { kod: "GLS_POINT", nev: "GLS csomagpont" },
+    ],
   },
   {
     szerep: "FOXPOST",
@@ -54,9 +61,53 @@ export const ATVETELI_MODOK: readonly AtvetelFizetes[] = [
   },
 ]
 
+export const UTANVET_ELEJE = "A csomag átvételekor fizeted"
+
+export type UtanvetHely = {
+  /** Where, as the page's sentence says it. */
+  hol: string
+  /** Where, as the search description says it. */
+  roviden: string
+  /** Cash as well as a card; otherwise a card only. */
+  keszpenz: boolean
+  /** The shop's options delivering there, with their role in the rule table. */
+  opciok: readonly { kod: string; szerep: AtvetelSzerep }[]
+}
+
+/** The places of the cash-on-delivery sentence, in its order; `utanvetLeiras` (fizetes-modok.ts) puts the sentence together from the ones on offer. */
+export const UTANVET_HELYEK: readonly UtanvetHely[] = [
+  {
+    hol: "a GLS futárnál",
+    roviden: "futárnál",
+    keszpenz: true,
+    opciok: [
+      { kod: "GLS_HOME", szerep: "GLS_NORMAL" },
+      { kod: "GLS_HEAVY_HOME", szerep: "GLS_HEAVY" },
+    ],
+  },
+  {
+    hol: "a GLS csomagponton",
+    roviden: "csomagponton",
+    keszpenz: false,
+    opciok: [
+      { kod: "GLS_POINT", szerep: "GLS_NORMAL" },
+      { kod: "GLS_HEAVY_POINT", szerep: "GLS_HEAVY" },
+    ],
+  },
+  {
+    hol: "a Foxpost csomagautomatánál",
+    roviden: "automatánál",
+    keszpenz: false,
+    opciok: [{ kod: "FOXPOST", szerep: "FOXPOST" }],
+  },
+]
+
 export const FIZETESI_MODOK_LEIRAS: Record<
   FizetesKulcs,
-  { nev: string; leiras: string }
+  {
+    nev: string
+    /** Absent where the shop decides it (`utanvetLeiras`). */ leiras?: string
+  }
 > = {
   kartya: {
     nev: "Bankkártya online",
@@ -73,8 +124,6 @@ export const FIZETESI_MODOK_LEIRAS: Record<
   },
   utanvet: {
     nev: "Utánvét",
-    leiras:
-      "A csomag átvételekor fizeted: a GLS futárnál bankkártyával vagy készpénzzel, a GLS csomagponton, a Foxpost csomagautomatánál bankkártyával.",
   },
 }
 
