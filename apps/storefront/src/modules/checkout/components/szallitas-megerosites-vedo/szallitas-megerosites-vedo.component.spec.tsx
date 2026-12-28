@@ -124,4 +124,20 @@ describe("a fizetési oldal védője", () => {
     )
     expect(replace).not.toHaveBeenCalled()
   })
+
+  // card 125456f5: a checkout already open without a number (or one opened by its address) goes back to the step that has the field
+  it("a confirmed method with no usable phone number sends the page back to the delivery step", () => {
+    mentMegerositest(window.sessionStorage, "cart_1", "so_gls", "")
+    render(
+      <SzallitasMegerositesVedo
+        kosarTetelek=""
+        kosarId="cart_1"
+        kosarMod="so_gls"
+        telefonHianyzik
+      />,
+    )
+    expect(replace).toHaveBeenCalledWith("/hu/checkout?step=delivery", {
+      scroll: false,
+    })
+  })
 })

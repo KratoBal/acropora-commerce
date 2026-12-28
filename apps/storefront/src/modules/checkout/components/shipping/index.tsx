@@ -5,6 +5,7 @@ import { Radio, RadioGroup } from "@headlessui/react"
 import {
   applyPromotions,
   mentsMegjegyzeseket,
+  mentsSzallitasiTelefont,
   setShippingMethod,
 } from "@lib/data/cart"
 import { lepesCim } from "@lib/util/lepes-cim"
@@ -54,6 +55,7 @@ import GlsValaszto, {
 import RendelesMegjegyzes from "@modules/checkout/components/rendeles-megjegyzes"
 import {
   PenztarGomb,
+  PenztarMezo,
   PenztarRadioJelolo,
 } from "@modules/checkout/components/penztar-mezo"
 import { boltiAtvetelAlcim } from "@lib/ceg"
@@ -70,6 +72,10 @@ import {
   megerositettMod,
   mentMegerositest,
 } from "@lib/util/szallitas-megerosites"
+import {
+  hasznalhatoTelefon,
+  kosarTelefonja,
+} from "@lib/util/szallitasi-telefon"
 import { kosarTetelUjjlenyomat } from "@lib/util/kosar-tetelek"
 import { modKartya } from "./szallitasi-sor"
 
@@ -318,7 +324,26 @@ const Shipping: React.FC<ShippingProps> = ({
     !pontModok.has(shippingMethodId) &&
     !_pickupMethods?.some((m) => m.id === shippingMethodId)
 
+  /*
+    A FUTARNAK TELEFONSZAM KELL (kartya 125456f5): a cim lepesen nem kotelezo, mert ott meg nem tudjuk a modot. Futaros vagy csomagpontos mod mellett, ha a kosarban
+    nincs hasznalhato szam, itt kerjuk be, es a "Tovabb" menti a szallitasi cimre.
+  */
+  const futaros =
+    !!shippingMethodId &&
+    !_pickupMethods?.some((m) => m.id === shippingMethodId)
+  const telefonKell = futaros && !hasznalhatoTelefon(kosarTelefonja(cart))
+  const [ujTelefon, setUjTelefon] = useState(() => kosarTelefonja(cart))
+
   const handleSubmit = async () => {
+    if (telefonKell) {
+      setIsLoading(true)
+      const mentes = await mentsSzallitasiTelefont(cart.id, ujTelefon)
+      setIsLoading(false)
+      if (!mentes.ok) {
+        setError(mentes.kod ? t(mentes.kod) : mentes.uzenet)
+        return
+      }
+    }
     const valtozas = megjegyzesValtozas(
       megjegyzesekKosarbol(cart.metadata),
       megjegyzesek,
@@ -1039,6 +1064,31 @@ const Shipping: React.FC<ShippingProps> = ({
                 {kuponUzenet}
               </p>
             )}
+            {telefonKell ? (
+              <div className="max-w-md pt-4" data-testid="telefon-bekeres">
+                <PenztarMezo
+                  label={t("checkoutPage.phone")}
+                  name="shipping_phone"
+                  type="tel"
+                  autoComplete="tel"
+                  value={ujTelefon}
+                  onChange={(e) => setUjTelefon(e.target.value)}
+                  required
+                  aria-describedby="telefon-magyarazat"
+                  data-testid="delivery-phone-input"
+                />
+                <p
+                  id="telefon-magyarazat"
+                  className="pt-1 text-[13px] leading-5 text-acr-slate"
+                >
+                  {t(
+                    ujTelefon.trim() && !hasznalhatoTelefon(ujTelefon)
+                      ? "checkoutShipping.phoneInvalid"
+                      : "checkoutShipping.phoneHint",
+                  )}
+                </p>
+              </div>
+            ) : null}
             {!shippingMethodId ? (
               <p
                 className="pt-2 text-[13px] leading-5 text-acr-slate"
@@ -1065,13 +1115,25 @@ const Shipping: React.FC<ShippingProps> = ({
               >
                 {t("checkoutShipping.chooseFirst")}
               </p>
+            ) : telefonKell && !hasznalhatoTelefon(ujTelefon) ? (
+              <p
+                className="pt-2 text-[13px] leading-5 text-acr-slate"
+                role="status"
+                data-testid="shipping-telefon-uzenet"
+              >
+                {t("checkoutShipping.phoneFirst")}
+              </p>
             ) : null}
             <PenztarGomb
               type="button"
               className="mt-2"
               onClick={handleSubmit}
               loading={isLoading}
-              disabled={!megerositve || (!!aktivPontMod && !kosarPont)}
+              disabled={
+                !megerositve ||
+                (!!aktivPontMod && !kosarPont) ||
+                (telefonKell && !hasznalhatoTelefon(ujTelefon))
+              }
               data-testid="submit-delivery-option-button"
             >
               {t("checkoutShipping.toPayment")}

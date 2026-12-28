@@ -3,6 +3,7 @@ import { StepResponse } from "@medusajs/framework/workflows-sdk"
 import { completeCartWorkflow } from "@medusajs/medusa/core-flows"
 
 import { guardAszf } from "../utils/aszf-guard"
+import { DELIVERY_PHONE_MISSING_MESSAGE, refusesDeliveryPhone } from "../utils/delivery-phone"
 import { assertCartNotMixed } from "../utils/assert-cart-not-mixed"
 import { assertPaymentAllowedForCart } from "../utils/assert-payment-allowed"
 import { assertCartPointsFitLocker } from "../utils/locker-rule"
@@ -89,6 +90,12 @@ completeCartWorkflow.hooks.validate(async ({ cart }, { container }) => {
     dueHuf: context.cash_on_delivery_fee,
     items: cart?.items,
   })
+
+  // card 125456f5: a carrier method needs a phone number, under every way of placing (the card path excepted, `delivery-phone.ts`); after the cart rules, so their own sentences come first
+  const sessions = (cart?.payment_collection?.payment_sessions ?? []).filter(Boolean) as { provider_id: string | null }[]
+  if (refusesDeliveryPhone({ ...(cart as object), sessions } as never, "place_order")) {
+    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, DELIVERY_PHONE_MISSING_MESSAGE)
+  }
 
   // LAST, after every check that can still refuse for free (card 495c0007, dfb79916): the gift card's share comes off the
   // card, or the points off the ledger. If a later step of the completion fails, the compensation below gives them back,

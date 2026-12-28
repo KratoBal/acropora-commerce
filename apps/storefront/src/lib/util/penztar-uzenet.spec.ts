@@ -20,6 +20,8 @@ import {
   SZALLITAS_ELUTASITVA,
   SZALLITAS_MOST_NEM_SIKERULT,
   JOGI_DOKUMENTUM_HIANY_KOD,
+  RENDELES_TELEFON_HIANY,
+  TELEFON_HIANY_KOD,
   AR_VALTOZOTT_KOD,
   RENDELES_AR_VALTOZOTT,
   arValtozottAzUzenetben,
@@ -366,5 +368,33 @@ describe("a kosar-ar valtozasanak hibaja", () => {
       "utf8",
     )
     expect(hatter).toContain(`CART_PRICE_CHANGED_CODE = "${AR_VALTOZOTT_KOD}"`)
+  })
+})
+
+// card 125456f5: the server refuses a courier cart without a phone number; the buyer is told where to add it, not "check your cart"
+describe("a hiányzó telefonszám elutasítása", () => {
+  const elutasitas = Object.assign(
+    new Error(`${TELEFON_HIANY_KOD}: A futáros szállításhoz telefonszám kell.`),
+    { status: 400 },
+  )
+
+  it("says to add the number, at the card start and at placing", () => {
+    expect(rendelesHibaUzenet(elutasitas)).toBe(RENDELES_TELEFON_HIANY)
+    expect(fizetesHibaUzenet(elutasitas)).toBe(RENDELES_TELEFON_HIANY)
+    expect(rendelesHibaKod(elutasitas)).toBe("checkoutPayment.errPhoneMissing")
+    expect(fizetesHibaKod(elutasitas)).toBe("checkoutPayment.errPhoneMissing")
+  })
+
+  it("the code is the backend's code", () => {
+    const hatter = readFileSync(
+      resolve(
+        __dirname,
+        "../../../../backend/src/workflows/utils/delivery-phone.ts",
+      ),
+      "utf8",
+    )
+    expect(hatter).toContain(
+      `DELIVERY_PHONE_MISSING_CODE = "${TELEFON_HIANY_KOD}"`,
+    )
   })
 })
