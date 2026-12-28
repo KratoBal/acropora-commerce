@@ -97,6 +97,22 @@
   box-shadow: 0 0 0 1px var(--field-border);
 }
 
+/* a phone's form page: small, no label (Picasso 2026-12-28, row 2), and gone while the cookie banner asks */
+.sk-kicsi {
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  width: 48px;
+  height: 48px;
+}
+.sk-kicsi .sk-nyit .sk-rajz {
+  right: -4px;
+  bottom: 0;
+  width: 56px;
+  height: 56px;
+}
+body:has([data-suti-ablak]) .sk-kicsi {
+  display: none;
+}
+
 /* --- open --- */
 .sk-ablak {
   position: fixed;

@@ -9,9 +9,10 @@ import {
 } from "@lib/sutyerak/allapot"
 import type { SutyerakKartya } from "@lib/sutyerak/szerzodes"
 
+const utvonal = vi.hoisted(() => ({ most: "/hu" }))
 vi.mock("next/navigation", () => ({
   useParams: () => ({ countryCode: "hu" }),
-  usePathname: () => "/hu",
+  usePathname: () => utvonal.most,
   useRouter: () => ({ prefetch: vi.fn(), push: vi.fn() }),
 }))
 
@@ -51,6 +52,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  utvonal.most = "/hu"
   cleanup()
   alaphelyzet()
   vi.unstubAllGlobals()
@@ -123,6 +125,32 @@ describe("closed", () => {
     fireEvent.click(screen.getByRole("button", { name: "Bezárás" }))
     await ures()
     expect(screen.getByTestId("sutyerak-figura")).toBeInTheDocument()
+  })
+
+  // Picasso 2026-12-28, row 2: on a phone's form page the big figure covered the link and the save button
+  it.each([
+    ["phone, account page", true, "/hu/account/profile", true],
+    ["phone, forgotten password", true, "/en-hu/elfelejtett-jelszo", true],
+    ["phone, shop page", true, "/hu/store", false],
+    ["desktop, account page", false, "/hu/account", false],
+  ])("%s", async (_nev, telefon, ut, kicsi) => {
+    utvonal.most = ut
+    vi.stubGlobal("matchMedia", () => ({
+      matches: telefon,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    await kirajzol()
+    const figura = screen.getByTestId("sutyerak-figura")
+    expect(figura.classList.contains("sk-kicsi")).toBe(kicsi)
+    expect(figura.querySelector(".sk-nyit > b") === null).toBe(kicsi)
+    // a button with a word on it is named with that word; the small one keeps the full sentence
+    expect(figura.querySelector(".sk-nyit")!.getAttribute("aria-label")).toBe(
+      kicsi ? "Kérdezd Sutyerákot" : "Kérdezz! Sutyerák",
+    )
+    expect(
+      screen.queryByRole("button", { name: "Sutyerák elrejtése" }) === null,
+    ).toBe(kicsi)
   })
 
   it("Escape closes and the focus returns to the figure", async () => {

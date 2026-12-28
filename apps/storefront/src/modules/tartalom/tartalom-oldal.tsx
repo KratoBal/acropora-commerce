@@ -81,6 +81,9 @@ export function TartalomOldalSablon({
                   width: 880,
                   height: 495,
                   sizes: "(min-width: 1024px) 880px, 100vw",
+                  // the article's largest element: asked for first, not lazily (nautilus, 2026-12-28: 4,1 s on a phone)
+                  priority: true,
+                  fetchPriority: "high",
                 }).props
               }
             />
@@ -144,6 +147,8 @@ export function TartalomOldalSablon({
               width: 760,
               height: 428,
               sizes: "(min-width: 1024px) 760px, 100vw",
+              priority: true,
+              fetchPriority: "high",
             }).props}
             className="h-auto w-full"
             data-testid="tartalom-boritokep"

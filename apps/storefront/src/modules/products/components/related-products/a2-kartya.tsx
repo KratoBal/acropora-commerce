@@ -74,7 +74,8 @@ export default function A2Kartya({
         <p className="mt-1 line-clamp-2 min-h-[calc(var(--lh-h3)*2em)] text-h3 group-hover:underline max-lg:line-clamp-3 max-lg:min-h-[calc(var(--lh-h3)*3em)]">
           {product.title}
         </p>
-        <div className="mt-2 flex items-baseline justify-between gap-2">
+        {/* NARROW CARD (390 px, two columns): price and status do not fit on one line, so the status WRAPS under the price instead of hanging out of the card (Picasso 2026-12-28, row 1) */}
+        <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
           <span
             // a kozos arkomponens sajat, szurke 14 px-es bekezdest rajzol: az ar a kartya-ar token (18 px, tinta, 600), az athuzott regi ar kicsi es halvany marad
             className="font-num text-price-card [&_[data-testid=original-price]]:!text-small [&_[data-testid=original-price]]:!text-tk-muted [&_[data-testid=price]]:![color:inherit] [&_[data-testid=price]]:![font:inherit]"

@@ -2,10 +2,10 @@ import { Metadata } from "next"
 import { localeOf } from "@lib/i18n/locale"
 import {
   indexelhetoRobots,
+  kezdolapCim,
   kezdolapLeiras,
   openGraph,
 } from "@lib/seo/oldal-metaadat"
-import { STORE_NAME } from "@lib/store"
 
 import { kezdolapTartalom } from "@lib/data/kezdolap-tartalom"
 import { markaKinalat } from "@modules/kezdolap/marka-kinalat"
@@ -32,7 +32,7 @@ export async function generateStaticParams() {
  * cim tartalmazza az orszagkodot, azt pedig egy statikus objektum nem lathatja.
  * Ugyanaz az indok es ugyanaz az alak, mint a store-lapon.
  *
- * A CIM VALTOZATLAN. A LEIRAS TOVABBRA IS URES, es ez dontes, nem mulasztas:
+ * A CIM Balazs mondata (2026-12-28 21:28 UTC), nyelv szerint; a megosztasi cim ugyanaz. A LEIRAS TOVABBRA IS URES, es ez dontes, nem mulasztas:
  *
  * A starter leirasa SAJAT MAGAROL szolt ("A performant frontend ecommerce
  * starter template with Next.js 15 and Medusa"). Az a mondat a keresok
@@ -51,12 +51,12 @@ export async function generateMetadata(props: {
   // the description follows the page's language (`hu`, `en-hu`)
   const locale = localeOf(params.countryCode)
   return {
-    title: STORE_NAME,
+    title: kezdolapCim(locale),
     description: kezdolapLeiras(locale),
     robots: indexelhetoRobots(),
     alternates: { canonical },
     openGraph: openGraph({
-      cim: STORE_NAME,
+      cim: kezdolapCim(locale),
       leiras: kezdolapLeiras(locale),
       url: canonical,
       locale,

@@ -2,7 +2,11 @@ import React from "react"
 
 import { HttpTypes } from "@medusajs/types"
 
+import { a2Aktiv } from "@lib/util/a2-kapcsolo"
+
 import { FiokKeret } from "../components/fiok-menu"
+
+import "../fiok.css"
 
 interface AccountLayoutProps {
   customer: HttpTypes.StoreCustomer | null
@@ -20,7 +24,11 @@ interface AccountLayoutProps {
  */
 const AccountLayout: React.FC<AccountLayoutProps> = ({ children }) => {
   return (
-    <div className="bg-acr-shell font-acr-sans" data-testid="account-page">
+    <div
+      className="bg-acr-shell font-acr-sans"
+      data-testid="account-page"
+      data-fiok-stilus={a2Aktiv(process.env) ? "a2" : undefined}
+    >
       <div className="mx-auto flex max-w-[1440px] flex-col gap-3 px-4 pb-16 pt-[18px] small:gap-0 small:px-[56px] small:pt-[30px]">
         <FiokKeret>{children}</FiokKeret>
       </div>

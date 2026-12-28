@@ -83,7 +83,14 @@ const newsreader = localFont({
   display: "swap",
   variable: "--terv-betu-kiemelt",
   /*
-    ELOTOLTVE (commerce-audit-p0, T1, 2026-10-27). A 10-07-i mereskor a
+    NEM TOLTODIK ELO (2026-12-28, nautilus merese, acrobot 85312). A mai (A v2) megjelenesben ezt a betut csak az ajandekkartya-lap
+    cimsora viseli (kodban es a teszt bolt 14 lapjan merve), az elotoltes megis minden lapon lehozta: mobilon a kezdolap es a termeklap fo
+    tartalma 2,6 helyett 1,7 s elotoltes nelkul (tudastar-cikk 4,5 -> 3,5 s). Az ajandekkartya-lap ugyanugy lehozza, amikor kell.
+    Az alabbi T1 indok a REGI kezdolapra allt.
+  */
+  preload: false,
+  /*
+    ELOTOLTVE VOLT (commerce-audit-p0, T1, 2026-10-27). A 10-07-i mereskor a
     `font-kiemelt` csak a kosarban allt, ezert volt `preload: false`. A 10-20-i
     kezdolap ota a hero H1 es minden savcim ezt a betut viseli, es a Lighthouse
     szerint a mobil kezdolap LCP-eleme maga a H1: 5,6 s LCP, ebbol 2160 ms a

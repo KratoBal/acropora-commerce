@@ -35,8 +35,10 @@ const bolt = (
 }
 const nelkul = (...ki: string[]) => MIND.filter((m) => !ki.includes(m))
 
-const TELJES =
-  "A csomag átvételekor fizeted: a GLS futárnál bankkártyával vagy készpénzzel, a GLS csomagponton, a Foxpost csomagautomatánál bankkártyával."
+// a GLS point's clause (acrobot 85097): what the chosen point accepts
+const PONT =
+  "készpénzzel vagy bankkártyával, attól függően, hogy a választott pont melyiket fogadja el"
+const TELJES = `A csomag átvételekor fizeted: a GLS futárnál bankkártyával vagy készpénzzel, a Foxpost csomagautomatánál bankkártyával, a GLS csomagponton pedig ${PONT}.`
 const TELJES_META =
   "Fizetési módok az Acropora webshopban: bankkártya online, utánvét futárnál, csomagponton vagy automatánál, és fizetés az üzletben személyes átvételkor."
 
@@ -60,13 +62,13 @@ describe("utanvetLeiras and fizetesMetaLeiras", () => {
     [
       "Foxpost off",
       bolt(nelkul("FOXPOST")),
-      "a GLS futárnál bankkártyával vagy készpénzzel, a GLS csomagponton bankkártyával",
+      `a GLS futárnál bankkártyával vagy készpénzzel, a GLS csomagponton pedig ${PONT}`,
       "futárnál vagy csomagponton",
     ],
     [
       "Foxpost off, older backend (only its line is gone)",
       bolt(nelkul("FOXPOST"), { kinaltModok: null }),
-      "a GLS futárnál bankkártyával vagy készpénzzel, a GLS csomagponton bankkártyával",
+      `a GLS futárnál bankkártyával vagy készpénzzel, a GLS csomagponton pedig ${PONT}`,
       "futárnál vagy csomagponton",
     ],
     [
@@ -78,7 +80,7 @@ describe("utanvetLeiras and fizetesMetaLeiras", () => {
     [
       "both GLS couriers off",
       bolt(nelkul("GLS_HOME", "GLS_HEAVY_HOME")),
-      "a GLS csomagponton, a Foxpost csomagautomatánál bankkártyával",
+      `a Foxpost csomagautomatánál bankkártyával, a GLS csomagponton pedig ${PONT}`,
       "csomagponton vagy automatánál",
     ],
     [
@@ -92,8 +94,14 @@ describe("utanvetLeiras and fizetesMetaLeiras", () => {
       bolt(MIND, {
         fizetes: { GLS_NORMAL: COD, FOXPOST: ["ONLINE_CARD"], GLS_HEAVY: COD },
       }),
-      "a GLS futárnál bankkártyával vagy készpénzzel, a GLS csomagponton bankkártyával",
+      `a GLS futárnál bankkártyával vagy készpénzzel, a GLS csomagponton pedig ${PONT}`,
       "futárnál vagy csomagponton",
+    ],
+    [
+      "only the GLS points",
+      bolt(["GLS_POINT"]),
+      `a GLS csomagponton ${PONT}`,
+      "csomagponton",
     ],
   ])("%s: that place is left out", (_nev, adatok, mondat, meta) => {
     expect(utanvetLeiras(adatok)).toBe(

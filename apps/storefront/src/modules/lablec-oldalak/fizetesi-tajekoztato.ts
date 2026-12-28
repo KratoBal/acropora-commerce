@@ -10,7 +10,7 @@
  *  - bankkartya online: a Stripe (Balazs: "CSAK Stripe, a SimplePay kikerul", 2026-10-27, msg 1556600276499308556); az elfogadott kartyak a lablec fizetesi logoi (Google Pay, Apple Pay, Mastercard, Maestro, Visa).
  *  - fizetes az uzletben: a regi oldal szovege ("Keszpenzzel vagy bankkartyaval uzletunkben").
  *  - elore utalas: Balazs, 2026-10-06 16:31 UTC ("Elore utalas kell. Leadja a rendelest es mi kuldjuk neki gombbal a dijbekerot"), kartya bb3a6bd5.
- *  - utanvet: a regi oldal szovege a fizetesi helyekrol (GLS futar, GLS csomagpont, Foxpost automata); a felar a `cash_on_delivery_fee_huf` beallitas.
+ *  - utanvet: a regi oldal szovege a fizetesi helyekrol (GLS futar, GLS csomagpont, Foxpost automata); a GLS csomagpontnal a fizetes modja a valasztott pont szerint valtozik (acrobot 85097); a felar a `cash_on_delivery_fee_huf` beallitas.
  *  - vegyes kosar: a kosar sajat mondata (`cartPage.splitPayNone`, a ketto-rendeles tajekoztato).
  */
 export type AtvetelSzerep = "PICKUP" | "GLS_NORMAL" | "FOXPOST" | "GLS_HEAVY"
@@ -68,8 +68,8 @@ export type UtanvetHely = {
   hol: string
   /** Where, as the search description says it. */
   roviden: string
-  /** Cash as well as a card; otherwise a card only. */
-  keszpenz: boolean
+  /** What can be paid there: cash or card, a card only, or what the chosen point itself accepts (GLS points differ). */
+  fizet: "mindketto" | "kartya" | "pontfuggo"
   /** The shop's options delivering there, with their role in the rule table. */
   opciok: readonly { kod: string; szerep: AtvetelSzerep }[]
 }
@@ -79,7 +79,7 @@ export const UTANVET_HELYEK: readonly UtanvetHely[] = [
   {
     hol: "a GLS futárnál",
     roviden: "futárnál",
-    keszpenz: true,
+    fizet: "mindketto",
     opciok: [
       { kod: "GLS_HOME", szerep: "GLS_NORMAL" },
       { kod: "GLS_HEAVY_HOME", szerep: "GLS_HEAVY" },
@@ -88,7 +88,8 @@ export const UTANVET_HELYEK: readonly UtanvetHely[] = [
   {
     hol: "a GLS csomagponton",
     roviden: "csomagponton",
-    keszpenz: false,
+    // a GLS point takes cash, a card, or both (acrobot 85097)
+    fizet: "pontfuggo",
     opciok: [
       { kod: "GLS_POINT", szerep: "GLS_NORMAL" },
       { kod: "GLS_HEAVY_POINT", szerep: "GLS_HEAVY" },
@@ -97,7 +98,7 @@ export const UTANVET_HELYEK: readonly UtanvetHely[] = [
   {
     hol: "a Foxpost csomagautomatánál",
     roviden: "automatánál",
-    keszpenz: false,
+    fizet: "kartya",
     opciok: [{ kod: "FOXPOST", szerep: "FOXPOST" }],
   },
 ]

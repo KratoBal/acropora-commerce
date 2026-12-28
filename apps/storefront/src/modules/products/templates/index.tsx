@@ -292,6 +292,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
                     images={images}
                     nev={product.title}
                     uniquePiece={uniquePieceOf(product.metadata)}
+                    elkelt={ragadosSavAllapota === "ELADVA"}
                     altok={kepAltok(product.metadata)}
                     igeretOsztaly="max-lg:px-4"
                   />
@@ -429,6 +430,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
                     images={images}
                     nev={product.title}
                     uniquePiece={uniquePieceOf(product.metadata)}
+                    elkelt={ragadosSavAllapota === "ELADVA"}
                     altok={kepAltok(product.metadata)}
                     igeretOsztaly="max-lg:px-4"
                   />
@@ -481,7 +483,13 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
                     />
                   ) : (
                     <RagadosSav
-                      ar={<ProductPrice product={product} locale={locale} />}
+                      ar={
+                        <ProductPrice
+                          product={product}
+                          locale={locale}
+                          halvany={ragadosSavAllapota === "ELADVA"}
+                        />
+                      }
                       cselekves={alsoCselekves("ragados-sav")}
                     />
                   )}
@@ -517,7 +525,13 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
                     cimke={
                       vilagosLap ? keszletSor(product, t).szoveg : undefined
                     }
-                    ar={<ProductPrice product={product} locale={locale} />}
+                    ar={
+                      <ProductPrice
+                        product={product}
+                        locale={locale}
+                        halvany={ragadosSavAllapota === "ELADVA"}
+                      />
+                    }
                     cselekves={alsoCselekves("zarosor")}
                   />
                 </>
@@ -653,6 +667,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = async ({
             images={images}
             nev={product.title}
             uniquePiece={uniquePieceOf(product.metadata)}
+            elkelt={ragadosSavAllapota === "ELADVA"}
             altok={kepAltok(product.metadata)}
           />
         </div>

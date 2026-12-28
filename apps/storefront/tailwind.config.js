@@ -75,10 +75,13 @@ module.exports = {
           "ink-strong": "#16212b",
           line: "#dfe5ea",
           slate: "#6b7885",
+          // small grey text on the pale blue box: the slate above measures 4,19:1 there, this 5,23:1
+          "slate-dark": "#5c6975",
           navy: "#0f2a44",
           ocean: "#17426a",
           orange: "#e8672a",
-          "orange-dark": "#c4571f",
+          // TEXT only (the home page's links): 4,96:1 on the page's ground, 5,47:1 on white; the buttons use `orange`
+          "orange-dark": "#b04a18",
           green: "#1f8a4c",
         },
         grey: {

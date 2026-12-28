@@ -5,6 +5,7 @@ import { isSharedCardPayment, stripeShareFactsOf } from "../../modules/stripe-ca
 import { closedUnsuccessfullyOf } from "./closed-unsuccessfully"
 import { ALERT_AFTER_MINUTES, retryStoppedOf } from "./pickup-retry"
 import { PARENT_CART_METADATA_KEY, PICKUP_CART_METADATA_KEY } from "./split-completion"
+import { sameName } from "./same-name"
 
 /**
  * WHERE THE PICKUP HALF OF A MIXED CART STANDS, FOR THE CUSTOMER (card
@@ -72,7 +73,7 @@ const MINUTE_MS = 60 * 1000
 const lineTitle = (line: { product_title?: string | null; variant_title?: string | null; title?: string | null }) => {
   const product = (line.product_title ?? line.title ?? "").trim()
   const variant = (line.variant_title ?? "").trim()
-  if (!variant || variant === product || /^default( (variant|title))?$/i.test(variant)) return product
+  if (!variant || sameName(variant, product) || /^default( (variant|title))?$/i.test(variant)) return product
   return `${product} (${variant})`
 }
 

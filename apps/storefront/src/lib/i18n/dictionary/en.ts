@@ -58,7 +58,7 @@ export const en: Dictionary = {
     pickupEyebrow: "LIVE ANIMALS",
     pickupTitle: "Collection in person",
     pickupText: "We hand over live animals only in person, in our shop.",
-    sold: "Sold",
+    sold: "Not available",
     piecesLeft: "{count} left",
     uniquePiece: "1 pc · One of a kind",
     findSimilar: "Find a similar one",
@@ -136,6 +136,7 @@ export const en: Dictionary = {
     notOrderable: "Currently not orderable",
   },
   meta: {
+    homeTitle: "Acropora: marine aquarium web shop",
     storeDescription:
       "Marine aquarium web shop: corals, fish, invertebrates, equipment, chemicals and food.",
     categoryDescription:
@@ -165,6 +166,8 @@ export const en: Dictionary = {
     cartText:
       "The cart you are looking for does not exist. Clear your browser cookies and try again.",
     back: "Back to the home page",
+    search: "Search the shop",
+    searchButton: "Search",
   },
   /** The public pages' error page (`(main)/error.tsx`): a translation, not an editable customer text (see `hu.ts`). */
   errorPage: {
@@ -1606,6 +1609,8 @@ export const en: Dictionary = {
     codFoxpostAutomata: "Pay by card on pickup at the Foxpost locker.",
     codGlsAutomata: "Pay by card on pickup at the GLS locker.",
     codGlsPont: "Pay by cash or card on pickup at the GLS pickup point.",
+    codGlsPontKartya: "Pay by card on pickup at the GLS pickup point.",
+    codGlsPontKeszpenz: "Pay in cash on pickup at the GLS pickup point.",
     codFutar: "Pay by cash or card on delivery to the courier.",
     codCsomagpont: "Pay by cash or card on pickup at the pickup point.",
     codAutomata: "Pay by card on pickup at the locker.",

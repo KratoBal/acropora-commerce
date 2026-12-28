@@ -64,7 +64,7 @@ export const hu = {
     pickupEyebrow: "ÉLŐ ÁLLAT",
     pickupTitle: "Személyes átvétel",
     pickupText: "Élő állatot csak személyesen, üzletünkben adunk át neked.",
-    sold: "Elkelt",
+    sold: "Nem elérhető",
     piecesLeft: "{count} db",
     uniquePiece: "1 db · Egyedi példány",
     findSimilar: "Hasonlót keresek",
@@ -144,6 +144,8 @@ export const hu = {
   },
   meta: {
     storeDescription: STORE_DESCRIPTION,
+    // the home page's title in search results and shares (Balazs 2026-12-28 21:28 UTC)
+    homeTitle: "Acropora: tengeri akvarisztikai webáruház",
     categoryDescription:
       "A(z) {name} kategória termékei az {store} webáruházban.",
     brandDescription: "A(z) {name} márka termékei az {store} webáruházban.",
@@ -171,6 +173,8 @@ export const hu = {
     cartText:
       "A keresett kosár nem található. Töröld a böngésző sütijeit, és próbáld újra.",
     back: "Vissza a főoldalra",
+    search: "Keresés a boltban",
+    searchButton: "Keresés",
   },
   /**
    * A NYILVÁNOS LAPOK HIBAOLDALA (`(main)/error.tsx`). NEM szerkeszthető vevői szöveg (az `errorPage` nincs a katalógus csoportjai között),
@@ -1655,6 +1659,8 @@ export const hu = {
     codGlsAutomata: "Fizetés bankkártyával átvételkor a GLS automatánál.",
     codGlsPont:
       "Fizetés készpénzzel vagy bankkártyával átvételkor a GLS csomagpontban.",
+    codGlsPontKartya: "Fizetés bankkártyával átvételkor a GLS csomagpontban.",
+    codGlsPontKeszpenz: "Fizetés készpénzzel átvételkor a GLS csomagpontban.",
     codFutar: "Fizetés készpénzzel vagy bankkártyával átvételkor a futárnál.",
     codCsomagpont:
       "Fizetés készpénzzel vagy bankkártyával átvételkor a csomagpontban.",
