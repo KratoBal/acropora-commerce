@@ -3,7 +3,7 @@
 import { BOLT_CIME, BOLT_KULCS } from "@lib/config"
 import { boltKeres } from "@lib/util/bolt-keres"
 import { getBaseURL } from "@lib/util/env"
-import { VISSZA_SUTI, visszaKulcsE } from "@lib/util/belepes-vissza"
+import { fiokCim, VISSZA_SUTI, visszaKulcsE } from "@lib/util/belepes-vissza"
 import {
   GOOGLE_ALLAPOT_MP,
   GOOGLE_ALLAPOT_SUTI,
@@ -34,7 +34,7 @@ export async function googleKezdes(formData: FormData): Promise<void> {
   if (!googleKozegE(kozeg) || !googleModE(mod)) redirect("/")
   // a REGISZTRACIOS gomb ugyanazt a pipat kapja, mint a jelszavas regisztracio (acrobot 73605: ugyanaz a szoveg, ugyanaz a rogzites): a bongeszo `required`-ja mellett a szerver is megkoveteli, mert a fiok letrehozasa ezen all
   if (mod === "regisztracio" && formData.get("aszf") !== "on")
-    redirect(`/${kozeg}/account?google=aszf`)
+    redirect(fiokCim(kozeg, formData.get("vissza"), "aszf"))
   const nyers = await boltKeres<{ location?: unknown }>({
     boltCime: BOLT_CIME,
     kulcs: BOLT_KULCS,
@@ -44,7 +44,7 @@ export async function googleKezdes(formData: FormData): Promise<void> {
   })
   const cim = nyers.ok ? googleCim(nyers.adat?.location) : null
   const state = cim ? googleCimAllapota(cim) : null
-  if (!cim || !state) redirect(`/${kozeg}/account?google=hiba`)
+  if (!cim || !state) redirect(fiokCim(kozeg, formData.get("vissza"), "hiba"))
   const jar = await nextCookies()
   jar.set(
     GOOGLE_ALLAPOT_SUTI,
@@ -126,15 +126,16 @@ export async function googleRegisztracioKuld(
     aszf: formData.get("aszf") === "on",
     ...nevek,
   })
-  if (eredmeny.ok) redirect(`/${kozeg}/account`)
+  const vissza = formData.get("vissza")
+  if (eredmeny.ok) redirect(fiokCim(kozeg, vissza))
   switch (eredmeny.hiba) {
     case "aszf":
     case "nev":
       return { hiba: eredmeny.hiba, ertekek }
     case "lejart":
-      redirect(`/${kozeg}/account?google=nincs-fiok`)
+      redirect(fiokCim(kozeg, vissza, "nincs-fiok"))
     default:
-      redirect(`/${kozeg}/account?google=hiba`)
+      redirect(fiokCim(kozeg, vissza, "hiba"))
   }
 }
 
@@ -143,5 +144,5 @@ export async function googleElotoltElvetes(formData: FormData): Promise<void> {
   const kozeg = formData.get("kozeg")
   if (!googleKozegE(kozeg)) redirect("/")
   await googleElotoltElvet()
-  redirect(`/${kozeg}/account`)
+  redirect(fiokCim(kozeg, formData.get("vissza")))
 }

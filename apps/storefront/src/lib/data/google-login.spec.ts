@@ -4,8 +4,13 @@ const mock = vi.hoisted(() => ({
   megerosites: vi.fn(),
   navigalas: vi.fn(),
   suti: vi.fn(),
+  befejez: vi.fn(),
 }))
-vi.mock("./google-befejezes", () => ({ googleMegerosites: mock.megerosites }))
+vi.mock("./google-befejezes", () => ({
+  googleMegerosites: mock.megerosites,
+  googleRegisztracioBefejez: mock.befejez,
+  googleElotoltElvet: vi.fn(),
+}))
 vi.mock("next/headers", () => ({ cookies: async () => ({ set: mock.suti }) }))
 vi.mock("next/navigation", () => ({
   redirect: (cim: string) => {
@@ -18,7 +23,12 @@ vi.mock("@lib/config", () => ({
   BOLT_KULCS: "pk",
 }))
 
-import { googleKezdes, googleMegerosit } from "./google-login"
+import {
+  googleElotoltElvetes,
+  googleKezdes,
+  googleMegerosit,
+  googleRegisztracioKuld,
+} from "./google-login"
 
 const urlap = (kozeg: string | null, token: string | null) => {
   const f = new FormData()
@@ -181,5 +191,64 @@ describe("googleKezdes: the way back after Google", () => {
       expect(ertek).toBe("")
       expect(beallitas.maxAge).toBe(-1)
     }
+  })
+})
+
+/*
+  A VISSZAÚT A KITÉRŐKÖN IS (kártya 125456f5, barracuda 84774). MI PIROSÍT: ha a Google-regisztráció vége, az előtöltés
+  elvetése vagy egy hibaág a zárt listás kulcsot elejti, vagy mást visz tovább.
+*/
+describe("the way back survives every Google path", () => {
+  const f = (mezok: Record<string, string>) => {
+    const u = new FormData()
+    for (const [k, v] of Object.entries(mezok)) u.set(k, v)
+    return u
+  }
+  const hova = async (hivas: Promise<unknown>) => {
+    mock.navigalas.mockClear()
+    await expect(hivas).rejects.toThrow("NEXT_REDIRECT")
+    return mock.navigalas.mock.calls[0]![0] as string
+  }
+  const reg = (mezok: Record<string, string>) =>
+    googleRegisztracioKuld(
+      null,
+      f({ kozeg: "hu", first_name: "Anna", last_name: "Kiss", ...mezok }),
+    )
+
+  it("after the prefilled registration, its cancel and its failures", async () => {
+    mock.befejez.mockResolvedValue({ ok: true })
+    expect(await hova(reg({ aszf: "on", vissza: "kosar" }))).toBe(
+      "/hu/account?vissza=kosar",
+    )
+    expect(await hova(reg({ aszf: "on", vissza: "/cart" }))).toBe("/hu/account")
+    mock.befejez.mockResolvedValue({ ok: false, hiba: "lejart" })
+    expect(await hova(reg({ vissza: "kosar" }))).toBe(
+      "/hu/account?google=nincs-fiok&vissza=kosar",
+    )
+    mock.befejez.mockResolvedValue({ ok: false, hiba: "hiba" })
+    expect(await hova(reg({ vissza: "kosar" }))).toBe(
+      "/hu/account?google=hiba&vissza=kosar",
+    )
+    expect(
+      await hova(googleElotoltElvetes(f({ kozeg: "hu", vissza: "kosar" }))),
+    ).toBe("/hu/account?vissza=kosar")
+  })
+
+  it("after the button's own dead ends", async () => {
+    expect(
+      await hova(
+        googleKezdes(f({ kozeg: "hu", mod: "regisztracio", vissza: "kosar" })),
+      ),
+    ).toBe("/hu/account?google=aszf&vissza=kosar")
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("", { status: 500 })),
+    )
+    expect(
+      await hova(
+        googleKezdes(f({ kozeg: "hu", mod: "belepes", vissza: "kosar" })),
+      ),
+    ).toBe("/hu/account?google=hiba&vissza=kosar")
+    vi.unstubAllGlobals()
   })
 })
