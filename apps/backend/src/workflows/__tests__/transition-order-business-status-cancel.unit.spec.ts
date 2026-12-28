@@ -22,7 +22,7 @@ import { transitionOrderBusinessStatusWorkflow } from "../transition-order-busin
 const run = async (
   to: string,
   order: Record<string, unknown> | null,
-  opts: { cancelFails?: string; refundFails?: string; current?: string; cardLeft?: number } = {},
+  opts: { cancelFails?: string; refundFails?: string; current?: string; cardLeft?: number; soldCardSpent?: number } = {},
 ) => {
   const calls: string[] = []
   cancelRun.mockReset().mockImplementation(async () => {
@@ -66,7 +66,14 @@ const run = async (
       },
     }),
     [LOYALTY_MODULE]: asValue({ reversePointsRedemption: reverse }),
-    [GIFT_CARD_MODULE]: asValue({ refundGiftCard: refundCard }),
+    [GIFT_CARD_MODULE]: asValue({
+      refundGiftCard: refundCard,
+      // the gift card the order itself sold (card 2b58b824); `soldCardSpent`: something was already paid with it
+      recallPurchasedGiftCard: async () => {
+        calls.push("recall")
+        return opts.soldCardSpent ? { action: "spent", spent: opts.soldCardSpent, code_last4: "PTFP" } : { action: "recalled", card_disabled: true }
+      },
+    }),
   })
   const attempt = transitionOrderBusinessStatusWorkflow(container as never).run({
     input: { order_id: "order_1", to: to as never, actor: "admin", source: "admin" },
@@ -97,10 +104,16 @@ describe("transitionOrderBusinessStatusWorkflow cancels the order on an unsucces
     expect(calls.indexOf("cancel")).toBeLessThan(calls.indexOf("transition"))
   })
 
-  it("refunds what was captured first, then cancels, then changes the status", async () => {
+  it("takes the sold gift card back, then refunds what was captured, then cancels, then changes the status", async () => {
     const { attempt, calls } = await run("closed_unsuccessfully", paid)
     await attempt
-    expect(calls.filter((c) => c !== "assert")).toEqual(["refund", "cancel", "transition"])
+    expect(calls.filter((c) => c !== "assert")).toEqual(["recall", "refund", "cancel", "transition"])
+  })
+
+  it("a sold gift card already paid with stops the move: no refund, no cancel, the status does NOT change", async () => {
+    const { attempt, calls } = await run("closed_unsuccessfully", paid, { soldCardSpent: 2100 })
+    expect(await failureOf(attempt)).toMatch(/már fizettek 2100 Ft-ot/)
+    expect(calls.filter((c) => c !== "assert")).toEqual(["recall"])
   })
 
   it("a refused cancel stops the move: the status does NOT change", async () => {
