@@ -272,7 +272,7 @@ describe("lemondott rendelés, amin pénz nem mozgott", () => {
 */
 describe("az ajándékkártya-rendelés a fiókban", () => {
   const kartya = {
-    ...RENDELES,
+    ...(RENDELES as object),
     items: [
       {
         id: "i1",
@@ -286,7 +286,7 @@ describe("az ajándékkártya-rendelés a fiókban", () => {
     shipping_methods: [],
   }
   const teljesites = (rendeles: unknown) => {
-    render(<RendelesReszletek rendeles={rendeles as never} />)
+    render(<RendelesReszletek rendeles={rendeles as never} allapot={ALLAPOT} />)
     return screen.getByTestId("rendeles-teljesites").textContent ?? ""
   }
 
