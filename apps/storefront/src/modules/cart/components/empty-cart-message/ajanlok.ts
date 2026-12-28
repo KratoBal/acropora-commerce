@@ -7,8 +7,8 @@ import { leszarmazottAzonositok } from "@lib/util/kategoria-leszarmazottak"
  * WHERE THE THREE TILES OF THE EMPTY CART LEAD (acrobot 83682, 2026-12-28; all three led to the whole shop). Each names the handles that serve it, in order of
  * preference: the first one the tree has with a published product in or below it wins. None: the whole shop, never an empty page and never a dead link.
  *
- * Measured on the live tree (2026-12-28): `wysiwyg` 6 products. The equipment tile has no category of its own (lights, pumps and skimmers are siblings), so it leads
- * to their common parent; the third one leads to the salt, the first thing it names, because salt, tests and food share no parent narrower than that.
+ * Measured on the live tree (2026-12-28): `wysiwyg` 6 products. The other two have no category of their own (lights, pumps and skimmers are siblings, and so are
+ * salt, tests and food), so both lead to the common parent: a tile that names three things must not open only one of them (acrobot 83721).
  */
 export const AJANLOK: readonly {
   cim: Key
@@ -28,7 +28,7 @@ export const AJANLOK: readonly {
   {
     cim: "cartPage.emptyOfferConsumables",
     leiras: "cartPage.emptyOfferConsumablesText",
-    handlek: ["tengeri-so"],
+    handlek: ["termekek"],
   },
 ]
 

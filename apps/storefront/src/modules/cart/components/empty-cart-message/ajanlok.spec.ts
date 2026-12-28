@@ -16,7 +16,6 @@ const kat = (id: string, parent: string | null = null) => ({
 const FA = [
   kat("termekek"),
   kat("tengeri-so", "termekek"),
-  kat("red-sea-tengeri-so", "tengeri-so"),
   kat("korallok"),
   kat("wysiwyg", "korallok"),
   kat("sps", "wysiwyg"),
@@ -39,11 +38,11 @@ beforeEach(() => {
  */
 describe("ajanlokUtjai", () => {
   it("each tile to its own category; products only below it count too", async () => {
-    termekek({ sps: 3, "red-sea-tengeri-so": 5, termekek: 1 })
+    termekek({ sps: 3, "tengeri-so": 5 })
     expect(await ajanlokUtjai()).toEqual([
       "/categories/wysiwyg",
       "/categories/termekek",
-      "/categories/tengeri-so",
+      "/categories/termekek",
     ])
   })
 
@@ -55,11 +54,12 @@ describe("ajanlokUtjai", () => {
   })
 
   it("an empty and a missing category both lead to the whole shop", async () => {
-    termekek({ termekek: 2, sps: 1 })
-    expect((await ajanlokUtjai())[2]).toBe("/store")
-    adat.fa.mockResolvedValue(FA.filter((k) => !k.handle.includes("so")))
-    termekek({ termekek: 2, sps: 1, "tengeri-so": 9 })
-    expect((await ajanlokUtjai())[2]).toBe("/store")
+    const vart = ["/categories/wysiwyg", "/store", "/store"]
+    termekek({ sps: 1 })
+    expect(await ajanlokUtjai()).toEqual(vart)
+    adat.fa.mockResolvedValue(FA.filter((k) => k.handle !== "termekek"))
+    termekek({ sps: 1, "tengeri-so": 9 })
+    expect(await ajanlokUtjai()).toEqual(vart)
   })
 
   it.each([
