@@ -56,10 +56,12 @@ describe("PUT /admin/gift-card-designs body", () => {
 })
 
 describe("the design in a purchase and in its mail", () => {
-  it("offered: any well-formed design before the OS wrote any, then only an active one", () => {
-    expect(designOffered("korall", [])).toBe(true)
-    expect(designOffered("korall", ["korall", "zatony"])).toBe(true)
-    expect(designOffered("unnepi", ["korall", "zatony"])).toBe(false)
+  it("offered: an active one; with none written, any well-formed design, but only where the trial designs stand", () => {
+    for (const trial of [true, false]) {
+      expect(designOffered("korall", ["korall", "zatony"], trial)).toBe(true)
+      expect(designOffered("unnepi", ["korall", "zatony"], trial)).toBe(false)
+      expect(designOffered("korall", [], trial)).toBe(trial)
+    }
   })
 
   it("the mail's picture: https as it is, a shop path on the storefront, anything else none", () => {

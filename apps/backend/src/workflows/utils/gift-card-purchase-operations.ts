@@ -18,9 +18,19 @@ export const GIFT_CARD_LIVE_ENV = "ACROPORA_GIFT_CARD_LIVE"
 /**
  * THE JOB TAKES MONEY ONLY WITH A STRIPE TEST KEY, or once gift cards are let go live (`ACROPORA_GIFT_CARD_LIVE=on`; acrobot 71288:
  * the test shop only). The key is the provider's own (`STRIPE_API_KEY`); it is only looked at, never printed.
+ *
+ * IT IS THE ONE CONDITION OF SELLING A CARD TOO (card 7d973b2c; acrobot 83777). Until 2026-12-28 only the job asked it, so a shop with
+ * the switch off still took the order, held the money and never made the card.
  */
 export const giftCardCaptureAllowed = (env: NodeJS.ProcessEnv = process.env): boolean =>
   isStripeTestKey(env.STRIPE_API_KEY) || env[GIFT_CARD_LIVE_ENV]?.trim() === "on"
+
+/** The storefront's own trial designs stand in for the OS's only in a shop that takes no real money. */
+export const trialDesignsTaken = (env: NodeJS.ProcessEnv = process.env): boolean => isStripeTestKey(env.STRIPE_API_KEY)
+
+/** May a gift card be bought now? Its money can be captured, and there is a design to put on it. What `/store/gift-card-designs` tells the page. */
+export const giftCardsOnSale = (activeDesigns: number, env: NodeJS.ProcessEnv = process.env): boolean =>
+  giftCardCaptureAllowed(env) && (activeDesigns > 0 || trialDesignsTaken(env))
 
 /**
  * A DESIGN'S PICTURE AS A MAIL CAN SHOW IT (slice S3): an https address as it is; a shop path on the storefront's https origin;

@@ -43,7 +43,20 @@ const call = async (
   return res
 }
 
+const ENV = { ...process.env }
+/** The shop as `STRIPE_API_KEY` and `ACROPORA_GIFT_CARD_LIVE` make it. */
+const shopWith = (key: string, live?: string) => {
+  process.env.STRIPE_API_KEY = key
+  if (live === undefined) delete process.env.ACROPORA_GIFT_CARD_LIVE
+  else process.env.ACROPORA_GIFT_CARD_LIVE = live
+}
+afterAll(() => {
+  process.env = ENV
+})
+
 beforeEach(() => {
+  // the test shop: a Stripe test key, the live switch not set
+  shopWith("sk_test_abc123")
   deleted.length = 0
   added.length = 0
 })
@@ -92,6 +105,26 @@ describe("POST /store/carts/:id/gift-card-purchase", () => {
     ])
     for (const a of answers) expect(a.body.message).toMatch(/\S/)
     expect([deleted, added]).toEqual([[], []])
+  })
+
+  it("not on sale (a live key, the switch off): refused before the cart is read, whatever the designs are", async () => {
+    for (const live of [undefined, "", "yes"]) {
+      shopWith("sk_live_abc123", live)
+      for (const designs of [[], ["d1"]]) {
+        const res = await call(null, body, [], designs)
+        expect([res.statusCode, res.body]).toEqual([409, { code: "gift_card_sale_off", message: "Ajándékkártya most nem vásárolható." }])
+      }
+    }
+    expect([deleted, added]).toEqual([[], []])
+  })
+
+  it("on sale with a live key: only a design the OS wrote, never a trial one", async () => {
+    shopWith("sk_live_abc123", "on")
+    const trial = await call(cartRow())
+    expect([trial.statusCode, trial.body.code]).toEqual([400, "gift_card_design_invalid"])
+    expect(added).toEqual([])
+    expect((await call(cartRow(), body, [], ["d1"])).statusCode).toBe(200)
+    expect(added).toHaveLength(1)
   })
 
   it("the free amount's limits come from the Admin", async () => {

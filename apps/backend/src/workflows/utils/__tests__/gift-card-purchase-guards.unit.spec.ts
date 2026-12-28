@@ -1,4 +1,4 @@
-import { assertGiftCardAddAllowed, assertGiftCardCartPlaceable } from "../gift-card-purchase-guards"
+import { assertGiftCardAddAllowed, assertGiftCardCartPlaceable, giftCardSaleStopped } from "../gift-card-purchase-guards"
 
 /*
   THE GIFT-CARD CART'S GUARDS IN THE HOOKS (card fc2b3d19, S1). WHAT TURNS THIS RED: goods added to a gift-card cart, or a gift card to a
@@ -14,6 +14,43 @@ const containerWith = (cart: unknown, reads: string[] = []) => ({
       return { data: cart ? [cart] : [] }
     },
   }),
+})
+
+const ENV = { ...process.env }
+beforeEach(() => {
+  process.env.STRIPE_API_KEY = "sk_test_abc123"
+  delete process.env.ACROPORA_GIFT_CARD_LIVE
+})
+afterAll(() => {
+  process.env = ENV
+})
+
+/*
+  THE SALE SWITCH (card 7d973b2c). WHAT TURNS THIS RED: a gift-card cart placed, or its payment let start, while the card's money could not
+  be captured; a cart paid WITH a gift card stopped by the same switch; the cart read for nothing while cards are on sale.
+*/
+describe("the sale switch off", () => {
+  beforeEach(() => {
+    process.env.STRIPE_API_KEY = "sk_live_abc123"
+  })
+
+  it("a cart that buys a card is not placed and its payment does not start; the switch on lets both", async () => {
+    const cart = containerWith({ items: [giftLine], credit_lines: [] })
+    await expect(assertGiftCardCartPlaceable("c1", cart)).rejects.toThrow("gift_card_sale_off: Ajándékkártya most nem vásárolható.")
+    expect(await giftCardSaleStopped("c1", cart)).toBe(true)
+    process.env.ACROPORA_GIFT_CARD_LIVE = "on"
+    await expect(assertGiftCardCartPlaceable("c1", cart)).resolves.toBeUndefined()
+    const reads: string[] = []
+    expect(await giftCardSaleStopped("c1", containerWith({ items: [giftLine] }, reads))).toBe(false)
+    expect(reads).toEqual([])
+  })
+
+  it("REDEEMING does not change: goods paid with a gift card are placed, and their payment starts", async () => {
+    const cart = containerWith({ items: [goods], credit_lines: [{ reference: "gift_card" }] })
+    await expect(assertGiftCardCartPlaceable("c1", cart)).resolves.toBeUndefined()
+    expect(await giftCardSaleStopped("c1", cart)).toBe(false)
+    expect(await giftCardSaleStopped("c1", containerWith(null))).toBe(false)
+  })
 })
 
 describe("assertGiftCardAddAllowed", () => {
