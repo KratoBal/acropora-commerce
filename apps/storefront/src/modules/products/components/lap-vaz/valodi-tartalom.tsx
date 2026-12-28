@@ -406,14 +406,16 @@ export const Foto = ({
 
   return (
     <>
-      <div className="relative">
-        {egyedi && <UniquePieceBadge locale={locale} elkelt={elkelt} />}
-        <KepBlokk
-          kepek={teljes}
-          alt={termek.title ?? ""}
-          altok={kepAltok(termek.metadata)}
-        />
-      </div>
+      <KepBlokk
+        kepek={teljes}
+        alt={termek.title ?? ""}
+        altok={kepAltok(termek.metadata)}
+        jelveny={
+          egyedi ? (
+            <UniquePieceBadge locale={locale} elkelt={elkelt} />
+          ) : undefined
+        }
+      />
       {egyedi && !elkelt && (
         <UniquePiecePromise className="mt-1 max-lg:px-4" locale={locale} />
       )}

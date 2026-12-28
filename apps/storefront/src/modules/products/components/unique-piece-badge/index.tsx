@@ -113,7 +113,10 @@ export default function UniquePieceBadge({
   className?: string
   /** A lap nyelve; alapertek magyar. */
   locale?: Locale
-  /** A darab mar nem veheto meg (a lap `ELADVA` allapota): szurke "Elkelt", nem a WYSIWYG-igeret (Picasso 2026-12-28, 3. sor). */
+  /**
+   * A darab mar nem veheto meg (a lap `ELADVA` allapota): szurke "Nem elerheto", nem a WYSIWYG-igeret (Picasso 2026-12-28, 3. sor).
+   * NEM "Elkelt": a nulla keszletbol nem tudjuk, hogy valaki megvette (`availability.ts`; acrobot 85267).
+   */
   elkelt?: boolean
 }) {
   const t = translator(locale)
@@ -130,7 +133,7 @@ export default function UniquePieceBadge({
         // a fixed neutral grey, not a world token: it stands on the photo, and white on it measures 5,4:1
         style={{ background: "#5f6b76", color: "#fff" }}
       >
-        {t("product.badgeSold")}
+        {t("product.unavailable")}
       </span>
     )
   return (

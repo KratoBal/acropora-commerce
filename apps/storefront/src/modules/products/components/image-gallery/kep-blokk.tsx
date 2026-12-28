@@ -2,9 +2,10 @@
 
 import { getImageProps } from "next/image"
 import { preload } from "react-dom"
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 
 import { KEP_ARANY_OSZTALY, TovabbiKepek } from "./kep-meret"
+import { KepSarok, useKepArany } from "./kep-sarok"
 
 type Kep = { id?: string | null; url?: string | null }
 
@@ -37,19 +38,23 @@ export const KepBlokk = ({
   alt,
   altok,
   jelolo = "vaz-foto",
+  jelveny,
 }: {
   kepek: Kep[]
   alt: string
   /** a kepek sajat alt-ja URL szerint (`kepAltok`, SEO P0 PR 9) */
   altok?: Record<string, string>
   jelolo?: string
+  /** the unique piece's badge; it stands in the picture's own corner (`KepSarok`) */
+  jelveny?: ReactNode
 }) => {
   const [kivalasztott, setKivalasztott] = useState(0)
 
   const ervenyes = kepek.filter((k) => k.url)
-  if (ervenyes.length === 0) return null
-
   const nagy = ervenyes[kivalasztott] ?? ervenyes[0]
+  const { arany, olvas } = useKepArany(nagy?.url)
+  if (!nagy) return null
+
   // a sajat alt nyer; nelkule a mai alak marad: a termek neve, sorszam nelkul
   const nagyAlt = (nagy.url && altok?.[nagy.url]) || alt
 
@@ -94,13 +99,19 @@ export const KepBlokk = ({
   return (
     <div className="flex flex-col gap-2" data-testid="vaz-foto-blokk">
       {/* eslint-disable-next-line @next/next/no-img-element -- the attributes come from getImageProps (Next's documented route to a plain <img>), so the image is optimised */}
-      <img
-        {...nagyKep}
-        alt={nagyAlt}
-        className={`termeklap-nagykep w-full ${KEP_ARANY_OSZTALY}`}
-        style={{ objectFit: "contain" }}
-        data-testid={jelolo}
-      />
+      <div className="relative">
+        <img
+          {...nagyKep}
+          // a server-drawn picture may load before the page wakes up: the ref reads it then
+          ref={olvas}
+          onLoad={(e) => olvas(e.currentTarget)}
+          alt={nagyAlt}
+          className={`termeklap-nagykep w-full ${KEP_ARANY_OSZTALY}`}
+          style={{ objectFit: "contain" }}
+          data-testid={jelolo}
+        />
+        {jelveny && <KepSarok arany={arany}>{jelveny}</KepSarok>}
+      </div>
       {/*
         EGYETLEN KEPNEL NINCS SOR -- ugyanaz az ok, mint a galerianal: egy
         egy-csempes sor nem kinal valasztast, csak megismetli a folotte allo

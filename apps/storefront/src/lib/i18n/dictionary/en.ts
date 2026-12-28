@@ -984,7 +984,6 @@ export const en: Dictionary = {
     similarItems: "See similar pieces",
     badgeHead: "1 pc · One-of-a-kind",
     badgeTail: "piece",
-    badgeSold: "Sold",
     unavailable: "Not available",
     stockLabel: "Stock",
     lastOne: "1 pc · the last one",

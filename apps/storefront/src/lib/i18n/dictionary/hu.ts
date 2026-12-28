@@ -1025,7 +1025,6 @@ export const hu = {
     similarItems: "Hasonló példányok megnézése",
     badgeHead: "1 db · Egyedi",
     badgeTail: "példány",
-    badgeSold: "Elkelt",
     unavailable: "Nem elérhető",
     stockLabel: "Készlet",
     lastOne: "1 db · utolsó",
