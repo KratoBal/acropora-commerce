@@ -161,6 +161,15 @@ const hasMatchingOptionDataId = (shippingOption: CalculableShippingOption) => {
     )
   }
 
+  // AN UPDATE THAT DOES NOT NAME `data` LEAVES THE STORED DATA AS IT IS (card c9f4b2cd). On an update Medusa asks with the
+  // request's own fields and the option's id, never with the stored row (2.24.2, `validate-shipping-option-prices`): changing
+  // only the rules or the name arrives here without `data`, and demanding it refused every such change from the Admin with
+  // "Cannot calcuate pricing for: []". Data that IS named is checked below, an empty object too, since it would replace the
+  // stored one. The binding is not this check's: `calculatePrice` throws on an unknown id.
+  if (shippingOption.data === undefined) {
+    return true
+  }
+
   // AZ AZONOSITOVAL RENDELKEZO OPCIONAL A KERDES AZ ONHIVATKOZAS, NEM A KOTES.
   //
   // Az eredeti alak azt kovetelte, hogy a `data.id` egy MAR ISMERT opciot
@@ -172,8 +181,8 @@ const hasMatchingOptionDataId = (shippingOption: CalculableShippingOption) => {
   // ezen hasalt el az onhivatkozas, `Cannot calcuate pricing for: []` alakban.
   //
   // Amit itt ellenorizni LEHET, az az onhivatkozas: a `data.id` UGYANAZ az
-  // opcio legyen. Ez tovabbra is elutasit minden idegen es minden hianyzo
-  // erteket, es a mai negy allitas kozul egyet sem enged at.
+  // opcio legyen. Ez tovabbra is elutasit minden idegen erteket, es a megadott,
+  // de azonosito nelkuli adatot is.
   //
   // A KOTEST NEM ITT ORIZZUK, ES NEM IS ITT KELL: a `calculatePrice` ismeretlen
   // azonositora hibat dob, tehat kasszan arat szamolni tovabbra sem lehet
