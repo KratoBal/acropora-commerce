@@ -64,7 +64,7 @@ export const hu = {
     pickupEyebrow: "ÉLŐ ÁLLAT",
     pickupTitle: "Személyes átvétel",
     pickupText: "Élő állatot csak személyesen, üzletünkben adunk át neked.",
-    sold: "Elkelt",
+    sold: "Nem elérhető",
     piecesLeft: "{count} db",
     uniquePiece: "1 db · Egyedi példány",
     findSimilar: "Hasonlót keresek",

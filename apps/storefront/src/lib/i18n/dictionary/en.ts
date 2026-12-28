@@ -58,7 +58,7 @@ export const en: Dictionary = {
     pickupEyebrow: "LIVE ANIMALS",
     pickupTitle: "Collection in person",
     pickupText: "We hand over live animals only in person, in our shop.",
-    sold: "Sold",
+    sold: "Not available",
     piecesLeft: "{count} left",
     uniquePiece: "1 pc · One of a kind",
     findSimilar: "Find a similar one",
