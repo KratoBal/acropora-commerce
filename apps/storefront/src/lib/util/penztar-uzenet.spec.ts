@@ -27,6 +27,7 @@ import {
   fizetesHibaUzenet,
   fizetesUzenet,
   RENDELES_KEDVEZMENY_BONTAS,
+  RENDELES_KARTYA_NEM_VEHETO,
   RENDELES_SAJAT_KEDVEZMENY_KUPON,
   rendelesHibaUzenet,
   rendelesUzenet,
@@ -262,6 +263,29 @@ describe("a fizetés és a rendelés hibájának szótár-kulcsa", () => {
       "checkoutPayment.errPaymentRejected",
     )
     expect(fizetesHibaKod(undefined)).toBe("checkoutPayment.errPaymentFailed")
+  })
+})
+
+/*
+  RÉGI KOSÁRBAN MARADT AJÁNDÉKKÁRTYA, AMIKOR KÁRTYA NEM VEHETŐ (7d973b2c). MI PIROSÍT: a vevő az általános "nézd át a kosarat" mondatot
+  kapja; a kód eltér a háttérétől.
+*/
+describe("az ajándékkártya eladása áll", () => {
+  it("a háttér üzenete a saját mondatát kapja, és a kód az övé", () => {
+    const hatter = readFileSync(
+      resolve(
+        __dirname,
+        "../../../../backend/src/workflows/utils/gift-card-purchase.ts",
+      ),
+      "utf8",
+    )
+    const [, kod, mondat] = hatter.match(
+      /GIFT_CARD_SALE_OFF: GiftCardPurchaseRefusal = \{\s*code: "([a-z_]+)",\s*message: "([^"]+)"/,
+    )!
+    expect(mondat).toBe(RENDELES_KARTYA_NEM_VEHETO)
+    const hiba = new Error(`${kod}: ${mondat}`)
+    expect(rendelesHibaUzenet(hiba)).toBe(RENDELES_KARTYA_NEM_VEHETO)
+    expect(rendelesHibaKod(hiba)).toBe("giftCardPage.unavailable")
   })
 })
 

@@ -1222,6 +1222,7 @@ export const hu = {
       "A kártya a vásárlástól számított 12 hónapig használható, több részletben is.",
     payNote: "Csak bankkártyával fizethető, és külön kosárban vehető meg.",
     submit: "Tovább a pénztárhoz",
+    unavailable: "Ajándékkártya most nem vásárolható.",
     errorDesign: "Válassz egy kártyadizájnt.",
     errorAmount:
       "Ezt az összeget nem tudjuk kártyára tenni. Válassz egy címletet, vagy adj meg más összeget.",

@@ -119,11 +119,15 @@ export const budapestiIdopontIso = (
   return new Date(pillanat).toISOString()
 }
 
+/** A webshop kódja, ha kártya most nem vehető (`GIFT_CARD_SALE_OFF`); a pénztár a hibaüzenetben keresi (`penztar-uzenet.ts`). */
+export const KARTYA_NEM_VEHETO_KOD = "gift_card_sale_off"
+
 /**
  * A webshop válaszkódja a szótár kulcsa (a kártya-beváltás mintájára): a vevő a saját nyelvén kapja a mondatot. Minden kódhoz sor
  * áll (`bolt-4xx-kodok.spec.ts` méri); ismeretlen kód vagy hálózati hiba: az általános mondat, ami nem a vevő választását hibáztatja.
  */
 const VASARLAS_KODOK: Record<string, Key> = {
+  [KARTYA_NEM_VEHETO_KOD]: "giftCardPage.unavailable",
   gift_card_design_invalid: "giftCardPage.errorDesign",
   gift_card_amount_invalid: "giftCardPage.errorAmount",
   gift_card_message_too_long: "giftCardPage.errorMessage",

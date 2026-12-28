@@ -16,7 +16,9 @@ import {
   validateGiftCardPurchase,
   designOffered,
   GIFT_CARD_DESIGN_MESSAGE,
+  GIFT_CARD_SALE_OFF,
 } from "../../../../../workflows/utils/gift-card-purchase"
+import { giftCardCaptureAllowed, trialDesignsTaken } from "../../../../../workflows/utils/gift-card-purchase-operations"
 import { loyaltyCredits } from "../../../../../workflows/utils/loyalty/loyalty-credit"
 import type { StorePostCartGiftCardPurchaseType } from "./validators"
 
@@ -43,9 +45,13 @@ const loadCart = async (scope: MedusaRequest["scope"], id: string): Promise<Cart
  * is paid (slice S2).
  *
  * 400 a choice the shop does not take (the code names the field); 404 no cart; 409 already ordered, goods in the cart, or a gift card or
- * points already paying it.
+ * points already paying it, or gift cards not on sale now.
  */
 export const POST = async (req: MedusaRequest<StorePostCartGiftCardPurchaseType>, res: MedusaResponse) => {
+  if (!giftCardCaptureAllowed()) {
+    res.status(409).json(GIFT_CARD_SALE_OFF)
+    return
+  }
   const cart = await loadCart(req.scope, req.params.id)
   if (!cart) {
     res.status(404).json({ code: "cart_not_found", message: "Nincs ilyen kosár." })
@@ -70,11 +76,11 @@ export const POST = async (req: MedusaRequest<StorePostCartGiftCardPurchaseType>
     res.status(400).json(checked.refusal)
     return
   }
-  // S3: once the OS has written designs, only an active one (an empty list: S1's shape check alone)
+  // S3: only an active design; with a Stripe test key and no design at all, S1's shape check alone
   const offered = await req.scope
     .resolve<GiftCardModuleService>(GIFT_CARD_MODULE)
     .listGiftCardDesigns({ active: true }, { select: ["slug"] })
-  if (!designOffered(checked.purchase.design_id, offered.map((design) => design.slug))) {
+  if (!designOffered(checked.purchase.design_id, offered.map((design) => design.slug), trialDesignsTaken())) {
     res.status(400).json({ code: "gift_card_design_invalid", message: GIFT_CARD_DESIGN_MESSAGE })
     return
   }

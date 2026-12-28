@@ -152,11 +152,23 @@ export const validateGiftCardPurchase = (
 }
 
 /**
- * THE DESIGN MUST BE ONE ON OFFER (slice S3): once the OS has written designs, a purchase takes only an active one's slug. Before
- * that (no active design at all), any well-formed design passes, as in S1: the storefront shows its own trial cards.
+ * GIFT CARDS ARE NOT ON SALE NOW (card 7d973b2c): the switch that lets their money be captured is off (`giftCardCaptureAllowed`). A card
+ * sold then would be an order whose card is never made, so nothing takes it: not the cart, not the card payment, not the placement.
  */
-export const designOffered = (designId: string, activeSlugs: readonly string[]): boolean =>
-  activeSlugs.length === 0 || activeSlugs.includes(designId)
+export const GIFT_CARD_SALE_OFF: GiftCardPurchaseRefusal = {
+  code: "gift_card_sale_off",
+  message: "Ajándékkártya most nem vásárolható.",
+}
+/** The same where only the message travels (the payment start and the placement): the storefront finds the code in it, as `piece_held:`. */
+export const GIFT_CARD_SALE_OFF_MESSAGE = `${GIFT_CARD_SALE_OFF.code}: ${GIFT_CARD_SALE_OFF.message}`
+
+/**
+ * THE DESIGN MUST BE ONE ON OFFER (slice S3): once the OS has written designs, a purchase takes only an active one's slug. Before
+ * that (no active design at all) a shop with a Stripe TEST key takes any well-formed design (`trialDesigns`), as in S1: the
+ * storefront shows its own trial cards. With a live key an empty list offers nothing (card 7d973b2c).
+ */
+export const designOffered = (designId: string, activeSlugs: readonly string[], trialDesigns: boolean): boolean =>
+  activeSlugs.length === 0 ? trialDesigns : activeSlugs.includes(designId)
 
 export const GIFT_CARD_DESIGN_MESSAGE = "Válassz egy kártyadizájnt."
 

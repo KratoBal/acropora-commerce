@@ -1,4 +1,5 @@
 import type { Key } from "@lib/i18n/dictionary"
+import { KARTYA_NEM_VEHETO_KOD } from "./ajandekkartya-vasarlas"
 import { hibaAllapota, SAJAT_KEDVEZMENY_KUPON_KOD } from "./kedvezmeny-uzenet"
 import { FOGLALT_KOD, foglaltNevek } from "./kosar-foglalas"
 
@@ -170,6 +171,9 @@ export const RENDELES_JOGI_HIANY =
 export const RENDELES_DARAB_FOGLALT =
   "Ezt a darabot közben egy másik kosár tartja, ezért most nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot."
 
+/** Regi kosarban maradt ajandekkartya, amikor kartya nem veheto (7d973b2c): a hatter a zarolas elott allitja meg. */
+export const RENDELES_KARTYA_NEM_VEHETO = "Ajándékkártya most nem vásárolható."
+
 /**
  * A leadas hibajanak mondata: a bontas kedvezmeny-kodjara a sajat mondata
  * (itt biztonsagos az ujraprobalas, mert semmi nem adodott le), minden masra a
@@ -181,6 +185,8 @@ export function rendelesHibaUzenet(hiba: unknown): string {
   // a belépés előtt felvett kupon a lezáráson akad meg (20713f62): ugyanaz a mondat, mint a kódmezőnél
   if (szoveg.includes(SAJAT_KEDVEZMENY_KUPON_KOD))
     return RENDELES_SAJAT_KEDVEZMENY_KUPON
+  if (szoveg.includes(`${KARTYA_NEM_VEHETO_KOD}:`))
+    return RENDELES_KARTYA_NEM_VEHETO
   if (szoveg.includes(`${FOGLALT_KOD}:`)) return RENDELES_DARAB_FOGLALT
   if (szoveg.includes(`${AR_VALTOZOTT_KOD}:`)) return RENDELES_AR_VALTOZOTT
   return szoveg.includes(BONTAS_KEDVEZMENY_KOD)
@@ -202,6 +208,8 @@ export function rendelesHibaKod(hiba: unknown): Key {
     return "checkoutPayment.errLegalMissing"
   if (szoveg.includes(SAJAT_KEDVEZMENY_KUPON_KOD))
     return "checkoutPayment.errPersonalDiscountCoupon"
+  if (szoveg.includes(`${KARTYA_NEM_VEHETO_KOD}:`))
+    return "giftCardPage.unavailable"
   if (szoveg.includes(`${FOGLALT_KOD}:`))
     return foglaltNevek(szoveg)
       ? "checkoutPayment.errPieceHeldNamed"
@@ -255,4 +263,5 @@ export const FIZETES_KULCSOK: readonly [Key, string][] = [
   ["checkoutPayment.errLegalMissing", RENDELES_JOGI_HIANY],
   ["checkoutPayment.errPieceHeld", RENDELES_DARAB_FOGLALT],
   ["checkoutPayment.errAszfSave", ASZF_ROGZITES_HIBA],
+  ["giftCardPage.unavailable", RENDELES_KARTYA_NEM_VEHETO],
 ]

@@ -2318,6 +2318,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Continue to checkout"
   },
   {
+    "key": "giftCardPage.unavailable",
+    "group": "penztar",
+    "hu": "Ajándékkártya most nem vásárolható.",
+    "en": "Gift cards are not on sale right now."
+  },
+  {
     "key": "giftCardPage.errorDesign",
     "group": "penztar",
     "hu": "Válassz egy kártyadizájnt.",

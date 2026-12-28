@@ -1180,6 +1180,7 @@ export const en: Dictionary = {
       "The card can be used for 12 months from the purchase, in several parts.",
     payNote: "It can be paid by card only, in a cart of its own.",
     submit: "Continue to checkout",
+    unavailable: "Gift cards are not on sale right now.",
     errorDesign: "Choose a card design.",
     errorAmount:
       "This amount cannot go on a card. Choose one of the amounts, or enter another.",

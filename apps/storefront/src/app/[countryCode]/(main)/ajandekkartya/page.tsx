@@ -10,14 +10,18 @@ type Props = { params: Promise<{ countryCode: string }> }
 
 /**
  * AZ AJÁNDÉKKÁRTYA OLDALA (`/hu/ajandekkartya`, kártya fc2b3d19, S4): a vevő itt választja ki a kártyát, és innen a pénztárba
- * megy, szállítás nélkül. TESZT KIRAKAT: nem indexelhető, menü- és lábléc-link nélkül, amíg Balázs az élesítésről nem dönt.
+ * megy, szállítás nélkül. Ha kártya most nem vehető (a webshop `on_sale: false` válasza, kártya 7d973b2c), a lap csak ezt mondja: sem űrlap,
+ * sem próbakártya nem áll rajta. TESZT KIRAKAT: nem indexelhető, menü- és lábléc-link nélkül, amíg Balázs az élesítésről nem dönt.
  */
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { countryCode } = await props.params
-  const t = await vevoiForditas(localeOf(countryCode))
+  const [t, { veheto }] = await Promise.all([
+    vevoiForditas(localeOf(countryCode)),
+    ajandekkartyaDizajnok(),
+  ])
   return {
     title: t("giftCardPage.title"),
-    description: t("giftCardPage.lead"),
+    description: t(veheto ? "giftCardPage.lead" : "giftCardPage.unavailable"),
     robots: { index: false, follow: true },
   }
 }
@@ -33,16 +37,21 @@ export default async function AjandekkartyaOldal(props: Props) {
   const { countryCode } = await props.params
   const locale = localeOf(countryCode)
   const t = await vevoiForditas(locale)
-  const dizajnok = kirakatDizajnok(await ajandekkartyaDizajnok(), locale, t)
+  const { dizajnok, veheto } = await ajandekkartyaDizajnok()
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-8 small:px-16 small:py-[52px]">
       <h1 className="pb-3 font-kiemelt text-[40px] font-normal leading-[44px] tracking-[-0.01em] text-acr-ink small:text-[58px] small:leading-[62px]">
         {t("giftCardPage.title")}
       </h1>
-      <p className="max-w-[720px] pb-8 text-[16px] leading-[26px] text-acr-slate">
-        {t("giftCardPage.lead")}
+      <p
+        className="max-w-[720px] pb-8 text-[16px] leading-[26px] text-acr-slate"
+        data-testid="ajandekkartya-bevezeto"
+      >
+        {t(veheto ? "giftCardPage.lead" : "giftCardPage.unavailable")}
       </p>
-      <AjandekkartyaUrlap dizajnok={dizajnok} />
+      {veheto ? (
+        <AjandekkartyaUrlap dizajnok={kirakatDizajnok(dizajnok, locale, t)} />
+      ) : null}
     </div>
   )
 }
