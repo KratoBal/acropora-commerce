@@ -1,3 +1,4 @@
+import type { OrderLocale } from "./order-locale"
 import type { GiftCardPurchaseRecord, GiftCardPurchaseState, GiftCardPurchasePatch } from "../../modules/gift-card/service"
 import type { GiftCardPurchase } from "./gift-card-purchase"
 import type { PlainCaptureResult } from "./plain-stripe-capture"
@@ -79,6 +80,8 @@ export type GiftCardRunOperations = {
   /** The rows with something left to do: placed, paid, issuing, and sent ones whose buyer mails are not out. */
   open(): Promise<GiftCardPurchaseRow[]>
   capture(orderId: string): Promise<PlainCaptureResult>
+  /** The order's language, for the three mails (Hungarian when it names none). */
+  orderLocale(orderId: string): Promise<OrderLocale>
   /** The order was canceled: a paid card not yet issued is never issued (the refund is the staff's, as for any order). */
   orderCanceled(orderId: string): Promise<boolean>
   step(input: { id: string; from: GiftCardPurchaseState; to: GiftCardPurchaseState; patch?: GiftCardPurchasePatch }): Promise<boolean>
@@ -249,6 +252,8 @@ const advance = async (row: GiftCardPurchaseRow, ops: GiftCardRunOperations, rep
   }
 
   if (!ops.mailOn) return
+  // a failed read must not hold a card back: Hungarian, as for an order without a language
+  const locale = await ops.orderLocale(row.order_id).catch(() => "hu" as const)
 
   // 3. CONFIRM (the buyer's receipt; it carries no code)
   if (!row.confirmed_at && (state === "paid" || state === "issuing" || state === "sent")) {
@@ -266,6 +271,7 @@ const advance = async (row: GiftCardPurchaseRow, ops: GiftCardRunOperations, rep
           to_self: row.to_self,
           send_at: row.send_at,
           expires_at: row.expires_at,
+          locale,
         }),
       })
     }
@@ -321,6 +327,7 @@ const advance = async (row: GiftCardPurchaseRow, ops: GiftCardRunOperations, rep
           expires_at: row.expires_at,
           shop_url: ops.shopUrl,
           image_url: await ops.designImage(row.design_id).catch(() => null),
+          locale,
         }),
       })
       delivered = true
@@ -356,7 +363,7 @@ const advance = async (row: GiftCardPurchaseRow, ops: GiftCardRunOperations, rep
         template: "gift-card-delivered",
         idempotency_key: key,
         resource_id: row.order_id,
-        content: renderGiftCardDeliveredMail({ display_id: row.display_id, amount: row.amount, recipient_email: row.recipient_email }),
+        content: renderGiftCardDeliveredMail({ display_id: row.display_id, amount: row.amount, recipient_email: row.recipient_email, locale }),
       })
     }
     await ops.step({ id: row.id, from: "sent", to: "sent", patch: { notified_at: now } })

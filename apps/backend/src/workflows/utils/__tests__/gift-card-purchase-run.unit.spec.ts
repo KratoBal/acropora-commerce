@@ -53,6 +53,7 @@ type World = {
   capture: (orderId: string) => Promise<PlainCaptureResult>
   sendFails: (mail: MailToSend) => "ok" | "throw" | "throw_after_delivery"
   canceled: Set<string>
+  locales: Record<string, "hu" | "en">
   mailOn: boolean
   captureAllowed: boolean
   images: Record<string, string>
@@ -68,6 +69,7 @@ const world = (over: Partial<World> = {}): World => ({
   capture: async () => ({ captured: true, amount: 10_000 }),
   sendFails: () => "ok",
   canceled: new Set(),
+  locales: {},
   mailOn: true,
   captureAllowed: true,
   images: {},
@@ -101,6 +103,7 @@ const opsOf = (w: World): GiftCardRunOperations => ({
       )
       .map((row) => ({ ...row })),
   capture: (orderId) => w.capture(orderId),
+  orderLocale: async (orderId) => w.locales[orderId] ?? "hu",
   orderCanceled: async (orderId) => w.canceled.has(orderId),
   step: async ({ id, from, to, patch }) => {
     const row = w.rows.find((candidate) => candidate.id === id)
@@ -410,5 +413,27 @@ describe("the row an order records", () => {
     expect(addMonths(new Date("2027-01-31T10:00:00Z"), 1)).toEqual(new Date("2027-02-28T10:00:00Z"))
     expect(addMonths(new Date("2028-02-29T10:00:00Z"), 12)).toEqual(new Date("2029-02-28T10:00:00Z"))
     expect(addMonths(new Date("2026-12-12T20:00:00Z"), 12)).toEqual(new Date("2027-12-12T20:00:00Z"))
+  })
+})
+
+describe("the language of the three mails (card 125456f5)", () => {
+  it("an English order gets all three in English", async () => {
+    const w = world({ locales: { order_gc1: "en" } })
+    await run(w)
+    expect(w.mails.map((mail) => mail.content.subject)).toEqual([
+      "You bought a gift card (#501)",
+      "You have received a gift card",
+      "We have sent the gift card (#501)",
+    ])
+  })
+
+  it("an order without a language stays Hungarian", async () => {
+    const w = world()
+    await run(w)
+    expect(w.mails.map((mail) => mail.content.subject)).toEqual([
+      "Megvetted az ajándékkártyát (#501)",
+      "Ajándékkártyát kaptál",
+      "Elküldtük az ajándékkártyát (#501)",
+    ])
   })
 })

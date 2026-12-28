@@ -58,6 +58,12 @@ describe("preparePaymentSucceededMail", () => {
     })
   })
 
+  it("a gift-card order's facts say so (card 125456f5): the OS then speaks of no parcel", async () => {
+    const order = { id: "order_1", display_id: 38, email: "vevo@example.hu", digital: true }
+    const result = await preparePaymentSucceededMail("pay_1", deps(payment({ order })))
+    expect(result).toMatchObject({ mail: { render: { facts: { display_id: 38, amount: 39400, digital: true } } } })
+  })
+
   it("a card order charged in two parts gets two mails, each with ITS charge and its own key (not the running total)", async () => {
     const captures = [
       { id: "cap_1", amount: 10000, created_at: "2026-12-17T09:00:00.000Z" },
