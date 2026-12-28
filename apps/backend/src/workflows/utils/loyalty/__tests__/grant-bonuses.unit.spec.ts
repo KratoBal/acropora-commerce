@@ -72,6 +72,23 @@ describe("grantLoyaltyBonuses", () => {
     }
   })
 
+  it("with ACROPORA_NEWSLETTER_IMPORTED_NO_BONUS on, a row taken over from the old list earns no newsletter bonus; others do", async () => {
+    const imported = { email: "vevo@example.hu", status: "confirmed", source: "mailchimp-import" }
+    const before = process.env.ACROPORA_NEWSLETTER_IMPORTED_NO_BONUS
+    try {
+      delete process.env.ACROPORA_NEWSLETTER_IMPORTED_NO_BONUS
+      expect((await grantLoyaltyBonuses(make({ rows: ON, subscribers: [imported] }).container as never, "cus_1")).newsletter.status).toBe("credited")
+      process.env.ACROPORA_NEWSLETTER_IMPORTED_NO_BONUS = "on"
+      const outcome = await grantLoyaltyBonuses(make({ rows: ON, subscribers: [imported] }).container as never, "cus_1")
+      expect([outcome.newsletter, outcome.signup.status]).toEqual([{ status: "none_due" }, "credited"])
+      const own = { ...imported, source: "footer" }
+      expect((await grantLoyaltyBonuses(make({ rows: ON, subscribers: [own] }).container as never, "cus_1")).newsletter.status).toBe("credited")
+    } finally {
+      if (before === undefined) delete process.env.ACROPORA_NEWSLETTER_IMPORTED_NO_BONUS
+      else process.env.ACROPORA_NEWSLETTER_IMPORTED_NO_BONUS = before
+    }
+  })
+
   it("the newsletter bonus needs a CONFIRMED subscription of the customer's address (case-insensitive); a pending or missing one pays nothing", async () => {
     const confirmed = make({ rows: ON, subscribers: [{ email: "vevo@example.hu", status: "confirmed" }] })
     const paid = await grantLoyaltyBonuses(confirmed.container as never, "cus_1")
