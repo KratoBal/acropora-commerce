@@ -145,3 +145,41 @@ describe("googleKezdes: the registration button needs the ÁSZF checkbox on the 
     vi.unstubAllGlobals()
   })
 })
+
+// a kosárból indult Google-belépés a zárt lista kulcsát sütiben viszi magával (kártya 125456f5)
+describe("googleKezdes: the way back after Google", () => {
+  const kezd = async (vissza: string | null) => {
+    mock.suti.mockClear()
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          location:
+            "https://accounts.google.com/o/oauth2/v2/auth?state=abc123def456ghi789",
+        }),
+      ),
+    )
+    const f = new FormData()
+    f.set("kozeg", "hu")
+    f.set("mod", "belepes")
+    if (vissza !== null) f.set("vissza", vissza)
+    await expect(googleKezdes(f)).rejects.toThrow("NEXT_REDIRECT")
+    vi.unstubAllGlobals()
+    return mock.suti.mock.calls.find(([nev]) => nev === "_belepes_vissza")!
+  }
+
+  it("keeps a listed key for the callback", async () => {
+    const [, ertek, beallitas] = await kezd("kosar")
+    expect(ertek).toBe("kosar")
+    expect(beallitas).toMatchObject({ httpOnly: true, path: "/" })
+    expect(beallitas.maxAge).toBeGreaterThan(0)
+  })
+
+  it("drops anything else, and an earlier attempt's key with it", async () => {
+    for (const vissza of [null, "https://example.com", "/cart"]) {
+      const [, ertek, beallitas] = await kezd(vissza)
+      expect(ertek).toBe("")
+      expect(beallitas.maxAge).toBe(-1)
+    }
+  })
+})

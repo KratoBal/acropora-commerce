@@ -3,6 +3,7 @@
 import { BOLT_CIME, BOLT_KULCS } from "@lib/config"
 import { boltKeres } from "@lib/util/bolt-keres"
 import { getBaseURL } from "@lib/util/env"
+import { VISSZA_SUTI, visszaKulcsE } from "@lib/util/belepes-vissza"
 import {
   GOOGLE_ALLAPOT_MP,
   GOOGLE_ALLAPOT_SUTI,
@@ -61,6 +62,15 @@ export async function googleKezdes(formData: FormData): Promise<void> {
       path: "/",
     },
   )
+  // ahonnan a vevo jott (kartya 125456f5): csak a zart lista kulcsa marad meg; egy korabbi probalkozase nem oroklodik
+  const vissza = formData.get("vissza")
+  jar.set(VISSZA_SUTI, visszaKulcsE(vissza) ? vissza : "", {
+    maxAge: visszaKulcsE(vissza) ? GOOGLE_ALLAPOT_MP : -1,
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+  })
   redirect(cim)
 }
 
