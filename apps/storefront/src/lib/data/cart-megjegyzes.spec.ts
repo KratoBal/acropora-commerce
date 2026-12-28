@@ -22,6 +22,8 @@ import {
   TELEFON_MENTES_HIBA,
 } from "@lib/util/penztar-uzenet"
 
+import compareAddresses from "@lib/util/compare-addresses"
+
 import { mentsMegjegyzeseket, mentsSzallitasiTelefont } from "./cart"
 
 afterEach(() => vi.clearAllMocks())
@@ -113,5 +115,55 @@ describe("mentsSzallitasiTelefont", () => {
       uzenet: TELEFON_MENTES_HIBA,
       kod: "checkoutShipping.errorPhoneSave",
     })
+  })
+
+  // barracuda, #1311: the "same as billing" box stays on only if the two addresses still compare equal after the save
+  const cim = {
+    first_name: "Anna",
+    last_name: "Proba",
+    address_1: "Fő utca 1.",
+    company: null,
+    postal_code: "1111",
+    city: "Budapest",
+    country_code: "hu",
+    province: null,
+    phone: null,
+  }
+  const kuldott = () =>
+    (sdk.store.cart.update.mock.calls[0] as unknown[])[1] as {
+      shipping_address: Record<string, unknown>
+      billing_address?: Record<string, unknown>
+    }
+
+  it("equal addresses get the number on both, and still compare equal; the billing tax id stays", async () => {
+    sdk.client.fetch.mockResolvedValueOnce({
+      cart: {
+        id: "cart_1",
+        shipping_address: { id: "a1", ...cim },
+        billing_address: {
+          id: "a2",
+          ...cim,
+          metadata: { tax_id: "12345678-1-42" },
+        },
+      },
+    })
+    await mentsSzallitasiTelefont("cart_1", "+36201234567")
+    const { shipping_address, billing_address } = kuldott()
+    expect(billing_address!.phone).toBe("+36201234567")
+    expect(billing_address!.metadata).toEqual({ tax_id: "12345678-1-42" })
+    expect(compareAddresses(shipping_address, billing_address!)).toBe(true)
+  })
+
+  it("a different billing address is not touched", async () => {
+    sdk.client.fetch.mockResolvedValueOnce({
+      cart: {
+        id: "cart_1",
+        shipping_address: { id: "a1", ...cim },
+        billing_address: { id: "a2", ...cim, address_1: "Másik utca 2." },
+      },
+    })
+    await mentsSzallitasiTelefont("cart_1", "+36201234567")
+    expect(kuldott().shipping_address.phone).toBe("+36201234567")
+    expect(kuldott()).not.toHaveProperty("billing_address")
   })
 })

@@ -200,7 +200,11 @@ export default async function FizetesiOldal({
       lehetosegek={lehetosegek}
       osztaly={osztaly}
       szemelyesAtvetel={szemelyesAtvetel}
-      telefonHianyzik={hianyzikASzallitasiTelefon(cart, opciok)}
+      // a 3-D Secure return places the order on this page, with the money already held (the backend lets it through too): the
+      // phone guard does not take the buyer away from it (barracuda, #1311)
+      telefonHianyzik={
+        !visszateresMegerositve && hianyzikASzallitasiTelefon(cart, opciok)
+      }
     />
   )
 }
