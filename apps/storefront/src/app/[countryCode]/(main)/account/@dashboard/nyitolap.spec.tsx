@@ -30,6 +30,20 @@ describe("a fiók nyitólapja", () => {
     await expect(lap()).rejects.toThrow("REDIRECT /hu/account/orders")
   })
 
+  // a kosárból indult belépés a kosárba visz vissza; ami nincs a zárt listán, az nem cím (kártya 125456f5)
+  it("aki a kosárból lépett be, a kosárba megy, más érték a rendelésekre", async () => {
+    vevo.retrieveCustomer.mockResolvedValue({ id: "cus_1" })
+    const vele = (vissza: string) =>
+      AccountStart({
+        params: Promise.resolve({ countryCode: "hu" }),
+        searchParams: Promise.resolve({ vissza }),
+      })
+    await expect(vele("kosar")).rejects.toThrow("REDIRECT /hu/cart")
+    await expect(vele("https://example.com")).rejects.toThrow(
+      "REDIRECT /hu/account/orders",
+    )
+  })
+
   it("bejelentkezés nélkül nem irányít át", async () => {
     vevo.retrieveCustomer.mockRejectedValue(new Error("401"))
     await expect(lap()).rejects.toThrow("NOT_FOUND")

@@ -1,11 +1,22 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-const nav = vi.hoisted(() => ({ kozeg: "hu", google: null as string | null }))
+const nav = vi.hoisted(() => ({
+  kozeg: "hu",
+  google: null as string | null,
+  vissza: null as string | null,
+}))
 vi.mock("next/navigation", () => ({
   useParams: () => ({ countryCode: nav.kozeg }),
   useSearchParams: () =>
-    new URLSearchParams(nav.google ? `google=${nav.google}` : ""),
+    new URLSearchParams(
+      [
+        nav.google ? `google=${nav.google}` : "",
+        nav.vissza ? `vissza=${nav.vissza}` : "",
+      ]
+        .filter(Boolean)
+        .join("&"),
+    ),
 }))
 vi.mock("@lib/data/customer", () => ({ login: vi.fn(), signup: vi.fn() }))
 vi.mock("@lib/data/google-login", () => ({ googleKezdes: vi.fn() }))
@@ -17,6 +28,7 @@ afterEach(() => {
   cleanup()
   nav.kozeg = "hu"
   nav.google = null
+  nav.vissza = null
 })
 
 /**
@@ -130,5 +142,25 @@ describe("a Google-gomb a belépő oldalon", () => {
     nav.google = "valami-mas"
     render(<LoginTemplate google />)
     expect(screen.queryByTestId("google-uzenet")).toBeNull()
+  })
+})
+
+// a kosárból indult belépésnél a gomb a visszautat is elküldi; ami nincs a zárt listán, azt nem (kártya 125456f5)
+describe("a Google-gomb a visszaúttal", () => {
+  const mezo = () =>
+    screen
+      .getByTestId("google-urlap")
+      .querySelector<HTMLInputElement>('input[name="vissza"]')
+
+  it("sends the listed key with the form", () => {
+    nav.vissza = "kosar"
+    render(<LoginTemplate google />)
+    expect(mezo()?.value).toBe("kosar")
+  })
+
+  it("sends nothing otherwise", () => {
+    nav.vissza = "https://example.com"
+    render(<LoginTemplate google />)
+    expect(mezo()).toBeNull()
   })
 })

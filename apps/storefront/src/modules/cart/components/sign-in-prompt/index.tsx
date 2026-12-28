@@ -17,7 +17,7 @@ const SignInPrompt = async ({ countryCode }: { countryCode: string }) => {
         <p className="text-body text-tk-muted">{t("cartPage.signInText")}</p>
       </div>
       <LocalizedClientLink
-        href="/account"
+        href="/account?vissza=kosar"
         className={BTN_SECONDARY}
         data-testid="sign-in-button"
       >

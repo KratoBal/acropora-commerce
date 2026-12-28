@@ -2,10 +2,11 @@
 
 import { googleKezdes } from "@lib/data/google-login"
 import { useTranslate } from "@lib/i18n/use-translate"
+import { visszaKulcsE } from "@lib/util/belepes-vissza"
 import type { GoogleMod } from "@lib/util/google-login"
 import { useA2 } from "@modules/common/a2-context"
 import { BTN_SECONDARY } from "@modules/common/megjelenes"
-import { useParams } from "next/navigation"
+import { useParams, useSearchParams } from "next/navigation"
 
 import AszfPipa from "../auth/aszf-pipa"
 import { useFormStatus } from "react-dom"
@@ -39,6 +40,8 @@ export default function GoogleGomb({ mod }: { mod: GoogleMod }) {
   const t = useTranslate()
   const a2 = useA2()
   const { countryCode } = useParams() as { countryCode: string }
+  // ahonnan a vevo jott (kartya 125456f5): a Google-ut vegen is oda megy vissza
+  const vissza = useSearchParams().get("vissza")
   return (
     <form
       action={googleKezdes}
@@ -47,6 +50,9 @@ export default function GoogleGomb({ mod }: { mod: GoogleMod }) {
     >
       <input type="hidden" name="kozeg" value={countryCode} />
       <input type="hidden" name="mod" value={mod} />
+      {visszaKulcsE(vissza) ? (
+        <input type="hidden" name="vissza" value={vissza} />
+      ) : null}
       <p
         className={
           a2
