@@ -9,10 +9,16 @@ import { renderOrderPlacedMail, type MailOrder } from "../order-placed-mail"
   a coupon was nowhere. Red when a card, a coupon or points are missing from the facts or from the text, or when a coupon
   is shown and the line above it is already reduced.
 */
+// the fake answers with the fields the loader ASKED for, as the real query does: a field the code reads and forgets to ask
+// for is missing here too (the order's language was read from a `metadata` nobody asked for)
+const asked = (order: unknown, fields: string[]) => {
+  const roots = new Set(fields.map((field) => field.split(".")[0]!.replace(/^[*+]/, "")))
+  return Object.fromEntries(Object.entries(order as Record<string, unknown>).filter(([key]) => roots.has(key)))
+}
 const containerWith = (order: unknown) =>
   ({
     resolve: (key: string) => {
-      if (key === "query") return { graph: async () => ({ data: [order] }) }
+      if (key === "query") return { graph: async ({ fields }: { fields: string[] }) => ({ data: [asked(order, fields)] }) }
       throw new Error(`unexpected ${key}`)
     },
   }) as never

@@ -51,6 +51,8 @@ const ORDER_FIELDS = [
   "status",
   "display_id",
   "email",
+  // the language of the order (`storefront_locale`): an English mail names a gift card line in English
+  "metadata",
   "total",
   "items.id",
   "items.title",
