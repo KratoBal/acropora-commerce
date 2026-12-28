@@ -1,4 +1,4 @@
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { updateOrderWorkflow } from "@medusajs/medusa/core-flows"
 
@@ -99,4 +99,31 @@ export const saveShippingTracking = async (
     input: { id: orderId, metadata, user_id: userId },
   })
   return "saved"
+}
+
+export type ClearTrackingResult = "cleared" | "unchanged" | "not_found"
+
+/**
+ * A CANCELLED PARCEL'S NUMBER OFF THE ORDER (card 16852913). The customer's page reads the stored number as "the parcel left":
+ * with a dead number it shows a parcel that is not coming, and offers a withdrawal and a problem report for it.
+ *
+ * ONLY THE NAMED NUMBER: another one is a newer parcel's, and stays. THROUGH THE ORDER MODULE, NOT THE UPDATE WORKFLOW:
+ * `updateOrderWorkflow` refuses a canceled order, and an order is often called off before its parcel. An empty text removes a
+ * key (see `trackingPatch`), the other keys are not sent.
+ */
+export const clearShippingTracking = async (
+  container: MedusaContainer,
+  orderId: string,
+  trackingNumber: string,
+): Promise<ClearTrackingResult> => {
+  const { data } = await container
+    .resolve(ContainerRegistrationKeys.QUERY)
+    .graph({ entity: "order", filters: { id: orderId }, fields: ["id", "metadata"] })
+  const order = data?.[0] as { metadata?: Record<string, unknown> | null } | undefined
+  if (!order) return "not_found"
+  if (trackingOf(order.metadata)?.number !== trackingNumber) return "unchanged"
+  await container.resolve(Modules.ORDER).updateOrders([
+    { id: orderId, metadata: { [TRACKING_CARRIER_KEY]: "", [TRACKING_NUMBER_KEY]: "", [TRACKING_URL_KEY]: "" } },
+  ])
+  return "cleared"
 }

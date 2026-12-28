@@ -49,7 +49,7 @@ import {
   AdminResendOrderStatusNotification,
   AdminTransitionOrderBusinessStatus,
 } from "./admin/order-business-status/validators";
-import { AdminOrderShippingNotice } from "./admin/order-shipping-notice/validators";
+import { AdminClearShippingTracking, AdminOrderShippingNotice } from "./admin/order-shipping-notice/validators";
 import { AdminPostOrderSplit } from "./admin/order-split/validators";
 import { AdminPostOrderStockSettlement } from "./admin/order-stock-settlement/validators";
 import { StorePostCartNotes } from "./store/cart-notes/validators";
@@ -459,6 +459,12 @@ export default defineMiddlewares({
       matcher: "/admin/order-shipping-notice/:order_id",
       method: "POST",
       middlewares: [validateAndTransformBody(AdminOrderShippingNotice)],
+    },
+    {
+      // The OS cancelled the parcel at the carrier: its number off the customer's page (card 16852913).
+      matcher: "/admin/order-shipping-notice/:order_id/clear",
+      method: "POST",
+      middlewares: [validateAndTransformBody(AdminClearShippingTracking)],
     },
     {
       matcher: "/admin/order-business-status/:order_id",
