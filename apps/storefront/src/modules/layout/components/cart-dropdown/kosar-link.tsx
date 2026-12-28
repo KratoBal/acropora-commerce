@@ -62,7 +62,8 @@ export const KosarLink = ({
       <LocalizedClientLink
         className="flex items-center gap-2.5 text-nav"
         href="/cart"
-        aria-label={`${kosarFelirat(darab, t)} · ${osszeg}`}
+        // the name holds what is seen, in that order ("2 5 000 Ft"): no separator a screen reader's match would not skip
+        aria-label={`${t("header.cart.label")}: ${darab} ${osszeg}`}
         data-testid="nav-cart-link"
       >
         <svg

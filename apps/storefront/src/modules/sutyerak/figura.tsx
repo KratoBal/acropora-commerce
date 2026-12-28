@@ -46,7 +46,10 @@ export function Figura({ fokusz }: { fokusz: boolean }) {
         ref={gomb}
         type="button"
         className="sk-nyit"
-        aria-label={t("sutyerak.open")}
+        // the name a screen reader hears holds the word on the button ("Kérdezz!"), so it can also be said aloud to press it
+        aria-label={
+          kicsi ? t("sutyerak.open") : `${t("sutyerak.badge")} Sutyerák`
+        }
         onClick={() => ablakNyitva.legyen(true)}
       >
         <Rajz poz="pihen" />

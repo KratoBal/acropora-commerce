@@ -144,6 +144,10 @@ describe("closed", () => {
     const figura = screen.getByTestId("sutyerak-figura")
     expect(figura.classList.contains("sk-kicsi")).toBe(kicsi)
     expect(figura.querySelector(".sk-nyit > b") === null).toBe(kicsi)
+    // a button with a word on it is named with that word; the small one keeps the full sentence
+    expect(figura.querySelector(".sk-nyit")!.getAttribute("aria-label")).toBe(
+      kicsi ? "Kérdezd Sutyerákot" : "Kérdezz! Sutyerák",
+    )
     expect(
       screen.queryByRole("button", { name: "Sutyerák elrejtése" }) === null,
     ).toBe(kicsi)

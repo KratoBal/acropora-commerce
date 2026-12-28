@@ -21,7 +21,7 @@ export default async function EloAllatAtvetel({
       <h2 className="text-[15px] font-semibold text-a2-ink">
         {t("ujKezdolap.pickupOnlyTitle")}
       </h2>
-      <p className="mt-1 text-[13px] leading-5 text-a2-slate">
+      <p className="mt-1 text-[13px] leading-5 text-a2-slate-dark">
         {t("ujKezdolap.pickupOnlyText", {
           hours: boltiNyitva(localeOf(countryCode)),
           address: CEG.cim,
