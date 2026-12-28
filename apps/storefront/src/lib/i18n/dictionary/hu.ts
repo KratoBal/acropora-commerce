@@ -1512,6 +1512,11 @@ export const hu = {
     toPayment: "Tovább a fizetéshez",
     chooseFirst: "A továbblépéshez válassz szállítási módot.",
     choosePointFirst: "A továbblépéshez válaszd ki az átvételi pontot.",
+    phoneHint: "A futár ezen a számon ér el.",
+    phoneFirst: "A továbblépéshez add meg a telefonszámodat.",
+    phoneInvalid: "Ez nem tűnik telefonszámnak (például +36 20 123 4567).",
+    errorPhoneSave:
+      "A telefonszámot most nem sikerült elmenteni. Próbáld újra.",
     summaryMode: "Mód",
     foxpostBlocked: "Ez a tétel nem küldhető automatába: {item}.",
     pickupBlocked:
@@ -1730,6 +1735,8 @@ export const hu = {
       "{title}: ezt a darabot közben egy másik kosár tartja, ezért most nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot.",
     errPersonalDiscountCoupon:
       "Ezt a kupont nem tudod felhasználni, mert saját kedvezményed van. Vedd le a kupont a kosárból, és próbáld újra.",
+    errPhoneMissing:
+      "A futáros és csomagpontos szállításhoz telefonszám kell. Menj vissza a Szállítás lépéshez, és add meg.",
     errPriceChanged:
       "Közben megváltozott egy ár (például lejárt vagy elindult egy akció), ezért a kosarad frissült. Nézd át az új végösszeget, és add le újra a rendelést; a kártyádat nem terheltük.",
     errSplitDiscount:

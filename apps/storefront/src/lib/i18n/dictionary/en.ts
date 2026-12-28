@@ -1471,6 +1471,11 @@ export const en: Dictionary = {
     toPayment: "Continue to payment",
     chooseFirst: "Choose a delivery method to continue.",
     choosePointFirst: "Choose a pickup point to continue.",
+    phoneHint: "The courier will reach you on this number.",
+    phoneFirst: "Add your phone number to continue.",
+    phoneInvalid:
+      "This does not look like a phone number (for example +36 20 123 4567).",
+    errorPhoneSave: "We could not save the phone number just now. Try again.",
     summaryMode: "Method",
     foxpostBlocked: "This item cannot be sent to a parcel locker: {item}.",
     pickupBlocked:
@@ -1681,6 +1686,8 @@ export const en: Dictionary = {
       "{title}: another cart is holding this piece right now, so you cannot order it yet. Try again later or choose a similar piece.",
     errPersonalDiscountCoupon:
       "You cannot use this coupon, because you have your own discount. Remove the coupon from the cart and try again.",
+    errPhoneMissing:
+      "Courier and pickup point deliveries need a phone number. Go back to the Delivery step and add it.",
     errPriceChanged:
       "A price changed in the meantime (for example a sale ended or started), so your cart was updated. Check the new total and place the order again; your card was not charged.",
     errSplitDiscount:

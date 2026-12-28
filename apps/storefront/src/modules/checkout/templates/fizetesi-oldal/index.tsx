@@ -22,6 +22,7 @@ import Rendelesed from "@modules/checkout/components/rendelesed"
 import SzallitasiCsoportok from "@modules/checkout/components/szallitasi-csoportok"
 import { kosarTetelUjjlenyomat } from "@lib/util/kosar-tetelek"
 import SzallitasMegerositesVedo from "@modules/checkout/components/szallitas-megerosites-vedo"
+import { hianyzikASzallitasiTelefon } from "@lib/util/szallitasi-telefon"
 
 /**
  * A FIZETESI OLDAL (Figma 209:3 desktop, 209:133 mobil; B hatokor, Balazs
@@ -53,8 +54,10 @@ export async function FizetesiOldalNezet({
   lehetosegek,
   osztaly,
   szemelyesAtvetel = false,
+  telefonHianyzik = false,
   visszateresMegerositve,
 }: {
+  telefonHianyzik?: boolean
   visszateresMegerositve?: boolean
   cart: HttpTypes.StoreCart
   /** the first path segment: `hu` (Hungarian) or `en-hu` (English) */
@@ -74,6 +77,7 @@ export async function FizetesiOldalNezet({
         kosarId={cart.id}
         kosarMod={cart.shipping_methods?.at(-1)?.shipping_option_id ?? null}
         kosarTetelek={kosarTetelUjjlenyomat(cart.items)}
+        telefonHianyzik={telefonHianyzik}
       />
       <div className="mx-auto max-w-[1440px] px-4 py-8 small:px-16 small:py-[52px]">
         <div className="pb-4">
@@ -196,6 +200,11 @@ export default async function FizetesiOldal({
       lehetosegek={lehetosegek}
       osztaly={osztaly}
       szemelyesAtvetel={szemelyesAtvetel}
+      // a 3-D Secure return places the order on this page, with the money already held (the backend lets it through too): the
+      // phone guard does not take the buyer away from it (barracuda, #1311)
+      telefonHianyzik={
+        !visszateresMegerositve && hianyzikASzallitasiTelefon(cart, opciok)
+      }
     />
   )
 }

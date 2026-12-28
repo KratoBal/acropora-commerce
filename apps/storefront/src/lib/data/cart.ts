@@ -30,6 +30,8 @@ import {
   kosarbaTehetoMennyiseg,
   type KosarbaTetel,
 } from "@modules/products/components/product-actions/minimum-order-quantity"
+import compareAddresses from "@lib/util/compare-addresses"
+import { hasznalhatoTelefon } from "@lib/util/szallitasi-telefon"
 import {
   ASZF_ROGZITES_HIBA,
   ASZF_ROGZITES_HIBA_KOD,
@@ -38,6 +40,8 @@ import {
   fizetesHibaUzenet,
   MEGJEGYZES_MENTES_HIBA,
   MEGJEGYZES_MENTES_HIBA_KOD,
+  TELEFON_MENTES_HIBA,
+  TELEFON_MENTES_HIBA_KOD,
   rendelesHibaKod,
   rendelesHibaParameterek,
   rendelesHibaUzenet,
@@ -933,6 +937,71 @@ export async function mentsMegjegyzeseket(
       ok: false,
       uzenet: MEGJEGYZES_MENTES_HIBA,
       kod: MEGJEGYZES_MENTES_HIBA_KOD,
+    }
+  }
+}
+
+/** A tarolt cim visszairhato alakja a telefonszammal: a kosar frissitese a teljes cimet irja. */
+const cimTelefonnal = (
+  cim: HttpTypes.StoreCartAddress,
+  telefon: string,
+): HttpTypes.StoreAddAddress => ({
+  first_name: cim.first_name ?? "",
+  last_name: cim.last_name ?? "",
+  address_1: cim.address_1 ?? "",
+  address_2: cim.address_2 ?? "",
+  company: cim.company ?? "",
+  postal_code: cim.postal_code ?? "",
+  city: cim.city ?? "",
+  country_code: cim.country_code ?? "",
+  province: cim.province ?? "",
+  phone: telefon,
+  ...(cim.metadata ? { metadata: cim.metadata } : {}),
+})
+
+/**
+ * A FUTARNAK SZANT TELEFONSZAM A SZALLITASI CIMRE (kartya 125456f5): a Szallitas lepes keri be, ha a cim lepesen kimaradt.
+ * HA A KET CIM EGYEZETT, a szam a szamlazasi cimre is rakerul (a sajat metaadataval, adoszam): kulonben a "megegyezik a
+ * szamlazasi cim" pipa a cim lepesre visszaterve magatol kikapcsolna, es egy kesobbi cimjavitas a szamlat a regi cimen hagyna
+ * (barracuda, #1311). Eltero szamlazasi cimhez nem nyulunk.
+ */
+export async function mentsSzallitasiTelefont(
+  cartId: string,
+  telefon: string,
+): Promise<PenztarEredmeny> {
+  const kosar = await retrieveCart(
+    cartId,
+    "id,*shipping_address,*billing_address",
+  ).catch(() => null)
+  const cim = kosar?.shipping_address
+  if (!cim || !hasznalhatoTelefon(telefon)) {
+    return {
+      ok: false,
+      uzenet: TELEFON_MENTES_HIBA,
+      kod: TELEFON_MENTES_HIBA_KOD,
+    }
+  }
+  const szam = telefon.trim()
+  const szamlazasi = kosar.billing_address
+  try {
+    await sdk.store.cart.update(
+      cartId,
+      {
+        shipping_address: cimTelefonnal(cim, szam),
+        ...(szamlazasi && compareAddresses(cim, szamlazasi)
+          ? { billing_address: cimTelefonnal(szamlazasi, szam) }
+          : {}),
+      },
+      {},
+      { ...(await getAuthHeaders()) },
+    )
+    updateTag(await getCacheTag("carts"))
+    return { ok: true }
+  } catch {
+    return {
+      ok: false,
+      uzenet: TELEFON_MENTES_HIBA,
+      kod: TELEFON_MENTES_HIBA_KOD,
     }
   }
 }

@@ -46,7 +46,8 @@ const kosar = (modok: unknown[] = []) =>
   ({
     id: "cart-1",
     email: "proba@example.com",
-    shipping_address: { id: "a1", country_code: "hu" },
+    // a courier method asks for a phone number (shipping-telefon.component.spec.tsx); this file is about the point picker
+    shipping_address: { id: "a1", country_code: "hu", phone: "+36201234567" },
     billing_address: { id: "a2", country_code: "hu" },
     shipping_methods: modok,
     currency_code: "huf",

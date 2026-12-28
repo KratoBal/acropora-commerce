@@ -133,6 +133,7 @@ import {
   aszfBeforeCardStart,
   aszfBeforePlaceOrder,
 } from "./require-aszf-acceptance";
+import { phoneBeforeCardSession, phoneBeforeCardStart, phoneBeforePlaceOrder } from "./require-delivery-phone";
 import { giftCardSaleBeforeCardStart, giftCardSaleBeforeSession } from "./refuse-gift-card-sale";
 import { paymentSessionUnderSplitLock } from "./payment-session-split-lock";
 
@@ -431,7 +432,7 @@ export default defineMiddlewares({
       // No ÁSZF acceptance on the cart: no shared PaymentIntent (aszf-guard.ts).
       matcher: "/store/carts/:id/stripe-start",
       method: "POST",
-      middlewares: [giftCardSaleBeforeCardStart, aszfBeforeCardStart],
+      middlewares: [giftCardSaleBeforeCardStart, aszfBeforeCardStart, phoneBeforeCardStart],
     },
     {
       // Medusa's own completion is open on the Store API and nothing in the shop uses it: no re-pricing, no gates
@@ -444,7 +445,7 @@ export default defineMiddlewares({
       // No ÁSZF acceptance on the cart: no order, unless a card is already held.
       matcher: "/store/carts/:id/complete-split",
       method: "POST",
-      middlewares: [aszfBeforePlaceOrder],
+      middlewares: [aszfBeforePlaceOrder, phoneBeforePlaceOrder],
     },
     {
       // A card payment is captured for its order's current total; a smaller
@@ -754,7 +755,7 @@ export default defineMiddlewares({
     {
       matcher: "/store/payment-collections/:id/payment-sessions",
       method: "POST",
-      middlewares: [refuseClientSessionData, giftCardSaleBeforeSession, aszfBeforeCardSession, paymentSessionUnderSplitLock],
+      middlewares: [refuseClientSessionData, giftCardSaleBeforeSession, aszfBeforeCardSession, phoneBeforeCardSession, paymentSessionUnderSplitLock],
     },
     {
       matcher: "/store/shipping-class",
