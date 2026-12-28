@@ -18,7 +18,7 @@ import {
  * `acr-` tokens, a bordered card, the image on top, the name, the price and
  * one button. What differs is what a live animal needs on the list:
  *
- *   - the badge on the photo: "Sold" (a unique piece that is gone), "1 pc ·
+ *   - the badge on the photo: "Not available" (a unique piece that is not available any more), "1 pc ·
  *     Unique piece", or "{n} left" at exactly two pieces. Same rules as the
  *     old list (`category-products.tsx`), only drawn in the new tokens;
  *   - the subtitle in italics (the Latin name), not a brand line;

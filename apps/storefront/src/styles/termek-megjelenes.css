@@ -64,6 +64,16 @@
   font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
+/* elkelt darab: az ar halvany (Picasso 2026-12-28, 3. sor); egy attributummal a fenti tinta fole */
+[data-lap="termek"]
+  [data-testid="a2-info"]
+  [data-testid="product-price-doboz"][data-halvany],
+[data-lap="termek"]
+  [data-testid="a2-info"]
+  [data-testid="product-price-doboz"][data-halvany]
+  span {
+  color: var(--muted);
+}
 [data-lap="termek"] [data-testid="vaz-ar-alatti-sor"],
 [data-lap="termek"] [data-testid="vaz-egyseg"],
 [data-lap="termek"] [data-testid="vaz-egyseg"] span {

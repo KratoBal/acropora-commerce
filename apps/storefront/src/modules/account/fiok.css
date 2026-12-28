@@ -1,0 +1,42 @@
+/*
+ * THE ACCOUNT PAGES WEAR THE SHOP'S BUTTON AND CARD (Picasso 2026-12-28, row 6): the same rounded orange button as sign-in,
+ * the same white rounded card as the checkout. Only under the A v2 switch (`data-fiok-stilus` on the account layout); without
+ * it the old square style stays. The markers are plain class names, so server and client views both carry them.
+ */
+[data-fiok-stilus="a2"] .fiok-gomb {
+  min-height: var(--touch);
+  border-color: transparent;
+  border-radius: var(--r-btn);
+  /* the darker orange: a 15 px white label on the lighter one does not reach 4.5:1 */
+  background: var(--accent-press);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+}
+[data-fiok-stilus="a2"] .fiok-gomb:hover {
+  filter: brightness(0.92);
+}
+[data-fiok-stilus="a2"] .fiok-gomb-halk {
+  min-height: var(--touch);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-btn);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 700;
+}
+[data-fiok-stilus="a2"] .fiok-sarok {
+  border-radius: var(--r-btn);
+}
+[data-fiok-stilus="a2"] .fiok-kartya {
+  border-color: transparent;
+  border-radius: var(--r-card);
+  box-shadow: var(--sh-1);
+}
+/* the forms that are a card only from the desktop breakpoint (`small:`) */
+@media (min-width: 1024px) {
+  [data-fiok-stilus="a2"] .fiok-kartya-asztali {
+    border-color: transparent;
+    border-radius: var(--r-card);
+    box-shadow: var(--sh-1);
+  }
+}

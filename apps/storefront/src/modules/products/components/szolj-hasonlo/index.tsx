@@ -8,9 +8,10 @@ import type { Locale } from "@lib/i18n/locale"
 import { jogiOldal } from "@lib/util/fogyasztobarat"
 import type { SzoljFajta } from "@lib/util/szolj-hasonlo"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { BTN_PRIMARY } from "@modules/common/megjelenes"
 
 const MEZO =
-  "h-11 w-full min-w-0 border px-4 txt-small outline-none focus-visible:ring-2"
+  "h-[52px] w-full min-w-0 rounded-[var(--r-btn)] border px-4 txt-small outline-none focus-visible:ring-2"
 
 /**
  * "SZÓLJ, HA JÖN HASONLÓ" (V2.4, kartya 0c1265d2): az eladott egyedi darab
@@ -88,11 +89,8 @@ export default function SzoljHasonlo({
             <button
               type="submit"
               disabled={folyamatban}
-              className="h-11 shrink-0 px-6 txt-small-plus disabled:opacity-60"
-              style={{
-                background: "var(--terv-kiemel)",
-                color: "var(--terv-kiemel-szoveg)",
-              }}
+              // the shop's one orange button, 19 px / 700: a small white label on orange measured 3,28:1 (Picasso 2026-12-28, row 12)
+              className={`${BTN_PRIMARY} shrink-0 disabled:opacity-60`}
             >
               {t("stockAlert.button")}
             </button>

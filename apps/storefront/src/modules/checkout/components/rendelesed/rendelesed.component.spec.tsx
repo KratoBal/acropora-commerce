@@ -302,31 +302,38 @@ describe("a Rendelésed kártya az A v2 jelző mögött", () => {
 
   it("the fixed-total note: at least the small role (13 px) in ink with the switch, the old 12 px muted text without", () => {
     const { unmount } = render(
-      <Rendelesed cart={kosar(elemek, 7180)} t={t} a2 />,
+      <Rendelesed cart={kosar(elemek, 7180)} t={t} a2 utanvetValaszthato />,
     )
     const jegyzet = screen.getByTestId("vegosszeg-tajekoztato")
     expect(jegyzet.className).toContain("text-small")
     expect(jegyzet.className).toContain("text-tk-ink")
     expect(jegyzet.className).not.toContain("text-[12px]")
     unmount()
-    render(<Rendelesed cart={kosar(elemek, 7180)} t={t} />)
+    render(<Rendelesed cart={kosar(elemek, 7180)} t={t} utanvetValaszthato />)
     expect(screen.getByTestId("vegosszeg-tajekoztato").className).toContain(
       "text-[12px]",
     )
   })
 })
 
-/** MI PIROSÍT: a kártyával teljesen fedezett kosárnál is az utánvét-díjas mondat áll az összesítő alatt. */
+/** MI PIROSÍT: a mondat ott áll, ahol utánvét nem választható (kártyás GLS automata, acrobot 85124), vagy teljes kártyás fedezetnél. */
 describe("a végösszeg alatti mondat", () => {
-  it("teljes kártyás fedezetnél nincs, egyébként van", () => {
-    render(<Rendelesed cart={kosar([sor("a", 8000, 1, null)], 8000)} t={t} />)
+  const kosarNyolcezer = kosar([sor("a", 8000, 1, null)], 8000)
+
+  it("csak akkor áll, ha az utánvét a kínált módok között van", () => {
+    render(<Rendelesed cart={kosarNyolcezer} t={t} utanvetValaszthato />)
     expect(screen.getByTestId("vegosszeg-tajekoztato")).toBeTruthy()
     cleanup()
+    render(<Rendelesed cart={kosarNyolcezer} t={t} />)
+    expect(screen.queryByTestId("vegosszeg-tajekoztato")).toBeNull()
+  })
+
+  it("teljes kártyás fedezetnél nincs, akkor sem, ha az utánvét kínálva van", () => {
     const fedezett = {
       ...(kosar([sor("a", 8000, 1, null)], 0) as object),
       credit_lines: [{ reference: "gift_card", amount: 8000 }],
     } as never
-    render(<Rendelesed cart={fedezett} t={t} />)
+    render(<Rendelesed cart={fedezett} t={t} utanvetValaszthato />)
     expect(screen.queryByTestId("vegosszeg-tajekoztato")).toBeNull()
   })
 })

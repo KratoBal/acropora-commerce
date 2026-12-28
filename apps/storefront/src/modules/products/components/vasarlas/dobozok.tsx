@@ -59,6 +59,7 @@ export function ArDoboz() {
         product={a.product}
         variant={a.selectedVariant}
         locale={locale}
+        halvany={a.availability === "ELADVA"}
       />
       <OmnibusSor referencia={referencia} />
     </>

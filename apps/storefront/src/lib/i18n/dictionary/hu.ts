@@ -64,7 +64,7 @@ export const hu = {
     pickupEyebrow: "ÉLŐ ÁLLAT",
     pickupTitle: "Személyes átvétel",
     pickupText: "Élő állatot csak személyesen, üzletünkben adunk át neked.",
-    sold: "Elkelt",
+    sold: "Nem elérhető",
     piecesLeft: "{count} db",
     uniquePiece: "1 db · Egyedi példány",
     findSimilar: "Hasonlót keresek",
@@ -171,6 +171,8 @@ export const hu = {
     cartText:
       "A keresett kosár nem található. Töröld a böngésző sütijeit, és próbáld újra.",
     back: "Vissza a főoldalra",
+    search: "Keresés a boltban",
+    searchButton: "Keresés",
   },
   /**
    * A NYILVÁNOS LAPOK HIBAOLDALA (`(main)/error.tsx`). NEM szerkeszthető vevői szöveg (az `errorPage` nincs a katalógus csoportjai között),

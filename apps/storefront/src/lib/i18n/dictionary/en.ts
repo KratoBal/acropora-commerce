@@ -58,7 +58,7 @@ export const en: Dictionary = {
     pickupEyebrow: "LIVE ANIMALS",
     pickupTitle: "Collection in person",
     pickupText: "We hand over live animals only in person, in our shop.",
-    sold: "Sold",
+    sold: "Not available",
     piecesLeft: "{count} left",
     uniquePiece: "1 pc · One of a kind",
     findSimilar: "Find a similar one",
@@ -165,6 +165,8 @@ export const en: Dictionary = {
     cartText:
       "The cart you are looking for does not exist. Clear your browser cookies and try again.",
     back: "Back to the home page",
+    search: "Search the shop",
+    searchButton: "Search",
   },
   /** The public pages' error page (`(main)/error.tsx`): a translation, not an editable customer text (see `hu.ts`). */
   errorPage: {
