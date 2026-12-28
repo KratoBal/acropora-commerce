@@ -4100,6 +4100,18 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Pay by cash or card on pickup at the GLS pickup point."
   },
   {
+    "key": "checkoutPayment.codGlsPontKartya",
+    "group": "penztar",
+    "hu": "Fizetés bankkártyával átvételkor a GLS csomagpontban.",
+    "en": "Pay by card on pickup at the GLS pickup point."
+  },
+  {
+    "key": "checkoutPayment.codGlsPontKeszpenz",
+    "group": "penztar",
+    "hu": "Fizetés készpénzzel átvételkor a GLS csomagpontban.",
+    "en": "Pay by cash on pickup at the GLS pickup point."
+  },
+  {
     "key": "checkoutPayment.codFutar",
     "group": "penztar",
     "hu": "Fizetés készpénzzel vagy bankkártyával átvételkor a futárnál.",
