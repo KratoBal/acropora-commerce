@@ -11,7 +11,7 @@ import type { HomepageNewsletter } from "../homepage-content/service"
 export const DEFAULT_NEWSLETTER: HomepageNewsletter = {
   enabled: true,
   title: "Hírlevél",
-  text: "Iratkozz fel a hírlevelünkre és értesülj elsőként az újdonságokról, akciókról, ajánlatokról!",
+  text: "Iratkozz fel a hírlevelünkre, és értesülj elsőként az újdonságokról, akciókról, ajánlatokról!",
   consent_text:
     "Hozzájárulok az adataim kezeléséhez és elfogadom az Adatkezelési tájékoztatót.",
   button: "Feliratkozás",

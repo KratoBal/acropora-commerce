@@ -125,7 +125,7 @@ describe("A2Szallitas", () => {
       screen.getByRole("heading", { name: "Pickup and shipping" }),
     ).toBeTruthy()
     expect(screen.getByTestId("a2-szallitas-FOXPOST").textContent).toContain(
-      "Foxpost parcel point",
+      "Foxpost locker",
     )
     const atvetel = screen.getByTestId("a2-szallitas-ATVETEL").textContent
     expect(atvetel).toContain("Shop pickup")

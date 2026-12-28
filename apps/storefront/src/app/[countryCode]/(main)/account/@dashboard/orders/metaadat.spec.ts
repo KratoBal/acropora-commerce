@@ -18,9 +18,6 @@ vi.mock("next/navigation", () => ({
 vi.mock("@modules/account/components/rendelesek", () => ({
   default: () => null,
 }))
-vi.mock("@modules/account/components/transfer-request-form", () => ({
-  default: () => null,
-}))
 vi.mock("@modules/account/components/rendeles-reszletek", () => ({
   default: () => null,
 }))

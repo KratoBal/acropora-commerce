@@ -43,7 +43,7 @@ const MENTETT: KezdolapTartalom["footer"] = {
     {
       title: "Oldaltérkép",
       links: [
-        { label: "Nyitóoldal", href: "/" },
+        { label: "Főoldal", href: "/" },
         { label: "Forgalmazott márkák", href: "/marka" },
       ],
     },

@@ -58,7 +58,9 @@ describe("a csomagpont-választó nyelve", () => {
       />,
     )
     expect(
-      screen.getByText("Válaszd ki, melyik GLS csomagpontba kéred a csomagot."),
+      screen.getByText(
+        "Válaszd ki, melyik GLS átvételi pontra kéred a csomagot.",
+      ),
     ).toBeTruthy()
   })
 
@@ -109,7 +111,7 @@ describe("a csomagpont-választó nyelve", () => {
     )
     expect(screen.getByText("Choose a pickup point")).toBeTruthy()
     expect(
-      screen.getByText(/The official FOXPOST map finder opens/),
+      screen.getByText(/The official Foxpost map finder opens/),
     ).toBeTruthy()
     unmount()
     render(

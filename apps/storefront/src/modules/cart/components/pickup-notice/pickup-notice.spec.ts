@@ -37,7 +37,7 @@ describe("az átvételi sáv szövege", () => {
    * szoveg is atmenne rajta.
    */
   it("megmondja, MIÉRT", () => {
-    expect(t(PICKUP_REASON)).toContain("nem adunk fel csomagként")
+    expect(t(PICKUP_REASON)).toContain("nem adunk fel csomagban")
   })
 
   /**

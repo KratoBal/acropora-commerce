@@ -64,23 +64,23 @@ describe("the order confirmation", () => {
   // MI PIROSÍT: ha a levél követési számot ígérne (Foxpost prompt, 11. pont)
   it("promises no tracking number, says when there will be one", () => {
     const mail = renderOrderPlacedMail([shipped])
-    expect(mail.text).toContain("Követési szám csak a csomag feladása után lesz.")
+    expect(mail.text).toContain("A csomagszámot a csomag feladása után küldjük.")
     expect(mail.text).not.toMatch(/követési szám(ot)? (küld|elküld)|nyomon követheted|tracking/i)
   })
 
   // A15: "we pack your order" would promise the parcel before the money has arrived
   it("a shipped order paid by bank transfer is packed after the payment, not at once", () => {
     const text = renderOrderPlacedMail([{ ...shipped, payment: "BANK_TRANSFER" }]).text
-    expect(text).toContain("A rendelésedet a befizetés beérkezése után állítjuk össze. Követési szám csak a csomag feladása után lesz.")
+    expect(text).toContain("A rendelésedet a befizetés beérkezése után állítjuk össze. A csomagszámot a csomag feladása után küldjük.")
     expect(text).not.toContain("Összekészítjük a rendelésedet.")
   })
 
   it("a transfer order alongside a card order: the generic sentence plus the transfer one; a pickup transfer order changes nothing", () => {
     const both = renderOrderPlacedMail([shipped, { ...shipped, display_id: 39, payment: "BANK_TRANSFER" }]).text
-    expect(both).toContain("Összekészítjük a rendelésedet. Követési szám csak a csomag feladása után lesz.")
+    expect(both).toContain("Összekészítjük a rendelésedet. A csomagszámot a csomag feladása után küldjük.")
     expect(both).toContain("Az előre utalással fizetett rendelést a befizetés beérkezése után állítjuk össze.")
     const pickupTransfer = renderOrderPlacedMail([shipped, { ...pickup, payment: "BANK_TRANSFER" }]).text
-    expect(pickupTransfer).toContain("Összekészítjük a rendelésedet. Követési szám csak a csomag feladása után lesz.")
+    expect(pickupTransfer).toContain("Összekészítjük a rendelésedet. A csomagszámot a csomag feladása után küldjük.")
     expect(pickupTransfer).not.toContain("a befizetés beérkezése után állítjuk össze")
   })
 
@@ -143,14 +143,14 @@ describe("the refund notice", () => {
     expect(mail.subject).toBe("Visszatérítés a #36 rendelésedről")
     expect(mail.text).toContain(`Visszatérítettünk ${ft("2 000")} összeget a 4242 végű kártyádra a #36 rendelésedről.`)
     expect(mail.text).toContain("A jóváírás ideje a bankodtól függ.")
-    expect(mail.text).not.toContain("eddig összesen")
+    expect(mail.text).not.toContain("eddig visszatérített")
   })
 
   it("without the digits it names no card; a second refund shows the running total", () => {
     const mail = renderRefundMail({ display_id: 36, amount: 8000, refunded_total: 10000, last4: null })
     expect(mail.text).toContain("a kártyádra, amellyel fizettél")
     expect(mail.text).not.toMatch(/\d{4} végű/)
-    expect(mail.text).toContain(`eddig összesen ${ft("10 000")}`)
+    expect(mail.text).toContain(`Ebből a rendelésből eddig visszatérített összeg: ${ft("10 000")}`)
   })
 })
 
@@ -308,7 +308,7 @@ describe("when the order confirmation goes", () => {
       const again = sent(await prepareOrderPlacedMail("order_pick", d))
       expect([first.idempotency_key, again.idempotency_key]).toEqual(["order-placed-pickup:order_pick", "order-placed-pickup:order_pick"])
       expect(first.content.text).toContain("Elkészült a bolti átvételes (élő állatos) rész rendelése is.")
-      expect(first.content.text).toContain("A fizetése a korábban zárolt összegből történik, új zárolás nincs.")
+      expect(first.content.text).toContain("Ezt a korábban zárolt összegből fizeted ki, új zárolás nincs.")
       expect(first.content.text).not.toContain("zároltuk")
       expect(first.render.facts.pickup_followup).toEqual({ shared_card: true })
       expect(first.render.facts.orders).toMatchObject([{ display_id: 38, pickup: true }])
@@ -568,7 +568,7 @@ describe("when the refund notice goes", () => {
     expect(result).toMatchObject({ action: "send", mail: { idempotency_key: "payment-refunded:ref_new" } })
     const text = (result as { mail: { content: { text: string } } }).mail.content.text
     expect(text).toContain(`Visszatérítettünk ${ft("8 000")} összeget a 4242 végű kártyádra`)
-    expect(text).toContain(`eddig összesen ${ft("10 000")}`)
+    expect(text).toContain(`Ebből a rendelésből eddig visszatérített összeg: ${ft("10 000")}`)
   })
 
   // MI PIROSÍT: ha a bekötés a fizetés adatát olvasná a munkamenet előtt

@@ -57,7 +57,7 @@ describe("a belépés a lap nyelvén", () => {
   it("magyarul a régi feliratok", () => {
     render(<LoginTemplate />)
     const lap = screen.getByTestId("login-page")
-    expect(within(lap).getByRole("heading").textContent).toBe("Bejelentkezés")
+    expect(within(lap).getByRole("heading").textContent).toBe("Belépés")
     expect(within(lap).getByLabelText("E-mail")).toBeTruthy()
     expect(within(lap).getByLabelText("Jelszó")).toBeTruthy()
     expect(screen.getByText("Fiók")).toBeTruthy()

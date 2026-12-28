@@ -169,7 +169,7 @@ import CartButton from "@modules/layout/components/cart-button"
  * melyik honnan jon.
  */
 const BIZALMI_BAL =
-  "Élőállat kizárólag személyes átvétellel, a budapesti boltban"
+  "Élő állat kizárólag személyes átvétellel, a budapesti boltban"
 /*
   A BIZALMI SAV SZOVEGE A MIENK, NEM A KERETE (acrobot dontese, 2026-09-29
   07:45): az elrendezes a 217:41 szerint, a szoveg nem. A keret bal mondata

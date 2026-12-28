@@ -38,7 +38,7 @@ describe("az ingyenes szállítás sávja", () => {
   it("under the threshold: the missing amount for the cheapest carrier, the other limit, and the bar at its true share", () => {
     sav(12500)
     expect(tiszta(screen.getByTestId("ingyenes-szallitas-szoveg"))).toBe(
-      "Még17500Ftazingyenesszállításig(Foxpostcsomagpont)",
+      "Még17500Ftazingyenesszállításig(Foxpostautomata)",
     )
     expect(
       tiszta(screen.getByTestId("ingyenes-szallitas-GLS_NORMAL")),
@@ -54,7 +54,7 @@ describe("az ingyenes szállítás sávja", () => {
   it("between the limits: the reached carrier is free, the bar runs to the next one", () => {
     sav(36000)
     expect(tiszta(screen.getByTestId("ingyenes-szallitas-szoveg"))).toBe(
-      "✓Ingyenesaszállítás:Foxpostcsomagpont",
+      "✓Ingyenesaszállítás:Foxpostautomata",
     )
     expect(tiszta(screen.getByTestId("ingyenes-szallitas-kovetkezo"))).toBe(
       "Még14000Ftazingyenesszállításig(GLSházhozszállításéscsomagpont)",
@@ -70,7 +70,7 @@ describe("az ingyenes szállítás sávja", () => {
   it("over every limit (the 126 000 Ft cart): every carrier is named free, the bar is full, no limit is shown as a condition", () => {
     sav(126000)
     expect(tiszta(screen.getByTestId("ingyenes-szallitas-szoveg"))).toBe(
-      "✓Ingyenesaszállítás:Foxpostcsomagpont,GLSházhozszállításéscsomagpont",
+      "✓Ingyenesaszállítás:Foxpostautomata,GLSházhozszállításéscsomagpont",
     )
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(
       "100",
@@ -123,7 +123,7 @@ describe("az ingyenes szállítás sávja", () => {
     sav(12500, [GLS, FOX], "en")
     const szoveg = screen.getByTestId("ingyenes-szallitas-szoveg").textContent
     expect(szoveg).toContain("more for free shipping")
-    expect(szoveg).toContain("Foxpost parcel point")
+    expect(szoveg).toContain("Foxpost locker")
     expect(szoveg).not.toContain("Még")
   })
 

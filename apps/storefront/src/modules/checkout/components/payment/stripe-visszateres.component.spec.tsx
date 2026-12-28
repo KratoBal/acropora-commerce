@@ -177,7 +177,7 @@ describe("a fizetési lépés a 3DS után", () => {
       },
     ])
     expect(screen.getByTestId("stripe-elutasitva")).toHaveTextContent(
-      "A kártyás fizetés nem sikerült. Próbáld újra vagy válassz másik fizetési módot.",
+      "A kártyás fizetés nem sikerült. Próbáld újra, vagy válassz másik fizetési módot.",
     )
     expect(screen.getByTestId("submit-order-button")).toHaveTextContent(
       "Próbáld újra",

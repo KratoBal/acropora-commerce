@@ -77,7 +77,7 @@ describe("az érvénytelen kedvezménykód válasza", () => {
 
     await waitFor(() => {
       expect(screen.getByTestId("discount-error-message").textContent).toBe(
-        "Ez a kedvezménykód nem érvényes.",
+        "Ez a kedvezménykód nem érvényes. A régi webáruházunk kódjai itt nem használhatók.",
       )
     })
   })
@@ -235,7 +235,9 @@ describe("a kuponkód megjegyzése", () => {
       kod: "cartPage.discountInvalid",
     })
     await kodotKuld("HIBAS")
-    await screen.findByText("Ez a kedvezménykód nem érvényes.")
+    await screen.findByText(
+      "Ez a kedvezménykód nem érvényes. A régi webáruházunk kódjai itt nem használhatók.",
+    )
     expect(window.sessionStorage.getItem("acr-kupon-kodok")).toBeNull()
   })
 

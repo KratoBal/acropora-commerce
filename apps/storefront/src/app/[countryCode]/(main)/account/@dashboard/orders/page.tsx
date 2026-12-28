@@ -5,7 +5,6 @@ import { notFound } from "next/navigation"
 import { listOrderBusinessStatuses, listOrders } from "@lib/data/orders"
 import { localeOf } from "@lib/i18n/locale"
 import Rendelesek from "@modules/account/components/rendelesek"
-import TransferRequestForm from "@modules/account/components/transfer-request-form"
 
 type Props = { params: Promise<{ countryCode: string }> }
 
@@ -21,8 +20,10 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 /**
  * A RENDELESEIM (P5, 249:3). Az utolso 50 rendeles; a keret lapozast nem
- * mutat. A vendegkent leadott rendeles atvetele (`TransferRequestForm`) a
- * keretben nincs, de a fiok funkcioja: a lista alatt marad.
+ * mutat. A vendegkent leadott rendeles atvetelenek doboza (`TransferRequestForm`)
+ * NINCS a lapon (acrobot, bolt-szovegek dontes 2026-12-28): a jovahagyo level
+ * nincs bekotve, tehat az atvetel ma nem fejezheto be. A komponens es az
+ * elfogado lapok megmaradnak a bekotesig.
  */
 export default async function Orders(props: Props) {
   const { countryCode } = await props.params
@@ -48,7 +49,6 @@ export default async function Orders(props: Props) {
         t={t}
         locale={locale}
       />
-      <TransferRequestForm />
     </div>
   )
 }

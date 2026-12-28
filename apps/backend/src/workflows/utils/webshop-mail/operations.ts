@@ -10,6 +10,7 @@ import { buildProviderRoleMap, orderPaymentRoleOf } from "../payment-providers"
 import { isCashOnDeliveryFeeLineItem } from "../cod-fee-line-item"
 import { cartHasGiftCardPurchase, cartHasGoods, isGiftCardPurchaseLine } from "../gift-card-purchase"
 import { orderLocaleOf } from "../order-locale"
+import { isStorePickupOption } from "../shipping-option-roles"
 import { webshopMailEnglish, webshopMailRenderer } from "./os-mail-render"
 import { medusaNumber, orderTotalNumber } from "../medusa-number"
 import { ORDER_MONEY_FIELDS, orderMoneyOf } from "../order-money"
@@ -46,6 +47,12 @@ export const mplPointOf = (data: unknown): { name: string; address: string; type
 /** On a mixed cart's shipped order: its confirmation went without the pickup order (card 9bd4da02). */
 export const CONFIRMED_WITHOUT_PICKUP_KEY = "acropora_confirmation_without_pickup"
 
+/** Whether the buyer collects the order in the shop: it has a delivery, and every one of them is the store pickup. */
+const collectedInShop = (methods: ({ shipping_option_id?: unknown } | null)[] | null | undefined): boolean => {
+  const chosen = (methods ?? []).filter(Boolean)
+  return chosen.length > 0 && chosen.every((method) => isStorePickupOption(method!.shipping_option_id))
+}
+
 const ORDER_FIELDS = [
   "id",
   "status",
@@ -63,6 +70,8 @@ const ORDER_FIELDS = [
   "items.metadata",
   "shipping_methods.id",
   "shipping_methods.name",
+  // which delivery was chosen, by id: a store pickup order has no parcel (`collectedInShop`)
+  "shipping_methods.shipping_option_id",
   "shipping_methods.total",
   ...ORDER_MONEY_FIELDS,
   "payment_collections.status",
@@ -165,6 +174,7 @@ export const orderMailOperations = (container: MedusaContainer, cancelledFromRow
       ...(money.points_credit ? { points_credit: money.points_credit } : {}),
       // gift cards only (card 125456f5): they go by e-mail, and the confirmation says nothing about a parcel
       ...(cartHasGiftCardPurchase(order.items) && !cartHasGoods(order.items) ? { digital: true as const } : {}),
+      ...(collectedInShop(order.shipping_methods) ? { store_pickup: true as const } : {}),
       payment: roleOf(order, buildProviderRoleMap()),
     }
   },
@@ -198,7 +208,15 @@ export const refundMailOperations = (container: MedusaContainer): RefundMailDeps
     const { data: collections } = await query.graph({
       entity: "payment_collection",
       filters: { id: payment.payment_collection_id },
-      fields: ["id", "order.id", "order.display_id", "order.email", "order.items.id", "order.items.metadata"],
+      fields: [
+        "id",
+        "order.id",
+        "order.display_id",
+        "order.email",
+        "order.items.id",
+        "order.items.metadata",
+        "order.shipping_methods.shipping_option_id",
+      ],
     })
     const order = (collections?.[0] as any)?.order
 
@@ -225,6 +243,7 @@ export const refundMailOperations = (container: MedusaContainer): RefundMailDeps
             email: order.email ?? null,
             // gift cards only (card 125456f5): the "money arrived" mail speaks of no parcel
             ...(cartHasGiftCardPurchase(order.items) && !cartHasGoods(order.items) ? { digital: true as const } : {}),
+            ...(collectedInShop(order.shipping_methods) ? { store_pickup: true as const } : {}),
           }
         : null,
     }

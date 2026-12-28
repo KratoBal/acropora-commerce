@@ -1,5 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import LapVaz, {
   csoportokba,
@@ -1859,6 +1859,15 @@ describe("az üres szakasz a vevői lapon", () => {
     render(<LapVaz jelzesek={false} />)
 
     expect(screen.queryAllByTestId("vaz-varakozo")).toHaveLength(0)
+  })
+
+  // the default is what a buyer gets: in a production build no placeholder of the frame may stand (dontes 2026-12-28, 1.5)
+  it("éles buildben alapból sincs várakozó felirat", () => {
+    vi.stubEnv("NODE_ENV", "production")
+    render(<LapVaz />)
+
+    expect(screen.queryAllByTestId("vaz-varakozo")).toHaveLength(0)
+    vi.unstubAllEnvs()
   })
 
   /**

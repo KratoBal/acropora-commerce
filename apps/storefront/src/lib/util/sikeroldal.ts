@@ -22,7 +22,7 @@ import { digitalisKosar } from "@lib/util/ajandekkartya-vasarlas"
  *   terheles a teljesiteskor jon, tehat "Végösszeg" all helyette.
  */
 export const KOVETKEZO_LEPES =
-  "Összekészítjük a csomagot. A követési szám akkor jelenik meg, amikor a csomagot feladtuk."
+  "Összekészítjük a csomagot. A csomagszám akkor jelenik meg, amikor a csomagot feladtuk."
 
 type Pont = {
   id?: string
@@ -41,7 +41,7 @@ type Pont = {
  * kovetesi szam a pénztár után még nem feltétlenül létezik.
  */
 export const GLS_KOVETKEZO_LEPES =
-  "Összekészítjük a csomagot. A GLS követési szám akkor jelenik meg, amikor a csomagot feladtuk."
+  "Összekészítjük a csomagot. A GLS csomagszám akkor jelenik meg, amikor a csomagot feladtuk."
 
 type Rendeles = {
   id: string
@@ -272,7 +272,7 @@ export function teljesites(
       ...alap,
       cimke,
       szallito: "foxpost",
-      // a vevo szavaival: egy Z-BOX vagy Z-Pont sem FOXPOST automata (Foxpost-prompt 5.)
+      // a vevo szavaival: egy Z-BOX vagy Z-Pont sem Foxpost automata (Foxpost-prompt 5.)
       tipus: foxpostPontTipus(fox.variant, t),
       hely: fox.name,
       cim: fox.address ?? "",

@@ -230,7 +230,13 @@ function KorabbiKartya({
         />
         <p className="text-[12.5px] leading-[16px] text-acr-slate">
           {rendelesDatum(rendeles.created_at, locale)} ·{" "}
-          {t("account.orders.itemCount", { count: tetelSzam(rendeles) })} ·{" "}
+          {t(
+            tetelSzam(rendeles) === 1
+              ? "account.orders.itemCountOne"
+              : "account.orders.itemCount",
+            { count: tetelSzam(rendeles) },
+          )}{" "}
+          ·{" "}
           {kapcsolt ? (
             <span data-testid="rendeles-kapcsolt">{kapcsolt} · </span>
           ) : null}

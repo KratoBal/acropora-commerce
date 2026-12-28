@@ -1,4 +1,4 @@
-import { CEG } from "@lib/ceg"
+import { boltiNyitva, CEG } from "@lib/ceg"
 import type { Dictionary } from "./index"
 
 /** The English dictionary. The type makes a missing or an extra key a compile error (the shape is the Hungarian one). */
@@ -360,11 +360,12 @@ export const en: Dictionary = {
       ordersDescription: "Your current and past orders in one place.",
     },
     orders: {
-      empty: "You have no orders yet.",
+      empty: "Orders placed in our previous webshop are not shown here.",
       shop: "Shop",
       previous: "Past orders",
       details: "Order details",
       itemCount: "{count} items",
+      itemCountOne: "{count} item",
       view: "view",
       pairLine: "From one checkout: {number}, {kind}",
       pairPickup: "in-store pickup",
@@ -402,12 +403,12 @@ export const en: Dictionary = {
       },
     },
     orderStatus: {
-      pending_processing: "Waiting to be processed",
+      pending_processing: "Received",
       confirmed: "Confirmed",
-      stocking: "Being stocked",
-      out_for_delivery: "Out for delivery",
-      ready_for_pickup: "Ready for pickup",
-      closed: "Order closed",
+      stocking: "Being prepared",
+      out_for_delivery: "On its way",
+      ready_for_pickup: "Ready for collection",
+      closed: "Received by you",
       closed_unsuccessfully: "Closed unsuccessfully",
       cancelled: "Cancelled",
     },
@@ -496,7 +497,7 @@ export const en: Dictionary = {
       opensOnPhone:
         "Use the button on your phone: open this page on your phone and add the card there.",
       noCard:
-        "You don't have a loyalty card yet. That's not an error: ask for one in the shop.",
+        "You don't have a loyalty card yet. You can ask for one in the shop.",
       unavailable:
         "The card is not available right now. Please try again later.",
     },
@@ -516,7 +517,7 @@ export const en: Dictionary = {
       heading: "Delete account",
       intro: "If you delete your account:",
       keeps:
-        "your orders and invoices stay, because the law makes us keep them for 8 years;",
+        "your orders and invoices stay; the law makes us keep the invoices for 8 years;",
       points: "your loyalty points are lost;",
       newsletter: "you are unsubscribed from the newsletter;",
       signin:
@@ -593,8 +594,8 @@ export const en: Dictionary = {
   },
   headerText: {
     bar1: "Livestock for in-store pickup only, at our Budapest shop",
-    bar2: "Equipment and chemicals: Foxpost parcel points and GLS home delivery",
-    bar3: "Open: Tue–Fri 10:00–18:00, Sat 10:00–14:00",
+    bar2: "Equipment and chemicals: Foxpost lockers and GLS home delivery",
+    bar3: `Open: ${boltiNyitva("en")}`,
     bar4: `Advice: ${CEG.telefon}`,
     search: "Search: coral, sea salt, LED light…",
     menuLive: "Livestock",
@@ -874,7 +875,7 @@ export const en: Dictionary = {
     korall2Cim: "We hold it for you for 48 hours",
     korall2Szoveg: "Nobody else can buy it until then.",
     korall3Cim: "You collect it at the Budapest shop",
-    korall3Szoveg: "Shipping notes, acclimation guide.",
+    korall3Szoveg: "Pickup notes, acclimation guide.",
     korallGombFelirat: "All 146 one-of-a-kind corals",
     szolgCim: "From the first day of your aquarium, for years.",
     szolg1Szoveg: "On-site survey, technical plan, assembly and set-up.",
@@ -986,7 +987,7 @@ export const en: Dictionary = {
     lastOne: "1 pc · the last one",
     pickupLabel: "Shop pickup",
     pickupValue: "Free, during opening hours",
-    pickupHours: "Open: Tue–Fri 10:00–18:00, Sat 10:00–14:00",
+    pickupHours: `Open: ${boltiNyitva("en")}`,
     pieces: "{count} pcs",
     chooseVariant: "Choose a variant",
     stickyOpenCart: "Open the cart",
@@ -1013,7 +1014,7 @@ export const en: Dictionary = {
       moreTail: " page.",
       liveSectionTitle: "Live animal delivery",
       liveSection1:
-        "We do not deliver live animals (fish, corals and invertebrates) to your home: every live animal is handed over in the shop, in person (Budapest, Pesti Gábor u. 35.). Pickup is free. We only hand over healthy animals, and we look at the animal together with you at pickup. Opening hours: Tuesday to Friday 10:00-18:00, Saturday 10:00-14:00; closed on Sunday and Monday. You do not need to book the pickup in advance. If you order live animals and other products together, two orders are created: you pick up the live animals in the shop, the other products can go to your home or a pickup point; you pay for both in one step.",
+        "We do not deliver live animals (fish, corals and invertebrates) to your home: every live animal is handed over in the shop, in person (Budapest, Pesti Gábor u. 35.). Pickup is free. We only hand over healthy animals, and we look at the animal together with you at pickup. Opening hours: Tuesday to Friday 10:00-18:00, Saturday 10:00-14:00; closed on Sunday and Monday. You do not need to book the pickup in advance. If you order live animals and other products together, two orders are created: you pick up the live animals in the shop, the other products can go to your home or a pickup point. With a card you pay for both at once. With cash on delivery you pay for the parcel when you receive it, and for the live animal in the shop.",
       liveSection2:
         "Once you have left the shop, we do not give a mortality guarantee: taking the animal home and acclimating it is your responsibility. We show you how to acclimate the animal, and please do not put a new animal into the main tank without quarantine.",
       liveLegal:
@@ -1126,13 +1127,13 @@ export const en: Dictionary = {
     husbandryWeeksN: "{n} weeks",
     husbandryAcclimatization: "Acclimatisation",
     husbandryBreeds: "Breeds in the tank",
-    hintMinStep: "at least {minimum} pieces can be ordered, in steps of {step}",
-    hintMin: "at least {minimum} pieces can be ordered",
+    hintMinStep: "the minimum order is {minimum} pieces, in steps of {step}",
+    hintMin: "the minimum order is {minimum} pieces",
     hintStep: "can be ordered in steps of {step}",
     hintMax: "at most {max} pieces can be ordered",
     hintMinStepUnit:
-      "at least {minimum} {unit} can be ordered, in steps of {step} {unit}",
-    hintMinUnit: "at least {minimum} {unit} can be ordered",
+      "the minimum order is {minimum} {unit}, in steps of {step} {unit}",
+    hintMinUnit: "the minimum order is {minimum} {unit}",
     hintStepUnit: "can be ordered in steps of {step} {unit}",
     hintMaxUnit: "at most {max} {unit} can be ordered",
     hintBoth: "Of this product, {low}, but {high}.",
@@ -1156,7 +1157,7 @@ export const en: Dictionary = {
   },
   giftCardPage: {
     title: "Gift card",
-    lead: "Surprise someone with a marine aquarium gift: we send the card by e-mail, and it pays for anything in the shop.",
+    lead: "Surprise someone with a marine aquarium gift: we send the card by e-mail, and it can be used in the shop.",
     designHeading: "Choose a design",
     designCoral: "Coral",
     designReef: "Reef",
@@ -1228,7 +1229,7 @@ export const en: Dictionary = {
     payableWithoutShipping: "Excluding shipping",
     shippingNextStep: "in the next step",
     atvetelIngyenes: "Free",
-    atvetelFoxpost: "Foxpost parcel point",
+    atvetelFoxpost: "Foxpost locker",
     holdMine: "{title}: we are holding this piece for you until {ido}.",
     holdEnded:
       "{title}: your hold has expired. If this piece is still available, it is yours when you place the order.",
@@ -1327,13 +1328,14 @@ export const en: Dictionary = {
     discountRemove: "Remove the discount code from the order",
     giftCardRestNote:
       "Choose the payment method for the rest after redeeming the card.",
-    discountInvalid: "This discount code is not valid.",
+    discountInvalid:
+      "This discount code is not valid. Codes from our previous webshop cannot be used here.",
     discountUnavailable:
       "We cannot check the discount code right now. Please try again.",
     discountOwnCouponBlocked:
       "You cannot use this coupon because you already have your own discount.",
     giftCardInvalid:
-      "This gift card cannot be used: the code is wrong, it has expired, it is disabled, or it has no balance.",
+      "This gift card cannot be used: the code is wrong, it has expired, it is disabled, or it has no balance. Codes from our previous webshop cannot be used here.",
     giftCardUnavailable:
       "We cannot check the gift card right now. Please try again.",
     // sentences picked by the code of the shop's 4xx answers (t-20261203-backend-4xx-kod)
@@ -1434,9 +1436,9 @@ export const en: Dictionary = {
     pickupOnlyText:
       "We do not ship live animals. Pickup: {hours} · {address} · with an acclimatisation guide.",
     thisPiece: "You get this exact piece",
-    shipPickupHours: "Tue–Fri 10:00–18:00, Sat 10:00–14:00",
+    shipPickupHours: boltiNyitva("en"),
     shipFreeFrom: "free from {from}",
-    shipFoxpost: "Foxpost parcel point",
+    shipFoxpost: "Foxpost locker",
     shipGlsNormal: "GLS home delivery and parcel point",
     shipGlsHeavy: "GLS heavy goods delivery",
     shipMplHome: "MPL home delivery",
@@ -1484,9 +1486,9 @@ export const en: Dictionary = {
     pickupBlockedUnknown:
       "One item in your cart is not in stock at the shop right now, so it can't be picked up there.",
     modePickupWaiting: "we will let you know when it arrives",
-    modeFoxpostText: "FOXPOST locker or pickup point · 1–2 working days",
+    modeFoxpostText: "Foxpost locker or pickup point · 1–2 working days",
     modeFoxpostWaitingText:
-      "FOXPOST locker or pickup point · we will let you know when it arrives",
+      "Foxpost locker or pickup point · we will let you know when it arrives",
     modeGlsPoint: "GLS pickup point",
     modeGlsPointText: "GLS ParcelShop or locker · 1–2 working days",
     modeGlsPointWaitingText:
@@ -1524,7 +1526,7 @@ export const en: Dictionary = {
     pointSelected: "Selected pickup point",
     pointOther: "Choose another point",
     foxpostIntro:
-      "The official FOXPOST map finder opens. The network includes FOXPOST lockers, Z-BOX lockers and Z-Pont pickup places.",
+      "The official Foxpost map finder opens. The network includes Foxpost lockers, Z-BOX lockers and Z-Pont pickup places.",
     glsIntro:
       "The official GLS map finder. The network includes GLS ParcelShops and GLS lockers.",
     glsIntroHeavy:
@@ -1535,8 +1537,8 @@ export const en: Dictionary = {
     glsSearchLabel: "Postal code, city or the name of the point",
     glsLoading: "Loading the GLS map finder…",
     glsToList: "Search in a list",
-    foxpostLoading: "Loading the FOXPOST map finder…",
-    foxpostFrameTitle: "FOXPOST map finder for pickup points",
+    foxpostLoading: "Loading the Foxpost map finder…",
+    foxpostFrameTitle: "Foxpost map finder for pickup points",
     foxpostToList: "The map does not load? Search in a list.",
     listEmpty: "Search by postal code or city.",
     listNone: "We found no pickup point. Try a postal code.",
@@ -1570,7 +1572,7 @@ export const en: Dictionary = {
     payCard: "card",
     payCash: "cash",
     payLink: "payment link",
-    typeFoxpost: "FOXPOST locker",
+    typeFoxpost: "Foxpost locker",
     typeZpoint: "Packeta Z-Pont / pickup place",
   },
   checkoutPayment: {
@@ -1923,7 +1925,7 @@ export const en: Dictionary = {
       intro:
         "Tell us what happened and, if you can, attach a photo. The sooner you report it, the faster we can help.",
       liveNote:
-        "For live animals, please report the problem on the day you receive the parcel, or as soon as you can, with a photo. A quick report and a picture help us decide quickly. [TO BE FILLED IN: the exact reporting deadline and its legal wording]",
+        "For live animals, please report the problem on the day you collect the animal, or as soon as you can, with a photo. A quick report and a picture help us decide quickly. [TO BE FILLED IN: the exact reporting deadline and its legal wording]",
       itemsLabel: "Which product is affected?",
       kindLabel: "What is the problem?",
       kindPlaceholder: "Choose…",

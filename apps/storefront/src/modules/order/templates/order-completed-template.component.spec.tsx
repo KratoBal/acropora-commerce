@@ -88,13 +88,13 @@ describe("a sikeroldal GLS-rendelésnél", () => {
       "1117 Budapest, Október huszonharmadika utca 8–10. · 0–24",
     )
     expect(screen.getByTestId("mi-tortenik").textContent).toContain(
-      "A GLS követési szám akkor jelenik meg, amikor a csomagot feladtuk.",
+      "A GLS csomagszám akkor jelenik meg, amikor a csomagot feladtuk.",
     )
   })
 
   it("a FOXPOST-rendelés nem kap GLS-logót és GLS-mondatot", async () => {
     await lap({
-      name: "Foxpost csomagpont",
+      name: "Foxpost automata",
       total: 1150,
       data: {
         foxpost_pickup_point: {
@@ -153,7 +153,7 @@ describe("a bolti átvétel doboza a visszaigazoló oldalon", () => {
   it("előre utalás: a fizetési lépés saját mondata", async () => {
     const d = await doboz("pp_acropora_transfer")
     expect(d?.textContent).toContain(
-      "Díjbekérő emailben, 8 napos fizetési határidővel.",
+      "Díjbekérő e-mailben, 8 napos fizetési határidővel.",
     )
     expect(d?.textContent).not.toContain("Fizetés átvételkor")
   })

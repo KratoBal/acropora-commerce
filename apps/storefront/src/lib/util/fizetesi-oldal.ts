@@ -91,7 +91,7 @@ export type SzallitasiCsoport = {
 }
 
 /**
- * "Szállítási csoportok": a kiszallitando resz a kosar szallitasi modjaval, es
+ * "Szállítások": a kiszallitando resz a kosar szallitasi modjaval, es
  * vegyes kosarnal az elo allatos resz szemelyes atvetellel (a split-sorok
  * azonositoi a hattertol jonnek: `split_line_ids`).
  *

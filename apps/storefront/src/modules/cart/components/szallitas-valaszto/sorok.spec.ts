@@ -80,7 +80,7 @@ describe("a szallitasi valaszto sorai", () => {
     expect(f!.jobb!.tipus).toBe("ar")
     expect(sz(f!.jobb!.szoveg)).toBe("1 150 Ft")
     expect(sz(g!.alsor)).toBe(
-      "3 500 Ft, 50 000 Ft-tól ingyenes (a nehéz áru szállítása fizetős)",
+      "3 500 Ft, 50 000 Ft-tól ingyenes (a nehézáru szállítása fizetős)",
     )
     expect(sz(g!.jobb!.szoveg)).toBe("3 500 Ft")
     expect(g!.jobb!.tipus).toBe("ar")
@@ -138,7 +138,7 @@ describe("a szallitasi valaszto sorai", () => {
       ingyenes: { sorok: hatarok, arukOsszege: 52000 },
     })
     expect(sz(g!.alsor)).toBe(
-      "50 000 Ft-tól ingyenes (a nehéz áru szállítása fizetős)",
+      "50 000 Ft-tól ingyenes (a nehézáru szállítása fizetős)",
     )
     expect(g!.jobb).toEqual({ tipus: "ingyenes", szoveg: "Ingyenes" })
   })

@@ -22,7 +22,7 @@ export type HirlevelAdat = {
 export const HIRLEVEL_ALAP: KezdolapHirlevel = {
   enabled: true,
   title: "Hírlevél",
-  text: "Iratkozz fel a hírlevelünkre és értesülj elsőként az újdonságokról, akciókról, ajánlatokról!",
+  text: "Iratkozz fel a hírlevelünkre, és értesülj elsőként az újdonságokról, akciókról, ajánlatokról!",
   consent_text:
     "Hozzájárulok az adataim kezeléséhez és elfogadom az Adatkezelési tájékoztatót.",
   button: "Feliratkozás",

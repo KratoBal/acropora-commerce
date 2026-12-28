@@ -45,9 +45,9 @@ const rajzol = async (tetelek: string[], bolti: string[] = []) =>
  * A v2-ben is a szamozas es a "Szallitasi csoportok" cim kimarad (a szam ott jelent valamit); ha a kapcsolo nelkuli oldal valtozna (ott az "1." egy csoportnal is megmarad).
  */
 describe("a szállítási csoportok címe és számozása", () => {
-  it("without the switch: 'Szállítási csoportok' and '1.' even for one group", async () => {
+  it("without the switch: 'Szállítások' and '1.' even for one group", async () => {
     await rajzol(["a"])
-    expect(screen.getByText("Szállítási csoportok")).toBeTruthy()
+    expect(screen.getByText("Szállítások")).toBeTruthy()
     expect(screen.getByTestId("szallitasi-csoport").textContent).toContain(
       "1. Kiszállítás",
     )
@@ -56,7 +56,7 @@ describe("a szállítási csoportok címe és számozása", () => {
   it("with the switch and ONE group: the card is 'Szállítás' and the label has no number", async () => {
     vi.stubEnv("ACROPORA_A2_AKTIV", "true")
     await rajzol(["a"])
-    expect(screen.queryByText("Szállítási csoportok")).toBeNull()
+    expect(screen.queryByText("Szállítások")).toBeNull()
     expect(screen.getByTestId("szallitasi-csoportok").textContent).toContain(
       "Szállítás",
     )
@@ -68,7 +68,7 @@ describe("a szállítási csoportok címe és számozása", () => {
   it("with the switch and TWO groups: the numbering and the plural title stay", async () => {
     vi.stubEnv("ACROPORA_A2_AKTIV", "true")
     await rajzol(["a", "b"], ["b"])
-    expect(screen.getByText("Szállítási csoportok")).toBeTruthy()
+    expect(screen.getByText("Szállítások")).toBeTruthy()
     const csoportok = screen
       .getAllByTestId("szallitasi-csoport")
       .map((c) => c.textContent ?? "")

@@ -36,10 +36,10 @@ describe("SzoljHasonlo", () => {
     ).toBeTruthy()
     expect(
       screen.getByText(
-        "Add meg az e-mail címedet, és értesítünk, amikor ilyen fajt újra kapunk.",
+        "Add meg az e-mail-címedet, és értesítünk, amikor ilyen fajt újra kapunk.",
       ),
     ).toBeTruthy()
-    expect(screen.getByLabelText("E-mail cím").getAttribute("name")).toBe(
+    expect(screen.getByLabelText("E-mail-cím").getAttribute("name")).toBe(
       "email",
     )
     expect(screen.getByRole("checkbox").getAttribute("name")).toBe("consent")

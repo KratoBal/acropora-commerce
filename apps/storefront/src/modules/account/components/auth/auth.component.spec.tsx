@@ -39,16 +39,14 @@ describe("a belépés és a regisztráció", () => {
     render(<LoginTemplate />)
     const lap = screen.getByTestId("login-page")
     expect(within(lap).getByText("Fiók")).toBeTruthy()
-    expect(within(lap).getByRole("heading").textContent).toBe("Bejelentkezés")
+    expect(within(lap).getByRole("heading").textContent).toBe("Belépés")
     expect(within(lap).getByLabelText("E-mail").getAttribute("type")).toBe(
       "email",
     )
     expect(within(lap).getByLabelText("Jelszó").getAttribute("type")).toBe(
       "password",
     )
-    expect(screen.getByTestId("sign-in-button").textContent).toBe(
-      "Bejelentkezés",
-    )
+    expect(screen.getByTestId("sign-in-button").textContent).toBe("Belépés")
   })
 
   it("a belépésen van elfelejtett jelszó link (a bolt a levelet küldi, kártya 7bfca4eb) az új lapra, de nincs emlékező pipa", () => {

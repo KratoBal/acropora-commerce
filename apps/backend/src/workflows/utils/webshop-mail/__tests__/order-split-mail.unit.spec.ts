@@ -54,11 +54,11 @@ describe("renderOrderSplitMail", () => {
   it("a card customer: only the first part charged when it ships, the second through a link when it is ready", () => {
     const text = renderOrderSplitMail(parent, split, "card").text
     expect(text).toContain("az első részért csak annak az összegét vonjuk le, amikor a csomag elindul")
-    expect(text).toContain("A második részhez, amikor készen áll a szállításra, emailben fizetési linket küldünk")
+    expect(text).toContain("A második részhez, amikor készen áll a szállításra, e-mailben fizetési linket küldünk")
   })
 
   it("cash on delivery and the shop say how each part is paid, with no second fee", () => {
-    expect(renderOrderSplitMail(parent, split, "cod").text).toContain("A második részért külön utánvét-díjat nem számolunk fel.")
+    expect(renderOrderSplitMail(parent, split, "cod").text).toContain("A második részért külön utánvét kezelési díjat nem számolunk fel.")
     expect(renderOrderSplitMail(parent, split, "store").text).toContain("Mindkét részt az üzletben fizeted, az átvételkor.")
     expect(renderOrderSplitMail(parent, split, "cod").text).not.toContain("fizetési linket")
     // bb3a6bd5: both parts by transfer, the second with its own proforma

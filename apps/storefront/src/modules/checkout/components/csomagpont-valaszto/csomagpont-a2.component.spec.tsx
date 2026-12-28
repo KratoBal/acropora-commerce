@@ -149,7 +149,7 @@ describe("a csomagpont-választó", () => {
     )
     expect(screen.queryByTestId("csomagpont-kivalasztva-cimke")).toBeNull()
     expect(screen.getByTestId("csomagpont-kivalasztott").textContent).toContain(
-      "Kiválasztott csomagpont: Teszt automata",
+      "Kiválasztott átvételi pont: Teszt automata",
     )
   })
 })

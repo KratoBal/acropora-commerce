@@ -182,7 +182,7 @@ describe("StripeKozosGomb", () => {
     lead()
     expect(
       await screen.findByText(
-        "A kártyás fizetés nem sikerült. Próbáld újra vagy válassz másik fizetési módot.",
+        "A kártyás fizetés nem sikerült. Próbáld újra, vagy válassz másik fizetési módot.",
       ),
     ).toBeInTheDocument()
     expect(screen.getByTestId("submit")).toHaveTextContent("Próbáld újra")

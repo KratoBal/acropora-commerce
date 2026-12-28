@@ -184,7 +184,7 @@ describe("a bolt harom elutasitasa", () => {
     expect(
       hu("checkoutPayment.errPieceHeldNamed", rendelesHibaParameterek(hiba)),
     ).toBe(
-      "Acropora: ezt a darabot közben egy másik kosár tartja, ezért most nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot.",
+      "Acropora: ez a darab most egy másik vevő kosarában van, ezért nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot.",
     )
   })
 
