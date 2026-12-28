@@ -6,60 +6,62 @@ import { IMPORT_ROWS } from "../data";
  * THE 13 CORRECTED TUDASTAR BODIES (korall, agents/korall/output/tudastar-javitott-13-cikk-2026-12-15.json; acrobot 73372). The correction changes ONLY the markup (a bold that ended in the middle of a word, a space inside / outside a
  * bold, two adjacent bolds merged, straight closing quotes made typographic); the READABLE TEXT must be exactly what it was. The hashes below are of the OLD text (tags removed, whitespace removed, every quote character
  * mapped to one), taken from the bodies before the correction: a changed letter, a lost sentence or an added word turns a row red. The quote mapping is the one allowed difference (three articles had a straight closing quote).
+ * DELIBERATE TEXT CORRECTION, 2026-12-28 (card 09c25059): the reviewed list of typo pairs went into the data and changed the readable text of all 13 rows on purpose, so the hashes were taken again. The old
+ * hashes matched the old data before the change; from here on the rows below guard the CORRECTED text.
  * MI PIROSIT: if the readable text of any corrected row differs from the old one; if a bold still starts or ends in the middle of a word; if a corrected handle is no longer in the data.
  */
 const SZOVEG_LENYOMAT: readonly (readonly [string, string])[] = [
   [
     "anemonak-avagy-a-tengeri-rozsak",
-    "ee11079e1119d1bf6c47c90c59f284c45f613dc287b24f28d7ef4165b84542f7",
+    "d91722904069d8bfe23630bfbfa6374ee9477e93d0c74a94c4ea6f29aa05356a",
   ],
   [
     "cegtortenet",
-    "1654ad3695105cc75977640aedc5fce744f55db57c7543aa342436718e7babdf",
+    "431e3a52c4d2a3035e4fe0b9e0f36a92ea49ae9cb396d3931f2e01eb5cf0d24d",
   ],
   [
     "feny-es-korallok-kapcsolata",
-    "c6dfdf2d115a8ba7c826b871c826654112b8555c80197dbb36cc4a16078efa3e",
+    "0ef578660a806d1e7e0b0661cbd93135ac1e6e639eb332e36aab5fe62ce881c7",
   ],
   [
     "goniopora-egy-felreertett-szepseg-bemutatasa",
-    "d78e8fb43a9726f9ec22c0957f574e0b7d674574c768e4b39661aa48a31b35b5",
+    "68f42eb7122c1b63038a6986222154642149a359d833b389d6daccf326da7131",
   ],
   [
     "korallok-celzott-etetese-miert-hogyan-mivel",
-    "0e5e6580f567220aab27bfc360e0ff355a2a95551672575aa1b62fa795120e26",
+    "02fe205e341d8d3beb1dcfb0612c537880c9057f878b0780bbd469c9b2b7c800",
   ],
   [
     "lagykorallok-az-akvariumban",
-    "73fe95c1b4c3d94c41da82875138c08ca75661c694031fe9f143da41a3312388",
+    "508a9754e0ebcbf3343df515fb1a74436a8836cab8663dd8104bd5efa830fd50",
   ],
   [
     "mi-is-az-a-korallpolip",
-    "610c519d0012a91cc2a26d5ff91c07e92c97365a4f452064bb313201dd1880e3",
+    "ff832b2f5af66c06f1161e68ea570032d2be73060909d4b68e4ecda75a095372",
   ],
   [
     "mi-is-az-az-icp-teszt",
-    "f9e52f508555c3021b8b606214e19653f8e05df36e35e2bad0c1d264869d2ff2",
+    "97b1b8e40eb009cd53e31f09ccb55c9510a2b54a20fbf393db418bc21b048b8a",
   ],
   [
     "nano-vagy-nem-nano-ez-itt-a-kerdes",
-    "0e7c08d79a3a64c119025468fae4fb285ccde1f1bf061eaff76eab97a2616da6",
+    "13928f3fc361794a50db345b85c7bce6b926d988c0981ffd50ac6ab8cf7ca548",
   ],
   [
     "top-5-korallfajta-kezdoknek",
-    "8c25ffba22984976e53e6f274de1031741aabc3d46fd145303156a38d1798427",
+    "9588197813a81aab29beef441640246ce856ec60e93e858fd7959e523e5176df",
   ],
   [
     "torch-korallok",
-    "4f96fc9676901d2d48adf50017756682d29041d21348add9aa31ef70ca28dfba",
+    "228743553ebbce4201bacf4f6d7ca0c5de53acd26a3edddccac5d631fed316f0",
   ],
   [
     "vizcsere-de-hogyan-csinaljam",
-    "d6df0855eb60a8248bcfd127f784a2df1536e66c859961ddf5358a9dce76b07f",
+    "d02ecf179f77e6fd46c984be0814be73845ffe3a2fea8ae12ee9534e9d71cb34",
   ],
   [
     "vizcsere-de-megis-hogyan",
-    "69bfd83be484c37003abec6f29a00f18ef5d84013c3045cbf0bf6bee8f7bd19f",
+    "7d6049b2ba57cf49b3624ae6dfdb14769a988e46a38612c353eea927d9448342",
   ],
 ];
 
