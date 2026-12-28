@@ -8,6 +8,7 @@ import {
   ajandekkartyavalFizetve,
   type KosarJovairassal,
 } from "@lib/util/ajandekkartya"
+import { digitalisKosar } from "@lib/util/ajandekkartya-vasarlas"
 
 /**
  * A RENDELES-VISSZAIGAZOLO LAP ADATAI (Figma 488:2 / 488:55, valtozatok
@@ -88,7 +89,8 @@ type Rendeles = {
 
 export type Teljesites = {
   cimke: string
-  szallito: "foxpost" | "gls" | "mpl" | "bolt" | "haz"
+  /** `ajandekkartya`: csak ajandekkartya, nincs mit szallitani (kartya 125456f5) */
+  szallito: "foxpost" | "gls" | "mpl" | "bolt" | "haz" | "ajandekkartya"
   tipus: string
   hely: string
   cim: string
@@ -227,6 +229,22 @@ export function teljesites(
     atvetelkorFizetendo: utanvet,
     kezelesiDij,
     fizetesMod,
+  }
+
+  /*
+    CSAK AJANDEKKARTYA (kartya 125456f5): e-mailben megy, nincs csomag, cim, szallitasi dij, se kovetesi szam. A lap eddig
+    "Kiszallitando rendeles"-nek nevezte, "Szallitas: Ingyenes" sorral es a szamlazasi cimmel.
+  */
+  if (digitalisKosar(rendeles)) {
+    return {
+      ...alap,
+      cimke: t("orderConfirmed.labelGiftCard", { n: sorszam }),
+      szallito: "ajandekkartya",
+      tipus: "",
+      hely: t("orderConfirmed.giftCardByEmail"),
+      cim: "",
+      szallitasiDij: 0,
+    }
   }
 
   /*

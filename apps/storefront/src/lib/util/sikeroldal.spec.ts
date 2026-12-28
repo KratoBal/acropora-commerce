@@ -576,3 +576,52 @@ describe("a kártyával fizetett rendelés visszaigazolása", () => {
     ).toBe("Bankkártya")
   })
 })
+
+// card 125456f5: a gift-card order is not a parcel
+describe("a csak ajándékkártyás rendelés visszaigazolása", () => {
+  const kartyaRendeles = {
+    ...foxpostRendeles,
+    total: 10000,
+    items: [
+      {
+        id: "i1",
+        product_title: "Acropora ajándékkártya",
+        quantity: 1,
+        metadata: { acropora_line_item_kind: "gift_card" },
+      },
+    ],
+    shipping_methods: [],
+  }
+
+  it("is a gift card sent by e-mail: no delivery label, address or fee", () => {
+    const [blokk] = sikeroldal(
+      kartyaRendeles as never,
+      null,
+      false,
+    ).teljesitesek
+    expect(blokk).toMatchObject({
+      szallito: "ajandekkartya",
+      cimke: "1. Ajándékkártya",
+      hely: "E-mailben küldjük",
+      cim: "",
+      szallitasiDij: 0,
+    })
+    expect(blokk!.tetelek).toEqual(["Acropora ajándékkártya · 1 db"])
+    expect(JSON.stringify(blokk)).not.toContain("Teszt utca")
+  })
+
+  it("a cart with goods beside a card keeps the delivery block", () => {
+    const [blokk] = sikeroldal(
+      {
+        ...kartyaRendeles,
+        items: [
+          ...kartyaRendeles.items,
+          { id: "i2", product_title: "Hanna HI780-25", quantity: 1 },
+        ],
+      } as never,
+      null,
+      false,
+    ).teljesitesek
+    expect(blokk!.szallito).not.toBe("ajandekkartya")
+  })
+})

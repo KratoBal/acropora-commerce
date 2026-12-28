@@ -8,6 +8,7 @@ import { cartOfOrder, completeSplitForCart } from "../complete-split-for-cart"
 import type { PaymentRole } from "../payment-eligibility"
 import { buildProviderRoleMap, orderPaymentRoleOf } from "../payment-providers"
 import { isCashOnDeliveryFeeLineItem } from "../cod-fee-line-item"
+import { cartHasGiftCardPurchase, cartHasGoods } from "../gift-card-purchase"
 import { medusaNumber, orderTotalNumber } from "../medusa-number"
 import { ORDER_MONEY_FIELDS, orderMoneyOf } from "../order-money"
 import { calledOffMoneyParts, ORDER_REFUND_FIELDS, orderRefundsOf, type RefundOrder } from "../order-refunds"
@@ -55,6 +56,7 @@ const ORDER_FIELDS = [
   "items.variant_title",
   "items.quantity",
   "items.total",
+  "items.metadata",
   "shipping_methods.id",
   "shipping_methods.name",
   "shipping_methods.total",
@@ -154,6 +156,8 @@ export const orderMailOperations = (container: MedusaContainer, cancelledFromRow
       ...(money.discount ? { discount: money.discount } : {}),
       ...(money.gift_card ? { gift_card: money.gift_card } : {}),
       ...(money.points_credit ? { points_credit: money.points_credit } : {}),
+      // gift cards only (card 125456f5): they go by e-mail, and the confirmation says nothing about a parcel
+      ...(cartHasGiftCardPurchase(order.items) && !cartHasGoods(order.items) ? { digital: true as const } : {}),
       payment: roleOf(order, buildProviderRoleMap()),
     }
   },

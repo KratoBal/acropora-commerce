@@ -48,6 +48,8 @@ export type MailOrder = {
    * (its acclimatisation section): the built-in text does not use it.
    */
   livestock_kinds?: readonly LivestockKind[]
+  /** Gift cards only: they go by e-mail, nothing is packed or sent (card 125456f5). Absent otherwise. */
+  digital?: boolean
 }
 
 export type MailContent = { subject: string; text: string; html: string }
@@ -97,6 +99,8 @@ const sentenceOf = (order: MailOrder, extra: OrderPlacedExtra): string | null =>
     // the parts are the payment's own: the order may have been edited since
     return `A kártyádon most zároltuk a teljes összeget: ${forint(held)}, ebből a kiszállítandó rész ${forint(shipped)}, a bolti átvételes rész ${forint(held - shipped)}. A terhelés akkor történik, amikor a rendelést teljesítjük.`
   }
+  // a gift card is charged right after the order (`gift-card-purchase-run.ts`, step 2), not when it is fulfilled
+  if (order.payment === "ONLINE_CARD" && order.digital) return "Az ajándékkártya árát a rendelés után azonnal levonjuk a kártyádról."
   if (extra.pickup_followup?.shared_card) return "A fizetése a korábban zárolt összegből történik, új zárolás nincs."
   return paymentSentence(order.payment)
 }
@@ -143,7 +147,10 @@ export const renderOrderPlacedMail = (
   if (mixed) {
     outro.push(`Összesen: ${forint(orders.reduce((sum, order) => sum + order.total, 0))}`)
   }
-  const shipped = orders.filter((order) => !order.pickup)
+  if (orders.some((order) => order.digital)) {
+    outro.push("Az ajándékkártyát e-mailben küldjük el: azonnal, vagy a választott időpontban.")
+  }
+  const shipped = orders.filter((order) => !order.pickup && !order.digital)
   if (shipped.length) {
     // an advance bank transfer is packed only after the money has arrived: "we pack your order" would promise it too early
     const transfer = shipped.filter((order) => order.payment === "BANK_TRANSFER")

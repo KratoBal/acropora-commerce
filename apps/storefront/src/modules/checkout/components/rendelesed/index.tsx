@@ -134,12 +134,14 @@ export default function Rendelesed({
             {penz(termekek)}
           </dd>
         </div>
-        <div className="flex justify-between">
-          <dt>{t("checkoutPayment.shipping")}</dt>
-          <dd className="text-acr-ink">
-            {arSzoveg(szallitas, cart.currency_code, t)}
-          </dd>
-        </div>
+        {digitalisKosar(cart) ? null : (
+          <div className="flex justify-between">
+            <dt>{t("checkoutPayment.shipping")}</dt>
+            <dd className="text-acr-ink">
+              {arSzoveg(szallitas, cart.currency_code, t)}
+            </dd>
+          </div>
+        )}
         {szallitasiKedvezmeny > 0 ? (
           <div
             className="flex justify-between"
