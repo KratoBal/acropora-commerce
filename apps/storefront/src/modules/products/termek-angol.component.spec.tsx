@@ -248,7 +248,7 @@ describe("a rendelési mondat és a kosár-üzenetek", () => {
       "A kosár frissítése most nem sikerült. Próbáld meg újra.",
     )
     expect(kosarUzenet(422)).toBe(
-      "Ezt a mennyiséget nem tudtuk beállítani. Próbálj meg kevesebbet.",
+      "Ezt a mennyiséget nem tudtuk beállítani. Próbáld kisebb mennyiséggel.",
     )
   })
 
@@ -265,7 +265,7 @@ describe("a rendelési mondat és a kosár-üzenetek", () => {
     ]
     for (const mondat of mind) expect(mondat).not.toMatch(MAGYAR_BETU)
     expect(orderQuantityHint(be, en)).toBe(
-      "Of this product, at least 2 pieces can be ordered, in steps of 2, but at most 10 pieces can be ordered.",
+      "Of this product, the minimum order is 2 pieces, in steps of 2, but at most 10 pieces can be ordered.",
     )
     const vagott = kosarbaTehetoMennyiseg(
       { kert: 5, rendelesiMaximum: 4, kosarban: 1 },

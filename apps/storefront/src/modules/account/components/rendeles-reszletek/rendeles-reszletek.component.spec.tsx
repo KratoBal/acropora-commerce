@@ -80,7 +80,7 @@ describe("a rendelés részletei", () => {
     render(<RendelesReszletek rendeles={RENDELES} allapot={ALLAPOT} />)
     expect(screen.getByTestId("rendeles-szam").textContent).toBe("#1")
     expect(screen.getAllByTestId("rendeles-allapot")[0].textContent).toBe(
-      "Feldolgozásra vár",
+      "Beérkezett",
     )
     const sor = screen.getByTestId("rendeles-fej-sor").textContent ?? ""
     expect(sor).toContain("2026. szeptember 29.")

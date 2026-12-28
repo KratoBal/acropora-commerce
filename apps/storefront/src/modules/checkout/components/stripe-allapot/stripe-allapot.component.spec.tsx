@@ -42,7 +42,7 @@ describe("a Stripe-fizetés állapotai", () => {
   it("elutasítva: a rögzített mondat, figyelmeztetésként", () => {
     render(<StripeAllapotPanel allapot="elutasitva" />)
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "A kártyás fizetés nem sikerült. Próbáld újra vagy válassz másik fizetési módot.",
+      "A kártyás fizetés nem sikerült. Próbáld újra, vagy válassz másik fizetési módot.",
     )
   })
 

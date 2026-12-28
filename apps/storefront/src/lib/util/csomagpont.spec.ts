@@ -12,13 +12,13 @@ import {
 
 /**
  * A FOXPOST PONT TIPUSA A VEVO SZAVAIVAL (Foxpost-prompt 5. pont). MI PIROSIT:
- * ha egy Z-BOX vagy egy Z-Pont FOXPOST automatakent jelenne meg (a Foxpost
+ * ha egy Z-BOX vagy egy Z-Pont Foxpost automatakent jelenne meg (a Foxpost
  * sajat cimkeje a Z-BOX-ra is "FOXPOST Z-BOX"); ha egy ismeretlen tipus
  * automatava valna; ha a Packeta app fizetes a regi neven allna.
  */
 describe("foxpostPontTipus", () => {
   it("a Foxpost harom mert cimkeje (2026-10-05) a prompt szavaira", () => {
-    expect(foxpostPontTipus("FOXPOST A-BOX")).toBe("FOXPOST automata")
+    expect(foxpostPontTipus("FOXPOST A-BOX")).toBe("Foxpost automata")
     expect(foxpostPontTipus("FOXPOST Z-BOX")).toBe("Packeta Z-BOX")
     expect(foxpostPontTipus("Packeta Z-Pont")).toBe(
       "Packeta Z-Pont / átvevőhely",
@@ -26,7 +26,7 @@ describe("foxpostPontTipus", () => {
   })
 
   it("a prompt rovid alakjai is, kis- es nagybetutol fuggetlenul", () => {
-    expect(foxpostPontTipus("FOXPOST")).toBe("FOXPOST automata")
+    expect(foxpostPontTipus("FOXPOST")).toBe("Foxpost automata")
     expect(foxpostPontTipus("Z-BOX")).toBe("Packeta Z-BOX")
     expect(foxpostPontTipus("z-pont")).toBe("Packeta Z-Pont / átvevőhely")
   })
@@ -138,7 +138,7 @@ describe("a Foxpost-pont szövegei angolul", () => {
   const en = translator("en")
 
   it("a típus: a márkanév marad, a szó angol", () => {
-    expect(foxpostPontTipus("FOXPOST A-BOX", en)).toBe("FOXPOST locker")
+    expect(foxpostPontTipus("FOXPOST A-BOX", en)).toBe("Foxpost locker")
     expect(foxpostPontTipus("FOXPOST Z-BOX", en)).toBe("Packeta Z-BOX")
     expect(foxpostPontTipus("Z-Pont", en)).toBe("Packeta Z-Pont / pickup place")
   })

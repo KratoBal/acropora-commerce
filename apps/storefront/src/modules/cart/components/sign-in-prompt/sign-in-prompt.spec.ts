@@ -50,7 +50,7 @@ describe("a bejelentkezés-doboz szövege", () => {
     }
     expect(hu.cartPage.signInHeading).toBe("Van már fiókod?")
     expect(hu.cartPage.signInText).toBe("Jelentkezz be, és gyorsabban végzel.")
-    expect(hu.cartPage.signInButton).toBe("Bejelentkezés")
+    expect(hu.cartPage.signInButton).toBe("Belépés")
   })
 
   it("a starter angol mondatai sem a forrásban, sem a magyar szótárban nincsenek ott", () => {

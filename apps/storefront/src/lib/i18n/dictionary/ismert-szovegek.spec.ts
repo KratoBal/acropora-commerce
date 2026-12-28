@@ -148,7 +148,7 @@ describe("az ismert szöveg keresése", () => {
     expect(knownText("en", "footerText", "Blog")).toBeUndefined()
     expect(
       knownText("en", "headerText", "Nyitva: Kedd-Péntek 10-18, Szombat 10-14"),
-    ).toBe("Open: Tue–Fri 10:00–18:00, Sat 10:00–14:00")
+    ).toBe("Open: Tue-Fri 10-18, Sat 10-14")
     // egy szöveg a MÁSIK csoportban nem találat
     expect(knownText("en", "headerText", "Oldaltérkép")).toBeUndefined()
   })

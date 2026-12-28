@@ -10,7 +10,7 @@ import { STORE_DESCRIPTION } from "@lib/store"
 export const hu = {
   // A MARKAOLDAL SABLON SZOVEGEI (card 15b5ad54): a Picasso-mockup szovegei, Korall atneztei (acrobot 74194); az eyebrow a sablon neve (Balazs), nem allit hivatalos kepviseletet
   brandPage: {
-    eyebrow: "Bolt a boltban",
+    eyebrow: "Márkabolt",
     cta: "Nézd meg a termékeket",
     factsLabel: "A márkáról",
     aboutTitle: "Ismerd meg a márkát",
@@ -43,7 +43,7 @@ export const hu = {
       "1 állat tartási adata még ellenőrzés alatt, ezért a szűrő nem tudja besorolni.",
     husbandryShowAll: "Mind mutatása szűrő nélkül",
     husbandryTooMany:
-      "Erre a tartási szűrésre ebben a kategóriában túl sok állat illik, ezért most nem szűrtünk. Válassz alkategóriát.",
+      "Ennek a tartási szűrésnek ebben a kategóriában túl sok állat felel meg, ezért most nem szűrtünk. Válassz alkategóriát.",
     husbandryUnavailable:
       "A tartási szűrő most nem érhető el, ezért a lista szűrés nélkül látszik.",
     activeFilters: "Aktív szűrők:",
@@ -183,7 +183,7 @@ export const hu = {
     retry: "Próbáld újra",
     staleTitle: "A webshop közben frissült",
     staleText:
-      "Az oldal egy korábbi változatról jött, ezért az utolsó lépés nem ment át. Töltsd újra az oldalt, és ha kell, add meg újra az adatokat.",
+      "Az oldal egy korábbi változata volt megnyitva, ezért az utolsó lépés nem sikerült. Töltsd újra az oldalt, és ha kell, add meg újra az adatokat.",
     reload: "Oldal újratöltése",
     home: "Vissza a főoldalra",
     products: "Termékek",
@@ -253,7 +253,7 @@ export const hu = {
     auth: {
       eyebrow: "Fiók",
       login: {
-        title: "Bejelentkezés",
+        title: "Belépés",
         description: "Lépj be a rendeléseidhez, címeidhez és számláidhoz.",
         mobileDescription: "Lépj be a rendeléseidhez és számláidhoz.",
         verificationStart:
@@ -263,7 +263,7 @@ export const hu = {
         email: "E-mail",
         emailTitle: "Adj meg érvényes e-mail-címet.",
         password: "Jelszó",
-        submit: "Bejelentkezés",
+        submit: "Belépés",
         noAccount: "Nincs még fiókod?",
         toRegister: "Regisztráció",
         forgot: "Elfelejtett jelszó?",
@@ -289,7 +289,7 @@ export const hu = {
         passwordAgain: "Új jelszó újra",
         submit: "Jelszó mentése",
         done: "Az új jelszavad mentve. Most már beléphetsz vele.",
-        toLogin: "Bejelentkezés",
+        toLogin: "Belépés",
         noLink:
           "Ez a link nem érvényes. Kérj újat az „Elfelejtett jelszó” oldalon.",
         askNew: "Új link kérése",
@@ -309,7 +309,7 @@ export const hu = {
         privacyLink: "adatkezelési tájékoztatót",
         submit: "Fiók létrehozása",
         haveAccount: "Már van fiókod?",
-        toLogin: "Bejelentkezés",
+        toLogin: "Belépés",
       },
       google: {
         vagy: "vagy",
@@ -346,10 +346,10 @@ export const hu = {
       },
       verify: {
         title: "E-mail-cím ellenőrzése",
-        verifying: "Az e-mail-cím ellenőrzése folyamatban...",
+        verifying: "Az e-mail-cím ellenőrzése folyamatban…",
         success: "Az e-mail-címed ellenőrizve. Most már beléphetsz a fiókodba.",
         failure:
-          "Ez az ellenőrző link érvénytelen vagy lejárt. Jelentkezz be új ellenőrző e-mail kéréséhez.",
+          "Ez az ellenőrző link érvénytelen vagy lejárt. Jelentkezz be, és kérj új ellenőrző levelet.",
         signIn: "Belépés",
         metaTitle: "E-mail-cím megerősítése",
         metaDescription:
@@ -371,13 +371,14 @@ export const hu = {
       ordersDescription: "Aktuális és korábbi rendeléseid egy helyen.",
     },
     orders: {
-      empty: "Még nincs rendelésed.",
+      empty: "A régi webáruházunkban leadott rendeléseid itt nem látszanak.",
       shop: "Vásárlás",
       previous: "Korábbi rendelések",
       details: "Rendelés részletei",
       itemCount: "{count} tétel",
+      itemCountOne: "{count} tétel",
       view: "megtekintés",
-      pairLine: "Egy leadásból: {number}, {kind}",
+      pairLine: "Ugyanabból a vásárlásból: {number}, {kind}",
       pairPickup: "bolti átvétel",
       pairDelivery: "kiszállítás",
       metaTitle: "Rendeléseim",
@@ -389,38 +390,39 @@ export const hu = {
         placeholder: "Rendelésazonosító",
         submit: "Átvétel kérése",
         requested: "A(z) {id} rendelés átvételét kérted",
-        note: "A kérelmet rögzítettük. A jóváhagyó levél küldése még nincs bekötve, ezért az átvételhez kérjük, vedd fel velünk a kapcsolatot.",
+        note: "A kérelmet rögzítettük. Az átvételhez írj nekünk a webshop@acropora.hu címre, és segítünk.",
         errorIdRequired: "Add meg a rendelés azonosítóját.",
         errorGeneric:
           "Az átvételt most nem sikerült kérni. Próbáld újra, vagy írj nekünk.",
         acceptTitle: "Elfogadod a rendelés átvételét?",
         acceptLead:
-          "A(z) {id} rendelés átvételét akkor fogadjuk el, amikor megnyomod az alábbi gombot.",
+          "A(z) {id} rendelés átvételét az alábbi gombbal fogadhatod el.",
         acceptButton: "Átvétel elfogadása",
         acceptDone: "A rendelés átkerült.",
         acceptDoneLine:
           "A(z) {id} rendelés sikeresen átkerült az új tulajdonoshoz.",
-        acceptError: "Az átadás elfogadása nem sikerült. Próbáld meg újra.",
+        acceptError: "Az átvétel elfogadása nem sikerült. Próbáld meg újra.",
         declineTitle: "Elutasítod a rendelés átvételét?",
         declineLead:
-          "A(z) {id} rendelés átadását akkor utasítjuk el, amikor megnyomod az alábbi gombot.",
+          "A(z) {id} rendelés átvételét az alábbi gombbal utasíthatod el.",
         declineButton: "Átvétel elutasítása",
-        declineDone: "Az átadást elutasítottad.",
-        declineDoneLine: "A(z) {id} rendelés átadását sikeresen elutasítottad.",
-        declineError: "Az átadás elutasítása nem sikerült. Próbáld meg újra.",
+        declineDone: "Az átvételt elutasítottad.",
+        declineDoneLine:
+          "A(z) {id} rendelés átvételét sikeresen elutasítottad.",
+        declineError: "Az átvétel elutasítása nem sikerült. Próbáld meg újra.",
         networkError:
-          "Nem kaptunk választ, az átadás nem biztos, hogy megtörtént. Töltsd újra az oldalt, vagy próbáld meg újra.",
+          "Nem kaptunk választ, az átvétel nem biztos, hogy megtörtént. Töltsd újra az oldalt, vagy próbáld meg újra.",
         errorDetail: "Hibaüzenet: {error}",
       },
     },
     orderStatus: {
-      pending_processing: "Feldolgozásra vár",
+      pending_processing: "Beérkezett",
       confirmed: "Visszaigazolva",
-      stocking: "Készletezés alatt",
-      out_for_delivery: "Kiszállítás",
+      stocking: "Feldolgozás alatt",
+      out_for_delivery: "Úton van",
       ready_for_pickup: "Átvehető",
-      closed: "Megrendelés lezárva",
-      closed_unsuccessfully: "Sikertelenül lezárt rendelés",
+      closed: "Átvéve",
+      closed_unsuccessfully: "Sikertelenül lezárt",
       cancelled: "Lemondva",
     },
     paymentStatus: {
@@ -478,7 +480,7 @@ export const hu = {
         "Ezzel a címmel már van fiókod a régi webáruházunkból. Kérj új jelszót az „Elfelejtett jelszó” oldalon.",
       resetLinkInvalid:
         "Ez a link már nem érvényes (lejárt, vagy már felhasználták). Kérj újat az „Elfelejtett jelszó” oldalon.",
-      resetFieldsRequired: "Mindkét jelszó mezőt ki kell töltened.",
+      resetFieldsRequired: "Mindkét jelszómezőt ki kell töltened.",
       aszfRequired:
         "A regisztrációhoz el kell fogadnod az ÁSZF-et és az adatkezelési tájékoztatót.",
       passwordsDiffer: "A két jelszó nem egyezik.",
@@ -497,14 +499,14 @@ export const hu = {
     loyaltyWallet: {
       title: "Törzskártya",
       description:
-        "Add hozzá a törzskártyádat a telefonod Walletjéhez, és a boltban a telefonodról mutasd meg a QR-kódját: kattints a telefonodnak megfelelő gombra. A pontjaidat a bolt és a webshop közösen gyűjti.",
+        "Add hozzá a törzskártyádat a telefonod Walletjéhez, és a boltban a telefonodról mutasd meg a QR-kódját. Kattints a telefonodnak megfelelő gombra. A pontjaidat a bolt és a webshop közösen gyűjti.",
       descriptionSingle:
-        "Add hozzá a törzskártyádat a telefonod Walletjéhez, és a boltban a telefonodról mutasd meg a QR-kódját: kattints a gombra, és a kártya a telefonod Walletjébe kerül. A pontjaidat a bolt és a webshop közösen gyűjti.",
+        "Add hozzá a törzskártyádat a telefonod Walletjéhez, és a boltban a telefonodról mutasd meg a QR-kódját. Kattints a gombra, és a kártya a telefonod Walletjébe kerül. A pontjaidat a bolt és a webshop közösen gyűjti.",
       appleButton: "Hozzáadás az Apple Wallethez",
       googleButton: "Mentés a Google Walletbe",
       opensOnPhone:
         "A gombra a telefonodon kell kattintanod: nyisd meg ezt az oldalt a telefonodon, és ott add hozzá a kártyát.",
-      noCard: "Még nincs törzskártyád. Ez nem hiba: kérd a boltban.",
+      noCard: "Még nincs törzskártyád. A boltban tudsz kérni.",
       unavailable: "A kártya most nem érhető el. Próbáld újra később.",
     },
     profile: {
@@ -522,9 +524,9 @@ export const hu = {
       heading: "Fiók törlése",
       intro: "Ha törlöd a fiókodat:",
       keeps:
-        "a rendeléseid és a számláid megmaradnak, mert a jogszabály szerint 8 évig meg kell őriznünk őket;",
+        "a rendeléseid és a számláid megmaradnak; a számlákat a jogszabály szerint 8 évig meg kell őriznünk;",
       points: "a hűségpontjaid elvesznek;",
-      newsletter: "leiratkozunk a hírlevélről;",
+      newsletter: "leiratkoztatunk a hírlevélről;",
       signin:
         "a belépésed (jelszó és Google) megszűnik, a mentett címeid törlődnek.",
       final: "A törlés nem vonható vissza.",
@@ -603,8 +605,8 @@ export const hu = {
    * written (the editor has no per-language fields yet). `dictionary.spec.ts` keeps this group equal to the catalogue defaults.
    */
   headerText: {
-    bar1: "Élőállat kizárólag személyes átvétellel, a budapesti boltban",
-    bar2: "Technika és vegyszer: Foxpost csomagpont és GLS házhozszállítás",
+    bar1: "Élő állat kizárólag személyes átvétellel, a budapesti boltban",
+    bar2: "Technika és vegyszer: Foxpost automata és GLS házhozszállítás",
     bar3: `Nyitva: ${CEG_NYITVA.join(", ")}`,
     bar4: `Tanácsadás: ${CEG.telefon}`,
     search: "Keresés: korall, tengeri só, LED-lámpa…",
@@ -616,7 +618,7 @@ export const hu = {
     allCategories: "Összes kategória →",
     liveCardTitle: "Jó tudni",
     liveCardText:
-      "Az élőállatot csak személyesen, a budapesti boltban adjuk át.",
+      "Az élő állatot csak személyesen, a budapesti boltban adjuk át.",
     techCardTitle: "Nem tudod, melyik lámpa kell?",
     techCardText: "Medencemérethez és korallokhoz ajánlunk.",
     techCardLink: "Kérj tanácsot →",
@@ -632,7 +634,7 @@ export const hu = {
     colSitemap: "Oldaltérkép",
     colAccount: "Vásárlói fiók",
     colInfo: "Információk",
-    home: "Nyitóoldal",
+    home: "Főoldal",
     products: "Termékek",
     brands: "Forgalmazott márkák",
     login: "Belépés",
@@ -709,12 +711,12 @@ export const hu = {
     unavailable:
       "Most nem tudok válaszolni. Próbáld újra egy kicsit később, vagy kérdezd a kollégáinkat.",
     retry: "Próbáld újra",
-    limitGuestTitle: "Vendégként most eddig tudtam segíteni",
+    limitGuestTitle: "Vendégként most ennyit tudtam segíteni",
     limitEveryoneTitle:
-      "Mára sok kérdést kaptam, vendégként most nem tudok válaszolni",
+      "Mára sok kérdést kaptam, vendégeknek most nem tudok válaszolni",
     limitGuestText:
       "Regisztrálj, és folytathatjuk, vagy kérdezd a kollégáinkat.",
-    limitCustomerTitle: "Mára eddig tudtam segíteni",
+    limitCustomerTitle: "Mára ennyit tudtam segíteni",
     limitCustomersTitle: "Mára sok kérdést kaptam, most nem tudok válaszolni",
     limitCustomerText: "Holnap folytathatjuk, vagy kérdezd a kollégáinkat.",
     register: "Regisztrálok",
@@ -738,13 +740,13 @@ export const hu = {
     statistics: "Statisztika",
     statisticsText:
       "Névtelen látogatottsági adatok, hogy lássuk, mi működik jól a boltban.",
-    marketing: "Marketingcélú",
+    marketing: "Marketing",
     marketingText: "Hirdetések mérése és személyre szabása más oldalakon.",
     footerButton: "Sütibeállítások",
   },
   newsletter: {
     title: "Hírlevél",
-    text: "Iratkozz fel a hírlevelünkre és értesülj elsőként az újdonságokról, akciókról, ajánlatokról!",
+    text: "Iratkozz fel a hírlevelünkre, és értesülj elsőként az újdonságokról, akciókról, ajánlatokról!",
     consent:
       "Hozzájárulok az adataim kezeléséhez és elfogadom az Adatkezelési tájékoztatót.",
     button: "Feliratkozás",
@@ -786,8 +788,8 @@ export const hu = {
    */
   stockAlert: {
     title: "Szólj, ha jön hasonló",
-    text: "Add meg az e-mail címedet, és értesítünk, amikor ilyen fajt újra kapunk.",
-    email: "E-mail cím",
+    text: "Add meg az e-mail-címedet, és értesítünk, amikor ilyen fajt újra kapunk.",
+    email: "E-mail-cím",
     consent:
       "Hozzájárulok, hogy a megadott e-mail-címre egyetlen értesítést küldjetek, amikor ilyen fajt újra kaptok. A hozzájárulásomat bármikor visszavonhatom a levélben lévő leiratkozó linken.",
     policyLink: "Adatkezelési tájékoztató",
@@ -796,16 +798,16 @@ export const hu = {
     done: "Köszönjük! A megadott címre érkező levél linkjével erősítsd meg, és szólunk, ha ilyen fajt újra kapunk.",
     productTitle: "Értesíts, ha megérkezik",
     productText:
-      "Add meg az e-mail címedet, és értesítünk, amikor ez a termék megérkezik.",
+      "Add meg az e-mail-címedet, és értesítünk, amikor ez a termék megérkezik.",
     productConsent:
       "Hozzájárulok, hogy a megadott e-mail-címre egyetlen értesítést küldjetek, amikor ez a termék újra kapható. A hozzájárulásomat bármikor visszavonhatom a levélben lévő leiratkozó linken.",
     productDone:
       "Köszönjük! A megadott címre érkező levél linkjével erősítsd meg, és szólunk, ha ez a termék megérkezik.",
-    errorEmail: "Ellenőrizd az e-mail címet, valami hiányzik belőle.",
+    errorEmail: "Ellenőrizd az e-mail-címet, valami hiányzik belőle.",
     errorConsent: "Az értesítéshez a hozzájárulás szükséges.",
     errorLimit: "Túl sok kérés érkezett innen. Próbáld újra pár perc múlva.",
-    errorOff: "Az értesítés-kérés most nem elérhető.",
-    errorFailed: "Az értesítés-kérés most nem sikerült. Próbáld újra később.",
+    errorOff: "Az értesítéskérés most nem elérhető.",
+    errorFailed: "Az értesítéskérés most nem sikerült. Próbáld újra később.",
   },
   /** Egy uton levo elo allat erkezese a termek lapjan (V2.6 S3b): a nap es az allapot, ige nelkul. */
   livestockArrival: {
@@ -821,10 +823,10 @@ export const hu = {
   },
   /** Az értesítés-kérés levélben küldött két linkjének lapja (a hírlevélé mintájára). */
   stockAlertLink: {
-    confirmTitle: "Értesítés-kérés megerősítése",
+    confirmTitle: "Értesítéskérés megerősítése",
     confirmIntro: "Egy kattintás, és szólunk, ha ilyen fajt újra kapunk.",
-    confirmButton: "Megerősítem az értesítés-kérést",
-    confirmed: "Köszönjük, az értesítés-kérésed megerősítve.",
+    confirmButton: "Megerősítem az értesítéskérést",
+    confirmed: "Köszönjük, az értesítéskérésed megerősítve.",
     expired:
       "Ez a link már lejárt. Kérj újra értesítést a termék lapján, és küldünk egy újat.",
     leaveTitle: "Leiratkozás az értesítésről",
@@ -854,8 +856,8 @@ export const hu = {
       "Négy terület, egy bolt. Ha nem tudod, melyikkel kezdd, írj nekünk, és segítünk.",
     mit1Cim: "Élőállat",
     mit1L1Felirat: "Tengeri halak",
-    mit1L2Felirat: "SPS korallok",
-    mit1L3Felirat: "LPS korallok",
+    mit1L2Felirat: "SPS-korallok",
+    mit1L3Felirat: "LPS-korallok",
     mit1L4Felirat: "Lágykorallok",
     mit1L5Felirat: "Gerinctelenek",
     mit2Cim: "Technika",
@@ -890,12 +892,12 @@ export const hu = {
     kezdoGomb2Felirat: "Időpont tanácsadásra",
     haladoFelirat: "Tapasztaltaknak",
     haladoCim: "Tudod, mit keresel. Itt megtalálod.",
-    halado1Cim: "SPS frag-ok, eredet szerint",
+    halado1Cim: "SPS-fragek, eredet szerint",
     halado1Szoveg: "Ausztrália, Indonézia, saját szaporítás",
     halado2Cim: "Laboratóriumi vízmérés",
     halado2Szoveg: "Mintaleadás a boltban",
     halado3Cim: "Adalékanyagok és nyomelemek",
-    halado4Cim: "Vezérlés és dózispumpák",
+    halado4Cim: "Vezérlés és adagolópumpák",
     halado4Szoveg: "Alkatrész és szerviz is",
     haladoGombFelirat: "Friss érkezések",
     korallFelirat: "Egyedi korallok",
@@ -907,7 +909,7 @@ export const hu = {
     korall2Cim: "48 órára félretesszük neked",
     korall2Szoveg: "Addig senki más nem veheti meg.",
     korall3Cim: "Átveszed a budapesti boltban",
-    korall3Szoveg: "Szállítási tudnivalók, akklimatizálási útmutató.",
+    korall3Szoveg: "Átvételi tudnivalók, akklimatizációs útmutató.",
     korallGombFelirat: "Mind a 146 egyedi korall",
     szolgCim: "Az akváriumod első napjától évekig.",
     szolg1Szoveg:
@@ -917,7 +919,7 @@ export const hu = {
     szolg2Szoveg:
       "Vízcsere, tisztítás, paraméterek ellenőrzése, heti vagy havi rendben.",
     szolg2Felirat: "Részletek →",
-    szolg3Szoveg: "Szivattyúk, lámpák, fölözők és vezérlők javítása.",
+    szolg3Szoveg: "Szivattyúk, lámpák, lehabzók és vezérlők javítása.",
     szolg4Szoveg: "Hozd be a mintát, és elmondjuk, mit jelentenek a számok.",
     markakFelirat: "Márkák, amelyekkel mi is dolgozunk",
     markakOsszesFelirat: "Összes márka →",
@@ -926,7 +928,7 @@ export const hu = {
     boltFelirat: "A boltunk",
     boltCim: "Gyere be, nézd meg élőben.",
     boltSzoveg:
-      "Az élőállatot csak személyesen adjuk át, így biztosan egészségesen és jól csomagolva viszed haza.",
+      "Az élő állatot csak személyesen adjuk át, így biztosan egészségesen és jól csomagolva viszed haza.",
     boltCimFelirat: "Cím",
     boltNyitvaFelirat: "Nyitvatartás",
     boltGombFelirat: "Útvonaltervezés",
@@ -934,13 +936,13 @@ export const hu = {
   /** THE DEFAULT HERO SLIDES (`ALAP_DIAK`), field by field; a slide the OS wrote is shown as written. Keys are only numbers. */
   slideText: {
     s01: "Tengeri akvarisztikai szaküzlet · Budapest",
-    s02: "A zátonyod darabjait egyenként válogatjuk.",
-    s03: "Egyedi korallok, amelyeket pontosan úgy kapsz meg, ahogy a fotón látod. Mellé technika, vegyszer és tanács azoktól, akik maguk is zátonyakváriumot tartanak.",
+    s02: "A korallos akváriumod darabjait egyenként válogatjuk.",
+    s03: "Egyedi korallok, amelyeket pontosan úgy kapsz meg, ahogy a fotón látod. Mellé technika, vegyszer és tanács azoktól, akik maguk is korallos akváriumot tartanak.",
     s04: "Egyedi korallok",
     s05: "Most kezdem a tengeri akváriumot",
     s06: "A fotón: Acropora tenuis, #K-2418",
     s07: "Egyedi példány · 21 900 Ft",
-    s08: "Zátonyakvárium közelről, korallokkal",
+    s08: "Korallos akvárium közelről",
     s09: "Friss érkezés · minden pénteken",
     s10: "Új korallok kerültek a medencékbe.",
     s11: "Ausztrál és indonéz SPS és LPS darabok, mindegyik külön fotózva. Lefoglalod a webshopban, átveszed a budapesti boltban.",
@@ -954,7 +956,7 @@ export const hu = {
     s19: "Helyszíni felmérés, technikai terv, összeszerelés és beüzemelés. Utána karbantartással és vízméréssel is melletted maradunk.",
     s20: "Ajánlatot kérek",
     s21: "Szolgáltatásaink",
-    s22: "A fotón: általunk telepített zátonyakvárium",
+    s22: "A fotón: általunk telepített korallos akvárium",
     s23: "Tervezés, telepítés, havi karbantartás",
     s24: "Általunk telepített akvárium egy otthonban",
   },
@@ -1052,7 +1054,7 @@ export const hu = {
       moreTail: " oldalon találod.",
       liveSectionTitle: "Élőállat-szállítás",
       liveSection1:
-        "Élő állatot (halat, korallt és gerinctelent) nem szállítunk házhoz: minden élő állatot a boltban adunk át, személyesen (Budapest, Pesti Gábor u. 35.). Az átvétel díjmentes. Csak egészséges állatot adunk át, és átvételkor együtt megnézzük az állatot. Nyitvatartás: kedd-péntek 10:00-18:00, szombat 10:00-14:00; vasárnap és hétfő zárva. Az átvételhez nem kell előre bejelentkezned. Ha élő állatot és más terméket is rendelsz, két rendelés keletkezik: az élő állatot a boltban veheted át, a többi termék házhoz vagy csomagpontra mehet; a kettőért egy lépésben fizetsz.",
+        "Élő állatot (halat, korallt és gerinctelent) nem szállítunk házhoz: minden élő állatot a boltban adunk át, személyesen (Budapest, Pesti Gábor u. 35.). Az átvétel díjmentes. Csak egészséges állatot adunk át, és átvételkor együtt meg is nézzük. Nyitvatartás: kedd-péntek 10:00-18:00, szombat 10:00-14:00; vasárnap és hétfő zárva. Az átvételhez nem kell előre bejelentkezned. Ha élő állatot és más terméket is rendelsz, két rendelés keletkezik: az élő állatot a boltban veheted át, a többi termék házhoz vagy csomagpontra mehet. Bankkártyás fizetésnél a kettőt egyszerre fizeted. Utánvétnél a csomagot átvételkor, az élő állatot a boltban.",
       liveSection2:
         "Miután elhagytad a boltot, elhullási garanciát nem vállalunk: a hazaszállítás és az akklimatizálás a te felelősséged. Mutatjuk, hogyan akklimatizáld az állatot, és új állatot a fő medencébe karantén nélkül ne tegyél.",
       liveLegal:
@@ -1072,7 +1074,7 @@ export const hu = {
     imageAlt: "{title} ({n}. kép)",
     accessoriesTitle: "Ami még kellhet hozzá",
     similarTitle: "Hasonló termékek",
-    accessoriesSub: "Ezekkel egészítik ki.",
+    accessoriesSub: "Ezekkel szokták kiegészíteni.",
     similarSub: "Ezek is érdekelhetnek.",
     similarNowTitle: "Most kapható, hasonló darabok",
     similarNowNone: "Most nincs kapható ugyanilyen darabunk.",
@@ -1098,7 +1100,7 @@ export const hu = {
       resultTail: "kell, {frequency}.",
       exact: "Lefelé kerekítettünk: a pontos adag {exact}.",
       tooSmall:
-        "Ilyen kis vízmennyiséghez nem adunk számot: a pontos adag {exact}, ez túl kevés ahhoz, hogy kimérhető értéket adjunk. Kövesd a gyártói útmutatót.",
+        "Ilyen kis vízmennyiségnél a pontos adag {exact}, ez túl kevés ahhoz, hogy biztosan ki lehessen mérni. Kövesd a gyártói útmutatót.",
       manufacturer: "A gyártó szerint: {dose}",
       warning:
         "A számolt adag tájékoztató jellegű. A gyártó útmutatója az irányadó.",
@@ -1145,13 +1147,13 @@ export const hu = {
     husbandryBeforeMature:
       "Van-e legalább ennyire érett, stabil medencéd? ({months})",
     husbandryBeforeAnyTank: "Érett medencét nem igényel.",
-    husbandryBeforeCompat: "Megfelel-e a fajtársaknak és a koralloknak?",
+    husbandryBeforeCompat: "Megfér-e a fajtársaival és a korallokkal?",
     husbandryBeforeQuarantine:
       "Van-e karanténod? Új állatot a fő medencébe karantén nélkül ne tegyél.",
     husbandryVerifiedOn: "Ellenőrizve: {day}",
     husbandryYes: "igen",
     husbandryNo: "nem",
-    husbandryHazard: "Csíp vagy mérgező: kézzel óvatosan bánj vele.",
+    husbandryHazard: "Csíp vagy mérgező: bánj vele óvatosan.",
     husbandryHazardNoWarning:
       "A kezelési figyelmeztetés ellenőrzés alatt. Érdeklődj a boltban vásárlás előtt.",
     husbandrySting: "Csípés vagy méreg",
@@ -1182,13 +1184,13 @@ export const hu = {
       "Ebből a termékből egy rendelésbe legfeljebb {max} darab tehető, ezért {rest} darabot tettünk a kosárba",
     cartClippedWas: " ({inCart} darab már benne volt).",
     cartRejected:
-      "Ezt a mennyiséget nem tudtuk beállítani. Próbálj meg kevesebbet.",
+      "Ezt a mennyiséget nem tudtuk beállítani. Próbáld kisebb mennyiséggel.",
     cartFailed: "A kosár frissítése most nem sikerült. Próbáld meg újra.",
     // V2.3 kosárfoglalás (a terv javaslatai, korall szövegéig)
     holdHeldByOther:
-      "Ezt a darabot most egy másik vevő kosara tartja. Körülbelül {perc} perc múlva újra elérhető lehet.",
+      "Ez a darab most egy másik vevő kosarában van. Körülbelül {perc} perc múlva újra elérhető lehet.",
     holdHeldByOtherNoTime:
-      "Ezt a darabot most egy másik vevő kosara tartja. Ha a foglalása lejár, újra elérhető lehet.",
+      "Ez a darab most egy másik vevő kosarában van. Ha a foglalása lejár, újra elérhető lehet.",
     holdLimit:
       "Egy kosárban legfeljebb {max} egyedi darabot tarthatunk egyszerre.",
     holdBusy:
@@ -1198,7 +1200,7 @@ export const hu = {
   },
   giftCardPage: {
     title: "Ajándékkártya",
-    lead: "Lepj meg valakit tengeri akvarisztikai ajándékkal: a kártyát e-mailben küldjük, és a webshopban bármire beváltható.",
+    lead: "Lepj meg valakit tengeri akvarisztikai ajándékkal: a kártyát e-mailben küldjük, és a webshopban beváltható.",
     designHeading: "Válassz dizájnt",
     designCoral: "Korall",
     designReef: "Zátony",
@@ -1231,7 +1233,8 @@ export const hu = {
     errorFrom: "A „Kitől” mező legfeljebb 40 karakter lehet.",
     errorRecipient:
       "Add meg a címzett e-mail-címét, vagy válaszd, hogy magadnak kéred.",
-    errorSendAt: "A küldés időpontja most és egy év múlva közötti lehet.",
+    errorSendAt:
+      "A küldés időpontja nem lehet múltbeli, és legfeljebb egy év múlva lehet.",
     errorMixedCart:
       "Az ajándékkártyát külön kosárban lehet megvenni. Fejezd be vagy ürítsd ki a mostani kosaradat, és utána vedd meg a kártyát.",
     errorGeneric:
@@ -1244,7 +1247,7 @@ export const hu = {
     freeShipFreeNow: "Ingyenes a szállítás: {carriers}",
     freeShipHeavy: "A nehézáru termékek szállítása díjas.",
     shippingPending:
-      "Az összeg még az előzőleg választott szállítási móddal számol: válaszd ki a csomagpontot.",
+      "Az összegben még az előzőleg választott szállítási mód szerepel: válaszd ki az átvételi pontot.",
     shippingAtCheckout: "A pénztárban választod",
     shippingAtCheckoutSplit:
       "A pénztárban választod (a kiszállítandó rendelésre)",
@@ -1254,15 +1257,14 @@ export const hu = {
     shipPickupLiveSub: "Élő állatot csak a boltban adunk át · {where}",
     shipFixFromSub: "{fee}, {limit}-tól ingyenes",
     shipFixFromHeavySub:
-      "{fee}, {limit}-tól ingyenes (a nehéz áru szállítása fizetős)",
+      "{fee}, {limit}-tól ingyenes (a nehézáru szállítása fizetős)",
     shipFromAddressSub:
       "{limit}-tól ingyenes; a díjat a cím megadása után mutatjuk",
     shipFromAddressHeavySub:
-      "{limit}-tól ingyenes (a nehéz áru szállítása fizetős); a díjat a cím megadása után mutatjuk",
+      "{limit}-tól ingyenes (a nehézáru szállítása fizetős); a díjat a cím megadása után mutatjuk",
     shipAddressSub: "A díjat a cím megadása után mutatjuk",
     shipReachedSub: "{limit}-tól ingyenes",
-    shipReachedHeavySub:
-      "{limit}-tól ingyenes (a nehéz áru szállítása fizetős)",
+    shipReachedHeavySub: "{limit}-tól ingyenes (a nehézáru szállítása fizetős)",
     codFee: "Utánvét kezelési díj",
     deleteLineShort: "Törlés",
     freeShipProgressLabel: "Haladás az ingyenes szállításig",
@@ -1271,7 +1273,7 @@ export const hu = {
     // a pénztár cím-lépésén a szállítás még nincs kiválasztva: a "0 Ft" ezt hamisan állítaná
     shippingNextStep: "a következő lépésben",
     atvetelIngyenes: "Ingyenes",
-    atvetelFoxpost: "Foxpost csomagpont",
+    atvetelFoxpost: "Foxpost automata",
     // V2.3 kosárfoglalás (a terv javaslatai, korall szövegéig)
     holdMine: "{title}: ezt a darabot {ido}-ig neked tartjuk.",
     holdEnded:
@@ -1295,7 +1297,7 @@ export const hu = {
     quantityLabel: "Mennyiség",
     deleteLine: "Tétel törlése",
     continueShopping: "Vásárlás folytatása",
-    vatNote: "Az árak bruttó árak, 27% áfával.",
+    vatNote: "Az árak a 27% áfát tartalmazzák.",
     stepsLabel: "Lépések",
     stepCart: "Kosár",
     stepDetails: "Adatok",
@@ -1311,22 +1313,22 @@ export const hu = {
     payable: "Fizetendő",
     signInHeading: "Van már fiókod?",
     signInText: "Jelentkezz be, és gyorsabban végzel.",
-    signInButton: "Bejelentkezés",
+    signInButton: "Belépés",
     atvetelTitle: "Átvétel",
     atvetelArCimUtan: "Az ár a cím megadása után látszik",
     atvetelLabjegyzet:
       "Az átvétel módját a pénztárban választod ki, ott adod meg a címet.",
     atvetelFutarResz:
-      "A futár-módok csak a kiszállítandó rendelésre vonatkoznak; az élő állatot a boltban veszed át.",
+      "A futáros szállítási módok csak a kiszállítandó rendelésre vonatkoznak; az élő állatot a boltban veszed át.",
     fizetesTitle: "Fizetés",
     fizetesSzoveg:
       "A fizetési módot a pénztárban választod ki. Hogy mi választható, az attól függ, hogyan veszed át a rendelést.",
     pickupTitle: "Élő állat a kosárban",
     pickupLead: "Ezt a rendelést a boltban adjuk át.",
     pickupReason:
-      "Egy élő példányt nem adunk fel csomagként, ezért ezt a rendelést a boltban veszed át.",
+      "Élő példányt nem adunk fel csomagban, ezért ezt a rendelést a boltban veszed át.",
     pickupLine: "{name} · élő állat, csak boltban adjuk át",
-    shopHours: "Kedd–Péntek 10–18, Szombat 10–14",
+    shopHours: "kedd–péntek 10–18, szombat 10–14",
     holdPromise: "Az élő példányt 5 munkanapig tartjuk fenn.",
     splitTitle: "Két rendelés lesz belőle",
     splitLead: "Az élő állat miatt két rendelésed keletkezik.",
@@ -1352,7 +1354,7 @@ export const hu = {
     emptyOfferWysiwygText: "Saját fotóval",
     emptyOfferTech: "Technika",
     emptyOfferTechText: "Lámpa, szivattyú, lehabzó",
-    emptyOfferConsumables: "Só, teszt, tápszer",
+    emptyOfferConsumables: "Só, teszt, táp",
     emptyOfferConsumablesText: "Amit havonta újra kell venni",
     emptyOfferCta: "Megnézem →",
     emptyStartTitle: "Most kezdesz akváriumot?",
@@ -1369,13 +1371,14 @@ export const hu = {
     discountRemove: "Kedvezménykód eltávolítása a rendelésből",
     giftCardRestNote:
       "A fennmaradó összeghez a fizetési módot a kártya beváltása után válaszd ki.",
-    discountInvalid: "Ez a kedvezménykód nem érvényes.",
+    discountInvalid:
+      "Ez a kedvezménykód nem érvényes. A régi webáruházunk kódjai itt nem használhatók.",
     discountUnavailable:
       "A kedvezménykódot most nem tudjuk ellenőrizni. Próbáld meg újra.",
     discountOwnCouponBlocked:
       "Ezt a kupont nem tudod felhasználni, mert saját kedvezményed van.",
     giftCardInvalid:
-      "Ez az ajándékkártya nem használható: hibás a kód, lejárt, ki van kapcsolva, vagy nincs rajta egyenleg.",
+      "Ez az ajándékkártya nem használható: hibás a kód, lejárt, ki van kapcsolva, vagy nincs rajta egyenleg. A régi webáruházunk kódjai itt nem használhatók.",
     giftCardUnavailable:
       "Az ajándékkártyát most nem tudjuk ellenőrizni. Próbáld meg újra.",
     // a webshop 4xx válaszainak kódja szerint választott mondatok (t-20261203-backend-4xx-kod): a szöveg a webshop magyar mondata, betűre
@@ -1390,7 +1393,7 @@ export const hu = {
     giftCardCartOrdered: "Ebből a kosárból már rendelés lett.",
     transferFailed: "Hiba történt a kosarad átvitelekor",
     transferRetry: "Átvitel újraindítása",
-    transferPending: "Átvitel folyamatban...",
+    transferPending: "Átvitel folyamatban…",
   },
   checkoutPage: {
     title: "Pénztár",
@@ -1403,7 +1406,7 @@ export const hu = {
     edit: "Szerkesztés",
     sameAddress: "A számlázási és a szállítási cím megegyezik.",
     toShipping: "Tovább a szállításhoz",
-    savedAddressNamed: "Szia {name}! Használod valamelyik mentett címedet?",
+    savedAddressNamed: "Szia, {name}! Használod valamelyik mentett címedet?",
     savedAddress: "Használod valamelyik mentett címedet?",
     chooseAddress: "Válassz címet",
     firstName: "Keresztnév",
@@ -1423,7 +1426,7 @@ export const hu = {
     requiredNote: "Ami nincs külön jelölve, kötelező.",
     companyPurchase: "Céges vásárlás: a számlát cégre kérem",
     companyPurchaseLead:
-      "A cég nevét a cégnév mezőben add meg, és add meg az adószámot is.",
+      "A cégnév mezőbe a cég nevét írd, és add meg az adószámot is.",
     taxId: "Adószám",
     taxIdHint: "Magyar adószám, például 12345678-1-23",
     companyFilled:
@@ -1458,7 +1461,7 @@ export const hu = {
     inCart: "Kosárban",
     goalTitle: "Vásárlási cél szerint",
     goalBeginner: "Kezdő tengeri akvárium",
-    goalSoft: "Lágy korall",
+    goalSoft: "Lágykorall",
     goalSps: "SPS",
     goalLps: "LPS",
     goalNano: "Nano akvárium",
@@ -1478,7 +1481,7 @@ export const hu = {
     thisPiece: "Ezt a példányt kapod",
     shipPickupHours: CEG_NYITVA.join(", "),
     shipFreeFrom: "ingyenes {from}-tól",
-    shipFoxpost: "Foxpost csomagpont",
+    shipFoxpost: "Foxpost automata",
     shipGlsNormal: "GLS házhozszállítás és csomagpont",
     shipGlsHeavy: "GLS nehézáru szállítás",
     shipMplHome: "MPL házhozszállítás",
@@ -1488,7 +1491,7 @@ export const hu = {
     view: "Megnézem",
     recentTitle: "Nemrég nézted",
     arrivedOn: "Beérkezett {date}",
-    viewedTitle: "Mert a {name} terméket nézted",
+    viewedTitle: "Ezt nézted meg: {name}",
     viewedHint: "ehhez kell még",
     adviceTitle: "Szaktanácsadás",
     adviceText: "Kérdezz a korallról, a technikáról, a beindításról.",
@@ -1508,7 +1511,7 @@ export const hu = {
     modeLead: "Hogyan szeretnéd átvenni a rendelésedet?",
     storePickup: "Átvétel üzletben",
     storeHeading: "Üzlet",
-    storeLead: "Válassz egy közeli üzletet",
+    storeLead: "Itt veheted át:",
     free: "Ingyenes",
     toPayment: "Tovább a fizetéshez",
     chooseFirst: "A továbblépéshez válassz szállítási módot.",
@@ -1525,9 +1528,9 @@ export const hu = {
     pickupBlockedUnknown:
       "Az üzletben most nincs készleten a kosarad egyik tétele, ezért bolti átvétellel nem kérheted.",
     modePickupWaiting: "az érkezésről értesítünk",
-    modeFoxpostText: "FOXPOST automata vagy átvételi pont · 1–2 munkanap",
+    modeFoxpostText: "Foxpost automata vagy átvételi pont · 1–2 munkanap",
     modeFoxpostWaitingText:
-      "FOXPOST automata vagy átvételi pont · az érkezésről értesítünk",
+      "Foxpost automata vagy átvételi pont · az érkezésről értesítünk",
     modeGlsPoint: "GLS csomagpont",
     modeGlsPointText: "GLS ParcelShop vagy automata · 1–2 munkanap",
     modeGlsPointWaitingText:
@@ -1568,7 +1571,7 @@ export const hu = {
     pointSelected: "Kiválasztott átvételi pont",
     pointOther: "Másik pont választása",
     foxpostIntro:
-      "A FOXPOST hivatalos térképes keresője nyílik meg. A hálózat FOXPOST automatákat, Z-BOX automatákat és Z-Pont átvevőhelyeket is tartalmaz.",
+      "A Foxpost hivatalos térképes keresője nyílik meg. A hálózat Foxpost automatákat, Z-BOX automatákat és Z-Pont átvevőhelyeket is tartalmaz.",
     glsIntro:
       "A GLS hivatalos térképes keresője. A hálózat GLS ParcelShopokat és GLS Automatákat tartalmaz.",
     glsIntroHeavy:
@@ -1579,18 +1582,19 @@ export const hu = {
     glsSearchLabel: "Irányítószám, város vagy a pont neve",
     glsLoading: "A GLS térképes kereső betöltése…",
     glsToList: "Keresés listában",
-    foxpostLoading: "A FOXPOST térképes kereső betöltése…",
-    foxpostFrameTitle: "FOXPOST térképes átvételipont-kereső",
+    foxpostLoading: "A Foxpost térképes kereső betöltése…",
+    foxpostFrameTitle: "Foxpost térképes átvételipont-kereső",
     foxpostToList: "Nem töltődik be a térkép? Keress listában.",
     listEmpty: "Keress irányítószámra vagy városra.",
     listNone: "Nem találtunk átvételi pontot. Próbáld irányítószámmal.",
     listFailed: "Nem sikerült betölteni a {provider} pontokat.",
-    pickedPoint: "Kiválasztott csomagpont: {name}",
-    chooseHint: "Válaszd ki, melyik {provider} csomagpontba kéred a csomagot.",
+    pickedPoint: "Kiválasztott átvételi pont: {name}",
+    chooseHint:
+      "Válaszd ki, melyik {provider} átvételi pontra kéred a csomagot.",
     searchLabel: "Irányítószám vagy város",
     search: "Keresés",
     unavailable:
-      "A {provider} csomagpontjai most nem érhetők el. Válassz másik szállítási módot.",
+      "A {provider} átvételi pontjai most nem érhetők el. Válassz másik szállítási módot.",
     retry: "Újra",
     noResult: "Nincs találat erre a keresésre.",
     whereToFind: "Hol találom?",
@@ -1614,7 +1618,7 @@ export const hu = {
     payCard: "bankkártya",
     payCash: "készpénz",
     payLink: "fizetési link",
-    typeFoxpost: "FOXPOST automata",
+    typeFoxpost: "Foxpost automata",
     typeZpoint: "Packeta Z-Pont / átvevőhely",
   },
   checkoutPayment: {
@@ -1626,7 +1630,7 @@ export const hu = {
     cardContact: "Kapcsolattartás",
     cardBilling: "Számlázás",
     cardFinalize: "Rendelés véglegesítése",
-    cardGroups: "Szállítási csoportok",
+    cardGroups: "Szállítások",
     groupsLead: "A szállítási módok ezen a lépésen már nem módosíthatók.",
     groupDelivery: "Kiszállítás",
     groupPickup: "Átvétel",
@@ -1657,11 +1661,11 @@ export const hu = {
     codAutomata: "Fizetés bankkártyával átvételkor az automatánál.",
     codNeutral: "Fizetés átvételkor.",
     modeTransfer: "Előre utalás",
-    modeTransferText: "Díjbekérő emailben, 8 napos fizetési határidővel",
+    modeTransferText: "Díjbekérő e-mailben, 8 napos fizetési határidővel",
     cardWallets: "Kártya · Apple Pay · Google Pay",
     codSurcharge: "+{amount}",
     codGiftCardPartial:
-      "Az ajándékkártyád a díjat is fedezi, ameddig az egyenlege tart. Amit nem fed, azt átvételkor fizeted a futárnak.",
+      "Az ajándékkártyád a díjat is fedezi, ameddig az egyenlege tart. Amit nem fedez, azt átvételkor fizeted a futárnak.",
     giftCardCoversAll:
       "Az ajándékkártyád fedezi a teljes összeget, ezért átvételkor nincs mit fizetned.",
     selected: "Kiválasztva",
@@ -1696,7 +1700,7 @@ export const hu = {
     threeDs:
       "Ha a bankod további hitelesítést kér, a Stripe biztonságos ablaka most megnyílik. A fizetés addig nincs befejezve.",
     cardDeclined:
-      "A kártyás fizetés nem sikerült. Próbáld újra vagy válassz másik fizetési módot.",
+      "A kártyás fizetés nem sikerült. Próbáld újra, vagy válassz másik fizetési módot.",
     express: "Gyors fizetés",
     expressLocked: "A gyors fizetéshez előbb fogadd el az ÁSZF-et (lent).",
     expressOr: "vagy bankkártya",
@@ -1731,12 +1735,12 @@ export const hu = {
     errOrderMadeNoPage:
       "A rendelésed létrejött, csak a visszaigazolást nem tudtuk betölteni. Ne rendeld meg újra: e-mailben is elküldjük.",
     errOrderFailed:
-      "A rendelés leadása most nem sikerült. Mielőtt újra próbálod, nézd meg a rendeléseid között, hogy megérkezett-e.",
+      "A rendelés leadása most nem sikerült. Mielőtt újra próbálod, nézd meg a rendeléseid között, hogy létrejött-e.",
     errPieceHeld:
-      "Ezt a darabot közben egy másik kosár tartja, ezért most nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot.",
+      "Ez a darab most egy másik vevő kosarában van, ezért nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot.",
     // ugyanez a darab nevével (több egyedi darabnál látszik, melyikről van szó); a név a bolt hibaüzenetéből jön
     errPieceHeldNamed:
-      "{title}: ezt a darabot közben egy másik kosár tartja, ezért most nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot.",
+      "{title}: ez a darab most egy másik vevő kosarában van, ezért nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot.",
     errPersonalDiscountCoupon:
       "Ezt a kupont nem tudod felhasználni, mert saját kedvezményed van. Vedd le a kupont a kosárból, és próbáld újra.",
     errPhoneMissing:
@@ -1771,11 +1775,11 @@ export const hu = {
     twoFulfilments: "A két teljesítés külön rendelésként követhető.",
     whatNext: "Mi történik ezután?",
     nextStep:
-      "Összekészítjük a csomagot. A követési szám akkor jelenik meg, amikor a csomagot feladtuk.",
+      "Összekészítjük a csomagot. A csomagszám akkor jelenik meg, amikor a csomagot feladtuk.",
     nextStepGls:
-      "Összekészítjük a csomagot. A GLS követési szám akkor jelenik meg, amikor a csomagot feladtuk.",
+      "Összekészítjük a csomagot. A GLS csomagszám akkor jelenik meg, amikor a csomagot feladtuk.",
     nextStepTransfer:
-      "A díjbekérőt e-mailben küldjük, 8 napos fizetési határidővel. A csomagot a befizetés beérkezése után állítjuk össze; a követési szám akkor jelenik meg, amikor feladtuk.",
+      "A díjbekérőt e-mailben küldjük, 8 napos fizetési határidővel. A csomagot a befizetés beérkezése után állítjuk össze; a csomagszám akkor jelenik meg, amikor feladtuk.",
     pickupWhere: "Az átvétel helye: {name}, {address}.",
     pickupPayAtStore: "Az üzletben átvehető. Fizetés átvételkor.",
     pickupPartLabel: "Bolti átvételes rész",
@@ -1818,20 +1822,20 @@ export const hu = {
   guestOrder: {
     pageTitle: "Rendelés megtekintése",
     intro:
-      "Add meg a rendelésszámot és a vásárláskor használt e-mail címet, és megmutatjuk a rendelésed állapotát.",
+      "Add meg a rendelésszámot és a vásárláskor használt e-mail-címet, és megmutatjuk a rendelésed állapotát.",
     orderNumberLabel: "Rendelésszám",
     orderNumberHelp: "Megtalálod a visszaigazoló e-mailben.",
-    emailLabel: "E-mail cím",
+    emailLabel: "E-mail-cím",
     emailHelp: "Az a cím, amellyel rendeltél.",
     submit: "Rendelés megnézése",
     searching: "Keresés…",
     privacyNote:
       "Az adataidat csak a rendelés megkeresésére használjuk. [KITÖLTENDŐ: jogi ellenőrzés]",
     errorRequired: "Kérjük, töltsd ki ezt a mezőt.",
-    errorEmail: "Ellenőrizd az e-mail címet, valami hiányzik belőle.",
+    errorEmail: "Ellenőrizd az e-mail-címet, valami hiányzik belőle.",
     errorNumber: "A rendelésszám csak számjegyekből áll.",
     errorNotFound:
-      "Nem találtuk a rendelést ezekkel az adatokkal. Ellenőrizd a rendelésszámot és az e-mail címet, vagy írj nekünk: " +
+      "Nem találtuk a rendelést ezekkel az adatokkal. Ellenőrizd a rendelésszámot és az e-mail-címet, vagy írj nekünk: " +
       CEG.email +
       ".",
     errorTooMany:
@@ -1845,7 +1849,7 @@ export const hu = {
       CEG.email +
       ".",
     splitNotice:
-      "Ez a vásárlás két rendelésből áll, mert élő állat is volt benne. Az egyiket kiszállítjuk, a másik élő állatokat a boltban veheted át.",
+      "Ez a vásárlás két rendelésből áll, mert élő állat is volt benne. Az egyiket kiszállítjuk, a másikat, az élő állatokat a boltban veheted át.",
     blockShipped: "Kiszállítandó termékek",
     blockPickup: "Élő állatok, átvétel a boltban",
     orderNumber: "Rendelés #{number}",
@@ -1926,7 +1930,7 @@ export const hu = {
         label: "Előleg beérkezett",
         text: "Hátralék: {amount}",
         reference:
-          "Utalásnál a közleménybe kérjük, írd be ezt a számot: {proformaNumber}",
+          "Kérjük, utaláskor a közleménybe írd be ezt a számot: {proformaNumber}",
       },
       refunded: {
         label: "Visszatérítve",
@@ -2009,7 +2013,7 @@ export const hu = {
       submit: "Bejelentés elküldése",
       sending: "Küldés…",
       close: "Bezárás",
-      errorItems: "Jelöld meg legalább egy terméket.",
+      errorItems: "Jelölj meg legalább egy terméket.",
       errorKind: "Válaszd ki, mi a probléma.",
       errorDescription: "Írd le röviden, mi történt.",
       errorPhone:

@@ -30,7 +30,7 @@ const foxpostRendeles = {
   },
   shipping_methods: [
     {
-      name: "Foxpost csomagpont",
+      name: "Foxpost automata",
       total: 1150,
       data: {
         foxpost_pickup_point: {
@@ -64,7 +64,7 @@ describe("a visszaigazoló lap", () => {
       {
         cimke: "1. Kiszállítandó rendelés",
         szallito: "foxpost",
-        tipus: "FOXPOST automata",
+        tipus: "Foxpost automata",
         hely: "FOXPOST A-BOX Bp. 02. ker. Budagyöngye",
         cim: "1026 Budapest, Szilágyi E. fasor 121.",
         tetelek: ["Hanna HI780-25 · 1 db"],
@@ -162,9 +162,7 @@ describe("a visszaigazoló lap", () => {
     expect(GLS_KOVETKEZO_LEPES).not.toMatch(/Acropora OS/)
     expect(KOVETKEZO_LEPES).not.toMatch(/e-mail|levél|küldjük/i)
     expect(GLS_KOVETKEZO_LEPES).not.toMatch(/e-mail|levél|küldjük/i)
-    expect(GLS_KOVETKEZO_LEPES).toContain(
-      "A GLS követési szám akkor jelenik meg",
-    )
+    expect(GLS_KOVETKEZO_LEPES).toContain("A GLS csomagszám akkor jelenik meg")
   })
 
   it("a GLS-pont a fajtájával, logójával és a nyitvatartással a cím mellett", () => {
@@ -474,7 +472,7 @@ describe("a bolti átvétel következő lépése", () => {
   it("előre utalás: az üzlet és a fizetési lépés saját mondata", () => {
     expect(sorok("pp_acropora_transfer")).toEqual([
       HELY,
-      "Díjbekérő emailben, 8 napos fizetési határidővel.",
+      "Díjbekérő e-mailben, 8 napos fizetési határidővel.",
     ])
   })
 

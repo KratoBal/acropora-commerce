@@ -157,7 +157,11 @@ describe("a pár-rendelés (P4-2)", () => {
   })
 
   it("a felirat a pár számát és fajtáját adja", () => {
-    expect(kapcsoltFelirat(13, true)).toBe("Egy leadásból: #13, bolti átvétel")
-    expect(kapcsoltFelirat(12, false)).toBe("Egy leadásból: #12, kiszállítás")
+    expect(kapcsoltFelirat(13, true)).toBe(
+      "Ugyanabból a vásárlásból: #13, bolti átvétel",
+    )
+    expect(kapcsoltFelirat(12, false)).toBe(
+      "Ugyanabból a vásárlásból: #12, kiszállítás",
+    )
   })
 })

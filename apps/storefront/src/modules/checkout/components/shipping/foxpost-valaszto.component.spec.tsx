@@ -116,7 +116,7 @@ describe("a Foxpost átvételi pont választó a szállítási lépésben", () =
     expect(screen.getByTestId("foxpost-mod-nev").textContent).toBe("FOXPOST")
     expect(
       screen.getByTestId("foxpost-mod-nev").parentElement?.textContent,
-    ).toContain("FOXPOST automata vagy átvételi pont · 1–2 munkanap")
+    ).toContain("Foxpost automata vagy átvételi pont · 1–2 munkanap")
     expect(screen.getAllByTestId("foxpost-logo").length).toBeGreaterThan(0)
   })
 
@@ -316,7 +316,7 @@ describe("a Foxpost átvételi pont választó a szállítási lépésben", () =
     expect(kartya.textContent).toContain(KERESO_PONT.name)
     expect(kartya.textContent).toContain(KERESO_PONT.address)
     expect(screen.getByTestId("foxpost-kivalasztott-tipus").textContent).toBe(
-      "FOXPOST automata",
+      "Foxpost automata",
     )
     // a tipus hivatalos ikonja, ha a pont rekordja hordozza (19. pont)
     expect(screen.queryByTestId("foxpost-kivalasztott-ikon")).toBeNull()

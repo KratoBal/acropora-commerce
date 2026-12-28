@@ -102,7 +102,7 @@ export type LablecHivatkozas = {
  */
 export const SAJAT_HIVATKOZASOK: readonly LablecHivatkozas[] = [
   {
-    cimke: "Nyitóoldal",
+    cimke: "Főoldal",
     kulcs: "footerText.home",
     oszlop: "oldalterkep",
     cim: "/",

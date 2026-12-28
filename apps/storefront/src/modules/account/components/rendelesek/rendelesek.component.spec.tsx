@@ -89,7 +89,7 @@ describe("a Rendeléseim lap", () => {
   it("rendelés nélkül mondat és Vásárlás link", () => {
     render(<Rendelesek rendelesek={[]} allapotok={[]} />)
     expect(screen.getByTestId("no-orders-container").textContent).toContain(
-      "Még nincs rendelésed.",
+      "A régi webáruházunkban leadott rendeléseid itt nem látszanak.",
     )
     expect(
       screen.getByTestId("continue-shopping-button").getAttribute("href"),
@@ -115,8 +115,8 @@ describe("egy leadásból két rendelés", () => {
     expect(
       screen.getAllByTestId("rendeles-kapcsolt").map((e) => e.textContent),
     ).toEqual([
-      "Egy leadásból: #13, bolti átvétel",
-      "Egy leadásból: #12, kiszállítás",
+      "Ugyanabból a vásárlásból: #13, bolti átvétel",
+      "Ugyanabból a vásárlásból: #12, kiszállítás",
     ])
   })
 

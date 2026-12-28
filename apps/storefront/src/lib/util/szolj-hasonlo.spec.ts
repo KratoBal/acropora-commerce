@@ -119,7 +119,7 @@ describe("szoljFeliratkozas", () => {
       }),
     ).toEqual({
       allapot: "hiba",
-      uzenet: "Ellenőrizd az e-mail címet, valami hiányzik belőle.",
+      uzenet: "Ellenőrizd az e-mail-címet, valami hiányzik belőle.",
       ertekek: { email: "nem-cim" },
     })
     expect(

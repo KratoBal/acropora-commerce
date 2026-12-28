@@ -87,7 +87,7 @@ describe("Torzskartya", () => {
         .textContent,
     ).toBe("Törzskártya")
     expect(screen.getByTestId("torzskartya-uzenet").textContent).toBe(
-      "Még nincs törzskártyád. Ez nem hiba: kérd a boltban.",
+      "Még nincs törzskártyád. A boltban tudsz kérni.",
     )
     expect(screen.queryByTestId("torzskartya-apple")).toBeNull()
   })
@@ -238,7 +238,7 @@ describe("Torzskartya", () => {
         )
         const szoveg = container.textContent ?? ""
         expect(szoveg, platform).toContain(
-          "kattints a gombra, és a kártya a telefonod Walletjébe kerül",
+          "Kattints a gombra, és a kártya a telefonod Walletjébe kerül",
         )
         expect(szoveg, platform).not.toContain("megfelelő gombra")
         unmount()
@@ -248,7 +248,7 @@ describe("Torzskartya", () => {
     it("az asztali (két gombos) nézeten a mai mondat marad", () => {
       const { container } = render(ket())
       expect(container.textContent).toContain(
-        "kattints a telefonodnak megfelelő gombra",
+        "Kattints a telefonodnak megfelelő gombra",
       )
     })
 

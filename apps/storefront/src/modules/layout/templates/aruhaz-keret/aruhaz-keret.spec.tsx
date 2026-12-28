@@ -89,7 +89,7 @@ describe("a kirakat kerete", () => {
   */
   it("az angol szegmens angol fejléc-szövegeket és a szegmenst a láblécnek adja, a magyar magyart", async () => {
     for (const [szegmens, savSzoveg] of [
-      ["en-hu", "Open: Tue–Fri 10:00–18:00, Sat 10:00–14:00"],
+      ["en-hu", "Open: Tue-Fri 10-18, Sat 10-14"],
       ["hu", "Nyitva: Kedd-Péntek 10-18, Szombat 10-14"],
     ] as const) {
       const fa = bejar(
@@ -138,7 +138,7 @@ describe("a kirakat kerete az A v2 kapcsoloval", () => {
       (fejlec?.props.s as { szoveg: (k: string) => string }).szoveg(
         "fejlec.sav.3",
       ),
-    ).toBe("Open: Tue–Fri 10:00–18:00, Sat 10:00–14:00")
+    ).toBe("Open: Tue-Fri 10-18, Sat 10-14")
     expect(fa.some((e) => e.type === KezdolapFejlec)).toBe(false)
     expect(fa.some((e) => e.type === Footer)).toBe(true)
   })

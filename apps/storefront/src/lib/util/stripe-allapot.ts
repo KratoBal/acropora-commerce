@@ -13,7 +13,7 @@ export type StripeAllapot = "alap" | "feldolgozas" | "elutasitva" | "ellenorzes"
 
 /** A prompt 9. pontja szerint, szo szerint. */
 export const ELUTASITOTT_KARTYA =
-  "A kártyás fizetés nem sikerült. Próbáld újra vagy válassz másik fizetési módot."
+  "A kártyás fizetés nem sikerült. Próbáld újra, vagy válassz másik fizetési módot."
 
 export const stripeGombFelirat = (
   allapot: StripeAllapot,

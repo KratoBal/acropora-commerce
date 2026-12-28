@@ -47,7 +47,7 @@ export default function GlobalError({
           </h1>
           <p>
             {elavult
-              ? "Az oldal egy korábbi változatról jött, ezért az utolsó lépés nem ment át. Töltsd újra az oldalt, és ha kell, add meg újra az adatokat."
+              ? "Az oldal egy korábbi változata volt megnyitva, ezért az utolsó lépés nem sikerült. Töltsd újra az oldalt, és ha kell, add meg újra az adatokat."
               : "Az oldal betöltése közben hiba történt."}
           </p>
           <button

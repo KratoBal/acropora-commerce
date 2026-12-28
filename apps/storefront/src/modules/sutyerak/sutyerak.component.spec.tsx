@@ -308,9 +308,9 @@ describe("open", () => {
   })
 
   it.each([
-    ["vendeg", "Vendégként most eddig tudtam segíteni", true],
+    ["vendeg", "Vendégként most ennyit tudtam segíteni", true],
     ["mindenki", "Mára sok kérdést kaptam", true],
-    ["vevo", "Mára eddig tudtam segíteni", false],
+    ["vevo", "Mára ennyit tudtam segíteni", false],
     ["vevok", "Mára sok kérdést kaptam, most nem tudok válaszolni", false],
   ])(
     "at the limit (%s) the field is gone and the box stands there",

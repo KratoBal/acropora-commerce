@@ -65,6 +65,8 @@ describe("a fejléc info-sávja a lábléc adata", () => {
         nyitvatartas: ["Hétfő 8-9", "Vasárnap Zárva"],
       },
       CEG_NYITVA: ["Hétfő 8-9"],
+      boltiNyitva: (locale: string) =>
+        locale === "en" ? "Mon 8-9" : "Hétfő 8-9",
     }))
     try {
       const { KEZDOLAP_SZOVEGEK: katalogus } = await import("../szovegek")
@@ -78,6 +80,7 @@ describe("a fejléc info-sávja a lábléc adata", () => {
       expect(hu.headerText.bar4).toContain("+36-1/000-0000")
       expect(hu.headerText.bar3).toContain("Hétfő 8-9")
       expect(en.headerText.bar4).toContain("+36-1/000-0000")
+      expect(en.headerText.bar3).toContain("Mon 8-9")
     } finally {
       vi.doUnmock("@lib/ceg")
       vi.resetModules()

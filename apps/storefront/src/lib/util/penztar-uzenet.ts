@@ -55,7 +55,7 @@ export const RENDELES_ELUTASITVA =
   "A rendelést nem tudtuk leadni. Nézd át a kosarat és a megadott adatokat."
 
 export const RENDELES_MOST_NEM_SIKERULT =
-  "A rendelés leadása most nem sikerült. Mielőtt újra próbálod, nézd meg a rendeléseid között, hogy megérkezett-e."
+  "A rendelés leadása most nem sikerült. Mielőtt újra próbálod, nézd meg a rendeléseid között, hogy létrejött-e."
 
 /** A 4xx a vevo valasztasara mutat, minden mas a kapcsolatra. */
 function vagas(
@@ -169,7 +169,7 @@ export const RENDELES_JOGI_HIANY =
  * A kod a bolt `cart-hold/policy.ts` fajljaban all (`HELD_CODE`), a kirakat oldalon a `kosar-foglalas.ts`-ben.
  */
 export const RENDELES_DARAB_FOGLALT =
-  "Ezt a darabot közben egy másik kosár tartja, ezért most nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot."
+  "Ez a darab most egy másik vevő kosarában van, ezért nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot."
 
 /** Regi kosarban maradt ajandekkartya, amikor kartya nem veheto (7d973b2c): a hatter a zarolas elott allitja meg. */
 export const RENDELES_KARTYA_NEM_VEHETO = "Ajándékkártya most nem vásárolható."

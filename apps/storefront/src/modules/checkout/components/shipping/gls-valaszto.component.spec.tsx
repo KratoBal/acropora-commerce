@@ -64,7 +64,7 @@ const rajzol = (k = kosar(), csakCsomagbolt = false, rendelesre = false) =>
         mod("so-home", "GLS házhozszállítás"),
         mod("so-gls", "GLS csomagpont"),
         mod("so-gls-heavy", "GLS nehézáru csomagpont"),
-        mod("so-fox", "Foxpost csomagpont"),
+        mod("so-fox", "Foxpost automata"),
       ]}
       foxpostOptionId="so-fox"
       glsOptions={[
@@ -113,7 +113,7 @@ describe("a GLS a szállítási lépésben", () => {
     expect(sorok[2].textContent).toContain("GLS ParcelShop · 1–2 munkanap")
     expect(sorok[2].textContent).not.toContain("automata")
     expect(sorok[3].textContent).toContain(
-      "FOXPOST automata vagy átvételi pont · 1–2 munkanap",
+      "Foxpost automata vagy átvételi pont · 1–2 munkanap",
     )
     for (const sor of sorok) expect(sor.textContent).not.toMatch(/Packeta/)
   })
@@ -126,7 +126,7 @@ describe("a GLS a szállítási lépésben", () => {
       "Kézbesítés a megadott címre",
       "GLS ParcelShop vagy automata",
       "GLS ParcelShop",
-      "FOXPOST automata vagy átvételi pont",
+      "Foxpost automata vagy átvételi pont",
     ]
     alapok.forEach((alap, i) => {
       expect(sorok[i].textContent).toContain(

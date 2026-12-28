@@ -72,7 +72,7 @@ describe("a kosár oldal az ingyenes szállítás sávjával", () => {
       (
         screen.getByTestId("ingyenes-szallitas-szoveg").textContent ?? ""
       ).replace(/\s/g, ""),
-    ).toBe("Még17500Ftazingyenesszállításig(Foxpostcsomagpont)")
+    ).toBe("Még17500Ftazingyenesszállításig(Foxpostautomata)")
     // between the step indicator and the title: the indicator is the navigation, the bar speaks of the contents
     const sorrend = Array.from(screen.getByTestId("x-items").children)
     const jelzo = screen.getByTestId("x-lepesjelzo")
