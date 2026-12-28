@@ -79,6 +79,37 @@ export type KnownGroup =
   | "frameText"
 
 /**
+ * THE HUNGARIAN DEFAULTS IN USE BEFORE THE 2026-12-28 WORDING: the OS may have stored them (a saved footer or newsletter row), so
+ * they are recognised too and the English page stays English. The Hungarian page shows a stored text as written.
+ */
+export const RETIRED_HU: Partial<Record<KnownGroup, Record<string, string>>> = {
+  headerText: {
+    bar1: "Élőállat kizárólag személyes átvétellel, a budapesti boltban",
+    bar2: "Technika és vegyszer: Foxpost csomagpont és GLS házhozszállítás",
+  },
+  footerText: { home: "Nyitóoldal" },
+  newsletter: {
+    text: "Iratkozz fel a hírlevelünkre és értesülj elsőként az újdonságokról, akciókról, ajánlatokról!",
+  },
+  homeText: {
+    mit1L2Felirat: "SPS korallok",
+    mit1L3Felirat: "LPS korallok",
+    halado1Cim: "SPS frag-ok, eredet szerint",
+    halado4Cim: "Vezérlés és dózispumpák",
+    korall3Szoveg: "Szállítási tudnivalók, akklimatizálási útmutató.",
+    szolg3Szoveg: "Szivattyúk, lámpák, fölözők és vezérlők javítása.",
+    boltSzoveg:
+      "Az élőállatot csak személyesen adjuk át, így biztosan egészségesen és jól csomagolva viszed haza.",
+  },
+  slideText: {
+    s02: "A zátonyod darabjait egyenként válogatjuk.",
+    s03: "Egyedi korallok, amelyeket pontosan úgy kapsz meg, ahogy a fotón látod. Mellé technika, vegyszer és tanács azoktól, akik maguk is zátonyakváriumot tartanak.",
+    s08: "Zátonyakvárium közelről, korallokkal",
+    s22: "A fotón: általunk telepített zátonyakvárium",
+  },
+}
+
+/**
  * The English (or other non-default) text for a Hungarian text that a system outside the code stores and shows: the OS editor writes
  * its Hungarian defaults back, so the shop recognises them by their exact words. `undefined` when the language is the default one or
  * the text is not one of the known defaults: such a text was written by a person and is shown as written.
@@ -91,6 +122,8 @@ export const knownText = (
   if (locale === DEFAULT_LOCALE) return undefined
   const source = dictionaries[DEFAULT_LOCALE][group] as Record<string, string>
   const target = getDictionary(locale)[group] as Record<string, string>
-  const name = Object.keys(source).find((k) => source[k] === text)
+  const name =
+    Object.keys(source).find((k) => source[k] === text) ??
+    Object.entries(RETIRED_HU[group] ?? {}).find(([, v]) => v === text)?.[0]
   return name === undefined ? undefined : target[name]
 }
