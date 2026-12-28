@@ -62,8 +62,7 @@ export const KosarLink = ({
       <LocalizedClientLink
         className="flex items-center gap-2.5 text-nav"
         href="/cart"
-        // the name holds what is seen, in that order ("2 5 000 Ft"): no separator a screen reader's match would not skip
-        aria-label={`${t("header.cart.label")}: ${darab} ${osszeg}`}
+        aria-label={`${kosarFelirat(darab, t)} · ${osszeg}`}
         data-testid="nav-cart-link"
       >
         <svg
@@ -81,6 +80,9 @@ export const KosarLink = ({
           <path d="M9 7a3 3 0 0 1 6 0" />
         </svg>
         <KosarDarab darab={darab} betoltve={betoltve} />
+        {/* the space keeps the two numbers apart in the text a checker (and a copy) reads: without it "2" and
+            "12 500 Ft" read "212 500 Ft", which is not in the name (label-content-name-mismatch). A flex row
+            draws nothing for it. */}{" "}
         <span
           aria-hidden="true"
           className="hidden font-num small:inline"

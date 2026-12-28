@@ -143,12 +143,12 @@ export function lapCim(nev: string): string {
  */
 const szoveg = (locale: Locale) => translator(locale)
 
-/** A kezdolap leirasa. */
 /** The home page's title, for search results and shares; the other pages keep `lapCim`. */
 export function kezdolapCim(locale: Locale = DEFAULT_LOCALE): string {
   return szoveg(locale)("meta.homeTitle")
 }
 
+/** A kezdolap leirasa. */
 export function kezdolapLeiras(locale: Locale = DEFAULT_LOCALE): string {
   return szoveg(locale)("meta.storeDescription")
 }

@@ -173,11 +173,13 @@ describe("a kosár-hivatkozás összege", () => {
     expect(osszeg.className).toContain("font-num")
     expect(osszeg.getAttribute("aria-hidden")).toBe("true")
     // the reader hears the total too: the aria-label is the whole sentence (barracuda 71808), the visible total itself is aria-hidden
-    const nev = screen.getByTestId("nav-cart-link").getAttribute("aria-label")!
-    expect(nev).toBe("Kosár: 2 12 500 Ft")
-    // the name holds what is seen, in its order (label-content-name-mismatch, nautilus 2026-12-28)
-    expect(nev).toContain(
-      `${screen.getByTestId("nav-cart-darab").textContent} ${osszeg.textContent}`,
+    expect(screen.getByTestId("nav-cart-link").getAttribute("aria-label")).toBe(
+      `${kosarFelirat(2)} · 12 500 Ft`,
+    )
+    // the two numbers stay apart in the link's text, else it reads "212 500 Ft", which the name does not hold
+    // (label-content-name-mismatch, nautilus 2026-12-28; barracuda 85327)
+    expect(screen.getByTestId("nav-cart-link").textContent).toContain(
+      `2 ${osszeg.textContent}`,
     )
   })
 
