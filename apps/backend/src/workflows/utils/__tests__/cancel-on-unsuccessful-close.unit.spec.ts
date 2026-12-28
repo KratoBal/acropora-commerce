@@ -1,3 +1,4 @@
+import type { GiftCardRecall } from "../../../modules/gift-card/service"
 import {
   cancelOnUnsuccessfulClose,
   refuseReopenAfterMovement,
@@ -25,13 +26,14 @@ const order = (over: Partial<CancelOrderFacts> = {}): CancelOrderFacts => ({
 })
 const setup = (
   facts: CancelOrderFacts | null,
-  opts: { spentCard?: boolean; refundFails?: string; cancelFails?: string; notAllowed?: boolean; creditLines?: number } = {}
+  opts: { spentCard?: boolean; recall?: GiftCardRecall; refundFails?: string; cancelFails?: string; notAllowed?: boolean; creditLines?: number } = {}
 ) => {
   const calls: string[] = []
   const ops: CancelOnCloseOperations = {
     underPickupLock: (_orderId, job) => job(async () => {}),
     load: async () => facts,
-    recallGiftCard: async () => (opts.spentCard ? { action: "spent", spent: 2100, code_last4: "PTFP" } : { action: "none" }),
+    recallGiftCard: async () =>
+      opts.recall ?? (opts.spentCard ? { action: "spent", spent: 2100, code_last4: "PTFP" } : { action: "none" }),
     refund: async (id, amount) => {
       calls.push(`refund ${id} ${amount}`)
       if (opts.refundFails) throw new Error(opts.refundFails)
@@ -97,6 +99,15 @@ describe("cancelOnUnsuccessfulClose", () => {
   it("a refused cancel stops the close, says so, and names what was already refunded", async () => {
     const { run } = setup(paid, { cancelFails: "payment cannot be canceled" })
     await expect(run()).rejects.toThrow(/nincs lemondva, ezért nem is zárható le sikertelenül: payment cannot be canceled\. Ami addig visszatérült \(22600\)/)
+  })
+
+  // card 2f06b6cb: the money is back and the card is off, but the order still stands: the operator must see both
+  it.each([
+    [{ action: "recalled", card_disabled: true }, / az visszatérült\. A kiadott ajándékkártya már ki van kapcsolva\.$/],
+    [{ action: "recalled", card_disabled: false }, / az visszatérült\. A benne vett ajándékkártya már nem kerül kiadásra, a lemondást fejezd be\.$/],
+    [{ action: "none" }, / az visszatérült\.$/],
+  ] as [GiftCardRecall, RegExp][])("a refused cancel after the recall %j says what happened to the sold gift card", async (recall, end) => {
+    await expect(setup(paid, { cancelFails: "down", recall }).run()).rejects.toThrow(end)
   })
 
   it("an already canceled order goes on to the status with nothing done (a repeat, or the admin got there first): no second give-back", async () => {
