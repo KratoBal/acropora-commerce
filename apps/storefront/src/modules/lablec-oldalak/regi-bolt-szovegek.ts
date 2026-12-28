@@ -42,6 +42,14 @@ export type SzallitasiMod = {
 
 export const SZALLITASI_MODOK_CIM = "Szállítási módok"
 export const SZALLITASI_KOLTSEG_FELIRAT = "Szállítási költség"
+
+/*
+  KET MONDAT NEM A REGI OLDALE (2026-12-28, kartya 09c25059): a lap nem mondta ki, hogy elo allat csak szemelyesen veheto at, sem
+  azt, hogy a nehez aru dijat az ingyenes hatar nem erinti.
+*/
+export const ELO_ALLAT_MONDAT =
+  "Élő állatot csak személyesen, az üzletünkben adunk át."
+export const ERTEKHATARTOL_FUGGETLEN = "értékhatártól függetlenül"
 export const MEGRENDELES_VEGOSSZEG_FELIRAT = "Megrendelés végösszeg"
 
 export const SZALLITASI_MODOK: readonly SzallitasiMod[] = [

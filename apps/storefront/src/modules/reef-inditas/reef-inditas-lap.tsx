@@ -81,7 +81,7 @@ export default function ReefInditasLap({
                       className="text-[13px] text-acr-slate"
                       data-testid="reef-megjegyzes"
                     >
-                      {csoport.megjegyzes} {REEF_TERMEK_MEGJEGYZES}
+                      {csoport.megjegyzes}
                     </p>
                   ) : null}
                   <ul className="flex flex-col gap-2">
@@ -110,6 +110,12 @@ export default function ReefInditasLap({
           )
         })}
         <p className="text-[16px] text-acr-ink">{REEF_ZARSZO}</p>
+        <p
+          className="text-[13px] text-acr-slate"
+          data-testid="reef-gyartoi-allitas"
+        >
+          {REEF_TERMEK_MEGJEGYZES}
+        </p>
       </div>
     </div>
   )

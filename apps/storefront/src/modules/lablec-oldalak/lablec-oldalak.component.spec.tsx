@@ -91,6 +91,20 @@ describe("a Szállítás oldal", () => {
     expect(olvasva(mod[3])).toContain("4 500 Ft")
   })
 
+  it("kimondja, hogy élő állat csak személyesen vehető át, és hogy a nehéz áru díja értékhatártól független", () => {
+    render(<SzallitasLap cim="Szállítás" adatok={SZALLITAS} />)
+    expect(screen.getByTestId("elo-allat").textContent).toBe(
+      "Élő állatot csak személyesen, az üzletünkben adunk át.",
+    )
+    const mod = screen.getAllByTestId("szallitasi-mod")
+    for (const nehez of [mod[3], mod[4]])
+      expect(olvasva(nehez)).toContain(
+        "Szállítási költség 4 500 Ft, értékhatártól függetlenül.",
+      )
+    // the pickup costs nothing and has no threshold to speak of
+    expect(olvasva(mod[0])).not.toContain("értékhatártól")
+  })
+
   it("a Foxpost-leírás végén a regi oldal 'itt' linkje áll", () => {
     render(<SzallitasLap cim="Szállítás" adatok={SZALLITAS} />)
     const link = screen
