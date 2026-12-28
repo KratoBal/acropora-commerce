@@ -12,10 +12,13 @@ const PALETTA: Record<string, string> = {
   "ink-strong": "#16212b",
   line: "#dfe5ea",
   slate: "#6b7885",
+  // not the mockup's: small grey text on the pale blue box needs 4,5:1 (nautilus 2026-12-28)
+  "slate-dark": "#5c6975",
   navy: "#0f2a44",
   ocean: "#17426a",
   orange: "#e8672a",
-  "orange-dark": "#c4571f",
+  // darker than the mockup's #c4571f, which measured 4,02:1 as 13 px link text (nautilus 2026-12-28); text only
+  "orange-dark": "#b04a18",
   green: "#1f8a4c",
 }
 

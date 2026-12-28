@@ -136,6 +136,7 @@ export const en: Dictionary = {
     notOrderable: "Currently not orderable",
   },
   meta: {
+    homeTitle: "Acropora: marine aquarium web shop",
     storeDescription:
       "Marine aquarium web shop: corals, fish, invertebrates, equipment, chemicals and food.",
     categoryDescription:
@@ -1609,7 +1610,7 @@ export const en: Dictionary = {
     codGlsAutomata: "Pay by card on pickup at the GLS locker.",
     codGlsPont: "Pay by cash or card on pickup at the GLS pickup point.",
     codGlsPontKartya: "Pay by card on pickup at the GLS pickup point.",
-    codGlsPontKeszpenz: "Pay by cash on pickup at the GLS pickup point.",
+    codGlsPontKeszpenz: "Pay in cash on pickup at the GLS pickup point.",
     codFutar: "Pay by cash or card on delivery to the courier.",
     codCsomagpont: "Pay by cash or card on pickup at the pickup point.",
     codAutomata: "Pay by card on pickup at the locker.",

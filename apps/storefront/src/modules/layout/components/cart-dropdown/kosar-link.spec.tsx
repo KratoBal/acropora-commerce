@@ -176,6 +176,11 @@ describe("a kosár-hivatkozás összege", () => {
     expect(screen.getByTestId("nav-cart-link").getAttribute("aria-label")).toBe(
       `${kosarFelirat(2)} · 12 500 Ft`,
     )
+    // the two numbers stay apart in the link's text, else it reads "212 500 Ft", which the name does not hold
+    // (label-content-name-mismatch, nautilus 2026-12-28; barracuda 85327)
+    expect(screen.getByTestId("nav-cart-link").textContent).toContain(
+      `2 ${osszeg.textContent}`,
+    )
   })
 
   /** A SZAMLALO JELVENYE (Picasso 2026-12-14; barracuda 2. pont): a darabszam kerek jelvenyben, a #c94f14 hatteren (a feher 13 px szoveg 4,55:1; a fo narancson 3,28:1 kicsi szovegre kevés). */

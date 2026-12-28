@@ -81,6 +81,14 @@ describe("a Tudástár cikkoldal az A v2 nézetben", () => {
     )
   })
 
+  // the cover is the article's largest element (nautilus 2026-12-28): asked for first, never lazily, in both looks
+  it.each([true, false])("the cover is asked for first (a2: %s)", (a2) => {
+    render(<TartalomOldalSablon oldal={oldal()} a2={a2} />)
+    const kep = screen.getByTestId("tartalom-boritokep")
+    expect(kep.getAttribute("fetchpriority")).toBe("high")
+    expect(kep.getAttribute("loading")).not.toBe("lazy")
+  })
+
   it("with `a2` a page without a cover and a body renders just the title", () => {
     render(
       <TartalomOldalSablon

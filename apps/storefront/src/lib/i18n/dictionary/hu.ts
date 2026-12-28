@@ -144,6 +144,8 @@ export const hu = {
   },
   meta: {
     storeDescription: STORE_DESCRIPTION,
+    // the home page's title in search results and shares (Balazs 2026-12-28 21:28 UTC)
+    homeTitle: "Acropora: tengeri akvarisztikai webáruház",
     categoryDescription:
       "A(z) {name} kategória termékei az {store} webáruházban.",
     brandDescription: "A(z) {name} márka termékei az {store} webáruházban.",
