@@ -95,9 +95,11 @@ describe("computePickupState", () => {
       { product_title: "Bohóchal", variant_title: "L", quantity: 1 },
       { product_title: "Garnéla", variant_title: "Default variant", quantity: 1 },
       { product_title: "Csiga", variant_title: "Csiga", quantity: 1 },
+      // imported names differ in spacing and case only (test shop, 2026-12-28): not a variant
+      { product_title: "Szárazkő (élőkőből)", variant_title: "Szárazkő  (ÉLŐKŐBŐL)", quantity: 1 },
     ]
     expect(await computePickupState(world({ pickup: { items } }), "order_A", NOW)).toMatchObject({
-      items: [{ title: "Bohóchal (M)" }, { title: "Bohóchal (L)" }, { title: "Garnéla" }, { title: "Csiga" }],
+      items: [{ title: "Bohóchal (M)" }, { title: "Bohóchal (L)" }, { title: "Garnéla" }, { title: "Csiga" }, { title: "Szárazkő (élőkőből)" }],
     })
   })
 
