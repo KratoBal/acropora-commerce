@@ -1,34 +1,20 @@
-import { type Key } from "@lib/i18n/dictionary"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { localeOf } from "@lib/i18n/locale"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { KARTYA } from "@modules/common/megjelenes"
 
+import { AJANLOK, ajanlokUtjai } from "./ajanlok"
+
 /**
  * AZ ÜRES KOSÁR NEM HIBAÁLLAPOT, HANEM KIINDULÓPONT. A terv három ajánlót
  * mutat, mert az üres kosár az a pillanat, amikor a vevő nem tudja, hol
- * kezdje. A szövegek szótár-kulcsok; a hivatkozás egyelőre mind a bolt.
+ * kezdje. A szövegek szótár-kulcsok; hogy hová visznek, az `ajanlok.ts` dönti el.
  */
-const AJANLOK: readonly { cim: Key; leiras: Key; href: string }[] = [
-  {
-    cim: "cartPage.emptyOfferWysiwyg",
-    leiras: "cartPage.emptyOfferWysiwygText",
-    href: "/store",
-  },
-  {
-    cim: "cartPage.emptyOfferTech",
-    leiras: "cartPage.emptyOfferTechText",
-    href: "/store",
-  },
-  {
-    cim: "cartPage.emptyOfferConsumables",
-    leiras: "cartPage.emptyOfferConsumablesText",
-    href: "/store",
-  },
-]
-
 const EmptyCartMessage = async ({ countryCode }: { countryCode: string }) => {
-  const t = await vevoiForditas(localeOf(countryCode))
+  const [t, utak] = await Promise.all([
+    vevoiForditas(localeOf(countryCode)),
+    ajanlokUtjai(),
+  ])
 
   return (
     <div
@@ -44,10 +30,10 @@ const EmptyCartMessage = async ({ countryCode }: { countryCode: string }) => {
       </div>
 
       <div className="grid w-full grid-cols-1 gap-4 small:grid-cols-3">
-        {AJANLOK.map((ajanlo) => (
+        {AJANLOK.map((ajanlo, i) => (
           <LocalizedClientLink
             key={ajanlo.cim}
-            href={ajanlo.href}
+            href={utak[i]}
             className={`flex h-full flex-col gap-2 ${KARTYA} p-5 transition-shadow duration-[var(--dur-base)] hover:shadow-[var(--sh-hover)]`}
             data-testid="empty-cart-ajanlo"
           >

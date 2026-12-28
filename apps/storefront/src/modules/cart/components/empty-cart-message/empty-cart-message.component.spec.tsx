@@ -5,6 +5,20 @@ import { szerverFa } from "@lib/teszt/szerver-fa"
 
 import EmptyCartMessage from "./index"
 
+// the shop has corals of its own kind and salt, but nothing under "termekek": that tile must lead to the whole shop
+vi.mock("@lib/data/categories", () => ({
+  listCategories: async () =>
+    ["wysiwyg", "termekek", "tengeri-so"].map((handle) => ({
+      id: handle,
+      handle,
+      parent_category_id: null,
+    })),
+}))
+vi.mock("@lib/szerver/katalogus-szerkezet", () => ({
+  katalogusSzerkezet: async () => ({
+    darab: (ids: string[]) => (ids.includes("termekek") ? 0 : 2),
+  }),
+}))
 vi.mock("next/navigation", () => ({
   useParams: () => ({ countryCode: "hu" }),
 }))
@@ -23,9 +37,12 @@ describe("az üres kosár", () => {
 
     const ajanlok = screen.getAllByTestId("empty-cart-ajanlo")
     expect(ajanlok).toHaveLength(3)
-    for (const ajanlo of ajanlok) {
-      expect(ajanlo).toHaveAttribute("href", expect.stringContaining("/hu/"))
-    }
+    // each tile gets ITS address, in the order of the tiles
+    expect(ajanlok.map((a) => a.getAttribute("href"))).toEqual([
+      "/hu/categories/wysiwyg",
+      "/hu/store",
+      "/hu/categories/tengeri-so",
+    ])
   })
 
   /**
