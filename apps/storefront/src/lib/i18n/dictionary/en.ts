@@ -1303,18 +1303,16 @@ export const en: Dictionary = {
     emptyLabel: "Empty cart",
     emptyHeading: "Your cart is empty",
     emptyLead:
-      "Start where most people do: this week's new coral pieces, or the equipment if you are building a tank.",
-    emptyOfferWysiwyg: "This week's WYSIWYG corals",
-    emptyOfferWysiwygText:
-      "One-of-a-kind pieces with their own photo · updated on Wednesdays",
+      "Start with the corals, or with the equipment if you are building a tank.",
+    emptyOfferWysiwyg: "One-of-a-kind corals",
+    emptyOfferWysiwygText: "With their own photo",
     emptyOfferTech: "Equipment",
-    emptyOfferTechText: "Lights, pumps, skimmers, with a sizing guide",
+    emptyOfferTechText: "Lights, pumps, skimmers",
     emptyOfferConsumables: "Salt, tests, food",
     emptyOfferConsumablesText: "What you have to buy again every month",
     emptyOfferCta: "Take a look →",
     emptyStartTitle: "Starting a new aquarium?",
-    emptyStartText:
-      "Tell us the size and your plans, and we put the list together.",
+    emptyStartText: "Any questions? Call us:",
     discountAdd: "Add a discount code",
     discountApply: "Apply",
     discountApplied: "Applied discounts:",

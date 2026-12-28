@@ -2914,20 +2914,20 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "cartPage.emptyLead",
     "group": "penztar",
-    "hu": "Kezdd ott, ahol a legtöbben: a heti új korallpéldányoknál, vagy a technikánál, ha most építesz.",
-    "en": "Start where most people do: this week's new coral pieces, or the equipment if you are building a tank."
+    "hu": "Kezdd a koralloknál, vagy a technikánál, ha most építesz.",
+    "en": "Start with the corals, or with the equipment if you are building a tank."
   },
   {
     "key": "cartPage.emptyOfferWysiwyg",
     "group": "penztar",
-    "hu": "E heti WYSIWYG korallok",
-    "en": "This week's WYSIWYG corals"
+    "hu": "Egyedi korallok",
+    "en": "One-of-a-kind corals"
   },
   {
     "key": "cartPage.emptyOfferWysiwygText",
     "group": "penztar",
-    "hu": "Egyedi példányok, saját fotóval · szerdán frissül",
-    "en": "One-of-a-kind pieces with their own photo · updated on Wednesdays"
+    "hu": "Saját fotóval",
+    "en": "With their own photo"
   },
   {
     "key": "cartPage.emptyOfferTech",
@@ -2938,8 +2938,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "cartPage.emptyOfferTechText",
     "group": "penztar",
-    "hu": "Lámpa, szivattyú, lehabzó, méretezés-segéddel",
-    "en": "Lights, pumps, skimmers, with a sizing guide"
+    "hu": "Lámpa, szivattyú, lehabzó",
+    "en": "Lights, pumps, skimmers"
   },
   {
     "key": "cartPage.emptyOfferConsumables",
@@ -2968,8 +2968,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "cartPage.emptyStartText",
     "group": "penztar",
-    "hu": "Írd meg a méretet és a terveket, összeállítjuk a listát.",
-    "en": "Tell us the size and your plans, and we put the list together."
+    "hu": "Kérdésed van? Hívj minket:",
+    "en": "Any questions? Call us:"
   },
   {
     "key": "cartPage.discountAdd",

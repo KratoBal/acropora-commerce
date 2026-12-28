@@ -1856,7 +1856,7 @@ describe("a szállítás és garancia blokk", () => {
     ).toBe("#eloallat-szallitas")
     expect(document.getElementById("eloallat-szallitas")).toBeTruthy()
     expect(screen.getByTestId("eloallat-jogi-mondat").textContent).toBe(
-      "Felhívjuk szíves figyelmét, hogy a jelen hatályos törvények értelmében élő állatot (gerincest és gerinctelent egyaránt) nem áll módunkban házhoz szállítani. Minden esetben csak személyes átvétellel tudjuk átadni Önnek.",
+      "Felhívjuk a figyelmedet, hogy a jelen hatályos törvények értelmében élő állatot (gerincest és gerinctelent egyaránt) nem áll módunkban házhoz szállítani. Minden esetben csak személyes átvétellel tudjuk átadni neked.",
     )
     // the old promise is gone, and no DOA mark
     expect(document.body.textContent).not.toContain("visszatérítjük")
