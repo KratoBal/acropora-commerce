@@ -4109,7 +4109,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "key": "checkoutPayment.codGlsPontKeszpenz",
     "group": "penztar",
     "hu": "Fizetés készpénzzel átvételkor a GLS csomagpontban.",
-    "en": "Pay by cash on pickup at the GLS pickup point."
+    "en": "Pay in cash on pickup at the GLS pickup point."
   },
   {
     "key": "checkoutPayment.codFutar",
