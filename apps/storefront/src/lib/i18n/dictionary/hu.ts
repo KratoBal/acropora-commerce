@@ -1655,6 +1655,8 @@ export const hu = {
     codGlsAutomata: "Fizetés bankkártyával átvételkor a GLS automatánál.",
     codGlsPont:
       "Fizetés készpénzzel vagy bankkártyával átvételkor a GLS csomagpontban.",
+    codGlsPontKartya: "Fizetés bankkártyával átvételkor a GLS csomagpontban.",
+    codGlsPontKeszpenz: "Fizetés készpénzzel átvételkor a GLS csomagpontban.",
     codFutar: "Fizetés készpénzzel vagy bankkártyával átvételkor a futárnál.",
     codCsomagpont:
       "Fizetés készpénzzel vagy bankkártyával átvételkor a csomagpontban.",

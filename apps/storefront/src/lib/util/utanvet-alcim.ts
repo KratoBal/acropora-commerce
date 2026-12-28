@@ -6,7 +6,8 @@ import { translator, type Key, type Translate } from "@lib/i18n/dictionary"
  *
  *   Foxpost automata (A-BOX, vagy a nyers "FOXPOST")   bankkartyaval, a Foxpost automatanal
  *   GLS automata (parcel-locker)                       bankkartyaval, a GLS automatanal
- *   GLS csomagpont (parcel-shop)                       keszpenzzel vagy bankkartyaval, a GLS csomagpontban
+ *   GLS csomagpont (parcel-shop)                       a pont sajat `features`-e dont (`acceptsCash`, `acceptsCard`): mindketto / csak kartya / csak keszpenz / egyik sem: semleges. A teszt boltban 2026-12-28-an
+ *                                                      46 pont mindkettot, 19 csak kartyat, 2 csak keszpenzt fogadott (acrobot 85097)
  *   GLS hazhozszallitas es nehezaru                    keszpenzzel vagy bankkartyaval, a futarnal
  *   Foxpost Z-BOX / Packeta Z-Pont: a pont sajat `payment_options`-e dont: keszpenz es kartya: "keszpenzzel vagy bankkartyaval a csomagpontban"; csak kartya: "bankkartyaval az automatanal"; mas: semleges
  *   minden mas (nincs kivalasztott mod, MPL, ismeretlen)   semleges: "Fizetes atvetelkor"
@@ -43,6 +44,19 @@ function fizetesiLehetosegek(pont: unknown): Set<string> {
   )
 }
 
+/** A GLS csomagpont alcime a pont sajat `features`-ebol (a hatter a kivalasztaskor a modra irja). */
+function glsPontKulcs(pont: unknown): Key {
+  const nyers =
+    pont && typeof pont === "object" ? Reflect.get(pont, "features") : null
+  const jellemzok = new Set(Array.isArray(nyers) ? nyers : [])
+  const keszpenz = jellemzok.has("acceptsCash")
+  const kartya = jellemzok.has("acceptsCard")
+  if (keszpenz && kartya) return "checkoutPayment.codGlsPont"
+  if (kartya) return "checkoutPayment.codGlsPontKartya"
+  if (keszpenz) return "checkoutPayment.codGlsPontKeszpenz"
+  return "checkoutPayment.codNeutral"
+}
+
 export function utanvetAlcimKulcs(mod: SzallitasiMod): Key {
   const d = adat(mod)
   if (d.foxpost_pickup_point) {
@@ -63,7 +77,7 @@ export function utanvetAlcimKulcs(mod: SzallitasiMod): Key {
   if (d.gls_pickup_point) {
     const tipus = mezo(d.gls_pickup_point, "type")
     if (tipus === "parcel-locker") return "checkoutPayment.codGlsAutomata"
-    if (tipus === "parcel-shop") return "checkoutPayment.codGlsPont"
+    if (tipus === "parcel-shop") return glsPontKulcs(d.gls_pickup_point)
     return "checkoutPayment.codNeutral"
   }
   if (d.mpl_pickup_point) return "checkoutPayment.codNeutral"

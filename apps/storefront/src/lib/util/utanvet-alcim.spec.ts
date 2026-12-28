@@ -11,9 +11,9 @@ const fox = (variant: string, payment_options?: string[]) => ({
   name: "Foxpost csomagpont",
   data: { foxpost_pickup_point: { id: "x", variant, payment_options } },
 })
-const gls = (type: string) => ({
+const gls = (type: string, features?: string[]) => ({
   name: "GLS csomagpont",
-  data: { gls_pickup_point: { id: "x", type } },
+  data: { gls_pickup_point: { id: "x", type, features } },
 })
 
 /**
@@ -58,13 +58,27 @@ describe("az utánvét alcíme a szállítási módhoz", () => {
     )
   })
 
-  it("GLS: a pont típusa dönt (automata: csak kártya; csomagpont: készpénz vagy kártya); típus nélkül semleges", () => {
+  it("GLS: a pont típusa dönt (automata: csak kártya), csomagpontnál a pont saját jellemzői; típus nélkül semleges", () => {
     expect(utanvetAlcim(gls("parcel-locker"), hu)).toBe(
       "Fizetés bankkártyával átvételkor a GLS automatánál.",
     )
-    expect(utanvetAlcim(gls("parcel-shop"), hu)).toBe(
-      "Fizetés készpénzzel vagy bankkártyával átvételkor a GLS csomagpontban.",
-    )
+    for (const [jellemzok, szoveg] of [
+      [
+        ["delivery", "acceptsCard", "acceptsCash"],
+        "Fizetés készpénzzel vagy bankkártyával átvételkor a GLS csomagpontban.",
+      ],
+      [
+        ["acceptsCard"],
+        "Fizetés bankkártyával átvételkor a GLS csomagpontban.",
+      ],
+      [["acceptsCash"], "Fizetés készpénzzel átvételkor a GLS csomagpontban."],
+      [["delivery"], "Fizetés átvételkor."],
+      [undefined, "Fizetés átvételkor."],
+    ] as [string[] | undefined, string][])
+      expect(
+        utanvetAlcim(gls("parcel-shop", jellemzok), hu),
+        `${jellemzok}`,
+      ).toBe(szoveg)
     expect(
       utanvetAlcim(
         { name: "GLS csomagpont", data: { gls_pickup_point: { id: "x" } } },
