@@ -9,6 +9,7 @@ import { HttpTypes } from "@medusajs/types"
 import { translator, type Translate } from "@lib/i18n/dictionary"
 import { DEFAULT_LOCALE, type Locale } from "@lib/i18n/locale"
 import { cimSor } from "@lib/util/cim"
+import { lemondott } from "@lib/util/lemondott-rendeles"
 import { convertToLocale } from "@lib/util/money"
 import {
   fizetesiMod,
@@ -238,12 +239,19 @@ export default function RendelesReszletek({
                   </span>
                 ) : null}
               </div>
-              <p className="text-[13.5px] font-semibold leading-[18px] text-acr-ink small:text-[15px] small:leading-[20px]">
-                {digitalis
-                  ? t("orderConfirmed.giftCardByEmail")
-                  : (szallitas?.name ??
-                    t("account.orderDetails.noShippingMethod"))}
-              </p>
+              {/* lemondott ajandekkartyat nem kuldunk: akkor nincs ilyen sor */}
+              {digitalis &&
+              lemondott(
+                rendeles.status === "canceled",
+                allapot?.status,
+              ) ? null : (
+                <p className="text-[13.5px] font-semibold leading-[18px] text-acr-ink small:text-[15px] small:leading-[20px]">
+                  {digitalis
+                    ? t("orderConfirmed.giftCardByEmail")
+                    : (szallitas?.name ??
+                      t("account.orderDetails.noShippingMethod"))}
+                </p>
+              )}
               {cimke ? (
                 <p className="text-[11.8px] leading-[15px] text-acr-slate small:hidden">
                   {allapotFelirat(cimke, t)}

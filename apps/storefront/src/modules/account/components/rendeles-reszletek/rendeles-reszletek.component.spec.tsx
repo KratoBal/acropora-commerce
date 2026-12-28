@@ -298,6 +298,24 @@ describe("az ajándékkártya-rendelés a fiókban", () => {
     expect(szoveg).not.toContain("Minta utca")
   })
 
+  it("lemondott kártyára nem írja, hogy küldjük", () => {
+    for (const [status, uzleti] of [
+      ["canceled", ALLAPOT.status],
+      ["pending", "closed_unsuccessfully"],
+    ]) {
+      cleanup()
+      render(
+        <RendelesReszletek
+          rendeles={{ ...kartya, status } as never}
+          allapot={{ ...ALLAPOT, status: uzleti }}
+        />,
+      )
+      expect(
+        screen.getByTestId("rendeles-teljesites").textContent,
+      ).not.toContain("E-mailben küldjük")
+    }
+  })
+
   it("az árus rendelés marad", () => {
     const szoveg = teljesites(RENDELES)
     expect(szoveg).toContain("Szállítás")
