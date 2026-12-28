@@ -4,6 +4,7 @@ import {
   renderGiftCardDeliveredMail,
   renderGiftCardPurchasedMail,
 } from "../gift-card-mail"
+import { huArticle } from "../format"
 
 /*
   THE GIFT CARD'S MAILS (card fc2b3d19, S2). MI PIROSÍT: a dátum nem a bolt naptárában áll (UTC-ben egy nappal korábban), vagy
@@ -97,5 +98,66 @@ describe("the code mail's picture (S3)", () => {
     expect(renderGiftCardCodeMail({ ...base, image_url: null }).html).not.toContain("<img")
     expect(renderGiftCardCodeMail({ ...base, image_url: "http://x.hu/a.png" }).html).not.toContain("<img")
     expect(renderGiftCardCodeMail(base).html).not.toContain("<img")
+  })
+})
+
+describe("the article before the amount (card 125456f5: \"A 5 000 Ft\")", () => {
+  it('"az" only before five and before one alone, read by the leading group', () => {
+    for (const amount of [1, 5, 50, 500, 5_000, 1_000, 1_500, 50_000, 500_000, 1_000_000, 5_500_000]) expect([amount, huArticle(amount)]).toEqual([amount, "az"])
+    for (const amount of [2, 10, 100, 150, 2_000, 10_000, 15_000, 20_000, 100_000, 150_000, 200_000]) expect([amount, huArticle(amount)]).toEqual([amount, "a"])
+  })
+
+  it("the buyer's two mails write it", () => {
+    const bought = (amount: number) =>
+      renderGiftCardPurchasedMail({ display_id: 1, amount, recipient_email: null, to_self: true, send_at: null, expires_at: EXPIRES }).text
+    expect(bought(5_000)).toContain("Köszönjük! Az 5 000 Ft értékű")
+    expect(bought(10_000)).toContain("Köszönjük! A 10 000 Ft értékű")
+    expect(renderGiftCardDeliveredMail({ display_id: 1, amount: 50_000, recipient_email: "c@example.test" }).text).toContain("Az 50 000 Ft értékű")
+  })
+})
+
+describe("an English order's mails", () => {
+  const HUNGARIAN = /[őű]|ajándék|kártya|Kérdésed|Köszön/
+
+  it("the buyer's confirmation: for whom and when, in the shop's clock", () => {
+    const mail = renderGiftCardPurchasedMail({
+      display_id: 501,
+      amount: 5_000,
+      recipient_email: "friend@example.test",
+      to_self: false,
+      send_at: new Date("2026-12-24T07:00:00.000Z"),
+      expires_at: EXPIRES,
+      locale: "en",
+    })
+    expect(mail.subject).toBe("You bought a gift card (#501)")
+    expect(mail.text).toContain("We will send the card to friend@example.test on 24 December 2026 at 08:00.")
+    expect(mail.text).toContain("The card can be used until 13 December 2027.")
+    expect(mail.text).not.toMatch(HUNGARIAN)
+  })
+
+  it("the code mail: the code, from whom, until when, where", () => {
+    const mail = renderGiftCardCodeMail({
+      amount: 10_000,
+      code: "7K3M-QX9P-2ZRT-H4BW",
+      message: "Happy birthday!",
+      from_name: "Anna",
+      to_self: false,
+      expires_at: EXPIRES,
+      shop_url: "https://shop.acropora.hu",
+      locale: "en",
+    })
+    expect(mail.subject).toBe("You have received a gift card")
+    expect(mail.text).toContain("A gift card worth 10 000 Ft, from: Anna.")
+    expect(mail.text).toContain("The code: 7K3M-QX9P-2ZRT-H4BW")
+    expect(mail.text).toContain("At checkout in the https://shop.acropora.hu webshop")
+    expect(mail.text).toContain("It can be used until 13 December 2027")
+    expect(mail.text.replace("Acropora", "")).not.toMatch(HUNGARIAN)
+  })
+
+  it("the notice that it went", () => {
+    const mail = renderGiftCardDeliveredMail({ display_id: null, amount: 10_000, recipient_email: "friend@example.test", locale: "en" })
+    expect(mail.subject).toBe("We have sent the gift card")
+    expect(mail.text).toContain("We have sent the gift card worth 10 000 Ft to friend@example.test.")
+    expect(mail.text).not.toMatch(HUNGARIAN)
   })
 })

@@ -14,7 +14,7 @@ jest.mock("../../../../../services/mpl-point-directory", () => ({
 import { GET } from "../route"
 
 /*
-  THE SEARCH BUDGET AT THE ROUTE (barracuda #978). MI PIROSÍT: a kimerült keret nem 503 a megnevezett okkal (a kirakat nem tudja,
+  THE SEARCH BUDGET AT THE ROUTE (barracuda #978). MI PIROSÍT: a kimerült keret nem 429 a megnevezett okkal (a kirakat nem tudja,
   hogy most nem kereshet); a napló minden elutasított keresésnél ír (egy elárasztás a naplót is elárasztja), vagy egyszer sem.
 */
 describe("GET /store/mpl/pickup-points when the Posta search budget is spent", () => {
@@ -22,7 +22,7 @@ describe("GET /store/mpl/pickup-points when the Posta search budget is spent", (
     process.env.ACROPORA_SO_MPL_POSTAPONT = "so_posta"
   })
 
-  it("answers 503 busy, and logs one line for the window", async () => {
+  it("answers 429 busy, and logs one line for the window", async () => {
     const warn = jest.fn()
     const call = async () => {
       const res: any = {}
@@ -39,7 +39,7 @@ describe("GET /store/mpl/pickup-points when the Posta search budget is spent", (
     }
     const first = await call()
     const second = await call()
-    expect([first.statusCode, second.statusCode]).toEqual([503, 503])
+    expect([first.statusCode, second.statusCode]).toEqual([429, 429])
     expect(first.body).toEqual({ available: false, reason: "busy" })
     expect(warn).toHaveBeenCalledTimes(1)
   })

@@ -1512,6 +1512,7 @@ export const en: Dictionary = {
     mplListHeading: "MPL pickup points",
     mplSearchLabel: "Postal code or town",
     mplListFailed: "Could not load the MPL points.",
+    tooManySearches: "Too many searches, please try again in a few minutes.",
     errorRejected: "We could not set this shipping method. Choose another one.",
     errorFailed: "Setting the shipping method failed just now. Try again.",
     errorNoteSave:

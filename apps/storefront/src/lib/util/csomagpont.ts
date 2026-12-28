@@ -124,6 +124,8 @@ export function foxpostPontUzenetbol(adat: unknown): FoxpostCsomagpont | null {
 export type CsomagpontKereses = {
   /** `false`, ha a Foxpost nincs beallitva vagy a listaja nem erheto el. */
   elerheto: boolean
+  /** A keresest a gyakorisagi korlat utasitotta el: nem hiba, pár perc mulva megy (MPL). */
+  tulSok?: boolean
   pontok: FoxpostCsomagpont[]
   /** Az osszes talalat szama; a `pontok` ennek legfeljebb az elso `limit` darabja. */
   talalat: number

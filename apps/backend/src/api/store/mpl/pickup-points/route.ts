@@ -36,5 +36,6 @@ export const GET = async (
     req.scope
       .resolve(ContainerRegistrationKeys.LOGGER)
       .warn("MPL point search: the Posta search budget is spent for this window; new searches answer busy");
-  res.status(answer.available ? 200 : 503).json(answer);
+  // a spent budget is 429, so the storefront can tell the customer to try again later, not that loading failed
+  res.status(answer.available ? 200 : answer.reason === "busy" ? 429 : 503).json(answer);
 };

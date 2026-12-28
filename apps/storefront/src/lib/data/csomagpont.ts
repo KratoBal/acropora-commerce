@@ -30,6 +30,8 @@ type Valasz =
   | { available: false; reason: string }
 
 const NINCS: CsomagpontKereses = { elerheto: false, pontok: [], talalat: 0 }
+/** A kereses a korlatba utkozott: a valaszto ezt mondja ki, nem betoltesi hibat. */
+const TUL_SOK: CsomagpontKereses = { ...NINCS, tulSok: true }
 
 /**
  * FOXPOST-CSOMAGPONT KERESES (P4-1): iranyitoszam-eleje, vagy a nev, a varos es
@@ -231,29 +233,34 @@ export async function searchMplPickupPoints(
   if (!q) return NINCS
   // latogatonkent (0588e52b): a bolt a kirakat cimet latja, a latogatot csak a kirakat ismeri
   if (!(await engedelyezett(mplKorlat, latogatoKulcs(await headers()))))
-    return NINCS
-  return sdk.client
-    .fetch<MplValasz>(`/store/mpl/pickup-points`, {
-      method: "GET",
-      query: { q, option_id: optionId, limit },
-      cache: "no-store",
-    })
-    .then((valasz) =>
-      valasz.available
-        ? {
-            elerheto: true,
-            pontok: valasz.pickup_points.map((pont) => ({
-              id: pont.id,
-              name: pont.name,
-              address: `${pont.zip} ${pont.city}, ${pont.address}`,
-              zip: pont.zip,
-              city: pont.city,
-            })),
-            talalat: valasz.count,
-          }
-        : NINCS,
-    )
-    .catch(() => NINCS)
+    return TUL_SOK
+  return (
+    sdk.client
+      .fetch<MplValasz>(`/store/mpl/pickup-points`, {
+        method: "GET",
+        query: { q, option_id: optionId, limit },
+        cache: "no-store",
+      })
+      .then((valasz) =>
+        valasz.available
+          ? {
+              elerheto: true,
+              pontok: valasz.pickup_points.map((pont) => ({
+                id: pont.id,
+                name: pont.name,
+                address: `${pont.zip} ${pont.city}, ${pont.address}`,
+                zip: pont.zip,
+                city: pont.city,
+              })),
+              talalat: valasz.count,
+            }
+          : NINCS,
+      )
+      // 429: a hatter Posta-kerete telt be (mindenkire kozos)
+      .catch((hiba: { status?: number }) =>
+        hiba?.status === 429 ? TUL_SOK : NINCS,
+      )
+  )
 }
 
 /**

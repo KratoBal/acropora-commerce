@@ -9,10 +9,16 @@ import { renderOrderPlacedMail, type MailOrder } from "../order-placed-mail"
   a coupon was nowhere. Red when a card, a coupon or points are missing from the facts or from the text, or when a coupon
   is shown and the line above it is already reduced.
 */
+// the fake answers with the fields the loader ASKED for, as the real query does: a field the code reads and forgets to ask
+// for is missing here too (the order's language was read from a `metadata` nobody asked for)
+const asked = (order: unknown, fields: string[]) => {
+  const roots = new Set(fields.map((field) => field.split(".")[0]!.replace(/^[*+]/, "")))
+  return Object.fromEntries(Object.entries(order as Record<string, unknown>).filter(([key]) => roots.has(key)))
+}
 const containerWith = (order: unknown) =>
   ({
     resolve: (key: string) => {
-      if (key === "query") return { graph: async () => ({ data: [order] }) }
+      if (key === "query") return { graph: async ({ fields }: { fields: string[] }) => ({ data: [asked(order, fields)] }) }
       throw new Error(`unexpected ${key}`)
     },
   }) as never
@@ -139,5 +145,35 @@ describe("the confirmation of a gift-card order", () => {
       expect(order.digital).toBeUndefined()
       expect(renderOrderPlacedMail([order]).text).toContain("Összekészítjük a rendelésedet.")
     }
+  })
+})
+
+/* THE NAME OF A BOUGHT GIFT CARD'S LINE (card 125456f5): the shop writes it in Hungarian; an English mail from the OS names it in English. */
+describe("a gift card's line in an English mail", () => {
+  const card = { id: "i1", title: "Ajándékkártya", quantity: 1, total: 10000, original_total: 10000, metadata: { acropora_line_item_kind: "gift_card" } }
+  const title = async (locale: string | undefined, over: Record<string, string> = {}) => {
+    const env = { ACROPORA_WEBSHOP_MAIL_RENDERER: "os", ACROPORA_WEBSHOP_MAIL_ENGLISH: "on", ...over }
+    const before = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]))
+    Object.assign(process.env, env)
+    try {
+      const order = await load({ total: 10000, items: [card], shipping_methods: [], metadata: locale ? { storefront_locale: locale } : null })
+      return order.items[0]!.title
+    } finally {
+      for (const [key, value] of Object.entries(before)) {
+        if (value === undefined) delete process.env[key]
+        else process.env[key] = value
+      }
+    }
+  }
+
+  it('is "Gift card" for an English order', async () => {
+    expect(await title("en")).toBe("Gift card")
+  })
+
+  it("stays Hungarian for a Hungarian order, and where the mail itself is Hungarian", async () => {
+    expect(await title(undefined)).toBe("Ajándékkártya")
+    expect(await title("hu")).toBe("Ajándékkártya")
+    expect(await title("en", { ACROPORA_WEBSHOP_MAIL_ENGLISH: "off" })).toBe("Ajándékkártya")
+    expect(await title("en", { ACROPORA_WEBSHOP_MAIL_RENDERER: "" })).toBe("Ajándékkártya")
   })
 })

@@ -8,7 +8,9 @@ import { cartOfOrder, completeSplitForCart } from "../complete-split-for-cart"
 import type { PaymentRole } from "../payment-eligibility"
 import { buildProviderRoleMap, orderPaymentRoleOf } from "../payment-providers"
 import { isCashOnDeliveryFeeLineItem } from "../cod-fee-line-item"
-import { cartHasGiftCardPurchase, cartHasGoods } from "../gift-card-purchase"
+import { cartHasGiftCardPurchase, cartHasGoods, isGiftCardPurchaseLine } from "../gift-card-purchase"
+import { orderLocaleOf } from "../order-locale"
+import { webshopMailEnglish, webshopMailRenderer } from "./os-mail-render"
 import { medusaNumber, orderTotalNumber } from "../medusa-number"
 import { ORDER_MONEY_FIELDS, orderMoneyOf } from "../order-money"
 import { calledOffMoneyParts, ORDER_REFUND_FIELDS, orderRefundsOf, type RefundOrder } from "../order-refunds"
@@ -49,6 +51,8 @@ const ORDER_FIELDS = [
   "status",
   "display_id",
   "email",
+  // the language of the order (`storefront_locale`): an English mail names a gift card line in English
+  "metadata",
   "total",
   "items.id",
   "items.title",
@@ -128,8 +132,11 @@ export const orderMailOperations = (container: MedusaContainer, cancelledFromRow
     const order = data?.[0] as any
     if (!order) return null
     const money = orderMoneyOf(order)
+    // a bought gift card's line is named by the shop, in Hungarian; an English mail from the OS names it in English
+    const english =
+      webshopMailRenderer(process.env) === "os" && webshopMailEnglish(process.env) && orderLocaleOf(order.metadata) === "en"
     const items = (order.items ?? []).filter(Boolean).map((item: any, index: number) => ({
-      title: lineTitle(item),
+      title: english && isGiftCardPurchaseLine(item) ? "Gift card" : lineTitle(item),
       quantity: medusaNumber(item.quantity, `The quantity of item ${item.id}`),
       ...money.items[index],
     }))
@@ -191,7 +198,7 @@ export const refundMailOperations = (container: MedusaContainer): RefundMailDeps
     const { data: collections } = await query.graph({
       entity: "payment_collection",
       filters: { id: payment.payment_collection_id },
-      fields: ["id", "order.id", "order.display_id", "order.email"],
+      fields: ["id", "order.id", "order.display_id", "order.email", "order.items.id", "order.items.metadata"],
     })
     const order = (collections?.[0] as any)?.order
 
@@ -211,7 +218,15 @@ export const refundMailOperations = (container: MedusaContainer): RefundMailDeps
       captured_at: payment.captured_at ?? null,
       session_data: payment.payment_session?.data ?? null,
       payment_data: payment.data ?? null,
-      order: order?.id ? { id: order.id, display_id: order.display_id, email: order.email ?? null } : null,
+      order: order?.id
+        ? {
+            id: order.id,
+            display_id: order.display_id,
+            email: order.email ?? null,
+            // gift cards only (card 125456f5): the "money arrived" mail speaks of no parcel
+            ...(cartHasGiftCardPurchase(order.items) && !cartHasGoods(order.items) ? { digital: true as const } : {}),
+          }
+        : null,
     }
   },
 })
