@@ -116,6 +116,7 @@ export default function ProductPrice({
   return (
     <div
       data-testid="product-price-doboz"
+      data-halvany={halvany ? "igen" : undefined}
       className="flex flex-col"
       style={{
         color: halvany ? "var(--terv-szoveg-halvany)" : "var(--terv-szoveg)",
