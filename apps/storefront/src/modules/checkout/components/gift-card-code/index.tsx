@@ -53,7 +53,7 @@ const GiftCardCode: React.FC<{
   }
 
   return (
-    <div className="w-full flex flex-col txt-medium font-acr-sans [&_.txt-small]:font-acr-sans [&_.txt-small-plus]:font-acr-sans">
+    <div className="w-full flex flex-col txt-medium">
       {jovairas ? (
         <div
           className="flex items-center justify-between w-full mb-2"
