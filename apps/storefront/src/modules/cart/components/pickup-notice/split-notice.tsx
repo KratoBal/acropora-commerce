@@ -1,3 +1,4 @@
+import { szallitasiOsztalyValasz } from "@lib/data/product-shipping"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { localeOf } from "@lib/i18n/locale"
 
@@ -16,6 +17,9 @@ import { KARTYA } from "@modules/common/megjelenes"
 /**
  * A KÉT RENDELÉS SÁVJA A KOSÁRBAN (P4-2). A mondatok és a döntések a
  * `pickup-notice.ts`-ben állnak; itt a kirajzolás van, a szövegek kulcsok.
+ *
+ * THE CARD BEFORE A CHOICE: while no payment is chosen the sentence names both ways, so it promises "one payment by card". That is true only where the checkout
+ * offers card to a mixed cart (`mixed_cart_card`, the answer the Fizetes page reads). Without the shop's yes the cash-on-delivery sentence stands alone.
  */
 export default async function SplitNotice({
   lines,
@@ -30,6 +34,11 @@ export default async function SplitNotice({
 }) {
   if (!visible) return null
   const t = await vevoiForditas(localeOf(countryCode))
+  const mondat =
+    fizetes ??
+    ((await szallitasiOsztalyValasz("NORMAL"))?.vegyesKosarKartya === true
+      ? "nincs"
+      : "utanvet")
 
   return (
     <section
@@ -44,7 +53,7 @@ export default async function SplitNotice({
         {t(SPLIT_REASON)} {t(SPLIT_PICKUP)}
       </p>
       <p className="text-body text-tk-muted" data-testid="split-notice-payment">
-        {t(SPLIT_PAYMENT[fizetes ?? "nincs"])}
+        {t(SPLIT_PAYMENT[mondat])}
       </p>
       {lines.length > 0 && (
         <ul

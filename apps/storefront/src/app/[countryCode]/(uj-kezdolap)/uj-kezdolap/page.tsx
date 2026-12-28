@@ -1,4 +1,5 @@
 import { kezdolapTartalom } from "@lib/data/kezdolap-tartalom"
+import { szallitasiOsztalyValasz } from "@lib/data/product-shipping"
 import {
   kategoriaOszlop,
   mostErkezett,
@@ -41,11 +42,12 @@ export default async function UjKezdolap(props: {
 }) {
   const { countryCode } = await props.params
   // all the page's product data starts together: a row that asked for its own while rendering would queue at the shop after the others
-  const [sorok, tartalom, valogatas, erkezett] = await Promise.all([
+  const [sorok, tartalom, valogatas, erkezett, szallitas] = await Promise.all([
     kategoriaOszlop(countryCode),
     kezdolapTartalom(),
     veletlenValogatas(countryCode),
     mostErkezett(countryCode),
+    szallitasiOsztalyValasz("NORMAL"),
   ])
   // CSAK az OS-ben szerkesztett diak: a kezdoertek-diak (minta) soha nem kerul erre a lapra
   const diak = tartalom?.slides ?? []
@@ -62,7 +64,10 @@ export default async function UjKezdolap(props: {
         <Carousel diak={diak} />
       </section>
       <Beuszo>
-        <SzolgaltatasSav countryCode={countryCode} />
+        <SzolgaltatasSav
+          countryCode={countryCode}
+          modok={szallitas?.kinaltModok}
+        />
       </Beuszo>
       <Beuszo>
         <MostErkezett countryCode={countryCode} termekek={erkezett} />

@@ -8,6 +8,7 @@ import middlewares from "../../../../middlewares"
 import { GET } from "../../route"
 import { POST } from "../route"
 import { shopOffers } from "../../../../../workflows/utils/sutyerak/offers"
+import { resolveShippingOptionRoleBindings } from "../../../../../workflows/utils/shipping-option-roles"
 import { HISTORY_MAX, MESSAGE_MAX, HANDLE_MAX, QUESTION_MAX, StorePostSutyerakQuestion } from "../validators"
 
 jest.mock("../../../../../workflows/utils/sutyerak/offers", () => ({ shopOffers: jest.fn() }))
@@ -52,9 +53,9 @@ const aiAnswers = (answer: () => Promise<Response>) => {
 }
 
 const SETTINGS = { sutyerak_enabled: 1, shipping_gls_normal_huf: 3500, shipping_gls_heavy_huf: 4500, shipping_foxpost_huf: 1150 }
-type Options = { settings?: Record<string, number>; customer?: string; visitor?: string; header?: string; variants?: unknown[] | "down"; products?: unknown[] | "down"; body?: object }
+type Options = { settings?: Record<string, number>; customer?: string; visitor?: string; header?: string; variants?: unknown[] | "down"; products?: unknown[] | "down"; options?: { id: string; rules?: object[] }[] | "down"; body?: object }
 
-const scopeOf = ({ settings = SETTINGS, variants = [{ sku: "AMIN1000", product: { handle: "amin", status: "published" } }], products = [{ handle: "amin", title: "Fauna Marin AMIN" }] }: Options) => ({
+const scopeOf = ({ settings = SETTINGS, variants = [{ sku: "AMIN1000", product: { handle: "amin", status: "published" } }], products = [{ handle: "amin", title: "Fauna Marin AMIN" }], options = resolveShippingOptionRoleBindings().map(({ id }) => ({ id })) }: Options) => ({
   resolve: (key: string) => {
     if (key === COMMERCE_SETTINGS_MODULE)
       return {
@@ -63,6 +64,10 @@ const scopeOf = ({ settings = SETTINGS, variants = [{ sku: "AMIN1000", product: 
       }
     return {
       graph: async ({ entity, filters }: { entity: string; filters: { sku: string[]; handle: string[]; status?: string } }) => {
+        if (entity === "shipping_option") {
+          if (options === "down") throw new Error(`no database ${WORD}`)
+          return { data: options }
+        }
         if (entity === "product") {
           if (products === "down") throw new Error(`no database ${WORD}`)
           expect(filters.status).toBe("published")
@@ -96,6 +101,20 @@ const ask = async (options: Options = {}) => {
 }
 
 describe("POST /store/sutyerak/questions", () => {
+  const carriers = () => ((sent[0].body.shopFacts as { shipping?: { name: string }[] }).shipping ?? []).map(({ name }) => name)
+
+  it("the AI is not told of a carrier switched off in the Admin, and of none when the database does not answer; the question goes on", async () => {
+    const options = resolveShippingOptionRoleBindings().map(({ id, role }) => ({
+      id,
+      rules: [{ attribute: "enabled_in_store", operator: "eq", value: role === "FOXPOST" ? "false" : "true" }],
+    }))
+    expect((await ask({ options })).body).toMatchObject({ status: "answer" })
+    expect(carriers()).toEqual(["GLS házhozszállítás vagy csomagpont", "GLS nehézáru szállítás"])
+    sent = []
+    expect((await ask({ options: "down" })).body).toMatchObject({ status: "answer" })
+    expect(carriers()).toEqual([])
+  })
+
   it("gives the answer, the shop's page of the product and the questions left", async () => {
     const res = await ask()
     expect(res.body).toEqual({ status: "answer", answer: "Az ára 29 990 Ft.", colleague: false, left: 9, product_handles: ["amin"] })

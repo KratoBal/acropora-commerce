@@ -162,6 +162,7 @@ describe("szallitasiOsztalyValasz", () => {
       utanvetDijHuf: 450,
       fizetesiSzabalyok: null,
       vegyesKosarKartya: null,
+      kinaltModok: null,
     })
     for (const rossz of [null, undefined, "450", 4.5, -450]) {
       sdkMock.fetch.mockResolvedValue({
@@ -213,6 +214,24 @@ describe("szallitasiOsztalyValasz: a szabalytabla", () => {
  * A VEGYES KOSAR KARTYAJA (acrobot 77636): a valasz `mixed_cart_card` mezoje. MI PIROSIT: ha nem logikai ertek is igennek/nemnek szamitana; ha a hianyzo mezo `false` helyett `null` helyett `true` lenne; ha a hamis igenne valna.
  */
 describe("szallitasiOsztalyValasz: a vegyes kosar kartyaja", () => {
+  it("the offered options come through one by one; a missing or malformed list is null, not an empty offer", async () => {
+    for (const [offered_modes, vart] of [
+      [
+        ["GLS_HOME", "FOXPOST"],
+        ["GLS_HOME", "FOXPOST"],
+      ],
+      [[], []],
+      [undefined, null],
+      ["FOXPOST", null],
+      [["FOXPOST", 1], null],
+    ]) {
+      sdkMock.fetch.mockResolvedValue({ lines: [], offered_modes })
+      expect((await szallitasiOsztalyValasz("NORMAL"))?.kinaltModok).toEqual(
+        vart,
+      )
+    }
+  })
+
   it("passes a boolean through; absent or not a boolean is null (the page then promises nothing)", async () => {
     for (const [nyers, vart] of [
       [true, true],
