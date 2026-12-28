@@ -3,6 +3,9 @@ import { notFound, redirect } from "next/navigation"
 import { retrieveCustomer } from "@lib/data/customer"
 import { visszaUt } from "@lib/util/belepes-vissza"
 
+// a `?vissza=` miatt searchParams-ot olvaso lap (isr-lapok.spec.ts)
+export const dynamic = "force-dynamic"
+
 /**
  * A FIOK NYITOLAPJA A RENDELESEKRE VISZ (P5, 4. pont). A rendelesek kerete
  * (249:3) a menut "Áttekintés"-sel kezdi a rendelesek helyen, a regi
