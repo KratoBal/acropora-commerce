@@ -1,3 +1,4 @@
+import type { GiftCardRecall } from "../../../modules/gift-card/service"
 import { type CancelOrderFacts, type CancelPayment, prepareOrderCancel } from "../order-cancel-guard"
 
 /**
@@ -24,7 +25,9 @@ const order = (over: Partial<CancelOrderFacts> = {}): CancelOrderFacts => ({
   pickupPaymentLive: false,
   ...over,
 })
-const opsFor = (facts: CancelOrderFacts | null, fail?: string) => {
+const opsFor = (facts: CancelOrderFacts | null, fail?: string, recall: GiftCardRecall | Error = { action: "none" }) => {
+  /** every step that moves something, in order */
+  const steps: string[] = []
   const refunds: string[] = []
   const marked: string[] = []
   const announced: string[][] = []
@@ -32,11 +35,18 @@ const opsFor = (facts: CancelOrderFacts | null, fail?: string) => {
     refunds,
     marked,
     announced,
+    steps,
     ops: {
       underPickupLock: <T,>(_orderId: string, job: (announce: () => Promise<void>) => Promise<T>) =>
-        job(async () => void announced.push([...refunds, ...marked])),
+        job(async () => void (steps.push("announce"), announced.push([...refunds, ...marked]))),
       load: async () => facts,
+      recallGiftCard: async (id: string) => {
+        steps.push(`recall ${id}`)
+        if (recall instanceof Error) throw recall
+        return recall
+      },
       refund: async (id: string, amount: number) => {
+        steps.push(`refund ${id}`)
         if (fail) throw new Error(fail)
         refunds.push(`${id} ${amount}`)
       },
@@ -138,5 +148,53 @@ describe("announcing the cancel to the pickup completion", () => {
     const world = opsFor(facts)
     await prepareOrderCancel("order_1", world.ops)
     expect(world.announced).toEqual([])
+  })
+})
+
+/**
+ * AN ORDER THAT SOLD A GIFT CARD (card 2b58b824; measured on the test shop 2026-12-28: refunded, and the card still paid). Red: the
+ * refund going before the card is off; money or the pickup announcement moving when the card was spent from or could not be switched
+ * off; the recall running for a cancel that is refused anyway; the operator not told that the card is already off.
+ */
+describe("taking back the gift card the order sold", () => {
+  const paidCard = order({ payments: [payment({ captured: 5000, outstanding: 5000 })] })
+
+  it("switches the card off first, then refunds", async () => {
+    const world = opsFor(paidCard, undefined, { action: "recalled", card_disabled: true })
+    expect(await prepareOrderCancel("order_1", world.ops)).toEqual({ action: "pass", refunded: [{ paymentId: "pay_1", amount: 5000 }] })
+    expect(world.steps).toEqual(["recall order_1", "announce", "refund pay_1"])
+  })
+
+  it("a card already paid with stops the cancel: nothing moves, and the sentence names the card and the amount", async () => {
+    const world = opsFor(paidCard, undefined, { action: "spent", spent: 2100, code_last4: "PTFP" })
+    const result = await prepareOrderCancel("order_1", world.ops)
+    expect(result).toEqual({ action: "refuse", message: expect.stringMatching(/…PTFP\) már fizettek 2100 Ft-ot/) })
+    expect(world.steps).toEqual(["recall order_1"])
+  })
+
+  it("a card that cannot be switched off stops the cancel before any money moves", async () => {
+    const world = opsFor(paidCard, undefined, new Error("db down"))
+    expect(await prepareOrderCancel("order_1", world.ops)).toEqual({ action: "refuse", message: expect.stringContaining("db down") })
+    expect(world.steps).toEqual(["recall order_1"])
+  })
+
+  it("a refund that fails afterwards says that the card is already off, and only then", async () => {
+    const said = async (recall: GiftCardRecall) => {
+      const result = await prepareOrderCancel("order_1", opsFor(paidCard, "Stripe refused", recall).ops)
+      return result.action === "refuse" ? result.message : ""
+    }
+    expect(await said({ action: "recalled", card_disabled: true })).toMatch(/Stripe refused.*ajándékkártya már ki van kapcsolva/)
+    expect(await said({ action: "recalled", card_disabled: false })).not.toContain("ajándékkártya")
+    expect(await said({ action: "none" })).not.toContain("ajándékkártya")
+  })
+
+  it.each([
+    ["Medusa refuses the cancel: completed", order({ status: "completed" })],
+    ["the order is already canceled", order({ status: "canceled" })],
+    ["the pickup part rides on the hold", order({ pickupPaymentLive: true, payments: [payment({ data: JOINT })] })],
+  ])("the card is not touched when %s", async (_name, facts) => {
+    const world = opsFor(facts, undefined, { action: "recalled", card_disabled: true })
+    await prepareOrderCancel("order_1", world.ops)
+    expect(world.steps).toEqual([])
   })
 })

@@ -126,6 +126,63 @@ moduleIntegrationTestRunner<GiftCardModuleService>({
         expect(await service.issueGiftCardForPurchase({ id: row.id, now })).toBeNull()
       })
 
+      // card 2b58b824: the order's money goes back only after its card is off
+      const soldCard = async (orderId: string) => {
+        await service.recordGiftCardPurchase({ ...RECORD, order_id: orderId })
+        const [row] = await purchaseRows(orderId)
+        await service.stepGiftCardPurchase({ id: row.id, from: "placed", to: "paid" })
+        const issued = (await service.issueGiftCardForPurchase({ id: row.id, now: new Date() }))!
+        return { purchaseId: row.id as string, cardId: issued.gift_card_id }
+      }
+      const cardRow = async (id: string) => (await knex().raw(`select status, balance from gift_card where id = ?`, [id])).rows[0]
+
+      it("recall: an unspent card is disabled, the purchase is void, it cannot pay, the job cannot go on; a repeat answers the same", async () => {
+        const { purchaseId, cardId } = await soldCard("order_rec_1")
+        expect(await service.recallPurchasedGiftCard("order_rec_1")).toEqual({ action: "recalled", card_disabled: true })
+        expect(await cardRow(cardId)).toEqual({ status: "disabled", balance: 10_000 })
+        expect((await purchaseRows("order_rec_1"))[0]).toMatchObject({ state: "void", last_error: "recalled: the order was canceled" })
+        await expect(service.redeemGiftCard({ gift_card_id: cardId, amount: 100, reference: "cart_a" })).rejects.toThrow("nem aktív")
+        expect(await service.stepGiftCardPurchase({ id: purchaseId, from: "issuing", to: "sent" })).toBe(false)
+        expect(await service.recallPurchasedGiftCard("order_rec_1")).toEqual({ action: "recalled", card_disabled: true })
+      })
+
+      it("recall: a card paid with changes nothing, and names what was spent; given back in full, it is recalled", async () => {
+        const { cardId } = await soldCard("order_rec_2")
+        await service.redeemGiftCard({ gift_card_id: cardId, amount: 2_100, reference: "cart_b" })
+        expect(await service.recallPurchasedGiftCard("order_rec_2")).toMatchObject({ action: "spent", spent: 2_100 })
+        expect(await cardRow(cardId)).toEqual({ status: "active", balance: 7_900 })
+        expect((await purchaseRows("order_rec_2"))[0].state).toBe("issuing")
+        await service.refundGiftCard({ gift_card_id: cardId, amount: 2_100, reference: "cart_b", key: "back-b" })
+        expect(await service.recallPurchasedGiftCard("order_rec_2")).toEqual({ action: "recalled", card_disabled: true })
+      })
+
+      it("recall: a paid purchase with no card yet becomes void, so none is issued; an order without one is none", async () => {
+        await service.recordGiftCardPurchase({ ...RECORD, order_id: "order_rec_3" })
+        const [row] = await purchaseRows("order_rec_3")
+        await service.stepGiftCardPurchase({ id: row.id, from: "placed", to: "paid" })
+        expect(await service.recallPurchasedGiftCard("order_rec_3")).toEqual({ action: "recalled", card_disabled: false })
+        expect(await service.issueGiftCardForPurchase({ id: row.id, now: new Date() })).toBeNull()
+        expect(await service.recallPurchasedGiftCard("order_without_card")).toEqual({ action: "none" })
+      })
+
+      it("recall waits for a payment still in progress on the card, and then counts it as spent", async () => {
+        const { cardId } = await soldCard("order_rec_4")
+        // a checkout's payment, not committed yet: it holds the card's row
+        const paying = await knex().transaction()
+        let recall: Promise<unknown>
+        try {
+          await paying.raw(`update gift_card set balance = balance - 1000 where id = ?`, [cardId])
+          let answered = false
+          recall = service.recallPurchasedGiftCard("order_rec_4").finally(() => (answered = true))
+          await new Promise((resolve) => setTimeout(resolve, 300))
+          expect(answered).toBe(false)
+        } finally {
+          await paying.commit()
+        }
+        expect(await recall).toMatchObject({ action: "spent", spent: 1_000 })
+        expect(await cardRow(cardId)).toEqual({ status: "active", balance: 9_000 })
+      })
+
       it("the job's open() filter: placed, paid, issuing, and sent rows with a buyer mail left", async () => {
         const ids: Record<string, string> = {}
         for (const [key, toSelf] of [["a", false], ["b", false], ["c", true], ["d", false]] as const) {
