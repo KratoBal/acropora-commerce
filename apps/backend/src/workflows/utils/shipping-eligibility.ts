@@ -50,6 +50,9 @@ export const allowedRolesFor = (
 ): ShippingOptionRole[] =>
   SHIPPING_OPTION_ROLES.filter((role) => isRoleAllowedFor(role, shippingClass))
 
+/** The rule that shows a shipping option in the store ("true") or hides it, the one the Admin's toggle writes. */
+export const ENABLED_IN_STORE_ATTRIBUTE = "enabled_in_store"
+
 /** The rule attribute the hook writes into the shipping-option context. */
 export const SHIPPING_CLASS_RULE_ATTRIBUTE = "shipping_class"
 
