@@ -308,7 +308,7 @@ describe("when the order confirmation goes", () => {
       const again = sent(await prepareOrderPlacedMail("order_pick", d))
       expect([first.idempotency_key, again.idempotency_key]).toEqual(["order-placed-pickup:order_pick", "order-placed-pickup:order_pick"])
       expect(first.content.text).toContain("Elkészült a bolti átvételes (élő állatos) rész rendelése is.")
-      expect(first.content.text).toContain("A fizetése a korábban zárolt összegből történik, új zárolás nincs.")
+      expect(first.content.text).toContain("Ezt a korábban zárolt összegből fizeted ki, új zárolás nincs.")
       expect(first.content.text).not.toContain("zároltuk")
       expect(first.render.facts.pickup_followup).toEqual({ shared_card: true })
       expect(first.render.facts.orders).toMatchObject([{ display_id: 38, pickup: true }])

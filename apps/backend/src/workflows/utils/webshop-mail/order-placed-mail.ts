@@ -109,7 +109,7 @@ const sentenceOf = (order: MailOrder, extra: OrderPlacedExtra): string | null =>
   }
   // a gift card is charged right after the order (`gift-card-purchase-run.ts`, step 2), not when it is fulfilled
   if (order.payment === "ONLINE_CARD" && order.digital) return "Az ajándékkártya árát a rendelés után azonnal levonjuk a kártyádról."
-  if (extra.pickup_followup?.shared_card) return "A fizetése a korábban zárolt összegből történik, új zárolás nincs."
+  if (extra.pickup_followup?.shared_card) return "Ezt a korábban zárolt összegből fizeted ki, új zárolás nincs."
   return paymentSentence(order.payment)
 }
 
