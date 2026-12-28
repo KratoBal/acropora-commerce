@@ -8,7 +8,8 @@ import { model } from "@medusajs/framework/utils"
  *   paid       captured at once (a gift card has no shipment to wait for); waits for `send_at`
  *   issuing    the card exists (`gift_card_id`), its code mail is on its way; the code itself is kept NOWHERE
  *   sent       the code mail went out (`sent_at`)
- *   void       nothing to capture (the order was canceled, or its payment is not a card): no card
+ *   void       nothing to capture (the order was canceled, or its payment is not a card): no card; or the order was canceled
+ *              after the sale, and the card issued for it is disabled (`recallPurchasedGiftCard`)
  *   capture_failed  the capture was refused every time it was tried: no card, reported
  *
  * A code mail that fails disables the card and puts the row back to `paid`: the next attempt issues a NEW card, so no live card

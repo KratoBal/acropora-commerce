@@ -1,3 +1,4 @@
+import type { GiftCardRecall } from "../../modules/gift-card/service"
 import { stripeShareFactsOf } from "../../modules/stripe-capture/share"
 import type { UnderPickupLock } from "./parent-cancel"
 
@@ -20,6 +21,11 @@ import type { UnderPickupLock } from "./parent-cancel"
  *   3. every captured payment's outstanding amount is refunded HERE, with the
  *      module call that throws: if one fails, the cancel does not run, and the
  *      operator sees why. Medusa's own refund then finds nothing left to refund.
+ *   4. an order that SOLD A GIFT CARD (card 2b58b824) takes the card back before
+ *      any refund: the card is disabled, or, when something was already paid
+ *      with it, the cancel is refused. Otherwise the buyer has the money and a
+ *      card that still pays. The card goes first on purpose: if the refund then
+ *      fails, the money is still here and the cancel can be tried again.
  *
  * Nothing here moves money on its own beyond what the cancel would have
  * refunded anyway.
@@ -48,6 +54,8 @@ export type OrderCancelOperations = {
   refund(paymentId: string, amount: number): Promise<void>
   /** Writes `CANCEL_REFUNDS_NOTED_KEY` on the order. */
   markSentBackBefore(orderId: string): Promise<void>
+  /** Takes back the gift card the order sold, if it sold one; it throws when that cannot be done. */
+  recallGiftCard(orderId: string): Promise<GiftCardRecall>
   /** The checks run alone with the pickup completion of a mixed cart (`parent-cancel.ts`). */
   underPickupLock: UnderPickupLock
 }
@@ -101,6 +109,23 @@ const prepareLocked = async (
     }
   }
 
+  let recall: GiftCardRecall
+  try {
+    recall = await ops.recallGiftCard(orderId)
+  } catch (error) {
+    return {
+      action: "refuse",
+      message: `A rendelés nincs törölve: nem sikerült kikapcsolni a hozzá kiadott ajándékkártyát (${(error as Error)?.message ?? error}). Próbáld újra.`,
+    }
+  }
+  if (recall.action === "spent") {
+    return {
+      action: "refuse",
+      message: `A rendelés nincs törölve: a benne vett ajándékkártyával (…${recall.code_last4}) már fizettek ${recall.spent} Ft-ot, ezért az ára nem téríthető vissza egyben. A kártyához nem nyúltunk, pénz nem mozdult.`,
+    }
+  }
+  const cardIsOff = recall.action === "recalled" && recall.card_disabled ? " A kiadott ajándékkártya már ki van kapcsolva." : ""
+
   // before any refund, as the mark below: from here on the pickup order is not to be made
   await announceCancel()
 
@@ -127,7 +152,7 @@ const prepareLocked = async (
         action: "refuse",
         message: `A rendelés nincs törölve: a levont összeg visszatérítése nem sikerült (${(error as Error)?.message ?? error}).${
           refunded.length ? " Ami addig visszatérült, az visszatérült." : ""
-        }`,
+        }${cardIsOff}`,
       }
     }
   }

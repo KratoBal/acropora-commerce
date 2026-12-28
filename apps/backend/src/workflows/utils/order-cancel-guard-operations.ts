@@ -2,6 +2,8 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { refundPaymentWorkflow } from "@medusajs/medusa/core-flows"
 
+import { GIFT_CARD_MODULE } from "../../modules/gift-card"
+import type GiftCardModuleService from "../../modules/gift-card/service"
 import { CANCEL_REFUND_NOTE, CANCEL_REFUNDS_NOTED_KEY, type CancelOrderFacts, type OrderCancelOperations } from "./order-cancel-guard"
 import { underPickupLock } from "./parent-cancel"
 import { PICKUP_ORDER_METADATA_KEY } from "./split-completion"
@@ -21,6 +23,8 @@ export const orderCancelOperations = (
 
   return {
     underPickupLock: underPickupLock(container),
+
+    recallGiftCard: (orderId) => container.resolve<GiftCardModuleService>(GIFT_CARD_MODULE).recallPurchasedGiftCard(orderId),
 
     load: async (orderId): Promise<CancelOrderFacts | null> => {
       const query = container.resolve(ContainerRegistrationKeys.QUERY)

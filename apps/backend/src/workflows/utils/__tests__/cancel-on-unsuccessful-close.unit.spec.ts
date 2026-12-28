@@ -25,12 +25,13 @@ const order = (over: Partial<CancelOrderFacts> = {}): CancelOrderFacts => ({
 })
 const setup = (
   facts: CancelOrderFacts | null,
-  opts: { refundFails?: string; cancelFails?: string; notAllowed?: boolean; creditLines?: number } = {}
+  opts: { spentCard?: boolean; refundFails?: string; cancelFails?: string; notAllowed?: boolean; creditLines?: number } = {}
 ) => {
   const calls: string[] = []
   const ops: CancelOnCloseOperations = {
     underPickupLock: (_orderId, job) => job(async () => {}),
     load: async () => facts,
+    recallGiftCard: async () => (opts.spentCard ? { action: "spent", spent: 2100, code_last4: "PTFP" } : { action: "none" }),
     refund: async (id, amount) => {
       calls.push(`refund ${id} ${amount}`)
       if (opts.refundFails) throw new Error(opts.refundFails)
@@ -60,6 +61,13 @@ describe("cancelOnUnsuccessfulClose", () => {
     const { calls, run } = setup(paid)
     expect(await run()).toEqual({ action: "canceled", refunded: [{ paymentId: "pay_1", amount: 22600 }] })
     expect(calls).toEqual(["assert", "refund pay_1 22600", "cancel order_1"])
+  })
+
+  // card 2b58b824: the sold gift card was already paid with, so the close stops and the money stays
+  it("a spent gift card the order sold stops the close: no refund, no cancel", async () => {
+    const { calls, run } = setup(paid, { spentCard: true })
+    await expect(run()).rejects.toThrow("már fizettek 2100 Ft-ot")
+    expect(calls).toEqual(["assert"])
   })
 
   it("an order with nothing captured (the points order, an unpaid one) is canceled with no refund", async () => {

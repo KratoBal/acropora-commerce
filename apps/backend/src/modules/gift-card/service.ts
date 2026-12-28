@@ -90,6 +90,12 @@ const wholePositive = (amount: number) => {
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "A gift card movement is a whole number, at least 1.")
 }
 
+/** What `recallPurchasedGiftCard` found and did. */
+export type GiftCardRecall =
+  | { action: "none" }
+  | { action: "spent"; spent: number; code_last4: string }
+  | { action: "recalled"; card_disabled: boolean }
+
 type Knex = {
   raw(sql: string, bindings?: unknown[]): Promise<{ rows: Record<string, unknown>[] }>
 }
@@ -527,6 +533,50 @@ class GiftCardModuleService extends MedusaService({ GiftCard, GiftCardTransactio
     )
     await knex.raw(`update gift_card_purchase set gift_card_id = ?, updated_at = now() where id = ?`, [giftCardId, input.id])
     return { gift_card_id: giftCardId, code, code_last4: normalized.slice(-4) }
+  }
+
+  /**
+   * THE CARD SOLD BY AN ORDER IS TAKEN BACK, before that order's money is refunded (card 2b58b824; measured on the test shop
+   * 2026-12-28: the refund went, the issued card kept its 5 000 Ft and could still pay). One transaction, the purchase's row and then
+   * the card's row locked, so a checkout paying with the card (it locks the same row) is either before this and counts as spent, or
+   * after it and finds the card disabled.
+   *
+   *   none      the order sold no gift card
+   *   spent     something was paid with it: NOTHING changes here, the caller must not refund
+   *   recalled  the card (if one was issued) is disabled, and the purchase is `void`, so the job issues and mails nothing more
+   *
+   * A repeat answers the same. A redemption that was given back in full counts as not spent: the balance says so.
+   */
+  @InjectManager()
+  async recallPurchasedGiftCard(orderId: string, @MedusaContext() sharedContext: Context = {}) {
+    return await this.recall_(orderId, sharedContext)
+  }
+
+  @InjectTransactionManager()
+  protected async recall_(orderId: string, @MedusaContext() sharedContext: Context = {}): Promise<GiftCardRecall> {
+    const knex = this.transaction(sharedContext.transactionManager)
+    const purchases = await knex.raw(
+      `select id, gift_card_id from gift_card_purchase where order_id = ? and deleted_at is null for update`,
+      [orderId]
+    )
+    const purchase = purchases.rows[0]
+    if (!purchase) return { action: "none" }
+    if (purchase.gift_card_id) {
+      const cards = await knex.raw(
+        `select initial_amount, balance, code_last4 from gift_card where id = ? and deleted_at is null for update`,
+        [purchase.gift_card_id]
+      )
+      const card = cards.rows[0]
+      const spent = card ? Number(card.initial_amount) - Number(card.balance) : 0
+      if (card && spent > 0) return { action: "spent", spent, code_last4: String(card.code_last4) }
+      await knex.raw(`update gift_card set status = 'disabled', updated_at = now() where id = ?`, [purchase.gift_card_id])
+    }
+    await knex.raw(
+      `update gift_card_purchase set state = 'void', next_attempt_at = null, last_error = 'recalled: the order was canceled', updated_at = now()
+       where id = ? and state <> 'void'`,
+      [purchase.id]
+    )
+    return { action: "recalled", card_disabled: !!purchase.gift_card_id }
   }
 
   /**
