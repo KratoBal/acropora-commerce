@@ -205,9 +205,9 @@ describe("the way back survives every Google path", () => {
     return u
   }
   const hova = async (hivas: Promise<unknown>) => {
-    mock.navigalas.mockClear()
     await expect(hivas).rejects.toThrow("NEXT_REDIRECT")
-    return mock.navigalas.mock.calls[0]![0] as string
+    // a hivas mar elindult, mire ide erunk (a korai ag azonnal iranyit at): az UTOLSO atiranyitas az ovee
+    return mock.navigalas.mock.calls.at(-1)![0] as string
   }
   const reg = (mezok: Record<string, string>) =>
     googleRegisztracioKuld(
