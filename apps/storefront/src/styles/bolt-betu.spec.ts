@@ -34,7 +34,9 @@ describe("a bolt szöveg-betűje", () => {
         utolso.set(szabaly.selector, d.value)
       })
     })
-    const intert = [...utolso].filter(([, betu]) => betu.startsWith("Inter"))
+    const intert = Array.from(utolso).filter(([, betu]) =>
+      betu.startsWith("Inter"),
+    )
     expect(intert).toEqual([])
     for (const osztaly of [".txt-medium", ".txt-small", ".h1-core"])
       expect(utolso.get(osztaly)).toBe("var(--acr-font-sans)")
