@@ -1618,6 +1618,8 @@ export const hu = {
   },
   checkoutPayment: {
     lead: "Válaszd ki a fizetési módot. A rendelési, számlázási és szállítási adataid már rögzítve vannak.",
+    leadDigital:
+      "Válaszd ki a fizetési módot. A rendelési és számlázási adataid már rögzítve vannak.",
     cardMode: "Fizetési mód",
     cardOrderData: "Rendelési adatok",
     cardContact: "Kapcsolattartás",
