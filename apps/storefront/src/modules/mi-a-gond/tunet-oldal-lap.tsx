@@ -229,7 +229,7 @@ export default function TunetOldalLap({
             {kezelok.length > 0 ? (
               <div className="flex flex-col gap-2" data-testid="tunet-kezelok">
                 <h3 className="text-[17px] font-medium text-acr-ink">
-                  A bolti szöveg szerint a tünetet említő termékek
+                  A leírás szerint a tünetet említő termékek
                 </h3>
                 {t.bevezeto ? (
                   <p className="text-[13px] text-acr-slate">{t.bevezeto}</p>
