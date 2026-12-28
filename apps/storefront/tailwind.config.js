@@ -1,5 +1,30 @@
 // A Figma Foundations tokenek (P1a): minden kulcs `acr` elotagu, lasd a fajlt.
 const acr = require("./tailwind-acropora")
+const plugin = require("tailwindcss/plugin")
+
+/*
+  A BOLT BETUJE AZ EGYETLEN SZOVEG-BETU (kartya 125456f5). Az alap `sans` es a Medusa UI preset szoveg-osztalyai az Intert
+  irtak elo, amit a bolt nem tolt be: ami nem kert kulon betut (suti-sav, urlapok, a `txt-*` feliratok), a bongeszo tartalek
+  betujevel allt. A preset az osztalyaiba beirja a csaladot, ezert a `theme` atirasa nem eri el oket: minden Intert kero
+  osztalyra ugyanazon a retegen, kesobb, a bolt lanca kerul. A kodbetu (`code-*`, Roboto Mono) marad.
+*/
+const BOLT_BETU = "var(--acr-font-sans)"
+const boltBetuAPresetben = () => {
+  const intert = []
+  require("@medusajs/ui-preset").plugins[0].handler({
+    addBase() {},
+    addUtilities() {},
+    config: () => "class",
+    addComponents: (osztalyok) => {
+      for (const [valaszto, szabaly] of Object.entries(osztalyok))
+        if (String(szabaly.fontFamily).startsWith("Inter"))
+          intert.push(valaszto)
+    },
+  })
+  return Object.fromEntries(
+    intert.map((valaszto) => [valaszto, { fontFamily: BOLT_BETU }]),
+  )
+}
 
 module.exports = {
   darkMode: "class",
@@ -237,16 +262,7 @@ module.exports = {
         */
         ...acr.fontFamily,
         kiemelt: ["var(--terv-betu-kiemelt-lanc)"],
-        sans: [
-          "Inter",
-          "-apple-system",
-          "BlinkMacSystemFont",
-          "Segoe UI",
-          "Roboto",
-          "Helvetica Neue",
-          "Ubuntu",
-          "sans-serif",
-        ],
+        sans: [BOLT_BETU],
       },
       keyframes: {
         /* a kezdolap logosavja: a lista ket azonos fele, a fele-szelessegnel
@@ -343,5 +359,8 @@ module.exports = {
       },
     },
   },
-  plugins: [require("tailwindcss-radix")()],
+  plugins: [
+    require("tailwindcss-radix")(),
+    plugin(({ addComponents }) => addComponents(boltBetuAPresetben())),
+  ],
 }
