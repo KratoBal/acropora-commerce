@@ -30,6 +30,7 @@ import {
   kosarbaTehetoMennyiseg,
   type KosarbaTetel,
 } from "@modules/products/components/product-actions/minimum-order-quantity"
+import { hasznalhatoTelefon } from "@lib/util/szallitasi-telefon"
 import {
   ASZF_ROGZITES_HIBA,
   ASZF_ROGZITES_HIBA_KOD,
@@ -38,6 +39,8 @@ import {
   fizetesHibaUzenet,
   MEGJEGYZES_MENTES_HIBA,
   MEGJEGYZES_MENTES_HIBA_KOD,
+  TELEFON_MENTES_HIBA,
+  TELEFON_MENTES_HIBA_KOD,
   rendelesHibaKod,
   rendelesHibaParameterek,
   rendelesHibaUzenet,
@@ -933,6 +936,57 @@ export async function mentsMegjegyzeseket(
       ok: false,
       uzenet: MEGJEGYZES_MENTES_HIBA,
       kod: MEGJEGYZES_MENTES_HIBA_KOD,
+    }
+  }
+}
+
+/**
+ * A FUTARNAK SZANT TELEFONSZAM A SZALLITASI CIMRE (kartya 125456f5): a Szallitas lepes keri be, ha a cim lepesen kimaradt. A cim tobbi mezoje valtozatlanul megy vissza:
+ * a kosar frissitese a teljes cimet irja.
+ */
+export async function mentsSzallitasiTelefont(
+  cartId: string,
+  telefon: string,
+): Promise<PenztarEredmeny> {
+  const kosar = await retrieveCart(cartId, "id,*shipping_address").catch(
+    () => null,
+  )
+  const cim = kosar?.shipping_address
+  if (!cim || !hasznalhatoTelefon(telefon)) {
+    return {
+      ok: false,
+      uzenet: TELEFON_MENTES_HIBA,
+      kod: TELEFON_MENTES_HIBA_KOD,
+    }
+  }
+  try {
+    await sdk.store.cart.update(
+      cartId,
+      {
+        shipping_address: {
+          first_name: cim.first_name ?? "",
+          last_name: cim.last_name ?? "",
+          address_1: cim.address_1 ?? "",
+          address_2: cim.address_2 ?? "",
+          company: cim.company ?? "",
+          postal_code: cim.postal_code ?? "",
+          city: cim.city ?? "",
+          country_code: cim.country_code ?? "",
+          province: cim.province ?? "",
+          phone: telefon.trim(),
+          ...(cim.metadata ? { metadata: cim.metadata } : {}),
+        },
+      },
+      {},
+      { ...(await getAuthHeaders()) },
+    )
+    updateTag(await getCacheTag("carts"))
+    return { ok: true }
+  } catch {
+    return {
+      ok: false,
+      uzenet: TELEFON_MENTES_HIBA,
+      kod: TELEFON_MENTES_HIBA_KOD,
     }
   }
 }

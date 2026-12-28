@@ -3410,6 +3410,30 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Choose a pickup point to continue."
   },
   {
+    "key": "checkoutShipping.phoneHint",
+    "group": "penztar",
+    "hu": "A futár ezen a számon ér el.",
+    "en": "The courier will reach you on this number."
+  },
+  {
+    "key": "checkoutShipping.phoneFirst",
+    "group": "penztar",
+    "hu": "A továbblépéshez add meg a telefonszámodat.",
+    "en": "Add your phone number to continue."
+  },
+  {
+    "key": "checkoutShipping.phoneInvalid",
+    "group": "penztar",
+    "hu": "Ez nem tűnik telefonszámnak (például +36 20 123 4567).",
+    "en": "This does not look like a phone number (for example +36 20 123 4567)."
+  },
+  {
+    "key": "checkoutShipping.errorPhoneSave",
+    "group": "penztar",
+    "hu": "A telefonszámot most nem sikerült elmenteni. Próbáld újra.",
+    "en": "We could not save the phone number just now. Try again."
+  },
+  {
     "key": "checkoutShipping.summaryMode",
     "group": "penztar",
     "hu": "Mód",
@@ -4416,6 +4440,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "penztar",
     "hu": "Ezt a kupont nem tudod felhasználni, mert saját kedvezményed van. Vedd le a kupont a kosárból, és próbáld újra.",
     "en": "You cannot use this coupon, because you have your own discount. Remove the coupon from the cart and try again."
+  },
+  {
+    "key": "checkoutPayment.errPhoneMissing",
+    "group": "penztar",
+    "hu": "A futáros és csomagpontos szállításhoz telefonszám kell. Menj vissza a Szállítás lépéshez, és add meg.",
+    "en": "Courier and pickup point deliveries need a phone number. Go back to the Delivery step and add it."
   },
   {
     "key": "checkoutPayment.errPriceChanged",

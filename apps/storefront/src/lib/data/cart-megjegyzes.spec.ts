@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-const sdk = vi.hoisted(() => ({ client: { fetch: vi.fn() } }))
+const sdk = vi.hoisted(() => ({
+  client: { fetch: vi.fn() },
+  store: { cart: { update: vi.fn(async () => ({})) } },
+}))
 vi.mock("@lib/config", () => ({ sdk }))
 vi.mock("./cookies", () => ({
   getAuthHeaders: vi.fn(async () => ({ authorization: "Bearer x" })),
@@ -14,9 +17,12 @@ vi.mock("./regions", () => ({ getRegion: vi.fn() }))
 vi.mock("next/cache", () => ({ updateTag: vi.fn() }))
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
 
-import { MEGJEGYZES_MENTES_HIBA } from "@lib/util/penztar-uzenet"
+import {
+  MEGJEGYZES_MENTES_HIBA,
+  TELEFON_MENTES_HIBA,
+} from "@lib/util/penztar-uzenet"
 
-import { mentsMegjegyzeseket } from "./cart"
+import { mentsMegjegyzeseket, mentsSzallitasiTelefont } from "./cart"
 
 afterEach(() => vi.clearAllMocks())
 
@@ -50,5 +56,62 @@ describe("mentsMegjegyzeseket", () => {
         kod: "checkoutShipping.errorNoteSave",
       },
     )
+  })
+})
+
+// card 125456f5: the phone asked for at the delivery step is written on the delivery address, the rest of the address unchanged
+describe("mentsSzallitasiTelefont", () => {
+  it("writes the number on the delivery address and keeps the other fields", async () => {
+    sdk.client.fetch.mockResolvedValueOnce({
+      cart: {
+        id: "cart_1",
+        shipping_address: {
+          first_name: "Anna",
+          last_name: "Proba",
+          address_1: "Fő utca 1.",
+          postal_code: "1111",
+          city: "Budapest",
+          country_code: "hu",
+          metadata: { a: 1 },
+        },
+      },
+    })
+    expect(
+      await mentsSzallitasiTelefont("cart_1", " +36 20 123 4567 "),
+    ).toEqual({ ok: true })
+    expect(sdk.store.cart.update).toHaveBeenCalledWith(
+      "cart_1",
+      {
+        shipping_address: {
+          first_name: "Anna",
+          last_name: "Proba",
+          address_1: "Fő utca 1.",
+          address_2: "",
+          company: "",
+          postal_code: "1111",
+          city: "Budapest",
+          country_code: "hu",
+          province: "",
+          phone: "+36 20 123 4567",
+          metadata: { a: 1 },
+        },
+      },
+      {},
+      { authorization: "Bearer x" },
+    )
+  })
+
+  it("writes nothing for what is not a phone number, and a failed write is a sentence, not a throw", async () => {
+    sdk.client.fetch.mockResolvedValue({
+      cart: { id: "cart_1", shipping_address: { country_code: "hu" } },
+    })
+    expect((await mentsSzallitasiTelefont("cart_1", "12")).ok).toBe(false)
+    expect(sdk.store.cart.update).not.toHaveBeenCalled()
+    sdk.store.cart.update.mockRejectedValueOnce(new Error("500"))
+    expect(await mentsSzallitasiTelefont("cart_1", "06201234567")).toEqual({
+      ok: false,
+      uzenet: TELEFON_MENTES_HIBA,
+      kod: "checkoutShipping.errorPhoneSave",
+    })
   })
 })

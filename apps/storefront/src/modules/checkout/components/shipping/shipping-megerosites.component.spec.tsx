@@ -61,7 +61,8 @@ const kosar = (opcio: string | null, tetelek: unknown[] = []) =>
   ({
     id: "cart_1",
     email: "proba@example.com",
-    shipping_address: { id: "a1", country_code: "hu" },
+    // a courier method asks for a phone number (shipping-telefon.component.spec.tsx); not this file's subject
+    shipping_address: { id: "a1", country_code: "hu", phone: "+36201234567" },
     billing_address: { id: "a2", country_code: "hu" },
     shipping_methods: opcio
       ? [
