@@ -3,13 +3,33 @@ import { Metadata } from "next"
 import { szallitasiOsztalyValasz } from "@lib/data/product-shipping"
 import { indexelhetoRobots, lapCim, openGraph } from "@lib/seo/oldal-metaadat"
 import { fizetesCanonical } from "@lib/util/lap-canonical"
-import { FizetesLap } from "@modules/lablec-oldalak/fizetes-lap"
+import {
+  FizetesLap,
+  type FizetesAdatok,
+} from "@modules/lablec-oldalak/fizetes-lap"
+import { fizetesMetaLeiras } from "@modules/lablec-oldalak/fizetes-modok"
 
 type Props = { params: Promise<{ countryCode: string }> }
 
 const CIM = "Fizetés"
-const LEIRAS =
-  "Fizetési módok az Acropora webshopban: bankkártya online, utánvét futárnál, csomagponton vagy automatánál, és fizetés az üzletben személyes átvételkor."
+/** The shop's own numbers and modes (the two classes' delivery lines, the cash-on-delivery fee, the options on offer); an unanswered request leaves them out, it never invents them. */
+async function boltAdatai(): Promise<FizetesAdatok | null> {
+  const [normal, nehez] = await Promise.all([
+    szallitasiOsztalyValasz("NORMAL"),
+    szallitasiOsztalyValasz("HEAVY"),
+  ])
+  if (!normal && !nehez) return null
+  return {
+    normal: normal?.sorok ?? null,
+    nehez: nehez?.sorok ?? null,
+    utanvetDijHuf: normal?.utanvetDijHuf ?? nehez?.utanvetDijHuf ?? null,
+    fizetes: normal?.fizetesiSzabalyok ?? nehez?.fizetesiSzabalyok ?? null,
+    vegyesKosarKartya:
+      normal?.vegyesKosarKartya ?? nehez?.vegyesKosarKartya ?? null,
+    // the list is of every class, so either answer holds all of it
+    kinaltModok: normal?.kinaltModok ?? nehez?.kinaltModok ?? null,
+  }
+}
 
 /**
  * A FIZETES OLDALA (`/hu/fizetes`, commerce-audit-p1, lablec): a lablec "Fizetés" linkje ide visz, nem a regi UNAS boltra. A szoveg-javaslat a mostani beallitasokbol (`fizetesi-tajekoztato.ts`), a dijak a bolt beallitasaibol.
@@ -17,6 +37,7 @@ const LEIRAS =
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { countryCode } = await props.params
   const canonical = fizetesCanonical(countryCode)
+  const LEIRAS = fizetesMetaLeiras(await boltAdatai())
   return {
     title: lapCim(CIM),
     description: LEIRAS,
@@ -34,28 +55,5 @@ export async function generateStaticParams() {
 }
 
 export default async function FizetesOldal() {
-  // the shop's own numbers (delivery fees of the two classes, the cash-on-delivery fee); an unanswered request leaves the amounts out, it never invents them
-  const [normal, nehez] = await Promise.all([
-    szallitasiOsztalyValasz("NORMAL"),
-    szallitasiOsztalyValasz("HEAVY"),
-  ])
-  return (
-    <FizetesLap
-      cim={CIM}
-      adatok={
-        normal || nehez
-          ? {
-              normal: normal?.sorok ?? null,
-              nehez: nehez?.sorok ?? null,
-              utanvetDijHuf:
-                normal?.utanvetDijHuf ?? nehez?.utanvetDijHuf ?? null,
-              fizetes:
-                normal?.fizetesiSzabalyok ?? nehez?.fizetesiSzabalyok ?? null,
-              vegyesKosarKartya:
-                normal?.vegyesKosarKartya ?? nehez?.vegyesKosarKartya ?? null,
-            }
-          : null
-      }
-    />
-  )
+  return <FizetesLap cim={CIM} adatok={await boltAdatai()} />
 }

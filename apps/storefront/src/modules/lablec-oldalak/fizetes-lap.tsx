@@ -13,6 +13,7 @@ import {
   type AtvetelFizetes,
   type FizetesKulcs,
 } from "./fizetesi-tajekoztato"
+import { modKinalva, modNeve, utanvetLeiras } from "./fizetes-modok"
 import { lablecMinta } from "./minta-allapot"
 
 /** The shop's own numbers the page names: the delivery lines of the two shipping classes and the cash-on-delivery fee (`/store/shipping-lines`); missing: the page names no amount. */
@@ -24,6 +25,8 @@ export type FizetesAdatok = {
   fizetes?: Readonly<Record<string, readonly string[]>> | null
   /** Whether the checkout offers card to a mixed cart (the backend's `mixed_cart_card`); only `true` lets the mixed-cart paragraph promise one card payment. */
   vegyesKosarKartya?: boolean | null
+  /** The options the checkout really lists (`offered_modes`: "GLS_HOME", "GLS_POINT", "FOXPOST"); missing: the lines' roles decide alone. */
+  kinaltModok?: readonly string[] | null
 }
 
 const KULCS_SORREND: readonly FizetesKulcs[] = [
@@ -42,21 +45,6 @@ const modFizetesei = (
     const kulcs = FIZETESI_SZEREP_KULCS[szerep]
     return kulcs ? [kulcs] : []
   })
-
-/**
- * A MOD CSAK AKKOR LATSZIK, HA A BOLT TENYLEG KINALJA (V1 K1 technikai fele, 2026-12-21, acrobot 77235). A szallitasi modok NEVEI es a leirasok jovahagyott szoveg, ezek begepelve
- * allnak (a kapu: csak jovahagyott nevu mod kerulhet a vevo ele; az MPL addig nem, amig nincs neve es valos ara). De a mod LETEZESET a bolt dönti el: egy mod akkor latszik, ha a
- * szerepe szerepel az osztaly `/store/shipping-lines` soraiban (a nehez aru a nehez, a tobbi a normal osztalyeban). Igy ha az Admin kikapcsol egy szallitast (pl. a Foxpostot), a
- * Fizetes oldal sem igeri a regit. A bolti atvetel mindig latszik (nincs ara, nincs sora); ha egy osztaly valasza hianyzik (`null`), az o modjai a mai szerint, nev szerint maradnak.
- */
-function modKinalva(
-  mod: AtvetelFizetes,
-  adatok: FizetesAdatok | null,
-): boolean {
-  if (mod.szerep === "PICKUP" || !adatok) return true
-  const sorok = mod.szerep === "GLS_HEAVY" ? adatok.nehez : adatok.normal
-  return sorok == null || sorok.some((s) => s.role === mod.szerep)
-}
 
 const penz = (osszeg: number) =>
   convertToLocale({
@@ -95,7 +83,7 @@ export function FizetesLap({
       ? penz(adatok.utanvetDijHuf)
       : null
   // only the modes the shop really offers (see `modKinalva`)
-  const modok = ATVETELI_MODOK.filter((mod) => modKinalva(mod, adatok))
+  const modok = ATVETELI_MODOK.filter((mod) => modKinalva(mod.szerep, adatok))
   // the methods the table offers on ANY of the shown delivery modes, in the page's order (the descriptions below)
   const szereplok = KULCS_SORREND.filter((k) =>
     modok.some((mod) => modFizetesei(mod, adatok).includes(k)),
@@ -130,7 +118,7 @@ export function FizetesLap({
                 data-testid="atveteli-mod"
                 data-szerep={mod.szerep}
               >
-                <p className="font-semibold">{mod.nev}</p>
+                <p className="font-semibold">{modNeve(mod, adatok)}</p>
                 {mod.megjegyzes ? (
                   <p className="mt-1 text-acr-slate">{mod.megjegyzes}</p>
                 ) : null}
@@ -167,7 +155,9 @@ export function FizetesLap({
                   <p className="font-semibold">
                     {FIZETESI_MODOK_LEIRAS[k].nev}
                   </p>
-                  <p className="mt-1">{FIZETESI_MODOK_LEIRAS[k].leiras}</p>
+                  <p className="mt-1">
+                    {FIZETESI_MODOK_LEIRAS[k].leiras ?? utanvetLeiras(adatok)}
+                  </p>
                   {k === "utanvet" && utanvetFelar ? (
                     <p className="mt-1" data-testid="utanvet-felar">
                       Az utánvét felára rendelésenként {utanvetFelar}.
