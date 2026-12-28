@@ -370,10 +370,7 @@ const Shipping: React.FC<ShippingProps> = ({
       */
       const kosarban = cart.shipping_methods?.at(-1)
       const kosarAdat = kosarban?.data as Record<string, unknown> | undefined
-      if (
-        kosarban?.shipping_option_id === id &&
-        kosarAdat?.[pontMod.adatKulcs]
-      )
+      if (kosarban?.shipping_option_id === id && kosarAdat?.[pontMod.adatKulcs])
         megerosit(id)
       return
     }
