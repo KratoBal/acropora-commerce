@@ -39,8 +39,9 @@ export type CartPaymentContext = {
  */
 export type CartForPayment = {
   id?: string
+  /** `data` when the caller has it (the chosen pickup point); otherwise it is read by the cart's id. */
   shipping_methods?:
-    | ({ id?: string | null; shipping_option_id?: string | null } | null)[]
+    | ({ id?: string | null; shipping_option_id?: string | null; data?: unknown } | null)[]
     | null
   payment_collection?: {
     payment_sessions?: ({ provider_id?: string | null } | null)[] | null
@@ -70,6 +71,34 @@ const isGiftCardPurchaseCart = async (
     fields: ["id", "items.metadata"],
   })
   return cartHasGiftCardPurchase((data?.[0]?.items ?? []) as never)
+}
+
+/**
+ * CASH ON DELIVERY ONLY WHERE THE CHOSEN POINT TAKES MONEY (acrobot 85288, 2026-12-28). GLS says per point what it accepts (`acceptsCash`,
+ * `acceptsCard`); a point with neither cannot collect, so the parcel could not be paid there. A point with no `features` list says nothing
+ * and changes nothing. Measured the same day: of 67 parcel shops 46 take both, 19 only card, 2 only cash; the lockers take card only.
+ */
+export const pointCannotCollect = (methodData: unknown): boolean => {
+  const features = (methodData as { gls_pickup_point?: { features?: unknown } } | null | undefined)?.gls_pickup_point?.features
+  if (!Array.isArray(features)) return false
+  return !features.includes("acceptsCash") && !features.includes("acceptsCard")
+}
+
+const chosenPointCannotCollect = async (
+  cart: CartForPayment,
+  container: { resolve: (key: string) => any }
+): Promise<boolean> => {
+  let methods = cart?.shipping_methods ?? []
+  if (methods.some((method) => method && method.data === undefined) && cart?.id) {
+    const query = container.resolve(ContainerRegistrationKeys.QUERY)
+    const { data } = await query.graph({
+      entity: "cart",
+      filters: { id: cart.id },
+      fields: ["id", "shipping_methods.data"],
+    })
+    methods = (data?.[0]?.shipping_methods ?? []) as typeof methods
+  }
+  return methods.some((method) => pointCannotCollect(method?.data))
 }
 
 /**
@@ -134,7 +163,7 @@ export const resolveCartPaymentContext = async (
   )
   const commerceSettings = container.resolve(COMMERCE_SETTINGS_MODULE)
   // the matrix from the table (card e0e2378b): the Admin's order and pairs; a gift-card cart is card only (fc2b3d19)
-  const allowed_payment_roles: PaymentRole[] = (await isGiftCardPurchaseCart(cart, container))
+  const offered: PaymentRole[] = (await isGiftCardPurchaseCart(cart, container))
     ? ["ONLINE_CARD"]
     : shipping_roles.length
       ? allowedPaymentRolesFor(
@@ -142,6 +171,11 @@ export const resolveCartPaymentContext = async (
           await loadShippingRolePayments(commerceSettings)
         )
       : []
+  // read only when cash on delivery is on the table at all
+  const allowed_payment_roles =
+    offered.includes("COD") && (await chosenPointCannotCollect(cart, container))
+      ? offered.filter((role) => role !== "COD")
+      : offered
   const providerRoles = buildProviderRoleMap(env)
   const allowed_payment_providers = allowedPaymentProvidersFor(
     allowed_payment_roles,

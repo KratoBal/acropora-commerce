@@ -1608,6 +1608,8 @@ export const en: Dictionary = {
     codFoxpostAutomata: "Pay by card on pickup at the Foxpost locker.",
     codGlsAutomata: "Pay by card on pickup at the GLS locker.",
     codGlsPont: "Pay by cash or card on pickup at the GLS pickup point.",
+    codGlsPontKartya: "Pay by card on pickup at the GLS pickup point.",
+    codGlsPontKeszpenz: "Pay by cash on pickup at the GLS pickup point.",
     codFutar: "Pay by cash or card on delivery to the courier.",
     codCsomagpont: "Pay by cash or card on pickup at the pickup point.",
     codAutomata: "Pay by card on pickup at the locker.",

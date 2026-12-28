@@ -53,12 +53,20 @@ export const utanvetHelyek = (adatok: FizetesAdatok | null): UtanvetHely[] =>
 /** The approved cash-on-delivery sentence, without the places that are not on offer. */
 export function utanvetLeiras(adatok: FizetesAdatok | null): string {
   const helyek = utanvetHelyek(adatok)
-  const futar = helyek.filter((h) => h.keszpenz).map((h) => h.hol)
-  const csakKartya = helyek.filter((h) => !h.keszpenz).map((h) => h.hol)
+  const helyek_ = (fizet: UtanvetHely["fizet"]) =>
+    helyek.filter((h) => h.fizet === fizet).map((h) => h.hol)
+  const futar = helyek_("mindketto")
+  const csakKartya = helyek_("kartya")
+  const pontfuggo = helyek_("pontfuggo")
   const reszek = [
     futar.length ? `${futar.join(", ")} bankkártyával vagy készpénzzel` : null,
     csakKartya.length ? `${csakKartya.join(", ")} bankkártyával` : null,
   ].filter(Boolean)
+  // last, because of the clause it carries
+  if (pontfuggo.length)
+    reszek.push(
+      `${pontfuggo.join(", ")}${reszek.length ? " pedig" : ""} készpénzzel vagy bankkártyával, attól függően, hogy a választott pont melyiket fogadja el`,
+    )
   return reszek.length
     ? `${UTANVET_ELEJE}: ${reszek.join(", ")}.`
     : `${UTANVET_ELEJE}.`
