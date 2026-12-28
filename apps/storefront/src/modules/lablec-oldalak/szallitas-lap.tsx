@@ -61,7 +61,7 @@ function Koltseg({
           {SZALLITASI_KOLTSEG_FELIRAT}
         </span>{" "}
         <span className="font-semibold">{penz(osszeg)}</span>
-        {mod.szerep === "GLS_HEAVY" ? `, ${ERTEKHATARTOL_FUGGETLEN}.` : null}
+        {mod.szerep === "GLS_HEAVY" ? `, ${ERTEKHATARTOL_FUGGETLEN}` : null}
       </p>
     )
   const savok = [

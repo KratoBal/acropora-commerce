@@ -85,9 +85,10 @@ describe("a Szállítás oldal", () => {
     render(<SzallitasLap cim="Szállítás" adatok={SZALLITAS} />)
     const mod = screen.getAllByTestId("szallitasi-mod")
     expect(olvasva(mod[0])).toContain("Szállítási költség 0 Ft")
-    expect(mod[3].textContent).toContain(
-      "20 kg feletti termékek esetében alkalmazott szállítási mód",
-    )
+    for (const nehez of [mod[3], mod[4]])
+      expect(nehez.textContent).toContain(
+        "Nagy súlyú termékek, például a 20 kg-os sók szállítási módja.",
+      )
     expect(olvasva(mod[3])).toContain("4 500 Ft")
   })
 
@@ -99,7 +100,7 @@ describe("a Szállítás oldal", () => {
     const mod = screen.getAllByTestId("szallitasi-mod")
     for (const nehez of [mod[3], mod[4]])
       expect(olvasva(nehez)).toContain(
-        "Szállítási költség 4 500 Ft, értékhatártól függetlenül.",
+        "Szállítási költség 4 500 Ft, értékhatártól függetlenül",
       )
     // the pickup costs nothing and has no threshold to speak of
     expect(olvasva(mod[0])).not.toContain("értékhatártól")
