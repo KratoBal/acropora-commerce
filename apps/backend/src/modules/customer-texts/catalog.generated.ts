@@ -3926,6 +3926,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Choose how you pay. Your order, billing and shipping details are already saved."
   },
   {
+    "key": "checkoutPayment.leadDigital",
+    "group": "penztar",
+    "hu": "Válaszd ki a fizetési módot. A rendelési és számlázási adataid már rögzítve vannak.",
+    "en": "Choose how you pay. Your order and billing details are already saved."
+  },
+  {
     "key": "checkoutPayment.cardMode",
     "group": "penztar",
     "hu": "Fizetési mód",

@@ -1,3 +1,4 @@
+import { digitalisKosar } from "@lib/util/ajandekkartya-vasarlas"
 import { lepesCim } from "@lib/util/lepes-cim"
 import { retrieveCartShippingClass } from "@lib/data/cart"
 import { a2Aktiv } from "@lib/util/a2-kapcsolo"
@@ -105,7 +106,12 @@ export async function FizetesiOldalNezet({
               : "mt-2 text-[14px] text-acr-slate"
           }
         >
-          {t("checkoutPayment.lead")}
+          {/* ajandekkartyanal nincs szallitasi adat (kartya 125456f5) */}
+          {t(
+            digitalisKosar(cart)
+              ? "checkoutPayment.leadDigital"
+              : "checkoutPayment.lead",
+          )}
         </p>
         <div className="mt-6 grid grid-cols-1 gap-6 small:mt-8 small:grid-cols-[1fr_400px] small:gap-8">
           <div className="flex min-w-0 flex-col gap-6">

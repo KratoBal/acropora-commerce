@@ -90,3 +90,35 @@ describe("a tétel képének linkje a kosárban és a pénztár oldalsávjában"
     expect(link).toHaveAccessibleName("Tartalék cím")
   })
 })
+
+/*
+  A VETT AJANDEKKARTYA SORA MOGOTT NINCS TERMEK (kartya 125456f5, a teszt kirakaton latott hiba). MI PIROSIT: ha a sor nev
+  nelkul all a kosarban, vagy a linkje a `/termek/null` cimre visz.
+*/
+describe("az ajándékkártya sora a kosárban", () => {
+  it("a nevét viseli és az ajándékkártya oldalára visz", () => {
+    render(
+      <table>
+        <tbody>
+          <Item
+            item={
+              {
+                ...sor({ product_title: null, title: "Ajándékkártya" }),
+                product_handle: null,
+                variant: undefined,
+                metadata: { acropora_line_item_kind: "gift_card" },
+              } as unknown as HttpTypes.StoreCartLineItem
+            }
+            currencyCode="huf"
+          />
+        </tbody>
+      </table>,
+    )
+    expect(screen.getByTestId("product-title").textContent).toBe(
+      "Ajándékkártya",
+    )
+    expect(screen.getByTestId("product-title-link").getAttribute("href")).toBe(
+      "/hu/ajandekkartya",
+    )
+  })
+})

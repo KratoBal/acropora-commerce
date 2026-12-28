@@ -1574,6 +1574,8 @@ export const en: Dictionary = {
   },
   checkoutPayment: {
     lead: "Choose how you pay. Your order, billing and shipping details are already saved.",
+    leadDigital:
+      "Choose how you pay. Your order and billing details are already saved.",
     cardMode: "Payment method",
     cardOrderData: "Order details",
     cardContact: "Contact",
