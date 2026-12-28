@@ -8,7 +8,7 @@ import { a2Aktiv } from "@lib/util/a2-kapcsolo"
 import PenztarKartya from "@modules/checkout/components/penztar-kartya"
 
 /**
- * "Szállítási csoportok" (Figma 209:3): ezen a lepesen mar csak megjelenik,
+ * "Szállítások" (Figma 209:3): ezen a lepesen mar csak megjelenik,
  * nem modosithato. Vegyes kosarnal az elo allatos resz kulon csoport.
  */
 export default async function SzallitasiCsoportok({

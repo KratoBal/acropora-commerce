@@ -9,6 +9,7 @@ import { HttpTypes } from "@medusajs/types"
 import { translator, type Translate } from "@lib/i18n/dictionary"
 import { DEFAULT_LOCALE, type Locale } from "@lib/i18n/locale"
 import { cimSor } from "@lib/util/cim"
+import { lemondott } from "@lib/util/lemondott-rendeles"
 import { convertToLocale } from "@lib/util/money"
 import {
   fizetesiMod,
@@ -24,6 +25,7 @@ import {
   rendelesSzam,
   type UzletiAllapot,
 } from "@lib/util/rendelesek"
+import { digitalisKosar } from "@lib/util/ajandekkartya-vasarlas"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import VisszajaroLista from "@modules/common/components/visszajaro"
 import { visszajaroSorok } from "@lib/util/visszajaro"
@@ -42,7 +44,7 @@ const Kartya = ({
 }: React.HTMLAttributes<HTMLElement>) => (
   <section
     className={
-      "flex flex-col border border-acr-line bg-acr-white p-[14px] small:p-[18px] " +
+      "fiok-kartya flex flex-col border border-acr-line bg-acr-white p-[14px] small:p-[18px] " +
       className
     }
     {...props}
@@ -125,7 +127,9 @@ export default function RendelesReszletek({
   const szam = rendelesSzam(rendeles.display_id)
   const tetelek = termekTetelek(rendeles)
   const szallitas = rendeles.shipping_methods?.[0]
-  const szallitasiCim = rendeles.shipping_address
+  // az ajandekkartya e-mailben megy: se szallitasi mod, se szallitasi cim (kartya 125456f5)
+  const digitalis = digitalisKosar({ items: tetelek })
+  const szallitasiCim = digitalis ? null : rendeles.shipping_address
   const szamlazasi = rendeles.billing_address
   const levelCim = `mailto:${CEG.email}?subject=${encodeURIComponent(t("account.orderDetails.mailSubject", { number: szam }))}`
   const adoszam =
@@ -223,7 +227,11 @@ export default function RendelesReszletek({
             <div className="flex flex-col gap-1 small:gap-[7px] small:border small:border-acr-line small:bg-acr-mist small:p-[14px]">
               <div className="flex items-center gap-[10px]">
                 <p className="text-[10px] font-semibold uppercase leading-[13px] text-acr-heritage">
-                  {t("account.orderDetails.shipping")}
+                  {t(
+                    digitalis
+                      ? "account.orderDetails.giftCard"
+                      : "account.orderDetails.shipping",
+                  )}
                 </p>
                 {cimke ? (
                   <span className="hidden small:inline-flex">
@@ -231,9 +239,19 @@ export default function RendelesReszletek({
                   </span>
                 ) : null}
               </div>
-              <p className="text-[13.5px] font-semibold leading-[18px] text-acr-ink small:text-[15px] small:leading-[20px]">
-                {szallitas?.name ?? t("account.orderDetails.noShippingMethod")}
-              </p>
+              {/* lemondott ajandekkartyat nem kuldunk: akkor nincs ilyen sor */}
+              {digitalis &&
+              lemondott(
+                rendeles.status === "canceled",
+                allapot?.status,
+              ) ? null : (
+                <p className="text-[13.5px] font-semibold leading-[18px] text-acr-ink small:text-[15px] small:leading-[20px]">
+                  {digitalis
+                    ? t("orderConfirmed.giftCardByEmail")
+                    : (szallitas?.name ??
+                      t("account.orderDetails.noShippingMethod"))}
+                </p>
+              )}
               {cimke ? (
                 <p className="text-[11.8px] leading-[15px] text-acr-slate small:hidden">
                   {allapotFelirat(cimke, t)}
@@ -374,7 +392,7 @@ export default function RendelesReszletek({
           </section>
           <a
             href={levelCim}
-            className="flex h-[44px] items-center justify-center bg-acr-heritage text-[13px] font-semibold text-acr-white small:hidden"
+            className="fiok-gomb flex h-[44px] items-center justify-center bg-acr-heritage text-[13px] font-semibold text-acr-white small:hidden"
             data-testid="rendeles-kerdes"
           >
             {t("account.orderDetails.questionButton")}

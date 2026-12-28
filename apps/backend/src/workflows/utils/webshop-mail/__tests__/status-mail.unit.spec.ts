@@ -499,3 +499,14 @@ describe("a status mail of a gift card order", () => {
     expect(text).toContain("- Ajándékkártya: -11 500 Ft - Végösszeg: 0 Ft - Fizetés: Ajándékkártya")
   })
 })
+
+// a gift card is not made up (card 125456f5): the confirmed mail of a gift-card order names e-mail, a goods order keeps the words
+describe("the confirmed status mail of a gift-card order", () => {
+  const text = (over: Partial<LoadedOrder>) => renderStatusMail("confirmed", rendeles(over)).text
+
+  it("says the card goes by e-mail, not that it is being made up", () => {
+    expect(text({ digital: true })).toContain("visszaigazoltuk. Az ajándékkártyát e-mailben küldjük el.")
+    expect(text({ digital: true })).not.toContain("összekészítjük")
+    expect(text({})).toContain("visszaigazoltuk. Most összekészítjük.")
+  })
+})

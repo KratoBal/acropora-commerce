@@ -5,6 +5,7 @@ import { Radio, RadioGroup } from "@headlessui/react"
 import {
   applyPromotions,
   mentsMegjegyzeseket,
+  mentsSzallitasiTelefont,
   setShippingMethod,
 } from "@lib/data/cart"
 import { lepesCim } from "@lib/util/lepes-cim"
@@ -54,12 +55,13 @@ import GlsValaszto, {
 import RendelesMegjegyzes from "@modules/checkout/components/rendeles-megjegyzes"
 import {
   PenztarGomb,
+  PenztarMezo,
   PenztarRadioJelolo,
 } from "@modules/checkout/components/penztar-mezo"
 import { boltiAtvetelAlcim } from "@lib/ceg"
 import { clx } from "@modules/common/components/ui"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import {
   olvasElovalasztast,
@@ -70,6 +72,10 @@ import {
   megerositettMod,
   mentMegerositest,
 } from "@lib/util/szallitas-megerosites"
+import {
+  hasznalhatoTelefon,
+  kosarTelefonja,
+} from "@lib/util/szallitasi-telefon"
 import { kosarTetelUjjlenyomat } from "@lib/util/kosar-tetelek"
 import { modKartya } from "./szallitasi-sor"
 
@@ -203,6 +209,7 @@ const Shipping: React.FC<ShippingProps> = ({
   const kosarModOpcio =
     cart.shipping_methods?.at(-1)?.shipping_option_id || null
   const [shippingMethodId, setShippingMethodId] = useState<string | null>(null)
+  const tetelUjjlenyomat = kosarTetelUjjlenyomat(cart.items)
 
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -215,7 +222,7 @@ const Shipping: React.FC<ShippingProps> = ({
         bongeszoTarolo(),
         cart.id,
         kosarModOpcio,
-        kosarTetelUjjlenyomat(cart.items),
+        tetelUjjlenyomat,
       )
     } catch {
       // nincs tarolo: nincs megerosites
@@ -297,6 +304,16 @@ const Shipping: React.FC<ShippingProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [availableShippingMethods, shippingMethodId])
 
+  // UTANA ALL az atveteli lista effektje utan: ugyanabban a kommitban az meg a regi modot latja, es visszakapcsolna a listat.
+  // a tartalom valtozott a lepes nyitva tartasa alatt (masik lap): a korabbi kijeloles sem all meg, kulonben ugyanarra a radiora ujra kattintani nem lehetne
+  const elozoUjjlenyomat = useRef(tetelUjjlenyomat)
+  useEffect(() => {
+    if (elozoUjjlenyomat.current === tetelUjjlenyomat) return
+    elozoUjjlenyomat.current = tetelUjjlenyomat
+    setShippingMethodId(null)
+    setShowPickupOptions(PICKUP_OPTION_OFF)
+  }, [tetelUjjlenyomat])
+
   const handleEdit = () => {
     router.push(pathname + "?step=delivery", { scroll: false })
   }
@@ -307,7 +324,26 @@ const Shipping: React.FC<ShippingProps> = ({
     !pontModok.has(shippingMethodId) &&
     !_pickupMethods?.some((m) => m.id === shippingMethodId)
 
+  /*
+    A FUTARNAK TELEFONSZAM KELL (kartya 125456f5): a cim lepesen nem kotelezo, mert ott meg nem tudjuk a modot. Futaros vagy csomagpontos mod mellett, ha a kosarban
+    nincs hasznalhato szam, itt kerjuk be, es a "Tovabb" menti a szallitasi cimre.
+  */
+  const futaros =
+    !!shippingMethodId &&
+    !_pickupMethods?.some((m) => m.id === shippingMethodId)
+  const telefonKell = futaros && !hasznalhatoTelefon(kosarTelefonja(cart))
+  const [ujTelefon, setUjTelefon] = useState(() => kosarTelefonja(cart))
+
   const handleSubmit = async () => {
+    if (telefonKell) {
+      setIsLoading(true)
+      const mentes = await mentsSzallitasiTelefont(cart.id, ujTelefon)
+      setIsLoading(false)
+      if (!mentes.ok) {
+        setError(mentes.kod ? t(mentes.kod) : mentes.uzenet)
+        return
+      }
+    }
     const valtozas = megjegyzesValtozas(
       megjegyzesekKosarbol(cart.metadata),
       megjegyzesek,
@@ -339,6 +375,26 @@ const Shipping: React.FC<ShippingProps> = ({
     }
   }
 
+  /**
+   * A kosarban allo, HASZNALHATO csomagpont ehhez a modhoz, vagy `undefined`. A csak csomagboltba mehető kosárnál (`csakCsomagbolt`) a korábban választott GLS automata nem pont (barracuda 84299):
+   * a háttér a módot csak a beállításkor és a rendelés lezárásakor nézi, a kártyás zárolás közben nem, tehát itt kell kiszűrni.
+   */
+  const kosarbanAlloPont = (opcioId: string, pontMod: PontMod) => {
+    const kosarban = cart.shipping_methods?.at(-1)
+    if (kosarban?.shipping_option_id !== opcioId) return undefined
+    const pont = (kosarban.data as Record<string, unknown> | undefined)?.[
+      pontMod.adatKulcs
+    ] as FoxpostKivalasztott | undefined
+    if (
+      pont &&
+      csakCsomagbolt &&
+      pontMod.adatKulcs === "gls_pickup_point" &&
+      (pont as GlsKivalasztott).type !== "parcel-shop"
+    )
+      return undefined
+    return pont
+  }
+
   const handleSetShippingMethod = async (
     id: string,
     variant: "shipping" | "pickup",
@@ -353,8 +409,14 @@ const Shipping: React.FC<ShippingProps> = ({
 
     // CSOMAGPONTOS MOD (Foxpost, GLS): csak ponttal allithato be. A valaszto
     // nyilik meg, es a pont kivalasztasa allitja be a modot (`handlePont`).
-    if (pontModok.has(id)) {
+    const pontMod = pontModok.get(id)
+    if (pontMod) {
       setShippingMethodId(id)
+      /*
+        HA A KOSARBAN MAR EZ A MOD ALL A PONTJAVAL, A KATTINTAS A VEVO VALASZTASA (hibakereses, acrobot 84199): a valaszto a pontot "Kivalasztva" mutatja, a "Tovabb" mehet, tehat a
+        megerositest is menteni kell. Kulonben a fizetesi oldal vedoje visszadobott, es ugyanaz a kattintas ujra ugyanoda vitt (hurok). Pont nelkul elobb pontot kell valasztani.
+      */
+      if (kosarbanAlloPont(id, pontMod)) megerosit(id)
       return
     }
 
@@ -498,11 +560,18 @@ const Shipping: React.FC<ShippingProps> = ({
   // tenyleg a kosarban all. Foxpostnal a pont kivalasztasaig nem all ott.
   const kosarMod = cart.shipping_methods?.at(-1)
   const kosarPont =
-    aktivPontMod && kosarMod?.shipping_option_id === shippingMethodId
-      ? ((kosarMod?.data as Record<string, unknown> | undefined)?.[
-          aktivPontMod.adatKulcs
-        ] as FoxpostKivalasztott | undefined)
+    aktivPontMod && shippingMethodId
+      ? kosarbanAlloPont(shippingMethodId, aktivPontMod)
       : undefined
+  // A "Tovabb" UGYANAZT kerdezi, amit a fizetesi oldal vedoje (`megerositettMod`): nem lehet aktiv ugy, hogy a vedo visszadob.
+  const megerositve =
+    !!shippingMethodId &&
+    megerositettMod(
+      bongeszoTarolo(),
+      cart.id,
+      kosarMod?.shipping_option_id,
+      tetelUjjlenyomat,
+    ) === shippingMethodId
   // Egy atveteli hely eseten a kosarban allo atvetel adatai (a lezart lepes osszegzesehez): az opcio a kinalatbol jon,
   // mert a kosar modja csak a nevet hordozza, a bolt cimet nem.
   const egyAtvetelAdatai =
@@ -995,6 +1064,31 @@ const Shipping: React.FC<ShippingProps> = ({
                 {kuponUzenet}
               </p>
             )}
+            {telefonKell ? (
+              <div className="max-w-md pt-4" data-testid="telefon-bekeres">
+                <PenztarMezo
+                  label={t("checkoutPage.phone")}
+                  name="shipping_phone"
+                  type="tel"
+                  autoComplete="tel"
+                  value={ujTelefon}
+                  onChange={(e) => setUjTelefon(e.target.value)}
+                  required
+                  aria-describedby="telefon-magyarazat"
+                  data-testid="delivery-phone-input"
+                />
+                <p
+                  id="telefon-magyarazat"
+                  className="pt-1 text-[13px] leading-5 text-acr-slate"
+                >
+                  {t(
+                    ujTelefon.trim() && !hasznalhatoTelefon(ujTelefon)
+                      ? "checkoutShipping.phoneInvalid"
+                      : "checkoutShipping.phoneHint",
+                  )}
+                </p>
+              </div>
+            ) : null}
             {!shippingMethodId ? (
               <p
                 className="pt-2 text-[13px] leading-5 text-acr-slate"
@@ -1011,6 +1105,24 @@ const Shipping: React.FC<ShippingProps> = ({
               >
                 {t("checkoutShipping.choosePointFirst")}
               </p>
+            ) : !isLoading &&
+              kosarMod?.shipping_option_id === shippingMethodId &&
+              !megerositve ? (
+              <p
+                className="pt-2 text-[13px] leading-5 text-acr-slate"
+                role="status"
+                data-testid="shipping-valassz-uzenet"
+              >
+                {t("checkoutShipping.chooseFirst")}
+              </p>
+            ) : telefonKell && !hasznalhatoTelefon(ujTelefon) ? (
+              <p
+                className="pt-2 text-[13px] leading-5 text-acr-slate"
+                role="status"
+                data-testid="shipping-telefon-uzenet"
+              >
+                {t("checkoutShipping.phoneFirst")}
+              </p>
             ) : null}
             <PenztarGomb
               type="button"
@@ -1018,8 +1130,9 @@ const Shipping: React.FC<ShippingProps> = ({
               onClick={handleSubmit}
               loading={isLoading}
               disabled={
-                !cart.shipping_methods?.[0] ||
-                kosarMod?.shipping_option_id !== shippingMethodId
+                !megerositve ||
+                (!!aktivPontMod && !kosarPont) ||
+                (telefonKell && !hasznalhatoTelefon(ujTelefon))
               }
               data-testid="submit-delivery-option-button"
             >

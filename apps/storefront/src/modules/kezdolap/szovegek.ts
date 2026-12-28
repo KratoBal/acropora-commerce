@@ -68,13 +68,13 @@ const FEJLEC: KezdolapSzoveg[] = [
     "Fejléc: info-sáv",
     "fejlec.sav.1",
     "Bal oldal, első",
-    "Élőállat kizárólag személyes átvétellel, a budapesti boltban",
+    "Élő állat kizárólag személyes átvétellel, a budapesti boltban",
   ),
   sor(
     "Fejléc: info-sáv",
     "fejlec.sav.2",
     "Bal oldal, második",
-    "Technika és vegyszer: Foxpost csomagpont és GLS házhozszállítás",
+    "Technika és vegyszer: Foxpost automata és GLS házhozszállítás",
   ),
   sor(
     "Fejléc: info-sáv",
@@ -101,7 +101,7 @@ const FEJLEC: KezdolapSzoveg[] = [
         "halak,korallok,gerinctelenek",
         "",
         "Jó tudni",
-        "Az élőállatot csak személyesen, a budapesti boltban adjuk át.",
+        "Az élő állatot csak személyesen, a budapesti boltban adjuk át.",
         "",
       ],
       [
@@ -220,8 +220,8 @@ const TERULETEK: {
     cim: "Élőállat",
     linkek: [
       ["Tengeri halak", "/store"],
-      ["SPS korallok", "/store"],
-      ["LPS korallok", "/store"],
+      ["SPS-korallok", "/store"],
+      ["LPS-korallok", "/store"],
       ["Lágykorallok", "/store"],
       ["Gerinctelenek", "/store"],
     ],
@@ -348,7 +348,7 @@ const HALADOK: KezdolapSzoveg[] = [
   ...(
     [
       [
-        "SPS frag-ok, eredet szerint",
+        "SPS-fragek, eredet szerint",
         "Ausztrália, Indonézia, saját szaporítás",
         "/store",
       ],
@@ -362,7 +362,7 @@ const HALADOK: KezdolapSzoveg[] = [
         "Fauna Marin, Tropic Marin, Red Sea",
         "/store",
       ],
-      ["Vezérlés és dózispumpák", "Alkatrész és szerviz is", "/store"],
+      ["Vezérlés és adagolópumpák", "Alkatrész és szerviz is", "/store"],
     ] as const
   ).flatMap(([cim, szoveg, link], i) => [
     sor(
@@ -412,7 +412,7 @@ const EGYEDI_KORALLOK: KezdolapSzoveg[] = [
       ["48 órára félretesszük neked", "Addig senki más nem veheti meg."],
       [
         "Átveszed a budapesti boltban",
-        "Szállítási tudnivalók, akklimatizálási útmutató.",
+        "Átvételi tudnivalók, akklimatizációs útmutató.",
       ],
     ] as const
   ).flatMap(([cim, szoveg], i) => [
@@ -461,7 +461,7 @@ const SZOLGALTATASOK: KezdolapSzoveg[] = [
       ],
       [
         "Szerviz",
-        "Szivattyúk, lámpák, fölözők és vezérlők javítása.",
+        "Szivattyúk, lámpák, lehabzók és vezérlők javítása.",
         "Részletek →",
       ],
       [
@@ -574,7 +574,7 @@ const BOLT: KezdolapSzoveg[] = [
     "A boltunk",
     "bolt.szoveg",
     "Bevezető",
-    "Az élőállatot csak személyesen adjuk át, így biztosan egészségesen és jól csomagolva viszed haza.",
+    "Az élő állatot csak személyesen adjuk át, így biztosan egészségesen és jól csomagolva viszed haza.",
   ),
   sor("A boltunk", "bolt.cim_felirat", "Cím: felirat", "Cím"),
   sor(

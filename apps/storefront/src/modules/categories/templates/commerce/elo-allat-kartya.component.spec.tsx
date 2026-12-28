@@ -74,11 +74,11 @@ describe("az élőállat-kártya", () => {
     ).toContain("border-acr-line")
   })
 
-  it("elkelt egyedi példány: Elkelt jelvény, Hasonlót keresek, áthúzott ár", () => {
+  it("elkelt egyedi példány: Nem elérhető jelvény, Hasonlót keresek, áthúzott ár", () => {
     render(
       <EloAllatKartya product={termek([kezelt(0)], { unique_piece: true })} />,
     )
-    expect(jelveny()).toBe("Elkelt")
+    expect(jelveny()).toBe("Nem elérhető")
     expect(screen.getByTestId("kartya-reszletek").textContent).toBe(
       "Hasonlót keresek",
     )
@@ -119,7 +119,7 @@ describe("az élőállat-kártya", () => {
         t={t}
       />,
     )
-    expect(jelveny()).toBe("Sold")
+    expect(jelveny()).toBe("Not available")
     expect(screen.getByTestId("kartya-reszletek").textContent).toBe(
       "Find a similar one",
     )

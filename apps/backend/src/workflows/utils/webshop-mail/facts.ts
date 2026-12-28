@@ -258,6 +258,10 @@ export type WebshopMailFactsOf = {
   "payment-succeeded": CommonFacts & {
     display_id: number | string
     amount: number
+    /** Gift cards only (card 125456f5): sent only then; an OS that does not know it renders as before. */
+    digital?: boolean
+    /** Collected in the shop: sent only then, like `digital`. */
+    store_pickup?: boolean
   }
   /**
    * THE CUSTOMER REGISTERED (card cdb171a9; Balázs's UNAS text 1): the data the account holds, and the loyalty bonus the shop REALLY credited for the
@@ -368,8 +372,10 @@ export const WEBSHOP_MAIL_FACTS_CONTRACT = {
   // sides deploy in either order (the same way `locale` was added)
   // `discount`, `gift_card`, `points_credit`, `original_total` (and a shipping row's `original_amount`): all optional, sent only
   // when there is something to show, and read tolerantly by the OS: version 1 stays
-  LoadedOrder: ["id", "display_id", "email", "total", "items", "shipping", "payment", "discount", "gift_card", "points_credit"],
-  MailOrder: ["display_id", "items", "shipping", "total", "payment", "pickup", "livestock_kinds", "discount", "gift_card", "points_credit"],
+  // `digital` (card 125456f5): sent only for a gift-card order; an OS that does not know it drops it and renders as before
+  // `store_pickup`: the same way, for an order collected in the shop
+  LoadedOrder: ["id", "display_id", "email", "total", "items", "shipping", "payment", "discount", "gift_card", "points_credit", "digital", "store_pickup"],
+  MailOrder: ["display_id", "items", "shipping", "total", "payment", "pickup", "livestock_kinds", "discount", "gift_card", "points_credit", "digital", "store_pickup"],
   MailLine: ["title", "quantity", "total", "original_total"],
   ShippedMailFacts: [
     "display_id",

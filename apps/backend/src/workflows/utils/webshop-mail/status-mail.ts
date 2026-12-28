@@ -108,11 +108,12 @@ const copy = (
         eyebrow: "RENDELÉS VISSZAIGAZOLVA",
         title: "Visszaigazoltuk a rendelésedet",
         subject: `Visszaigazoltuk a rendelésedet (${id})`,
-        lead: ["A rendelésedet átnéztük és visszaigazoltuk. Most összekészítjük."],
+        // a gift card is not made up: it goes by e-mail (card 125456f5)
+        lead: [`A rendelésedet átnéztük és visszaigazoltuk. ${order.digital ? "Az ajándékkártyát e-mailben küldjük el." : "Most összekészítjük."}`],
       }
     case "stocking":
       return {
-        eyebrow: "KÉSZLETEZÉS",
+        eyebrow: "FELDOLGOZÁS ALATT",
         title: "A rendelésed egy lépéssel közelebb került",
         subject: `Egy lépéssel közelebb a rendelésed (${id})`,
         // Balázs's UNAS status text (2026-12-17, text 6), word for word, the typo included: it is on his list
@@ -123,7 +124,7 @@ const copy = (
       }
     case "out_for_delivery":
       return {
-        eyebrow: "KISZÁLLÍTÁS",
+        eyebrow: "ÚTON VAN",
         title: "Úton van a rendelésed",
         subject: `Úton van a rendelésed (${id})`,
         lead: [

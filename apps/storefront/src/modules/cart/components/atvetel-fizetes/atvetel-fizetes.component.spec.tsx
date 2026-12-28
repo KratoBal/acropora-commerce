@@ -23,7 +23,7 @@ const OPCIOK = [
   },
   {
     id: "so_3",
-    name: "Foxpost csomagpont",
+    name: "Foxpost automata",
     price_type: "calculated",
     service_zone: { fulfillment_set: { type: "shipping" } },
   },
@@ -51,7 +51,7 @@ describe("az átvétel és fizetés doboza a kosár lapon", () => {
     expect(sorok[1]).toHaveTextContent("GLS házhozszállítás")
     expect(sorok[1]).toHaveTextContent("Az ár a cím megadása után látszik")
     expect(sorok[1]).not.toHaveTextContent(/\d/)
-    expect(sorok[2]).toHaveTextContent("Foxpost csomagpont")
+    expect(sorok[2]).toHaveTextContent("Foxpost automata")
     expect(screen.getByTestId("atvetel-resz")).toHaveTextContent(
       "Az átvétel módját a pénztárban választod ki",
     )
@@ -125,7 +125,7 @@ describe("az átvétel és fizetés doboza a kosár lapon", () => {
       ),
     )
     expect(screen.getByTestId("atvetel-futar-resz")).toHaveTextContent(
-      "A futár-módok csak a kiszállítandó rendelésre vonatkoznak",
+      "A futáros szállítási módok csak a kiszállítandó rendelésre vonatkoznak",
     )
     rerender(
       await szerverFa(
@@ -235,7 +235,7 @@ describe("az átvétel és fizetés doboza a kosár lapon", () => {
     expect(nevek()).toEqual([
       "Pickup in the store",
       "GLS home delivery",
-      "Foxpost parcel point",
+      "Foxpost locker",
       "GLS pickup point",
       "GLS heavy-goods home delivery",
       "Valami új bolti mód",
@@ -256,7 +256,7 @@ describe("az átvétel és fizetés doboza a kosár lapon", () => {
     expect(nevek()).toEqual([
       "Átvétel üzletben",
       "GLS házhozszállítás",
-      "Foxpost csomagpont",
+      "Foxpost automata",
       "GLS csomagpont",
       "GLS nehézáru házhozszállítás",
       "Valami új bolti mód",
@@ -276,7 +276,7 @@ describe("az átvétel és fizetés doboza a kosár lapon", () => {
     )
     expect(nevek()?.slice(1)).toEqual([
       "GLS házhozszállítás",
-      "Foxpost csomagpont",
+      "Foxpost automata",
       "GLS csomagpont",
       "GLS nehézáru házhozszállítás",
       "Valami új bolti mód",
@@ -337,7 +337,7 @@ describe("az ingyenes sorok a kosár dobozban", () => {
 
   it("a 126 000 Ft-os kosár: Foxpost és mindkét GLS (ház, pont) ingyenes, a nehézáru nem, a bolti átvétel ingyenes", async () => {
     await mutat(126000)
-    expect(sor("Foxpost csomagpont")).toHaveTextContent("Ingyenes")
+    expect(sor("Foxpost automata")).toHaveTextContent("Ingyenes")
     expect(sor("GLS házhozszállítás")).toHaveTextContent("Ingyenes")
     expect(sor("GLS csomagpont")).toHaveTextContent("Ingyenes")
     expect(sor("Átvétel üzletben")).toHaveTextContent("Ingyenes")
@@ -349,7 +349,7 @@ describe("az ingyenes sorok a kosár dobozban", () => {
 
   it("a 36 000 Ft-os kosár: csak a Foxpost (30 000) ingyenes, a GLS (50 000) még a címtől függ", async () => {
     await mutat(36000)
-    expect(sor("Foxpost csomagpont")).toHaveTextContent("Ingyenes")
+    expect(sor("Foxpost automata")).toHaveTextContent("Ingyenes")
     expect(sor("GLS házhozszállítás")).toHaveTextContent(
       "Az ár a cím megadása után látszik",
     )

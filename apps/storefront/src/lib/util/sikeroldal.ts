@@ -8,6 +8,7 @@ import {
   ajandekkartyavalFizetve,
   type KosarJovairassal,
 } from "@lib/util/ajandekkartya"
+import { digitalisKosar } from "@lib/util/ajandekkartya-vasarlas"
 
 /**
  * A RENDELES-VISSZAIGAZOLO LAP ADATAI (Figma 488:2 / 488:55, valtozatok
@@ -21,7 +22,7 @@ import {
  *   terheles a teljesiteskor jon, tehat "Végösszeg" all helyette.
  */
 export const KOVETKEZO_LEPES =
-  "Összekészítjük a csomagot. A követési szám akkor jelenik meg, amikor a csomagot feladtuk."
+  "Összekészítjük a csomagot. A csomagszám akkor jelenik meg, amikor a csomagot feladtuk."
 
 type Pont = {
   id?: string
@@ -40,7 +41,7 @@ type Pont = {
  * kovetesi szam a pénztár után még nem feltétlenül létezik.
  */
 export const GLS_KOVETKEZO_LEPES =
-  "Összekészítjük a csomagot. A GLS követési szám akkor jelenik meg, amikor a csomagot feladtuk."
+  "Összekészítjük a csomagot. A GLS csomagszám akkor jelenik meg, amikor a csomagot feladtuk."
 
 type Rendeles = {
   id: string
@@ -88,7 +89,8 @@ type Rendeles = {
 
 export type Teljesites = {
   cimke: string
-  szallito: "foxpost" | "gls" | "mpl" | "bolt" | "haz"
+  /** `ajandekkartya`: csak ajandekkartya, nincs mit szallitani (kartya 125456f5) */
+  szallito: "foxpost" | "gls" | "mpl" | "bolt" | "haz" | "ajandekkartya"
   tipus: string
   hely: string
   cim: string
@@ -230,6 +232,22 @@ export function teljesites(
   }
 
   /*
+    CSAK AJANDEKKARTYA (kartya 125456f5): e-mailben megy, nincs csomag, cim, szallitasi dij, se kovetesi szam. A lap eddig
+    "Kiszallitando rendeles"-nek nevezte, "Szallitas: Ingyenes" sorral es a szamlazasi cimmel.
+  */
+  if (digitalisKosar(rendeles)) {
+    return {
+      ...alap,
+      cimke: t("orderConfirmed.labelGiftCard", { n: sorszam }),
+      szallito: "ajandekkartya",
+      tipus: "",
+      hely: t("orderConfirmed.giftCardByEmail"),
+      cim: "",
+      szallitasiDij: 0,
+    }
+  }
+
+  /*
     A TISZTAN BOLTI ATVETELES RENDELES (nem vegyes kosar): a rendelesen nincs
     jelolo, ami kimondana, csak a mod neve ("Személyes átvétel"). A nev itt
     csak arra kell, hogy ne "kiszallitandonak" nevezzuk; ha atnevezik, a lap a
@@ -254,7 +272,7 @@ export function teljesites(
       ...alap,
       cimke,
       szallito: "foxpost",
-      // a vevo szavaival: egy Z-BOX vagy Z-Pont sem FOXPOST automata (Foxpost-prompt 5.)
+      // a vevo szavaival: egy Z-BOX vagy Z-Pont sem Foxpost automata (Foxpost-prompt 5.)
       tipus: foxpostPontTipus(fox.variant, t),
       hely: fox.name,
       cim: fox.address ?? "",

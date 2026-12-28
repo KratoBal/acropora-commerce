@@ -1,11 +1,22 @@
 import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-const nav = vi.hoisted(() => ({ kozeg: "hu", google: null as string | null }))
+const nav = vi.hoisted(() => ({
+  kozeg: "hu",
+  google: null as string | null,
+  vissza: null as string | null,
+}))
 vi.mock("next/navigation", () => ({
   useParams: () => ({ countryCode: nav.kozeg }),
   useSearchParams: () =>
-    new URLSearchParams(nav.google ? `google=${nav.google}` : ""),
+    new URLSearchParams(
+      [
+        nav.google ? `google=${nav.google}` : "",
+        nav.vissza ? `vissza=${nav.vissza}` : "",
+      ]
+        .filter(Boolean)
+        .join("&"),
+    ),
 }))
 vi.mock("@lib/data/customer", () => ({ login: vi.fn(), signup: vi.fn() }))
 vi.mock("@lib/data/google-login", () => ({
@@ -20,6 +31,7 @@ afterEach(() => {
   cleanup()
   nav.kozeg = "hu"
   nav.google = null
+  nav.vissza = null
 })
 
 const ELOTOLT = {
@@ -91,5 +103,20 @@ describe("az előtöltött Google-regisztráció", () => {
       "Regisztráció Google-fiókkal",
     )
     expect(screen.getByTestId("google-aszf-checkbox")).toBeTruthy()
+  })
+})
+
+// mindkét űrlap (regisztráció, elvetés) tovább viszi a kosárból indult vevő visszaútját (kártya 125456f5)
+describe("az előtöltött regisztráció a visszaúttal", () => {
+  it("both forms send the listed key", () => {
+    nav.google = "nincs-fiok"
+    nav.vissza = "kosar"
+    render(<LoginTemplate google googleElotolt={ELOTOLT} />)
+    expect(
+      Array.from(
+        document.querySelectorAll<HTMLInputElement>('input[name="vissza"]'),
+        (i) => i.value,
+      ),
+    ).toEqual(["kosar", "kosar"])
   })
 })

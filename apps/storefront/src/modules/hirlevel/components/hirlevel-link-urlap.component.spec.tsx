@@ -183,7 +183,7 @@ describe("HirlevelLinkUrlap", () => {
     render(<HirlevelLinkUrlap fajta="megerosites" tema="ertesites" />)
     await act(async () => {
       fireEvent.click(
-        screen.getByRole("button", { name: "Megerősítem az értesítés-kérést" }),
+        screen.getByRole("button", { name: "Megerősítem az értesítéskérést" }),
       )
     })
     expect(szoljLinkKuldes).toHaveBeenCalledWith("megerosites", TOKEN)
@@ -203,7 +203,7 @@ describe("HirlevelLinkUrlap", () => {
     })
     await waitFor(() =>
       expect(screen.getByTestId("hirlevel-link-allapot").textContent).toBe(
-        "Köszönjük, az értesítés-kérésed megerősítve.",
+        "Köszönjük, az értesítéskérésed megerősítve.",
       ),
     )
   })

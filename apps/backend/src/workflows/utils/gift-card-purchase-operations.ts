@@ -5,11 +5,13 @@ import { GIFT_CARD_MODULE } from "../../modules/gift-card"
 import type GiftCardModuleService from "../../modules/gift-card/service"
 import { GIFT_CARD_PURCHASE_METADATA_KEY, isGiftCardPurchaseLine } from "./gift-card-purchase"
 import type { GiftCardOrder, GiftCardPurchaseRow, GiftCardRunOperations } from "./gift-card-purchase-run"
+import { orderLocaleOf } from "./order-locale"
 import { orderPaymentLock } from "./order-payment/lock"
 import { isStripeTestKey } from "./order-payment/refund-measure"
 import { capturePlainStripePayment } from "./plain-stripe-capture"
 import { sharedCaptureOperations } from "./shared-stripe-capture-operations"
 import { webshopMailCollects, webshopMailState } from "./webshop-mail-config"
+import { webshopMailEnglish } from "./webshop-mail/os-mail-render"
 import { collectedMailKept, sendShopMail } from "./webshop-mail/send"
 
 /** The switch that lets the gift card job capture with a live key: Balázs's word on gift cards going live, not a default. */
@@ -130,6 +132,15 @@ export const giftCardRunOperations = (
 
     // under the order's payment lock, as Kiszállítás's capture: one money step at a time on an order
     capture: (orderId) => lock(orderId, () => capturePlainStripePayment(orderId, sharedCaptureOperations(container))),
+
+    orderLocale: async (orderId) => {
+      // the same rule as every other shop mail: English only with the switch on (`deliver.ts`)
+      if (!webshopMailEnglish(env)) return "hu"
+      const { data } = await container
+        .resolve(ContainerRegistrationKeys.QUERY)
+        .graph({ entity: "order", filters: { id: orderId }, fields: ["id", "metadata"] })
+      return orderLocaleOf((data?.[0] as { metadata?: Record<string, unknown> | null } | undefined)?.metadata)
+    },
 
     orderCanceled: async (orderId) => {
       const { data } = await container

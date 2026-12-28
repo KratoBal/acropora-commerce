@@ -1,4 +1,10 @@
 import { retrieveCart } from "@lib/data/cart"
+import { listCartShippingMethods } from "@lib/data/fulfillment"
+import {
+  hasznalhatoTelefon,
+  hianyzikASzallitasiTelefon,
+  kosarTelefonja,
+} from "@lib/util/szallitasi-telefon"
 import { visszateresMegerositve } from "@lib/data/visszateres"
 import { getPenztarUzenet } from "@lib/data/cookies"
 import PenztarUzenet from "@modules/checkout/components/penztar-uzenet"
@@ -137,6 +143,11 @@ export default async function Checkout(props: {
   }
 
   const t = await vevoiForditas(localeOf(countryCode))
+  // the order button's step: the same phone guard as the payment page; the options are asked only when the cart has no usable number
+  const telefonHianyzik =
+    step === "review" &&
+    !hasznalhatoTelefon(kosarTelefonja(cart)) &&
+    hianyzikASzallitasiTelefon(cart, await listCartShippingMethods(cart.id))
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-8 small:px-16 small:py-[52px]">
@@ -147,6 +158,7 @@ export default async function Checkout(props: {
           kosarId={cart.id}
           kosarMod={cart.shipping_methods?.at(-1)?.shipping_option_id ?? null}
           kosarTetelek={kosarTetelUjjlenyomat(cart.items)}
+          telefonHianyzik={telefonHianyzik}
         />
       ) : null}
       <MerokodPenztar esemeny={penztarEsemeny} kosar={cart.id} />

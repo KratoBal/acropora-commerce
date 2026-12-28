@@ -39,7 +39,7 @@ describe("az átvételi sáv kirajzolása", () => {
       "1106 Budapest, Pesti Gábor utca 35",
     )
     expect(screen.getByTestId("pickup-notice")).toHaveTextContent(
-      "Kedd–Péntek 10–18",
+      "kedd–péntek 10–18",
     )
   })
 
@@ -133,7 +133,7 @@ describe("a cím, a nyitvatartás és a tartás egy sorban", () => {
 
     const szoveg = sor().textContent ?? ""
     expect(szoveg).toContain("Pesti Gábor")
-    expect(szoveg).toContain("Kedd")
+    expect(szoveg).toContain("kedd")
     expect(szoveg).toContain("munkanapig")
   })
 

@@ -82,7 +82,9 @@ describe("a rendelések segédfüggvényei a lap nyelvén", () => {
     expect(fizetesiAllapot("captured")).toBe("kifizetve")
     expect(fizetesiAllapot("captured", en)).toBe("paid")
     expect(fizetesiAllapot("nincs-ilyen", en)).toBe("")
-    expect(kapcsoltFelirat(13, true)).toBe("Egy leadásból: #13, bolti átvétel")
+    expect(kapcsoltFelirat(13, true)).toBe(
+      "Ugyanabból a vásárlásból: #13, bolti átvétel",
+    )
     expect(kapcsoltFelirat(13, false, en)).toBe(
       "From one checkout: #13, delivery",
     )
@@ -176,7 +178,7 @@ describe("a Rendeléseim lap a lap nyelvén", () => {
     )
     expect(screen.getByText("Past orders")).toBeTruthy()
     const korabbi = screen.getByTestId("rendeles-korabbi")
-    expect(korabbi.textContent).toContain("Order closed")
+    expect(korabbi.textContent).toContain("Received by you")
     expect(korabbi.textContent).toContain("3 items")
     expect(korabbi.textContent).toContain("view")
   })
@@ -184,7 +186,7 @@ describe("a Rendeléseim lap a lap nyelvén", () => {
   it("angolul az üres lista mondata és a gomb angol", () => {
     render(<Rendelesek rendelesek={[]} allapotok={[]} t={en} locale="en" />)
     expect(screen.getByTestId("no-orders-container").textContent).toContain(
-      "You have no orders yet.",
+      "Orders placed in our previous webshop are not shown here.",
     )
     expect(screen.getByTestId("continue-shopping-button").textContent).toBe(
       "Shop",
@@ -262,7 +264,7 @@ describe("a rendelés részletei a lap nyelvén", () => {
     )
     const lap = screen.getByTestId("rendeles-reszletek-lap")
     expect(lap.textContent).toContain("My order")
-    expect(lap.textContent).toContain("Waiting to be processed")
+    expect(lap.textContent).toContain("Received")
     expect(lap.textContent).toContain("29 September 2026")
     expect(lap.textContent).toContain("Cash on delivery")
     expect(lap.textContent).toContain("awaiting payment")

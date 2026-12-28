@@ -39,13 +39,13 @@ export const renderPaymentDelayedMail = (
   const id = `#${order.display_id}`
   const orders = input.pickupDisplayId === null ? id : `${id} és #${input.pickupDisplayId}`
   const lead = [
-    "A rendelésed szállítása a vártnál később lesz lehetséges, mert nem minden tétel érkezett még meg hozzánk.",
-    `A kártyádat NEM terheltük meg. A rendeléskor zárolt ${forint(input.amount)} zárolását feloldottuk; hogy ez mikor látszik a számládon, az a bankodon múlik.`,
-    "Amint a rendelésed készen áll, emailben küldünk egy fizetési linket. A csomagot a fizetés után indítjuk.",
+    "A rendelésedet a vártnál később tudjuk elküldeni, mert nem minden tétel érkezett még meg hozzánk.",
+    `A kártyádat NEM terheltük meg. A rendeléskor zárolt összeget (${forint(input.amount)}) feloldottuk; hogy ez mikor látszik a számládon, az a bankodon múlik.`,
+    "Amint a rendelésed készen áll, e-mailben küldünk egy fizetési linket. A csomagot a fizetés után indítjuk.",
     ...(input.pickupDisplayId === null
       ? []
       : [
-          `A bolti átvételes #${input.pickupDisplayId} rendelésed ugyanazzal a kártyás fizetéssel készült, ezért a zárolását is feloldottuk. A fizetési link mindkét rendelést fizeti.`,
+          `A bolti átvételes #${input.pickupDisplayId} rendelésed ugyanazzal a kártyás fizetéssel készült, ezért a zárolását is feloldottuk. A fizetési linken a két rendelést egyszerre fizeted ki.`,
         ]),
   ]
   const lines = [...orderMoneyLines(order), `Végösszeg: ${forint(order.total)}`]

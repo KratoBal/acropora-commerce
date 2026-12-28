@@ -31,3 +31,14 @@ export const htmlDocument = (body: string): string =>
     `<p style="margin-top:24px;color:#6b7280;font-size:12px;">${escapeHtml(SHOP_NAME)}</p>`,
     "</body></html>",
   ].join("\n")
+
+/**
+ * THE HUNGARIAN ARTICLE BEFORE A NUMBER (card 125456f5: "A 5 000 Ft" in a gift-card mail): "az" when the number read aloud
+ * starts with a vowel. Its first word is that of its leading group of three digits: five ("öt", "ötven", "ötszáz") and one
+ * alone ("egy", "ezer", "egymillió") start with one; every other does not.
+ */
+export const huArticle = (amount: number): "a" | "az" => {
+  let group = Math.abs(Math.round(amount))
+  while (group >= 1000) group = Math.floor(group / 1000)
+  return group === 1 || String(group).startsWith("5") ? "az" : "a"
+}

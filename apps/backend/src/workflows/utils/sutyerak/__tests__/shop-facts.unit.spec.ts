@@ -12,7 +12,7 @@ describe("the shop's facts for the AI", () => {
     const facts = await shopFacts(service(FEES), BOUND)
     expect(facts.shipping).toEqual([
       { name: "GLS házhozszállítás vagy csomagpont", feeHuf: 3500, freeFromHuf: 50000 },
-      { name: "Foxpost csomagpont", feeHuf: 1150, freeFromHuf: 30000 },
+      { name: "Foxpost automata", feeHuf: 1150, freeFromHuf: 30000 },
       expect.objectContaining({ name: "GLS nehézáru szállítás", feeHuf: 4500, freeFromHuf: null }),
     ])
     expect(facts.notes.join(" ")).toContain("1 450 Ft kezelési díj")
@@ -28,6 +28,6 @@ describe("the shop's facts for the AI", () => {
 
   it("a delivery this shop does not offer is not told", async () => {
     const facts = await shopFacts(service({ ...FEES, shipping_mpl_home_huf: 2000 }), new Set(["FOXPOST"] as const))
-    expect(facts.shipping?.map((way) => way.name)).toEqual(["Foxpost csomagpont"])
+    expect(facts.shipping?.map((way) => way.name)).toEqual(["Foxpost automata"])
   })
 })

@@ -1,4 +1,5 @@
-import { escapeHtml, forint, htmlDocument, SHOP_NAME } from "./format"
+import type { OrderLocale } from "../order-locale"
+import { escapeHtml, forint, htmlDocument, huArticle, SHOP_NAME } from "./format"
 import type { MailContent } from "./order-placed-mail"
 import { SHOP_CONTACT } from "./shipped-mail"
 
@@ -9,6 +10,8 @@ import { SHOP_CONTACT } from "./shipped-mail"
  *   purchased   to the buyer, once the money is taken: what was bought, for whom, when it goes; NO CODE
  *   code        to the recipient (or the buyer, "to self"): the amount, the text, from whom, the code, until when, where to use it
  *   delivered   to the buyer, when the code mail went to someone else
+ *
+ * IN THE ORDER'S LANGUAGE (card 125456f5): an English order's three mails are English; without a language they are Hungarian.
  */
 
 /** "2026. december 24.", the shop's own calendar day. */
@@ -30,6 +33,18 @@ export const giftCardMoment = (date: Date): string =>
     hourCycle: "h23",
   }).format(date)
 
+/** "24 December 2026", "24 December 2026 at 08:00", the shop's own clock, for an English mail. */
+const englishDay = (date: Date, time = false): string =>
+  new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Budapest",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    ...(time ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" as const } : {}),
+  }).format(date)
+
+const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
+
 const paragraphs = (lines: string[]) => lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("\n")
 
 const orderRef = (displayId: number | null) => (displayId !== null ? ` (#${displayId})` : "")
@@ -41,18 +56,28 @@ export type GiftCardPurchasedFacts = {
   to_self: boolean
   send_at: Date | null
   expires_at: Date
+  locale?: OrderLocale
 }
 
 export const renderGiftCardPurchasedMail = (facts: GiftCardPurchasedFacts): MailContent => {
-  const subject = `Megvetted az ajándékkártyát${orderRef(facts.display_id)}`
-  const whom = facts.to_self || !facts.recipient_email ? "neked, erre a címre" : `a(z) ${facts.recipient_email} címre`
+  const english = facts.locale === "en"
+  const toSelf = facts.to_self || !facts.recipient_email
+  const subject = `${english ? "You bought a gift card" : "Megvetted az ajándékkártyát"}${orderRef(facts.display_id)}`
+  const whom = toSelf ? "neked, erre a címre" : `a(z) ${facts.recipient_email} címre`
   const when = facts.send_at ? `${giftCardMoment(facts.send_at)} órakor` : "most, néhány percen belül"
-  const lines = [
-    `Köszönjük! A ${forint(facts.amount)} értékű ajándékkártya árát levontuk a kártyádról.`,
-    `A kártyát ${when} küldjük el ${whom}. A levélben lesz a kód, amellyel a webshopban fizetni lehet.`,
-    `A kártya ${giftCardUntil(facts.expires_at)} használható.`,
-    `Kérdésed van? Írj nekünk: ${SHOP_CONTACT}`,
-  ]
+  const lines = english
+    ? [
+        `Thank you! We have charged ${forint(facts.amount)} to your card for the gift card.`,
+        `We will send the card ${toSelf ? "to you, at this address" : `to ${facts.recipient_email}`} ${facts.send_at ? `on ${englishDay(facts.send_at, true)}` : "now, within a few minutes"}. The email carries the code you can pay with in the webshop.`,
+        `The card can be used until ${englishDay(facts.expires_at)}.`,
+        `Questions? Write to us: ${SHOP_CONTACT}`,
+      ]
+    : [
+        `Köszönjük! ${capital(huArticle(facts.amount))} ${forint(facts.amount)} értékű ajándékkártya árát levontuk a kártyádról.`,
+        `A kártyát ${when} küldjük el ${whom}. A levélben lesz a kód, amellyel a webshopban fizetni lehet.`,
+        `A kártya ${giftCardUntil(facts.expires_at)} használható.`,
+        `Kérdésed van? Írj nekünk: ${SHOP_CONTACT}`,
+      ]
   return {
     subject,
     text: [...lines, SHOP_NAME].join("\n\n"),
@@ -70,21 +95,36 @@ export type GiftCardCodeFacts = {
   shop_url: string | null
   /** The design's picture, absolute https (slice S3); null or missing: the mail shows none. */
   image_url?: string | null
+  locale?: OrderLocale
 }
 
 export const renderGiftCardCodeMail = (facts: GiftCardCodeFacts): MailContent => {
-  const subject = facts.to_self ? "Az ajándékkártyád" : "Ajándékkártyát kaptál"
+  const english = facts.locale === "en"
+  const subject = english
+    ? facts.to_self
+      ? "Your gift card"
+      : "You have received a gift card"
+    : facts.to_self
+      ? "Az ajándékkártyád"
+      : "Ajándékkártyát kaptál"
   const from = facts.from_name.trim()
   const message = facts.message.trim()
-  const where = facts.shop_url
-    ? `A ${facts.shop_url} webshopban a pénztárnál add meg a kódot, és a kártya egyenlege a rendelés árából lejön.`
-    : "A webshopban a pénztárnál add meg a kódot, és a kártya egyenlege a rendelés árából lejön."
+  const address = facts.shop_url ? `${facts.shop_url} ` : ""
+  const where = english
+    ? `At checkout in the ${address}webshop enter the code, and the card's balance comes off the price of the order.`
+    : facts.shop_url
+      ? `A ${facts.shop_url} webshopban a kosárban vagy a pénztárban add meg a kódot, és a kártya egyenlegét levonjuk a rendelés árából.`
+      : "A webshopban a kosárban vagy a pénztárban add meg a kódot, és a kártya egyenlegét levonjuk a rendelés árából."
   const head = [
-    `${forint(facts.amount)} értékű ajándékkártya${from ? `, tőle: ${from}` : ""}.`,
+    english
+      ? `A gift card worth ${forint(facts.amount)}${from ? `, from: ${from}` : ""}.`
+      : `${forint(facts.amount)} értékű ajándékkártya${from ? `, tőle: ${from}` : ""}.`,
     ...(message ? [message] : []),
   ]
-  const tail = [where, `Felhasználható ${giftCardUntil(facts.expires_at)}, több részletben is.`, `Kérdésed van? Írj nekünk: ${SHOP_CONTACT}`]
-  const text = [...head, `A kód: ${facts.code}`, ...tail, SHOP_NAME].join("\n\n")
+  const tail = english
+    ? [where, `It can be used until ${englishDay(facts.expires_at)}, in several parts too.`, `Questions? Write to us: ${SHOP_CONTACT}`]
+    : [where, `Felhasználható ${giftCardUntil(facts.expires_at)}, több részletben is.`, `Kérdésed van? Írj nekünk: ${SHOP_CONTACT}`]
+  const text = [...head, `${english ? "The code" : "A kód"}: ${facts.code}`, ...tail, SHOP_NAME].join("\n\n")
   const html = htmlDocument(
     [
       `<h1 style="font-size:22px;">${escapeHtml(subject)}</h1>`,
@@ -103,15 +143,23 @@ export type GiftCardDeliveredFacts = {
   display_id: number | null
   amount: number
   recipient_email: string
+  locale?: OrderLocale
 }
 
 export const renderGiftCardDeliveredMail = (facts: GiftCardDeliveredFacts): MailContent => {
-  const subject = `Elküldtük az ajándékkártyát${orderRef(facts.display_id)}`
-  const lines = [
-    `A ${forint(facts.amount)} értékű ajándékkártyát elküldtük a(z) ${facts.recipient_email} címre.`,
-    "Ha a címzett nem találja, nézze meg a levélszemét mappát is, vagy írj nekünk.",
-    `Kérdésed van? Írj nekünk: ${SHOP_CONTACT}`,
-  ]
+  const english = facts.locale === "en"
+  const subject = `${english ? "We have sent the gift card" : "Elküldtük az ajándékkártyát"}${orderRef(facts.display_id)}`
+  const lines = english
+    ? [
+        `We have sent the gift card worth ${forint(facts.amount)} to ${facts.recipient_email}.`,
+        "If the recipient cannot find it, ask them to look in the spam folder, or write to us.",
+        `Questions? Write to us: ${SHOP_CONTACT}`,
+      ]
+    : [
+        `${capital(huArticle(facts.amount))} ${forint(facts.amount)} értékű ajándékkártyát elküldtük a(z) ${facts.recipient_email} címre.`,
+        "Ha a címzett nem találja a levelet, kérd meg, hogy nézze meg a levélszemét mappát is, vagy írj nekünk.",
+        `Kérdésed van? Írj nekünk: ${SHOP_CONTACT}`,
+      ]
   return {
     subject,
     text: [...lines, SHOP_NAME].join("\n\n"),

@@ -1,4 +1,4 @@
-import { CEG, CEG_NYITVA } from "@lib/ceg"
+import { boltiNyitva, CEG } from "@lib/ceg"
 import { localeOf } from "@lib/i18n/locale"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 
@@ -21,9 +21,9 @@ export default async function EloAllatAtvetel({
       <h2 className="text-[15px] font-semibold text-a2-ink">
         {t("ujKezdolap.pickupOnlyTitle")}
       </h2>
-      <p className="mt-1 text-[13px] leading-5 text-a2-slate">
+      <p className="mt-1 text-[13px] leading-5 text-a2-slate-dark">
         {t("ujKezdolap.pickupOnlyText", {
-          hours: CEG_NYITVA.join(", "),
+          hours: boltiNyitva(localeOf(countryCode)),
           address: CEG.cim,
         })}
       </p>

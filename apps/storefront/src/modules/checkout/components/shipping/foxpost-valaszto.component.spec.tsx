@@ -46,7 +46,8 @@ const kosar = (modok: unknown[] = []) =>
   ({
     id: "cart-1",
     email: "proba@example.com",
-    shipping_address: { id: "a1", country_code: "hu" },
+    // a courier method asks for a phone number (shipping-telefon.component.spec.tsx); this file is about the point picker
+    shipping_address: { id: "a1", country_code: "hu", phone: "+36201234567" },
     billing_address: { id: "a2", country_code: "hu" },
     shipping_methods: modok,
     currency_code: "huf",
@@ -115,7 +116,7 @@ describe("a Foxpost átvételi pont választó a szállítási lépésben", () =
     expect(screen.getByTestId("foxpost-mod-nev").textContent).toBe("FOXPOST")
     expect(
       screen.getByTestId("foxpost-mod-nev").parentElement?.textContent,
-    ).toContain("FOXPOST automata vagy átvételi pont · 1–2 munkanap")
+    ).toContain("Foxpost automata vagy átvételi pont · 1–2 munkanap")
     expect(screen.getAllByTestId("foxpost-logo").length).toBeGreaterThan(0)
   })
 
@@ -315,7 +316,7 @@ describe("a Foxpost átvételi pont választó a szállítási lépésben", () =
     expect(kartya.textContent).toContain(KERESO_PONT.name)
     expect(kartya.textContent).toContain(KERESO_PONT.address)
     expect(screen.getByTestId("foxpost-kivalasztott-tipus").textContent).toBe(
-      "FOXPOST automata",
+      "Foxpost automata",
     )
     // a tipus hivatalos ikonja, ha a pont rekordja hordozza (19. pont)
     expect(screen.queryByTestId("foxpost-kivalasztott-ikon")).toBeNull()

@@ -1,6 +1,8 @@
+import { digitalisKosar } from "@lib/util/ajandekkartya-vasarlas"
 import { lepesCim } from "@lib/util/lepes-cim"
 import { retrieveCartShippingClass } from "@lib/data/cart"
 import { a2Aktiv } from "@lib/util/a2-kapcsolo"
+import { engedelyezettFizetesiModok } from "@lib/util/fizetesi-modok"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { listCartShippingMethods } from "@lib/data/fulfillment"
 import {
@@ -22,6 +24,7 @@ import Rendelesed from "@modules/checkout/components/rendelesed"
 import SzallitasiCsoportok from "@modules/checkout/components/szallitasi-csoportok"
 import { kosarTetelUjjlenyomat } from "@lib/util/kosar-tetelek"
 import SzallitasMegerositesVedo from "@modules/checkout/components/szallitas-megerosites-vedo"
+import { hianyzikASzallitasiTelefon } from "@lib/util/szallitasi-telefon"
 
 /**
  * A FIZETESI OLDAL (Figma 209:3 desktop, 209:133 mobil; B hatokor, Balazs
@@ -53,8 +56,10 @@ export async function FizetesiOldalNezet({
   lehetosegek,
   osztaly,
   szemelyesAtvetel = false,
+  telefonHianyzik = false,
   visszateresMegerositve,
 }: {
+  telefonHianyzik?: boolean
   visszateresMegerositve?: boolean
   cart: HttpTypes.StoreCart
   /** the first path segment: `hu` (Hungarian) or `en-hu` (English) */
@@ -74,6 +79,7 @@ export async function FizetesiOldalNezet({
         kosarId={cart.id}
         kosarMod={cart.shipping_methods?.at(-1)?.shipping_option_id ?? null}
         kosarTetelek={kosarTetelUjjlenyomat(cart.items)}
+        telefonHianyzik={telefonHianyzik}
       />
       <div className="mx-auto max-w-[1440px] px-4 py-8 small:px-16 small:py-[52px]">
         <div className="pb-4">
@@ -101,7 +107,12 @@ export async function FizetesiOldalNezet({
               : "mt-2 text-[14px] text-acr-slate"
           }
         >
-          {t("checkoutPayment.lead")}
+          {/* ajandekkartyanal nincs szallitasi adat (kartya 125456f5) */}
+          {t(
+            digitalisKosar(cart)
+              ? "checkoutPayment.leadDigital"
+              : "checkoutPayment.lead",
+          )}
         </p>
         <div className="mt-6 grid grid-cols-1 gap-6 small:mt-8 small:grid-cols-[1fr_400px] small:gap-8">
           <div className="flex min-w-0 flex-col gap-6">
@@ -143,6 +154,10 @@ export async function FizetesiOldalNezet({
               cart={cart}
               t={t}
               a2={a2}
+              utanvetValaszthato={engedelyezettFizetesiModok(
+                paymentMethods ?? [],
+                lehetosegek?.allowed_payment_providers ?? [],
+              ).some((mod) => mod.role === "COD")}
               ertesites={
                 <SplitNotice
                   {...splitNoticeProps(
@@ -196,6 +211,11 @@ export default async function FizetesiOldal({
       lehetosegek={lehetosegek}
       osztaly={osztaly}
       szemelyesAtvetel={szemelyesAtvetel}
+      // a 3-D Secure return places the order on this page, with the money already held (the backend lets it through too): the
+      // phone guard does not take the buyer away from it (barracuda, #1311)
+      telefonHianyzik={
+        !visszateresMegerositve && hianyzikASzallitasiTelefon(cart, opciok)
+      }
     />
   )
 }

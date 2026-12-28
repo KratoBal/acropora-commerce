@@ -28,7 +28,13 @@ export default function Rendelesed({
   t,
   ertesites,
   a2 = false,
+  utanvetValaszthato = false,
 }: {
+  /**
+   * Cash on delivery is among the methods offered for THIS cart. The sentence that the total changes with COD stands only then
+   * (acrobot 85124): on a card-only GLS locker it promised a choice that is not there.
+   */
+  utanvetValaszthato?: boolean
   /** Az A v2 megjelenes (a szerver-oldal olvassa a kapcsolot): kozos kartya, h2 szerep. Hianyzik: a regi. */
   a2?: boolean
   cart: HttpTypes.StoreCart
@@ -134,12 +140,14 @@ export default function Rendelesed({
             {penz(termekek)}
           </dd>
         </div>
-        <div className="flex justify-between">
-          <dt>{t("checkoutPayment.shipping")}</dt>
-          <dd className="text-acr-ink">
-            {arSzoveg(szallitas, cart.currency_code, t)}
-          </dd>
-        </div>
+        {digitalisKosar(cart) ? null : (
+          <div className="flex justify-between">
+            <dt>{t("checkoutPayment.shipping")}</dt>
+            <dd className="text-acr-ink">
+              {arSzoveg(szallitas, cart.currency_code, t)}
+            </dd>
+          </div>
+        )}
         {szallitasiKedvezmeny > 0 ? (
           <div
             className="flex justify-between"
@@ -207,7 +215,7 @@ export default function Rendelesed({
       >
         {t("checkoutPayment.backToDetails")}
       </LocalizedClientLink>
-      {ajandekkartyavalFizetve(cart) ? null : (
+      {!utanvetValaszthato || ajandekkartyavalFizetve(cart) ? null : (
         <p
           className={
             a2

@@ -58,8 +58,41 @@ describe("a csomagpont-választó nyelve", () => {
       />,
     )
     expect(
-      screen.getByText("Válaszd ki, melyik GLS csomagpontba kéred a csomagot."),
+      screen.getByText(
+        "Válaszd ki, melyik GLS átvételi pontra kéred a csomagot.",
+      ),
     ).toBeTruthy()
+  })
+
+  it("a keresési korlátnál nem betöltési hibát ír", async () => {
+    for (const [kod, mondat] of [
+      ["hu", "Túl sok keresés, próbáld újra pár perc múlva."],
+      ["en-hu", "Too many searches, please try again in a few minutes."],
+    ] as const) {
+      cleanup()
+      orszagKod = kod
+      render(
+        <CsomagpontValaszto
+          szolgaltato="MPL"
+          kereso={async () => ({
+            elerheto: false,
+            pontok: [],
+            talalat: 0,
+            tulSok: true,
+          })}
+          onValaszt={() => {}}
+        />,
+      )
+      fireEvent.change(screen.getByTestId("csomagpont-kereses"), {
+        target: { value: "2100" },
+      })
+      fireEvent.click(screen.getByTestId("csomagpont-kereses-gomb"))
+      await waitFor(() =>
+        expect(
+          screen.getByTestId("csomagpont-nem-elerheto").textContent,
+        ).toContain(mondat),
+      )
+    }
   })
 
   it("a tartalék lista mondatai a szolgáltató nevével, nyelvenként", () => {
@@ -78,7 +111,7 @@ describe("a csomagpont-választó nyelve", () => {
     )
     expect(screen.getByText("Choose a pickup point")).toBeTruthy()
     expect(
-      screen.getByText(/The official FOXPOST map finder opens/),
+      screen.getByText(/The official Foxpost map finder opens/),
     ).toBeTruthy()
     unmount()
     render(

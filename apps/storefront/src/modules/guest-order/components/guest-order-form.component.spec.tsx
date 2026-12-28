@@ -50,7 +50,7 @@ const fill = (number: string, email: string) => {
   fireEvent.change(screen.getByLabelText("Rendelésszám"), {
     target: { value: number },
   })
-  fireEvent.change(screen.getByLabelText("E-mail cím"), {
+  fireEvent.change(screen.getByLabelText("E-mail-cím"), {
     target: { value: email },
   })
 }
@@ -93,7 +93,7 @@ describe("the guest order form", () => {
       screen.getByTestId("guest-order-number-error").textContent,
     ).toContain("csak számjegyekből")
     expect(screen.getByTestId("guest-order-email-error").textContent).toContain(
-      "Ellenőrizd az e-mail címet",
+      "Ellenőrizd az e-mail-címet",
     )
   })
 
@@ -177,7 +177,7 @@ describe("the guest order form", () => {
       screen.getByRole("button", { name: /Probléma a szállítmánnyal/ }),
     )
     // the customer starts typing another address into the lookup field
-    fireEvent.change(screen.getByLabelText("E-mail cím"), {
+    fireEvent.change(screen.getByLabelText("E-mail-cím"), {
       target: { value: "mas@example.hu" },
     })
     fireEvent.click(screen.getByLabelText(/Korall A/))

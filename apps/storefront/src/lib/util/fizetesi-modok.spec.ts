@@ -89,7 +89,7 @@ describe("fizetesiModCimke", () => {
     } as const
     expect(fizetesiModCimke(utalas)).toBe("Előre utalás")
     expect(fizetesiModAlcim(utalas)).toBe(
-      "Díjbekérő emailben, 8 napos fizetési határidővel",
+      "Díjbekérő e-mailben, 8 napos fizetési határidővel",
     )
     expect(
       fizetesiModAlcim({ id: "pp_acropora_cod", role: "COD" }),

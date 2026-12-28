@@ -29,9 +29,7 @@ describe("a fejléc szövegei", () => {
       MAGYAR_BETU.test(s.szoveg(sor.kulcs)),
     ).map((sor) => sor.kulcs)
     expect(magyar).toEqual([])
-    expect(s.szoveg("fejlec.sav.3")).toBe(
-      "Open: Tue–Fri 10:00–18:00, Sat 10:00–14:00",
-    )
+    expect(s.szoveg("fejlec.sav.3")).toBe("Open: Tue-Fri 10-18, Sat 10-14")
     expect(s.szoveg("fejlec.kereso")).toMatch(/^Search:/)
   })
 
@@ -49,7 +47,7 @@ describe("a fejléc szövegei", () => {
       {
         texts: {
           "fejlec.sav.1":
-            "Élőállat kizárólag személyes átvétellel, a budapesti boltban",
+            "Élő állat kizárólag személyes átvétellel, a budapesti boltban",
           "fejlec.sav.2": "Ingyenes szállítás 50 000 Ft felett",
           "fejlec.1.kategoriak": "halak,korallok",
         },

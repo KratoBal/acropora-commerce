@@ -138,8 +138,10 @@ export default function CsomagpontValaszto({
           className="txt-medium text-ui-fg-base"
           data-testid="csomagpont-nem-elerheto"
         >
-          {szovegek?.hiba ??
-            t("checkoutShipping.unavailable", { provider: szolgaltato })}
+          {eredmeny.tulSok
+            ? t("checkoutShipping.tooManySearches")
+            : (szovegek?.hiba ??
+              t("checkoutShipping.unavailable", { provider: szolgaltato }))}
           {szovegek ? (
             <button
               type="button"

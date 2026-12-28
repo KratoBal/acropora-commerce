@@ -142,7 +142,7 @@ describe("the problem report form", () => {
     expect(submitProblemReport).not.toHaveBeenCalled()
     expect(uploadProblemPhoto).not.toHaveBeenCalled()
     expect(screen.getByTestId("problem-items-error").textContent).toBe(
-      "Jelöld meg legalább egy terméket.",
+      "Jelölj meg legalább egy terméket.",
     )
     expect(screen.getByTestId("problem-kind-error").textContent).toBe(
       "Válaszd ki, mi a probléma.",

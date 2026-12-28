@@ -66,7 +66,7 @@ describe("TransferConfirm", () => {
     )
     expect(adat.elutasit).toHaveBeenCalledWith("order_1", "tok_1")
     expect(adat.elfogad).not.toHaveBeenCalled()
-    expect(screen.getByText(/Az átadást elutasítottad\./)).toBeInTheDocument()
+    expect(screen.getByText(/Az átvételt elutasítottad\./)).toBeInTheDocument()
   })
 
   it("hiba utan a hiba latszik, es a gomb ujra megnyomhato", async () => {
@@ -77,7 +77,7 @@ describe("TransferConfirm", () => {
     fireEvent.click(screen.getByTestId("transfer-gomb"))
     await waitFor(() =>
       expect(
-        screen.getByText(/Az átadás elfogadása nem sikerült/),
+        screen.getByText(/Az átvétel elfogadása nem sikerült/),
       ).toBeInTheDocument(),
     )
     expect(screen.getByText(/Hibaüzenet: lejart token/)).toBeInTheDocument()
@@ -96,7 +96,7 @@ describe("TransferConfirm", () => {
     fireEvent.click(screen.getByTestId("transfer-gomb"))
     await waitFor(() =>
       expect(
-        screen.getByText(/Az átadás elfogadása nem sikerült/),
+        screen.getByText(/Az átvétel elfogadása nem sikerült/),
       ).toBeInTheDocument(),
     )
     expect(screen.getByText(/Nem kaptunk választ/)).toBeInTheDocument()

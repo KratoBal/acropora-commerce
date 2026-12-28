@@ -8,6 +8,12 @@ import { cartOfOrder, completeSplitForCart } from "../complete-split-for-cart"
 import type { PaymentRole } from "../payment-eligibility"
 import { buildProviderRoleMap, orderPaymentRoleOf } from "../payment-providers"
 import { isCashOnDeliveryFeeLineItem } from "../cod-fee-line-item"
+import { cartHasGiftCardPurchase, cartHasGoods, isGiftCardPurchaseLine } from "../gift-card-purchase"
+import { orderLocaleOf } from "../order-locale"
+import { isStorePickupOption } from "../shipping-option-roles"
+import { sameName } from "../same-name"
+import { webshopMailEnglish, webshopMailRenderer } from "./os-mail-render"
+import { englishShippingName } from "./shipping-name"
 import { medusaNumber, orderTotalNumber } from "../medusa-number"
 import { ORDER_MONEY_FIELDS, orderMoneyOf } from "../order-money"
 import { calledOffMoneyParts, ORDER_REFUND_FIELDS, orderRefundsOf, type RefundOrder } from "../order-refunds"
@@ -43,11 +49,19 @@ export const mplPointOf = (data: unknown): { name: string; address: string; type
 /** On a mixed cart's shipped order: its confirmation went without the pickup order (card 9bd4da02). */
 export const CONFIRMED_WITHOUT_PICKUP_KEY = "acropora_confirmation_without_pickup"
 
+/** Whether the buyer collects the order in the shop: it has a delivery, and every one of them is the store pickup. */
+const collectedInShop = (methods: ({ shipping_option_id?: unknown } | null)[] | null | undefined): boolean => {
+  const chosen = (methods ?? []).filter(Boolean)
+  return chosen.length > 0 && chosen.every((method) => isStorePickupOption(method!.shipping_option_id))
+}
+
 const ORDER_FIELDS = [
   "id",
   "status",
   "display_id",
   "email",
+  // the language of the order (`storefront_locale`): an English mail names a gift card line in English
+  "metadata",
   "total",
   "items.id",
   "items.title",
@@ -55,8 +69,11 @@ const ORDER_FIELDS = [
   "items.variant_title",
   "items.quantity",
   "items.total",
+  "items.metadata",
   "shipping_methods.id",
   "shipping_methods.name",
+  // which delivery was chosen, by id: a store pickup order has no parcel (`collectedInShop`)
+  "shipping_methods.shipping_option_id",
   "shipping_methods.total",
   ...ORDER_MONEY_FIELDS,
   "payment_collections.status",
@@ -65,11 +82,17 @@ const ORDER_FIELDS = [
   "payment_collections.payment_sessions.provider_id",
 ]
 
+/** The order's mail goes out in English: the OS renders it, English is on, and the customer ordered in English. */
+const englishMail = (metadata: unknown): boolean =>
+  webshopMailRenderer(process.env) === "os" &&
+  webshopMailEnglish(process.env) &&
+  orderLocaleOf(metadata as Parameters<typeof orderLocaleOf>[0]) === "en"
+
 /** "Termék (változat)", the variant only when it says something the product does not. */
 export const lineTitle = (item: any): string => {
   const product = String(item?.product_title || item?.title || "").trim()
   const variant = String(item?.variant_title ?? "").trim()
-  return variant && variant !== product && !/^default/i.test(variant) ? `${product} (${variant})` : product
+  return variant && !sameName(variant, product) && !/^default/i.test(variant) ? `${product} (${variant})` : product
 }
 
 const roleOf = (order: any, roles: Map<string, PaymentRole>): PaymentRole | null => orderPaymentRoleOf(order, roles)
@@ -126,13 +149,15 @@ export const orderMailOperations = (container: MedusaContainer, cancelledFromRow
     const order = data?.[0] as any
     if (!order) return null
     const money = orderMoneyOf(order)
+    // a bought gift card's line and the delivery method are named by the shop, in Hungarian; an English mail names them in English
+    const english = englishMail(order.metadata)
     const items = (order.items ?? []).filter(Boolean).map((item: any, index: number) => ({
-      title: lineTitle(item),
+      title: english && isGiftCardPurchaseLine(item) ? "Gift card" : lineTitle(item),
       quantity: medusaNumber(item.quantity, `The quantity of item ${item.id}`),
       ...money.items[index],
     }))
     const shipping = (order.shipping_methods ?? []).filter(Boolean).map((method: any, index: number) => ({
-      name: String(method.name ?? ""),
+      name: english ? englishShippingName(method) : String(method.name ?? ""),
       ...money.shipping[index],
     }))
     return {
@@ -154,6 +179,9 @@ export const orderMailOperations = (container: MedusaContainer, cancelledFromRow
       ...(money.discount ? { discount: money.discount } : {}),
       ...(money.gift_card ? { gift_card: money.gift_card } : {}),
       ...(money.points_credit ? { points_credit: money.points_credit } : {}),
+      // gift cards only (card 125456f5): they go by e-mail, and the confirmation says nothing about a parcel
+      ...(cartHasGiftCardPurchase(order.items) && !cartHasGoods(order.items) ? { digital: true as const } : {}),
+      ...(collectedInShop(order.shipping_methods) ? { store_pickup: true as const } : {}),
       payment: roleOf(order, buildProviderRoleMap()),
     }
   },
@@ -187,7 +215,15 @@ export const refundMailOperations = (container: MedusaContainer): RefundMailDeps
     const { data: collections } = await query.graph({
       entity: "payment_collection",
       filters: { id: payment.payment_collection_id },
-      fields: ["id", "order.id", "order.display_id", "order.email"],
+      fields: [
+        "id",
+        "order.id",
+        "order.display_id",
+        "order.email",
+        "order.items.id",
+        "order.items.metadata",
+        "order.shipping_methods.shipping_option_id",
+      ],
     })
     const order = (collections?.[0] as any)?.order
 
@@ -207,7 +243,16 @@ export const refundMailOperations = (container: MedusaContainer): RefundMailDeps
       captured_at: payment.captured_at ?? null,
       session_data: payment.payment_session?.data ?? null,
       payment_data: payment.data ?? null,
-      order: order?.id ? { id: order.id, display_id: order.display_id, email: order.email ?? null } : null,
+      order: order?.id
+        ? {
+            id: order.id,
+            display_id: order.display_id,
+            email: order.email ?? null,
+            // gift cards only (card 125456f5): the "money arrived" mail speaks of no parcel
+            ...(cartHasGiftCardPurchase(order.items) && !cartHasGoods(order.items) ? { digital: true as const } : {}),
+            ...(collectedInShop(order.shipping_methods) ? { store_pickup: true as const } : {}),
+          }
+        : null,
     }
   },
 })
@@ -258,7 +303,10 @@ export const shippedMailOperations = (container: MedusaContainer): ShippedDeps =
         "shipping_address.city",
         "shipping_address.address_1",
         "shipping_methods.name",
+        "shipping_methods.shipping_option_id",
         "shipping_methods.data",
+        // the order's language, for the delivery method's name
+        "metadata",
         "payment_collections.status",
         "payment_collections.payments.provider_id",
         "payment_collections.payments.canceled_at",
@@ -293,7 +341,7 @@ export const shippedMailOperations = (container: MedusaContainer): ShippedDeps =
         product_id: item.product_id ?? null,
         product_handle: item.product_handle ?? null,
       })),
-      method_name: String(method?.name ?? ""),
+      method_name: englishMail(order.metadata) ? englishShippingName(method) : String(method?.name ?? ""),
       foxpost_point: point("foxpost_pickup_point"),
       gls_point: point("gls_pickup_point"),
       mpl_point: mplPointOf(method?.data?.mpl_pickup_point),

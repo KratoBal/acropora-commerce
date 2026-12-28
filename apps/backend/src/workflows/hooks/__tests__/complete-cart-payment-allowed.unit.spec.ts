@@ -88,3 +88,24 @@ describe("the complete-cart hook and the payment offer", () => {
     expect(calls).toEqual([])
   })
 })
+
+// card 125456f5: a carrier method without a phone number is not placed, whatever the route; the card path is let through (the money may be held)
+describe("the complete-cart hook and the delivery phone", () => {
+  const FOXPOST = "so_01M0K783R7D71AKJXC5D0SQ1SN"
+  const withMethod = (provider: string, phone: string | null) => ({
+    ...cartWith(provider),
+    shipping_methods: [{ shipping_option_id: FOXPOST }],
+    shipping_address: { phone },
+    billing_address: null,
+  })
+
+  it("cash on delivery without a phone is refused before anything is taken; with one it is placed", async () => {
+    await expect(run(withMethod("pp_acropora_cod", null))).rejects.toThrow(/delivery_phone_missing/)
+    expect(calls).toEqual([])
+    await expect(run(withMethod("pp_acropora_cod", "+36201234567"))).resolves.toBeDefined()
+  })
+
+  it("the card path passes: its net is at the intent", async () => {
+    await expect(run(withMethod("pp_stripe_stripe", null))).resolves.toBeDefined()
+  })
+})

@@ -40,7 +40,7 @@ import { hibaAllapota } from "./kedvezmeny-uzenet"
  */
 
 export const MENNYISEG_ELUTASITVA =
-  "Ezt a mennyiséget nem tudtuk beállítani. Próbálj meg kevesebbet."
+  "Ezt a mennyiséget nem tudtuk beállítani. Próbáld kisebb mennyiséggel."
 
 export const KOSAR_MOST_NEM_SIKERULT =
   "A kosár frissítése most nem sikerült. Próbáld meg újra."

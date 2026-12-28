@@ -52,9 +52,7 @@ describe("MertEztNezted", () => {
     render(<MertEztNezted countryCode="hu" />)
     const sor = await screen.findByTestId("uj-mert-ezt-nezted")
     expect(adat.megnezettKiegeszitok).toHaveBeenCalledWith("utolso", "hu")
-    expect(sor.textContent).toContain(
-      "Mert a Fauna Marin Phos 0,04 terméket nézted",
-    )
+    expect(sor.textContent).toContain("Ezt nézted meg: Fauna Marin Phos 0,04")
     expect(sor.textContent).toContain("Teszt készlet")
     expect(sor.textContent).toContain("4 300 Ft")
     expect(sor.querySelector("a")?.getAttribute("href")).toBe(
@@ -243,7 +241,7 @@ describe("MertEztNezted", () => {
       })
       render(<MertEztNezted countryCode="hu" valogatas={keszlet} />)
       const sor = await screen.findByTestId("uj-mert-ezt-nezted")
-      expect(sor.textContent).toContain("Mert a Utolsó terméket nézted")
+      expect(sor.textContent).toContain("Ezt nézted meg: Utolsó")
       expect(sor.textContent).not.toContain("Neked válogattuk")
       expect(sor.querySelectorAll("a")).toHaveLength(1)
     })

@@ -69,7 +69,10 @@ const EditAddress: React.FC<EditAddressProps> = ({
       <div
         className={clx(
           "flex w-auto max-w-full flex-col gap-[6px] border bg-acr-white p-3 font-acr-sans small:gap-2 small:p-[18px]",
-          isActive ? "border-acr-ink" : "border-acr-line",
+          // the active card keeps its dark frame; the others are the shop's card
+          isActive
+            ? "fiok-sarok border-acr-ink"
+            : "fiok-kartya border-acr-line",
         )}
         data-testid="address-container"
       >

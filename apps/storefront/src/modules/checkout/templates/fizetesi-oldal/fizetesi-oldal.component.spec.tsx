@@ -171,3 +171,31 @@ describe("a fizetési oldal véglegesítése", () => {
     })
   })
 })
+
+// ajandekkartya-kosarnal a bevezeto nem ir szallitasi adatrol (kartya 125456f5)
+describe("a fizetési oldal bevezetője", () => {
+  const lap = async (items: unknown[]) => {
+    const { container } = render(
+      await szerverFa(
+        await FizetesiOldal({
+          cart: { id: "cart_1", items } as never,
+          countryCode: "hu",
+        }),
+      ),
+    )
+    return container.textContent ?? ""
+  }
+
+  it("ajándékkártyánál csak a rendelési és számlázási adatról szól", async () => {
+    const szoveg = await lap([
+      { id: "i1", metadata: { acropora_line_item_kind: "gift_card" } },
+    ])
+    expect(szoveg).toContain("A rendelési és számlázási adataid")
+    expect(szoveg).not.toContain("szállítási adataid")
+  })
+
+  it("árus kosárnál a szállítási adatról is", async () => {
+    const szoveg = await lap([{ id: "i1", metadata: {} }])
+    expect(szoveg).toContain("szállítási adataid")
+  })
+})

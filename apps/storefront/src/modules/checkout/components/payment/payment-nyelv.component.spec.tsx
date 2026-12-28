@@ -76,7 +76,7 @@ describe("a fizetési mód nyelve", () => {
     expect(screen.getByText("Utánvét")).toBeTruthy()
     expect(screen.getByText("Előre utalás")).toBeTruthy()
     expect(
-      screen.getByText("Díjbekérő emailben, 8 napos fizetési határidővel"),
+      screen.getByText("Díjbekérő e-mailben, 8 napos fizetési határidővel"),
     ).toBeTruthy()
   })
 

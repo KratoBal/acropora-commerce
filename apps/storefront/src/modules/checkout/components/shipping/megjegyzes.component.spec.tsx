@@ -49,7 +49,8 @@ const kosarNyers = (optionId: string, metadata: Record<string, unknown> = {}) =>
   ({
     id: "cart-1",
     email: "proba@example.test",
-    shipping_address: { id: "a1", country_code: "hu" },
+    // a courier method asks for a phone number (shipping-telefon.component.spec.tsx); not this file's subject
+    shipping_address: { id: "a1", country_code: "hu", phone: "+36201234567" },
     billing_address: { id: "a2", country_code: "hu" },
     shipping_methods: [
       {

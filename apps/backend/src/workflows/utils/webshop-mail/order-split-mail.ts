@@ -35,9 +35,9 @@ export type OrderSplitInput = {
 const PAYMENT_LINES: Record<SplitPayment, string[]> = {
   card: [
     "A kártyádról az első részért csak annak az összegét vonjuk le, amikor a csomag elindul; a rendeléskor zárolt összeg többi része felszabadul. Hogy ez mikor látszik a számládon, az a bankodon múlik.",
-    "A második részhez, amikor készen áll a szállításra, emailben fizetési linket küldünk; azt a csomag indulása előtt fizeted ki.",
+    "A második részhez, amikor készen áll a szállításra, e-mailben fizetési linket küldünk; azt a csomag indulása előtt fizeted ki.",
   ],
-  cod: ["Mindkét részt a csomag átvételekor fizeted, utánvéttel, mindegyiknél a saját összegét. A második részért külön utánvét-díjat nem számolunk fel."],
+  cod: ["Mindkét részt a csomag átvételekor fizeted, utánvéttel, mindegyiknél a saját összegét. A második részért külön utánvét kezelési díjat nem számolunk fel."],
   store: ["Mindkét részt az üzletben fizeted, az átvételkor."],
   transfer: [
     "Mindkét részt előre, banki átutalással fizeted, mindegyiket a saját összegével. A második részhez külön díjbekérőt küldünk.",

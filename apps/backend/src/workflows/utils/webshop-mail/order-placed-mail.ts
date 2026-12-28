@@ -43,11 +43,18 @@ export type MailOrder = {
   /** The pickup half of a mixed cart (collected in the shop). */
   pickup: boolean
   /**
+   * The buyer collects this order in the shop (the store pickup delivery was chosen): no parcel, no tracking number.
+   * Absent otherwise; an OS that does not know it renders as before.
+   */
+  store_pickup?: boolean
+  /**
    * The kinds of live animal among the order's lines (V2.6), in the fixed kind
    * order; empty for an order with none. Only the OS-rendered mail reads it
    * (its acclimatisation section): the built-in text does not use it.
    */
   livestock_kinds?: readonly LivestockKind[]
+  /** Gift cards only: they go by e-mail, nothing is packed or sent (card 125456f5). Absent otherwise. */
+  digital?: boolean
 }
 
 export type MailContent = { subject: string; text: string; html: string }
@@ -81,14 +88,17 @@ const paymentSentence = (role: PaymentRole | null): string | null => {
       return "Az összeget a boltban, átvételkor fizeted."
     case "BANK_TRANSFER":
       // card bb3a6bd5: the proforma goes by a button in the OS, with an 8-day deadline (Balázs, 2026-10-06)
-      return "Az összeget előre, banki átutalással fizeted: a díjbekérőt emailben küldjük, 8 napos fizetési határidővel. A rendelést a befizetés beérkezése után teljesítjük."
+      return "Az összeget előre, banki átutalással fizeted: a díjbekérőt e-mailben küldjük, 8 napos fizetési határidővel. A rendelést a befizetés beérkezése után teljesítjük."
     default:
       return null
   }
 }
 
+/** Collected in the shop: the live-animal half of a mixed cart, or an order with the store pickup delivery. */
+const atStore = (order: MailOrder) => !order.digital && (order.pickup || !!order.store_pickup)
+
 const orderTitle = (order: MailOrder) =>
-  `Rendelés #${order.display_id}${order.pickup ? " (átvétel a boltban)" : ""}`
+  `Rendelés #${order.display_id}${atStore(order) ? " (átvétel a boltban)" : ""}`
 
 /** The card sentence when the pickup part is not made yet, or is confirmed afterwards; otherwise the usual one. */
 const sentenceOf = (order: MailOrder, extra: OrderPlacedExtra): string | null => {
@@ -97,7 +107,9 @@ const sentenceOf = (order: MailOrder, extra: OrderPlacedExtra): string | null =>
     // the parts are the payment's own: the order may have been edited since
     return `A kártyádon most zároltuk a teljes összeget: ${forint(held)}, ebből a kiszállítandó rész ${forint(shipped)}, a bolti átvételes rész ${forint(held - shipped)}. A terhelés akkor történik, amikor a rendelést teljesítjük.`
   }
-  if (extra.pickup_followup?.shared_card) return "A fizetése a korábban zárolt összegből történik, új zárolás nincs."
+  // a gift card is charged right after the order (`gift-card-purchase-run.ts`, step 2), not when it is fulfilled
+  if (order.payment === "ONLINE_CARD" && order.digital) return "Az ajándékkártya árát a rendelés után azonnal levonjuk a kártyádról."
+  if (extra.pickup_followup?.shared_card) return "Ezt a korábban zárolt összegből fizeted ki, új zárolás nincs."
   return paymentSentence(order.payment)
 }
 
@@ -121,7 +133,9 @@ export const renderOrderPlacedMail = (
   }
   if (mixed) {
     intro.push(
-      "Az élő állat miatt két rendelés lett belőle: a kiszállítandó tételeké, és a boltban átvehetőké."
+      orders.every(atStore)
+        ? "Az élő állat miatt két rendelés lett belőle, mindkettőt a boltban veszed át."
+        : "Az élő állat miatt két rendelés lett belőle: a kiszállítandó tételeké, és a boltban átvehetőké."
     )
     if (orders.every((order) => order.payment === "ONLINE_CARD")) {
       intro.push("A kártyás fizetés a kettőre együtt, egy lépésben történt.")
@@ -143,19 +157,32 @@ export const renderOrderPlacedMail = (
   if (mixed) {
     outro.push(`Összesen: ${forint(orders.reduce((sum, order) => sum + order.total, 0))}`)
   }
-  const shipped = orders.filter((order) => !order.pickup)
+  if (orders.some((order) => order.digital)) {
+    outro.push("Az ajándékkártyát e-mailben küldjük el: azonnal, vagy a választott időpontban.")
+  }
+  const allAtStore = orders.every(atStore)
+  const shipped = orders.filter((order) => !atStore(order) && !order.digital)
   if (shipped.length) {
     // an advance bank transfer is packed only after the money has arrived: "we pack your order" would promise it too early
     const transfer = shipped.filter((order) => order.payment === "BANK_TRANSFER")
     outro.push(
       transfer.length === shipped.length
-        ? "A rendelésedet a befizetés beérkezése után állítjuk össze. Követési szám csak a csomag feladása után lesz."
-        : "Összekészítjük a rendelésedet. Követési szám csak a csomag feladása után lesz." +
+        ? "A rendelésedet a befizetés beérkezése után állítjuk össze. A csomagszámot a csomag feladása után küldjük."
+        : "Összekészítjük a rendelésedet. A csomagszámot a csomag feladása után küldjük." +
             (transfer.length ? " Az előre utalással fizetett rendelést a befizetés beérkezése után állítjuk össze." : "")
     )
   }
-  if (orders.some((order) => order.pickup)) {
+  // with no parcel at all the shop says where it is collected; the "ready for pickup" status mail tells when
+  if (allAtStore) {
+    outro.push(
+      orders.some((order) => order.payment === "BANK_TRANSFER")
+        ? "A rendelésedet a befizetés beérkezése után állítjuk össze, és a boltban veszed át. Szólunk, amikor elkészült."
+        : "A rendelésedet a boltban veszed át. Szólunk, amikor elkészült."
+    )
+  } else if (orders.some((order) => order.pickup)) {
     outro.push("Az élő állatos rendelést a boltban veszed át.")
+  } else if (orders.some(atStore)) {
+    outro.push("A rendelésedet a boltban veszed át. Szólunk, amikor elkészült.")
   }
 
   // a company purchase names its company and tax number after the orders (card aba7120c); a private one adds nothing

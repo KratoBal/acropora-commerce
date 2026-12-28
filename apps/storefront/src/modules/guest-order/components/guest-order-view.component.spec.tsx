@@ -221,7 +221,7 @@ describe("an advance received by transfer", () => {
     )
     expect(
       screen.getByTestId("guest-order-balance-reference").textContent,
-    ).toBe("Utalásnál a közleménybe kérjük, írd be ezt a számot: D-CRPR-7")
+    ).toBe("Kérjük, utaláskor a közleménybe írd be ezt a számot: D-CRPR-7")
     unmount()
 
     for (const balance_reference of [null, undefined]) {

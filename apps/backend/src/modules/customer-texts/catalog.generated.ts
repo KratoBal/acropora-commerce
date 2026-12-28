@@ -106,7 +106,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "account.auth.login.title",
     "group": "fiok",
-    "hu": "Bejelentkezés",
+    "hu": "Belépés",
     "en": "Sign in"
   },
   {
@@ -154,7 +154,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "account.auth.login.submit",
     "group": "fiok",
-    "hu": "Bejelentkezés",
+    "hu": "Belépés",
     "en": "Sign in"
   },
   {
@@ -268,7 +268,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "account.auth.reset.toLogin",
     "group": "fiok",
-    "hu": "Bejelentkezés",
+    "hu": "Belépés",
     "en": "Sign in"
   },
   {
@@ -370,7 +370,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "account.auth.register.toLogin",
     "group": "fiok",
-    "hu": "Bejelentkezés",
+    "hu": "Belépés",
     "en": "Sign in"
   },
   {
@@ -502,7 +502,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "account.auth.verify.verifying",
     "group": "fiok",
-    "hu": "Az e-mail-cím ellenőrzése folyamatban...",
+    "hu": "Az e-mail-cím ellenőrzése folyamatban…",
     "en": "Verifying your e-mail address..."
   },
   {
@@ -514,7 +514,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "account.auth.verify.failure",
     "group": "fiok",
-    "hu": "Ez az ellenőrző link érvénytelen vagy lejárt. Jelentkezz be új ellenőrző e-mail kéréséhez.",
+    "hu": "Ez az ellenőrző link érvénytelen vagy lejárt. Jelentkezz be, és kérj új ellenőrző levelet.",
     "en": "This verification link is invalid or has expired. Sign in to ask for a new verification e-mail."
   },
   {
@@ -610,8 +610,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "account.orders.empty",
     "group": "fiok",
-    "hu": "Még nincs rendelésed.",
-    "en": "You have no orders yet."
+    "hu": "A régi webáruházunkban leadott rendeléseid itt nem látszanak.",
+    "en": "Orders placed in our previous webshop are not shown here."
   },
   {
     "key": "account.orders.shop",
@@ -638,6 +638,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "{count} items"
   },
   {
+    "key": "account.orders.itemCountOne",
+    "group": "fiok",
+    "hu": "{count} tétel",
+    "en": "{count} item"
+  },
+  {
     "key": "account.orders.view",
     "group": "fiok",
     "hu": "megtekintés",
@@ -646,7 +652,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "account.orders.pairLine",
     "group": "fiok",
-    "hu": "Egy leadásból: {number}, {kind}",
+    "hu": "Ugyanabból a vásárlásból: {number}, {kind}",
     "en": "From one checkout: {number}, {kind}"
   },
   {
@@ -712,7 +718,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "account.orders.transfer.note",
     "group": "fiok",
-    "hu": "A kérelmet rögzítettük. A jóváhagyó levél küldése még nincs bekötve, ezért az átvételhez kérjük, vedd fel velünk a kapcsolatot.",
+    "hu": "A kérelmet rögzítettük. Az átvételhez írj nekünk a webshop@acropora.hu címre, és segítünk.",
     "en": "We have recorded your request. The confirmation e-mail is not set up yet, so please contact us to complete the transfer."
   },
   {
@@ -736,7 +742,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "account.orders.transfer.acceptLead",
     "group": "fiok",
-    "hu": "A(z) {id} rendelés átvételét akkor fogadjuk el, amikor megnyomod az alábbi gombot.",
+    "hu": "A(z) {id} rendelés átvételét az alábbi gombbal fogadhatod el.",
     "en": "We accept the takeover of order {id} when you press the button below."
   },
   {
@@ -760,7 +766,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "account.orders.transfer.acceptError",
     "group": "fiok",
-    "hu": "Az átadás elfogadása nem sikerült. Próbáld meg újra.",
+    "hu": "Az átvétel elfogadása nem sikerült. Próbáld meg újra.",
     "en": "Accepting the transfer did not work. Please try again."
   },
   {
@@ -772,7 +778,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "account.orders.transfer.declineLead",
     "group": "fiok",
-    "hu": "A(z) {id} rendelés átadását akkor utasítjuk el, amikor megnyomod az alábbi gombot.",
+    "hu": "A(z) {id} rendelés átvételét az alábbi gombbal utasíthatod el.",
     "en": "We decline the transfer of order {id} when you press the button below."
   },
   {
@@ -784,25 +790,25 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "account.orders.transfer.declineDone",
     "group": "fiok",
-    "hu": "Az átadást elutasítottad.",
+    "hu": "Az átvételt elutasítottad.",
     "en": "You declined the transfer."
   },
   {
     "key": "account.orders.transfer.declineDoneLine",
     "group": "fiok",
-    "hu": "A(z) {id} rendelés átadását sikeresen elutasítottad.",
+    "hu": "A(z) {id} rendelés átvételét sikeresen elutasítottad.",
     "en": "You declined the transfer of order {id}."
   },
   {
     "key": "account.orders.transfer.declineError",
     "group": "fiok",
-    "hu": "Az átadás elutasítása nem sikerült. Próbáld meg újra.",
+    "hu": "Az átvétel elutasítása nem sikerült. Próbáld meg újra.",
     "en": "Declining the transfer did not work. Please try again."
   },
   {
     "key": "account.orders.transfer.networkError",
     "group": "fiok",
-    "hu": "Nem kaptunk választ, az átadás nem biztos, hogy megtörtént. Töltsd újra az oldalt, vagy próbáld meg újra.",
+    "hu": "Nem kaptunk választ, az átvétel nem biztos, hogy megtörtént. Töltsd újra az oldalt, vagy próbáld meg újra.",
     "en": "We got no answer, so the transfer may not have happened. Reload the page or try again."
   },
   {
@@ -814,8 +820,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "account.orderStatus.pending_processing",
     "group": "fiok",
-    "hu": "Feldolgozásra vár",
-    "en": "Waiting to be processed"
+    "hu": "Beérkezett",
+    "en": "Received"
   },
   {
     "key": "account.orderStatus.confirmed",
@@ -826,31 +832,31 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "account.orderStatus.stocking",
     "group": "fiok",
-    "hu": "Készletezés alatt",
-    "en": "Being stocked"
+    "hu": "Feldolgozás alatt",
+    "en": "Being prepared"
   },
   {
     "key": "account.orderStatus.out_for_delivery",
     "group": "fiok",
-    "hu": "Kiszállítás",
-    "en": "Out for delivery"
+    "hu": "Úton van",
+    "en": "On its way"
   },
   {
     "key": "account.orderStatus.ready_for_pickup",
     "group": "fiok",
     "hu": "Átvehető",
-    "en": "Ready for pickup"
+    "en": "Ready for collection"
   },
   {
     "key": "account.orderStatus.closed",
     "group": "fiok",
-    "hu": "Megrendelés lezárva",
-    "en": "Order closed"
+    "hu": "Átvéve",
+    "en": "Received by you"
   },
   {
     "key": "account.orderStatus.closed_unsuccessfully",
     "group": "fiok",
-    "hu": "Sikertelenül lezárt rendelés",
+    "hu": "Sikertelenül lezárt",
     "en": "Closed unsuccessfully"
   },
   {
@@ -978,6 +984,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "fiok",
     "hu": "Szállítás",
     "en": "Shipping"
+  },
+  {
+    "key": "account.orderDetails.giftCard",
+    "group": "fiok",
+    "hu": "Ajándékkártya",
+    "en": "Gift card"
   },
   {
     "key": "account.orderDetails.noShippingMethod",
@@ -1138,7 +1150,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "account.error.resetFieldsRequired",
     "group": "fiok",
-    "hu": "Mindkét jelszó mezőt ki kell töltened.",
+    "hu": "Mindkét jelszómezőt ki kell töltened.",
     "en": "You have to fill in both password fields."
   },
   {
@@ -1222,13 +1234,13 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "account.loyaltyWallet.description",
     "group": "fiok",
-    "hu": "Add hozzá a törzskártyádat a telefonod Walletjéhez, és a boltban a telefonodról mutasd meg a QR-kódját: kattints a telefonodnak megfelelő gombra. A pontjaidat a bolt és a webshop közösen gyűjti.",
+    "hu": "Add hozzá a törzskártyádat a telefonod Walletjéhez, és a boltban a telefonodról mutasd meg a QR-kódját. Kattints a telefonodnak megfelelő gombra. A pontjaidat a bolt és a webshop közösen gyűjti.",
     "en": "Add your loyalty card to your phone's Wallet and show its QR code from your phone in the shop: click the button that matches your phone. The shop and the webshop collect your points together."
   },
   {
     "key": "account.loyaltyWallet.descriptionSingle",
     "group": "fiok",
-    "hu": "Add hozzá a törzskártyádat a telefonod Walletjéhez, és a boltban a telefonodról mutasd meg a QR-kódját: kattints a gombra, és a kártya a telefonod Walletjébe kerül. A pontjaidat a bolt és a webshop közösen gyűjti.",
+    "hu": "Add hozzá a törzskártyádat a telefonod Walletjéhez, és a boltban a telefonodról mutasd meg a QR-kódját. Kattints a gombra, és a kártya a telefonod Walletjébe kerül. A pontjaidat a bolt és a webshop közösen gyűjti.",
     "en": "Add your loyalty card to your phone's Wallet and show its QR code from your phone in the shop: click the button and the card goes to your phone's Wallet. The shop and the webshop collect your points together."
   },
   {
@@ -1252,8 +1264,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "account.loyaltyWallet.noCard",
     "group": "fiok",
-    "hu": "Még nincs törzskártyád. Ez nem hiba: kérd a boltban.",
-    "en": "You don't have a loyalty card yet. That's not an error: ask for one in the shop."
+    "hu": "Még nincs törzskártyád. A boltban tudsz kérni.",
+    "en": "You don't have a loyalty card yet. You can ask for one in the shop."
   },
   {
     "key": "account.loyaltyWallet.unavailable",
@@ -1330,8 +1342,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "account.delete.keeps",
     "group": "fiok",
-    "hu": "a rendeléseid és a számláid megmaradnak, mert a jogszabály szerint 8 évig meg kell őriznünk őket;",
-    "en": "your orders and invoices stay, because the law makes us keep them for 8 years;"
+    "hu": "a rendeléseid és a számláid megmaradnak; a számlákat a jogszabály szerint 8 évig meg kell őriznünk;",
+    "en": "your orders and invoices stay; the law makes us keep the invoices for 8 years;"
   },
   {
     "key": "account.delete.points",
@@ -1342,7 +1354,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "account.delete.newsletter",
     "group": "fiok",
-    "hu": "leiratkozunk a hírlevélről;",
+    "hu": "leiratkoztatunk a hírlevélről;",
     "en": "you are unsubscribed from the newsletter;"
   },
   {
@@ -1780,7 +1792,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "cookieConsent.marketing",
     "group": "suti",
-    "hu": "Marketingcélú",
+    "hu": "Marketing",
     "en": "Marketing"
   },
   {
@@ -1804,7 +1816,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "newsletter.text",
     "group": "hirlevel",
-    "hu": "Iratkozz fel a hírlevelünkre és értesülj elsőként az újdonságokról, akciókról, ajánlatokról!",
+    "hu": "Iratkozz fel a hírlevelünkre, és értesülj elsőként az újdonságokról, akciókról, ajánlatokról!",
     "en": "Subscribe to our newsletter and be the first to hear about news, sales and offers!"
   },
   {
@@ -1966,13 +1978,13 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "stockAlert.text",
     "group": "hirlevel",
-    "hu": "Add meg az e-mail címedet, és értesítünk, amikor ilyen fajt újra kapunk.",
+    "hu": "Add meg az e-mail-címedet, és értesítünk, amikor ilyen fajt újra kapunk.",
     "en": "Leave your e-mail address and we will let you know when this species is in stock again."
   },
   {
     "key": "stockAlert.email",
     "group": "hirlevel",
-    "hu": "E-mail cím",
+    "hu": "E-mail-cím",
     "en": "E-mail address"
   },
   {
@@ -2008,7 +2020,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "stockAlert.productText",
     "group": "hirlevel",
-    "hu": "Add meg az e-mail címedet, és értesítünk, amikor ez a termék megérkezik.",
+    "hu": "Add meg az e-mail-címedet, és értesítünk, amikor ez a termék megérkezik.",
     "en": "Leave your e-mail address and we will let you know when this product arrives."
   },
   {
@@ -2026,7 +2038,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "stockAlert.errorEmail",
     "group": "hirlevel",
-    "hu": "Ellenőrizd az e-mail címet, valami hiányzik belőle.",
+    "hu": "Ellenőrizd az e-mail-címet, valami hiányzik belőle.",
     "en": "Check the e-mail address, something is missing from it."
   },
   {
@@ -2044,13 +2056,13 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "stockAlert.errorOff",
     "group": "hirlevel",
-    "hu": "Az értesítés-kérés most nem elérhető.",
+    "hu": "Az értesítéskérés most nem elérhető.",
     "en": "Notifications are not available right now."
   },
   {
     "key": "stockAlert.errorFailed",
     "group": "hirlevel",
-    "hu": "Az értesítés-kérés most nem sikerült. Próbáld újra később.",
+    "hu": "Az értesítéskérés most nem sikerült. Próbáld újra később.",
     "en": "The request did not work. Please try again later."
   },
   {
@@ -2098,7 +2110,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "stockAlertLink.confirmTitle",
     "group": "hirlevel",
-    "hu": "Értesítés-kérés megerősítése",
+    "hu": "Értesítéskérés megerősítése",
     "en": "Confirm your notification request"
   },
   {
@@ -2110,13 +2122,13 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "stockAlertLink.confirmButton",
     "group": "hirlevel",
-    "hu": "Megerősítem az értesítés-kérést",
+    "hu": "Megerősítem az értesítéskérést",
     "en": "Confirm the request"
   },
   {
     "key": "stockAlertLink.confirmed",
     "group": "hirlevel",
-    "hu": "Köszönjük, az értesítés-kérésed megerősítve.",
+    "hu": "Köszönjük, az értesítéskérésed megerősítve.",
     "en": "Thank you, your notification request is confirmed."
   },
   {
@@ -2176,8 +2188,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "giftCardPage.lead",
     "group": "penztar",
-    "hu": "Lepj meg valakit tengeri akvarisztikai ajándékkal: a kártyát e-mailben küldjük, és a webshopban bármire beváltható.",
-    "en": "Surprise someone with a marine aquarium gift: we send the card by e-mail, and it pays for anything in the shop."
+    "hu": "Lepj meg valakit tengeri akvarisztikai ajándékkal: a kártyát e-mailben küldjük, és a webshopban beváltható.",
+    "en": "Surprise someone with a marine aquarium gift: we send the card by e-mail, and it can be used in the shop."
   },
   {
     "key": "giftCardPage.designHeading",
@@ -2356,7 +2368,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "giftCardPage.errorSendAt",
     "group": "penztar",
-    "hu": "A küldés időpontja most és egy év múlva közötti lehet.",
+    "hu": "A küldés időpontja nem lehet múltbeli, és legfeljebb egy év múlva lehet.",
     "en": "The time to send it can be from now to a year from now."
   },
   {
@@ -2404,7 +2416,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "cartPage.shippingPending",
     "group": "penztar",
-    "hu": "Az összeg még az előzőleg választott szállítási móddal számol: válaszd ki a csomagpontot.",
+    "hu": "Az összegben még az előzőleg választott szállítási mód szerepel: válaszd ki az átvételi pontot.",
     "en": "The total still counts the shipping method chosen before: choose the parcel point."
   },
   {
@@ -2452,7 +2464,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "cartPage.shipFixFromHeavySub",
     "group": "penztar",
-    "hu": "{fee}, {limit}-tól ingyenes (a nehéz áru szállítása fizetős)",
+    "hu": "{fee}, {limit}-tól ingyenes (a nehézáru szállítása fizetős)",
     "en": "{fee}, free from {limit} (shipping of heavy items is charged)"
   },
   {
@@ -2464,7 +2476,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "cartPage.shipFromAddressHeavySub",
     "group": "penztar",
-    "hu": "{limit}-tól ingyenes (a nehéz áru szállítása fizetős); a díjat a cím megadása után mutatjuk",
+    "hu": "{limit}-tól ingyenes (a nehézáru szállítása fizetős); a díjat a cím megadása után mutatjuk",
     "en": "Free from {limit} (shipping of heavy items is charged); the fee is shown after you enter your address"
   },
   {
@@ -2482,7 +2494,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "cartPage.shipReachedHeavySub",
     "group": "penztar",
-    "hu": "{limit}-tól ingyenes (a nehéz áru szállítása fizetős)",
+    "hu": "{limit}-tól ingyenes (a nehézáru szállítása fizetős)",
     "en": "Free from {limit} (shipping of heavy items is charged)"
   },
   {
@@ -2530,8 +2542,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "cartPage.atvetelFoxpost",
     "group": "penztar",
-    "hu": "Foxpost csomagpont",
-    "en": "Foxpost parcel point"
+    "hu": "Foxpost automata",
+    "en": "Foxpost locker"
   },
   {
     "key": "cartPage.holdMine",
@@ -2656,7 +2668,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "cartPage.vatNote",
     "group": "penztar",
-    "hu": "Az árak bruttó árak, 27% áfával.",
+    "hu": "Az árak a 27% áfát tartalmazzák.",
     "en": "Prices include 27% VAT."
   },
   {
@@ -2752,7 +2764,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "cartPage.signInButton",
     "group": "penztar",
-    "hu": "Bejelentkezés",
+    "hu": "Belépés",
     "en": "Sign in"
   },
   {
@@ -2776,7 +2788,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "cartPage.atvetelFutarResz",
     "group": "penztar",
-    "hu": "A futár-módok csak a kiszállítandó rendelésre vonatkoznak; az élő állatot a boltban veszed át.",
+    "hu": "A futáros szállítási módok csak a kiszállítandó rendelésre vonatkoznak; az élő állatot a boltban veszed át.",
     "en": "The courier options apply only to the order that is delivered; you collect the live animal in the shop."
   },
   {
@@ -2806,7 +2818,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "cartPage.pickupReason",
     "group": "penztar",
-    "hu": "Egy élő példányt nem adunk fel csomagként, ezért ezt a rendelést a boltban veszed át.",
+    "hu": "Élő példányt nem adunk fel csomagban, ezért ezt a rendelést a boltban veszed át.",
     "en": "We do not ship a live animal as a parcel, so you collect this order in the shop."
   },
   {
@@ -2818,7 +2830,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "cartPage.shopHours",
     "group": "penztar",
-    "hu": "Kedd–Péntek 10–18, Szombat 10–14",
+    "hu": "kedd–péntek 10–18, szombat 10–14",
     "en": "Tue–Fri 10–18, Sat 10–14"
   },
   {
@@ -2950,7 +2962,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "cartPage.emptyOfferConsumables",
     "group": "penztar",
-    "hu": "Só, teszt, tápszer",
+    "hu": "Só, teszt, táp",
     "en": "Salt, tests, food"
   },
   {
@@ -3040,8 +3052,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "cartPage.discountInvalid",
     "group": "penztar",
-    "hu": "Ez a kedvezménykód nem érvényes.",
-    "en": "This discount code is not valid."
+    "hu": "Ez a kedvezménykód nem érvényes. A régi webáruházunk kódjai itt nem használhatók.",
+    "en": "This discount code is not valid. Codes from our previous webshop cannot be used here."
   },
   {
     "key": "cartPage.discountUnavailable",
@@ -3058,8 +3070,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "cartPage.giftCardInvalid",
     "group": "penztar",
-    "hu": "Ez az ajándékkártya nem használható: hibás a kód, lejárt, ki van kapcsolva, vagy nincs rajta egyenleg.",
-    "en": "This gift card cannot be used: the code is wrong, it has expired, it is disabled, or it has no balance."
+    "hu": "Ez az ajándékkártya nem használható: hibás a kód, lejárt, ki van kapcsolva, vagy nincs rajta egyenleg. A régi webáruházunk kódjai itt nem használhatók.",
+    "en": "This gift card cannot be used: the code is wrong, it has expired, it is disabled, or it has no balance. Codes from our previous webshop cannot be used here."
   },
   {
     "key": "cartPage.giftCardUnavailable",
@@ -3118,7 +3130,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "cartPage.transferPending",
     "group": "penztar",
-    "hu": "Átvitel folyamatban...",
+    "hu": "Átvitel folyamatban…",
     "en": "Moving your cart..."
   },
   {
@@ -3184,7 +3196,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "checkoutPage.savedAddressNamed",
     "group": "penztar",
-    "hu": "Szia {name}! Használod valamelyik mentett címedet?",
+    "hu": "Szia, {name}! Használod valamelyik mentett címedet?",
     "en": "Hi {name}, do you want to use one of your saved addresses?"
   },
   {
@@ -3292,7 +3304,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "checkoutPage.companyPurchaseLead",
     "group": "penztar",
-    "hu": "A cég nevét a cégnév mezőben add meg, és add meg az adószámot is.",
+    "hu": "A cégnév mezőbe a cég nevét írd, és add meg az adószámot is.",
     "en": "Enter the company name in the company field, and the tax number."
   },
   {
@@ -3382,7 +3394,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "checkoutShipping.storeLead",
     "group": "penztar",
-    "hu": "Válassz egy közeli üzletet",
+    "hu": "Itt veheted át:",
     "en": "Choose a store near you"
   },
   {
@@ -3408,6 +3420,30 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "penztar",
     "hu": "A továbblépéshez válaszd ki az átvételi pontot.",
     "en": "Choose a pickup point to continue."
+  },
+  {
+    "key": "checkoutShipping.phoneHint",
+    "group": "penztar",
+    "hu": "A futár ezen a számon ér el.",
+    "en": "The courier will reach you on this number."
+  },
+  {
+    "key": "checkoutShipping.phoneFirst",
+    "group": "penztar",
+    "hu": "A továbblépéshez add meg a telefonszámodat.",
+    "en": "Add your phone number to continue."
+  },
+  {
+    "key": "checkoutShipping.phoneInvalid",
+    "group": "penztar",
+    "hu": "Ez nem tűnik telefonszámnak (például +36 20 123 4567).",
+    "en": "This does not look like a phone number (for example +36 20 123 4567)."
+  },
+  {
+    "key": "checkoutShipping.errorPhoneSave",
+    "group": "penztar",
+    "hu": "A telefonszámot most nem sikerült elmenteni. Próbáld újra.",
+    "en": "We could not save the phone number just now. Try again."
   },
   {
     "key": "checkoutShipping.summaryMode",
@@ -3442,14 +3478,14 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "checkoutShipping.modeFoxpostText",
     "group": "penztar",
-    "hu": "FOXPOST automata vagy átvételi pont · 1–2 munkanap",
-    "en": "FOXPOST locker or pickup point · 1–2 working days"
+    "hu": "Foxpost automata vagy átvételi pont · 1–2 munkanap",
+    "en": "Foxpost locker or pickup point · 1–2 working days"
   },
   {
     "key": "checkoutShipping.modeFoxpostWaitingText",
     "group": "penztar",
-    "hu": "FOXPOST automata vagy átvételi pont · az érkezésről értesítünk",
-    "en": "FOXPOST locker or pickup point · we will let you know when it arrives"
+    "hu": "Foxpost automata vagy átvételi pont · az érkezésről értesítünk",
+    "en": "Foxpost locker or pickup point · we will let you know when it arrives"
   },
   {
     "key": "checkoutShipping.modeGlsPoint",
@@ -3578,6 +3614,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Could not load the MPL points."
   },
   {
+    "key": "checkoutShipping.tooManySearches",
+    "group": "penztar",
+    "hu": "Túl sok keresés, próbáld újra pár perc múlva.",
+    "en": "Too many searches, please try again in a few minutes."
+  },
+  {
     "key": "checkoutShipping.errorRejected",
     "group": "penztar",
     "hu": "Ezt a szállítási módot nem tudtuk beállítani. Válassz másikat.",
@@ -3634,8 +3676,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "checkoutShipping.foxpostIntro",
     "group": "penztar",
-    "hu": "A FOXPOST hivatalos térképes keresője nyílik meg. A hálózat FOXPOST automatákat, Z-BOX automatákat és Z-Pont átvevőhelyeket is tartalmaz.",
-    "en": "The official FOXPOST map finder opens. The network includes FOXPOST lockers, Z-BOX lockers and Z-Pont pickup places."
+    "hu": "A Foxpost hivatalos térképes keresője nyílik meg. A hálózat Foxpost automatákat, Z-BOX automatákat és Z-Pont átvevőhelyeket is tartalmaz.",
+    "en": "The official Foxpost map finder opens. The network includes Foxpost lockers, Z-BOX lockers and Z-Pont pickup places."
   },
   {
     "key": "checkoutShipping.glsIntro",
@@ -3682,14 +3724,14 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "checkoutShipping.foxpostLoading",
     "group": "penztar",
-    "hu": "A FOXPOST térképes kereső betöltése…",
-    "en": "Loading the FOXPOST map finder…"
+    "hu": "A Foxpost térképes kereső betöltése…",
+    "en": "Loading the Foxpost map finder…"
   },
   {
     "key": "checkoutShipping.foxpostFrameTitle",
     "group": "penztar",
-    "hu": "FOXPOST térképes átvételipont-kereső",
-    "en": "FOXPOST map finder for pickup points"
+    "hu": "Foxpost térképes átvételipont-kereső",
+    "en": "Foxpost map finder for pickup points"
   },
   {
     "key": "checkoutShipping.foxpostToList",
@@ -3718,13 +3760,13 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "checkoutShipping.pickedPoint",
     "group": "penztar",
-    "hu": "Kiválasztott csomagpont: {name}",
+    "hu": "Kiválasztott átvételi pont: {name}",
     "en": "Selected pickup point: {name}"
   },
   {
     "key": "checkoutShipping.chooseHint",
     "group": "penztar",
-    "hu": "Válaszd ki, melyik {provider} csomagpontba kéred a csomagot.",
+    "hu": "Válaszd ki, melyik {provider} átvételi pontra kéred a csomagot.",
     "en": "Choose which {provider} pickup point should get your parcel."
   },
   {
@@ -3742,7 +3784,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "checkoutShipping.unavailable",
     "group": "penztar",
-    "hu": "A {provider} csomagpontjai most nem érhetők el. Válassz másik szállítási módot.",
+    "hu": "A {provider} átvételi pontjai most nem érhetők el. Válassz másik szállítási módot.",
     "en": "The {provider} pickup points are not available right now. Choose another shipping method."
   },
   {
@@ -3880,8 +3922,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "checkoutShipping.typeFoxpost",
     "group": "penztar",
-    "hu": "FOXPOST automata",
-    "en": "FOXPOST locker"
+    "hu": "Foxpost automata",
+    "en": "Foxpost locker"
   },
   {
     "key": "checkoutShipping.typeZpoint",
@@ -3894,6 +3936,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "penztar",
     "hu": "Válaszd ki a fizetési módot. A rendelési, számlázási és szállítási adataid már rögzítve vannak.",
     "en": "Choose how you pay. Your order, billing and shipping details are already saved."
+  },
+  {
+    "key": "checkoutPayment.leadDigital",
+    "group": "penztar",
+    "hu": "Válaszd ki a fizetési módot. A rendelési és számlázási adataid már rögzítve vannak.",
+    "en": "Choose how you pay. Your order and billing details are already saved."
   },
   {
     "key": "checkoutPayment.cardMode",
@@ -3928,7 +3976,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "checkoutPayment.cardGroups",
     "group": "penztar",
-    "hu": "Szállítási csoportok",
+    "hu": "Szállítások",
     "en": "Shipping groups"
   },
   {
@@ -4052,6 +4100,18 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Pay by cash or card on pickup at the GLS pickup point."
   },
   {
+    "key": "checkoutPayment.codGlsPontKartya",
+    "group": "penztar",
+    "hu": "Fizetés bankkártyával átvételkor a GLS csomagpontban.",
+    "en": "Pay by card on pickup at the GLS pickup point."
+  },
+  {
+    "key": "checkoutPayment.codGlsPontKeszpenz",
+    "group": "penztar",
+    "hu": "Fizetés készpénzzel átvételkor a GLS csomagpontban.",
+    "en": "Pay in cash on pickup at the GLS pickup point."
+  },
+  {
     "key": "checkoutPayment.codFutar",
     "group": "penztar",
     "hu": "Fizetés készpénzzel vagy bankkártyával átvételkor a futárnál.",
@@ -4084,7 +4144,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "checkoutPayment.modeTransferText",
     "group": "penztar",
-    "hu": "Díjbekérő emailben, 8 napos fizetési határidővel",
+    "hu": "Díjbekérő e-mailben, 8 napos fizetési határidővel",
     "en": "Proforma invoice by email, payable within 8 days"
   },
   {
@@ -4102,7 +4162,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "checkoutPayment.codGiftCardPartial",
     "group": "penztar",
-    "hu": "Az ajándékkártyád a díjat is fedezi, ameddig az egyenlege tart. Amit nem fed, azt átvételkor fizeted a futárnak.",
+    "hu": "Az ajándékkártyád a díjat is fedezi, ameddig az egyenlege tart. Amit nem fedez, azt átvételkor fizeted a futárnak.",
     "en": "Your gift card covers the fee too, as long as your balance lasts. You pay the rest to the courier on delivery."
   },
   {
@@ -4270,7 +4330,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "checkoutPayment.cardDeclined",
     "group": "penztar",
-    "hu": "A kártyás fizetés nem sikerült. Próbáld újra vagy válassz másik fizetési módot.",
+    "hu": "A kártyás fizetés nem sikerült. Próbáld újra, vagy válassz másik fizetési módot.",
     "en": "The card payment did not go through. Try again or choose another payment method."
   },
   {
@@ -4396,19 +4456,19 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "checkoutPayment.errOrderFailed",
     "group": "penztar",
-    "hu": "A rendelés leadása most nem sikerült. Mielőtt újra próbálod, nézd meg a rendeléseid között, hogy megérkezett-e.",
+    "hu": "A rendelés leadása most nem sikerült. Mielőtt újra próbálod, nézd meg a rendeléseid között, hogy létrejött-e.",
     "en": "Placing the order failed just now. Before you try again, check your orders to see whether it arrived."
   },
   {
     "key": "checkoutPayment.errPieceHeld",
     "group": "penztar",
-    "hu": "Ezt a darabot közben egy másik kosár tartja, ezért most nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot.",
+    "hu": "Ez a darab most egy másik vevő kosarában van, ezért nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot.",
     "en": "Another cart is holding this piece right now, so you cannot order it yet. Try again later or choose a similar piece."
   },
   {
     "key": "checkoutPayment.errPieceHeldNamed",
     "group": "penztar",
-    "hu": "{title}: ezt a darabot közben egy másik kosár tartja, ezért most nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot.",
+    "hu": "{title}: ez a darab most egy másik vevő kosarában van, ezért nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot.",
     "en": "{title}: another cart is holding this piece right now, so you cannot order it yet. Try again later or choose a similar piece."
   },
   {
@@ -4416,6 +4476,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "penztar",
     "hu": "Ezt a kupont nem tudod felhasználni, mert saját kedvezményed van. Vedd le a kupont a kosárból, és próbáld újra.",
     "en": "You cannot use this coupon, because you have your own discount. Remove the coupon from the cart and try again."
+  },
+  {
+    "key": "checkoutPayment.errPhoneMissing",
+    "group": "penztar",
+    "hu": "A futáros és csomagpontos szállításhoz telefonszám kell. Menj vissza a Szállítás lépéshez, és add meg.",
+    "en": "Courier and pickup point deliveries need a phone number. Go back to the Delivery step and add it."
   },
   {
     "key": "checkoutPayment.errPriceChanged",
@@ -4552,19 +4618,19 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "orderConfirmed.nextStep",
     "group": "rendeles-leadva",
-    "hu": "Összekészítjük a csomagot. A követési szám akkor jelenik meg, amikor a csomagot feladtuk.",
+    "hu": "Összekészítjük a csomagot. A csomagszám akkor jelenik meg, amikor a csomagot feladtuk.",
     "en": "We pack your parcel. The tracking number appears when we have dispatched the parcel."
   },
   {
     "key": "orderConfirmed.nextStepGls",
     "group": "rendeles-leadva",
-    "hu": "Összekészítjük a csomagot. A GLS követési szám akkor jelenik meg, amikor a csomagot feladtuk.",
+    "hu": "Összekészítjük a csomagot. A GLS csomagszám akkor jelenik meg, amikor a csomagot feladtuk.",
     "en": "We pack your parcel. The GLS tracking number appears when we have dispatched the parcel."
   },
   {
     "key": "orderConfirmed.nextStepTransfer",
     "group": "rendeles-leadva",
-    "hu": "A díjbekérőt e-mailben küldjük, 8 napos fizetési határidővel. A csomagot a befizetés beérkezése után állítjuk össze; a követési szám akkor jelenik meg, amikor feladtuk.",
+    "hu": "A díjbekérőt e-mailben küldjük, 8 napos fizetési határidővel. A csomagot a befizetés beérkezése után állítjuk össze; a csomagszám akkor jelenik meg, amikor feladtuk.",
     "en": "We send the proforma invoice by e-mail, with an 8-day payment deadline. We pack your parcel once the payment has arrived; the tracking number appears when we have dispatched it."
   },
   {
@@ -4736,6 +4802,24 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "{n}. Order to be delivered"
   },
   {
+    "key": "orderConfirmed.labelGiftCard",
+    "group": "rendeles-leadva",
+    "hu": "{n}. Ajándékkártya",
+    "en": "{n}. Gift card"
+  },
+  {
+    "key": "orderConfirmed.giftCardByEmail",
+    "group": "rendeles-leadva",
+    "hu": "E-mailben küldjük",
+    "en": "Sent by e-mail"
+  },
+  {
+    "key": "orderConfirmed.nextStepGiftCard",
+    "group": "rendeles-leadva",
+    "hu": "Az ajándékkártyát e-mailben küldjük el: azonnal, vagy a választott időpontban.",
+    "en": "We send the gift card by e-mail: right away, or at the time you chose."
+  },
+  {
     "key": "orderConfirmed.shopName",
     "group": "rendeles-leadva",
     "hu": "Acropora üzlet",
@@ -4756,7 +4840,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "guestOrder.intro",
     "group": "rendeles-allapota",
-    "hu": "Add meg a rendelésszámot és a vásárláskor használt e-mail címet, és megmutatjuk a rendelésed állapotát.",
+    "hu": "Add meg a rendelésszámot és a vásárláskor használt e-mail-címet, és megmutatjuk a rendelésed állapotát.",
     "en": "Enter the order number and the e-mail address you used when you ordered, and we will show you the status of your order."
   },
   {
@@ -4774,7 +4858,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "guestOrder.emailLabel",
     "group": "rendeles-allapota",
-    "hu": "E-mail cím",
+    "hu": "E-mail-cím",
     "en": "E-mail address"
   },
   {
@@ -4804,7 +4888,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "guestOrder.errorEmail",
     "group": "rendeles-allapota",
-    "hu": "Ellenőrizd az e-mail címet, valami hiányzik belőle.",
+    "hu": "Ellenőrizd az e-mail-címet, valami hiányzik belőle.",
     "en": "Please check the e-mail address, something is missing."
   },
   {
@@ -4816,7 +4900,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "guestOrder.errorNotFound",
     "group": "rendeles-allapota",
-    "hu": "Nem találtuk a rendelést ezekkel az adatokkal. Ellenőrizd a rendelésszámot és az e-mail címet, vagy írj nekünk: webshop@acropora.hu.",
+    "hu": "Nem találtuk a rendelést ezekkel az adatokkal. Ellenőrizd a rendelésszámot és az e-mail-címet, vagy írj nekünk: webshop@acropora.hu.",
     "en": "We could not find the order with these details. Please check the order number and the e-mail address, or write to us: webshop@acropora.hu."
   },
   {
@@ -4840,7 +4924,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "guestOrder.splitNotice",
     "group": "rendeles-allapota",
-    "hu": "Ez a vásárlás két rendelésből áll, mert élő állat is volt benne. Az egyiket kiszállítjuk, a másik élő állatokat a boltban veheted át.",
+    "hu": "Ez a vásárlás két rendelésből áll, mert élő állat is volt benne. Az egyiket kiszállítjuk, a másikat, az élő állatokat a boltban veheted át.",
     "en": "This purchase consists of two orders, because it included live animals. One is delivered to you; the live animals can be collected in the store."
   },
   {
@@ -5122,7 +5206,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "guestOrder.payment.advanceReceived.reference",
     "group": "rendeles-allapota",
-    "hu": "Utalásnál a közleménybe kérjük, írd be ezt a számot: {proformaNumber}",
+    "hu": "Kérjük, utaláskor a közleménybe írd be ezt a számot: {proformaNumber}",
     "en": "When you transfer it, please write this number in the payment reference: {proformaNumber}"
   },
   {
@@ -5458,7 +5542,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "guestOrder.problem.errorItems",
     "group": "hibabejelentes",
-    "hu": "Jelöld meg legalább egy terméket.",
+    "hu": "Jelölj meg legalább egy terméket.",
     "en": "Mark at least one product."
   },
   {

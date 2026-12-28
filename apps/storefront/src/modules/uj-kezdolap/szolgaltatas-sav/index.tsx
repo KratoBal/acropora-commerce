@@ -1,4 +1,4 @@
-import { CEG, CEG_NYITVA } from "@lib/ceg"
+import { boltiNyitva, CEG } from "@lib/ceg"
 import { translator } from "@lib/i18n/dictionary"
 import { localeOf } from "@lib/i18n/locale"
 
@@ -37,7 +37,10 @@ export default function SzolgaltatasSav({
   const csempek = [
     [t("ujKezdolap.adviceTitle"), t("ujKezdolap.adviceText")],
     ...(szallitas ? [szallitas] : []),
-    [t("ujKezdolap.pickupTitle"), `${CEG.cim} · ${CEG_NYITVA.join(", ")}`],
+    [
+      t("ujKezdolap.pickupTitle"),
+      `${CEG.cim} · ${boltiNyitva(localeOf(countryCode))}`,
+    ],
     [t("ujKezdolap.serviceTitle"), t("ujKezdolap.serviceText")],
   ] as const
   return (

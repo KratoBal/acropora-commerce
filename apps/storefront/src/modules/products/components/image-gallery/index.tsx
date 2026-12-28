@@ -10,6 +10,7 @@ import UniquePieceBadge, {
 } from "@modules/products/components/unique-piece-badge"
 
 import { KEP_ARANY_OSZTALY, TovabbiKepek } from "./kep-meret"
+import { KepSarok, useKepArany } from "./kep-sarok"
 import { useLocale } from "@lib/i18n/use-translate"
 import { translator } from "@lib/i18n/dictionary"
 import { kepAlt } from "./kep-alt"
@@ -25,6 +26,8 @@ type ImageGalleryProps = {
    * hanem díszítés, és a lefelé görgető vevő ugyanazt olvasná ötször.
    */
   uniquePiece?: boolean
+  /** Az egyedi darab mar nem veheto meg: a jelveny szurke "Nem elerheto", a kep alatti igeret elmarad. */
+  elkelt?: boolean
   /** a kepek sajat alt-ja URL szerint (`kepAltok`, SEO P0 PR 9) */
   altok?: Record<string, string>
   /**
@@ -80,6 +83,7 @@ type ImageGalleryProps = {
 const ImageGallery = ({
   images,
   uniquePiece = false,
+  elkelt = false,
   nev,
   altok,
   igeretOsztaly = "",
@@ -88,6 +92,7 @@ const ImageGallery = ({
   const t = translator(locale)
   const [kivalasztott, setKivalasztott] = useState(0)
   const nagy = images[kivalasztott] ?? images[0]
+  const { arany, olvas } = useKepArany(nagy?.url)
 
   return (
     <div className="flex items-start relative">
@@ -138,11 +143,11 @@ const ImageGallery = ({
             id={nagy.id}
             data-testid="nagy-kep"
           >
-            {uniquePiece && <UniquePieceBadge locale={locale} />}
             {!!nagy.url && (
               <Image
                 src={nagy.url}
                 priority
+                onLoad={(e) => olvas(e.currentTarget)}
                 // a `priority`-bol a Next nem tesz `fetchpriority`-t (ugyanez
                 // a `kep-blokk.tsx`-ben): ez a lap LCP-eleme, az elo allat
                 // lapjan is (a #546 CI fogta meg, az elso elo allat mintan)
@@ -190,6 +195,11 @@ const ImageGallery = ({
                 }}
               />
             )}
+            {uniquePiece && (
+              <KepSarok arany={arany}>
+                <UniquePieceBadge locale={locale} elkelt={elkelt} />
+              </KepSarok>
+            )}
           </div>
         )}
 
@@ -210,7 +220,7 @@ const ImageGallery = ({
           A jelvény a kép sarkában, ez a galéria alatt: a kettő külön helyen, mert
           a jelvény jelöl, ez pedig magyaráz.
         */}
-        {uniquePiece && (
+        {uniquePiece && !elkelt && (
           <UniquePiecePromise
             className={`mt-1 ${igeretOsztaly}`.trim()}
             locale={locale}

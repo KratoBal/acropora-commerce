@@ -18,7 +18,7 @@ export type ShopFacts = {
 const NAMES: Partial<Record<ShippingOptionRole, { name: string; note?: string }>> = {
   GLS_NORMAL: { name: "GLS házhozszállítás vagy csomagpont" },
   GLS_HEAVY: { name: "GLS nehézáru szállítás", note: "Csak nehéz vagy nagy termékre; hogy melyikre, azt a termék lapja mondja meg." },
-  FOXPOST: { name: "Foxpost csomagpont" },
+  FOXPOST: { name: "Foxpost automata" },
   MPL_HOME: { name: "MPL házhozszállítás" },
   MPL_POSTAPONT: { name: "MPL Postapont" },
   MPL_LOCKER: { name: "MPL csomagautomata" },

@@ -72,7 +72,7 @@ describe("a kosár oldal az ingyenes szállítás sávjával", () => {
       (
         screen.getByTestId("ingyenes-szallitas-szoveg").textContent ?? ""
       ).replace(/\s/g, ""),
-    ).toBe("Még17500Ftazingyenesszállításig(Foxpostcsomagpont)")
+    ).toBe("Még17500Ftazingyenesszállításig(Foxpostautomata)")
     // between the step indicator and the title: the indicator is the navigation, the bar speaks of the contents
     const sorrend = Array.from(screen.getByTestId("x-items").children)
     const jelzo = screen.getByTestId("x-lepesjelzo")
@@ -100,6 +100,35 @@ describe("a kosár oldal az ingyenes szállítás sávjával", () => {
     expect(screen.queryByTestId("ingyenes-szallitas-sav")).toBeNull()
     cleanup()
     lap({ sorok: [FOX], arukOsszege: null })
+    expect(screen.queryByTestId("ingyenes-szallitas-sav")).toBeNull()
+  })
+})
+
+// card 125456f5: a gift card goes by e-mail, so no free-shipping bar is drawn over it
+describe("a csak ajándékkártyás kosár oldala", () => {
+  it("has no free-shipping bar, even with the shop's lines and a total", () => {
+    render(
+      <CartTemplate
+        cart={
+          {
+            ...(KOSAR as object),
+            items: [
+              {
+                id: "i1",
+                quantity: 1,
+                metadata: { acropora_line_item_kind: "gift_card" },
+              },
+            ],
+          } as never
+        }
+        customer={null}
+        countryCode="hu"
+        a2={{
+          szallitas: { sorok: [FOX], arukOsszege: 12500 } as never,
+          t: translator("hu"),
+        }}
+      />,
+    )
     expect(screen.queryByTestId("ingyenes-szallitas-sav")).toBeNull()
   })
 })

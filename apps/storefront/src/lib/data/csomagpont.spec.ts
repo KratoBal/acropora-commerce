@@ -366,10 +366,12 @@ describe("az MPL-keresés látogatónkénti korlátja", () => {
       expect(
         (await searchMplPickupPoints(`varos${i}`, "so_posta")).elerheto,
       ).toBe(true)
+    // a korlát nem betöltési hiba: a választó mást ír ki rá
     expect(await searchMplPickupPoints("tobb", "so_posta")).toEqual({
       elerheto: false,
       pontok: [],
       talalat: 0,
+      tulSok: true,
     })
     expect(sdk.client.fetch).toHaveBeenCalledTimes(MPL_PONT_KORLAT.max)
     latogato.ip = "198.51.100.9"
@@ -384,5 +386,17 @@ describe("az MPL-keresés látogatónkénti korlátja", () => {
       MPL_PONT_KORLAT.max + 1 + MPL_PONT_KORLAT.max + 2,
     )
     latogato.ip = null
+  })
+
+  it("a háttér 429-e is „túl sok”, más hibája betöltési hiba", async () => {
+    latogato.ip = null
+    sdk.client.fetch.mockRejectedValueOnce({ status: 429 })
+    expect((await searchMplPickupPoints("Szeged", "so_posta")).tulSok).toBe(
+      true,
+    )
+    sdk.client.fetch.mockRejectedValueOnce({ status: 503 })
+    expect(
+      (await searchMplPickupPoints("Szeged", "so_posta")).tulSok,
+    ).toBeUndefined()
   })
 })

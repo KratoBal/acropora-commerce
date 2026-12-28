@@ -6,9 +6,10 @@ import {
 } from "@lib/data/google-login"
 import { useTranslate } from "@lib/i18n/use-translate"
 import { authHibaFelirat } from "@lib/util/auth-hiba"
+import { visszaKulcsE } from "@lib/util/belepes-vissza"
 import type { GoogleElotolt } from "@lib/util/google-login"
 import { useA2 } from "@modules/common/a2-context"
-import { useParams } from "next/navigation"
+import { useParams, useSearchParams } from "next/navigation"
 import { useActionState } from "react"
 
 import { AuthGomb, AuthHiba, AuthMezo } from "../auth"
@@ -27,6 +28,11 @@ export default function GoogleElotoltUrlap({
   const t = useTranslate()
   const a2 = useA2()
   const { countryCode } = useParams() as { countryCode: string }
+  // ahonnan a vevo jott (kartya 125456f5): mindket urlap tovabbviszi
+  const vissza = useSearchParams().get("vissza")
+  const visszaMezo = visszaKulcsE(vissza) ? (
+    <input type="hidden" name="vissza" value={vissza} />
+  ) : null
   const [allapot, formAction] = useActionState(googleRegisztracioKuld, null)
   const nevek = allapot?.ertekek ?? elotolt
   return (
@@ -37,6 +43,7 @@ export default function GoogleElotoltUrlap({
         data-testid="google-elotolt-urlap"
       >
         <input type="hidden" name="kozeg" value={countryCode} />
+        {visszaMezo}
         <AuthMezo
           cimke={t("account.auth.register.lastName")}
           name="last_name"
@@ -82,6 +89,7 @@ export default function GoogleElotoltUrlap({
       </form>
       <form action={googleElotoltElvetes}>
         <input type="hidden" name="kozeg" value={countryCode} />
+        {visszaMezo}
         <button
           type="submit"
           className={

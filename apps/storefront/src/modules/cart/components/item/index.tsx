@@ -2,6 +2,7 @@
 
 import { rendelesSorCsokkentes } from "@lib/util/get-product-price"
 import { useTranslateFor } from "@lib/i18n/use-translate"
+import { kosarSorCime, kosarSorNev } from "@lib/util/kosar-sor"
 import { updateLineItem } from "@lib/data/cart"
 import { localeOf } from "@lib/i18n/locale"
 import { convertToLocale } from "@lib/util/money"
@@ -198,15 +199,15 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
           A fokusz befele rajzolt (`outline-offset: -3px`): a kep dobozanak `overflow: hidden` levagna a kulso kontúrt (barracuda 71991, 4. pont).
         */}
         <LocalizedClientLink
-          href={`/termek/${item.product_handle}`}
+          href={kosarSorCime(item)}
           className="flex w-full overflow-hidden rounded-[var(--r-btn)] border border-tk-line focus-visible:outline-offset-[-3px]"
-          aria-label={item.product_title || item.title || undefined}
+          aria-label={kosarSorNev(item) || undefined}
           // a cim-link a nev: a kep linkje ugyanoda vezet, ezert nem kulon fokuszpont es nem kulon felolvasott link (Picasso/barracuda 17. pont)
           tabIndex={type === "full" ? -1 : undefined}
           aria-hidden={type === "full" ? true : undefined}
         >
           <Thumbnail
-            alt={item.product_title ?? item.title ?? ""}
+            alt={kosarSorNev(item)}
             thumbnail={item.thumbnail}
             images={item.variant?.product?.images}
             size="square"
@@ -222,14 +223,14 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
         >
           {type === "full" ? (
             <LocalizedClientLink
-              href={`/termek/${item.product_handle}`}
+              href={kosarSorCime(item)}
               className={LINK}
               data-testid="product-title-link"
             >
-              {item.product_title}
+              {kosarSorNev(item)}
             </LocalizedClientLink>
           ) : (
-            item.product_title
+            kosarSorNev(item)
           )}
         </p>
         {valtozatNev(item.variant?.title, item.product_title) ? (

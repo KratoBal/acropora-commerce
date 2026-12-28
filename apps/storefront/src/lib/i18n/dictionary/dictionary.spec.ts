@@ -59,6 +59,8 @@ describe("the dictionaries", () => {
     const same = huLeaves
       .filter(([k, text]) => enBy.get(k) === text)
       .map(([k]) => k)
+      // "Marketing" is the same word in both languages
+      .filter((k) => k !== "cookieConsent.marketing")
     expect(same).toEqual([])
   })
 })

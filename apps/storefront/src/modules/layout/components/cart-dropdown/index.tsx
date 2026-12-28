@@ -1,6 +1,7 @@
 "use client"
 
 import { useLocale, useTranslateFor } from "@lib/i18n/use-translate"
+import { kosarSorCime } from "@lib/util/kosar-sor"
 import {
   Popover,
   PopoverButton,
@@ -181,7 +182,7 @@ const CartDropdown = ({
                         data-testid="cart-item"
                       >
                         <LocalizedClientLink
-                          href={`/termek/${item.product_handle}`}
+                          href={kosarSorCime(item)}
                           className="w-24"
                         >
                           <Thumbnail
@@ -196,7 +197,7 @@ const CartDropdown = ({
                               <div className="flex flex-col overflow-ellipsis whitespace-nowrap mr-4 w-[180px]">
                                 <h3 className="text-base-regular overflow-hidden text-ellipsis">
                                   <LocalizedClientLink
-                                    href={`/termek/${item.product_handle}`}
+                                    href={kosarSorCime(item)}
                                     data-testid="product-link"
                                   >
                                     {item.title}

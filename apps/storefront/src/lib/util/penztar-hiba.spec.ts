@@ -18,7 +18,7 @@ describe("hibaSzoveg", () => {
       kod: "checkoutPayment.errPieceHeldNamed" as const,
       parameterek: { title: "Tubastrea" },
     }
-    expect(hibaSzoveg(hu, eredmeny)).toMatch(/^Tubastrea: ezt a darabot/)
+    expect(hibaSzoveg(hu, eredmeny)).toMatch(/^Tubastrea: ez a darab/)
     expect(hibaSzoveg(en, eredmeny)).toMatch(
       /^Tubastrea: another cart is holding/,
     )
@@ -30,7 +30,7 @@ describe("hibaSzoveg", () => {
         uzenet: "tartalek",
         kod: "checkoutPayment.errPieceHeld",
       }),
-    ).toMatch(/^Ezt a darabot közben/)
+    ).toMatch(/^Ez a darab most/)
     expect(hibaSzoveg(hu, { uzenet: "tartalek" })).toBe("tartalek")
   })
 })

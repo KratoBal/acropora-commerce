@@ -881,7 +881,7 @@ describe("a tartási szűrő az élő állat kategórián", () => {
     await lap({ kind: "livestock", tartas: szuro({ nehezseg: ["KONNYU"] }) })
     expect(listaHivas().queryParams.id).toBeUndefined()
     expect(screen.getByTestId("szuro-megjegyzes").textContent).toContain(
-      "túl sok állat illik",
+      "túl sok állat felel meg",
     )
   })
 

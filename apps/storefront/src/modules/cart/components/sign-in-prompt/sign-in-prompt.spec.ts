@@ -24,6 +24,11 @@ const FAJL = join(
 const forras = () => readFileSync(FAJL, "utf-8")
 
 describe("a bejelentkezés-doboz szövege", () => {
+  // innen indulva a vevo a kosarba jon vissza (kartya 125456f5): a link a zart lista kulcsat viszi
+  it("a gomb a visszautat is viszi", () => {
+    expect(forras()).toContain('href="/account?vissza=kosar"')
+  })
+
   /** ISMERT POZITIV KONTROLL: tenyleg ezt a komponenst olvastuk be. */
   it("a forrás olvasható, és ez tényleg a bejelentkezés-doboz", () => {
     expect(forras()).toContain("SignInPrompt")
@@ -45,7 +50,7 @@ describe("a bejelentkezés-doboz szövege", () => {
     }
     expect(hu.cartPage.signInHeading).toBe("Van már fiókod?")
     expect(hu.cartPage.signInText).toBe("Jelentkezz be, és gyorsabban végzel.")
-    expect(hu.cartPage.signInButton).toBe("Bejelentkezés")
+    expect(hu.cartPage.signInButton).toBe("Belépés")
   })
 
   it("a starter angol mondatai sem a forrásban, sem a magyar szótárban nincsenek ott", () => {

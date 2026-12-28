@@ -60,10 +60,10 @@ export const SHOP_CONTACT = "webshop@acropora.hu"
 
 const carrierName = (facts: ShippedMailFacts) =>
   facts.carrier === "foxpost"
-    ? "FOXPOST – Packeta Group"
+    ? "Foxpost átvételi pont"
     : facts.carrier === "mpl"
       ? facts.mpl_point
-        ? (facts.mpl_point_type ?? "MPL csomagpont")
+        ? (facts.mpl_point_type ?? "MPL átvételi pont")
         : "MPL házhozszállítás"
       : facts.gls_point
         ? "GLS csomagpont"
@@ -84,7 +84,7 @@ export const renderShippedMail = (facts: ShippedMailFacts): MailContent => {
     [
       carrier,
       destination,
-      `Követési szám: ${facts.tracking_number}`,
+      `Csomagszám: ${facts.tracking_number}`,
       ...(facts.tracking_url ? [`Csomag követése: ${facts.tracking_url}`] : []),
     ]
       .filter(Boolean)
@@ -98,11 +98,11 @@ export const renderShippedMail = (facts: ShippedMailFacts): MailContent => {
   const glsAlt = !facts.gls_point
     ? "GLS"
     : facts.gls_point_type === "parcel-locker"
-      ? "GLS Automata"
-      : "GLS Csomagpont"
+      ? "GLS automata"
+      : "GLS csomagpont"
   const logo =
     facts.carrier === "foxpost" && facts.foxpost_logo_url
-      ? `<img src="${escapeHtml(facts.foxpost_logo_url)}" alt="FOXPOST – Packeta Group" width="140" style="display:block;margin-bottom:8px;" />`
+      ? `<img src="${escapeHtml(facts.foxpost_logo_url)}" alt="Foxpost" width="140" style="display:block;margin-bottom:8px;" />`
       : facts.carrier === "gls" && facts.gls_logo_url
         ? `<img src="${escapeHtml(facts.gls_logo_url)}" alt="${glsAlt}" ${facts.gls_point ? 'width="140"' : 'width="64"'} style="display:block;margin-bottom:8px;" />`
         : ""
@@ -126,7 +126,7 @@ export const renderShippedMail = (facts: ShippedMailFacts): MailContent => {
         logo +
         `<p style="margin:0;font-weight:bold;">${escapeHtml(carrier)}</p>` +
         (destination ? `<p style="margin:8px 0 0;color:#6b7280;font-size:13px;">${escapeHtml(destination)}</p>` : "") +
-        `<p style="margin:12px 0 0;color:#6b7280;font-size:11px;">Követési szám</p>` +
+        `<p style="margin:12px 0 0;color:#6b7280;font-size:11px;">Csomagszám</p>` +
         `<p style="margin:2px 0 0;font-size:18px;font-weight:bold;">${escapeHtml(facts.tracking_number)}</p>` +
         button +
         `</div>`,

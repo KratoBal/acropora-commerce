@@ -8,6 +8,7 @@ import { sutiDontesRogzitese } from "@lib/data/suti-hozzajarulas"
 import { useTranslate } from "@lib/i18n/use-translate"
 import { jogiOldal } from "@lib/util/fogyasztobarat"
 import { elonezetiUt } from "@lib/util/kezdolap-elonezet"
+import { BTN_TEXT } from "@modules/common/megjelenes"
 import {
   consentJelek,
   olvasDontes,
@@ -28,9 +29,10 @@ type Nezet = "zarva" | "savos" | "beallitasok"
  * tanulsaga: egy `role="dialog"` elkulonult feladatot igerne a felolvasonak).
  * A lap a sav mogott hasznalhato marad.
  *
- * HAROM EGYENRANGU GOMB: az elutasitas ugyanolyan konnyu, mint az elfogadas,
- * es ugyanolyan feltuno. A Beallitasokban a ket valaszthato kategoria alapbol
- * KI (az elozo dontes, ha van).
+ * A KET DONTES EGYENRANGU: az elutasitas ugyanolyan konnyu, mint az elfogadas,
+ * es ugyanolyan feltuno (egyforma gomb, egymas mellett, telefonon is). A
+ * "Beallitasok" csak link (Picasso 2026-12-28, 7. sor). A Beallitasokban a ket
+ * valaszthato kategoria alapbol KI (az elozo dontes, ha van).
  *
  * A DONTES A SUTIBE megy (`sutiSor`), a Consent Mode jelei rogton frissulnek
  * (`gtag("consent","update")`, a `<head>` szkriptje definialta), es
@@ -92,12 +94,9 @@ export default function SutiAblak() {
     void sutiDontesRogzitese(valasz).catch(() => undefined)
   }
 
-  const gomb = "h-11 px-5 txt-small-plus uppercase tracking-wide border"
-  const gombStilus = {
-    background: "var(--terv-kiemel)",
-    color: "var(--terv-kiemel-szoveg)",
-    borderColor: "var(--terv-kiemel)",
-  }
+  // the shop's rounded button in the header's blue: orange stays the page's own main action
+  const gomb =
+    "min-h-[var(--touch)] rounded-[var(--r-btn)] bg-tk-navy-2 px-4 py-2 font-text text-[15px] font-bold leading-tight text-white hover:brightness-125"
 
   return (
     <section
@@ -182,40 +181,39 @@ export default function SutiAblak() {
           </fieldset>
         ) : null}
 
-        <div className="flex flex-col gap-2 small:flex-row">
-          <button
-            type="button"
-            className={gomb}
-            style={gombStilus}
-            onClick={() => ment({ statisztika: true, marketing: true })}
-            data-testid="suti-mindet"
-          >
-            {t("cookieConsent.acceptAll")}
-          </button>
-          <button
-            type="button"
-            className={gomb}
-            style={gombStilus}
-            onClick={() => ment({ statisztika: false, marketing: false })}
-            data-testid="suti-szukseges"
-          >
-            {t("cookieConsent.necessaryOnly")}
-          </button>
-          {nezet === "beallitasok" ? (
+        <div className="flex flex-col gap-1 small:flex-row small:items-center small:gap-4">
+          <div className="grid grid-cols-2 gap-2 small:flex">
             <button
               type="button"
               className={gomb}
-              style={gombStilus}
-              onClick={() => ment({ statisztika, marketing })}
-              data-testid="suti-mentes"
+              onClick={() => ment({ statisztika: true, marketing: true })}
+              data-testid="suti-mindet"
             >
-              {t("cookieConsent.save")}
+              {t("cookieConsent.acceptAll")}
             </button>
-          ) : (
             <button
               type="button"
               className={gomb}
-              style={gombStilus}
+              onClick={() => ment({ statisztika: false, marketing: false })}
+              data-testid="suti-szukseges"
+            >
+              {t("cookieConsent.necessaryOnly")}
+            </button>
+            {nezet === "beallitasok" ? (
+              <button
+                type="button"
+                className={`${gomb} col-span-2`}
+                onClick={() => ment({ statisztika, marketing })}
+                data-testid="suti-mentes"
+              >
+                {t("cookieConsent.save")}
+              </button>
+            ) : null}
+          </div>
+          {nezet === "beallitasok" ? null : (
+            <button
+              type="button"
+              className={`${BTN_TEXT} justify-center self-center`}
               onClick={() => setNezet("beallitasok")}
               data-testid="suti-beallitasok-gomb"
             >

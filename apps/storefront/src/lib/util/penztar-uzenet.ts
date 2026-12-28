@@ -55,7 +55,7 @@ export const RENDELES_ELUTASITVA =
   "A rendelést nem tudtuk leadni. Nézd át a kosarat és a megadott adatokat."
 
 export const RENDELES_MOST_NEM_SIKERULT =
-  "A rendelés leadása most nem sikerült. Mielőtt újra próbálod, nézd meg a rendeléseid között, hogy megérkezett-e."
+  "A rendelés leadása most nem sikerült. Mielőtt újra próbálod, nézd meg a rendeléseid között, hogy létrejött-e."
 
 /** A 4xx a vevo valasztasara mutat, minden mas a kapcsolatra. */
 function vagas(
@@ -169,7 +169,7 @@ export const RENDELES_JOGI_HIANY =
  * A kod a bolt `cart-hold/policy.ts` fajljaban all (`HELD_CODE`), a kirakat oldalon a `kosar-foglalas.ts`-ben.
  */
 export const RENDELES_DARAB_FOGLALT =
-  "Ezt a darabot közben egy másik kosár tartja, ezért most nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot."
+  "Ez a darab most egy másik vevő kosarában van, ezért nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot."
 
 /** Regi kosarban maradt ajandekkartya, amikor kartya nem veheto (7d973b2c): a hatter a zarolas elott allitja meg. */
 export const RENDELES_KARTYA_NEM_VEHETO = "Ajándékkártya most nem vásárolható."
@@ -182,6 +182,7 @@ export const RENDELES_KARTYA_NEM_VEHETO = "Ajándékkártya most nem vásárolha
 export function rendelesHibaUzenet(hiba: unknown): string {
   const szoveg = hiba instanceof Error ? hiba.message : String(hiba ?? "")
   if (szoveg.includes(JOGI_DOKUMENTUM_HIANY_KOD)) return RENDELES_JOGI_HIANY
+  if (szoveg.includes(`${TELEFON_HIANY_KOD}:`)) return RENDELES_TELEFON_HIANY
   // a belépés előtt felvett kupon a lezáráson akad meg (20713f62): ugyanaz a mondat, mint a kódmezőnél
   if (szoveg.includes(SAJAT_KEDVEZMENY_KUPON_KOD))
     return RENDELES_SAJAT_KEDVEZMENY_KUPON
@@ -197,6 +198,7 @@ export function rendelesHibaUzenet(hiba: unknown): string {
 /** A fizetesi munkamenet hibaja: a jogi kapu sajat mondata, minden masra a mai vagas. */
 export function fizetesHibaUzenet(hiba: unknown): string {
   const szoveg = hiba instanceof Error ? hiba.message : String(hiba ?? "")
+  if (szoveg.includes(`${TELEFON_HIANY_KOD}:`)) return RENDELES_TELEFON_HIANY
   return szoveg.includes(JOGI_DOKUMENTUM_HIANY_KOD)
     ? RENDELES_JOGI_HIANY
     : fizetesUzenet(hibaAllapota(hiba))
@@ -206,6 +208,8 @@ export function rendelesHibaKod(hiba: unknown): Key {
   const szoveg = hiba instanceof Error ? hiba.message : String(hiba ?? "")
   if (szoveg.includes(JOGI_DOKUMENTUM_HIANY_KOD))
     return "checkoutPayment.errLegalMissing"
+  if (szoveg.includes(`${TELEFON_HIANY_KOD}:`))
+    return "checkoutPayment.errPhoneMissing"
   if (szoveg.includes(SAJAT_KEDVEZMENY_KUPON_KOD))
     return "checkoutPayment.errPersonalDiscountCoupon"
   if (szoveg.includes(`${KARTYA_NEM_VEHETO_KOD}:`))
@@ -234,6 +238,8 @@ export function rendelesHibaParameterek(
 
 export function fizetesHibaKod(hiba: unknown): Key {
   const szoveg = hiba instanceof Error ? hiba.message : String(hiba ?? "")
+  if (szoveg.includes(`${TELEFON_HIANY_KOD}:`))
+    return "checkoutPayment.errPhoneMissing"
   return szoveg.includes(JOGI_DOKUMENTUM_HIANY_KOD)
     ? "checkoutPayment.errLegalMissing"
     : fizetesUzenetKod(hibaAllapota(hiba))
@@ -252,6 +258,16 @@ export const ASZF_ROGZITES_HIBA =
  */
 export const MEGJEGYZES_MENTES_HIBA =
   "A megjegyzést most nem sikerült elmenteni. Próbáld újra, vagy hagyd üresen a mezőt."
+
+/** A Szallitas lepesen bekert telefonszam mentese nem sikerult (kartya 125456f5). */
+export const TELEFON_MENTES_HIBA =
+  "A telefonszámot most nem sikerült elmenteni. Próbáld újra."
+export const TELEFON_MENTES_HIBA_KOD: Key = "checkoutShipping.errorPhoneSave"
+
+/** A hatter kodja (`delivery-phone.ts`, `DELIVERY_PHONE_MISSING_CODE`): futaros mod telefonszam nelkul; a ketto egyezeset a `penztar-uzenet.spec.ts` rogziti. */
+export const TELEFON_HIANY_KOD = "delivery_phone_missing"
+export const RENDELES_TELEFON_HIANY =
+  "A futáros és csomagpontos szállításhoz telefonszám kell. Menj vissza a Szállítás lépéshez, és add meg."
 
 /** A fizetés és a rendelés mondatainak kulcsai a magyar konstansaik párjával: a spec ebből veti össze a szótárt. */
 export const FIZETES_KULCSOK: readonly [Key, string][] = [

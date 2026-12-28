@@ -206,7 +206,13 @@ describe("az utánvét választása", () => {
         mod: {
           id: "sm-1",
           name: "GLS csomagpont",
-          data: { gls_pickup_point: { id: "x", type: "parcel-shop" } },
+          data: {
+            gls_pickup_point: {
+              id: "x",
+              type: "parcel-shop",
+              features: ["acceptsCard", "acceptsCash"],
+            },
+          },
         },
         szoveg:
           "Fizetés készpénzzel vagy bankkártyával átvételkor a GLS csomagpontban.",

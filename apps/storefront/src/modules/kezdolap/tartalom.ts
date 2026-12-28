@@ -104,8 +104,8 @@ export type KezdolapTartalom = {
 export const ALAP_DIAK: readonly HeroDia[] = [
   {
     eyebrow: "Tengeri akvarisztikai szaküzlet · Budapest",
-    title: "A zátonyod darabjait egyenként válogatjuk.",
-    text: "Egyedi korallok, amelyeket pontosan úgy kapsz meg, ahogy a fotón látod. Mellé technika, vegyszer és tanács azoktól, akik maguk is zátonyakváriumot tartanak.",
+    title: "A korallos akváriumod darabjait egyenként válogatjuk.",
+    text: "Egyedi korallok, amelyeket pontosan úgy kapsz meg, ahogy a fotón látod. Mellé technika, vegyszer és tanács azoktól, akik maguk is korallos akváriumot tartanak.",
     cta: "Egyedi korallok",
     cta_href: "/store",
     cta2: "Most kezdem a tengeri akváriumot",
@@ -113,7 +113,7 @@ export const ALAP_DIAK: readonly HeroDia[] = [
     caption: "A fotón: Acropora tenuis, #K-2418",
     caption2: "Egyedi példány · 21 900 Ft",
     image_url: null,
-    image_alt: "Zátonyakvárium közelről, korallokkal",
+    image_alt: "Korallos akvárium közelről",
     minta: true,
   },
   {
@@ -138,7 +138,7 @@ export const ALAP_DIAK: readonly HeroDia[] = [
     cta_href: null,
     cta2: "Szolgáltatásaink",
     cta2_href: null,
-    caption: "A fotón: általunk telepített zátonyakvárium",
+    caption: "A fotón: általunk telepített korallos akvárium",
     caption2: "Tervezés, telepítés, havi karbantartás",
     image_url: null,
     image_alt: "Általunk telepített akvárium egy otthonban",

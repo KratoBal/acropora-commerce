@@ -1,5 +1,30 @@
 // A Figma Foundations tokenek (P1a): minden kulcs `acr` elotagu, lasd a fajlt.
 const acr = require("./tailwind-acropora")
+const plugin = require("tailwindcss/plugin")
+
+/*
+  A BOLT BETUJE AZ EGYETLEN SZOVEG-BETU (kartya 125456f5). Az alap `sans` es a Medusa UI preset szoveg-osztalyai az Intert
+  irtak elo, amit a bolt nem tolt be: ami nem kert kulon betut (suti-sav, urlapok, a `txt-*` feliratok), a bongeszo tartalek
+  betujevel allt. A preset az osztalyaiba beirja a csaladot, ezert a `theme` atirasa nem eri el oket: minden Intert kero
+  osztalyra ugyanazon a retegen, kesobb, a bolt lanca kerul. A kodbetu (`code-*`, Roboto Mono) marad.
+*/
+const BOLT_BETU = "var(--acr-font-sans)"
+const boltBetuAPresetben = () => {
+  const intert = []
+  require("@medusajs/ui-preset").plugins[0].handler({
+    addBase() {},
+    addUtilities() {},
+    config: () => "class",
+    addComponents: (osztalyok) => {
+      for (const [valaszto, szabaly] of Object.entries(osztalyok))
+        if (String(szabaly.fontFamily).startsWith("Inter"))
+          intert.push(valaszto)
+    },
+  })
+  return Object.fromEntries(
+    intert.map((valaszto) => [valaszto, { fontFamily: BOLT_BETU }]),
+  )
+}
 
 module.exports = {
   darkMode: "class",
@@ -50,10 +75,13 @@ module.exports = {
           "ink-strong": "#16212b",
           line: "#dfe5ea",
           slate: "#6b7885",
+          // small grey text on the pale blue box: the slate above measures 4,19:1 there, this 5,23:1
+          "slate-dark": "#5c6975",
           navy: "#0f2a44",
           ocean: "#17426a",
           orange: "#e8672a",
-          "orange-dark": "#c4571f",
+          // TEXT only (the home page's links): 4,96:1 on the page's ground, 5,47:1 on white; the buttons use `orange`
+          "orange-dark": "#b04a18",
           green: "#1f8a4c",
         },
         grey: {
@@ -237,16 +265,7 @@ module.exports = {
         */
         ...acr.fontFamily,
         kiemelt: ["var(--terv-betu-kiemelt-lanc)"],
-        sans: [
-          "Inter",
-          "-apple-system",
-          "BlinkMacSystemFont",
-          "Segoe UI",
-          "Roboto",
-          "Helvetica Neue",
-          "Ubuntu",
-          "sans-serif",
-        ],
+        sans: [BOLT_BETU],
       },
       keyframes: {
         /* a kezdolap logosavja: a lista ket azonos fele, a fele-szelessegnel
@@ -343,5 +362,8 @@ module.exports = {
       },
     },
   },
-  plugins: [require("tailwindcss-radix")()],
+  plugins: [
+    require("tailwindcss-radix")(),
+    plugin(({ addComponents }) => addComponents(boltBetuAPresetben())),
+  ],
 }

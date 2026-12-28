@@ -7,6 +7,7 @@ import { useParams, usePathname } from "next/navigation"
 import { signout } from "@lib/data/customer"
 import { useTranslate } from "@lib/i18n/use-translate"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { BTN_SECONDARY } from "@modules/common/megjelenes"
 import { torles as chatTorles } from "@modules/sutyerak/beszelgetes"
 
 import {
@@ -49,6 +50,32 @@ export function FiokFej() {
   )
 }
 
+/** Sign out of the account from anywhere in it. */
+function useKilepes() {
+  const { countryCode } = useParams() as { countryCode: string }
+  return () => {
+    // nothing of this visitor's chat may stay for the next person on the computer
+    chatTorles()
+    return signout(countryCode)
+  }
+}
+
+/** The phone's sign-out, at the bottom of the Profile page; the desktop has it under the menu. */
+export function MobilKijelentkezes() {
+  const t = useTranslate()
+  const kilepes = useKilepes()
+  return (
+    <button
+      type="button"
+      onClick={kilepes}
+      className={`${BTN_SECONDARY} mt-4 w-full small:hidden`}
+      data-testid="logout-button-mobile"
+    >
+      {t("account.menu.logout")}
+    </button>
+  )
+}
+
 /**
  * A FIOK MENUJE. Asztalon (257:21) 244 px-es oszlop, 46 px-es sorok 2 px
  * kozzel: az aktiv kod (mist) hatteru, CSAK BAL OLDALT 3 px-es rez savval
@@ -56,19 +83,16 @@ export function FiokFej() {
  * 400 pala. Mobilon (257:219) vizszintes fulsor,
  * 28 px-es fulekkel, gorgetheto.
  *
- * A KIJELENTKEZES a keretben nincs, de a fiok funkcioja: a menu alatt all,
- * szovegkent.
+ * A KIJELENTKEZES a keretben nincs, de a fiok funkcioja: asztalon a menu alatt
+ * all, szovegkent; mobilon a Profil oldal aljan (`MobilKijelentkezes`), mert a
+ * fulsor vegen 390 pixelen levagodott (Picasso 2026-12-28, 16. sor).
  */
 export default function FiokMenu() {
   const t = useTranslate()
   const utvonal = usePathname() ?? ""
   const { countryCode } = useParams() as { countryCode: string }
   const aktiv = aktivPont(utvonal, countryCode)
-  const kilepes = () => {
-    // nothing of this visitor's chat may stay for the next person on the computer
-    chatTorles()
-    return signout(countryCode)
-  }
+  const kilepes = useKilepes()
 
   return (
     <nav aria-label={t("account.menu.navLabel")} className="font-acr-sans">
@@ -82,7 +106,7 @@ export default function FiokMenu() {
               href={pont.href}
               aria-current={aktiv === pont.href ? "page" : undefined}
               className={
-                "flex h-[28px] items-center border px-2 text-[10.5px] leading-[14px] text-acr-ink " +
+                "fiok-sarok flex h-[28px] items-center border px-2 text-[10.5px] leading-[14px] text-acr-ink " +
                 (aktiv === pont.href
                   ? "border-acr-heritage bg-acr-mist font-semibold"
                   : "border-acr-line bg-acr-shell")
@@ -92,16 +116,6 @@ export default function FiokMenu() {
             </LocalizedClientLink>
           </li>
         ))}
-        <li className="shrink-0">
-          <button
-            type="button"
-            onClick={kilepes}
-            className="flex h-[28px] items-center px-2 text-[10.5px] leading-[14px] text-acr-slate underline underline-offset-2"
-            data-testid="logout-button-mobile"
-          >
-            {t("account.menu.logout")}
-          </button>
-        </li>
       </ul>
 
       <div

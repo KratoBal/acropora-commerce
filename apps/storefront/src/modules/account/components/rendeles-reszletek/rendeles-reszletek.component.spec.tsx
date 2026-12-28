@@ -80,7 +80,7 @@ describe("a rendelés részletei", () => {
     render(<RendelesReszletek rendeles={RENDELES} allapot={ALLAPOT} />)
     expect(screen.getByTestId("rendeles-szam").textContent).toBe("#1")
     expect(screen.getAllByTestId("rendeles-allapot")[0].textContent).toBe(
-      "Feldolgozásra vár",
+      "Beérkezett",
     )
     const sor = screen.getByTestId("rendeles-fej-sor").textContent ?? ""
     expect(sor).toContain("2026. szeptember 29.")
@@ -263,5 +263,63 @@ describe("lemondott rendelés, amin pénz nem mozgott", () => {
     // "Fizetett összeg" does not contain "Fizetés": asked by name
     expect(osszesites).not.toContain("Fizetett összeg")
     expect(osszesites).toContain("Végösszeg")
+  })
+})
+
+/*
+  AZ AJANDEKKARTYA NEM CSOMAG (kartya 125456f5). MI PIROSIT: ha a csak ajandekkartyas rendeles "Szallitas" reszt,
+  hianyzo szallitasi modot vagy szallitasi cimet ir; ha az arus rendelesnel barmelyik eltunik.
+*/
+describe("az ajándékkártya-rendelés a fiókban", () => {
+  const kartya = {
+    ...(RENDELES as object),
+    items: [
+      {
+        id: "i1",
+        title: "Ajándékkártya",
+        product_title: "Ajándékkártya",
+        quantity: 1,
+        total: 10000,
+        metadata: { acropora_line_item_kind: "gift_card" },
+      },
+    ],
+    shipping_methods: [],
+  }
+  const teljesites = (rendeles: unknown) => {
+    render(<RendelesReszletek rendeles={rendeles as never} allapot={ALLAPOT} />)
+    return screen.getByTestId("rendeles-teljesites").textContent ?? ""
+  }
+
+  it("e-mailben küldjük, nincs szállítás és cím", () => {
+    const szoveg = teljesites(kartya)
+    expect(szoveg).toContain("Ajándékkártya")
+    expect(szoveg).toContain("E-mailben küldjük")
+    expect(szoveg).not.toContain("Szállítás")
+    expect(szoveg).not.toContain("Minta utca")
+  })
+
+  it("lemondott kártyára nem írja, hogy küldjük", () => {
+    for (const [status, uzleti] of [
+      ["canceled", ALLAPOT.status],
+      ["pending", "closed_unsuccessfully"],
+    ]) {
+      cleanup()
+      render(
+        <RendelesReszletek
+          rendeles={{ ...kartya, status } as never}
+          allapot={{ ...ALLAPOT, status: uzleti }}
+        />,
+      )
+      expect(
+        screen.getByTestId("rendeles-teljesites").textContent,
+      ).not.toContain("E-mailben küldjük")
+    }
+  })
+
+  it("az árus rendelés marad", () => {
+    const szoveg = teljesites(RENDELES)
+    expect(szoveg).toContain("Szállítás")
+    expect(szoveg).toContain("GLS házhozszállítás")
+    expect(szoveg).toContain("Minta utca")
   })
 })

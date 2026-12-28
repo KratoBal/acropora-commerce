@@ -30,7 +30,7 @@ const foxpostRendeles = {
   },
   shipping_methods: [
     {
-      name: "Foxpost csomagpont",
+      name: "Foxpost automata",
       total: 1150,
       data: {
         foxpost_pickup_point: {
@@ -64,7 +64,7 @@ describe("a visszaigazoló lap", () => {
       {
         cimke: "1. Kiszállítandó rendelés",
         szallito: "foxpost",
-        tipus: "FOXPOST automata",
+        tipus: "Foxpost automata",
         hely: "FOXPOST A-BOX Bp. 02. ker. Budagyöngye",
         cim: "1026 Budapest, Szilágyi E. fasor 121.",
         tetelek: ["Hanna HI780-25 · 1 db"],
@@ -162,9 +162,7 @@ describe("a visszaigazoló lap", () => {
     expect(GLS_KOVETKEZO_LEPES).not.toMatch(/Acropora OS/)
     expect(KOVETKEZO_LEPES).not.toMatch(/e-mail|levél|küldjük/i)
     expect(GLS_KOVETKEZO_LEPES).not.toMatch(/e-mail|levél|küldjük/i)
-    expect(GLS_KOVETKEZO_LEPES).toContain(
-      "A GLS követési szám akkor jelenik meg",
-    )
+    expect(GLS_KOVETKEZO_LEPES).toContain("A GLS csomagszám akkor jelenik meg")
   })
 
   it("a GLS-pont a fajtájával, logójával és a nyitvatartással a cím mellett", () => {
@@ -474,7 +472,7 @@ describe("a bolti átvétel következő lépése", () => {
   it("előre utalás: az üzlet és a fizetési lépés saját mondata", () => {
     expect(sorok("pp_acropora_transfer")).toEqual([
       HELY,
-      "Díjbekérő emailben, 8 napos fizetési határidővel.",
+      "Díjbekérő e-mailben, 8 napos fizetési határidővel.",
     ])
   })
 
@@ -574,5 +572,54 @@ describe("a kártyával fizetett rendelés visszaigazolása", () => {
         ],
       }),
     ).toBe("Bankkártya")
+  })
+})
+
+// card 125456f5: a gift-card order is not a parcel
+describe("a csak ajándékkártyás rendelés visszaigazolása", () => {
+  const kartyaRendeles = {
+    ...foxpostRendeles,
+    total: 10000,
+    items: [
+      {
+        id: "i1",
+        product_title: "Acropora ajándékkártya",
+        quantity: 1,
+        metadata: { acropora_line_item_kind: "gift_card" },
+      },
+    ],
+    shipping_methods: [],
+  }
+
+  it("is a gift card sent by e-mail: no delivery label, address or fee", () => {
+    const [blokk] = sikeroldal(
+      kartyaRendeles as never,
+      null,
+      false,
+    ).teljesitesek
+    expect(blokk).toMatchObject({
+      szallito: "ajandekkartya",
+      cimke: "1. Ajándékkártya",
+      hely: "E-mailben küldjük",
+      cim: "",
+      szallitasiDij: 0,
+    })
+    expect(blokk!.tetelek).toEqual(["Acropora ajándékkártya · 1 db"])
+    expect(JSON.stringify(blokk)).not.toContain("Teszt utca")
+  })
+
+  it("a cart with goods beside a card keeps the delivery block", () => {
+    const [blokk] = sikeroldal(
+      {
+        ...kartyaRendeles,
+        items: [
+          ...kartyaRendeles.items,
+          { id: "i2", product_title: "Hanna HI780-25", quantity: 1 },
+        ],
+      } as never,
+      null,
+      false,
+    ).teljesitesek
+    expect(blokk!.szallito).not.toBe("ajandekkartya")
   })
 })
