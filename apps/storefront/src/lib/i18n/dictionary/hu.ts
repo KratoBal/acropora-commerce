@@ -1554,6 +1554,7 @@ export const hu = {
     mplSearchLabel: "Irányítószám vagy település",
     // "az MPL": a közös listFailed mondat "a {provider}" névelője az MPL elé nem jó
     mplListFailed: "Nem sikerült betölteni az MPL pontokat.",
+    tooManySearches: "Túl sok keresés, próbáld újra pár perc múlva.",
     errorRejected:
       "Ezt a szállítási módot nem tudtuk beállítani. Válassz másikat.",
     errorFailed:

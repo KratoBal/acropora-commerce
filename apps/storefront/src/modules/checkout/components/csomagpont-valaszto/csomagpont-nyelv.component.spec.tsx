@@ -62,6 +62,37 @@ describe("a csomagpont-választó nyelve", () => {
     ).toBeTruthy()
   })
 
+  it("a keresési korlátnál nem betöltési hibát ír", async () => {
+    for (const [kod, mondat] of [
+      ["hu", "Túl sok keresés, próbáld újra pár perc múlva."],
+      ["en-hu", "Too many searches, please try again in a few minutes."],
+    ] as const) {
+      cleanup()
+      orszagKod = kod
+      render(
+        <CsomagpontValaszto
+          szolgaltato="MPL"
+          kereso={async () => ({
+            elerheto: false,
+            pontok: [],
+            talalat: 0,
+            tulSok: true,
+          })}
+          onValaszt={() => {}}
+        />,
+      )
+      fireEvent.change(screen.getByTestId("csomagpont-kereses"), {
+        target: { value: "2100" },
+      })
+      fireEvent.click(screen.getByTestId("csomagpont-kereses-gomb"))
+      await waitFor(() =>
+        expect(
+          screen.getByTestId("csomagpont-nem-elerheto").textContent,
+        ).toContain(mondat),
+      )
+    }
+  })
+
   it("a tartalék lista mondatai a szolgáltató nevével, nyelvenként", () => {
     expect(listaSzovegek(translator("hu"), "FOXPOST").hiba).toBe(
       "Nem sikerült betölteni a FOXPOST pontokat.",

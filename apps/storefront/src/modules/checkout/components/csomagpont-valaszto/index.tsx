@@ -72,7 +72,11 @@ export default function CsomagpontValaszto({
   }
 
   return (
-    <div className="flex flex-col gap-3 pb-8" data-testid="csomagpont-valaszto">
+    <div
+      // a Medusa UI `txt-*` osztalyai az Inter betut irjak elo, amit a bolt nem tolt be: itt a bolt betuje all
+      className="flex flex-col gap-3 pb-8 font-acr-sans [&_.txt-medium]:font-acr-sans [&_.txt-small]:font-acr-sans"
+      data-testid="csomagpont-valaszto"
+    >
       {kivalasztott?.name && a2 ? (
         // A v2 (Picasso 73083): a kivalasztott pont allapota lathato: tinta keret + "Kiválasztva" tabletta, alatta a pont neve es cime
         <div
@@ -138,8 +142,10 @@ export default function CsomagpontValaszto({
           className="txt-medium text-ui-fg-base"
           data-testid="csomagpont-nem-elerheto"
         >
-          {szovegek?.hiba ??
-            t("checkoutShipping.unavailable", { provider: szolgaltato })}
+          {eredmeny.tulSok
+            ? t("checkoutShipping.tooManySearches")
+            : (szovegek?.hiba ??
+              t("checkoutShipping.unavailable", { provider: szolgaltato }))}
           {szovegek ? (
             <button
               type="button"

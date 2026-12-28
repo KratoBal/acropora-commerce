@@ -3608,6 +3608,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Could not load the MPL points."
   },
   {
+    "key": "checkoutShipping.tooManySearches",
+    "group": "penztar",
+    "hu": "Túl sok keresés, próbáld újra pár perc múlva.",
+    "en": "Too many searches, please try again in a few minutes."
+  },
+  {
     "key": "checkoutShipping.errorRejected",
     "group": "penztar",
     "hu": "Ezt a szállítási módot nem tudtuk beállítani. Válassz másikat.",
