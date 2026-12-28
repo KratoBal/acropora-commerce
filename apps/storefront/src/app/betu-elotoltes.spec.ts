@@ -5,18 +5,19 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
 /**
- * A BETU-ELOTOLTES (FE-7, majd commerce-audit-p0 T1). A `next/font` alapbol
- * minden lapon elotolti a betut. A Newsreader normal fajlja (196 KB) 2026-10-27
- * ota ELOTOLTODIK: a kezdolap hero H1-je es a savcimek ezt viselik, es a mobil
- * LCP-elem maga a H1 (Lighthouse: 2160 ms kirajzolasi kesleltetes). A DOLT fajl
- * (220 KB) nem: az csak a velemenyek idezetein all, a kezdolap aljan, es a
+ * A BETU-ELOTOLTES (FE-7, commerce-audit-p0 T1, majd a 2026-12-28-i meres). A `next/font` alapbol
+ * minden lapon elotolti a betut. A Newsreader normal fajlja (192 KB) 2026-10-27 es 12-28 kozott
+ * elotoltodott, mert a REGI kezdolap hero H1-je viselte. A mai (A v2) megjelenesben csak az
+ * ajandekkartya-lap cimsora viseli, az elotoltes megis minden lapon lehozta: mobilon a fo tartalom
+ * elotoltessel 2,6 s, nelkule 1,7 s (kezdolap es termek; nautilus, 2026-12-28), ezert NEM toltodik elo.
+ * A DOLT fajl (220 KB) sem: az csak a velemenyek idezetein all, a regi kezdolap aljan, es a
  * `preload` hivasonkent, nem fajlonkent all, ezert kulon `localFont` hivas.
  *
  * A layoutot a stilus-importjai miatt a teszt nem tudja betolteni, ezert a
  * KODJAT olvassa, a kommentek nelkul (egy kommentben allo `preload: false` ne
  * szamitson), ugyanugy, mint a `styles/betu-lancok.spec.ts`.
  *
- * MI PIROSIT: ha a normal Newsreader elvesztene az elotoltest; ha a dolt
+ * MI PIROSIT: ha a normal Newsreader ujra elotoltodne; ha a dolt
  * ujra elotoltodne, vagy egy hivasban allna a normallal (a `src`-tombbol minden
  * fajl elotoltodne); ha egy fo betu (a fejlec es a torzs betuje) elvesztene az
  * elotoltest.
@@ -34,9 +35,9 @@ function betuHivas(valtozo: string): string {
 }
 
 describe("a kirakat betűinek előtöltése", () => {
-  it("a normál Newsreadert előtölti", () => {
+  it("a normál Newsreadert NEM tölti elő: a mai megjelenésben egyetlen címsor viseli, az előtöltés minden lapot lassít", () => {
     const hivas = betuHivas("--terv-betu-kiemelt")
-    expect(hivas).not.toMatch(/preload:\s*false/)
+    expect(hivas).toMatch(/preload:\s*false/)
     expect(hivas).toContain("./betuk/newsreader.woff2")
   })
 
