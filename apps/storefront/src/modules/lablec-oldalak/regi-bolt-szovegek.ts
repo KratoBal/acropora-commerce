@@ -1,3 +1,5 @@
+import type { ProductShippingRole } from "@lib/data/product-shipping"
+
 /**
  * A REGI BOLT SZALLITAS OLDALANAK SZOVEGE, SZO SZERINT (a Fizetes oldal szovege 2026-12-14 ota a mostani beallitasokbol jon: `fizetesi-tajekoztato.ts`; a regi fizetesi modok soraibol a kartya- es utanvet-leirasok szovegei atkerultek oda)
  * (commerce-audit-p1, lablec, acrobot 2026-10-27 19:26 UTC: "a regi bolt MAI
@@ -19,29 +21,23 @@
  * oldal szovege. A tobbi tartalmi eltereshez (arak, kuszobok, nehez aru) lasd
  * `minta-allapot.ts`.
  *
+ * AZ ARAK ES A HATAROK NEM ITT ALLNAK (2026-12-28, acrobot 83662): a lap a bolt beallitasaibol veszi oket (`szallitas-lap.tsx`), mint a Fizetes oldal; begepelve
+ * egy Adminban atirt ar vagy egy kikapcsolt mod utan a lap hamisat mondana. Itt a nevek es a leirasok allnak.
+ *
  * NEM VETTEM ATT: a szallito- es fizetesi logok (azok a regi bolt hosztjara
  * mutatnak, amit az elesitesi kapu tilt). A tabla-fejlecek es a feliratok a
  * regi oldaleval egyeznek.
  */
 export type Reszlet = string | { link: string; href: string }
 
-export type Savos = {
-  /** A megrendeles vegosszegenek also hatara, a regi oldal alakjaban ("0 Ft"). */
-  tol: string
-  /** A felso hatar; ures, ha nincs ("50 000 Ft-tol"). */
-  ig: string
-  /** A szallitasi koltseg ("3 500 Ft", "ingyenes"). */
-  koltseg: string
-}
-
 export type SzallitasiMod = {
+  /** The shop's own name of the option (`offered_modes` of `/store/shipping-lines`): the page shows the mode only while the checkout offers it. */
+  mod: string
+  /** The role its fee line carries; the shop pickup has none, it is free. */
+  szerep: ProductShippingRole | null
   nev: string
   /** A mod leirasa, ha a regi oldalon van; a link a regi oldal linkje. */
   leiras?: readonly Reszlet[]
-  /** Egyetlen szallitasi koltseg, ha nincs savos tabla. */
-  koltseg?: string
-  /** Savos szallitasi koltseg a megrendeles vegosszege szerint. */
-  savok?: readonly Savos[]
 }
 
 export const SZALLITASI_MODOK_CIM = "Szállítási módok"
@@ -50,43 +46,40 @@ export const MEGRENDELES_VEGOSSZEG_FELIRAT = "Megrendelés végösszeg"
 
 export const SZALLITASI_MODOK: readonly SzallitasiMod[] = [
   {
+    mod: "PICKUP",
+    szerep: null,
     nev: "Személyes átvétel az üzletünkben",
-    koltseg: "0 Ft",
   },
   {
+    mod: "GLS_HOME",
+    szerep: "GLS_NORMAL",
     nev: "GLS házhozszállítás",
-    savok: [
-      { tol: "0 Ft", ig: "49 999 Ft", koltseg: "3 500 Ft" },
-      { tol: "50 000 Ft", ig: "", koltseg: "ingyenes" },
-    ],
   },
   {
+    mod: "GLS_POINT",
+    szerep: "GLS_NORMAL",
     nev: "Átvétel a GLS csomagponton",
-    savok: [
-      { tol: "0 Ft", ig: "49 999 Ft", koltseg: "3 500 Ft" },
-      { tol: "50 000 Ft", ig: "", koltseg: "ingyenes" },
-    ],
   },
   {
+    mod: "GLS_HEAVY_HOME",
+    szerep: "GLS_HEAVY",
     nev: "Nehéz áru házhozszállítása GLS futárszolgálattal",
     leiras: ["20 kg feletti termékek esetében alkalmazott szállítási mód"],
-    koltseg: "4 500 Ft",
   },
   {
+    mod: "GLS_HEAVY_POINT",
+    szerep: "GLS_HEAVY",
     nev: "Nehéz áru GLS csomagpontra szállítása",
     leiras: ["20 kg feletti termékek esetében alkalmazott szállítási mód"],
-    koltseg: "4 500 Ft",
   },
   {
+    mod: "FOXPOST",
+    szerep: "FOXPOST",
     nev: "Foxpost csomagautomaták",
     leiras: [
       "A FOXPOST egy egyszerű, rugalmas, érintkezésmentes és környezettudatos csomagátvételi és -küldési mód. Ha megrendelésed bármely FOXPOST csomagautomata egyikébe kéred, nem kell egész nap a futárra várnod. Az országos, folyamatosan bővülő csomagautomata-hálózat automatái könnyen hozzáférhetőek az ország számos pontján, hol beltérben, hol kültéren, és reggeltől estig elérhetőek. Miután átadtuk a FOXPOST-nak a csomagot, ők 1–2 munkanap alatt kiszállítják az automatába, majd sms-ben küldenek egy értesítőt és egy egyedi kódot, mellyel 3 napig átveheted. Fontos: az automatáknál csak bankkártyával tudsz fizetni. Csomagodat 14 napon belül a webshop kondíciói szerint visszaküldheted. Ezt bármelyik FOXPOST automatánál egyszerűen megteheted az egyedi csomagátvételi kód újbóli megadásával. Az automaták listáját és további információt ",
       { link: "itt", href: "https://www.foxpost.hu/csomagautomatak" },
       " találsz.",
-    ],
-    savok: [
-      { tol: "0 Ft", ig: "29 999 Ft", koltseg: "1 150 Ft" },
-      { tol: "30 000 Ft", ig: "", koltseg: "ingyenes" },
     ],
   },
 ]

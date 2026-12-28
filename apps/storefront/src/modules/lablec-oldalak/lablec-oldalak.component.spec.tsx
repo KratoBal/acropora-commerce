@@ -8,7 +8,7 @@ import KepesTajekoztatoBeagyazas, {
 import { KepesTajekoztatoLap } from "./kepes-tajekoztato-lap"
 import { LABLEC_MINTA_SZOVEGEK, lablecMinta } from "./minta-allapot"
 import { SZALLITASI_MODOK } from "./regi-bolt-szovegek"
-import { SzallitasLap } from "./szallitas-lap"
+import { SzallitasLap, type SzallitasAdatok } from "./szallitas-lap"
 
 afterEach(cleanup)
 
@@ -21,9 +21,29 @@ afterEach(cleanup)
  * lapra, mint a regi oldalon (`id`, `data-id`, `data-type`), vagy kikapcsolva
  * mégis hivast tesz a Fogyasztobarat fele.
  */
+/** The shop's answer with everything switched on and today's fees (2026-12-28): the page must read exactly as the typed one did. */
+const SZALLITAS: SzallitasAdatok = {
+  sorok: [
+    { role: "GLS_NORMAL", amount_huf: 3500, free_from_huf: 50000 },
+    { role: "FOXPOST", amount_huf: 1150, free_from_huf: 30000 },
+    { role: "GLS_HEAVY", amount_huf: 4500, free_from_huf: null },
+  ],
+  modok: [
+    "PICKUP",
+    "GLS_HOME",
+    "GLS_POINT",
+    "GLS_HEAVY_HOME",
+    "GLS_HEAVY_POINT",
+    "FOXPOST",
+  ],
+}
+/** The numbers come with a no-break space; the sentences are compared as read. */
+const olvasva = (e: Element | null | undefined) =>
+  (e?.textContent ?? "").replace(/\u00a0/g, " ")
+
 describe("a Szállítás oldal", () => {
   it("mind a hat szállítási módot mutatja a regi oldal nevevel", () => {
-    render(<SzallitasLap cim="Szállítás" />)
+    render(<SzallitasLap cim="Szállítás" adatok={SZALLITAS} />)
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
       "Szállítás",
     )
@@ -41,10 +61,10 @@ describe("a Szállítás oldal", () => {
   })
 
   it("a sávos módoknál a megrendelés végösszege szerinti sávokat és az ingyenes sávot mutatja", () => {
-    render(<SzallitasLap cim="Szállítás" />)
+    render(<SzallitasLap cim="Szállítás" adatok={SZALLITAS} />)
     const foxpost = screen.getAllByTestId("szallitasi-mod")[5]
     const sorok = Array.from(foxpost.querySelectorAll("tbody tr")).map((tr) =>
-      Array.from(tr.querySelectorAll("td")).map((td) => td.textContent),
+      Array.from(tr.querySelectorAll("td")).map((td) => olvasva(td)),
     )
     expect(sorok).toEqual([
       ["0 Ft", "29 999 Ft", "1 150 Ft"],
@@ -53,7 +73,7 @@ describe("a Szállítás oldal", () => {
     const gls = screen.getAllByTestId("szallitasi-mod")[1]
     expect(
       Array.from(gls.querySelectorAll("tbody tr")).map((tr) =>
-        Array.from(tr.querySelectorAll("td")).map((td) => td.textContent),
+        Array.from(tr.querySelectorAll("td")).map((td) => olvasva(td)),
       ),
     ).toEqual([
       ["0 Ft", "49 999 Ft", "3 500 Ft"],
@@ -62,17 +82,17 @@ describe("a Szállítás oldal", () => {
   })
 
   it("az egyetlen díjú módoknál a díj áll, és a leírás a regi szó szerint", () => {
-    render(<SzallitasLap cim="Szállítás" />)
+    render(<SzallitasLap cim="Szállítás" adatok={SZALLITAS} />)
     const mod = screen.getAllByTestId("szallitasi-mod")
-    expect(mod[0].textContent).toContain("0 Ft")
+    expect(olvasva(mod[0])).toContain("Szállítási költség 0 Ft")
     expect(mod[3].textContent).toContain(
       "20 kg feletti termékek esetében alkalmazott szállítási mód",
     )
-    expect(mod[3].textContent).toContain("4 500 Ft")
+    expect(olvasva(mod[3])).toContain("4 500 Ft")
   })
 
   it("a Foxpost-leírás végén a regi oldal 'itt' linkje áll", () => {
-    render(<SzallitasLap cim="Szállítás" />)
+    render(<SzallitasLap cim="Szállítás" adatok={SZALLITAS} />)
     const link = screen
       .getAllByTestId("szallitasi-mod")[5]
       .querySelector("a") as HTMLAnchorElement
@@ -83,8 +103,80 @@ describe("a Szállítás oldal", () => {
     expect(link.getAttribute("rel")).toContain("noopener")
   })
 
-  it("nem mutat a régi bolt hosztjára", () => {
+  /*
+    WHAT IS SWITCHED OFF IS NOT ADVERTISED, AND A CHANGED FEE IS THE PAGE'S FEE (2026-12-28). WHAT TURNS THIS RED: a mode the checkout does not list still on the page;
+    the GLS courier gone with the GLS point; a typed amount left behind; a mode without a price shown; amounts invented when the shop does not answer.
+  */
+  const nevek = () =>
+    screen
+      .queryAllByTestId("szallitasi-mod")
+      .map((li) => li.querySelector("h3")?.textContent)
+
+  it("a kikapcsolt módok nem állnak a lapon, a többi igen", () => {
+    render(
+      <SzallitasLap
+        cim="Szállítás"
+        adatok={{
+          sorok: SZALLITAS.sorok.filter((s) => s.role !== "FOXPOST"),
+          modok: SZALLITAS.modok!.filter(
+            (m) => m !== "FOXPOST" && m !== "GLS_POINT",
+          ),
+        }}
+      />,
+    )
+    expect(nevek()).toEqual([
+      "Személyes átvétel az üzletünkben",
+      "GLS házhozszállítás",
+      "Nehéz áru házhozszállítása GLS futárszolgálattal",
+      "Nehéz áru GLS csomagpontra szállítása",
+    ])
+  })
+
+  it("a bolt beállításában átírt díj és határ áll a lapon", () => {
+    const { container } = render(
+      <SzallitasLap
+        cim="Szállítás"
+        adatok={{
+          ...SZALLITAS,
+          sorok: [
+            { role: "GLS_NORMAL", amount_huf: 3990, free_from_huf: 60000 },
+            { role: "FOXPOST", amount_huf: 1290, free_from_huf: null },
+            { role: "GLS_HEAVY", amount_huf: 5500, free_from_huf: null },
+          ],
+        }}
+      />,
+    )
+    const lap = olvasva(container)
+    for (const uj of ["3 990 Ft", "59 999 Ft", "60 000 Ft", "1 290 Ft"])
+      expect(lap).toContain(uj)
+    for (const regi of ["3 500", "50 000", "1 150", "30 000", "4 500"])
+      expect(lap).not.toContain(regi)
+  })
+
+  it("a régi háttér válaszánál (nincs módlista) a díjsor dönt; díj nélkül a mód nem áll a lapon", () => {
+    render(
+      <SzallitasLap
+        cim="Szállítás"
+        adatok={{ sorok: [SZALLITAS.sorok[0]], modok: null }}
+      />,
+    )
+    expect(nevek()).toEqual([
+      "Személyes átvétel az üzletünkben",
+      "GLS házhozszállítás",
+      "Átvétel a GLS csomagponton",
+    ])
+  })
+
+  it("a bolt válasza nélkül a nevek állnak, futárdíj nem", () => {
     const { container } = render(<SzallitasLap cim="Szállítás" />)
+    expect(nevek()).toHaveLength(6)
+    expect(olvasva(container).match(/\d Ft/g)).toEqual(["0 Ft"])
+  })
+
+  it("nem mutat a régi bolt hosztjára", () => {
+    const { container } = render(
+      <SzallitasLap cim="Szállítás" adatok={SZALLITAS} />,
+    )
     expect(container.innerHTML).not.toContain("shop.acropora.hu")
     expect(JSON.stringify(SZALLITASI_MODOK)).not.toContain("shop.acropora.hu")
   })

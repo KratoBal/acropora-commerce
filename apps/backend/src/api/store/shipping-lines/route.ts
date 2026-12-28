@@ -12,9 +12,9 @@ import {
   paymentRolesWithProvider,
 } from "../../../workflows/utils/payment-providers"
 import { loadShippingRolePayments } from "../../../workflows/utils/shipping-payment-rules"
+import { loadOfferedBindings, modeOf, rolesOf } from "../../../workflows/utils/offered-shipping-options"
 import { productShippingLines } from "../../../workflows/utils/product-shipping-summary"
 import { resolveCartShippingClass } from "../../../workflows/utils/resolve-cart-shipping-class"
-import { resolveShippingOptionRoleBindings } from "../../../workflows/utils/shipping-option-roles"
 import {
   linesForCourierPrice,
   SPLIT_LINE_IDS_CONTEXT_KEY,
@@ -41,10 +41,14 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
   const settings = await getShippingPricingSettings(
     req.scope.resolve(COMMERCE_SETTINGS_MODULE)
   )
-  const bound = new Set(
-    resolveShippingOptionRoleBindings().map((binding) => binding.role)
-  )
-  const lines = productShippingLines(shipping_class, settings, bound)
+  const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
+  // what the checkout would really list: a carrier switched off in the Admin leaves this answer, and with it every page that reads it
+  const offered = await loadOfferedBindings(query)
+  const lines = productShippingLines(shipping_class, settings, rolesOf(offered))
+  /*
+    THE OFFERED OPTIONS ONE BY ONE, of every class: the Szallitas page and the home page name the GLS courier and the GLS point apart, which one role line cannot do.
+  */
+  const offeredModes = offered.map(modeOf)
   /*
     THE CASH-ON-DELIVERY FEE (the shop's own setting, `cash_on_delivery_fee_huf`) rides along: the Fizetes page names it next to the delivery fees, so the customer reads the number the checkout
     charges. A fee that cannot be read is `null` (the page then says no amount), never a guess.
@@ -77,11 +81,11 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
       cash_on_delivery_fee_huf: cashOnDeliveryFeeHuf,
       payment_roles: paymentRoles,
       mixed_cart_card: mixedCartCard,
+      offered_modes: offeredModes,
     })
     return
   }
 
-  const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const { data: carts } = await query.graph({
     entity: "cart",
     filters: { id: cart_id },
@@ -141,6 +145,7 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
     cash_on_delivery_fee_huf: cashOnDeliveryFeeHuf,
     payment_roles: paymentRoles,
     mixed_cart_card: mixedCartCard,
+    offered_modes: offeredModes,
     goods_total_huf: goodsTotalHuf,
   })
 }

@@ -1,3 +1,4 @@
+import { resolveShippingOptionRoleBindings } from "../../../../workflows/utils/shipping-option-roles"
 import { GET } from "../route"
 
 /**
@@ -15,11 +16,25 @@ jest.mock("../../../../modules/commerce-settings/accessor", () => ({
   getShippingPricingSettings: (...a: unknown[]) => beallitasok(...a),
 }))
 
+/** The shop's options in the database: every bound one, those in `kikapcsolt` switched off in the Admin (their rule says "false"). */
+let kikapcsolt: string[] = []
+const opciok = (filters: { id: string[] }) =>
+  filters.id.map((id) => ({
+    id,
+    rules: [{ attribute: "enabled_in_store", operator: "eq", value: kikapcsolt.includes(id) ? "false" : "true" }],
+  }))
+const optionId = (env: string) => resolveShippingOptionRoleBindings().find((b) => b.env === env)!.id
+afterEach(() => {
+  kikapcsolt = []
+})
+
 const keres = (
   product: { variants?: { id: string }[]; sales_channels?: { id: string }[] } | null,
   channels?: string[]
 ) => {
-  const graph = jest.fn().mockResolvedValue({ data: product ? [{ id: "prod_1", ...product }] : [] })
+  const graph = jest.fn(async ({ entity, filters }: { entity: string; filters: { id: string[] } }) => ({
+    data: entity === "shipping_option" ? opciok(filters) : product ? [{ id: "prod_1", ...product }] : [],
+  }))
   const req = {
     validatedQuery: { product_id: "prod_1" },
     publishable_key_context: channels ? { sales_channel_ids: channels } : undefined,
@@ -97,6 +112,13 @@ describe("GET /store/product-shipping", () => {
     const valasz = res.json.mock.calls[0][0]
     expect(valasz.shipping_class).toBe("HEAVY")
     expect(valasz.lines).toEqual([{ role: "GLS_HEAVY", amount_huf: 222, free_from_huf: null }])
+  })
+
+  it("a carrier switched off in the Admin is not on the product page", async () => {
+    kikapcsolt = [optionId("ACROPORA_SO_FOXPOST")]
+    const { req, res } = keres({ variants: [{ id: "variant_1" }] })
+    await GET(req as never, res as never)
+    expect(res.json.mock.calls[0][0].lines).toEqual([{ role: "GLS_NORMAL", amount_huf: 111, free_from_huf: 4444 }])
   })
 
   it("a pickup-only product has no lines", async () => {

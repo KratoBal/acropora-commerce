@@ -107,6 +107,8 @@ export async function szallitasiOsztalyValasz(shippingClass: string): Promise<{
   fizetesiSzabalyok: Record<string, string[]> | null
   /** Whether the checkout offers card to a mixed cart (`mixed_cart_card`); `null` when absent or not a boolean (the page then says nothing about it). */
   vegyesKosarKartya: boolean | null
+  /** The options the checkout really lists, one by one (`offered_modes`: "GLS_HOME", "GLS_POINT", "FOXPOST"); `null` when absent or malformed (an older backend). */
+  kinaltModok: string[] | null
 } | null> {
   if (!shippingClass) return null
   try {
@@ -129,11 +131,19 @@ export async function szallitasiOsztalyValasz(shippingClass: string): Promise<{
         "boolean"
           ? (answer as { mixed_cart_card: boolean }).mixed_cart_card
           : null,
+      kinaltModok: modokOf(
+        (answer as { offered_modes?: unknown }).offered_modes,
+      ),
     }
   } catch {
     return null
   }
 }
+
+const modokOf = (nyers: unknown): string[] | null =>
+  Array.isArray(nyers) && nyers.every((m) => typeof m === "string")
+    ? (nyers as string[])
+    : null
 
 const FIZETESI_SZEREPEK: readonly string[] = [
   "ONLINE_CARD",

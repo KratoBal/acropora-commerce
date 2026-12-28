@@ -3,9 +3,9 @@ import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/util
 
 import { COMMERCE_SETTINGS_MODULE } from "../../../modules/commerce-settings"
 import { getShippingPricingSettings } from "../../../modules/commerce-settings/accessor"
+import { loadOfferedBindings, rolesOf } from "../../../workflows/utils/offered-shipping-options"
 import { productShippingLines } from "../../../workflows/utils/product-shipping-summary"
 import { resolveCartShippingClass } from "../../../workflows/utils/resolve-cart-shipping-class"
-import { resolveShippingOptionRoleBindings } from "../../../workflows/utils/shipping-option-roles"
 
 /**
  * GET /store/product-shipping?product_id=... (card eedb3e4e): the shipping fees of ONE product, for its page, without a
@@ -42,10 +42,10 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
   const settings = await getShippingPricingSettings(
     req.scope.resolve(COMMERCE_SETTINGS_MODULE)
   )
-  const bound = new Set(resolveShippingOptionRoleBindings().map((binding) => binding.role))
+  const offered = rolesOf(await loadOfferedBindings(query))
 
   res.json({
     shipping_class,
-    lines: productShippingLines(shipping_class, settings, bound),
+    lines: productShippingLines(shipping_class, settings, offered),
   })
 }

@@ -1492,6 +1492,8 @@ export const hu = {
     adviceTitle: "Szaktanácsadás",
     adviceText: "Kérdezz a korallról, a technikáról, a beindításról.",
     shippingTitle: "Foxpost és GLS szállítás",
+    shippingTitleFoxpost: "Foxpost szállítás",
+    shippingTitleGls: "GLS szállítás",
     shippingText: "Csomagpontra és házhoz; a díjat a pénztárban látod.",
     pickupTitle: "Személyes átvétel",
     serviceTitle: "Szerviz és karbantartás",

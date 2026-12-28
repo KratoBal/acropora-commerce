@@ -1,3 +1,4 @@
+import { resolveShippingOptionRoleBindings } from "../../../../workflows/utils/shipping-option-roles"
 import { GET } from "../route"
 import { StoreGetShippingLinesParams } from "../validators"
 
@@ -20,10 +21,22 @@ jest.mock("../../../../workflows/utils/resolve-cart-shipping-class", () => ({
   resolveCartShippingClass: (...a: unknown[]) => feloldo(...a),
 }))
 
+/** The shop's options in the database: every bound one, those in `kikapcsolt` switched off in the Admin (their rule says "false"). */
+let kikapcsolt: string[] = []
+const opciok = (filters: { id: string[] }) =>
+  filters.id.map((id) => ({
+    id,
+    rules: [{ attribute: "enabled_in_store", operator: "eq", value: kikapcsolt.includes(id) ? "false" : "true" }],
+  }))
+const optionId = (env: string) => resolveShippingOptionRoleBindings().find((b) => b.env === env)!.id
+afterEach(() => {
+  kikapcsolt = []
+})
+
 const keres = (shipping_class: string) => {
   const req = {
     validatedQuery: { shipping_class },
-    scope: { resolve: () => ({}) },
+    scope: { resolve: () => ({ graph: async ({ filters }: { filters: { id: string[] } }) => ({ data: opciok(filters) }) }) },
   }
   const res = { json: jest.fn() }
   return { req, res }
@@ -44,7 +57,9 @@ const sor = (id: string, ar: number, db = 1, extra: Partial<Sor> = {}): Sor => (
   ...extra,
 })
 const kosarKeres = (cart: { items: Sor[] } | null) => {
-  const graph = jest.fn().mockResolvedValue({ data: cart ? [{ id: "cart_1", ...cart }] : [] })
+  const graph = jest.fn(async ({ entity, filters }: { entity: string; filters: { id: string[] } }) => ({
+    data: entity === "shipping_option" ? opciok(filters) : cart ? [{ id: "cart_1", ...cart }] : [],
+  }))
   const req = {
     validatedQuery: { shipping_class: "NORMAL", cart_id: "cart_1" },
     scope: { resolve: (kulcs: string) => (kulcs === "query" ? { graph } : {}) },
@@ -318,6 +333,49 @@ describe("GET /store/shipping-lines: the payment rules", () => {
     expect(body.payment_roles).toBeNull()
     expect(body.lines.length).toBeGreaterThan(0)
     expect(body.cash_on_delivery_fee_huf).toBe(450)
+  })
+})
+
+/**
+ * A CARRIER SWITCHED OFF IN THE ADMIN. The pages outside the checkout name the carriers from this answer. WHAT TURNS THIS RED: a switched-off Foxpost still among the
+ * lines or the modes; the GLS line lost while one of its two options is still offered; the switch hiding something on a cart's answer only, or only without a cart.
+ */
+describe("GET /store/shipping-lines: what the shop offers", () => {
+  beforeEach(() => {
+    utanvet.mockResolvedValue(450)
+    szabalyok.mockResolvedValue({})
+    feloldo.mockResolvedValue({ shipping_class: "NORMAL", shipping_class_source: null, split_line_ids: [] })
+    beallitasok.mockResolvedValue({
+      shipping_gls_normal_huf: 111,
+      shipping_gls_heavy_huf: 222,
+      shipping_foxpost_huf: 333,
+      free_shipping_threshold_gls_huf: 4444,
+      free_shipping_threshold_foxpost_huf: 5555,
+    })
+  })
+
+  const valasz = async (kosarral: boolean) => {
+    const { req, res } = kosarral ? kosarKeres({ items: [sor("a", 3000)] }) : keres("NORMAL")
+    await GET(req as never, res as never)
+    const body = res.json.mock.calls[0][0] as { lines: { role: string }[]; offered_modes: string[] }
+    return { roles: body.lines.map((l) => l.role).sort(), modes: [...body.offered_modes].sort() }
+  }
+  const MIND = ["FOXPOST", "GLS_HEAVY_HOME", "GLS_HEAVY_POINT", "GLS_HOME", "GLS_POINT", "PICKUP"]
+
+  it.each([false, true])("everything switched on: every bound option (with a cart: %s)", async (kosarral) => {
+    expect(await valasz(kosarral)).toEqual({ roles: ["FOXPOST", "GLS_NORMAL"], modes: MIND })
+  })
+
+  it.each([false, true])("a switched-off Foxpost is in neither list (with a cart: %s)", async (kosarral) => {
+    kikapcsolt = [optionId("ACROPORA_SO_FOXPOST")]
+    expect(await valasz(kosarral)).toEqual({ roles: ["GLS_NORMAL"], modes: MIND.filter((m) => m !== "FOXPOST") })
+  })
+
+  it("the GLS line stays while the courier or the point is offered, and goes with the second one", async () => {
+    kikapcsolt = [optionId("ACROPORA_SO_GLS_POINT")]
+    expect(await valasz(false)).toEqual({ roles: ["FOXPOST", "GLS_NORMAL"], modes: MIND.filter((m) => m !== "GLS_POINT") })
+    kikapcsolt.push(optionId("ACROPORA_SO_GLS_HOME"))
+    expect((await valasz(false)).roles).toEqual(["FOXPOST"])
   })
 })
 

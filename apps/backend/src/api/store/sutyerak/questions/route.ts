@@ -2,13 +2,13 @@ import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/frame
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { COMMERCE_SETTINGS_MODULE } from "../../../../modules/commerce-settings"
+import { loadOfferedBindings, rolesOf } from "../../../../workflows/utils/offered-shipping-options"
 import { askAi, type Question } from "../../../../workflows/utils/sutyerak/ask-ai"
 import { mayAsk } from "../../../../workflows/utils/sutyerak/limits"
 import { type Offer, shopOffers } from "../../../../workflows/utils/sutyerak/offers"
 import { sutyerakLimits, sutyerakWhenOn } from "../../../../workflows/utils/sutyerak/settings"
 import { shopFacts } from "../../../../workflows/utils/sutyerak/shop-facts"
 import { SUTYERAK_HEADER, verifiedVisitor } from "../../../../workflows/utils/sutyerak/storefront-signature"
-import { resolveShippingOptionRoleBindings } from "../../../../workflows/utils/shipping-option-roles"
 import type { StorePostSutyerakQuestionType } from "./validators"
 
 /**
@@ -42,7 +42,8 @@ export const POST = async (
 
   const facts = await shopFacts(
     req.scope.resolve(COMMERCE_SETTINGS_MODULE),
-    new Set(resolveShippingOptionRoleBindings().map((binding) => binding.role))
+    // a database that does not answer leaves the carriers out: the AI then says it does not know
+    await loadOfferedBindings(req.scope.resolve(ContainerRegistrationKeys.QUERY)).then(rolesOf, () => new Set<never>())
   )
   const answer = await askAi(ai, customerId ?? visitor.visitor, await withNames(req), facts)
   if (!answer) {

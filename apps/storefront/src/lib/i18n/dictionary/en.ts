@@ -1451,6 +1451,8 @@ export const en: Dictionary = {
     adviceTitle: "Expert advice",
     adviceText: "Ask about corals, equipment and starting up.",
     shippingTitle: "Foxpost and GLS delivery",
+    shippingTitleFoxpost: "Foxpost delivery",
+    shippingTitleGls: "GLS delivery",
     shippingText:
       "To a parcel point or to your door; you see the fee at checkout.",
     pickupTitle: "Collect in person",
