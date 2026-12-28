@@ -108,7 +108,8 @@ const copy = (
         eyebrow: "RENDELÉS VISSZAIGAZOLVA",
         title: "Visszaigazoltuk a rendelésedet",
         subject: `Visszaigazoltuk a rendelésedet (${id})`,
-        lead: ["A rendelésedet átnéztük és visszaigazoltuk. Most összekészítjük."],
+        // a gift card is not made up: it goes by e-mail (card 125456f5)
+        lead: [`A rendelésedet átnéztük és visszaigazoltuk. ${order.digital ? "Az ajándékkártyát e-mailben küldjük el." : "Most összekészítjük."}`],
       }
     case "stocking":
       return {

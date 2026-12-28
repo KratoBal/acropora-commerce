@@ -434,6 +434,7 @@ export const en: Dictionary = {
       payment: "Payment",
       fulfilment: "Fulfilment",
       shipping: "Shipping",
+      giftCard: "Gift card",
       noShippingMethod: "No shipping method given",
       shippingAddress: "Shipping address: {address}",
       items: "Items",

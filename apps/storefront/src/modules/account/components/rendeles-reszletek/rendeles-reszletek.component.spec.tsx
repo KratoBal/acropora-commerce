@@ -265,3 +265,43 @@ describe("lemondott rendelés, amin pénz nem mozgott", () => {
     expect(osszesites).toContain("Végösszeg")
   })
 })
+
+/*
+  AZ AJANDEKKARTYA NEM CSOMAG (kartya 125456f5). MI PIROSIT: ha a csak ajandekkartyas rendeles "Szallitas" reszt,
+  hianyzo szallitasi modot vagy szallitasi cimet ir; ha az arus rendelesnel barmelyik eltunik.
+*/
+describe("az ajándékkártya-rendelés a fiókban", () => {
+  const kartya = {
+    ...(RENDELES as object),
+    items: [
+      {
+        id: "i1",
+        title: "Ajándékkártya",
+        product_title: "Ajándékkártya",
+        quantity: 1,
+        total: 10000,
+        metadata: { acropora_line_item_kind: "gift_card" },
+      },
+    ],
+    shipping_methods: [],
+  }
+  const teljesites = (rendeles: unknown) => {
+    render(<RendelesReszletek rendeles={rendeles as never} allapot={ALLAPOT} />)
+    return screen.getByTestId("rendeles-teljesites").textContent ?? ""
+  }
+
+  it("e-mailben küldjük, nincs szállítás és cím", () => {
+    const szoveg = teljesites(kartya)
+    expect(szoveg).toContain("Ajándékkártya")
+    expect(szoveg).toContain("E-mailben küldjük")
+    expect(szoveg).not.toContain("Szállítás")
+    expect(szoveg).not.toContain("Minta utca")
+  })
+
+  it("az árus rendelés marad", () => {
+    const szoveg = teljesites(RENDELES)
+    expect(szoveg).toContain("Szállítás")
+    expect(szoveg).toContain("GLS házhozszállítás")
+    expect(szoveg).toContain("Minta utca")
+  })
+})

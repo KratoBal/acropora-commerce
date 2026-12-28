@@ -980,6 +980,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Shipping"
   },
   {
+    "key": "account.orderDetails.giftCard",
+    "group": "fiok",
+    "hu": "Ajándékkártya",
+    "en": "Gift card"
+  },
+  {
     "key": "account.orderDetails.noShippingMethod",
     "group": "fiok",
     "hu": "Szállítási mód nincs megadva",

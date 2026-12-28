@@ -446,6 +446,7 @@ export const hu = {
       payment: "Fizetés",
       fulfilment: "Teljesítés",
       shipping: "Szállítás",
+      giftCard: "Ajándékkártya",
       noShippingMethod: "Szállítási mód nincs megadva",
       shippingAddress: "Szállítási cím: {address}",
       items: "Tételek",
