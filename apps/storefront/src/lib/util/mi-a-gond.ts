@@ -488,7 +488,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
       meroTovabba: "",
       eszkozMondat: "Eszköz a teendőkhöz: csipesz.",
       ovatossag: [
-        "Egyik vegyszer leírása sem nevezi meg a hólyagos algát, ezért vegyszert nem ajánlunk.",
+        "A kínálatunkban egyik vegyszer leírása sem nevezi meg a hólyagos algát, ezért vegyszert nem ajánlunk.",
       ],
       bevezeto: null,
       kezelok: [],

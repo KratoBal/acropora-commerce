@@ -87,7 +87,7 @@ describe("a Szállítás oldal", () => {
     expect(olvasva(mod[0])).toContain("Szállítási költség 0 Ft")
     for (const nehez of [mod[3], mod[4]])
       expect(nehez.textContent).toContain(
-        "Nagy súlyú termékek, például a 20 kg-os sók szállítási módja.",
+        "Nagy súlyú termékek, például 20 kg-os sók szállítási módja.",
       )
     expect(olvasva(mod[3])).toContain("4 500 Ft")
   })
