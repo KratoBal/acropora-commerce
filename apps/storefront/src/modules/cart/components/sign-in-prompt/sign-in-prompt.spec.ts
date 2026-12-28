@@ -24,6 +24,11 @@ const FAJL = join(
 const forras = () => readFileSync(FAJL, "utf-8")
 
 describe("a bejelentkezés-doboz szövege", () => {
+  // innen indulva a vevo a kosarba jon vissza (kartya 125456f5): a link a zart lista kulcsat viszi
+  it("a gomb a visszautat is viszi", () => {
+    expect(forras()).toContain('href="/account?vissza=kosar"')
+  })
+
   /** ISMERT POZITIV KONTROLL: tenyleg ezt a komponenst olvastuk be. */
   it("a forrás olvasható, és ez tényleg a bejelentkezés-doboz", () => {
     expect(forras()).toContain("SignInPrompt")

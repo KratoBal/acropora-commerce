@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 
 import { googleBefejezesLepessel } from "@lib/data/google-befejezes"
+import { VISSZA_SUTI, visszaKulcsE } from "@lib/util/belepes-vissza"
 import { GOOGLE_LEPESEK, googleKozegE } from "@lib/util/google-login"
 
 /**
@@ -35,10 +36,15 @@ export async function GET(
   // `https://localhost:8000/hu/account?google=hiba` címre került): a fordított proxy mögött a `req.nextUrl.origin` a konténer saját
   // címe, ezért az abszolút átirányítás oda vitt. A relatív cím azon a gazdán marad, ahonnan a vevő jött. A `NextResponse.redirect`
   // abszolút címet kér, ezért sima válasz; a 303 a Google-visszahívás (GET) után a belépő oldalt GET-tel nyitja.
+  // ahonnan a vevő indult (kártya 125456f5): a Google visszahívási címe rögzített, ezért sütiben jön, és itt kerül a címbe
+  const vissza = req.cookies.get(VISSZA_SUTI)?.value
+  const visszaCim = visszaKulcsE(vissza) ? `&vissza=${vissza}` : ""
   return new NextResponse(null, {
     status: 303,
     headers: {
-      Location: `/${countryCode}/account?google=${kimenet}${lepesCim}${reszlet}`,
+      Location: `/${countryCode}/account?google=${kimenet}${lepesCim}${reszlet}${visszaCim}`,
+      // egyszer használt: a következő belépés nem örökli
+      ...(vissza ? { "Set-Cookie": `${VISSZA_SUTI}=; Path=/; Max-Age=0` } : {}),
     },
   })
 }

@@ -45,6 +45,25 @@ describe("GET /{szegmens}/auth/google/callback", () => {
     expect(res.headers.get("location")).toBe("/en-hu/account?google=ok")
   })
 
+  // a kosárból indult Google-belépés a kimenettel együtt viszi a visszautat, és a sütit eldobja (kártya 125456f5)
+  it("carries the way back from the cookie, only a listed key, and clears it", async () => {
+    befejezes.kimenet.mockResolvedValue({ kimenet: "ok" })
+    const vele = (ertek: string) =>
+      GET(
+        new NextRequest("https://x/hu/auth/google/callback?code=C&state=S", {
+          headers: { cookie: `_belepes_vissza=${ertek}` },
+        }),
+        { params: Promise.resolve({ countryCode: "hu" }) },
+      )
+    const kosar = await vele("kosar")
+    expect(kosar.headers.get("location")).toBe(
+      "/hu/account?google=ok&vissza=kosar",
+    )
+    expect(kosar.headers.get("set-cookie")).toContain("Max-Age=0")
+    const idegen = await vele("https%3A%2F%2Fexample.com")
+    expect(idegen.headers.get("location")).toBe("/hu/account?google=ok")
+  })
+
   it("an unknown segment is a 404 and nothing is finished", async () => {
     const res = await GET(keres("shop-staging.acropora.hu"), {
       params: Promise.resolve({ countryCode: "de" }),
