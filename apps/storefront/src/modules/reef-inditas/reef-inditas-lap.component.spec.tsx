@@ -105,7 +105,7 @@ describe("az indítsd el a korallos akváriumodat lap", () => {
     expect(lap.lastElementChild?.textContent).toBe(
       "A termékhatások a gyártók állításai.",
     )
-    expect(szoveg).not.toMatch(/bolti szövegek|D-D bolti/i)
+    expect(szoveg).not.toMatch(/bolti szöveg/i)
     const furdo = screen
       .getAllByTestId("reef-csoport")
       .find((c) => c.textContent?.startsWith("Korallfürdő"))!

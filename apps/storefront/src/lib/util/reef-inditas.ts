@@ -64,7 +64,7 @@ export const REEF_LEPESEK: readonly ReefLepes[] = [
       ],
     ],
     kategoriak:
-      "Kategóriák a kínálatunkban: Lehabzók, Áramoltatók, Fűtés/Hűtés, Világítástechnika (LED), Ozmózis készülékek, Vízutántöltő (ATO), Refraktométerek, Tesztek és mérés (a Víztesztek és a TDS, pH mérők alkategóriák). A kiválasztás a medence méretétől és a tervezett állatoktól függ, ebben a bolt tanácsa segít.",
+      "Kategóriák a kínálatunkban: Lehabzók, Áramoltatók, Fűtés/Hűtés, Világítástechnika (LED), RO-vízkészítés, Vízutántöltő (ATO), Refraktométerek, Tesztek és mérés (a Víztesztek és a TDS, pH mérők alkategóriák). A kiválasztás a medence méretétől és a tervezett állatoktól függ, ebben a bolt tanácsa segít.",
     csoportok: [
       {
         cim: "TDS mérő az RO/DI víz ellenőrzéséhez",
@@ -132,7 +132,7 @@ export const REEF_LEPESEK: readonly ReefLepes[] = [
       {
         cim: "Aljzat",
         megjegyzes:
-          "Az Aquaforest Bio Sand bolti szövege szerint baktériummal dúsított: „gyorsabb nitrogénciklus, biztonságosabb indulás”.",
+          "Az Aquaforest Bio Sand leírása szerint baktériummal dúsított: „gyorsabb nitrogénciklus, biztonságosabb indulás”.",
         termekek: [
           {
             sku: "AFO-10108062",
@@ -189,7 +189,7 @@ export const REEF_LEPESEK: readonly ReefLepes[] = [
       {
         cim: "Ammóniaforrás",
         megjegyzes:
-          "A Modern Reef AmmoMix bolti szövege szerint „a hal nélküli biológiai szűrés elindítására szolgál új, száraz kövekkel rendelkező akváriumokban”.",
+          "A Modern Reef AmmoMix leírása szerint „a hal nélküli biológiai szűrés elindítására szolgál új, száraz kövekkel rendelkező akváriumokban”.",
         termekek: [
           {
             sku: "9770208379581",

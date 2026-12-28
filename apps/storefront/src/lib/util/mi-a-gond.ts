@@ -119,7 +119,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
         "Kezelő termék csak a mérések és a teendők után, és kérdezz minket előtte.",
       ],
       bevezeto:
-        "A boltunk kínálatából azok, amelyeknek a bolti szövege megnevezi ezt a tünetet; a hatás gyártói állítás, nem garancia.",
+        "A boltunk kínálatából azok, amelyeknek a leírása megnevezi ezt a tünetet; a hatás gyártói állítás, nem garancia.",
       kezelok: [
         {
           termekek: [
@@ -199,7 +199,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
         "Kezelő termék csak a mérések és a teendők után, és kérdezz minket előtte.",
       ],
       bevezeto:
-        "A boltunk kínálatából azok, amelyeknek a bolti szövege megnevezi a cianobaktériumot; a hatás gyártói állítás, nem garancia.",
+        "A boltunk kínálatából azok, amelyeknek a leírása megnevezi a cianobaktériumot; a hatás gyártói állítás, nem garancia.",
       kezelok: [
         {
           termekek: [
@@ -318,7 +318,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
         "Kezelő termék csak a mérések és a teendők után, és kérdezz minket előtte.",
       ],
       bevezeto:
-        "A boltunk kínálatából azok, amelyeknek a bolti szövege megnevezi a dinoflagellatát; a hatás gyártói állítás, nem garancia.",
+        "A boltunk kínálatából azok, amelyeknek a leírása megnevezi a dinoflagellatát; a hatás gyártói állítás, nem garancia.",
       kezelok: [
         {
           termekek: [
@@ -413,7 +413,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
         "Kezelő termék csak a mérések és a teendők után, és kérdezz minket előtte.",
       ],
       bevezeto:
-        "A boltunk kínálatából azok, amelyeknek a bolti szövege megnevezi ezt a tünetet; a hatás gyártói állítás, nem garancia.",
+        "A boltunk kínálatából azok, amelyeknek a leírása megnevezi ezt a tünetet; a hatás gyártói állítás, nem garancia.",
       kezelok: [
         {
           termekek: [
@@ -488,7 +488,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
       meroTovabba: "",
       eszkozMondat: "Eszköz a teendőkhöz: csipesz.",
       ovatossag: [
-        "A bolti szövegek egyik vegyszere sem nevezi meg a hólyagos algát, ezért vegyszert nem ajánlok.",
+        "Egyik vegyszer leírása sem nevezi meg a hólyagos algát, ezért vegyszert nem ajánlunk.",
       ],
       bevezeto: null,
       kezelok: [],
@@ -614,7 +614,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
         "Szűrőanyag és kezelő termék csak a mérések és a teendők után, és kérdezz minket előtte.",
       ],
       bevezeto:
-        "A boltunk kínálatából azok, amelyeknek a bolti szövege a zavarosságot vagy a tiszta vizet említi; a hatás gyártói állítás, nem garancia.",
+        "A boltunk kínálatából azok, amelyeknek a leírása a zavarosságot vagy a tiszta vizet említi; a hatás gyártói állítás, nem garancia.",
       kezelok: [
         {
           termekek: [
@@ -762,7 +762,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
         "A korrekciós termékek csak a mérések és a teendők után, és kérdezz minket előtte.",
       ],
       bevezeto:
-        "A boltunk kínálatából azok, amelyeknek a bolti szövege a KH vagy a kalcium emelését írja: ezek emelők, a szövegek az ingadozás megszüntetését nem állítják, és a pH-ra a listán nincs termék.",
+        "A boltunk kínálatából azok, amelyeknek a leírása a KH vagy a kalcium emelését írja: ezek emelők, a leírások az ingadozás megszüntetését nem állítják, és a pH-ra a listán nincs termék.",
       kezelok: [
         {
           termekek: [
@@ -860,7 +860,7 @@ export const TUNET_OLDALAK: readonly TunetOldal[] = [
         "A tápanyagcsökkentő termékek csak a mérések és a teendők után, és kérdezz minket előtte.",
       ],
       bevezeto:
-        "A boltunk kínálatából azok, amelyeknek a bolti szövege a nitrát vagy a foszfát csökkentését írja; a hatás gyártói állítás, nem garancia. Két típus van: biológiai szénforrások (a baktériumok anyagcseréjét serkentik) és adszorbensek (megkötik).",
+        "A boltunk kínálatából azok, amelyeknek a leírása a nitrát vagy a foszfát csökkentését írja; a hatás gyártói állítás, nem garancia. Két típus van: biológiai szénforrások (a baktériumok anyagcseréjét serkentik) és adszorbensek (megkötik).",
       kezelok: [
         {
           termekek: [
