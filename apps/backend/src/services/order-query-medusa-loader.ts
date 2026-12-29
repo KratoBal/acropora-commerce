@@ -75,7 +75,7 @@ const plain = (order: any) => ({
 
 export const medusaOrderQueryLoader = (
   scope: MedusaContainer,
-  page: { limit: number; offset: number }
+  page: { limit: number; offset: number; order_id?: string }
 ): OrderQueryLoader => {
   const query = scope.resolve(ContainerRegistrationKeys.QUERY)
   const statuses = scope.resolve<OrderBusinessStatusModuleService>(ORDER_BUSINESS_STATUS_MODULE)
@@ -84,6 +84,7 @@ export const medusaOrderQueryLoader = (
       const { data, metadata } = await query.graph({
         entity: "order",
         fields: ORDER_OVERVIEW_FIELDS,
+        ...(page.order_id ? { filters: { id: page.order_id } } : {}),
         pagination: { skip: page.offset, take: page.limit, order: { created_at: "DESC" } },
       })
       return {
