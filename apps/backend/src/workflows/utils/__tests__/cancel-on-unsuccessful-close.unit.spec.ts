@@ -209,13 +209,29 @@ describe("refuseReopenAfterMovement", () => {
   })
 
   it("an order the close moved nothing on (not canceled, no marker) can still be reopened", async () => {
-    await expect(reopen({})()).resolves.toBeUndefined()
+    // the answer is the status it saw: the move is bound to it
+    await expect(reopen({})()).resolves.toBe("closed_unsuccessfully")
+    await expect(reopen({})("confirmed")).resolves.toBe("closed_unsuccessfully")
   })
 
-  it("only the move out of the unsuccessful close is looked at", async () => {
-    await expect(reopen({ order: "canceled", status: "confirmed" })()).resolves.toBeUndefined()
-    await expect(reopen({ order: "canceled" })("confirmed")).resolves.toBeUndefined()
-    await expect(reopen({ order: "canceled", status: null })()).resolves.toBeUndefined()
+  // card 7b11a5c8: an order never confirmed is reopened to Visszaigazolva; the same reasons keep it closed
+  it("the way back to Visszaigazolva is refused for the same reasons", async () => {
+    await expect(reopen({ order: "canceled" })("confirmed")).rejects.toThrow(/le lett mondva/)
+    await expect(reopen({ marker: true })("confirmed")).rejects.toThrow(/visszajárt/)
+    await expect(reopen({ sent: true })("confirmed")).rejects.toThrow(/átutalás már visszament/)
+  })
+
+  // the close cancels first and moves the status after: until then the order still reads as in progress
+  it("a canceled order goes no further from any status, and the marks matter only on the way back", async () => {
+    for (const to of ["confirmed", "stocking"])
+      await expect(reopen({ order: "canceled", status: "pending_processing" })(to)).rejects.toThrow(/le van mondva/)
+    await expect(reopen({ marker: true, sent: true, status: "confirmed" })()).resolves.toBe("confirmed")
+    await expect(reopen({ status: null })()).resolves.toBeNull()
+  })
+
+  it("every other move is not looked at", async () => {
+    for (const to of ["out_for_delivery", "ready_for_pickup", "closed", "closed_unsuccessfully"])
+      await expect(reopen({ order: "canceled" })(to)).resolves.toBeUndefined()
   })
 })
 

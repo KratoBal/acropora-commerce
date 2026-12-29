@@ -43,8 +43,22 @@ const transitions: Record<OrderBusinessStatus, AllowedTransition[]> = {
     { to: "closed_unsuccessfully", actors: ["admin"] },
   ],
   closed: [],
-  closed_unsuccessfully: [{ to: "stocking", actors: ["admin"] }],
+  // ONE of the two, by the order's past (`allowedFrom`): to Visszaigazolva when it was never confirmed, to Készletezés alatt when it was
+  closed_unsuccessfully: [
+    { to: "confirmed", actors: ["admin"] },
+    { to: "stocking", actors: ["admin"] },
+  ],
 }
+
+/**
+ * A REOPENED ORDER THAT WAS NEVER CONFIRMED GOES THROUGH VISSZAIGAZOLVA (card 7b11a5c8): the terms make the contract with the confirming
+ * letter, and from Készletezés alatt that letter can no longer be sent. One that was confirmed goes back to Készletezés alatt as before,
+ * so its customer gets no second confirmation. `confirmedBefore`: the order's history has a step to Visszaigazolva.
+ */
+const allowedFrom = (from: OrderBusinessStatus, confirmedBefore: boolean): AllowedTransition[] =>
+  from === "closed_unsuccessfully"
+    ? transitions[from].filter(({ to }) => (to === "confirmed") !== confirmedBefore)
+    : transitions[from]
 
 /**
  * Where an order may go next from `from`, for `actor`, in the table's order.
@@ -53,8 +67,9 @@ const transitions: Record<OrderBusinessStatus, AllowedTransition[]> = {
 export const nextBusinessStatuses = (
   from: OrderBusinessStatus,
   actor: OrderBusinessStatusActor,
+  confirmedBefore: boolean,
 ): OrderBusinessStatus[] =>
-  transitions[from]
+  allowedFrom(from, confirmedBefore)
     .filter((transition) => transition.actors.includes(actor))
     .map((transition) => transition.to)
 
@@ -63,11 +78,14 @@ export const assertBusinessStatusTransition = ({
   to,
   actor,
   source,
+  confirmedBefore,
 }: {
   from: OrderBusinessStatus | null
   to: OrderBusinessStatus
   actor: OrderBusinessStatusActor
   source: OrderBusinessStatusSource
+  /** The order's history has a step to Visszaigazolva; only a reopening looks at it (`allowedFrom`). */
+  confirmedBefore: boolean
 }): void => {
   if (from === null) {
     if (
@@ -84,7 +102,14 @@ export const assertBusinessStatusTransition = ({
     )
   }
 
-  const allowed = transitions[from].find((transition) => transition.to === to)
+  const allowed = allowedFrom(from, confirmedBefore).find((transition) => transition.to === to)
+
+  if (!allowed && from === "closed_unsuccessfully" && to === "stocking") {
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      "Ez a rendelés még nem volt visszaigazolva, ezért a Visszaigazolva állapotba nyitható vissza: akkor megy ki a visszaigazoló levél.",
+    )
+  }
 
   if (!allowed) {
     throw new MedusaError(
