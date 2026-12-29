@@ -121,7 +121,7 @@ const CartTotals: React.FC<CartTotalsProps> = ({
           {t("cartPage.payable")}
         </span>
         <span
-          className="text-[24px] leading-[30px]"
+          className="text-[24px] font-semibold leading-[30px]"
           data-testid="cart-total"
           data-value={o.total}
         >

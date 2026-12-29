@@ -194,6 +194,8 @@ export default function ListaLap({
   const kezdoSzel = kezdolapStilus || Boolean(a2)
   const szel = kezdoSzel ? "small:px-16" : "small:px-[56px]"
   const morzsaSzel = kezdoSzel ? "small:px-16" : "small:px-[80px]"
+  // embedded (the brand page): the page around the list already holds the side margin, a second one would set the products in from the sections above
+  const oldalSzel = beagyazott ? "" : `px-4 ${szel}`
 
   const termekszamSzoveg = t(
     count === 1 ? "category.productCountOne" : "category.productCount",
@@ -257,7 +259,7 @@ export default function ListaLap({
       {a2 ? (
         /* AZ A V2 FEJ: a cim, a darabszam es a rendezes EGY sorban (mockup `irany-A/kategoria`). */
         <header
-          className={`mx-auto max-w-[1440px] px-4 pb-4 pt-2 ${szel}`}
+          className={`mx-auto max-w-[1440px] pb-4 pt-2 ${oldalSzel}`}
           data-testid="a2-kategoria-fej"
         >
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -385,12 +387,13 @@ export default function ListaLap({
       {/* AZ ALKATEGORIA-CSEMPEK (A v2): a cim alatt, a gyors-sav helyett */}
       {a2 && csempek.length > 0 ? (
         <section
-          className={`mx-auto max-w-[1440px] px-4 pb-8 pt-4 ${szel}`}
+          className={`mx-auto max-w-[1440px] pb-8 pt-4 ${oldalSzel}`}
           data-testid="a2-kategoria-csempek"
         >
           <KategoriaCsempek
             csempek={csempek}
             cim={t("category.subcategories")}
+            sorban
           />
         </section>
       ) : null}
@@ -400,7 +403,7 @@ export default function ListaLap({
       (!(csempek.length > 0) && (sav.osszes || sav.elemek.length > 0)) ? (
         <div className={a2 ? "bg-tk-surface" : "bg-acr-mist"}>
           <div
-            className={`mx-auto flex max-w-[1440px] flex-col gap-4 px-4 ${a2 ? "py-3" : "py-[18px]"} small:flex-row small:items-center small:justify-between ${szel}`}
+            className={`mx-auto flex max-w-[1440px] flex-col gap-4 ${a2 ? "py-3" : "py-[18px]"} small:flex-row small:items-center small:justify-between ${oldalSzel}`}
           >
             {sav.osszes || sav.elemek.length > 0 ? (
               <ul
@@ -459,7 +462,7 @@ export default function ListaLap({
 
       {/* A csempek es a lista kozott elvalaszto (A v2); ha a kategoriának nincs sajat termeke, a lista maga elmarad */}
       {a2 && csempek.length > 0 && count > 0 ? (
-        <div className={`mx-auto max-w-[1440px] px-4 ${szel}`}>
+        <div className={`mx-auto max-w-[1440px] ${oldalSzel}`}>
           <hr
             className="border-t border-tk-line"
             data-testid="csempek-elvalaszto"
@@ -469,7 +472,7 @@ export default function ListaLap({
       {a2 && csempek.length > 0 && count === 0 ? null : (
         <div
           className={
-            `mx-auto max-w-[1440px] px-4 pb-16 pt-8 ${szel} ` +
+            `mx-auto max-w-[1440px] pb-16 pt-8 ${oldalSzel} ` +
             (szuro ? "grid gap-7 small:grid-cols-[250px_minmax(0,1fr)]" : "")
           }
         >
@@ -707,6 +710,7 @@ export default function ListaLap({
                         t={t}
                         tomor={eloAllat}
                         gombFelirat={a2?.t("ujKezdolap.view")}
+                        kerek={Boolean(a2)}
                       />
                     ) : a2 ? (
                       <A2Kartya
