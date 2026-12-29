@@ -37,6 +37,26 @@ const order: GuestOrder = {
 }
 
 describe("the guest order view in English", () => {
+  it("the carrier's mark stands for a method that has no dictionary text", () => {
+    render(
+      <GuestOrderView
+        orders={[
+          {
+            ...order,
+            shipping: {
+              method_name: "Foxpost csomagpont",
+              method_name_fixed: "FOXPOST",
+              pickup_point: null,
+              store_pickup: false,
+            },
+          },
+        ]}
+      />,
+    )
+    expect(document.body.textContent).toContain("FOXPOST")
+    expect(document.body.textContent).not.toContain("csomagpont")
+  })
+
   // card acf45cd3: the method is named by its dictionary key, not by the name the order keeps
   it("the delivery method is named in English", () => {
     render(

@@ -23,11 +23,22 @@ const SAME_IN_EVERY_LANGUAGE: Record<string, string> = { ACROPORA_SO_FOXPOST: "F
 
 /**
  * THE DICTIONARY KEY OF EACH BOUND DELIVERY OPTION, by the option's id: the storefront's order pages name the method from their
- * own dictionary with it, so they say what the delivery step said (card acf45cd3). Foxpost is left out: its name is the mark.
+ * own dictionary with it, so they say what the delivery step said (card acf45cd3). Foxpost has no key: see `shippingFixedNames`.
  */
 export const shippingTextKeys = (env: NodeJS.ProcessEnv = process.env): Record<string, string> =>
   Object.fromEntries(
     resolveShippingOptionRoleBindings(env).flatMap((row) => (TEXT_KEY[row.env] ? [[row.id, TEXT_KEY[row.env]]] : []))
+  )
+
+/**
+ * The bound options whose name in another language is not a dictionary text: the carrier's mark. Without this an English order
+ * page kept the option's Hungarian "Foxpost csomagpont".
+ */
+export const shippingFixedNames = (env: NodeJS.ProcessEnv = process.env): Record<string, string> =>
+  Object.fromEntries(
+    resolveShippingOptionRoleBindings(env).flatMap((row) =>
+      SAME_IN_EVERY_LANGUAGE[row.env] ? [[row.id, SAME_IN_EVERY_LANGUAGE[row.env]]] : []
+    )
   )
 
 export const englishShippingName = (

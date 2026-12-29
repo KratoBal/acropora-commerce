@@ -372,9 +372,12 @@ function OrderBlock({
               {t("guestOrder.shippingLine", {
                 // the Hungarian page shows the shop's own name, as the account does
                 name:
-                  order.shipping.method_name_key && locale !== DEFAULT_LOCALE
-                    ? t(order.shipping.method_name_key as Key)
-                    : order.shipping.method_name,
+                  locale === DEFAULT_LOCALE
+                    ? order.shipping.method_name
+                    : order.shipping.method_name_key
+                      ? t(order.shipping.method_name_key as Key)
+                      : (order.shipping.method_name_fixed ??
+                        order.shipping.method_name),
               })}
             </span>
             {order.shipping.amount !== undefined && (

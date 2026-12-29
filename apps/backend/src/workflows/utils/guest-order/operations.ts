@@ -4,7 +4,7 @@ import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/util
 import { ORDER_PROBLEM_REPORT_MODULE } from "../../../modules/order-problem-report"
 import type OrderProblemReportModuleService from "../../../modules/order-problem-report/service"
 import type { ProblemKind } from "../../../modules/order-problem-report/types"
-import { shippingTextKeys } from "../webshop-mail/shipping-name"
+import { shippingFixedNames, shippingTextKeys } from "../webshop-mail/shipping-name"
 import { ORDER_WITHDRAWAL_MODULE } from "../../../modules/order-withdrawal"
 import type OrderWithdrawalModuleService from "../../../modules/order-withdrawal/service"
 import { ORDER_BUSINESS_STATUS_MODULE } from "../../../modules/order-business-status"
@@ -109,6 +109,9 @@ const sourceOf = (order: any): GuestOrderSource => {
           store_pickup: isStorePickupOption(method.shipping_option_id),
           ...(shippingTextKeys()[String(method.shipping_option_id)]
             ? { text_key: shippingTextKeys()[String(method.shipping_option_id)] }
+            : {}),
+          ...(shippingFixedNames()[String(method.shipping_option_id)]
+            ? { fixed_name: shippingFixedNames()[String(method.shipping_option_id)] }
             : {}),
           // every method's price together, so that the page's lines add up to the total
           amount: money.shipping.reduce((sum, row) => sum + row.amount, 0),

@@ -94,6 +94,8 @@ export type GuestOrder = {
     method_name: string
     /** the dictionary key of the method's name; absent from an older shop answer, then `method_name` is shown */
     method_name_key?: string
+    /** the name outside Hungarian when it is no dictionary text (the carrier's mark) */
+    method_name_fixed?: string
     pickup_point: { name: string; address: string } | null
     store_pickup: boolean
   } | null

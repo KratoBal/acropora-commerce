@@ -3,6 +3,12 @@ import type { Key, Translate } from "@lib/i18n/dictionary"
 /** A store pickup method: its name can no longer be read for the word "átvétel" once it is translated. */
 export const BOLTI_ATVETEL_KULCS = "checkoutShipping.storePickup"
 
+/** By option id: the dictionary key of its name, or a name that is the same in every other language (the carrier's mark). */
+export type ModNevek = {
+  kulcsok: Record<string, string>
+  nevek: Record<string, string>
+}
+
 type Mod = {
   name?: string | null
   shipping_option_id?: string | null
@@ -15,15 +21,16 @@ type Mod = {
  */
 export function modNevekANyelven<T extends { shipping_methods?: Mod[] | null }>(
   rendeles: T,
-  kulcsok: Record<string, string>,
+  { kulcsok, nevek }: ModNevek,
   t: Translate,
 ): T {
   if (!rendeles.shipping_methods?.length) return rendeles
   return {
     ...rendeles,
     shipping_methods: rendeles.shipping_methods.map((mod) => {
-      const kulcs = kulcsok[mod.shipping_option_id ?? ""]
-      if (!kulcs) return mod
+      const id = mod.shipping_option_id ?? ""
+      const kulcs = kulcsok[id]
+      if (!kulcs) return nevek[id] ? { ...mod, name: nevek[id] } : mod
       return {
         ...mod,
         name: t(kulcs as Key),
