@@ -25,7 +25,7 @@ const order = (over: Partial<CancelOrderFacts> = {}): CancelOrderFacts => ({
   pickupPaymentLive: false,
   ...over,
 })
-const opsFor = (facts: CancelOrderFacts | null, fail?: string, recall: GiftCardRecall | Error = { action: "none" }) => {
+const opsFor = (facts: CancelOrderFacts | null, fail?: string, recall: GiftCardRecall | Error = { action: "none" }, announceFail?: string) => {
   /** every step that moves something, in order */
   const steps: string[] = []
   const refunds: string[] = []
@@ -38,7 +38,11 @@ const opsFor = (facts: CancelOrderFacts | null, fail?: string, recall: GiftCardR
     steps,
     ops: {
       underPickupLock: <T,>(_orderId: string, job: (announce: () => Promise<void>) => Promise<T>) =>
-        job(async () => void (steps.push("announce"), announced.push([...refunds, ...marked]))),
+        job(async () => {
+          if (announceFail) throw new Error(announceFail)
+          steps.push("announce")
+          announced.push([...refunds, ...marked])
+        }),
       load: async () => facts,
       recallGiftCard: async (id: string) => {
         steps.push(`recall ${id}`)
@@ -185,11 +189,14 @@ describe("taking back the gift card the order sold", () => {
 
   const sentBack = order({ payments: [payment({ captured: 5000, outstanding: 0 })] })
   it.each([
-    ["the refund fails", paidCard, /levont összeg visszatérítése nem sikerült \(down\)\./],
-    ["the earlier refund cannot be noted", sentBack, /korábban már visszament \(down\)\. Próbáld újra\./],
-  ])("when %s, the sentence ends with what happened to the card", async (_name, facts, stop) => {
+    ["the refund fails", paidCard, /levont összeg visszatérítése nem sikerült \(down\)\./, undefined],
+    ["the earlier refund cannot be noted", sentBack, /korábban már visszament \(down\)\. Próbáld újra\./, undefined],
+    ["the pickup part cannot be told", paidCard, /bolti átvételes részének \(cart down\)\. Próbáld újra\./, "cart down"],
+  ])("when %s, the sentence ends with what happened to the card", async (_name, facts, stop, announceFail) => {
     const said = async (recall: GiftCardRecall) => {
-      const result = await prepareOrderCancel("order_1", opsFor(facts, "down", recall).ops)
+      const world = opsFor(facts, "down", recall, announceFail)
+      const result = await prepareOrderCancel("order_1", world.ops)
+      expect(world.refunds).toEqual([])
       return result.action === "refuse" ? result.message : ""
     }
     const withNote = (note: string) => new RegExp(`${stop.source}${note}$`)

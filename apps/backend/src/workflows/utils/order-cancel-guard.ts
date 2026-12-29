@@ -138,7 +138,14 @@ const prepareLocked = async (
         : " A benne vett ajándékkártya már nem kerül kiadásra, a lemondást fejezd be."
 
   // before any refund, as the mark below: from here on the pickup order is not to be made
-  await announceCancel()
+  try {
+    await announceCancel()
+  } catch (error) {
+    return {
+      action: "refuse",
+      message: `A rendelés nincs törölve: nem sikerült jelezni a lemondást a rendelés bolti átvételes részének (${(error as Error)?.message ?? error}). Próbáld újra.${cardNote}`,
+    }
+  }
 
   // before any refund: if it cannot be written, nothing has moved and the cancel can be tried again
   if (order.payments.some((payment) => !payment.canceled && payment.captured > 0 && !(payment.outstanding > 0))) {
