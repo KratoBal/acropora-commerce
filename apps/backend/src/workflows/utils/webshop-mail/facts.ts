@@ -359,6 +359,14 @@ export const customerNameOf = (
 }
 
 /**
+ * A name handed to a mail before its language is settled: the sender that knows the mail's ACTUAL language (the request's, and
+ * the English switch) asks for it in that order. A plain string is used as it is (a name typed into a form).
+ */
+export type MailName = string | null | ((locale: OrderLocale) => string | null)
+
+export const mailName = (name: MailName, locale: OrderLocale): string | null => (typeof name === "function" ? name(locale) : name)
+
+/**
  * THE KEYS THE OS RECEIVES, PER BUILT-IN TYPE, AND A COMPILE-TIME GUARD.
  *
  * The facts reuse the builders' own input types, so a field added to one of

@@ -68,6 +68,13 @@ describe("the Google confirmation mail", () => {
     expect(mail.idempotency_key).not.toContain(TOKEN)
   })
 
+  it("GL-CONFIRM-NAME: the name is asked for in the order of the mail's actual language, not the request's", async () => {
+    const name = (locale: "hu" | "en") => (locale === "en" ? "Anna Kiss" : "Kiss Anna")
+    await notifyGoogleLinkConfirmation(container, { ...confirmation, name, locale: "en" }, EN)
+    await notifyGoogleLinkConfirmation(container, { ...confirmation, name, locale: "en" }, ON)
+    expect(deliverShopMail.mock.calls.map((call) => call[1].common.customer_name)).toEqual(["Anna Kiss", "Kiss Anna"])
+  })
+
   it("GL-CONFIRM-EN: English when asked AND the English mails are on; Hungarian otherwise", async () => {
     await notifyGoogleLinkConfirmation(container, { ...confirmation, locale: "en" }, EN)
     expect(deliverShopMail.mock.calls[0][1].common.locale).toBe("en")

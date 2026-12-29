@@ -6,7 +6,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { parseOrderLocale, STOREFRONT_LOCALE_KEY, type OrderLocale } from "../order-locale"
 import { deliverShopMail } from "./deliver"
 import { mailEventEnabledForTemplate } from "./events"
-import { customerNameOf, type CustomerFacts, type CustomerFactsAddress } from "./facts"
+import { customerNameOf, mailName, type CustomerFacts, type CustomerFactsAddress, type MailName } from "./facts"
 import { storefrontPageUrl } from "./order-view-url"
 import { webshopMailEnglish, webshopMailRenderer } from "./os-mail-render"
 import type { MailRenderFacts } from "./outbox-delivery"
@@ -144,8 +144,7 @@ const sendAccountMail = async (
   input: {
     template: "customer-registered" | "customer-updated" | "password-changed" | "newsletter-unsubscribed" | "customer-deleted"
     to: string
-    /** a name the caller read from the account is put in the order of the mail's language */
-    name: string | null | ((locale: OrderLocale) => string | null)
+    name: MailName
     language?: string | null
     resourceId: string
     idempotencyKey: string
@@ -169,7 +168,7 @@ const sendAccountMail = async (
     // never sent as it is: the OS renders the text, and the renderer switch is checked above
     content: { subject: "", text: "", html: "" },
     render,
-    common: { customer_name: typeof input.name === "function" ? input.name(locale) : input.name, order_created_at: null, locale, order_view_url: null },
+    common: { customer_name: mailName(input.name, locale), order_created_at: null, locale, order_view_url: null },
   }
   const delivery = await deliverShopMail(container, mail, env)
   return delivery.sent ? { sent: true } : { sent: false, reason: "queued" }
@@ -295,7 +294,7 @@ export const notifyNewsletterUnsubscribed = async (
  */
 export const notifyCustomerDeleted = async (
   container: MedusaContainer,
-  input: { customer_id: string; email: string | null; name: string | null; language?: string | null },
+  input: { customer_id: string; email: string | null; name: MailName; language?: string | null },
   env: NodeJS.ProcessEnv = process.env
 ): Promise<AccountMailResult> => {
   try {
@@ -306,7 +305,7 @@ export const notifyCustomerDeleted = async (
       {
         template: "customer-deleted",
         to,
-        name: clean(input.name),
+        name: (locale) => clean(mailName(input.name, locale)),
         language: input.language,
         resourceId: input.customer_id,
         idempotencyKey: `customer-deleted:${input.customer_id}`,

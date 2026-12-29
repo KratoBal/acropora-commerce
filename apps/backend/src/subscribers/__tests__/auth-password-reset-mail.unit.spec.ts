@@ -54,10 +54,13 @@ describe("authPasswordResetMail", () => {
     expect(notifyPasswordReset).toHaveBeenCalledWith(expect.anything(), {
       customer_id: "cus_1",
       to: "vevo@example.hu",
-      name: "Kiss Anna",
+      name: expect.any(Function),
       language: "hu",
       token: "tok",
     })
+    // 'Vezetéknév Keresztnév' in Hungarian, given name first in an English mail
+    const { name } = notifyPasswordReset.mock.calls[0][1]
+    expect([name("hu"), name("en")]).toEqual(["Kiss Anna", "Anna Kiss"])
   })
 
   it("the request's language rides in the metadata; none is Hungarian", async () => {
@@ -67,7 +70,7 @@ describe("authPasswordResetMail", () => {
 
   it("an account without a name mails with a null name", async () => {
     await run({ entity_id: "vevo@example.hu", actor_type: "customer", token: "tok" }, [{ id: "cus_1", email: "vevo@example.hu", first_name: null, last_name: null }])
-    expect(notifyPasswordReset.mock.calls[0][1].name).toBeNull()
+    expect(notifyPasswordReset.mock.calls[0][1].name("hu")).toBeNull()
   })
 
   it("an address with no account (or only a guest record) mails nobody", async () => {

@@ -72,8 +72,9 @@ export type AnonymizedCustomer = {
 export type AccountDeletionResult = {
   /** read BEFORE the deletion: the mail of the deletion goes here (the row no longer holds it) */
   email: string | null
-  name: string
-  /** the language the account signed up in, read before the metadata goes; null = Hungarian */
+  first_name: string | null
+  last_name: string | null
+  /** the language the account signed up in, read before the anonymizing write; null = Hungarian */
   language: string | null
   loyaltyForfeited: number
   newsletterLeft: boolean
@@ -92,9 +93,6 @@ export const deletedEmailOf = (customerId: string): string => `torolt-${customer
 const anonymized = (customer: DeletionCustomer): boolean =>
   customer.deleted || customer.email === deletedEmailOf(customer.id)
 
-/** The name the deletion notice greets with, in the order of the account's language. */
-const nameOf = (customer: DeletionCustomer, language: string | null): string =>
-  (language === "en" ? [customer.first_name, customer.last_name] : [customer.last_name, customer.first_name]).map((part) => part?.trim()).filter(Boolean).join(" ")
 
 export const deleteCustomerAccount = async (
   customerId: string,
@@ -108,7 +106,9 @@ export const deleteCustomerAccount = async (
   const email = done ? null : customer.email?.trim() || null
   const signedUpIn = done ? undefined : customer.metadata?.[STOREFRONT_LOCALE_KEY]
   const language = typeof signedUpIn === "string" ? signedUpIn : null
-  const name = done ? "" : nameOf(customer, language)
+  // the parts, not a joined name: their order follows the mail's language, which the sender settles
+  const first_name = done ? null : customer.first_name
+  const last_name = done ? null : customer.last_name
 
   const balance = await deps.loyaltyBalance(customerId)
   if (balance > 0) await deps.loyaltyForfeit(customerId, -balance, LOYALTY_FORFEIT_REASON)
@@ -143,7 +143,8 @@ export const deleteCustomerAccount = async (
   if (os === "sent") await deps.markOsNotified(customerId, now)
   return {
     email,
-    name,
+    first_name,
+    last_name,
     language,
     loyaltyForfeited: balance > 0 ? balance : 0,
     newsletterLeft,

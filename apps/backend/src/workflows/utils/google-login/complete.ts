@@ -17,6 +17,8 @@
  * ONLY THE CUSTOMER'S OWN PASSWORD IDENTITY IS TOUCHED: the auth identity must carry that customer's id and no admin user id (an admin with the same email keeps his login). Nothing is guessed about the person: the name
  * comes from Google's own claims for a new account only.
  */
+import { customerNameOf, type MailName } from "../webshop-mail/facts"
+
 export type GoogleLoginStatus =
   | "already"
   | "linked"
@@ -105,7 +107,7 @@ export type GoogleLoginDeps = {
     email: string
     /** where the mail goes: the ACCOUNT's stored address (barracuda 73985: the account's owner confirms, not the Google account's) */
     to: string
-    name: string | null
+    name: MailName
     locale: GoogleLoginLocale
   }) => Promise<boolean>
   /** The customer notice; never throws (a mail that cannot go does not undo the sign-in). */
@@ -115,7 +117,7 @@ export type GoogleLoginDeps = {
     customer_id: string
     /** where the notice goes: the account's stored address */
     email: string
-    name: string | null
+    name: MailName
     password_removed: boolean
     locale: GoogleLoginLocale
   }) => Promise<unknown>
@@ -128,8 +130,11 @@ export const isGoogleAuthority = (email: string): boolean => {
   return at > 0 && GOOGLE_AUTHORITY_DOMAINS.includes(email.slice(at + 1).toLowerCase())
 }
 
-const displayName = (customer: Customer): string | null =>
-  [customer.last_name, customer.first_name].filter(Boolean).join(" ").trim() || null
+/** The account's name, in the order of the language the mail is finally written in. */
+const displayName =
+  (customer: Customer): MailName =>
+  (locale) =>
+    customerNameOf(customer, locale)
 
 const text = (value: unknown): string | undefined =>
   typeof value === "string" && value.trim() ? value.trim() : undefined

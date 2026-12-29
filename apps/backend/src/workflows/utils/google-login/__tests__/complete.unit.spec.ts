@@ -103,8 +103,11 @@ describe("completeGoogleLogin", () => {
     expect(calls.updated).toEqual([{ id: "authid_google", app_metadata: { customer_id: "cus_1" } }])
     expect(calls.deleted).toEqual([])
     expect(calls.notified).toEqual([
-      { authIdentityId: "authid_google", customer_id: "cus_1", email: "vevo@gmail.com", name: "Kovács Géza", password_removed: false, locale: "hu" },
+      { authIdentityId: "authid_google", customer_id: "cus_1", email: "vevo@gmail.com", name: expect.any(Function), password_removed: false, locale: "hu" },
     ])
+    // the sender asks for the name in the order of the mail's language
+    const { name } = calls.notified[0] as { name: (locale: "hu" | "en") => string | null }
+    expect([name("hu"), name("en")]).toEqual(["Kovács Géza", "Géza Kovács"])
   })
 
   it("an UNVERIFIED password identity of that customer is removed in the same step, with the notice saying so (the negative case: its password no longer signs in)", async () => {
@@ -252,7 +255,7 @@ describe("completeGoogleLogin", () => {
         customer_id: "cus_1",
         email: "vevo@ceg.example.invalid",
         to: "vevo@ceg.example.invalid",
-        name: "Kovács Géza",
+        name: expect.any(Function),
         locale: "hu",
       },
     ])
@@ -339,7 +342,7 @@ describe("confirmGoogleLink (the link of the mail was opened)", () => {
         authIdentityId: "authid_google",
         customer_id: "cus_1",
         email: "vevo@ceg.example.invalid",
-        name: "Kovács Géza",
+        name: expect.any(Function),
         password_removed: true,
         locale: "en",
       },

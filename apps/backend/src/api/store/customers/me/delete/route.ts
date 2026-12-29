@@ -5,6 +5,7 @@ import { TOO_MANY_ATTEMPTS, passwordChangeAttempts } from "../../../../attempt-l
 import { deleteCustomerAccount } from "../../../../../workflows/utils/account-deletion/delete-account"
 import { accountDeletionDeps } from "../../../../../workflows/utils/account-deletion/deps"
 import { notifyCustomerDeleted } from "../../../../../workflows/utils/webshop-mail/account-mails"
+import { customerNameOf } from "../../../../../workflows/utils/webshop-mail/facts"
 import { StoreDeleteAccountType } from "./validators"
 
 const PROVIDER = "emailpass"
@@ -58,7 +59,7 @@ export const POST = async (req: MedusaStoreRequest<StoreDeleteAccountType>, res:
     `Fiók törlése: ${customerId} (hűségpont ${result.loyaltyForfeited} megszűnt, hírlevél ${result.newsletterLeft ? "leiratkozva" : "nem volt feliratkozva"}, belépés ${result.authIdentitiesDeleted} törölve, ${result.authIdentitiesUnlinked} leválasztva, fiók-levél ${result.mailsScrubbed} ürítve, OS ${result.os})`
   )
   // the mail of the deletion (Balázs's UNAS text 4): to the address read BEFORE the deletion; it never throws, the deletion stands
-  const mail = await notifyCustomerDeleted(req.scope, { customer_id: customerId, email: result.email, name: result.name || null, language: result.language })
+  const mail = await notifyCustomerDeleted(req.scope, { customer_id: customerId, email: result.email, name: (locale) => customerNameOf(result, locale), language: result.language })
   if (!mail.sent && mail.reason !== "switch_off" && mail.reason !== "mail_off")
     logger.info(`Fiók törlése: a visszaigazoló levél nem ment ki (${customerId}): ${mail.reason}`)
   res.json({ deleted: true })
