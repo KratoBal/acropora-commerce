@@ -2,7 +2,7 @@
 
 import { createElement, useEffect, useRef, useState } from "react"
 
-import { useTranslate } from "@lib/i18n/use-translate"
+import { useLocale, useTranslate } from "@lib/i18n/use-translate"
 
 import { glsPontWidgetbol } from "@lib/util/gls"
 
@@ -43,6 +43,7 @@ export default function GlsKereso({
   elemek?: CustomElementsLike
 }) {
   const t = useTranslate()
+  const locale = useLocale()
   const elem = useRef<HTMLElement>(null)
   const [kesz, setKesz] = useState(false)
 
@@ -95,7 +96,8 @@ export default function GlsKereso({
         {createElement("gls-dpm", {
           ref: elem,
           country: "hu",
-          language: "hu",
+          // the finder's own texts follow the page (card 6aabc8e8); it knows both codes
+          language: locale === "hu" ? "hu" : "en",
           "filter-saturation": "1,2",
           ...(nehez ? { "filter-type": "parcel-shop" } : {}),
           class: "block h-[75vh] max-h-[640px] min-h-[480px] w-full",
