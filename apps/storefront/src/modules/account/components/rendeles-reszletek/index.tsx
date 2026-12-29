@@ -326,7 +326,7 @@ export default function RendelesReszletek({
             <h2 className="text-[18px] font-semibold leading-[23px] text-acr-ink small:text-[22px] small:leading-[29px]">
               {t("account.orderDetails.summary")}
             </h2>
-            {osszesitoSorok(rendeles, t).map((s) => (
+            {osszesitoSorok(rendeles, t, locale).map((s) => (
               <Sor key={s.cimke} cimke={s.cimke} ertek={penz(s.osszeg)} />
             ))}
             <div className="h-px bg-acr-line" />

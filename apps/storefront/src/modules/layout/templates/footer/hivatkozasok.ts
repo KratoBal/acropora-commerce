@@ -243,9 +243,13 @@ export { CEG } from "@lib/ceg"
  * 472x96 pixel, retina-kepbol), nem a kartyatarsasagok fajljai. ELESITES ELOTT
  * a hivatalos jelvenyekre kell cserelni (Visa, Mastercard, Maestro, Apple Pay,
  * Google Pay; acrobot 36614). Ezert all a neveben, hogy ideiglenes.
+ *
+ * `srcMasNyelven` (9e7194e8): ugyanez a kep, csak a felirata angolul ("Payment options:"), a nem magyar lapokra. A
+ * jelvenyek valtozatlanok, a feliratot a kirakat betujevel rajzoltuk ujra.
  */
 export const FIZETESI_OPCIOK_KEP = {
   src: "/images/fizetesi-opciok-ideiglenes.png",
+  srcMasNyelven: "/images/fizetesi-opciok-ideiglenes-en.png",
   alt: "Fizetési opciók: Google Pay, Apple Pay, Mastercard, Maestro, Visa",
   w: 472,
   h: 96,

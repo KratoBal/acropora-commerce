@@ -78,6 +78,30 @@ describe("the guest order view in English", () => {
     expect(document.body.textContent).not.toContain("házhozszállítás")
   })
 
+  // 9e7194e8: the fee line's stored title is Hungarian
+  it("the cash on delivery fee is named in English", () => {
+    render(
+      <GuestOrderView
+        orders={[
+          {
+            ...order,
+            items: [
+              {
+                id: "item_fee",
+                title: "Utánvét kezelési díj",
+                quantity: 1,
+                total: 450,
+                cod_fee: true,
+              },
+            ],
+          },
+        ]}
+      />,
+    )
+    expect(document.body.textContent).toContain("Cash on delivery fee")
+    expect(document.body.textContent).not.toContain("Utánvét")
+  })
+
   it("status, payment and tracking sentences are English", () => {
     render(<GuestOrderView orders={[order]} />)
     expect(screen.getByTestId("guest-order-status").textContent).toContain(

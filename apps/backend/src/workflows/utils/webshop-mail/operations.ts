@@ -8,6 +8,7 @@ import { cartOfOrder, completeSplitForCart } from "../complete-split-for-cart"
 import type { PaymentRole } from "../payment-eligibility"
 import { buildProviderRoleMap, orderPaymentRoleOf } from "../payment-providers"
 import { isCashOnDeliveryFeeLineItem } from "../cod-fee-line-item"
+import { CUSTOMER_TEXT_CATALOG } from "../../../modules/customer-texts/catalog.generated"
 import { cartHasGiftCardPurchase, cartHasGoods, isGiftCardPurchaseLine } from "../gift-card-purchase"
 import { orderLocaleOf } from "../order-locale"
 import { isStorePickupOption } from "../shipping-option-roles"
@@ -152,7 +153,13 @@ export const orderMailOperations = (container: MedusaContainer, cancelledFromRow
     // a bought gift card's line and the delivery method are named by the shop, in Hungarian; an English mail names them in English
     const english = englishMail(order.metadata)
     const items = (order.items ?? []).filter(Boolean).map((item: any, index: number) => ({
-      title: english && isGiftCardPurchaseLine(item) ? "Gift card" : lineTitle(item),
+      title: !english
+        ? lineTitle(item)
+        : isGiftCardPurchaseLine(item)
+          ? "Gift card"
+          : isCashOnDeliveryFeeLineItem(item)
+            ? (CUSTOMER_TEXT_CATALOG.find((text) => text.key === "cartPage.codFee")?.en ?? lineTitle(item))
+            : lineTitle(item),
       quantity: medusaNumber(item.quantity, `The quantity of item ${item.id}`),
       ...money.items[index],
     }))

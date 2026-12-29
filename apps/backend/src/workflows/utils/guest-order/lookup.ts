@@ -39,7 +39,8 @@ export type GuestOrderSource = {
   payment_role?: PaymentRole | null
   /** Medusa's own order status (`canceled` when the shop canceled it); absent from an older source */
   order_status?: string | null
-  items: { id: string; title: string; quantity: number; total: number; original_total?: number }[]
+  /** `cod_fee`: the cash on delivery fee's own line, which the page names in its own language */
+  items: { id: string; title: string; quantity: number; total: number; original_total?: number; cod_fee?: true }[]
   discount?: number
   gift_card?: number
   points_credit?: number
@@ -118,7 +119,8 @@ export type GuestOrderView = {
    */
   balance_reference: string | null
   business_status: GuestOrderStatus | null
-  items: { id: string; title: string; quantity: number; total: number; original_total?: number }[]
+  /** `cod_fee`: the cash on delivery fee's own line, which the page names in its own language */
+  items: { id: string; title: string; quantity: number; total: number; original_total?: number; cod_fee?: true }[]
   /**
    * The order itself is canceled. Present only then. The payment status cannot say it: an order a gift card paid in full has
    * no payment collection, so a canceled one still reads `not_paid`.
@@ -294,6 +296,7 @@ export const guestOrderView = (
     quantity: item.quantity,
     total: item.total,
     ...(item.original_total === undefined ? {} : { original_total: item.original_total }),
+    ...(item.cod_fee ? { cod_fee: true as const } : {}),
   })),
   ...(source.order_status === "canceled" ? { canceled: true as const } : {}),
   ...(source.discount ? { discount: source.discount } : {}),

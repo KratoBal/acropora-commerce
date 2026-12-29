@@ -359,7 +359,10 @@ function OrderBlock({
         {order.items.map((item, index) => (
           <li key={index} className="flex justify-between gap-x-4">
             <span>
-              {item.title} × {item.quantity}
+              {item.cod_fee && locale !== DEFAULT_LOCALE
+                ? t("cartPage.codFee")
+                : item.title}{" "}
+              × {item.quantity}
             </span>
             <span className="whitespace-nowrap">
               {money(sorAr(order.discount, item.total, item.original_total))}
