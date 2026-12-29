@@ -37,6 +37,27 @@ const order: GuestOrder = {
 }
 
 describe("the guest order view in English", () => {
+  // card acf45cd3: the method is named by its dictionary key, not by the name the order keeps
+  it("the delivery method is named in English", () => {
+    render(
+      <GuestOrderView
+        orders={[
+          {
+            ...order,
+            shipping: {
+              method_name: "GLS házhozszállítás",
+              method_name_key: "checkoutShipping.modeGlsHome",
+              pickup_point: null,
+              store_pickup: false,
+            },
+          },
+        ]}
+      />,
+    )
+    expect(document.body.textContent).toContain("GLS home delivery")
+    expect(document.body.textContent).not.toContain("házhozszállítás")
+  })
+
   it("status, payment and tracking sentences are English", () => {
     render(<GuestOrderView orders={[order]} />)
     expect(screen.getByTestId("guest-order-status").textContent).toContain(

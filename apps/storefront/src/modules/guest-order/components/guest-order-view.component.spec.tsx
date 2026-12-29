@@ -285,6 +285,29 @@ describe("a released card hold, as the shop really has it", () => {
   })
 })
 
+describe("a szállítási mód neve a magyar vendég-lapon", () => {
+  // card acf45cd3: the key is for the other languages; the Hungarian page keeps the shop's own name, like the account
+  it("a bolt saját neve áll, akkor is, ha kulcs is jön", () => {
+    render(
+      <GuestOrderView
+        orders={[
+          {
+            ...base,
+            shipping: {
+              method_name: "Bolti átvétel",
+              method_name_key: "checkoutShipping.storePickup",
+              pickup_point: null,
+              store_pickup: true,
+            },
+          },
+        ]}
+      />,
+    )
+    expect(document.body.textContent).toContain("Bolti átvétel")
+    expect(document.body.textContent).not.toContain("Átvétel üzletben")
+  })
+})
+
 describe("a mixed cart's two orders", () => {
   const pickup: GuestOrder = {
     ...base,
