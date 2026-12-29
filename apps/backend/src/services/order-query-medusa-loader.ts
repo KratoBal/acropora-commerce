@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { ORDER_BUSINESS_STATUS_MODULE } from "../modules/order-business-status"
 import OrderBusinessStatusModuleService from "../modules/order-business-status/service"
+import { currentOrderIds } from "./order-current-ids"
 import type { OrderQueryLoader } from "./order-query-loader"
 
 /**
@@ -75,12 +76,22 @@ const plain = (order: any) => ({
 
 export const medusaOrderQueryLoader = (
   scope: MedusaContainer,
-  page: { limit: number; offset: number; order_id?: string }
+  page: { limit: number; offset: number; order_id?: string; view?: "current" }
 ): OrderQueryLoader => {
   const query = scope.resolve(ContainerRegistrationKeys.QUERY)
   const statuses = scope.resolve<OrderBusinessStatusModuleService>(ORDER_BUSINESS_STATUS_MODULE)
   return {
     loadPage: async () => {
+      if (page.view === "current") {
+        const { ids, count } = await currentOrderIds(scope, page)
+        const { data } = ids.length
+          ? await query.graph({ entity: "order", fields: ORDER_OVERVIEW_FIELDS, filters: { id: ids } })
+          : { data: [] }
+        // the query answers in its own order
+        const place = new Map(ids.map((id, index) => [id, index]))
+        const orders = (data as any[]).map(plain).sort((a, b) => place.get(a.id)! - place.get(b.id)!)
+        return { orders, count, offset: page.offset, limit: page.limit }
+      }
       const { data, metadata } = await query.graph({
         entity: "order",
         fields: ORDER_OVERVIEW_FIELDS,
