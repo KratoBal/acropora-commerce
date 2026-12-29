@@ -25,9 +25,12 @@ const run = async (
   opts: { cancelFails?: string; refundFails?: string; current?: string; cardLeft?: number; soldCardSpent?: number } = {},
 ) => {
   const calls: string[] = []
+  // what the shop shows once the cancel ran: canceled, the captured money back
+  let current = order
   cancelRun.mockReset().mockImplementation(async () => {
     calls.push("cancel")
     if (opts.cancelFails) throw new Error(opts.cancelFails)
+    current = order && { ...order, status: "canceled", payment_collections: [] }
     return { result: {} }
   })
   refundRun.mockReset().mockImplementation(async () => {
@@ -56,7 +59,7 @@ const run = async (
         return { id: "obs_1", status: input.to }
       },
     }),
-    query: asValue({ graph: async () => ({ data: order ? [order] : [] }) }),
+    query: asValue({ graph: async () => ({ data: current ? [current] : [] }) }),
     // a move into Készletezés runs under the order's payment lock (card 33b57a00)
     [Modules.LOCKING]: asValue({ execute: async (_key: string, job: () => Promise<unknown>) => job() }),
     [Modules.ORDER]: asValue({

@@ -12,6 +12,7 @@ type Container = MedusaContainer
 
 export const ORDER_FIELDS = [
   "id",
+  "status",
   "total",
   "currency_code",
   "metadata",
@@ -98,6 +99,7 @@ export const loadSide = async (
           collection_status: payment.collection_status,
         }
       : null,
+    canceled: order.status === "canceled",
     // canceled with the order (the payments exist, none is live)
     payment_canceled: !payment && payments.length > 0,
     // a difference paid through a link, on the order's other live payments

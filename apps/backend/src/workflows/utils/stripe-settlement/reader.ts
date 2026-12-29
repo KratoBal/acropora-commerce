@@ -56,7 +56,13 @@ export type StripeResponse = { status: number; body: any }
 export type StripeReader = (path: string, query?: StripeQuery) => Promise<StripeResponse>
 
 export const createStripeReader =
-  (key: string, fetchImpl: typeof fetch = fetch, timeoutMs: number = STRIPE_READ_TIMEOUT_MS): StripeReader =>
+  (
+    key: string,
+    fetchImpl: typeof fetch = fetch,
+    timeoutMs: number = STRIPE_READ_TIMEOUT_MS,
+    /** Stripe's API version for the answers; none: the account's own, as the settlement feed reads. */
+    apiVersion?: string
+  ): StripeReader =>
   async (path, query) => {
     if (!STRIPE_READ_PATHS.some((allowed) => allowed.test(path))) throw new StripeReadRefusedError(path)
     const qs = stripeQueryString(query)
@@ -64,7 +70,7 @@ export const createStripeReader =
     try {
       response = await fetchImpl(`https://api.stripe.com/v1/${path}${qs ? `?${qs}` : ""}`, {
         method: "GET",
-        headers: { authorization: `Bearer ${key}` },
+        headers: { authorization: `Bearer ${key}`, ...(apiVersion ? { "stripe-version": apiVersion } : {}) },
         signal: AbortSignal.timeout(timeoutMs),
       })
     } catch (error) {

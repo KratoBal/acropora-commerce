@@ -2,6 +2,7 @@ import { MedusaError } from "@medusajs/framework/utils"
 
 import { STRIPE_SHARE, sessionStartFacts } from "../split-completion"
 import { type PaymentLinkPayload, verifyPaymentLink } from "./link-token"
+import type { OrderPaymentLock } from "./lock"
 import type { ReleaseSide } from "./release-hold"
 import {
   ORDER_PAYMENT_METADATA_KEY,
@@ -181,6 +182,23 @@ export const startLinkSession = async (
     client_secret: typeof facts.clientSecret === "string" ? facts.clientSecret : null,
     amount: resolved.payload.amount,
   }
+}
+
+/**
+ * THE LINK'S PAYMENT UNDER THE ORDER'S PAYMENT LOCK (card ebd2383d): it takes money, so it runs one at a time with the call-off. Called
+ * off first, the link's collection is canceled and the link reads "superseded" inside the lock: nothing is authorized or taken.
+ */
+export const completeLinkPaymentUnderLock = (
+  token: string,
+  ops: PayByLinkOperations,
+  secret: string,
+  lock: OrderPaymentLock,
+  now?: () => Date
+): Promise<{ state: "paid"; paid_at: string }> => {
+  const run = () => completeLinkPayment(token, ops, secret, now)
+  const orderId = verifyPaymentLink(token, secret)?.order_id
+  // a token this server did not sign names no order: `completeLinkPayment` answers it
+  return orderId ? lock(orderId, run) : run()
 }
 
 /**

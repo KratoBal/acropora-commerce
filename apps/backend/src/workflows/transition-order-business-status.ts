@@ -20,12 +20,13 @@ import { captureOnTransitionUnderLock } from "./utils/shared-stripe-capture"
 import { sharedCaptureOperations } from "./utils/shared-stripe-capture-operations"
 import { creditOrderLoyaltyAccrual } from "./utils/loyalty/credit-order-accrual"
 import {
+  CANCEL_ON_STATUS,
   cancelOnUnsuccessfulClose,
   refuseReopenAfterMovement,
   GIVEN_BACK_METADATA_KEY,
   REOPEN_TO_STATUS,
 } from "./utils/cancel-on-unsuccessful-close"
-import { orderCancelOperations } from "./utils/order-cancel-guard-operations"
+import { moneyAfterCancelOperations, orderCancelOperations } from "./utils/order-cancel-guard-operations"
 import { giveBackGiftCardShare, giveBackLoyaltyPoints } from "./utils/give-back-order-credits"
 import { reopenOperations } from "./utils/reopen-operations"
 
@@ -86,6 +87,8 @@ export const captureSharedStripePaymentStep = createStep(
  * "SIKERTELENÜL LEZÁRT" CANCELS THE ORDER FIRST (card dfb79916; see `cancelOnUnsuccessfulClose`): the refund guard and
  * Medusa's cancel run BEFORE the status changes, so a refusal stops the move, and the points and the gift card come back
  * through `order.canceled`. The way BACK is refused by the step that moves the status. Any other status passes.
+ * It takes the order's payment lock, the one every capture takes (card ebd2383d): called off while its card was being charged, an order
+ * used to end canceled with the money kept.
  */
 type OrderQuery = { graph(args: { entity: string; fields: string[]; filters: Record<string, unknown> }): Promise<{ data: unknown[] }> }
 
@@ -95,9 +98,10 @@ export const cancelOrderOnUnsuccessfulCloseStep = createStep(
     const service = container.resolve<OrderBusinessStatusModuleService>(
       ORDER_BUSINESS_STATUS_MODULE,
     )
-    const result = await cancelOnUnsuccessfulClose(
+    const callOff = () => cancelOnUnsuccessfulClose(
       input,
       {
+        ...moneyAfterCancelOperations(container, undefined),
         ...orderCancelOperations(container, undefined),
         cancel: async (orderId) => {
           await cancelOrderWorkflow(container).run({ input: { order_id: orderId } })
@@ -120,6 +124,8 @@ export const cancelOrderOnUnsuccessfulCloseStep = createStep(
       },
       () => service.assertTransitionAllowed(input),
     )
+    // any other status takes no money and no lock
+    const result = input.to === CANCEL_ON_STATUS ? await orderPaymentLock(container)(input.order_id, callOff) : await callOff()
     if (result.action === "credits_given_back")
       container
         .resolve<{ warn(message: string): void }>(ContainerRegistrationKeys.LOGGER)

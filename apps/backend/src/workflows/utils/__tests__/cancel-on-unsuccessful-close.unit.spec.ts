@@ -26,12 +26,23 @@ const order = (over: Partial<CancelOrderFacts> = {}): CancelOrderFacts => ({
 })
 const setup = (
   facts: CancelOrderFacts | null,
-  opts: { spentCard?: boolean; recall?: GiftCardRecall; refundFails?: string; cancelFails?: string; notAllowed?: boolean; creditLines?: number } = {}
+  opts: { spentCard?: boolean; recall?: GiftCardRecall; refundFails?: string; cancelFails?: string; notAllowed?: boolean; creditLines?: number; after?: CancelOrderFacts | null } = {}
 ) => {
   const calls: string[] = []
+  let canceled = false
+  // what the shop shows once the cancel ran: the money back, the hold released (or `after`, when a case says otherwise)
+  const settled = facts && {
+    ...facts,
+    status: "canceled",
+    payments: facts.payments.map((p) => ({ ...p, outstanding: 0, canceled: p.captured === 0 })),
+  }
   const ops: CancelOnCloseOperations = {
     underPickupLock: (_orderId, job) => job(async () => {}),
-    load: async () => facts,
+    load: async () => (canceled ? (opts.after !== undefined ? opts.after : settled) : facts),
+    atStripe: async () => ({ charged: 0, left: 0 }),
+    bookCharge: async () => undefined,
+    markMoneyLeft: async (id, amount) => void calls.push(`mark money left ${id} ${amount}`),
+    logError: () => undefined,
     recallGiftCard: async () =>
       opts.recall ?? (opts.spentCard ? { action: "spent", spent: 2100, code_last4: "PTFP" } : { action: "none" }),
     refund: async (id, amount) => {
@@ -42,6 +53,7 @@ const setup = (
     cancel: async (id) => {
       calls.push(`cancel ${id}`)
       if (opts.cancelFails) throw new Error(opts.cancelFails)
+      canceled = true
     },
     giveBackCredits: async (id) => {
       calls.push(`give back ${id}`)
@@ -82,6 +94,19 @@ describe("cancelOnUnsuccessfulClose", () => {
     const { calls, run } = setup(paid)
     for (const to of ["closed", "confirmed", "stocking", "out_for_delivery"]) expect(await run(to)).toEqual({ action: "other_status" })
     expect(calls).toEqual([])
+  })
+
+  // card ebd2383d: what the shop still shows as kept after the cancel is on the order, and the close says it
+  it("money still here after the cancel is written on the order, not refunded", async () => {
+    const stays = setup(order(), { after: { ...paid, status: "canceled" } })
+    expect(await stays.run()).toEqual({ action: "canceled", refunded: [], left: 22600 })
+    expect(stays.calls).toEqual(["assert", "cancel order_1", "mark money left order_1 22600"])
+  })
+
+  it("an order canceled before keeps its money where it is, and the amount is written on it", async () => {
+    const { calls, run } = setup({ ...paid, status: "canceled" })
+    expect(await run()).toEqual({ action: "already_canceled" })
+    expect(calls).toEqual(["assert", "mark money left order_1 22600"])
   })
 
   it("a move the status table refuses cancels and refunds nothing", async () => {

@@ -5,6 +5,7 @@ import {
   type LinkCollection,
   type PayByLinkOperations,
   completeLinkPayment,
+  completeLinkPaymentUnderLock,
   resolvePaymentLink,
   startLinkSession,
 } from "../pay-by-link"
@@ -259,5 +260,40 @@ describe("completeLinkPayment", () => {
       paid_at: "2026-10-07T09:00:00.000Z",
     })
     expect(log).toEqual([])
+  })
+})
+
+/*
+  Card ebd2383d. WHAT TURNS THIS RED: the link's money taken outside the order's payment lock (a call-off beside it cancels the order and
+  keeps the money); a link of an order called off while the page waited still taking the money.
+*/
+describe("completeLinkPaymentUnderLock", () => {
+  it("reads the link and takes the money inside the order's lock", async () => {
+    const { ops, log } = opsFor(plainPair(), { col_ship: collection("col_ship", 9800, [{}]) })
+    const read = ops.loadPair
+    ops.loadPair = async (id) => (log.push("read"), read(id))
+    const lock = async <T>(id: string, job: () => Promise<T>) => {
+      log.push(`lock ${id}`)
+      return job().finally(() => log.push("unlock"))
+    }
+    await completeLinkPaymentUnderLock(tokenFor(), ops, SECRET, lock, NOW)
+    expect(log).toEqual(["lock order_1", "read", "authorize ps_col_ship_0 true", "capture order_1", "state order_1", "unlock"])
+  })
+
+  it("called off while it waited for the lock: nothing is authorized or taken", async () => {
+    const collections: Record<string, LinkCollection> = { col_ship: collection("col_ship", 9800, [{}]) }
+    const { ops, log } = opsFor(plainPair(), collections)
+    const calledOffFirst = async <T>(_id: string, job: () => Promise<T>) => {
+      collections.col_ship = { ...collections.col_ship, status: "canceled" }
+      return job()
+    }
+    await expect(completeLinkPaymentUnderLock(tokenFor(), ops, SECRET, calledOffFirst, NOW)).rejects.toMatchObject({ code: "payment_link_superseded" })
+    expect(log).toEqual([])
+  })
+
+  it("a token this server did not sign locks nothing and is not found", async () => {
+    const lock = jest.fn()
+    await expect(completeLinkPaymentUnderLock("x.y", opsFor(null, {}).ops, SECRET, lock as never, NOW)).rejects.toMatchObject({ type: "not_found" })
+    expect(lock).not.toHaveBeenCalled()
   })
 })

@@ -51,6 +51,8 @@ export type CapturePaymentSide = {
     /** The collection's status; AWAITING only while an order edit is being confirmed. */
     collection_status?: string | null
   } | null
+  /** The order itself is canceled in Medusa. */
+  canceled?: boolean
   /** The order's payments are all canceled (the order was canceled before the capture). */
   payment_canceled?: boolean
   /**
@@ -185,6 +187,18 @@ export const captureSharedStripePayment = async (
   return { captured: true, shipped: shippedAmount, pickup: pickupAmount }
 }
 
+/**
+ * THE ORDER WAS CALLED OFF WHILE THIS STEP WAITED FOR THE LOCK (card ebd2383d). Its payments are canceled then, so the capture would find
+ * no card payment, pass it like cash on delivery, and send a canceled order on its way.
+ */
+const refuseCanceled = (order: CapturePaymentSide | undefined) => {
+  if (order?.canceled)
+    throw new MedusaError(
+      MedusaError.Types.NOT_ALLOWED,
+      "A rendelést időközben lemondták, ezért nem léptethető tovább. Ez a lépés nem vont le pénzt. Frissítsd az oldalt."
+    )
+}
+
 /** The status whose transition captures the shared payment: the shop's "Kiszállítás". */
 export const CAPTURE_ON_STATUS = "out_for_delivery"
 /** The status whose transition captures a plain card order that never went out: "Megrendelés lezárva". */
@@ -223,6 +237,7 @@ export const captureOnTransition = async (
   if (input.to === CLOSE_STATUS) {
     // the rules first, like Kiszállítás: a refused close must take no money
     await assertAllowed()
+    refuseCanceled((await ops.loadPair(input.order_id))?.shipped)
     const card = await capturePlainStripePayment(input.order_id, ops)
     if (card.captured || card.reason !== "not_card") return card
     // not a card: the pay-at-store payment is booked as taken at the counter (B4); any other provider keeps the card's answer
@@ -231,7 +246,9 @@ export const captureOnTransition = async (
   }
   if (input.to !== CAPTURE_ON_STATUS) return null
   await assertAllowed()
-  refuseWhileAwaitingPayment((await ops.loadPair(input.order_id))?.shipped.metadata)
+  const order = (await ops.loadPair(input.order_id))?.shipped
+  refuseCanceled(order)
+  refuseWhileAwaitingPayment(order?.metadata)
   const shared = await captureSharedStripePayment(input.order_id, ops)
   // not a mixed cart's shared payment: the order's own card payment (C2)
   if (!shared.captured && shared.reason === "not_shared") {

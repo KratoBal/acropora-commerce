@@ -1,5 +1,6 @@
 import { MedusaError } from "@medusajs/framework/utils"
 
+import { noteMoneyAfterCancel, type MoneyAfterCancelOperations } from "./money-after-cancel"
 import { prepareOrderCancel, type OrderCancelOperations } from "./order-cancel-guard"
 
 /**
@@ -29,7 +30,10 @@ import { prepareOrderCancel, type OrderCancelOperations } from "./order-cancel-g
  * What this does NOT do for such an order: refund a captured card payment or free anything in Medusa; that stays a hand job
  * (a returned cash-on-delivery parcel has no captured payment at all).
  *
- * AN ORDER THAT IS ALREADY CANCELED goes on to the status with nothing done (a repeat, or the admin got there first).
+ * AN ORDER THAT IS ALREADY CANCELED is not canceled again (a repeat, or the admin got there first): only its money is checked.
+ *
+ * IT RUNS UNDER THE ORDER'S PAYMENT LOCK (card ebd2383d; the step takes it), one at a time with every capture, and after the cancel the
+ * money is read again (`noteMoneyAfterCancel`): what did not go back is on the order, and the OS asks for it.
  *
  * THE CLOSE IS NOT REVERSIBLE ONCE SOMETHING MOVED (barracuda 60883, acrobot 60885): the status table lets `closed_unsuccessfully`
  * go back to `stocking`, and a reopened order whose cancel freed the stock, refunded the money and gave the points and the card
@@ -43,7 +47,8 @@ export const CANCEL_ON_STATUS = "closed_unsuccessfully"
 /** The order metadata key the close leaves when it gave credits back (the reopening checks it). */
 export const GIVEN_BACK_METADATA_KEY = "unsuccessful_close_credits_given_back"
 
-export type CancelOnCloseOperations = OrderCancelOperations & {
+export type CancelOnCloseOperations = OrderCancelOperations &
+  MoneyAfterCancelOperations & {
   /** Medusa's own cancel (it raises `order.canceled`). */
   cancel(orderId: string): Promise<void>
   /** The points and the gift card share, given back with the cancel subscribers' ledger movements (idempotent, never throws); how many credit lines are now given back. */
@@ -69,7 +74,8 @@ export type CancelOnCloseResult =
       credit_lines: number
       captured_unrefunded: number
     }
-  | { action: "canceled"; refunded: { paymentId: string; amount: number }[] }
+  /** `left`: captured money that did not go back; it is written on the order. */
+  | { action: "canceled"; refunded: { paymentId: string; amount: number }[]; left?: number }
 
 export const cancelOnUnsuccessfulClose = async (
   input: { order_id: string; to: string },
@@ -83,7 +89,11 @@ export const cancelOnUnsuccessfulClose = async (
   const facts = await ops.load(input.order_id)
   // an unknown order: the status step answers it
   if (!facts) return { action: "unknown_order" }
-  if (facts.status === "canceled") return { action: "already_canceled" }
+  if (facts.status === "canceled") {
+    // canceled before (an earlier try that stopped at the money, or the admin): what is still here is written down, nothing is refunded
+    await noteMoneyAfterCancel(input.order_id, ops)
+    return { action: "already_canceled" }
+  }
   const cannotCancel: "completed" | "open_fulfillments" | null =
     facts.status === "completed" ? "completed" : facts.openFulfillments > 0 ? "open_fulfillments" : null
   if (cannotCancel) {
@@ -111,7 +121,8 @@ export const cancelOnUnsuccessfulClose = async (
       }${prepared.cardNote ?? ""}`
     )
   }
-  return { action: "canceled", refunded: prepared.refunded }
+  const { left } = await noteMoneyAfterCancel(input.order_id, ops)
+  return { action: "canceled", refunded: prepared.refunded, ...(left > 0 ? { left } : {}) }
 }
 
 /**

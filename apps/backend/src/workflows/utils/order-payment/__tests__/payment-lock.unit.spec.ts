@@ -68,6 +68,17 @@ describe("the order's payment lock on the other payment paths", () => {
     expect(taken).toEqual([])
   })
 
+  // card ebd2383d: called off while this step waited for the lock; its payments are canceled, so it would pass like cash on delivery
+  it("a canceled order goes no further, and nothing is taken", async () => {
+    for (const to of ["out_for_delivery", "closed"]) {
+      const { lock, held } = lockDouble()
+      const { ops, log } = captureOps(held)
+      const canceled = { ...ops, loadPair: async () => ({ shipped: { ...cardOrder, payment: null, canceled: true }, pickup: null }) }
+      await expect(captureOnTransitionUnderLock({ order_id: "order_card", to }, canceled, allowed, lock)).rejects.toThrow(/időközben lemondták/)
+      expect(log).toEqual([])
+    }
+  })
+
   it("'Csúszik a szállítás' cancels the hold inside the order's lock", async () => {
     const { lock, held, taken } = lockDouble()
     const log: string[] = []

@@ -126,7 +126,6 @@ import {
   refuseShippingDiscountOnUpdate,
 } from "./refuse-shipping-discount";
 import { orderEditConfirmKeepsHold } from "./order-edit-confirm-keeps-hold";
-import { refundBeforeOrderCancel } from "./refund-before-order-cancel";
 import { captureOnlyOrderTotal } from "./capture-only-order-total";
 import {
   aszfBeforeCardSession,
@@ -247,13 +246,6 @@ export default defineMiddlewares({
       matcher: "/admin/gift-cards",
       method: "POST",
       middlewares: [validateAndTransformBody(AdminIssueGiftCard)],
-    },
-    {
-      // Medusa's cancel swallows a failed refund; the captured money is refunded first,
-      // loudly, and a mixed cart's shipped order waits for its pickup order.
-      matcher: "/admin/orders/:id/cancel",
-      method: "POST",
-      middlewares: [refundBeforeOrderCancel],
     },
     {
       // Medusa's confirm would cancel an uncaptured card hold; it runs with the hold kept.
