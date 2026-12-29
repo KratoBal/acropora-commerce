@@ -12,7 +12,8 @@ describe("a failure's own words in the log", () => {
   })
 
   it("no file of the backend writes the form that loses it", () => {
-    const losing = /(\w+) instanceof Error\s*\?\s*\1\.message\s*:\s*String\(\1\)/
+    // the three-part form, and the bare one in a template (`${String(cancelError)}`)
+    const losing = /(\w+) instanceof Error\s*\?\s*\1\.message\s*:\s*String\(\1\)|\$\{String\(\w*[eE]rr(or)?\)\}/
     const src = path.resolve(__dirname, "../../..")
     const files = (dir: string): string[] =>
       fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -21,8 +22,17 @@ describe("a failure's own words in the log", () => {
         return entry.name.endsWith(".ts") ? [at] : []
       })
     const all = files(src)
-    // the scan really saw the sources (the five the card names are among them)
+    // the scan really saw the sources, the files the card names among them
     expect(all.length).toBeGreaterThan(300)
+    const seen = all.map((file) => path.relative(src, file))
+    for (const named of [
+      "workflows/utils/gift-card-surplus/surplus.ts",
+      "workflows/utils/split-completion.ts",
+      "workflows/utils/split-completion-operations.ts",
+      "workflows/utils/pickup-retry.ts",
+      "subscribers/order-placed-finish-pickup.ts",
+    ])
+      expect(seen).toContain(named)
     expect(all.filter((file) => losing.test(fs.readFileSync(file, "utf8"))).map((file) => path.relative(src, file))).toEqual([])
   })
 })

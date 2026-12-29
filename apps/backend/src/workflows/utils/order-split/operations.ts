@@ -302,7 +302,7 @@ const createSplitOrder = (container: MedusaContainer) => async (
       .catch((cancelError: unknown) =>
         container
           .resolve(ContainerRegistrationKeys.LOGGER)
-          .error(`Split: order ${order.id} could not be canceled after a failed split: ${String(cancelError)}`)
+          .error(`Split: order ${order.id} could not be canceled after a failed split: ${errorText(cancelError)}`)
       )
     throw error
   }
