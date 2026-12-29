@@ -8,6 +8,7 @@ import {
   renderGiftCardDeliveredMail,
   renderGiftCardPurchasedMail,
 } from "./webshop-mail/gift-card-mail"
+import { errorText } from "./error-text"
 
 /**
  * A BOUGHT GIFT CARD, FROM ITS ORDER TO THE RECIPIENT'S MAILBOX (card fc2b3d19, slice S2). One job runs every step, each from the
@@ -117,8 +118,7 @@ export type GiftCardRunReport = {
   failed: { id: string; step: string; error: string }[]
 }
 
-const errorText = (error: unknown) =>
-  (error instanceof Error ? error.message : String(error)).replace(/\s+/g, " ").trim().slice(0, 500)
+const rowError = (error: unknown) => errorText(error).replace(/\s+/g, " ").trim().slice(0, 500)
 
 /** The wait after the `attempts`-th failure. */
 export const retryAt = (now: Date, attempts: number): Date => {
@@ -198,7 +198,7 @@ export const runGiftCardPurchases = async (ops: GiftCardRunOperations): Promise<
     try {
       if (await ops.record(made.record)) report.recorded++
     } catch (error) {
-      report.failed.push({ id: order.order_id, step: "record", error: errorText(error) })
+      report.failed.push({ id: order.order_id, step: "record", error: rowError(error) })
     }
   }
 
@@ -206,7 +206,7 @@ export const runGiftCardPurchases = async (ops: GiftCardRunOperations): Promise<
     try {
       await advance(row, ops, report)
     } catch (error) {
-      report.failed.push({ id: row.id, step: row.state, error: errorText(error) })
+      report.failed.push({ id: row.id, step: row.state, error: rowError(error) })
     }
   }
   return report
@@ -233,9 +233,9 @@ const advance = async (row: GiftCardPurchaseRow, ops: GiftCardRunOperations, rep
         id: row.id,
         from: "placed",
         to: giveUp ? "capture_failed" : "placed",
-        patch: { attempts, next_attempt_at: giveUp ? null : retryAt(now, attempts), last_error: errorText(error) },
+        patch: { attempts, next_attempt_at: giveUp ? null : retryAt(now, attempts), last_error: rowError(error) },
       })
-      report.failed.push({ id: row.id, step: giveUp ? "capture_failed" : "capture", error: errorText(error) })
+      report.failed.push({ id: row.id, step: giveUp ? "capture_failed" : "capture", error: rowError(error) })
       return
     }
     if (result.captured || result.reason === "already_captured") {
@@ -332,7 +332,7 @@ const advance = async (row: GiftCardPurchaseRow, ops: GiftCardRunOperations, rep
       })
       delivered = true
     } catch (error) {
-      failure = errorText(error)
+      failure = rowError(error)
       // a throw after the provider's success: the notification's row knows
       delivered = await ops.mailDelivered(key).catch(() => false)
     }
