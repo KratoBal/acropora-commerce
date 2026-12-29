@@ -104,7 +104,11 @@ const Register = ({
       ) : (
         <>
           <form className="flex flex-col gap-[14px]" action={formAction}>
-            <input type="hidden" name="page_segment" value={countryCode ?? ""} />
+            <input
+              type="hidden"
+              name="page_segment"
+              value={countryCode ?? ""}
+            />
             <AuthMezo
               cimke={t("account.auth.register.lastName")}
               name="last_name"

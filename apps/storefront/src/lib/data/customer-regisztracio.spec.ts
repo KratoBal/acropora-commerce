@@ -127,7 +127,10 @@ describe("a regisztráció az ÁSZF-elfogadással", () => {
 
   it("egy másik cím sütijének nyelve nem kerül a fiókra", async () => {
     await suti.setPendingCustomer({ email: "mas@example.hu", nyelv: "en" })
-    await login(null, urlap({ email: "vevo@example.hu", password: "titok12345" }))
+    await login(
+      null,
+      urlap({ email: "vevo@example.hu", password: "titok12345" }),
+    )
     const [adat] = sdk.store.customer.create.mock.calls[0]
     expect(adat).not.toHaveProperty("metadata")
   })
