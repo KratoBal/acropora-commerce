@@ -23,7 +23,7 @@ function run(query: Record<string, unknown>, current?: { ids: string[]; count: n
           return {
             graph: async (args: any) => {
               graphCalls.push(args)
-              if (args.pagination)
+              if (args.pagination && !Array.isArray(args.filters?.id))
                 return {
                   data: [
                     {
@@ -112,6 +112,7 @@ describe("GET /admin/order-overview", () => {
     await promise
     expect(asked).toEqual([["acropora_transfer_refund", "pp_acropora_transfer", 3, 6]])
     expect(graphCalls[0].filters).toEqual({ id: ["order_3", "order_1", "order_2"] })
+    expect(graphCalls[0].pagination).toEqual({ skip: 0, take: 3 })
     expect(sent[0].orders.map((row: any) => row.id)).toEqual(["order_3", "order_1", "order_2"])
     expect([sent[0].count, sent[0].offset, sent[0].limit]).toEqual([27, 6, 3])
   })

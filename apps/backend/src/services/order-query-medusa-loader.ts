@@ -85,7 +85,13 @@ export const medusaOrderQueryLoader = (
       if (page.view === "current") {
         const { ids, count } = await currentOrderIds(scope, page)
         const { data } = ids.length
-          ? await query.graph({ entity: "order", fields: ORDER_OVERVIEW_FIELDS, filters: { id: ids } })
+          ? await query.graph({
+              entity: "order",
+              fields: ORDER_OVERVIEW_FIELDS,
+              filters: { id: ids },
+              // with a limit Medusa loads the relations by queries of their own, as for the page below; without one, in a single big join
+              pagination: { skip: 0, take: ids.length },
+            })
           : { data: [] }
         // the query answers in its own order
         const place = new Map(ids.map((id, index) => [id, index]))
