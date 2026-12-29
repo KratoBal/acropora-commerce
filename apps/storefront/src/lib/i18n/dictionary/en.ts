@@ -1297,8 +1297,8 @@ export const en: Dictionary = {
       "You place it at once, but it becomes two orders: the live-animal one and the one with the other items. You see both in your account.",
     splitPickupBoth: "You collect both in the shop.",
     splitPayNonePickup:
-      "By card you settle the two orders in one payment; otherwise you pay in the shop when you collect.",
-    splitPayAtShop: "You pay in the shop when you collect.",
+      "By card you settle the two orders in one payment; if you choose to pay on collection, you pay in the shop.",
+    splitPayAtShop: "If you choose to pay on collection, you pay in the shop.",
     splitLine: "{name} · you collect it in the shop",
     splitPayCard:
       "When you pay by card, you settle the two orders in one payment.",

@@ -13,6 +13,7 @@ vi.mock("@lib/data/fulfillment", () => ({
   listCartShippingMethods: szallitasiModok,
 }))
 
+import { splitFizetes, type SplitFizetes } from "./pickup-notice"
 import SplitNotice from "./split-notice"
 
 beforeEach(() => {
@@ -137,7 +138,7 @@ describe("a két rendelés sávja, a választott szállítási mód szerint", ()
   const opcio = (type: string) => [
     { id: "so_1", service_zone: { fulfillment_set: { type } } },
   ]
-  const sav = async (fizetes: "kartya" | null = null) =>
+  const sav = async (fizetes: SplitFizetes = null) =>
     render(
       await szerverFa(
         <SplitNotice
@@ -154,7 +155,9 @@ describe("a két rendelés sávja, a választott szállítási mód szerint", ()
     await sav()
     const szoveg = screen.getByTestId("split-notice").textContent ?? ""
     expect(szoveg).toContain("Mindkettőt a boltban veszed át.")
-    expect(szoveg).toContain("átvételkor, a boltban fizetsz")
+    expect(screen.getByTestId("split-notice-payment").textContent).toBe(
+      "Kártyával a két rendelést egy fizetéssel rendezed; ha az átvételkori fizetést választod, a boltban fizetsz.",
+    )
     expect(szoveg).not.toContain("kiszállít")
     expect(szoveg).not.toContain("Utánvét")
     expect(szoveg).not.toContain("utánvét")
@@ -164,6 +167,23 @@ describe("a két rendelés sávja, a választott szállítási mód szerint", ()
       "Kártyás fizetésnél a két rendelést egy fizetéssel rendezed.",
     )
   })
+
+  // barracuda, #1335: the shop offers the bank transfer on a pickup order too; no sentence may then claim the buyer pays in the shop
+  it.each([true, false])(
+    "előre utalásnál a sáv nem állítja, hogy a boltban fizet (vegyes kosár kártyája: %s)",
+    async (kartya) => {
+      osztalyValasz.mockResolvedValue({ vegyesKosarKartya: kartya })
+      szallitasiModok.mockResolvedValue(opcio("pickup"))
+      await sav(splitFizetes("pp_acropora_transfer"))
+      const mondat =
+        screen.getByTestId("split-notice-payment").textContent ?? ""
+      expect(mondat.toLowerCase()).toContain(
+        "ha az átvételkori fizetést választod",
+      )
+      expect(mondat).not.toContain("különben")
+      expect(mondat.startsWith("Átvételkor")).toBe(false)
+    },
+  )
 
   it("futáros módnál a régi mondatok maradnak", async () => {
     szallitasiModok.mockResolvedValue(opcio("shipping"))

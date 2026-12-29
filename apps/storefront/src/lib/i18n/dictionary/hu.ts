@@ -1343,8 +1343,8 @@ export const hu = {
       "Egyszerre adod le, de két rendelés lesz belőle: az élő állatos rendelés és a többi termék rendelése. A fiókodban mindkettőt látod.",
     splitPickupBoth: "Mindkettőt a boltban veszed át.",
     splitPayNonePickup:
-      "Kártyával a két rendelést egy fizetéssel rendezed; különben átvételkor, a boltban fizetsz.",
-    splitPayAtShop: "Átvételkor, a boltban fizetsz.",
+      "Kártyával a két rendelést egy fizetéssel rendezed; ha az átvételkori fizetést választod, a boltban fizetsz.",
+    splitPayAtShop: "Ha az átvételkori fizetést választod, a boltban fizetsz.",
     splitLine: "{name} · a boltban veszed át",
     splitPayCard: "Kártyás fizetésnél a két rendelést egy fizetéssel rendezed.",
     splitPayCod:

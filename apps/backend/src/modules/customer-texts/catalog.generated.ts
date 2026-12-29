@@ -2878,14 +2878,14 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "cartPage.splitPayNonePickup",
     "group": "penztar",
-    "hu": "Kártyával a két rendelést egy fizetéssel rendezed; különben átvételkor, a boltban fizetsz.",
-    "en": "By card you settle the two orders in one payment; otherwise you pay in the shop when you collect."
+    "hu": "Kártyával a két rendelést egy fizetéssel rendezed; ha az átvételkori fizetést választod, a boltban fizetsz.",
+    "en": "By card you settle the two orders in one payment; if you choose to pay on collection, you pay in the shop."
   },
   {
     "key": "cartPage.splitPayAtShop",
     "group": "penztar",
-    "hu": "Átvételkor, a boltban fizetsz.",
-    "en": "You pay in the shop when you collect."
+    "hu": "Ha az átvételkori fizetést választod, a boltban fizetsz.",
+    "en": "If you choose to pay on collection, you pay in the shop."
   },
   {
     "key": "cartPage.splitLine",

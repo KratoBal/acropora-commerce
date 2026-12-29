@@ -412,7 +412,10 @@ export default async function KeresesLap({
             </div>
           </details>
           {count > 1 ? (
-            <div className="min-w-0 flex-1 [&_label]:h-[42px] [&_label]:border-acr-line [&_select]:w-full [&_select]:text-[12.5px]">
+            <div
+              // the old look shrinks the sorter to its bar; the A v2 sorter keeps its own height, border and type
+              className={`min-w-0 flex-1 [&_select]:w-full ${a2 ? "" : "[&_label]:h-[42px] [&_label]:border-acr-line [&_select]:text-[12.5px]"}`}
+            >
               <CommerceRendezes
                 sortBy={sortBy ?? "relevance"}
                 relevancia

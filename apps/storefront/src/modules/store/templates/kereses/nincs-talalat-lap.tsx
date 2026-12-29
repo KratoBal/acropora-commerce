@@ -115,7 +115,11 @@ export default async function NincsTalalatLap({
           }
         >
           <span
-            className="text-[17px] leading-[22px] text-acr-heritage small:text-[18px] small:leading-[23px]"
+            className={
+              a2
+                ? "text-[17px] leading-[22px] text-tk-muted"
+                : "text-[17px] leading-[22px] text-acr-heritage small:text-[18px] small:leading-[23px]"
+            }
             aria-hidden="true"
           >
             ⌕
