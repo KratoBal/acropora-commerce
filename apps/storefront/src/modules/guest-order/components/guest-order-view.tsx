@@ -122,8 +122,19 @@ export default function GuestOrderView({
   )
 }
 
+/**
+ * THE COD FEE LINE IN THE PAGE'S LANGUAGE (9e7194e8): its stored title is Hungarian. Renamed once, on the order's lines,
+ * so the list and every form under it (problem report, withdrawal, the declarations made) say the same.
+ */
+const withFeeNamed = (order: GuestOrder, name: string): GuestOrder => ({
+  ...order,
+  items: order.items.map((item) =>
+    item.cod_fee ? { ...item, title: name } : item,
+  ),
+})
+
 function OrderBlock({
-  order,
+  order: stored,
   heading,
   email,
   onReportsChanged,
@@ -137,6 +148,10 @@ function OrderBlock({
 }) {
   const locale = useLocale()
   const t = useTranslateFor(locale)
+  const order =
+    locale === DEFAULT_LOCALE
+      ? stored
+      : withFeeNamed(stored, t("cartPage.codFee"))
   const [reporting, setReporting] = useState(false)
   const [withdrawing, setWithdrawing] = useState(false)
   const offer = withdrawalOffer(order)
@@ -359,10 +374,7 @@ function OrderBlock({
         {order.items.map((item, index) => (
           <li key={index} className="flex justify-between gap-x-4">
             <span>
-              {item.cod_fee && locale !== DEFAULT_LOCALE
-                ? t("cartPage.codFee")
-                : item.title}{" "}
-              × {item.quantity}
+              {item.title} × {item.quantity}
             </span>
             <span className="whitespace-nowrap">
               {money(sorAr(order.discount, item.total, item.original_total))}
