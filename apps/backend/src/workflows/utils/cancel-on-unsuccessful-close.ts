@@ -90,8 +90,8 @@ export const cancelOnUnsuccessfulClose = async (
   // an unknown order: the status step answers it
   if (!facts) return { action: "unknown_order" }
   if (facts.status === "canceled") {
-    // canceled before (an earlier try that stopped at the money, or the admin): the money is asked about again
-    await settleMoneyAfterCancel(input.order_id, ops)
+    // canceled before (an earlier try that stopped at the money, or the admin): what is still here is written down, nothing is refunded
+    await settleMoneyAfterCancel(input.order_id, ops, "canceled_before")
     return { action: "already_canceled" }
   }
   const cannotCancel: "completed" | "open_fulfillments" | null =
@@ -121,7 +121,7 @@ export const cancelOnUnsuccessfulClose = async (
       }${prepared.cardNote ?? ""}`
     )
   }
-  const { left } = await settleMoneyAfterCancel(input.order_id, ops)
+  const { left } = await settleMoneyAfterCancel(input.order_id, ops, "just_canceled")
   return { action: "canceled", refunded: prepared.refunded, ...(left > 0 ? { left } : {}) }
 }
 

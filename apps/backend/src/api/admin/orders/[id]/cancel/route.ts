@@ -38,7 +38,7 @@ export const POST = async (req: AuthenticatedMedusaRequest, res: MedusaResponse)
       } catch (error) {
         throw withNote(error, prepared.cardNote)
       }
-      return settleMoneyAfterCancel(orderId, moneyAfterCancelOperations(req.scope, actorId))
+      return settleMoneyAfterCancel(orderId, moneyAfterCancelOperations(req.scope, actorId), "just_canceled")
     })
   } catch (error) {
     if (answerRefusal(res, error)) return

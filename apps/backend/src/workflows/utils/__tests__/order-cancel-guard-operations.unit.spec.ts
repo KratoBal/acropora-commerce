@@ -33,6 +33,10 @@ it("the money left is written with the mark the OS reads, and a mark that is the
   expect(await write(null)).toEqual([
     [[{ id: "order_1", metadata: { unsuccessful_close_credits_given_back: { credit_lines: 0, captured_unrefunded: 33490, at: expect.any(String) } } }]],
   ])
+  // the close of a shipped order left a mark with nothing to pay back; now there is
+  expect(await write({ unsuccessful_close_credits_given_back: { credit_lines: 2, captured_unrefunded: 0, at: "2026-12-28T10:00:00Z" } })).toEqual([
+    [[{ id: "order_1", metadata: { unsuccessful_close_credits_given_back: { credit_lines: 2, captured_unrefunded: 33490, at: expect.any(String) } } }]],
+  ])
   expect(await write({ unsuccessful_close_credits_given_back: { captured_unrefunded: 33490, settled_at: "2026-12-29T10:00:00Z" } })).toEqual([])
 })
 
@@ -72,6 +76,18 @@ describe("a hold that could not be released", () => {
     expect(await charged({ ...intent, metadata: { "a:pay_2": "495000" } }, SHARED)).toBe(0)
     // the parts are written on the intent BEFORE the capture, so they are there on a card that is only held
     expect(await charged({ ...intent, status: "requires_capture", amount_received: 0 }, SHARED)).toBe(0)
+  })
+
+  it("back at Stripe means the whole charge, not a hold's released rest", async () => {
+    const back = (charge: unknown) => {
+      global.fetch = jest.fn(async () => new Response(JSON.stringify({ status: "succeeded", latest_charge: charge }), { status: 200 })) as never
+      const payment = { id: "pay_1", outstanding: 1, captured: 1, canceled: false, data: { id: "pi_1" } }
+      return moneyAfterCancelOperations({} as never, "user_1").backAtStripe(payment)
+    }
+    expect(await back({ refunded: true, amount_refunded: 100 })).toBe(true)
+    expect(String((global.fetch as jest.Mock).mock.calls[0][0])).toContain("expand[]=latest_charge")
+    expect(await back({ refunded: false, amount_refunded: 60 })).toBe(false)
+    expect(await back("ch_1")).toBe(false)
   })
 
   it("the charge is booked as already made", async () => {

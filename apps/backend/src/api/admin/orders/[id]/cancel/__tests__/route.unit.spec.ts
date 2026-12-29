@@ -65,6 +65,7 @@ describe("POST /admin/orders/:id/cancel", () => {
   it("prepares, cancels as the person who pressed it and checks the money, all inside the order's lock; answers like Medusa's", async () => {
     const { answer, graph } = await call()
     expect(trail).toEqual(["lock order_1", "prepare locked", "cancel locked", "check locked"])
+    expect(settleMoneyAfterCancel).toHaveBeenCalledWith("order_1", {}, "just_canceled")
     expect(cancelRun).toHaveBeenCalledWith({ input: { order_id: "order_1", canceled_by: "user_1" } })
     expect(answer).toEqual([200, { order: { id: "order_1", status: "canceled" } }])
     expect(graph).toHaveBeenCalledWith({ entity: "order", filters: { id: "order_1" }, fields: ["id", "status", "total"] })

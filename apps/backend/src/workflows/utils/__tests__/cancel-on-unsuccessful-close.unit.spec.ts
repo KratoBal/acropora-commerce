@@ -41,6 +41,7 @@ const setup = (
     load: async () => (canceled ? (opts.after !== undefined ? opts.after : settled) : facts),
     releaseHold: async (id) => void calls.push(`release ${id}`),
     chargedAtStripe: async () => 0,
+    backAtStripe: async () => false,
     bookCharge: async () => undefined,
     markMoneyLeft: async (id, amount) => void calls.push(`mark money left ${id} ${amount}`),
     logError: () => undefined,
@@ -108,10 +109,10 @@ describe("cancelOnUnsuccessfulClose", () => {
     expect(stays.calls).toEqual(["assert", "cancel order_1", "refund pay_1 22600", "mark money left order_1 22600"])
   })
 
-  it("an order canceled before is asked about its money too", async () => {
+  it("an order canceled before keeps its money where it is, and the amount is written on it", async () => {
     const { calls, run } = setup({ ...paid, status: "canceled" })
     expect(await run()).toEqual({ action: "already_canceled" })
-    expect(calls).toEqual(["assert", "refund pay_1 22600"])
+    expect(calls).toEqual(["assert", "mark money left order_1 22600"])
   })
 
   it("a move the status table refuses cancels and refunds nothing", async () => {

@@ -7,11 +7,11 @@ import type GiftCardModuleService from "../../modules/gift-card/service"
 import { capturedPartKey, stripeShareFactsOf } from "../../modules/stripe-capture/share"
 import { GIVEN_BACK_METADATA_KEY } from "./cancel-on-unsuccessful-close"
 import type { MoneyAfterCancelOperations } from "./money-after-cancel"
-import { CANCEL_REFUND_NOTE, CANCEL_REFUNDS_NOTED_KEY, type CancelOrderFacts, type OrderCancelOperations } from "./order-cancel-guard"
+import { CANCEL_REFUND_NOTE, CANCEL_REFUNDS_NOTED_KEY, type CancelOrderFacts, type CancelPayment, type OrderCancelOperations } from "./order-cancel-guard"
 import { underPickupLock } from "./parent-cancel"
 import { PICKUP_ORDER_METADATA_KEY } from "./split-completion"
 import { majorUnit } from "./stripe-settlement/feed"
-import { createStripeReader } from "./stripe-settlement/reader"
+import { createStripeReader, type StripeQuery } from "./stripe-settlement/reader"
 
 const sum = (rows: any[] | undefined) =>
   (rows ?? []).reduce((total: number, row: any) => total + Number(row?.amount ?? 0), 0)
@@ -102,6 +102,14 @@ export const orderCancelOperations = (
 /** The Medusa side of `settleMoneyAfterCancel`: the guard's own reading and refund, the release, and the mark the OS reads. */
 export const moneyAfterCancelOperations = (container: MedusaContainer, actorId: string | undefined): MoneyAfterCancelOperations => {
   const { load, refund } = orderCancelOperations(container, actorId)
+  const readIntent = async (payment: CancelPayment, query?: StripeQuery) => {
+    const key = process.env.STRIPE_API_KEY?.trim()
+    if (!key) throw new Error("no Stripe key is set")
+    const id = stripeShareFactsOf(payment.data)?.transactionId ?? payment.data?.id
+    const { status, body } = await createStripeReader(key)(`payment_intents/${id}`, query)
+    if (status !== 200 || typeof body?.status !== "string") throw new Error(`Stripe answered ${status}`)
+    return body
+  }
   return {
     load,
     refund,
@@ -110,16 +118,15 @@ export const moneyAfterCancelOperations = (container: MedusaContainer, actorId: 
     },
     chargedAtStripe: async (payment) => {
       const share = stripeShareFactsOf(payment.data)
-      const key = process.env.STRIPE_API_KEY?.trim()
-      if (!key) throw new Error("no Stripe key is set")
-      const { status, body } = await createStripeReader(key)(`payment_intents/${share?.transactionId ?? payment.data?.id}`)
-      if (status !== 200 || typeof body?.status !== "string") throw new Error(`Stripe answered ${status}`)
+      const body = await readIntent(payment)
       if (body.status !== "succeeded") return 0
       // a mixed cart's intent carries both orders' money: this payment's own part is on it by name
       const units = Number(share ? (body.metadata?.[capturedPartKey(payment.id)] ?? 0) : body.amount_received)
       if (!Number.isFinite(units)) throw new Error("Stripe gave no amount")
       return majorUnit(units, body.currency)
     },
+    // `refunded` is true only when the WHOLE charge is back; `amount_refunded` alone also counts a hold's released rest
+    backAtStripe: async (payment) => (await readIntent(payment, { expand: ["latest_charge"] })).latest_charge?.refunded === true,
     bookCharge: async (paymentId, amount) => {
       await container.resolve(Modules.PAYMENT).capturePayment({ payment_id: paymentId, amount, captured_by: actorId, is_captured: true })
     },
@@ -127,13 +134,14 @@ export const moneyAfterCancelOperations = (container: MedusaContainer, actorId: 
       const { data } = await container
         .resolve(ContainerRegistrationKeys.QUERY)
         .graph({ entity: "order", filters: { id: orderId }, fields: ["id", "metadata"] })
-      // a mark that is there already may be settled by a person: it stays
-      if ((data?.[0] as { metadata?: Record<string, unknown> | null } | undefined)?.metadata?.[GIVEN_BACK_METADATA_KEY]) return
+      const mark = (data?.[0] as { metadata?: Record<string, any> | null } | undefined)?.metadata?.[GIVEN_BACK_METADATA_KEY]
+      // an amount that is there already may be settled by a person: it stays
+      if (Number(mark?.captured_unrefunded) > 0) return
       // only this key goes in: the order module merges it with the others
       await container.resolve(Modules.ORDER).updateOrders([
         {
           id: orderId,
-          metadata: { [GIVEN_BACK_METADATA_KEY]: { credit_lines: 0, captured_unrefunded: amount, at: new Date().toISOString() } },
+          metadata: { [GIVEN_BACK_METADATA_KEY]: { credit_lines: 0, ...mark, captured_unrefunded: amount, at: new Date().toISOString() } },
         },
       ])
     },
