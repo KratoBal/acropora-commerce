@@ -11,8 +11,10 @@ import type { OrderPaymentLock } from "./order-payment/lock"
 import { DIFFERENCE_UNPAID, differenceOverpaid, refuseWhileAwaitingPayment } from "./order-payment/state"
 import {
   capturePlainStripePayment,
+  captureRefusalSentence,
   type PlainCaptureResult,
 } from "./plain-stripe-capture"
+import { errorCode, errorText } from "./error-text"
 import { capturePayAtStorePayment, type PayAtStoreCaptureResult } from "./pay-at-store-capture"
 
 /**
@@ -161,6 +163,27 @@ export const captureSharedStripePayment = async (
     )
   }
 
+  /*
+    A REFUSED CAPTURE SAYS WHAT THE PLAIN CARD ORDER'S SAYS (test shop, 2026-12-29: the provider's English words reached the
+    operator alone). The amount named is the part of the order being captured, not the whole shared payment (acrobot
+    85493), although Stripe takes the two parts in one capture.
+  */
+  const captureOrSay = async (paymentId: string, amount: number) => {
+    try {
+      await ops.capture(paymentId, amount)
+    } catch (error) {
+      throw new MedusaError(
+        MedusaError.Types.NOT_ALLOWED,
+        captureRefusalSentence({
+          owed: amount,
+          reason: errorText(error),
+          code: errorCode(error),
+          paymentIntentId: typeof shipped.payment?.data?.id === "string" ? shipped.payment.data.id : null,
+        })
+      )
+    }
+  }
+
   if (!booked(shipped, shippedAmount)) {
     const parts: StripeCaptureParts = {
       total: 0,
@@ -177,11 +200,11 @@ export const captureSharedStripePayment = async (
       ...(shipped.payment.data ?? {}),
       [STRIPE_CAPTURE_PARTS_KEY]: parts,
     })
-    await ops.capture(shipped.payment.id, shippedAmount)
+    await captureOrSay(shipped.payment.id, shippedAmount)
   }
 
   if (pickupPayment && pickupAmount > 0 && !booked(pickup, pickupAmount)) {
-    await ops.capture(pickupPayment.id, pickupAmount)
+    await captureOrSay(pickupPayment.id, pickupAmount)
   }
 
   return { captured: true, shipped: shippedAmount, pickup: pickupAmount }
