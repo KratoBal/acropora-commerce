@@ -60,3 +60,20 @@ describe("az ajándékkártya oldala", () => {
     )
   })
 })
+
+// card 976dcdf5: the serif display face is the old look; fails if the A v2 page still carries it
+describe("az ajándékkártya lap címe", () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it.each([
+    ["true", "pb-3 text-h1 text-tk-ink"],
+    ["", "font-kiemelt"],
+  ])("ACROPORA_A2_AKTIV=%s", async (kapcsolo, osztaly) => {
+    vi.stubEnv("ACROPORA_A2_AKTIV", kapcsolo)
+    bolt.valasz.mockResolvedValue({ dizajnok: [], veheto: false })
+    render(await AjandekkartyaOldal(params("hu")))
+    expect(screen.getByRole("heading", { level: 1 }).className).toContain(
+      osztaly,
+    )
+  })
+})
