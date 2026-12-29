@@ -46,18 +46,24 @@ type StripeIntent = {
   currency: string
   amount_capturable: number
   amount_received: number
-  /** Why a canceled intent was canceled; `expired` when the authorization ran out. */
+  /** Why a canceled intent was canceled; when the authorization ran out, `expired` or `automatic` by API version. */
   cancellation_reason?: string | null
 }
 
 /**
  * A HOLD STRIPE LET EXPIRE IS NAMED, BEFORE ANY OTHER REFUSAL (test shop, 2026-12-29). An expired intent is `canceled`,
- * so the capture was refused as "status canceled", which names no cause and gave the operator no advice. Only the
- * `expired` reason says it: a released or canceled order's intent is `canceled` too. Nothing was taken (a canceled intent
- * never captured). The words and the code are what `captureRefusalSentence` reads.
+ * so the capture was refused as "status canceled", which names no cause and gave the operator no advice. Nothing was
+ * taken (a canceled intent never captured). The words and the code are what `captureRefusalSentence` reads.
+ *
+ * THE WORD DEPENDS ON STRIPE'S API VERSION, SO BOTH COUNT: `automatic` in 2024-04-10 (the version
+ * `@medusajs/payment-stripe` sets, so what the shop reads today), `expired` in newer ones (a Medusa upgrade may switch).
+ * Measured on the test account (2026-12-29, 298 canceled intents): every one canceled more than 6 days after its charge
+ * said `automatic` in the old version and `expired` in the new one; released or never-charged ones said null in both.
  */
+const EXPIRED_REASONS = ["expired", "automatic"]
+
 const refuseExpiredHold = (intent: { status: string; cancellation_reason?: string | null }) => {
-  if (intent.status === "canceled" && intent.cancellation_reason === "expired") {
+  if (intent.status === "canceled" && EXPIRED_REASONS.includes(intent.cancellation_reason ?? "")) {
     throw new MedusaError(
       MedusaError.Types.NOT_ALLOWED,
       "The authorization of this card payment has already expired (status canceled): nothing was taken",

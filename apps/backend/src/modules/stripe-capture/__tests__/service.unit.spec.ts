@@ -65,8 +65,8 @@ describe("AcroporaStripeService.capturePayment", () => {
   })
 
   /*
-    A HOLD STRIPE LET EXPIRE (test shop, 2026-12-29): its intent is `canceled` with `expired`. Only that reason says so;
-    a released or called-off intent is canceled too, and must not be told it expired.
+    A HOLD STRIPE LET EXPIRE (test shop, 2026-12-29): its intent is `canceled` with `expired`, or `automatic` in the API
+    version the shop runs on. A released or called-off intent is canceled too, and must not be told it expired.
   */
   it("names an expired authorization, and only that canceled reason", async () => {
     const refusal = (cancellation_reason: string | null) => {
@@ -78,12 +78,14 @@ describe("AcroporaStripeService.capturePayment", () => {
           (error: Error & { code?: string }) => ({ message: error.message, code: error.code, calls: capture.mock.calls.length })
         )
     }
-    expect(await refusal("expired")).toEqual({
-      message: expect.stringContaining("has already expired"),
-      code: "charge_expired_for_capture",
-      calls: 0,
-    })
-    for (const reason of ["requested_by_customer", "abandoned", null]) {
+    for (const reason of ["automatic", "expired"]) {
+      expect(await refusal(reason)).toEqual({
+        message: expect.stringContaining("has already expired"),
+        code: "charge_expired_for_capture",
+        calls: 0,
+      })
+    }
+    for (const reason of ["requested_by_customer", "abandoned", "duplicate", null]) {
       const other = await refusal(reason)
       expect(other!.message).toContain("(status canceled)")
       expect(other!.message).not.toContain("expired")
