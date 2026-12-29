@@ -1,6 +1,7 @@
 "use server"
 
 import { sdk } from "@lib/config"
+import { alapValtozatNevNelkul } from "@lib/data/alap-valtozat"
 import type { UzletiAllapot } from "@lib/util/rendelesek"
 import medusaError from "@lib/util/medusa-error"
 import { RENDELES_MEGTEKINTES_FEJLEC } from "@lib/util/rendeles-megtekintes"
@@ -35,7 +36,11 @@ export const retrieveOrder = async (id: string) => {
       next,
       cache: "force-cache",
     })
-    .then(({ order }) => order)
+    .then(async ({ order }) => {
+      if (!order?.items?.length) return order
+      const [items] = await alapValtozatNevNelkul([order.items])
+      return { ...order, items }
+    })
     .catch((err) => medusaError(err))
 }
 
@@ -68,7 +73,12 @@ export const listOrders = async (
       next,
       cache: "force-cache",
     })
-    .then(({ orders }) => orders)
+    .then(async ({ orders }) => {
+      const sorok = await alapValtozatNevNelkul(
+        orders.map((order) => order.items ?? []),
+      )
+      return orders.map((order, i) => ({ ...order, items: sorok[i] }))
+    })
     .catch((err) => medusaError(err))
 }
 

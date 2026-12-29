@@ -6,6 +6,7 @@ import { closedUnsuccessfullyOf } from "./closed-unsuccessfully"
 import { ALERT_AFTER_MINUTES, retryStoppedOf } from "./pickup-retry"
 import { PARENT_CART_METADATA_KEY, PICKUP_CART_METADATA_KEY } from "./split-completion"
 import { sameName } from "./same-name"
+import { DEFAULT_VARIANT_FIELDS, isOnlyDefaultVariant } from "./default-variant"
 
 /**
  * WHERE THE PICKUP HALF OF A MIXED CART STANDS, FOR THE CUSTOMER (card
@@ -70,10 +71,10 @@ export type PickupStateOperations = {
 const MINUTE_MS = 60 * 1000
 
 /** The product's name, with the variant when it says something (two sizes must not read the same). */
-const lineTitle = (line: { product_title?: string | null; variant_title?: string | null; title?: string | null }) => {
+const lineTitle = (line: { product_title?: string | null; variant_title?: string | null; title?: string | null; variant?: unknown }) => {
   const product = (line.product_title ?? line.title ?? "").trim()
   const variant = (line.variant_title ?? "").trim()
-  if (!variant || sameName(variant, product) || /^default( (variant|title))?$/i.test(variant)) return product
+  if (!variant || sameName(variant, product) || /^default( (variant|title))?$/i.test(variant) || isOnlyDefaultVariant(line.variant)) return product
   return `${product} (${variant})`
 }
 
@@ -138,6 +139,7 @@ export const pickupStateOperations = (container: MedusaContainer): PickupStateOp
           "completed_at",
           "items.product_title",
           "items.variant_title",
+          ...DEFAULT_VARIANT_FIELDS,
           "items.title",
           "items.quantity",
         ],
