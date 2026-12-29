@@ -5,7 +5,9 @@ import { refundPaymentWorkflow } from "@medusajs/medusa/core-flows"
 import { GIFT_CARD_MODULE } from "../../modules/gift-card"
 import type GiftCardModuleService from "../../modules/gift-card/service"
 import { capturedPartKey, stripeShareFactsOf } from "../../modules/stripe-capture/share"
+import { settledByHand } from "./called-off"
 import { GIVEN_BACK_METADATA_KEY } from "./cancel-on-unsuccessful-close"
+import { handSettledAmount, reopenedMark } from "./hand-refund-mark"
 import type { MoneyAfterCancelOperations } from "./money-after-cancel"
 import { CANCEL_REFUND_NOTE, CANCEL_REFUNDS_NOTED_KEY, type CancelOrderFacts, type OrderCancelOperations } from "./order-cancel-guard"
 import { underPickupLock } from "./parent-cancel"
@@ -66,7 +68,7 @@ export const orderCancelOperations = (
         status: order.status,
         openFulfillments: (order.fulfillments ?? []).filter((f: any) => f && !f.canceled_at).length,
         pickupPaymentLive,
-        settledByHand: !!order.metadata?.[GIVEN_BACK_METADATA_KEY]?.settled_at,
+        settledByHand: settledByHand(order.metadata),
         payments: paymentsOf(order).map((payment: any) => {
           const captured = sum(payment.captures)
           return {
@@ -141,11 +143,13 @@ export const moneyAfterCancelOperations = (container: MedusaContainer, actorId: 
       const mark = (data?.[0] as { metadata?: Record<string, any> | null } | undefined)?.metadata?.[GIVEN_BACK_METADATA_KEY]
       // an amount that is there already may be settled by a person: it stays
       if (Number(mark?.captured_unrefunded) > 0) return
+      const owed = amount - handSettledAmount(mark)
+      if (!(owed > 0)) return
       // only this key goes in: the order module merges it with the others
       await container.resolve(Modules.ORDER).updateOrders([
         {
           id: orderId,
-          metadata: { [GIVEN_BACK_METADATA_KEY]: { credit_lines: 0, ...mark, captured_unrefunded: amount, at: new Date().toISOString() } },
+          metadata: { [GIVEN_BACK_METADATA_KEY]: reopenedMark(mark, owed, new Date()) },
         },
       ])
     },

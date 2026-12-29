@@ -15,6 +15,7 @@ import {
   TransitionOrderBusinessStatusInput,
 } from "../modules/order-business-status/service"
 import OrderBusinessStatusModuleService from "../modules/order-business-status/service"
+import { handSettledAmount, reopenedMark } from "./utils/hand-refund-mark"
 import { orderPaymentLock } from "./utils/order-payment/lock"
 import { captureOnTransitionUnderLock } from "./utils/shared-stripe-capture"
 import { sharedCaptureOperations } from "./utils/shared-stripe-capture-operations"
@@ -117,8 +118,14 @@ export const cancelOrderOnUnsuccessfulCloseStep = createStep(
             .resolve<OrderQuery>(ContainerRegistrationKeys.QUERY)
             .graph({ entity: "order", fields: ["id", "metadata"], filters: { id: orderId } })
           const metadata = ((data[0] as { metadata?: Record<string, unknown> | null } | undefined)?.metadata ?? {}) as Record<string, unknown>
+          // what a person has sent back by hand stays on the mark, and is not asked for again
+          const before = metadata[GIVEN_BACK_METADATA_KEY]
+          const owed = Math.max(0, trace.captured_unrefunded - handSettledAmount(before))
           await orders.updateOrders([
-            { id: orderId, metadata: { ...metadata, [GIVEN_BACK_METADATA_KEY]: { ...trace, at: new Date().toISOString() } } },
+            {
+              id: orderId,
+              metadata: { ...metadata, [GIVEN_BACK_METADATA_KEY]: { ...reopenedMark(before, owed, new Date()), credit_lines: trace.credit_lines } },
+            },
           ])
         },
       },

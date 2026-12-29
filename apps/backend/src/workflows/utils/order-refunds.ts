@@ -7,7 +7,7 @@ import { GIFT_CARD_MODULE } from "../../modules/gift-card"
 import type GiftCardModuleService from "../../modules/gift-card/service"
 import { LOYALTY_MODULE } from "../../modules/loyalty"
 import type LoyaltyModuleService from "../../modules/loyalty/service"
-import { isCalledOff, settledByHand } from "./called-off"
+import { isCalledOff, settledByHand, settledByHandAmount } from "./called-off"
 import { amountOf, giftCardCredits, type CreditLineRow } from "./gift-card-credit"
 import { reverseReference } from "./loyalty/ledger-rules"
 import { loyaltyCredits, pointsOfCredit } from "./loyalty/loyalty-credit"
@@ -140,7 +140,8 @@ export const calledOffMoneyParts = (
   const payments = (order.payment_collections ?? [])
     .flatMap((collection) => collection?.payments ?? [])
     .filter((payment): payment is PaymentRow => !!payment)
-  const settled = settledByHand(order.metadata)
+  // what a person sent back by hand is not in the refunds
+  let byHand = settledByHandAmount(order.metadata)
   const bookedByCancel = order.status === "canceled"
   const money = new Map<OrderMoneyPart["kind"], { whole: number; done: number }>()
   for (const payment of payments) {
@@ -152,7 +153,10 @@ export const calledOffMoneyParts = (
     // a card refund is Stripe's money whoever booked it; another kind's booking by a cancellation moved nothing
     const wentBack =
       kind === "card" ? sum(payment.refunds) : bookedByCancel ? refundedBeforeCancel(payment.refunds, order.metadata) : refundedByPerson(payment.refunds)
-    so.done += settled ? captured : Math.min(captured, wentBack)
+    const back = Math.min(captured, wentBack)
+    const handHere = Math.min(byHand, captured - back)
+    byHand -= handHere
+    so.done += back + handHere
     money.set(kind, so)
   }
   // a person's record of the transfer sent back (`transfer-refund-mark.ts`) speaks for the transfer part only

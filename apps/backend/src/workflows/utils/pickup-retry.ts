@@ -2,7 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { isSharedCardPayment, stripeShareFactsOf } from "../../modules/stripe-capture/share"
-import { settledByHand } from "./called-off"
+import { settledByHandAmount } from "./called-off"
 import { closedUnsuccessfullyOf } from "./closed-unsuccessfully"
 import { completeSplitForCart } from "./complete-split-for-cart"
 import { PARENT_CART_METADATA_KEY, PICKUP_CART_METADATA_KEY } from "./split-completion"
@@ -194,15 +194,15 @@ const moneyLive = (collections: unknown): boolean =>
 /**
  * The same for an order closed as unsuccessful WITHOUT a cancel, whose payments
  * all stand: an untaken cash or in-store payment is no money, so only the
- * shared card hold and money taken and not given back (by hand: `settledByHand`)
- * count.
+ * shared card hold and money taken and not given back (what went back by hand
+ * is not in the refunds: `settledByHandAmount`) count.
  */
-const moneyLiveUncanceled = (collections: unknown, metadata: Record<string, unknown> | null | undefined): boolean =>
-  paymentsIn(collections).some((payment) => {
-    const captured = sum(payment.captures)
-    if (captured === 0) return isSharedCardPayment(stripeShareFactsOf(payment.data))
-    return !settledByHand(metadata) && captured - sum(payment.refunds) > 0
-  })
+const moneyLiveUncanceled = (collections: unknown, metadata: Record<string, unknown> | null | undefined): boolean => {
+  const payments = paymentsIn(collections)
+  if (payments.some((payment) => sum(payment.captures) === 0 && isSharedCardPayment(stripeShareFactsOf(payment.data)))) return true
+  const kept = payments.reduce((total, payment) => total + Math.max(0, sum(payment.captures) - sum(payment.refunds)), 0)
+  return kept - settledByHandAmount(metadata) > 0
+}
 
 export const pickupRetryOperations = (container: MedusaContainer): PickupRetryOperations => {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
