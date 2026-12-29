@@ -217,7 +217,7 @@ describe("refuseReopenAfterMovement", () => {
   // card 7b11a5c8: an order never confirmed is reopened to Visszaigazolva; the same reasons keep it closed
   it("the way back to Visszaigazolva is refused for the same reasons", async () => {
     await expect(reopen({ order: "canceled" })("confirmed")).rejects.toThrow(/le lett mondva/)
-    await expect(reopen({ marker: true })("confirmed")).rejects.toThrow(/visszajárt/)
+    await expect(reopen({ marker: true })("confirmed")).rejects.toThrow(/^Ennél a rendelésnél a sikertelen lezárás/)
     await expect(reopen({ sent: true })("confirmed")).rejects.toThrow(/átutalás már visszament/)
   })
 
