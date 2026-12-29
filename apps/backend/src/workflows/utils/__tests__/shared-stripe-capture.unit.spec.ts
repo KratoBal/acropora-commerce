@@ -202,8 +202,12 @@ describe("captureSharedStripePayment", () => {
 */
 describe("a refused shared capture", () => {
   /** `failing` is the payment whose capture throws. */
-  const refused = async (thrown: Record<string, unknown>, failing = "pay_ship") => {
-    const { ops } = opsFor({ shipped: shipped(4000), pickup: pickup() })
+  const refused = async (
+    thrown: Record<string, unknown>,
+    failing = "pay_ship",
+    pair = { shipped: shipped(4000), pickup: pickup() }
+  ) => {
+    const { ops } = opsFor(pair)
     ops.capture = async (id) => {
       if (id === failing) throw thrown
     }
@@ -229,6 +233,31 @@ describe("a refused shared capture", () => {
     expect(message).toContain("Nem tudjuk")
     expect(message).toContain("(pi_joint)")
     expect(message).not.toContain("A zárolás lejárt")
+  })
+
+  /*
+    WHAT THE LINK WILL ASK (test shop, #22). What must fail: the advice without the word that the link pays both orders; a sum that is
+    not certain; the sentence said when the pickup order owes nothing, or beside another advice.
+  */
+  const EXPIRED = { message: "has already expired", code: "charge_expired_for_capture" }
+  const BOTH = "A fizetési link a kosár mindkét rendelését együtt fizeti"
+
+  it("the link advice says the link pays both orders, with their sum", async () => {
+    expect(await refused(EXPIRED)).toContain(`küldj a rendelés oldalán fizetési linket. ${BOTH} (21000 Ft).`)
+  })
+
+  it("no sum when it is not certain: the pickup order over its hold, or a difference paid on it", async () => {
+    for (const side of [pickup(18000), { ...pickup(), other_captured: 500 }]) {
+      const message = await refused(EXPIRED, "pay_ship", { shipped: shipped(4000), pickup: side })
+      expect(message).toContain(`${BOTH}.`)
+      expect(message).not.toContain("együtt fizeti (")
+    }
+  })
+
+  it("nothing about both orders when the pickup order owes nothing, or beside another advice", async () => {
+    expect(await refused(EXPIRED, "pay_ship", { shipped: shipped(4000), pickup: pickup(0) })).not.toContain(BOTH)
+    expect(await refused({ message: "Your card was declined." })).not.toContain(BOTH)
+    expect(await refused({ message: "connection reset" })).not.toContain(BOTH)
   })
 
   it("the pickup part's booking: its own amount", async () => {

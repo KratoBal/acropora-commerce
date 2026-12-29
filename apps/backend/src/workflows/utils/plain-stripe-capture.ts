@@ -28,12 +28,16 @@ export const captureRefusalSentence = (input: {
   /** Stripe's error code, when the thrown value carries one: it names the cause as surely as the text does. */
   code?: string
   paymentIntentId: string | null
+  /** Said after the payment link advice only: what the link of this order also pays (a mixed cart). */
+  linkNote?: string
 }): string => {
   const cause = `${input.code ?? ""} ${input.reason}`
   const reason = input.reason.replace(/\s+/g, " ").trim().slice(0, 200)
   const head = `A kártyás levonás (${input.owed} Ft) hibát jelzett, a rendelés állapota nem változott. A szolgáltató válasza: ${reason || "nincs"}.`
   if (/charge_expired_for_capture|has already expired|expired for capture/i.test(cause))
-    return `${head} A zárolás lejárt, a levonás nem történt meg: küldj a rendelés oldalán fizetési linket.`
+    return `${head} A zárolás lejárt, a levonás nem történt meg: küldj a rendelés oldalán fizetési linket.${
+      input.linkNote ? ` ${input.linkNote}` : ""
+    }`
   if (/card_declined|was declined/i.test(cause))
     return `${head} A kártyát elutasították, a levonás nem történt meg: kérd a vevőt, hogy másik kártyával fizessen.`
   return `${head} Nem tudjuk, hogy az összeg a vevő kártyájáról lejött-e (a hiba a szolgáltató sikere UTÁN is jöhetett): nézd meg a Stripe-ban a fizetést${
