@@ -196,6 +196,48 @@ describe("captureSharedStripePayment", () => {
   })
 })
 
+/*
+  A REFUSED CAPTURE OF THE SHARED PAYMENT SAYS WHAT THE PLAIN ORDER'S SAYS (test shop, #20, 2026-12-29). The capture runs in a
+  Medusa workflow, which rethrows a plain object, not an Error.
+*/
+describe("a refused shared capture", () => {
+  /** `failing` is the payment whose capture throws. */
+  const refused = async (thrown: Record<string, unknown>, failing = "pay_ship") => {
+    const { ops } = opsFor({ shipped: shipped(4000), pickup: pickup() })
+    ops.capture = async (id) => {
+      if (id === failing) throw thrown
+    }
+    return captureSharedStripePayment("order_ship", ops).then(
+      () => "",
+      (e: Error) => e.message
+    )
+  }
+
+  it("an expired hold: the advice, with the shipped order's part", async () => {
+    const message = await refused({
+      message: "The authorization of this card payment has already expired (status canceled): nothing was taken",
+      code: "charge_expired_for_capture",
+    })
+    expect(message).toContain("A kártyás levonás (4000 Ft) hibát jelzett")
+    expect(message).toContain("has already expired")
+    expect(message).toContain("A zárolás lejárt")
+  })
+
+  it("any other failure: nobody knows whether the money came off", async () => {
+    const message = await refused({ message: "connection reset", name: "Error" })
+    expect(message).toContain("connection reset")
+    expect(message).toContain("Nem tudjuk")
+    expect(message).toContain("(pi_joint)")
+    expect(message).not.toContain("A zárolás lejárt")
+  })
+
+  it("the pickup part's booking: its own amount", async () => {
+    const message = await refused({ message: "connection reset" }, "pay_pick")
+    expect(message).toContain("A kártyás levonás (17000 Ft) hibát jelzett")
+    expect(message).toContain("Nem tudjuk")
+  })
+})
+
 describe("captureOnTransition", () => {
   const allowed = async () => undefined
 
