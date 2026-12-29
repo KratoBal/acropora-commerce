@@ -41,6 +41,11 @@ describe("decideSettle", () => {
     })
   })
 
+  it("part of the amount went back through the shop since: the settlement carries what a person sent", () => {
+    expect(decideSettle(meta(), 700, input, NOW)).toMatchObject({ mark: { captured_unrefunded: 40700, settled_amount: 700 } })
+    expect((decideSettle(meta(), 50000, input, NOW) as { mark: object }).mark).not.toHaveProperty("settled_amount")
+  })
+
   it("an order without the mark, or with a zero or broken amount, has nothing to settle", () => {
     for (const m of [null, undefined, {}, { [GIVEN_BACK_METADATA_KEY]: "x" }, { [GIVEN_BACK_METADATA_KEY]: [] }, meta({ captured_unrefunded: 0 }), meta({ captured_unrefunded: "nem szám" })])
       expect(decideSettle(m as never, 40700, input, NOW)).toEqual({ action: "no_mark" })

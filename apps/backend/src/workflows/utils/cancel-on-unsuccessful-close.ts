@@ -154,7 +154,7 @@ export const refuseReopenAfterMovement = async (input: { order_id: string; to: s
   if (await ops.givenBackMarker(input.order_id))
     throw new MedusaError(
       MedusaError.Types.NOT_ALLOWED,
-      "Ennél a rendelésnél a sikertelen lezáráskor a pont és az ajándékkártya visszajárt, ezért nem nyitható újra. Újraküldéshez új rendelés kell."
+      "Ennél a rendelésnél a sikertelen lezárás után a vevőnek járó pont, ajándékkártya vagy pénz visszaadása már elindult, ezért nem nyitható újra. Újraküldéshez új rendelés kell."
     )
   if (await ops.transferSentBack(input.order_id))
     throw new MedusaError(

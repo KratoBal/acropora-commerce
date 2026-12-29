@@ -19,7 +19,8 @@ const settledParts = (mark: Record<string, any>): SettledPart[] => [
   ...(typeof mark.settled_at === "string" && mark.settled_at
     ? [
         {
-          amount: amountOf(mark.captured_unrefunded),
+          // the amount at the settlement; on a mark from before card 909d3764 only what was asked for is known
+          amount: amountOf(mark.settled_amount ?? mark.captured_unrefunded),
           settled_at: mark.settled_at,
           settled_by: mark.settled_by,
           ...(mark.settled_note ? { settled_note: mark.settled_note } : {}),
@@ -43,7 +44,7 @@ export const openAmount = (mark: unknown): number => {
 /** The mark asking for `amount`, with everything it said before; earlier settlements are kept as history. */
 export const reopenedMark = (mark: unknown, amount: number, now: Date): HandRefundMark => {
   const old = objectOf(mark)
-  const { settled_at: _at, settled_by: _by, settled_note: _note, ...rest } = old
+  const { settled_at: _at, settled_by: _by, settled_note: _note, settled_amount: _amount, ...rest } = old
   const settled = settledParts(old)
   return {
     credit_lines: 0,
@@ -53,3 +54,9 @@ export const reopenedMark = (mark: unknown, amount: number, now: Date): HandRefu
     ...(settled.length ? { settled_before: settled } : {}),
   }
 }
+
+/** The mark of an unsuccessful close: what a person has sent back by hand stays on it, and is not asked for again. */
+export const markAfterClose = (mark: unknown, trace: { credit_lines: number; captured_unrefunded: number }, now: Date): HandRefundMark => ({
+  ...reopenedMark(mark, Math.max(0, trace.captured_unrefunded - handSettledAmount(mark)), now),
+  credit_lines: trace.credit_lines,
+})

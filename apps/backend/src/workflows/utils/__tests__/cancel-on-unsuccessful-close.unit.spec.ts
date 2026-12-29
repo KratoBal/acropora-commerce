@@ -200,7 +200,7 @@ describe("refuseReopenAfterMovement", () => {
   })
 
   it("refuses the reopening of an order whose points or card went back (the marker)", async () => {
-    await expect(reopen({ marker: true })()).rejects.toThrow(/visszajárt.*új rendelés kell/)
+    await expect(reopen({ marker: true })()).rejects.toThrow(/visszaadása már elindult.*új rendelés kell/)
   })
 
   // card 33b57a00: reopened, it would ship goods whose price had gone back
@@ -230,7 +230,7 @@ describe("reopenRefusalOf", () => {
 
   it("is the sentence of the refusal for a canceled order or a marked one, and null when the reopening is allowed", async () => {
     expect(await reopenRefusalOf("order_1", ops({ orderStatus: async () => "canceled" }))).toMatch(/le lett mondva/)
-    expect(await reopenRefusalOf("order_1", ops({ givenBackMarker: async () => true }))).toMatch(/visszajárt/)
+    expect(await reopenRefusalOf("order_1", ops({ givenBackMarker: async () => true }))).toMatch(/visszaadása már elindult/)
     expect(await reopenRefusalOf("order_1", ops())).toBeNull()
   })
 

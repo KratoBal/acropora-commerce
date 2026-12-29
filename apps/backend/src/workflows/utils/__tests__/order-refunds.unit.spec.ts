@@ -79,6 +79,17 @@ describe("the parts of a called-off order", () => {
     })
   })
 
+  // card 909d3764. RED when: money a person sent back is shown as still to come after the mark was opened again, or the open rest as done
+  it("a hand settlement counts by its amount, after the mark was opened again too", () => {
+    const mark = { captured_unrefunded: 1000, settled_before: [{ amount: 4000, settled_at: "2026-12-02T10:00:00.000Z" }] }
+    expect(
+      orderRefundParts(order({ status: "completed", metadata: { [GIVEN_BACK_METADATA_KEY]: mark }, credit_lines: [] }, [paid(STRIPE, 5000)]), "closed_unsuccessfully", [])
+    ).toEqual([
+      { kind: "card", amount: 4000, done: true },
+      { kind: "card", amount: 1000, done: false },
+    ])
+  })
+
   it.each(["completed", "pending"])("a refund recorded on an order that could not be cancelled (%s) is a person's: it counts, without a mark", (status) => {
     const closed = (provider: string, refunded: number) =>
       orderRefundParts(order({ status, credit_lines: [] }, [paid(provider, 5000, refunded)]), "closed_unsuccessfully", [])
@@ -102,7 +113,7 @@ describe("the parts of a called-off order", () => {
   it("a bank card alone given back by hand: the page says it, since the payment status still reads captured", () => {
     const closed = (metadata: Record<string, unknown>) =>
       orderRefundParts(order({ status: "completed", metadata, credit_lines: [] }, [paid(STRIPE, 5000)]), "closed_unsuccessfully", [])
-    expect(closed({ [GIVEN_BACK_METADATA_KEY]: { settled_at: "2026-12-25" } })).toEqual([{ kind: "card", amount: 5000, done: true }])
+    expect(closed({ [GIVEN_BACK_METADATA_KEY]: { captured_unrefunded: 5000, settled_at: "2026-12-25" } })).toEqual([{ kind: "card", amount: 5000, done: true }])
     expect(closed({})).toBeUndefined()
   })
 

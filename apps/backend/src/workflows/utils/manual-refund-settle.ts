@@ -54,7 +54,14 @@ export const decideSettle = (
   const note = cleanSettleText(input.note, SETTLED_NOTE_MAX)
   return {
     action: "settle",
-    mark: { ...current, settled_at: now.toISOString(), settled_by: settledBy, ...(note ? { settled_note: note } : {}) },
+    mark: {
+      ...current,
+      settled_at: now.toISOString(),
+      settled_by: settledBy,
+      ...(note ? { settled_note: note } : {}),
+      // part of what was asked for may have gone back through the shop since: a person sent the rest
+      ...(typeof outstanding === "number" && outstanding < amount ? { settled_amount: outstanding } : {}),
+    },
   }
 }
 

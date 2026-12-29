@@ -1,3 +1,4 @@
+import { ORDER_BUSINESS_STATUS_MODULE } from "../../../modules/order-business-status"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
 import { GIVEN_BACK_METADATA_KEY } from "../cancel-on-unsuccessful-close"
@@ -55,8 +56,8 @@ describe("Stripe's answer", () => {
   it("the released part of a hold is told apart from a refund", () => {
     const view = stripeRefundView(RELEASED, "pay_1", false)
     expect(view).toMatchObject({ taken: 600, released: 400, refunded: 400 })
-    const payment = { id: "pay_1", orderId: "o", intentId: "pi", shared: false, outstanding: 600, refunds: [] }
-    expect(findFailedRefunds(payment, view)).toEqual({ failed: [], unexplained: 0 })
+    const payment = { id: "pay_1", orderId: "o", intentId: "pi", shared: false, outstanding: 600, refunds: [], noted: [] }
+    expect(findFailedRefunds(payment, view)).toMatchObject({ failed: [], unexplained: 0 })
   })
 
   it("a canceled refund did not go either", () => {
@@ -85,6 +86,7 @@ describe("Stripe's answer", () => {
 
 describe("the shop's side", () => {
   const steps: any[] = []
+  const NOTE = { refund_id: "ref_1", stripe_id: "re_1", payment_id: "pay_1", amount: 3000, shared: false, at: "2026-12-29T03:50:00.000Z" }
   const rows: Record<string, any[]> = {
     refund: [{ id: "ref_1", payment_id: "pay_1" }, { id: "ref_2", payment_id: "pay_1" }],
     payment: [
@@ -99,13 +101,31 @@ describe("the shop's side", () => {
         ],
       },
     ],
-    payment_collection: [{ id: "col_1", order: { id: "order_1" }, payments: [{ refunds: [{ id: "ref_1", amount: 3000 }, { id: "ref_2", amount: 500 }] }] }],
-    order: [{ id: "order_1", metadata: { other: "stays" } }],
+    payment_collection: [{ id: "col_1", order: { id: "order_1", metadata: { card_refunds_sent_back: [NOTE] } }, payments: [{ refunds: [{ id: "ref_1", amount: 3000 }, { id: "ref_2", amount: 500 }] }] }],
+    order: [
+      {
+        id: "order_1",
+        status: "pending",
+        metadata: { other: "stays", card_refunds_sent_back: [NOTE], [GIVEN_BACK_METADATA_KEY]: { captured_unrefunded: 1 } },
+        payment_collections: [
+          { payments: [{ captures: [{ amount: 5000 }], refunds: [{ id: "ref_1", amount: 3000 }] }] },
+          { payments: [{ captures: [{ amount: 200 }], refunds: [] }] },
+        ],
+      },
+    ],
   }
   const asked: any[] = []
+  let business: string | null = "stocking"
   const container: any = {
     resolve: (key: string) =>
       ({
+        [ContainerRegistrationKeys.PG_CONNECTION]: {
+          raw: async (sql: string, bindings: unknown[]) => {
+            asked.push({ sql, bindings })
+            return { rows: [{ id: "order_9", display_id: "7", metadata: { card_refunds_sent_back: [{ ...NOTE, payment_id: "pay_9" }] } }] }
+          },
+        },
+        [ORDER_BUSINESS_STATUS_MODULE]: { listOrderBusinessStatusModels: async () => (business ? [{ status: business }] : []) },
         [ContainerRegistrationKeys.QUERY]: {
           graph: async (query: any) => {
             asked.push(query)
@@ -125,7 +145,7 @@ describe("the shop's side", () => {
         },
       })[key],
   }
-  const PAYMENT = { id: "pay_1", orderId: "order_1", intentId: "pi_1", shared: false, outstanding: 1500, refunds: [] }
+  const PAYMENT = { id: "pay_1", orderId: "order_1", intentId: "pi_1", shared: false, outstanding: 1500, refunds: [], noted: [] }
   const FAILED = { refundId: "ref_1", stripeId: "re_1", amount: 3000 }
 
   beforeEach(() => {
@@ -147,15 +167,39 @@ describe("the shop's side", () => {
           { id: "ref_1", amount: 3000, createdAt: Date.parse("2026-12-29T10:00:00Z") },
           { id: "ref_2", amount: 500, createdAt: Date.parse("2026-12-29T11:00:00Z") },
         ],
+        noted: ["ref_1"],
       },
     ])
     expect(asked[0].filters).toEqual({ created_at: { $gte: since } })
-    expect(asked[1].filters).toEqual({ id: ["pay_1"], provider_id: "pp_stripe_stripe" })
+    // the noted failure of another order too, however old its refund is
+    expect(asked[2].filters).toEqual({ id: ["pay_1", "pay_9"], provider_id: "pp_stripe_stripe" })
   })
 
-  it("writes only the mark's own key on the order", async () => {
-    await failedRefundOperations(container).markOrder("order_1", FAILED)
-    expect(steps).toEqual([["order", [{ id: "order_1", metadata: { [GIVEN_BACK_METADATA_KEY]: expect.objectContaining({ captured_unrefunded: 3000, failed_refunds: ["ref_1"] }) } }]]])
+  it("reads the order as it stands: all of its money, its mark and notes, and whether it was called off", async () => {
+    const read = () => failedRefundOperations(container).loadOrder("order_1")
+    expect(await read()).toEqual({
+      calledOff: false,
+      captured: 5200,
+      refunds: [{ id: "ref_1", amount: 3000 }],
+      mark: { captured_unrefunded: 1 },
+      notes: [NOTE],
+    })
+    business = "closed_unsuccessfully"
+    expect((await read())!.calledOff).toBe(true)
+    business = null
+    rows.order[0].status = "canceled"
+    expect((await read())!.calledOff).toBe(true)
+    rows.order[0].status = "pending"
+  })
+
+  it("writes only the keys it is given", async () => {
+    const { writeOrder } = failedRefundOperations(container)
+    await writeOrder("order_1", { mark: { captured_unrefunded: 3000 } })
+    await writeOrder("order_1", { notes: [] })
+    expect(steps).toEqual([
+      ["order", [{ id: "order_1", metadata: { [GIVEN_BACK_METADATA_KEY]: { captured_unrefunded: 3000 } } }]],
+      ["order", [{ id: "order_1", metadata: { card_refunds_sent_back: [] } }]],
+    ])
   })
 
   it("writes the refund off, its record last: while it counts, the next round finds it", async () => {

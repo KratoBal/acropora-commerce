@@ -125,8 +125,14 @@ describe("the shipped order's state", () => {
     [
       "money taken, sent back by hand",
       { captures: [{ amount: 100 }], refunds: [] },
-      { unsuccessful_close_credits_given_back: { settled_at: DONE } },
+      { unsuccessful_close_credits_given_back: { captured_unrefunded: 100, settled_at: DONE } },
       false,
+    ],
+    [
+      "money taken, part of it sent back by hand",
+      { captures: [{ amount: 100 }], refunds: [] },
+      { unsuccessful_close_credits_given_back: { captured_unrefunded: 40, settled_before: [{ amount: 60, settled_at: DONE }] } },
+      true,
     ],
   ])("treats a close without a cancel as called off: %s", async (_name, payment, metadata, live) => {
     expect(await found({ canceled_at: null, metadata, ...payments(payment) }, "closed_unsuccessfully")).toEqual({

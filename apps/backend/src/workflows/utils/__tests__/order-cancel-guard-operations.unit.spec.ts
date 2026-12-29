@@ -42,6 +42,12 @@ it("the money left is written with the mark the OS reads, and a mark that is the
     [[{ id: "order_1", metadata: { unsuccessful_close_credits_given_back: { credit_lines: 2, captured_unrefunded: 33490, at: expect.any(String) } } }]],
   ])
   expect(await write({ unsuccessful_close_credits_given_back: { captured_unrefunded: 33490, settled_at: "2026-12-29T10:00:00Z" } })).toEqual([])
+  // what a person sent back before the mark was opened again is not asked for (card 909d3764)
+  const before = [{ amount: 30000, settled_at: "2026-12-29T10:00:00Z" }]
+  expect(await write({ unsuccessful_close_credits_given_back: { captured_unrefunded: 0, settled_before: before } })).toEqual([
+    [[{ id: "order_1", metadata: { unsuccessful_close_credits_given_back: { credit_lines: 0, captured_unrefunded: 3490, at: expect.any(String), settled_before: before } } }]],
+  ])
+  expect(await write({ unsuccessful_close_credits_given_back: { captured_unrefunded: 0, settled_before: [{ ...before[0], amount: 33490 }] } })).toEqual([])
 })
 
 /*
@@ -115,6 +121,8 @@ describe("what Stripe has of a payment", () => {
     }
     expect(await settled({ captured_unrefunded: 1, settled_at: "2026-12-29T10:00:00Z" })).toBe(true)
     expect(await settled({ captured_unrefunded: 1 })).toBe(false)
+    // opened again since, by a refund that failed: still sent back once (card 909d3764)
+    expect(await settled({ captured_unrefunded: 1, settled_before: [{ amount: 1, settled_at: "2026-12-29T10:00:00Z" }] })).toBe(true)
     expect(await settled(undefined)).toBe(false)
   })
 

@@ -6,6 +6,7 @@ import {
   markWithFailedRefund,
   type FailedRefund,
   type FailedRefundOperations,
+  type FailedRefundOrder,
   type RefundedPayment,
   type StripeRefundFacts,
   type StripeRefundView,
@@ -14,7 +15,7 @@ import {
 /*
   WHAT TURNS IT RED: a refund that went through taken for a failed one; a failed refund somebody made good at Stripe asked for again; a plain
   difference written on the order; a write while Stripe is silent; the record written off without the mark; an amount added twice after a
-  round cut in half.
+  round cut in half; a LIVE order given a mark or a changed record; more asked for than what is kept; money a person sent back asked again.
 */
 const payment = (over: Partial<RefundedPayment> = {}): RefundedPayment => ({
   id: "pay_1",
@@ -23,6 +24,7 @@ const payment = (over: Partial<RefundedPayment> = {}): RefundedPayment => ({
   shared: false,
   outstanding: 0,
   refunds: [{ id: "ref_1", amount: 33490, createdAt: 1000 }],
+  noted: [],
   ...over,
 })
 const refund = (over: Partial<StripeRefundFacts> = {}): StripeRefundFacts => ({
@@ -38,30 +40,32 @@ const stripe = (over: Partial<StripeRefundView> = {}): StripeRefundView => ({ ta
 
 describe("which refund failed", () => {
   it("names the shop's refund whose money came back (#1051, measured)", () => {
-    expect(findFailedRefunds(payment(), stripe())).toEqual({ failed: [{ refundId: "ref_1", stripeId: "re_1", amount: 33490 }], unexplained: 0 })
+    expect(findFailedRefunds(payment(), stripe())).toEqual({ failed: [{ refundId: "ref_1", stripeId: "re_1", amount: 33490 }], unexplained: 0, hidden: [] })
   })
 
   it("finds nothing when the refund went through, or waits", () => {
-    expect(findFailedRefunds(payment(), stripe({ refunded: 33490, refunds: [refund({ failed: false })] }))).toEqual({ failed: [], unexplained: 0 })
+    expect(findFailedRefunds(payment(), stripe({ refunded: 33490, refunds: [refund({ failed: false })] }))).toEqual({ failed: [], unexplained: 0, hidden: [] })
   })
 
   it("finds nothing when a person sent the money back at Stripe after the failure", () => {
     expect(findFailedRefunds(payment(), stripe({ refunded: 33490, refunds: [refund({ id: "re_2", failed: false }), refund()] }))).toEqual({
       failed: [],
       unexplained: 0,
+      hidden: [],
     })
   })
 
   it("only signals a difference no failed refund explains", () => {
-    expect(findFailedRefunds(payment(), stripe({ refunds: [] }))).toEqual({ failed: [], unexplained: 33490 })
+    expect(findFailedRefunds(payment(), stripe({ refunds: [] }))).toEqual({ failed: [], unexplained: 33490, hidden: [] })
     // a failed refund of another amount is not the shop's
-    expect(findFailedRefunds(payment(), stripe({ refunds: [refund({ amount: 5000 })] }))).toEqual({ failed: [], unexplained: 33490 })
+    expect(findFailedRefunds(payment(), stripe({ refunds: [refund({ amount: 5000 })] }))).toEqual({ failed: [], unexplained: 33490, hidden: [] })
   })
 
   it("does not name a failed refund whose money only came back in part", () => {
     expect(findFailedRefunds(payment(), stripe({ refunded: 30000, refunds: [refund(), refund({ id: "re_2", amount: 30000, failed: false })] }))).toEqual({
       failed: [],
       unexplained: 3490,
+      hidden: [],
     })
   })
 
@@ -69,6 +73,7 @@ describe("which refund failed", () => {
     expect(findFailedRefunds(payment({ outstanding: 33490, refunds: [] }), stripe({ refunded: 33490, refunds: [refund({ failed: false })] }))).toEqual({
       failed: [],
       unexplained: 0,
+      hidden: [],
     })
   })
 
@@ -80,6 +85,7 @@ describe("which refund failed", () => {
     expect(findFailedRefunds(shop, stripe({ ...facts, refunded: 1000, refunds: [released, refund({ amount: 600, failed: false })] }))).toEqual({
       failed: [],
       unexplained: 0,
+      hidden: [],
     })
   })
 
@@ -95,7 +101,7 @@ describe("which refund failed", () => {
       refunded: 1000,
       refunds: [refund({ amount: 1000, createdAt: 901_000 }), refund({ id: "re_ok", amount: 1000, createdAt: 2000, failed: false })],
     })
-    expect(findFailedRefunds(shop, facts)).toEqual({ failed: [{ refundId: "ref_new", stripeId: "re_1", amount: 1000 }], unexplained: 0 })
+    expect(findFailedRefunds(shop, facts)).toEqual({ failed: [{ refundId: "ref_new", stripeId: "re_1", amount: 1000 }], unexplained: 0, hidden: [] })
   })
 
   describe("on a mixed cart's intent", () => {
@@ -107,47 +113,104 @@ describe("which refund failed", () => {
       expect(findFailedRefunds(shop, stripe({ taken: 2000, refunds: [own] })).failed).toHaveLength(1)
       // the other order's refund went out, and the other order's refund failed: neither is this order's
       expect(findFailedRefunds(shop, stripe({ taken: 2000, refunded: 5000, refunds: [own, { ...other, failed: false }] })).failed).toHaveLength(1)
-      expect(findFailedRefunds(shop, stripe({ taken: 2000, refunded: 2000, refunds: [{ ...own, failed: false }, other] }))).toEqual({ failed: [], unexplained: 0 })
+      expect(findFailedRefunds(shop, stripe({ taken: 2000, refunded: 2000, refunds: [{ ...own, failed: false }, other] }))).toEqual({ failed: [], unexplained: 0, hidden: [] })
     })
 
     it("goes by the refund's own name, not by its amount", () => {
-      expect(findFailedRefunds(shop, stripe({ taken: 2000, refunds: [{ ...own, record: "ref_else" }] }))).toEqual({ failed: [], unexplained: 2000 })
+      expect(findFailedRefunds(shop, stripe({ taken: 2000, refunds: [{ ...own, record: "ref_else" }] }))).toEqual({ failed: [], unexplained: 2000, hidden: [] })
     })
 
-    it("names nothing when somebody refunded by hand at Stripe: whose money that was is not known", () => {
-      expect(findFailedRefunds(shop, stripe({ taken: 2000, refunded: 2000, refunds: [own, refund({ id: "re_hand", amount: 2000, failed: false })] })).failed).toEqual([])
+    it("names nothing when somebody refunded by hand at Stripe, but says that it is covered up", () => {
+      const byHand = stripe({ taken: 2000, refunded: 2000, refunds: [own, refund({ id: "re_hand", amount: 2000, failed: false })] })
+      expect(findFailedRefunds(shop, byHand)).toEqual({ failed: [], unexplained: 0, hidden: [{ refundId: "ref_1", stripeId: "re_1", amount: 2000 }] })
+      // a plain payment's hand refund is its own: it was put right
+      expect(findFailedRefunds(payment({ refunds: shop.refunds }), byHand).hidden).toEqual([])
     })
   })
 })
 
-describe("the mark", () => {
+describe("the mark of a called-off order", () => {
   const failed: FailedRefund = { refundId: "ref_1", stripeId: "re_1", amount: 1000 }
   const now = new Date("2026-12-29T12:00:00Z")
+  const note = { refund_id: "ref_1", stripe_id: "re_1", payment_id: "pay_1", amount: 1000, shared: false, at: "x" }
+  /** 5000 taken and refunded in full; the 1000 of `ref_1` came back. */
+  const order = (over: Partial<FailedRefundOrder> = {}): FailedRefundOrder => ({
+    calledOff: true,
+    captured: 5000,
+    refunds: [
+      { id: "ref_1", amount: 1000 },
+      { id: "ref_2", amount: 4000 },
+    ],
+    mark: undefined,
+    notes: [],
+    ...over,
+  })
 
   it("asks for the refund, on an order with no mark", () => {
-    expect(markWithFailedRefund(undefined, failed, now)).toEqual({ credit_lines: 0, captured_unrefunded: 1000, at: now.toISOString(), failed_refunds: ["ref_1"] })
+    expect(markWithFailedRefund(order(), failed, now)).toEqual({ credit_lines: 0, captured_unrefunded: 1000, at: now.toISOString(), failed_refunds: ["ref_1"] })
   })
 
   it("adds to an open amount, once", () => {
-    const once = markWithFailedRefund({ credit_lines: 2, captured_unrefunded: 500, at: "x" }, failed, now)
+    const open = order({ captured: 5500, mark: { credit_lines: 2, captured_unrefunded: 500, at: "x" } })
+    const once = markWithFailedRefund(open, failed, now)
     expect(once).toMatchObject({ credit_lines: 2, captured_unrefunded: 1500, failed_refunds: ["ref_1"] })
-    expect(markWithFailedRefund(once, failed, now)).toBeNull()
+    expect(markWithFailedRefund({ ...open, mark: once }, failed, now)).toBeNull()
   })
 
   it("opens a settled mark for this refund only, and keeps who settled the rest", () => {
-    const mark = markWithFailedRefund({ credit_lines: 0, captured_unrefunded: 500, settled_at: "t", settled_by: "Kati", settled_note: "n" }, failed, now)!
+    const settled = { credit_lines: 0, captured_unrefunded: 500, settled_at: "t", settled_by: "Kati", settled_note: "n" }
+    const mark = markWithFailedRefund(order({ captured: 5500, mark: settled }), failed, now)!
     expect(mark).toMatchObject({ captured_unrefunded: 1000, settled_before: [{ amount: 500, settled_at: "t", settled_by: "Kati", settled_note: "n" }] })
     expect(mark).not.toHaveProperty("settled_at")
     expect(mark).not.toHaveProperty("settled_by")
     expect(mark).not.toHaveProperty("settled_note")
   })
+
+  it("never asks for more than what is kept: what was refunded again, or sent back by a person, is not in it", () => {
+    // refunded again from the shop admin while the order was live: 5000 taken, 600 kept
+    const again = order({ refunds: [...order().refunds.slice(0, 1), { id: "ref_3", amount: 4400 }] })
+    expect(markWithFailedRefund(again, failed, now)).toMatchObject({ captured_unrefunded: 600 })
+    // a person sent 700 back
+    const partly = order({ mark: { captured_unrefunded: 700, settled_at: "t" } })
+    expect(markWithFailedRefund(partly, failed, now)).toMatchObject({ captured_unrefunded: 300, settled_before: [{ amount: 700 }] })
+  })
+
+  it("nothing kept: lists the refund and asks for nothing, a settled mark stays settled", () => {
+    const settled = { captured_unrefunded: 1000, settled_at: "t", settled_by: "Kati" }
+    expect(markWithFailedRefund(order({ mark: settled }), failed, now)).toEqual({ ...settled, failed_refunds: ["ref_1"] })
+  })
+
+  it("the same money failing twice is asked for once: 3000, not 6000", () => {
+    const third = (id: string): FailedRefund => ({ refundId: id, stripeId: `re_${id}`, amount: 3000 })
+    // 3000 taken; both refunds of it failed, both records still count
+    let facts = order({ captured: 3000, refunds: [{ id: "a", amount: 3000 }, { id: "b", amount: 3000 }] })
+    facts = { ...facts, mark: markWithFailedRefund(facts, third("a"), now) }
+    expect(markWithFailedRefund(facts, third("b"), now)).toMatchObject({ captured_unrefunded: 3000, failed_refunds: ["a", "b"] })
+  })
+
+  it("the record of a failed refund a cut round left behind does not lower what is kept", () => {
+    const facts = order({ captured: 6000, refunds: [{ id: "a", amount: 3000 }, { id: "ref_1", amount: 1000 }], mark: { captured_unrefunded: 3000, failed_refunds: ["a"] } })
+    expect(markWithFailedRefund(facts, failed, now)).toMatchObject({ captured_unrefunded: 4000 })
+  })
+
+  it("says that it was told before, as long as that part is open", () => {
+    const mark = markWithFailedRefund(order({ notes: [note] }), failed, now)!
+    expect(mark.noted_before).toBe(true)
+    expect(markWithFailedRefund(order(), failed, now)).not.toHaveProperty("noted_before")
+    const next: FailedRefund = { refundId: "ref_2", stripeId: "re_2", amount: 4000 }
+    expect(markWithFailedRefund(order({ mark }), next, now)).toMatchObject({ captured_unrefunded: 5000, noted_before: true })
+    // that part was settled: the new one was not told before
+    expect(markWithFailedRefund(order({ mark: { ...mark, settled_at: "t" } }), next, now)).not.toHaveProperty("noted_before")
+  })
 })
 
 describe("the round", () => {
   /** A shop and a Stripe with memory: a written-off refund stops counting, a mark stays on its order. */
-  const world = (over: { payments?: RefundedPayment[]; views?: Record<string, StripeRefundView | null>; stopAt?: "mark" | "writeOff" } = {}) => {
+  const world = (over: { payments?: RefundedPayment[]; views?: Record<string, StripeRefundView | null>; stopAt?: "mark" | "writeOff"; live?: boolean } = {}) => {
     const payments = new Map((over.payments ?? [payment()]).map((row) => [row.id, structuredClone(row)]))
     const marks: Record<string, any> = {}
+    const notes: Record<string, any[]> = {}
+    const order = { live: !!over.live }
     const steps: string[] = []
     const errors: string[] = []
     const asked: string[] = []
@@ -158,12 +221,16 @@ describe("the round", () => {
       state.stopAt = undefined
       throw new Error(`cut at ${step}`)
     }
+    const seen = (row: RefundedPayment) => ({
+      ...structuredClone(row),
+      noted: (notes[row.orderId] ?? []).filter((note) => note.payment_id === row.id).map((note) => note.refund_id),
+    })
     const ops: FailedRefundOperations = {
       refundedSince: async (from) => {
         since = from
-        return structuredClone([...payments.values()])
+        return [...payments.values()].map(seen)
       },
-      load: async (id) => structuredClone(payments.get(id) ?? null),
+      load: async (id) => (payments.has(id) ? seen(payments.get(id)!) : null),
       atStripe: async (row) => {
         asked.push(row.id)
         const view = over.views ? over.views[row.id] : stripe()
@@ -176,11 +243,23 @@ describe("the round", () => {
         steps.push("unlock")
         return out
       },
-      markOrder: async (orderId, failed) => {
-        stop("mark")
-        const next = markWithFailedRefund(marks[orderId], failed, new Date())
-        if (next) marks[orderId] = next
-        steps.push("mark")
+      loadOrder: async (orderId) => {
+        const mine = [...payments.values()].filter((row) => row.orderId === orderId)
+        const refunds = mine.flatMap((row) => row.refunds)
+        const back = refunds.reduce((all, row) => all + row.amount, 0)
+        return structuredClone({
+          calledOff: !order.live,
+          captured: mine.reduce((all, row) => all + row.outstanding, back),
+          refunds,
+          mark: marks[orderId],
+          notes: notes[orderId] ?? [],
+        })
+      },
+      writeOrder: async (orderId, data) => {
+        if (data.mark) stop("mark")
+        if (data.mark) marks[orderId] = data.mark
+        if (data.notes) notes[orderId] = data.notes
+        steps.push(Object.keys(data).join("+"))
       },
       writeOff: async (row, failed) => {
         stop("writeOff")
@@ -191,7 +270,7 @@ describe("the round", () => {
       },
       logError: (message) => void errors.push(message),
     }
-    return { ops, marks, steps, errors, asked, payments, since: () => since }
+    return { ops, marks, notes, order, steps, errors, asked, payments, since: () => since }
   }
 
   it("marks the order, then writes the record off, under the order's payment lock; the next round has nothing to do", async () => {
@@ -277,5 +356,92 @@ describe("the round", () => {
     const w = world()
     await checkFailedRefunds(w.ops, { write: false, now: new Date("2026-12-29T03:50:00Z") })
     expect(w.since()).toEqual(new Date(Date.parse("2026-12-29T03:50:00Z") - FAILED_REFUND_LOOK_BACK_DAYS * 86_400_000))
+  })
+
+  describe("on a live order", () => {
+    it("notes it with the amount and Stripe's id, once; no mark, no record touched", async () => {
+      const w = world({ live: true })
+      const report = await checkFailedRefunds(w.ops, { write: true, now: new Date("2026-12-29T03:50:00Z") })
+      expect(w.steps).toEqual(["lock order_1", "notes", "unlock"])
+      expect(w.notes.order_1).toEqual([
+        { refund_id: "ref_1", stripe_id: "re_1", payment_id: "pay_1", amount: 33490, shared: false, at: "2026-12-29T03:50:00.000Z" },
+      ])
+      expect(w.marks).toEqual({})
+      expect(w.payments.get("pay_1")).toMatchObject({ outstanding: 0, refunds: [{ id: "ref_1" }] })
+      expect(report).toMatchObject({ marked: [], noted: [{ orderId: "order_1", paymentId: "pay_1", amount: 33490 }] })
+      expect(w.errors.join()).toMatch(/re_1.*Do not refund it again/)
+
+      const next = await checkFailedRefunds(w.ops, { write: true })
+      expect(next.noted).toEqual([])
+      expect(failedRefundSummary(next)).toBeNull()
+      expect(w.notes.order_1).toHaveLength(1)
+    })
+
+    it("read-only: says it would be noted, not marked", async () => {
+      const w = world({ live: true })
+      const report = await checkFailedRefunds(w.ops, { write: false })
+      expect(report).toMatchObject({ marked: [], noted: [{ amount: 33490 }] })
+      expect(w.steps).toEqual([])
+    })
+
+    it("called off later: the next round marks it, says it was told before, and the note goes with the mark in one write", async () => {
+      const w = world({ live: true })
+      await checkFailedRefunds(w.ops, { write: true })
+      w.order.live = false
+      w.steps.length = 0
+      const report = await checkFailedRefunds(w.ops, { write: true })
+      expect(w.steps).toEqual(["lock order_1", "mark+notes", "writeOff", "unlock"])
+      expect(w.marks.order_1).toMatchObject({ captured_unrefunded: 33490, noted_before: true })
+      expect(w.notes.order_1).toEqual([])
+      expect(report.marked).toHaveLength(1)
+    })
+
+    it("the state counts inside the lock: called off between the look and the lock, it is marked; reopened, it is noted", async () => {
+      for (const live of [true, false]) {
+        const w = world({ live })
+        const under = w.ops.underPaymentLock
+        w.ops.underPaymentLock = async (orderId, job) => {
+          w.order.live = !live
+          return under(orderId, job)
+        }
+        const report = await checkFailedRefunds(w.ops, { write: true })
+        expect([report.marked.length, report.noted.length]).toEqual(live ? [1, 0] : [0, 1])
+      }
+    })
+
+    it("put right at Stripe: the note goes", async () => {
+      const views: Record<string, StripeRefundView> = { pay_1: stripe() }
+      const w = world({ live: true, views })
+      await checkFailedRefunds(w.ops, { write: true })
+      views.pay_1 = stripe({ refunded: 33490, refunds: [refund(), refund({ id: "re_2", failed: false })] })
+      await checkFailedRefunds(w.ops, { write: true })
+      expect(w.notes.order_1).toEqual([])
+      expect(w.marks).toEqual({})
+    })
+
+    it("put right in part, or covered up on a mixed cart: the note stays", async () => {
+      const own = refund({ payment: "pay_1", record: "ref_1" })
+      for (const [shared, now] of [
+        [false, stripe({ refunded: 10000, refunds: [refund(), refund({ id: "re_2", amount: 10000, failed: false })] })],
+        [true, stripe({ refunded: 33490, refunds: [own, refund({ id: "re_2", failed: false })] })],
+      ] as const) {
+        const views: Record<string, StripeRefundView> = { pay_1: stripe({ refunds: [own] }) }
+        const w = world({ live: true, views, payments: [payment({ shared })] })
+        await checkFailedRefunds(w.ops, { write: true })
+        views.pay_1 = now
+        w.errors.length = 0
+        await checkFailedRefunds(w.ops, { write: true })
+        expect(w.notes.order_1).toHaveLength(1)
+        expect(w.errors.join()).toContain(shared ? "whose money that was is not known" : "no failed refund explains it")
+      }
+    })
+
+    it("a note on another payment of the order is left alone", async () => {
+      const w = world({ live: true, views: { pay_1: stripe({ refunded: 33490, refunds: [refund({ failed: false })] }), pay_2: stripe() }, payments: [payment({ id: "pay_2" }), payment()] })
+      w.notes.order_1 = [{ refund_id: "ref_1", stripe_id: "re_1", payment_id: "pay_1", amount: 33490, shared: false, at: "x" }]
+      w.payments.get("pay_2")!.refunds = [{ id: "ref_2", amount: 33490, createdAt: 1000 }]
+      await checkFailedRefunds(w.ops, { write: true })
+      expect(w.notes.order_1.map((note) => note.payment_id)).toEqual(["pay_2"])
+    })
   })
 })
