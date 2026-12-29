@@ -9,6 +9,7 @@ import type { OrderLocale } from "../order-locale"
 import type { OsRenderResult } from "./os-mail-render"
 import { afterFailure, needsAlert } from "./outbox-policy"
 import type { MailToSend } from "./prepare"
+import { errorText } from "../error-text"
 
 /**
  * THE SHOP'S MAIL THROUGH THE OS (Levélsablonok; Balázs, 2026-10-05 20:11
@@ -169,7 +170,7 @@ export const attemptOutboxRow = async (row: OutboxRow, ops: OutboxOperations): P
   } catch (error) {
     // the mail provider failed: Medusa keeps the key open after a failure,
     // so the same mail is tried again on the transient cadence
-    const message = `A levél küldése nem sikerült: ${error instanceof Error ? error.message : String(error)}`
+    const message = `A levél küldése nem sikerült: ${errorText(error)}`
     const next = afterFailure({ kind: "transient", message }, attempts, ops.now())
     await settleFailure({
       attempts,
@@ -235,7 +236,7 @@ export const runOutbox = async (
     const result = await attemptOutboxRow(row, ops).catch((error: unknown) => {
       ops.report({
         ...row,
-        failure_kind: `error: ${error instanceof Error ? error.message : String(error)}`,
+        failure_kind: `error: ${errorText(error)}`,
       })
       return { sent: false } as const
     })

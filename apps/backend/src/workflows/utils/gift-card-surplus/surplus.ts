@@ -1,4 +1,5 @@
 import { amountOf, giftCardCredits, GIFT_CARD_CREDIT_REFERENCE, type CreditLineRow } from "../gift-card-credit"
+import { errorText } from "../error-text"
 
 /**
  * THE SURPLUS OF A GIFT CARD GOES BACK TO THE CARD (card d305e78a). When an order gets cheaper than what the card paid on it
@@ -120,7 +121,7 @@ export async function returnGiftCardSurplus(orderId: string, ops: SurplusOperati
       await ops.notify(order!, back)
     } catch (error) {
       ops.log.error(
-        `Order ${orderId}: ${back.amount} is back on gift card ${back.card}, but the mail about it was not sent (${error instanceof Error ? error.message : String(error)}).`
+        `Order ${orderId}: ${back.amount} is back on gift card ${back.card}, but the mail about it was not sent (${errorText(error)}).`
       )
     }
   }
@@ -152,7 +153,7 @@ export async function returnGiftCardSurplus(orderId: string, ops: SurplusOperati
     } catch (error) {
       const failed = order as SurplusOrder | null
       const failures = (failed ? surplusFailuresOf(failed) : 0) + 1
-      const reason = error instanceof Error ? error.message : String(error)
+      const reason = errorText(error)
       ops.log.error(
         failures >= SURPLUS_MAX_FAILURES
           ? `Order ${orderId}: the gift card surplus could not be written back ${failures} times (${reason}). The sweep does NOT try again: put it back by hand.`

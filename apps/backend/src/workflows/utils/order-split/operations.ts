@@ -22,6 +22,7 @@ import { medusaNumber } from "../medusa-number"
 import { runOrderEdit } from "../run-order-edit"
 import { STRIPE_PROVIDER_ID } from "../stripe-config"
 import type { PlannedLine, SplitOperations, SplitSource } from "./split"
+import { errorText } from "../error-text"
 
 // THE QUANTITY ARRIVES ONLY WITH ITS DETAIL (measured 2026-10-06 on the test
 // shop, a read-only query.graph probe on order #52): with "items.quantity" alone
@@ -381,7 +382,7 @@ export const splitOperations = (container: MedusaContainer): SplitOperations => 
         .resolve(ContainerRegistrationKeys.LOGGER)
         .error(
           `Orders ${orderId} and ${splitOrderId} were split, but the customer's notice failed: ${
-            error instanceof Error ? error.message : String(error)
+            errorText(error)
           }`
         )
     }

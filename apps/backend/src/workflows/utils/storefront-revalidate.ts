@@ -1,3 +1,4 @@
+import { errorText } from "./error-text"
 /**
  * THE STOREFRONT'S CACHE, EMPTIED WHEN A PRICE CHANGES (card 2d22116c;
  * Balázs 2026-10-06 22:05 UTC, „Mehet a 2,7,6,8”, test storefront only).
@@ -133,7 +134,7 @@ export const resetRevalidateMemory = (): void => {
 };
 
 const describeError = (error: unknown, secret: string): string => {
-  const base = error instanceof Error ? error.message : String(error);
+  const base = errorText(error);
   const cause = (error as { cause?: { code?: unknown; message?: unknown } } | null)?.cause;
   const detail = typeof cause?.code === "string" ? cause.code : typeof cause?.message === "string" ? cause.message : "";
   const text = detail ? `${base} (${detail})` : base;

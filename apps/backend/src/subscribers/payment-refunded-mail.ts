@@ -6,6 +6,7 @@ import { deliverShopMail } from "../workflows/utils/webshop-mail/deliver"
 import { operationsOrSkip } from "../workflows/utils/webshop-mail/send"
 import { prepareRefundMail } from "../workflows/utils/webshop-mail/prepare"
 import { refundMailOperations } from "../workflows/utils/webshop-mail/operations"
+import { errorText } from "../workflows/utils/error-text"
 
 /**
  * The refund notice (`prepareRefundMail`), card payments only, only while the
@@ -30,7 +31,7 @@ export default async function paymentRefundedMail({ event, container }: Subscrib
   } catch (error) {
     logger.error(
       `Payment ${paymentId}: the refund mail was not sent: ${
-        error instanceof Error ? error.message : String(error)
+        errorText(error)
       }`
     )
   }
