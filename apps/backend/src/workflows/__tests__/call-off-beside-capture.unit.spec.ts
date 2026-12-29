@@ -24,6 +24,15 @@ import { transitionOrderBusinessStatusWorkflow } from "../transition-order-busin
   THE CONTROL: with a lock that keeps nobody out the same model must keep the money at some distance, otherwise it proves nothing.
 */
 const TOTAL = 33490
+const saved = { key: process.env.STRIPE_API_KEY, fetch: global.fetch }
+beforeAll(() => {
+  process.env.STRIPE_API_KEY = "teszt"
+})
+afterAll(() => {
+  if (saved.key === undefined) delete process.env.STRIPE_API_KEY
+  else process.env.STRIPE_API_KEY = saved.key
+  global.fetch = saved.fetch
+})
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** One at a time by key, as the Redis lock. */
@@ -56,6 +65,18 @@ const race = async (distance: number, lock: (key: string, job: () => Promise<unk
     stripe = "released"
     shop.released = true
   }
+  // the call-off asks Stripe itself what it took
+  global.fetch = (async () => {
+    await wait(2)
+    const took = stripe === "charged" || stripe === "refunded"
+    const intent = {
+      status: took ? "succeeded" : stripe === "held" ? "requires_capture" : "canceled",
+      currency: "huf",
+      amount_received: took ? TOTAL * 100 : 0,
+      latest_charge: { amount: TOTAL * 100, amount_refunded: stripe === "refunded" ? TOTAL * 100 : 0 },
+    }
+    return new Response(JSON.stringify(intent), { status: 200 })
+  }) as never
   captureRun.mockReset().mockImplementation(async () => {
     if (shop.released) throw new Error("The payment has been canceled.")
     shop.captured = TOTAL
@@ -114,7 +135,11 @@ const race = async (distance: number, lock: (key: string, job: () => Promise<unk
       },
     }),
     [Modules.LOCKING]: asValue({ execute: lock }),
-    [Modules.PAYMENT]: asValue({ cancelPayment: stripeRelease }),
+    [Modules.PAYMENT]: asValue({
+      capturePayment: async ({ amount }: { amount: number }) => {
+        shop.captured = amount
+      },
+    }),
     [Modules.ORDER]: asValue({ updateOrders: async (rows: { metadata: Record<string, unknown> }[]) => void marks.push(rows[0].metadata) }),
     [GIFT_CARD_MODULE]: asValue({ recallPurchasedGiftCard: async () => ({ action: "none" }) }),
     [ORDER_BUSINESS_STATUS_MODULE]: asValue({

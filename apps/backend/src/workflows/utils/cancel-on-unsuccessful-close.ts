@@ -1,6 +1,6 @@
 import { MedusaError } from "@medusajs/framework/utils"
 
-import { settleMoneyAfterCancel, type MoneyAfterCancelOperations } from "./money-after-cancel"
+import { noteMoneyAfterCancel, type MoneyAfterCancelOperations } from "./money-after-cancel"
 import { prepareOrderCancel, type OrderCancelOperations } from "./order-cancel-guard"
 
 /**
@@ -33,7 +33,7 @@ import { prepareOrderCancel, type OrderCancelOperations } from "./order-cancel-g
  * AN ORDER THAT IS ALREADY CANCELED is not canceled again (a repeat, or the admin got there first): only its money is checked.
  *
  * IT RUNS UNDER THE ORDER'S PAYMENT LOCK (card ebd2383d; the step takes it), one at a time with every capture, and after the cancel the
- * money is read again (`settleMoneyAfterCancel`): what did not go back is on the order, and the OS asks for it.
+ * money is read again (`noteMoneyAfterCancel`): what did not go back is on the order, and the OS asks for it.
  *
  * THE CLOSE IS NOT REVERSIBLE ONCE SOMETHING MOVED (barracuda 60883, acrobot 60885): the status table lets `closed_unsuccessfully`
  * go back to `stocking`, and a reopened order whose cancel freed the stock, refunded the money and gave the points and the card
@@ -91,7 +91,7 @@ export const cancelOnUnsuccessfulClose = async (
   if (!facts) return { action: "unknown_order" }
   if (facts.status === "canceled") {
     // canceled before (an earlier try that stopped at the money, or the admin): what is still here is written down, nothing is refunded
-    await settleMoneyAfterCancel(input.order_id, ops, "canceled_before")
+    await noteMoneyAfterCancel(input.order_id, ops)
     return { action: "already_canceled" }
   }
   const cannotCancel: "completed" | "open_fulfillments" | null =
@@ -121,7 +121,7 @@ export const cancelOnUnsuccessfulClose = async (
       }${prepared.cardNote ?? ""}`
     )
   }
-  const { left } = await settleMoneyAfterCancel(input.order_id, ops, "just_canceled")
+  const { left } = await noteMoneyAfterCancel(input.order_id, ops)
   return { action: "canceled", refunded: prepared.refunded, ...(left > 0 ? { left } : {}) }
 }
 

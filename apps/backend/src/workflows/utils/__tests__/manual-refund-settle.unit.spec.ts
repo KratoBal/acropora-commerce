@@ -1,8 +1,6 @@
-const updateRun = jest.fn()
-jest.mock("@medusajs/medusa/core-flows", () => ({
-  ...jest.requireActual("@medusajs/medusa/core-flows"),
-  updateOrderWorkflow: jest.fn(() => ({ run: updateRun })),
-}))
+const updateOrders = jest.fn()
+
+import { Modules } from "@medusajs/framework/utils"
 
 import { POST } from "../../../api/admin/order-manual-refund/[order_id]/settle/route"
 import { AdminPostManualRefundSettle } from "../../../api/admin/order-manual-refund/validators"
@@ -78,7 +76,7 @@ describe("decideSettle", () => {
 })
 
 const world = (order: { metadata: Record<string, unknown> | null; outstanding?: number } | null) => {
-  updateRun.mockReset().mockResolvedValue({ result: {} })
+  updateOrders.mockReset()
   const container = {
     resolve: (key: string) => {
       if (key === "query")
@@ -111,6 +109,7 @@ const world = (order: { metadata: Record<string, unknown> | null; outstanding?: 
             return { data: [{ id: "order_1", metadata: order.metadata }] }
           },
         }
+      if (key === Modules.ORDER) return { updateOrders }
       throw new Error(`unexpected ${key}`)
     },
   } as never
@@ -118,14 +117,13 @@ const world = (order: { metadata: Record<string, unknown> | null; outstanding?: 
 }
 
 describe("settleManualRefund", () => {
-  it("writes ONLY the mark's key, with the WHOLE mark, and the user id; answers who and when", async () => {
+  it("writes ONLY the mark's key, with the WHOLE mark; answers who and when", async () => {
     const container = world({ metadata: meta() })
     const result = await settleManualRefund(container, "order_1", input, "user_1", NOW)
     expect(result).toEqual({ status: "settled", settled_at: NOW.toISOString(), settled_by: "Kiss Anna", settled_note: "Stripe irányítópult, re_123" })
-    expect(updateRun).toHaveBeenCalledTimes(1)
-    const sent = updateRun.mock.calls[0]![0].input
+    expect(updateOrders).toHaveBeenCalledTimes(1)
+    const sent = updateOrders.mock.calls[0]![0][0]
     expect(sent.id).toBe("order_1")
-    expect(sent.user_id).toBe("user_1")
     expect(Object.keys(sent.metadata)).toEqual([GIVEN_BACK_METADATA_KEY])
     expect(sent.metadata[GIVEN_BACK_METADATA_KEY]).toEqual({
       ...mark(),
@@ -140,7 +138,7 @@ describe("settleManualRefund", () => {
     const container = world({ metadata: settled })
     const result = await settleManualRefund(container, "order_1", input, "user_1", NOW)
     expect(result).toEqual({ status: "already", settled_at: "2026-11-25T09:00:00.000Z", settled_by: "Első", settled_note: "x" })
-    expect(updateRun).not.toHaveBeenCalled()
+    expect(updateOrders).not.toHaveBeenCalled()
   })
 
   it("no order, no mark, or the shop already showing the money back: nothing is written", async () => {
@@ -149,7 +147,7 @@ describe("settleManualRefund", () => {
     expect(await settleManualRefund(world({ metadata: meta(), outstanding: 0 }), "order_1", input, "u", NOW)).toEqual({
       status: "nothing_outstanding",
     })
-    expect(updateRun).not.toHaveBeenCalled()
+    expect(updateOrders).not.toHaveBeenCalled()
   })
 })
 

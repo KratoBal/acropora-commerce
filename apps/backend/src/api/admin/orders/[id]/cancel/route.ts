@@ -2,7 +2,7 @@ import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/frame
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 import { cancelOrderWorkflow } from "@medusajs/medusa/core-flows"
 
-import { settleMoneyAfterCancel } from "../../../../../workflows/utils/money-after-cancel"
+import { noteMoneyAfterCancel } from "../../../../../workflows/utils/money-after-cancel"
 import { prepareOrderCancel } from "../../../../../workflows/utils/order-cancel-guard"
 import { moneyAfterCancelOperations, orderCancelOperations } from "../../../../../workflows/utils/order-cancel-guard-operations"
 import { orderPaymentLock } from "../../../../../workflows/utils/order-payment/lock"
@@ -38,7 +38,7 @@ export const POST = async (req: AuthenticatedMedusaRequest, res: MedusaResponse)
       } catch (error) {
         throw withNote(error, prepared.cardNote)
       }
-      return settleMoneyAfterCancel(orderId, moneyAfterCancelOperations(req.scope, actorId), "just_canceled")
+      return noteMoneyAfterCancel(orderId, moneyAfterCancelOperations(req.scope, actorId))
     })
   } catch (error) {
     if (answerRefusal(res, error)) return

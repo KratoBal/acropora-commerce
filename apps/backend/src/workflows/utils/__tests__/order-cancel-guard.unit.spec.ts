@@ -1,5 +1,5 @@
 import type { GiftCardRecall } from "../../../modules/gift-card/service"
-import { type CancelOrderFacts, type CancelPayment, prepareOrderCancel } from "../order-cancel-guard"
+import { type CancelOrderFacts, type CancelPayment, type StripeMoney, prepareOrderCancel } from "../order-cancel-guard"
 
 /**
  * THE ORDER CANCEL GUARD (acrobot 25694, 25696; stage #25 canceled with its
@@ -25,7 +25,7 @@ const order = (over: Partial<CancelOrderFacts> = {}): CancelOrderFacts => ({
   pickupPaymentLive: false,
   ...over,
 })
-const opsFor = (facts: CancelOrderFacts | null, fail?: string, recall: GiftCardRecall | Error = { action: "none" }, announceFail?: string) => {
+const opsFor = (facts: CancelOrderFacts | null, fail?: string, recall: GiftCardRecall | Error = { action: "none" }, announceFail?: string, stripe?: StripeMoney | Error) => {
   /** every step that moves something, in order */
   const steps: string[] = []
   const refunds: string[] = []
@@ -53,6 +53,14 @@ const opsFor = (facts: CancelOrderFacts | null, fail?: string, recall: GiftCardR
         steps.push(`refund ${id}`)
         if (fail) throw new Error(fail)
         refunds.push(`${id} ${amount}`)
+      },
+      // by default Stripe says what the shop's records say
+      atStripe: async (asked: CancelPayment) => {
+        if (stripe instanceof Error) throw stripe
+        return stripe ?? { charged: asked.captured, left: asked.outstanding }
+      },
+      bookCharge: async (id: string, amount: number) => {
+        steps.push(`book ${id} ${amount}`)
       },
       markSentBackBefore: async (id: string) => {
         if (fail) throw new Error(fail)
@@ -133,6 +141,61 @@ describe("prepareOrderCancel", () => {
   it("the pickup order itself is not held back", async () => {
     const { ops } = opsFor(order({ payments: [payment({ data: JOINED })], pickupPaymentLive: false }))
     expect((await prepareOrderCancel("order_1", ops)).action).toBe("pass")
+  })
+})
+
+/*
+  WHAT STRIPE SAYS, ASKED BEFORE THE CANCEL (card ebd2383d, acrobot 85451). What turns this red: a charge the shop never booked canceled
+  away with the money kept; money that is back at Stripe already asked for again; a cancel going on while Stripe does not answer; the
+  customer paid by hand AND to the card.
+*/
+describe("prepareOrderCancel asks Stripe what is still here", () => {
+  const card = (over: Partial<CancelPayment> = {}) => payment({ provider_id: "pp_stripe_stripe", ...over })
+  const kept = card({ captured: 22600, outstanding: 22600 })
+  const run = async (payments: CancelPayment[], stripe?: StripeMoney | Error, over: Partial<CancelOrderFacts> = {}) => {
+    const { ops, steps } = opsFor(order({ payments, ...over }), undefined, undefined, undefined, stripe)
+    return { answer: await prepareOrderCancel("order_1", ops), steps }
+  }
+  const passed = (amount: number) => ({ action: "pass", refunded: amount ? [{ paymentId: "pay_1", amount }] : [] })
+
+  it("a charge the shop has no record of is booked, then refunded", async () => {
+    const { answer, steps } = await run([card()], { charged: 22600, left: 22600 })
+    expect(steps).toEqual(["recall order_1", "announce", "book pay_1 22600", "refund pay_1"])
+    expect(answer).toEqual(passed(22600))
+  })
+
+  it("a card that is only held, or was charged and paid back at Stripe: nothing is booked or refunded", async () => {
+    for (const stripe of [{ charged: 0, left: 0 }, { charged: 22600, left: 0 }]) {
+      const { answer, steps } = await run([card()], stripe)
+      expect([steps, answer]).toEqual([["recall order_1", "announce"], passed(0)])
+    }
+  })
+
+  it("only what is still at Stripe goes back, and never more than this order's own", async () => {
+    expect((await run([kept], { charged: 22600, left: 0 })).answer).toEqual(passed(0))
+    expect((await run([kept], { charged: 22600, left: 10000 })).answer).toEqual(passed(10000))
+    expect((await run([kept], { charged: 22600, left: 90000 })).answer).toEqual(passed(22600))
+  })
+
+  it("Stripe does not answer: no cancel, and nothing has moved", async () => {
+    for (const asked of [card(), kept]) {
+      const { answer, steps } = await run([asked], new Error("stripe could not be reached"))
+      expect(answer).toEqual({ action: "refuse", message: expect.stringMatching(/nem tudtuk megkérdezni a Stripe-tól.*could not be reached.*Pénz nem mozdult/) })
+      expect(steps).toEqual([])
+    }
+  })
+
+  it("money outside Stripe goes by the shop's records, and Stripe is not asked", async () => {
+    const transfer = { ...kept, provider_id: "pp_acropora_transfer" }
+    expect((await run([transfer], new Error("asked"))).answer).toEqual(passed(22600))
+  })
+
+  it("paid back by hand already: no refund to the card, and no cancel, whose own refund would do it", async () => {
+    const { answer, steps } = await run([kept], undefined, { settledByHand: true })
+    expect(answer).toEqual({ action: "refuse", message: expect.stringMatching(/kézi visszatérítése már rögzítve.*kétszer kapná meg/) })
+    expect(steps).toEqual([])
+    // sent back at Stripe by hand: nothing is left that could go twice
+    expect((await run([kept], { charged: 22600, left: 0 }, { settledByHand: true })).answer).toEqual(passed(0))
   })
 })
 

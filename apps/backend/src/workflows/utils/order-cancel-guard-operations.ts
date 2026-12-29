@@ -7,11 +7,11 @@ import type GiftCardModuleService from "../../modules/gift-card/service"
 import { capturedPartKey, stripeShareFactsOf } from "../../modules/stripe-capture/share"
 import { GIVEN_BACK_METADATA_KEY } from "./cancel-on-unsuccessful-close"
 import type { MoneyAfterCancelOperations } from "./money-after-cancel"
-import { CANCEL_REFUND_NOTE, CANCEL_REFUNDS_NOTED_KEY, type CancelOrderFacts, type CancelPayment, type OrderCancelOperations } from "./order-cancel-guard"
+import { CANCEL_REFUND_NOTE, CANCEL_REFUNDS_NOTED_KEY, type CancelOrderFacts, type OrderCancelOperations } from "./order-cancel-guard"
 import { underPickupLock } from "./parent-cancel"
 import { PICKUP_ORDER_METADATA_KEY } from "./split-completion"
 import { majorUnit } from "./stripe-settlement/feed"
-import { createStripeReader, type StripeQuery } from "./stripe-settlement/reader"
+import { createStripeReader } from "./stripe-settlement/reader"
 
 const sum = (rows: any[] | undefined) =>
   (rows ?? []).reduce((total: number, row: any) => total + Number(row?.amount ?? 0), 0)
@@ -65,6 +65,7 @@ export const orderCancelOperations = (
         status: order.status,
         openFulfillments: (order.fulfillments ?? []).filter((f: any) => f && !f.canceled_at).length,
         pickupPaymentLive,
+        settledByHand: !!order.metadata?.[GIVEN_BACK_METADATA_KEY]?.settled_at,
         payments: paymentsOf(order).map((payment: any) => {
           const captured = sum(payment.captures)
           return {
@@ -92,6 +93,31 @@ export const orderCancelOperations = (
       })
     },
 
+    /*
+      WHAT STRIPE HAS, NOT WHAT IT GAVE BACK. `amount_refunded` also counts a hold's released rest (the note above), and so does
+      `amount`, the whole hold: their difference is what is still here, and never more than what was taken. On a mixed cart's intent it
+      is both orders' money together, so there it is only an upper bound; the provider checks each order's part on a refund.
+    */
+    atStripe: async (payment) => {
+      const share = stripeShareFactsOf(payment.data)
+      const key = process.env.STRIPE_API_KEY?.trim()
+      if (!key) throw new Error("no Stripe key is set")
+      const { status, body } = await createStripeReader(key)(`payment_intents/${share?.transactionId ?? payment.data?.id}`, {
+        expand: ["latest_charge"],
+      })
+      if (status !== 200 || typeof body?.status !== "string") throw new Error(`Stripe answered ${status}`)
+      if (body.status !== "succeeded") return { charged: 0, left: 0 }
+      // a mixed cart's intent carries both orders' money: this payment's own part is on it by name
+      const charged = Number(share ? (body.metadata?.[capturedPartKey(payment.id)] ?? 0) : body.amount_received)
+      const here = Number(body.latest_charge?.amount) - Number(body.latest_charge?.amount_refunded)
+      if (!Number.isFinite(charged) || !Number.isFinite(here)) throw new Error("Stripe gave no amount")
+      return { charged: majorUnit(charged, body.currency), left: majorUnit(Math.min(charged, here), body.currency) }
+    },
+
+    bookCharge: async (paymentId, amount) => {
+      await container.resolve(Modules.PAYMENT).capturePayment({ payment_id: paymentId, amount, captured_by: actorId, is_captured: true })
+    },
+
     // only this key goes in: the order module merges it with the others (as `recordTransferRefund` does)
     markSentBackBefore: async (orderId) => {
       await container.resolve(Modules.ORDER).updateOrders([{ id: orderId, metadata: { [CANCEL_REFUNDS_NOTED_KEY]: true } }])
@@ -99,37 +125,13 @@ export const orderCancelOperations = (
   }
 }
 
-/** The Medusa side of `settleMoneyAfterCancel`: the guard's own reading and refund, the release, and the mark the OS reads. */
+/** The Medusa side of `noteMoneyAfterCancel`: the guard's own reading, and the mark the OS reads. */
 export const moneyAfterCancelOperations = (container: MedusaContainer, actorId: string | undefined): MoneyAfterCancelOperations => {
-  const { load, refund } = orderCancelOperations(container, actorId)
-  const readIntent = async (payment: CancelPayment, query?: StripeQuery) => {
-    const key = process.env.STRIPE_API_KEY?.trim()
-    if (!key) throw new Error("no Stripe key is set")
-    const id = stripeShareFactsOf(payment.data)?.transactionId ?? payment.data?.id
-    const { status, body } = await createStripeReader(key)(`payment_intents/${id}`, query)
-    if (status !== 200 || typeof body?.status !== "string") throw new Error(`Stripe answered ${status}`)
-    return body
-  }
+  const { load, atStripe, bookCharge } = orderCancelOperations(container, actorId)
   return {
     load,
-    refund,
-    releaseHold: async (paymentId) => {
-      await container.resolve(Modules.PAYMENT).cancelPayment(paymentId)
-    },
-    chargedAtStripe: async (payment) => {
-      const share = stripeShareFactsOf(payment.data)
-      const body = await readIntent(payment)
-      if (body.status !== "succeeded") return 0
-      // a mixed cart's intent carries both orders' money: this payment's own part is on it by name
-      const units = Number(share ? (body.metadata?.[capturedPartKey(payment.id)] ?? 0) : body.amount_received)
-      if (!Number.isFinite(units)) throw new Error("Stripe gave no amount")
-      return majorUnit(units, body.currency)
-    },
-    // `refunded` is true only when the WHOLE charge is back; `amount_refunded` alone also counts a hold's released rest
-    backAtStripe: async (payment) => (await readIntent(payment, { expand: ["latest_charge"] })).latest_charge?.refunded === true,
-    bookCharge: async (paymentId, amount) => {
-      await container.resolve(Modules.PAYMENT).capturePayment({ payment_id: paymentId, amount, captured_by: actorId, is_captured: true })
-    },
+    atStripe,
+    bookCharge,
     markMoneyLeft: async (orderId, amount) => {
       const { data } = await container
         .resolve(ContainerRegistrationKeys.QUERY)

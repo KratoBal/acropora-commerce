@@ -41,12 +41,12 @@ it("the money left is written with the mark the OS reads, and a mark that is the
 })
 
 /*
-  WHAT TURNS THIS RED: a held or a released card read as charged (the shop would book and refund money nobody took); the other order's
-  money of a mixed cart counted; Stripe's fillér taken for forint; Stripe not answering read as "nothing taken"; the booking of a charge
-  Stripe already made sent to Stripe again.
+  WHAT TURNS THIS RED: a held or a released card read as charged (the shop would book and refund money nobody took); a hold's released rest
+  read as money paid back; the other order's money of a mixed cart counted as taken for this one; Stripe's fillér taken for forint; Stripe
+  not answering read as "nothing taken"; the booking of a charge Stripe already made sent to Stripe again.
 */
 const SHARED = { id: "pi_1", stripe_share: { transactionId: "pi_1", total: 21950, own: 17000 } }
-describe("a hold that could not be released", () => {
+describe("what Stripe has of a payment", () => {
   const key = process.env.STRIPE_API_KEY
   const realFetch = global.fetch
   beforeEach(() => {
@@ -57,42 +57,63 @@ describe("a hold that could not be released", () => {
     else process.env.STRIPE_API_KEY = key
     global.fetch = realFetch
   })
-  const charged = (body: unknown, data: Record<string, unknown> = { id: "pi_1" }, status = 200) => {
-    global.fetch = jest.fn(async () => new Response(JSON.stringify(body), { status })) as never
-    const payment = { id: "pay_1", outstanding: 0, captured: 0, canceled: false, data }
-    return moneyAfterCancelOperations({} as never, "user_1").chargedAtStripe(payment)
+  const asked = (body: Record<string, unknown>, data: Record<string, unknown> = { id: "pi_1" }, status = 200) => {
+    global.fetch = jest.fn(async () => new Response(JSON.stringify({ currency: "huf", ...body }), { status })) as never
+    return orderCancelOperations({} as never, "user_1").atStripe({ id: "pay_1", outstanding: 0, captured: 0, canceled: false, data })
   }
+  const taken = (amount_received: number, charge: { amount: number; amount_refunded: number }) => ({
+    status: "succeeded",
+    amount_received,
+    latest_charge: charge,
+  })
 
-  it("says what Stripe took for this payment", async () => {
-    expect(await charged({ status: "succeeded", amount_received: 3349000, currency: "huf" })).toBe(33490)
-    expect(await charged({ status: "requires_capture", amount_received: 0, currency: "huf" })).toBe(0)
-    expect(await charged({ status: "canceled", amount_received: 0, currency: "huf" })).toBe(0)
-    await expect(charged({ error: {} }, undefined, 500)).rejects.toThrow("Stripe answered 500")
+  it("a taken payment: all of it here, a part of it, or none", async () => {
+    const all = 3349000
+    expect(await asked(taken(all, { amount: all, amount_refunded: 0 }))).toEqual({ charged: 33490, left: 33490 })
+    expect(await asked(taken(all, { amount: all, amount_refunded: 1349000 }))).toEqual({ charged: 33490, left: 20000 })
+    expect(await asked(taken(all, { amount: all, amount_refunded: all }))).toEqual({ charged: 33490, left: 0 })
+    expect(String((global.fetch as jest.Mock).mock.calls[0][0])).toContain("expand[]=latest_charge")
+  })
+
+  // stage #36: a capture smaller than the hold releases the rest as a refund object
+  it("a hold's released rest is not money paid back", async () => {
+    expect(await asked(taken(1200000, { amount: 1600000, amount_refunded: 400000 }))).toEqual({ charged: 12000, left: 12000 })
+    expect(await asked(taken(1200000, { amount: 1600000, amount_refunded: 1600000 }))).toEqual({ charged: 12000, left: 0 })
+  })
+
+  it("a held or a released card: nothing taken", async () => {
+    for (const status of ["requires_capture", "canceled"])
+      expect(await asked({ status, amount_received: 0, latest_charge: { amount: 100, amount_refunded: 0 } })).toEqual({ charged: 0, left: 0 })
+  })
+
+  it("no answer, no amount or no key is not 'nothing taken'", async () => {
+    await expect(asked({ error: {} }, undefined, 500)).rejects.toThrow("Stripe answered 500")
+    await expect(asked({ status: "succeeded", amount_received: 100, latest_charge: "ch_1" })).rejects.toThrow("no amount")
+    delete process.env.STRIPE_API_KEY
+    await expect(asked({ status: "succeeded" })).rejects.toThrow("no Stripe key")
   })
 
   it("of a mixed cart's payment, only this order's part", async () => {
-    const intent = { status: "succeeded", amount_received: 2195000, currency: "huf", metadata: { "a:pay_1": "1700000", "a:pay_2": "495000" } }
-    expect(await charged(intent, SHARED)).toBe(17000)
-    expect(await charged({ ...intent, metadata: { "a:pay_2": "495000" } }, SHARED)).toBe(0)
+    const intent = { ...taken(2195000, { amount: 2195000, amount_refunded: 0 }), metadata: { "a:pay_1": "1700000", "a:pay_2": "495000" } }
+    expect(await asked(intent, SHARED)).toEqual({ charged: 17000, left: 17000 })
+    expect(await asked({ ...intent, metadata: { "a:pay_2": "495000" } }, SHARED)).toEqual({ charged: 0, left: 0 })
     // the parts are written on the intent BEFORE the capture, so they are there on a card that is only held
-    expect(await charged({ ...intent, status: "requires_capture", amount_received: 0 }, SHARED)).toBe(0)
+    expect(await asked({ ...intent, status: "requires_capture", amount_received: 0 }, SHARED)).toEqual({ charged: 0, left: 0 })
   })
 
-  it("back at Stripe means the whole charge, not a hold's released rest", async () => {
-    const back = (charge: unknown) => {
-      global.fetch = jest.fn(async () => new Response(JSON.stringify({ status: "succeeded", latest_charge: charge }), { status: 200 })) as never
-      const payment = { id: "pay_1", outstanding: 1, captured: 1, canceled: false, data: { id: "pi_1" } }
-      return moneyAfterCancelOperations({} as never, "user_1").backAtStripe(payment)
+  it("whether a person settled the refund by hand is read from the mark", async () => {
+    const settled = async (mark: unknown) => {
+      const graph = async () => ({ data: [{ id: "order_1", status: "pending", metadata: { unsuccessful_close_credits_given_back: mark } }] })
+      return (await orderCancelOperations({ resolve: () => ({ graph }) } as never, "user_1").load("order_1"))?.settledByHand
     }
-    expect(await back({ refunded: true, amount_refunded: 100 })).toBe(true)
-    expect(String((global.fetch as jest.Mock).mock.calls[0][0])).toContain("expand[]=latest_charge")
-    expect(await back({ refunded: false, amount_refunded: 60 })).toBe(false)
-    expect(await back("ch_1")).toBe(false)
+    expect(await settled({ captured_unrefunded: 1, settled_at: "2026-12-29T10:00:00Z" })).toBe(true)
+    expect(await settled({ captured_unrefunded: 1 })).toBe(false)
+    expect(await settled(undefined)).toBe(false)
   })
 
   it("the charge is booked as already made", async () => {
     const capturePayment = jest.fn()
-    await moneyAfterCancelOperations({ resolve: () => ({ capturePayment }) } as never, "user_1").bookCharge("pay_1", 33490)
+    await orderCancelOperations({ resolve: () => ({ capturePayment }) } as never, "user_1").bookCharge("pay_1", 33490)
     expect(capturePayment).toHaveBeenCalledWith({ payment_id: "pay_1", amount: 33490, captured_by: "user_1", is_captured: true })
   })
 })

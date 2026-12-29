@@ -1,6 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { updateOrderWorkflow } from "@medusajs/medusa/core-flows"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
 import { GIVEN_BACK_METADATA_KEY } from "./cancel-on-unsuccessful-close"
 import { orderCancelOperations } from "./order-cancel-guard-operations"
@@ -80,7 +79,7 @@ export const settleManualRefund = async (
   container: MedusaContainer,
   orderId: string,
   input: SettleInput,
-  /** The admin user: Medusa records the change under this id. */
+  /** The admin user who settled it; the mark itself names the person (`settled_by`). */
   userId: string,
   now: Date = new Date()
 ): Promise<SettleResult> => {
@@ -94,8 +93,7 @@ export const settleManualRefund = async (
   if (decision.action === "no_mark") return { status: "no_mark" }
   if (decision.action === "nothing_outstanding") return { status: "nothing_outstanding" }
   if (decision.action === "already") return resultOf("already", decision.mark)
-  await updateOrderWorkflow(container).run({
-    input: { id: orderId, metadata: { [GIVEN_BACK_METADATA_KEY]: decision.mark }, user_id: userId },
-  })
+  // the order module, not `updateOrderWorkflow`: that refuses a CANCELED order, and since card ebd2383d the mark is on canceled ones too
+  await container.resolve(Modules.ORDER).updateOrders([{ id: orderId, metadata: { [GIVEN_BACK_METADATA_KEY]: decision.mark } }])
   return resultOf("settled", decision.mark)
 }

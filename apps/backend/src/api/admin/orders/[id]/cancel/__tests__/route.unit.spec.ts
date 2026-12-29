@@ -5,12 +5,12 @@ jest.mock("../../../../../../workflows/utils/order-cancel-guard-operations", () 
   orderCancelOperations: jest.fn(() => ({})),
   moneyAfterCancelOperations: jest.fn(() => ({})),
 }))
-jest.mock("../../../../../../workflows/utils/money-after-cancel", () => ({ settleMoneyAfterCancel: jest.fn() }))
+jest.mock("../../../../../../workflows/utils/money-after-cancel", () => ({ noteMoneyAfterCancel: jest.fn() }))
 jest.mock("../../../../../../workflows/utils/order-payment/lock", () => ({ orderPaymentLock: jest.fn() }))
 
 import { MedusaError } from "@medusajs/framework/utils"
 
-import { settleMoneyAfterCancel } from "../../../../../../workflows/utils/money-after-cancel"
+import { noteMoneyAfterCancel } from "../../../../../../workflows/utils/money-after-cancel"
 import { prepareOrderCancel } from "../../../../../../workflows/utils/order-cancel-guard"
 import { orderPaymentLock } from "../../../../../../workflows/utils/order-payment/lock"
 import { POST } from "../route"
@@ -35,7 +35,7 @@ beforeEach(() => {
   })
   ;(prepareOrderCancel as jest.Mock).mockReset().mockImplementation(async () => (note("prepare"), { action: "pass", refunded: [] }))
   cancelRun.mockReset().mockImplementation(async () => note("cancel"))
-  ;(settleMoneyAfterCancel as jest.Mock).mockReset().mockImplementation(async () => (note("check"), { left: 0 }))
+  ;(noteMoneyAfterCancel as jest.Mock).mockReset().mockImplementation(async () => (note("check"), { left: 0 }))
 })
 
 const call = async () => {
@@ -65,7 +65,7 @@ describe("POST /admin/orders/:id/cancel", () => {
   it("prepares, cancels as the person who pressed it and checks the money, all inside the order's lock; answers like Medusa's", async () => {
     const { answer, graph } = await call()
     expect(trail).toEqual(["lock order_1", "prepare locked", "cancel locked", "check locked"])
-    expect(settleMoneyAfterCancel).toHaveBeenCalledWith("order_1", {}, "just_canceled")
+    expect(noteMoneyAfterCancel).toHaveBeenCalledWith("order_1", {})
     expect(cancelRun).toHaveBeenCalledWith({ input: { order_id: "order_1", canceled_by: "user_1" } })
     expect(answer).toEqual([200, { order: { id: "order_1", status: "canceled" } }])
     expect(graph).toHaveBeenCalledWith({ entity: "order", filters: { id: "order_1" }, fields: ["id", "status", "total"] })
@@ -80,7 +80,7 @@ describe("POST /admin/orders/:id/cancel", () => {
   })
 
   it("money that did not go back is not a good answer: the sentence names it", async () => {
-    ;(settleMoneyAfterCancel as jest.Mock).mockResolvedValueOnce({ left: 33490 })
+    ;(noteMoneyAfterCancel as jest.Mock).mockResolvedValueOnce({ left: 33490 })
     const { answer } = await call()
     expect(answer).toEqual([400, { type: "not_allowed", message: expect.stringMatching(/le van mondva, de 33490 Ft nem ment vissza/) }])
   })
@@ -94,7 +94,7 @@ describe("POST /admin/orders/:id/cancel", () => {
       type: MedusaError.Types.NOT_ALLOWED,
       message: "All fulfillments must be canceled. A kiadott ajándékkártya már ki van kapcsolva.",
     })
-    expect(settleMoneyAfterCancel).not.toHaveBeenCalled()
+    expect(noteMoneyAfterCancel).not.toHaveBeenCalled()
   })
 
   it("another money step under way is a 409 with its sentence", async () => {

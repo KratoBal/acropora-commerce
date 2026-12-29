@@ -39,9 +39,7 @@ const setup = (
   const ops: CancelOnCloseOperations = {
     underPickupLock: (_orderId, job) => job(async () => {}),
     load: async () => (canceled ? (opts.after !== undefined ? opts.after : settled) : facts),
-    releaseHold: async (id) => void calls.push(`release ${id}`),
-    chargedAtStripe: async () => 0,
-    backAtStripe: async () => false,
+    atStripe: async () => ({ charged: 0, left: 0 }),
     bookCharge: async () => undefined,
     markMoneyLeft: async (id, amount) => void calls.push(`mark money left ${id} ${amount}`),
     logError: () => undefined,
@@ -98,15 +96,11 @@ describe("cancelOnUnsuccessfulClose", () => {
     expect(calls).toEqual([])
   })
 
-  // card ebd2383d: Medusa's cancel swallowed a failed refund; the money is asked back again and the close says what stayed
-  it("money still here after the cancel is refunded once more; what stays is written on the order", async () => {
-    const after = { ...paid, status: "canceled" }
-    const again = setup(order(), { after })
-    expect(await again.run()).toEqual({ action: "canceled", refunded: [] })
-    expect(again.calls).toEqual(["assert", "cancel order_1", "refund pay_1 22600"])
-    const stays = setup(order(), { after, refundFails: "Stripe refused" })
+  // card ebd2383d: what the shop still shows as kept after the cancel is on the order, and the close says it
+  it("money still here after the cancel is written on the order, not refunded", async () => {
+    const stays = setup(order(), { after: { ...paid, status: "canceled" } })
     expect(await stays.run()).toEqual({ action: "canceled", refunded: [], left: 22600 })
-    expect(stays.calls).toEqual(["assert", "cancel order_1", "refund pay_1 22600", "mark money left order_1 22600"])
+    expect(stays.calls).toEqual(["assert", "cancel order_1", "mark money left order_1 22600"])
   })
 
   it("an order canceled before keeps its money where it is, and the amount is written on it", async () => {
