@@ -69,6 +69,16 @@ describe("a refused capture, thrown through a Medusa workflow", () => {
     expect(sentence).not.toContain("küldj a rendelés oldalán fizetési linket.")
   })
 
+  // barracuda, #1340: a database failure puts the statement, with the buyer's data in it, before the cause
+  it("shows a database failure's own words only, never the statement", async () => {
+    const sentence = await sentenceFor(
+      new Error(`insert into "order" ("email", "first_name") values ('vevo@example.invalid', 'Teszt Elek') - deadlock detected`)
+    )
+    expect(sentence).toContain("A szolgáltató válasza: deadlock detected.")
+    expect(sentence).not.toMatch(/insert into|vevo@example\.invalid|Teszt Elek/)
+    expect(sentence).toContain("Nem tudjuk, hogy az összeg a vevő kártyájáról lejött-e")
+  })
+
   it.each([
     ["an expired hold, named by its text", stripeError("This PaymentIntent could not be captured because it has already expired.", "payment_intent_unexpected_state"), "A zárolás lejárt"],
     ["an expired hold, named by its code", stripeError("The capture failed.", "charge_expired_for_capture"), "A zárolás lejárt"],
@@ -90,4 +100,24 @@ describe("errorText", () => {
   ] as const)("%p", (input, expected) => {
     expect(errorText(input)).toBe(expected)
   })
+})
+
+// the knex shape: the statement, " - ", the cause
+describe("errorText and a database statement", () => {
+  it.each([
+    [`insert into "order" ("email") values ('vevo@example.invalid - x') - deadlock detected`, "deadlock detected"],
+    [`select "o".* from "order" as "o" where "o"."email" = 'vevo@example.invalid' - Connection terminated`, "Connection terminated"],
+    [`update "cart" set "email" = 'vevo@example.invalid' - canceling statement due to statement timeout`, "canceling statement due to statement timeout"],
+    [`delete from "cart" where "email" = 'vevo@example.invalid'`, "a database statement failed"],
+  ])("keeps only the cause of %s", (message, cause) => {
+    expect(errorText({ message })).toBe(cause)
+    expect(errorText(new Error(message))).toBe(cause)
+  })
+
+  it.each(["Capture failed - the card was declined", "Update failed - try again", "With this coupon you cannot pay - remove it"])(
+    "leaves an ordinary sentence as it is: %s",
+    (sentence) => {
+      expect(errorText(new Error(sentence))).toBe(sentence)
+    }
+  )
 })
