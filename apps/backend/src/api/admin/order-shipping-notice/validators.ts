@@ -19,3 +19,8 @@ export const AdminOrderShippingNotice = z
   .strict()
 
 export type AdminOrderShippingNoticeType = z.infer<typeof AdminOrderShippingNotice>
+
+/** The number of a parcel cancelled at the carrier (card 16852913). Strict, like the notice. */
+export const AdminClearShippingTracking = z.object({ tracking_number: z.string().trim().min(1).max(64) }).strict()
+
+export type AdminClearShippingTrackingType = z.infer<typeof AdminClearShippingTracking>
