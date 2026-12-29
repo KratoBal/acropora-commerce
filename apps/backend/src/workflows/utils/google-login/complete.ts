@@ -94,6 +94,8 @@ export type GoogleLoginDeps = {
     email: string
     first_name?: string
     last_name?: string
+    /** the storefront's language of the registration: the account's later mails are written in it */
+    locale: GoogleLoginLocale
   }) => Promise<{ id: string }>
   /** The mail with the confirmation link to the address; `true` when it was handed over for sending, `false` when it could not be (never throws). */
   sendLinkConfirmation: (input: {
@@ -192,6 +194,7 @@ export const completeGoogleLogin = async (
       email,
       first_name: text(input.names?.first_name) ?? text(claims.given_name),
       last_name: text(input.names?.last_name) ?? text(claims.family_name),
+      locale,
     })
     return { status: "created", customer_id: created.id, password_removed: false }
   }

@@ -42,6 +42,7 @@ export const accountDeletionDeps = (scope: MedusaContainer): AccountDeletionDeps
             email: row.email ?? null,
             first_name: row.first_name ?? null,
             last_name: row.last_name ?? null,
+            metadata: (row.metadata as Record<string, unknown> | null | undefined) ?? null,
             addresses: (row.addresses ?? []).map((address) => ({ id: address.id })),
           }
         : null

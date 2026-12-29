@@ -1,6 +1,7 @@
 "use client"
 
 import { useTranslate } from "@lib/i18n/use-translate"
+import { useParams } from "next/navigation"
 import { authHibaFelirat } from "@lib/util/auth-hiba"
 import { useActionState } from "react"
 
@@ -45,6 +46,8 @@ const Register = ({
 }: Props) => {
   const t = useTranslate()
   const a2 = useA2()
+  // the page's own segment (`en-hu`), for the language of the account's mails
+  const { countryCode } = useParams() as { countryCode?: string }
   const [message, formAction] = useActionState(signup, null)
   // After a failed submit the fields refill from the submitted values: React 19
   // resets the form after the action. The passwords are typed again.
@@ -101,6 +104,7 @@ const Register = ({
       ) : (
         <>
           <form className="flex flex-col gap-[14px]" action={formAction}>
+            <input type="hidden" name="page_segment" value={countryCode ?? ""} />
             <AuthMezo
               cimke={t("account.auth.register.lastName")}
               name="last_name"

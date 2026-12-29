@@ -344,13 +344,14 @@ export const renderRequest = <T extends WebshopMailTemplate>(
   ({ template, facts_version: WEBSHOP_MAIL_FACTS_VERSION, facts }) as WebshopMailRenderRequest
 
 /**
- * The customer's name as the invoice and the success page write it: family
- * name first. Null when the address carries neither.
+ * The customer's name in the order of the mail's language: family name first in Hungarian (as the invoice writes it), given
+ * name first in English ("Dear Smith John" was what an English buyer read, card acf45cd3). Null when the address carries neither.
  */
 export const customerNameOf = (
-  address: { first_name?: string | null; last_name?: string | null } | null | undefined
+  address: { first_name?: string | null; last_name?: string | null } | null | undefined,
+  locale: OrderLocale = "hu"
 ): string | null => {
-  const name = [address?.last_name, address?.first_name]
+  const name = (locale === "en" ? [address?.first_name, address?.last_name] : [address?.last_name, address?.first_name])
     .map((part) => part?.trim())
     .filter(Boolean)
     .join(" ")

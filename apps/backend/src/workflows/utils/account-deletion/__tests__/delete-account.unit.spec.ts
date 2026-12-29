@@ -123,6 +123,8 @@ describe("deleteCustomerAccount", () => {
     expect(result).toEqual({
       email: "anna@example.hu",
       name: "Kiss Anna",
+      // no language stored on the account: the notice stays Hungarian
+      language: null,
       loyaltyForfeited: 340,
       newsletterLeft: true,
       authIdentitiesDeleted: 1,
@@ -130,6 +132,14 @@ describe("deleteCustomerAccount", () => {
       mailsScrubbed: 2,
       os: "sent",
     })
+  })
+
+  // card acf45cd3: the metadata is replaced by the anonymizing write, so the language is read before it
+  it("carries the account's language for the deletion notice", async () => {
+    const { deps } = fakes({
+      customer: { id: "cus_1", deleted: false, email: "anna@example.hu", first_name: "Anna", last_name: "Kiss", addresses: [], metadata: { storefront_locale: "en" } },
+    })
+    expect((await deleteCustomerAccount("cus_1", deps)).language).toBe("en")
   })
 
   it("deletes every sign-in of the customer (password and Google), and only unties one an admin also signs in with", async () => {

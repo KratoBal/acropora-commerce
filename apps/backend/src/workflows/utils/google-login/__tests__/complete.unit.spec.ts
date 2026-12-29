@@ -155,7 +155,7 @@ describe("completeGoogleLogin", () => {
     const r = await completeGoogleLogin(b.deps, { authIdentityId: "authid_google", create: true })
     expect(r).toEqual({ status: "created", customer_id: "cus_new", password_removed: false })
     expect(b.calls.created).toEqual([
-      { authIdentityId: "authid_google", email: "vevo@gmail.com", first_name: "Géza", last_name: "Kovács" },
+      { authIdentityId: "authid_google", email: "vevo@gmail.com", first_name: "Géza", last_name: "Kovács", locale: "hu" },
     ])
     expect(b.calls.notified).toEqual([])
   })
@@ -189,8 +189,13 @@ describe("completeGoogleLogin", () => {
       names: { first_name: "Béla", last_name: "  " },
     })
     expect(typed.calls.created).toEqual([
-      { authIdentityId: "authid_google", email: "vevo@gmail.com", first_name: "Béla", last_name: "Kovács" },
+      { authIdentityId: "authid_google", email: "vevo@gmail.com", first_name: "Béla", last_name: "Kovács", locale: "hu" },
     ])
+
+    // the account is made with the language of the page the registration started on (card acf45cd3)
+    const english = fixture({ customers: [] })
+    await completeGoogleLogin(english.deps, { authIdentityId: "x", create: true, locale: "en" })
+    expect(english.calls.created[0]).toMatchObject({ locale: "en" })
   })
 
   it("an identity already tied to a customer is left alone", async () => {

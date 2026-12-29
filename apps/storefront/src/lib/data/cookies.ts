@@ -131,6 +131,8 @@ export type PendingCustomer = {
   phone?: string
   /** A pipa be volt jelolve: az elfogadas rekordjat a szerver irja (audit A4, vevo-iker). */
   aszf?: boolean
+  /** The language of the registration page, when it is not Hungarian: the account's mails are written in it. */
+  nyelv?: "en"
   /**
    * LEGACY: a szerver atvetele elott irt suti ide tette a kliens-rekordot. Mar
    * nem kuldjuk el sehova; csak annyit jelent, hogy a pipa be volt jelolve.

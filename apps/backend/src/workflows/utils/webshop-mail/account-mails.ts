@@ -3,10 +3,10 @@ import { createHash } from "node:crypto"
 import type { Logger, MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
-import { parseOrderLocale, type OrderLocale } from "../order-locale"
+import { parseOrderLocale, STOREFRONT_LOCALE_KEY, type OrderLocale } from "../order-locale"
 import { deliverShopMail } from "./deliver"
 import { mailEventEnabledForTemplate } from "./events"
-import type { CustomerFacts, CustomerFactsAddress } from "./facts"
+import { customerNameOf, type CustomerFacts, type CustomerFactsAddress } from "./facts"
 import { storefrontPageUrl } from "./order-view-url"
 import { webshopMailEnglish, webshopMailRenderer } from "./os-mail-render"
 import type { MailRenderFacts } from "./outbox-delivery"
@@ -64,18 +64,24 @@ type CustomerService = {
 const CUSTOMER_SELECT = ["id", "email", "first_name", "last_name", "phone", "has_account", "metadata"]
 const ADDRESS_RELATION = ["addresses"]
 
-/** The customer's name as the invoice writes it: family name first (`customerNameOf`). Null with neither part. */
-export const nameOf = (row: { first_name?: string | null; last_name?: string | null }): string | null =>
-  [row.last_name, row.first_name]
-    .map((part) => part?.trim())
-    .filter(Boolean)
-    .join(" ") || null
+/** The customer's name in the order of the mail's language (`customerNameOf`). Null with neither part. */
+export const nameOf = (row: { first_name?: string | null; last_name?: string | null }, locale: OrderLocale = "hu"): string | null =>
+  customerNameOf(row, locale)
 
-const countryName = (code: string | null | undefined): string | null => {
+/**
+ * THE LANGUAGE AN ACCOUNT SIGNED UP IN (`metadata.storefront_locale`, written at registration). An account without it (every one made
+ * before this, and every imported one) is Hungarian, as it was.
+ */
+export const languageOf = (row: { metadata?: Record<string, unknown> | null }): string | null => {
+  const value = row.metadata?.[STOREFRONT_LOCALE_KEY]
+  return typeof value === "string" ? value : null
+}
+
+const countryName = (code: string | null | undefined, locale: OrderLocale): string | null => {
   const iso = code?.trim().toUpperCase()
   if (!iso) return null
   try {
-    return new Intl.DisplayNames(["hu"], { type: "region" }).of(iso) ?? iso
+    return new Intl.DisplayNames([locale], { type: "region" }).of(iso) ?? iso
   } catch {
     return iso
   }
@@ -83,30 +89,30 @@ const countryName = (code: string | null | undefined): string | null => {
 
 const clean = (value: string | null | undefined): string | null => value?.trim() || null
 
-const addressFacts = (row: AddressRow | undefined): CustomerFactsAddress | null => {
+const addressFacts = (row: AddressRow | undefined, locale: OrderLocale): CustomerFactsAddress | null => {
   const line1 = [clean(row?.address_1), clean(row?.address_2)].filter(Boolean).join(" ")
   if (!row || !line1) return null
   const taxId = row.metadata?.["tax_id"]
   return {
-    name: nameOf(row),
+    name: nameOf(row, locale),
     company: clean(row.company),
     tax_id: typeof taxId === "string" ? clean(taxId) : null,
     line1,
     postal_code: clean(row.postal_code) ?? "",
     city: clean(row.city) ?? "",
-    country: countryName(row.country_code),
+    country: countryName(row.country_code, locale),
   }
 }
 
 /** What the registration and the data-change mails show: the contact, and the default billing and shipping address when the account has them. */
-export const customerFactsOf = (row: CustomerRow): CustomerFacts => {
+export const customerFactsOf = (row: CustomerRow, locale: OrderLocale = "hu"): CustomerFacts => {
   const addresses = row.addresses ?? []
   return {
-    name: nameOf(row),
+    name: nameOf(row, locale),
     email: row.email?.trim() ?? "",
     phone: clean(row.phone),
-    billing: addressFacts(addresses.find((address) => address.is_default_billing)),
-    shipping: addressFacts(addresses.find((address) => address.is_default_shipping)),
+    billing: addressFacts(addresses.find((address) => address.is_default_billing), locale),
+    shipping: addressFacts(addresses.find((address) => address.is_default_shipping), locale),
   }
 }
 
@@ -131,14 +137,15 @@ type Prepared = { locale: OrderLocale; page: (path: string) => string | null }
 
 /**
  * The shared gate and the shared send: the event's switch, the mail's own on/off, the OS renderer. The language is Hungarian unless the
- * caller names one AND the English mails are on (like every mail).
+ * caller names one (`languageOf` the account) AND the English mails are on (like every mail).
  */
 const sendAccountMail = async (
   container: MedusaContainer,
   input: {
     template: "customer-registered" | "customer-updated" | "password-changed" | "newsletter-unsubscribed" | "customer-deleted"
     to: string
-    name: string | null
+    /** a name the caller read from the account is put in the order of the mail's language */
+    name: string | null | ((locale: OrderLocale) => string | null)
     language?: string | null
     resourceId: string
     idempotencyKey: string
@@ -162,7 +169,7 @@ const sendAccountMail = async (
     // never sent as it is: the OS renders the text, and the renderer switch is checked above
     content: { subject: "", text: "", html: "" },
     render,
-    common: { customer_name: input.name, order_created_at: null, locale, order_view_url: null },
+    common: { customer_name: typeof input.name === "function" ? input.name(locale) : input.name, order_created_at: null, locale, order_view_url: null },
   }
   const delivery = await deliverShopMail(container, mail, env)
   return delivery.sent ? { sent: true } : { sent: false, reason: "queued" }
@@ -196,11 +203,12 @@ export const notifyCustomerRegistered = async (
       {
         template: "customer-registered",
         to: account.email!.trim(),
-        name: nameOf(account),
+        name: (locale) => nameOf(account, locale),
+        language: languageOf(account),
         resourceId: account.id,
         idempotencyKey: `customer-registered:${account.id}`,
-        facts: () => ({
-          customer: customerFactsOf(account),
+        facts: ({ locale }) => ({
+          customer: customerFactsOf(account, locale),
           loyalty_points: input.loyalty_points && input.loyalty_points > 0 ? Math.round(input.loyalty_points) : null,
         }),
       },
@@ -234,7 +242,8 @@ export const notifyPasswordChanged = async (
       {
         template: "password-changed",
         to: account.email!.trim(),
-        name: nameOf(account),
+        name: (locale) => nameOf(account, locale),
+        language: languageOf(account),
         resourceId: account.id,
         idempotencyKey: `password-changed:${account.id}:${input.changed_at}`,
         facts: ({ page }) => {
@@ -286,7 +295,7 @@ export const notifyNewsletterUnsubscribed = async (
  */
 export const notifyCustomerDeleted = async (
   container: MedusaContainer,
-  input: { customer_id: string; email: string | null; name: string | null },
+  input: { customer_id: string; email: string | null; name: string | null; language?: string | null },
   env: NodeJS.ProcessEnv = process.env
 ): Promise<AccountMailResult> => {
   try {
@@ -298,6 +307,7 @@ export const notifyCustomerDeleted = async (
         template: "customer-deleted",
         to,
         name: clean(input.name),
+        language: input.language,
         resourceId: input.customer_id,
         idempotencyKey: `customer-deleted:${input.customer_id}`,
         facts: () => ({}),
@@ -357,12 +367,14 @@ export const notifyCustomerUpdated = async (
       {
         template: "customer-updated",
         to: account.email!.trim(),
-        name: nameOf(account),
+        name: (locale) => nameOf(account, locale),
+        language: languageOf(account),
         resourceId: account.id,
         // the key names the TRANSITION (from the stored hash to this one) and the day: A to B and back to A is a second change and goes, while two events of the one change
         // (a race, a redelivery) are the same key and go once
         idempotencyKey: `customer-updated:${account.id}:${stored}:${hash}:${new Date().toISOString().slice(0, 10)}`,
-        facts: () => ({ customer }),
+        // the hash above is over the Hungarian facts whatever the language, so a stored baseline stays comparable
+        facts: ({ locale }) => ({ customer: customerFactsOf(account, locale) }),
       },
       env
     )
