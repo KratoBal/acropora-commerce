@@ -299,7 +299,7 @@ export const checkFailedRefunds = async (
     }
     if (found.hidden.length)
       ops.logError(
-        `Order ${payment.orderId}: the bank sent a refund back (${found.hidden.map((refund) => refund.stripeId).join(", ")}), and money sent back by hand covers it up; the shop cannot tell what that was for, look at it in Stripe`
+        `Order ${payment.orderId}: the bank sent a refund back (${found.hidden.map((refund) => refund.stripeId).join(", ")}), and money sent back by hand covers it up; the shop cannot tell what that was for. Look in Stripe whether the customer has it: this line comes every day while the refund is watched, also when all of it has gone back`
       )
   }
   return report
