@@ -87,8 +87,18 @@ describe("GET /admin/order-overview", () => {
     expect(row.business_status.code).toBe("stocking")
   })
 
+  it("asked for one order, reads that order only; without it no filter goes", async () => {
+    const one = run({ order_id: "order_1", limit: "1" })
+    await one.promise
+    expect(one.graphCalls[0].filters).toEqual({ id: "order_1" })
+    expect(one.sent[0].orders[0].id).toBe("order_1")
+    const all = run({})
+    await all.promise
+    expect(all.graphCalls[0]).not.toHaveProperty("filters")
+  })
+
   it("a malformed query is refused, not read as the defaults", async () => {
-    for (const query of [{ limit: "0" }, { limit: "500" }, { offset: "-1" }, { status: "x" }]) {
+    for (const query of [{ limit: "0" }, { limit: "500" }, { offset: "-1" }, { status: "x" }, { order_id: "cus_1" }, { order_id: "" }]) {
       const { promise, sent } = run(query)
       await expect(promise).rejects.toMatchObject({ type: MedusaError.Types.INVALID_DATA })
       expect(sent).toEqual([])
