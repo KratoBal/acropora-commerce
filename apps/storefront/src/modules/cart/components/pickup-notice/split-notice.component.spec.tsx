@@ -8,6 +8,11 @@ vi.mock("@lib/data/product-shipping", () => ({
   szallitasiOsztalyValasz: osztalyValasz,
 }))
 
+const szallitasiModok = vi.hoisted(() => vi.fn())
+vi.mock("@lib/data/fulfillment", () => ({
+  listCartShippingMethods: szallitasiModok,
+}))
+
 import SplitNotice from "./split-notice"
 
 beforeEach(() => {
@@ -118,5 +123,53 @@ describe("a két rendelés sávja", () => {
       ),
     )
     expect(screen.queryByTestId("split-notice")).toBeNull()
+  })
+})
+
+/**
+ * A MASIK FEL IS BOLTI ATVETEL (kartya 976dcdf5, 9. lelet): semmi nem megy futarral. MI PIROSIT: ha a sav ilyenkor is „kiszallitando” rendelesrol beszel; ha futaros valasztasnal a bolti mondat jelenik meg.
+ */
+describe("a két rendelés sávja, a választott szállítási mód szerint", () => {
+  const kosar = {
+    id: "cart_1",
+    shipping_methods: [{ shipping_option_id: "so_1" }],
+  } as never
+  const opcio = (type: string) => [
+    { id: "so_1", service_zone: { fulfillment_set: { type } } },
+  ]
+  const sav = async (fizetes: "kartya" | null = null) =>
+    render(
+      await szerverFa(
+        <SplitNotice
+          countryCode="hu"
+          lines={["Mithrax"]}
+          fizetes={fizetes}
+          kosar={kosar}
+        />,
+      ),
+    )
+
+  it("bolti átvételnél egyik mondat sem ígér kiszállítást", async () => {
+    szallitasiModok.mockResolvedValue(opcio("pickup"))
+    await sav()
+    const szoveg = screen.getByTestId("split-notice").textContent ?? ""
+    expect(szoveg).toContain("Mindkettőt a boltban veszed át.")
+    expect(szoveg).toContain("átvételkor, a boltban fizetsz")
+    expect(szoveg).not.toContain("kiszállít")
+    expect(szoveg).not.toContain("Utánvét")
+    expect(szoveg).not.toContain("utánvét")
+    cleanup()
+    await sav("kartya")
+    expect(screen.getByTestId("split-notice-payment").textContent).toBe(
+      "Kártyás fizetésnél a két rendelést egy fizetéssel rendezed.",
+    )
+  })
+
+  it("futáros módnál a régi mondatok maradnak", async () => {
+    szallitasiModok.mockResolvedValue(opcio("shipping"))
+    await sav()
+    expect(screen.getByTestId("split-notice").textContent).toContain(
+      "és a kiszállítandó",
+    )
   })
 })

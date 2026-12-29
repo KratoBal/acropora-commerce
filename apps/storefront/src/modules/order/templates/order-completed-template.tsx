@@ -220,22 +220,20 @@ export default async function OrderCompletedTemplate({
                 })}
               />
             </dl>
+            {/* a guest has no account to open: "Rendeléseim" would be a sign-in form, so the guest view is their main button */}
             <LocalizedClientLink
-              href="/account/orders"
+              href={vendeg ? "/rendeles-megtekintese" : "/account/orders"}
               className="mt-6 flex h-12 items-center justify-center bg-acr-heritage text-[15px] font-semibold text-acr-white hover:opacity-90"
-              data-testid="rendeleseim"
+              data-testid={
+                vendeg ? "rendeles-megtekintese-link" : "rendeleseim"
+              }
             >
-              {t("orderConfirmed.openOrders")}
+              {t(
+                vendeg
+                  ? "orderConfirmed.viewOrderGuest"
+                  : "orderConfirmed.openOrders",
+              )}
             </LocalizedClientLink>
-            {vendeg ? (
-              <LocalizedClientLink
-                href="/rendeles-megtekintese"
-                className="mt-3 flex h-11 items-center justify-center border border-acr-line text-[14px] font-medium text-acr-ink hover:border-acr-slate"
-                data-testid="rendeles-megtekintese-link"
-              >
-                {t("orderConfirmed.viewOrderGuest")}
-              </LocalizedClientLink>
-            ) : null}
             <LocalizedClientLink
               href="/"
               className="mt-3 flex h-11 items-center justify-center border border-acr-line text-[14px] font-medium text-acr-ink hover:border-acr-slate"

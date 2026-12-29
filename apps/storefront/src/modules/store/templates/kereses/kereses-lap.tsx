@@ -17,10 +17,21 @@ import { markaValtas } from "@lib/util/marka-szuro"
 import { TERMEKLISTA_MEZOK } from "@lib/util/termeklista-mezok"
 import MarkaLista from "@modules/categories/templates/commerce/marka-lista"
 import CommerceRendezes from "@modules/categories/templates/commerce/rendezes"
-import EloAllatKartya from "@modules/categories/templates/commerce/elo-allat-kartya"
-import CommerceTermekKartya from "@modules/categories/templates/commerce/termek-kartya"
+import { a2Lista } from "@modules/categories/templates/commerce/a2-lista"
+import ListaKartya, {
+  A2_RACS,
+} from "@modules/categories/templates/commerce/lista-kartya"
+import { BTN_SECONDARY, KARTYA, LINK } from "@modules/common/megjelenes"
 import { vilagaTermeknek } from "@modules/products/components/lap-vaz/vilag-valto"
 
+import {
+  A2_BEMENET,
+  A2_CHIP,
+  A2_CHIP_AKTIV,
+  A2_CIM,
+  A2_LAP,
+  A2_MEZO,
+} from "./a2-osztalyok"
 import NincsTalalatLap from "./nincs-talalat-lap"
 
 /** A gyoker-ful alakja: mobilon 28 magas, 500/10.5 (254:64); asztalon 40, 14 px (152:119). */
@@ -92,6 +103,9 @@ export default async function KeresesLap({
 }) {
   // the page's language is its path segment's (`hu`, `en-hu`)
   const t = translator(localeOf(countryCode))
+  // the A v2 look of the category page, behind the same switch
+  const a2 = await a2Lista(countryCode)
+  const szel = a2 ? "small:px-16" : "small:px-[56px]"
   // rendezes nelkul a talalati sorrend a rangsor (relevancia); a vevo valasztotta rendezes a mai: legujabb vagy ar
   const talalat = await keresesTalalatok(kereses, { relevancia: !sortBy })
   // NULLA TALALAT: sajat lap (253:57), tippekkel es kategoriakkal (P2, 4b).
@@ -163,14 +177,24 @@ export default async function KeresesLap({
   const szuroTorzs = (asztali: boolean) => (
     <>
       <div className="flex items-center justify-between">
-        <h2 className="text-[20px] leading-[34px] tracking-[-0.2px] text-acr-ink">
+        <h2
+          className={
+            a2
+              ? "text-h3 text-tk-ink"
+              : "text-[20px] leading-[34px] tracking-[-0.2px] text-acr-ink"
+          }
+        >
           {t("search.filters")}
         </h2>
         {gyoker || markak.length > 0 ? (
           <a
             href={cim({ gyoker: null, markak: [] })}
             rel={szuroLinkRel(cim({ gyoker: null, markak: [] }))}
-            className="text-[14px] text-acr-ocean"
+            className={
+              a2
+                ? `${LINK} inline-flex min-h-[var(--touch)] items-center text-small`
+                : "text-[14px] text-acr-ocean"
+            }
           >
             {t("search.clear")}
           </a>
@@ -181,7 +205,13 @@ export default async function KeresesLap({
           className="flex flex-col gap-2 border-t border-acr-line pt-[13px]"
           data-testid={asztali ? "kereses-markak" : undefined}
         >
-          <h3 className="text-[16px] font-medium leading-[26px] text-acr-ink">
+          <h3
+            className={
+              a2
+                ? "text-h3 text-tk-ink"
+                : "text-[16px] font-medium leading-[26px] text-acr-ink"
+            }
+          >
             {t("search.brand")}
           </h3>
           <MarkaLista
@@ -189,6 +219,7 @@ export default async function KeresesLap({
             aktiv={markak}
             link={(id) => cim({ markak: markaValtas(markak, id) })}
             t={t}
+            a2={Boolean(a2)}
           />
         </section>
       ) : (
@@ -200,17 +231,28 @@ export default async function KeresesLap({
   )
 
   return (
-    <div className="bg-acr-shell font-acr-sans" data-testid="kereses-lap">
+    <div
+      className={a2 ? A2_LAP : "bg-acr-shell font-acr-sans"}
+      data-testid="kereses-lap"
+    >
       {/*
         FEJ (152:108; mobilon 254:58): felulcim, cim, a nagy kereso mezo a
         kerdessel. Mobilon nincs felulcim, a cim 600/26, a mezo 48 magas.
       */}
-      <header className="mx-auto flex max-w-[1440px] flex-col gap-3 px-4 pb-6 pt-[18px] small:px-[56px] small:pt-[42px]">
-        <p className="hidden text-[12px] font-medium uppercase leading-[16px] tracking-[1.8px] text-acr-heritage small:block">
-          {t("search.eyebrow")}
-        </p>
+      <header
+        className={`mx-auto flex max-w-[1440px] flex-col gap-3 px-4 ${a2 ? "pb-4 pt-6" : "pb-6 pt-[18px] small:pt-[42px]"} ${szel}`}
+      >
+        {a2 ? null : (
+          <p className="hidden text-[12px] font-medium uppercase leading-[16px] tracking-[1.8px] text-acr-heritage small:block">
+            {t("search.eyebrow")}
+          </p>
+        )}
         <h1
-          className="text-[26px] font-semibold leading-[34px] text-acr-ink small:text-[46px] small:font-light small:leading-[62px] small:tracking-[-1px]"
+          className={
+            a2
+              ? A2_CIM
+              : "text-[26px] font-semibold leading-[34px] text-acr-ink small:text-[46px] small:font-light small:leading-[62px] small:tracking-[-1px]"
+          }
           data-testid="store-page-title"
         >
           {t("search.resultsTitle")}
@@ -218,10 +260,18 @@ export default async function KeresesLap({
         <form
           action={`/${countryCode}/store`}
           method="get"
-          className="flex h-[48px] items-center gap-[10px] border border-acr-line bg-acr-white px-3 small:h-[64px] small:gap-3 small:border-acr-slate small:bg-acr-shell small:px-4 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:[outline-color:var(--acr-color-heritage)]"
+          className={
+            a2
+              ? A2_MEZO
+              : "flex h-[48px] items-center gap-[10px] border border-acr-line bg-acr-white px-3 small:h-[64px] small:gap-3 small:border-acr-slate small:bg-acr-shell small:px-4 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:[outline-color:var(--acr-color-heritage)]"
+          }
         >
           <span
-            className="text-[17px] leading-[22px] text-acr-heritage small:text-[28px] small:leading-[34px]"
+            className={
+              a2
+                ? "text-[17px] leading-[22px] text-tk-muted"
+                : "text-[17px] leading-[22px] text-acr-heritage small:text-[28px] small:leading-[34px]"
+            }
             aria-hidden="true"
           >
             ⌕
@@ -234,11 +284,19 @@ export default async function KeresesLap({
             type="search"
             name="q"
             defaultValue={kereses}
-            className="h-full min-w-0 flex-1 bg-transparent text-[14px] leading-[18px] text-acr-ink outline-none small:text-[18px] small:leading-[30px]"
+            className={
+              a2
+                ? A2_BEMENET
+                : "h-full min-w-0 flex-1 bg-transparent text-[14px] leading-[18px] text-acr-ink outline-none small:text-[18px] small:leading-[30px]"
+            }
           />
         </form>
         <p
-          className="text-[12.5px] leading-[16px] text-acr-slate small:text-[14px] small:leading-[22px]"
+          className={
+            a2
+              ? "text-small text-tk-muted"
+              : "text-[12.5px] leading-[16px] text-acr-slate small:text-[14px] small:leading-[22px]"
+          }
           data-testid="kereses-talalatszam"
         >
           {t(talalat.count === 1 ? "search.countForOne" : "search.countFor", {
@@ -253,7 +311,11 @@ export default async function KeresesLap({
         */}
         {talalat.csonkolt ? (
           <p
-            className="text-[12.5px] leading-[16px] text-acr-slate small:text-[14px] small:leading-[22px]"
+            className={
+              a2
+                ? "text-small text-tk-muted"
+                : "text-[12.5px] leading-[16px] text-acr-slate small:text-[14px] small:leading-[22px]"
+            }
             data-testid="kereses-csonkolt"
           >
             {t("search.truncated", { count: talalat.count })}
@@ -282,10 +344,14 @@ export default async function KeresesLap({
                 rel={szuroLinkRel(cim({ gyoker: null, markak: [] }))}
                 aria-current={gyoker ? undefined : "page"}
                 className={
-                  FUL +
-                  (gyoker
-                    ? "border-acr-line bg-acr-white text-acr-ink small:font-normal"
-                    : "border-acr-heritage bg-acr-heritage font-medium text-acr-white")
+                  a2
+                    ? gyoker
+                      ? `${A2_CHIP} gap-1`
+                      : `${A2_CHIP_AKTIV} gap-1`
+                    : FUL +
+                      (gyoker
+                        ? "border-acr-line bg-acr-white text-acr-ink small:font-normal"
+                        : "border-acr-heritage bg-acr-heritage font-medium text-acr-white")
                 }
               >
                 {t("search.all")}
@@ -298,10 +364,14 @@ export default async function KeresesLap({
                   rel={szuroLinkRel(cim({ gyoker: sor.id, markak: [] }))}
                   aria-current={gyoker === sor.id ? "page" : undefined}
                   className={
-                    FUL +
-                    (gyoker === sor.id
-                      ? "border-acr-heritage bg-acr-heritage font-medium text-acr-white"
-                      : "border-acr-line bg-acr-white text-acr-ink small:font-normal")
+                    a2
+                      ? gyoker === sor.id
+                        ? `${A2_CHIP_AKTIV} gap-1`
+                        : `${A2_CHIP} gap-1`
+                      : FUL +
+                        (gyoker === sor.id
+                          ? "border-acr-heritage bg-acr-heritage font-medium text-acr-white"
+                          : "border-acr-line bg-acr-white text-acr-ink small:font-normal")
                   }
                 >
                   {sor.nev}
@@ -313,7 +383,9 @@ export default async function KeresesLap({
         ) : null}
       </header>
 
-      <div className="mx-auto grid max-w-[1440px] gap-3 px-4 pb-16 small:grid-cols-[240px_minmax(0,1fr)] small:gap-7 small:px-[56px]">
+      <div
+        className={`mx-auto grid max-w-[1440px] gap-3 px-4 pb-16 small:grid-cols-[240px_minmax(0,1fr)] small:gap-7 ${szel}`}
+      >
         {/*
           MOBILON (254:73) a szuro egy "Szűrők" gomb mogott all, mellette a
           rendezes; a panel a racs fole nyilik. Natív <details>, JS nelkul. Az
@@ -327,22 +399,30 @@ export default async function KeresesLap({
             className="group w-[104px] shrink-0"
             data-testid="kereses-szurok-mobil"
           >
-            <summary className="flex h-[42px] cursor-pointer list-none items-center justify-center border border-acr-line bg-acr-white text-[12.5px] font-medium leading-[16px] text-acr-ink [&::-webkit-details-marker]:hidden">
+            <summary
+              className={`flex cursor-pointer list-none items-center justify-center [&::-webkit-details-marker]:hidden ${a2 ? "h-[var(--touch)] rounded-[var(--r-btn)] border border-tk-field bg-tk-surface text-body text-tk-ink" : "h-[42px] border border-acr-line bg-acr-white text-[12.5px] font-medium leading-[16px] text-acr-ink"}`}
+            >
               {t("search.filtersButton")}
               {aktivSzurok > 0 ? ` ${aktivSzurok}` : ""}
             </summary>
-            <div className="absolute inset-x-0 top-full z-10 mt-2 flex flex-col gap-4 border border-acr-line bg-acr-white p-4">
+            <div
+              className={`absolute inset-x-0 top-full z-10 mt-2 flex flex-col gap-4 p-4 ${a2 ? KARTYA : "border border-acr-line bg-acr-white"}`}
+            >
               {szuroTorzs(false)}
             </div>
           </details>
           {count > 1 ? (
             <div className="min-w-0 flex-1 [&_label]:h-[42px] [&_label]:border-acr-line [&_select]:w-full [&_select]:text-[12.5px]">
-              <CommerceRendezes sortBy={sortBy ?? "relevance"} relevancia />
+              <CommerceRendezes
+                sortBy={sortBy ?? "relevance"}
+                relevancia
+                a2={Boolean(a2)}
+              />
             </div>
           ) : null}
         </div>
         <aside
-          className="hidden flex-col gap-4 self-start border border-acr-line bg-acr-white p-4 small:flex"
+          className={`hidden flex-col gap-4 self-start p-4 small:flex ${a2 ? KARTYA : "border border-acr-line bg-acr-white"}`}
           aria-label={t("search.filters")}
           data-testid="kereses-szurok"
         >
@@ -356,7 +436,11 @@ export default async function KeresesLap({
           */}
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3 small:mb-[18px]">
             <h2
-              className="text-[18px] font-semibold leading-[23px] text-acr-ink small:text-[28px] small:font-light small:leading-[50px] small:tracking-[-0.6px]"
+              className={
+                a2
+                  ? "text-h2 text-tk-ink"
+                  : "text-[18px] font-semibold leading-[23px] text-acr-ink small:text-[28px] small:font-light small:leading-[50px] small:tracking-[-0.6px]"
+              }
               data-testid="kereses-csoport-cim"
             >
               {gyokerek.find((sor) => sor.id === gyoker)?.nev ??
@@ -371,7 +455,11 @@ export default async function KeresesLap({
               </span>
               {count > 1 ? (
                 <div className="hidden small:block">
-                  <CommerceRendezes sortBy={sortBy ?? "relevance"} relevancia />
+                  <CommerceRendezes
+                    sortBy={sortBy ?? "relevance"}
+                    relevancia
+                    a2={Boolean(a2)}
+                  />
                 </div>
               ) : null}
             </div>
@@ -385,23 +473,24 @@ export default async function KeresesLap({
             </p>
           ) : (
             <ul
-              className="grid grid-cols-2 gap-[14px] small:gap-x-5 small:gap-y-[26px] medium:grid-cols-3"
+              className={
+                a2
+                  ? A2_RACS
+                  : "grid grid-cols-2 gap-[14px] small:gap-x-5 small:gap-y-[26px] medium:grid-cols-3"
+              }
               data-testid="products-list"
             >
               {products.map((product, i) => (
                 <li key={product.id}>
-                  {/* the card per product, as the category page: a live animal gets the
-                      live-animal card (no quick add to cart); both compact, two columns */}
-                  {vilagaTermeknek(product, katalogus) === "sotet" ? (
-                    <EloAllatKartya product={product} elso={i === 0} t={t} />
-                  ) : (
-                    <CommerceTermekKartya
-                      product={product}
-                      tomor
-                      elso={i === 0}
-                      t={t}
-                    />
-                  )}
+                  {/* the category page's own card: a live animal gets the live-animal card (no quick add to cart); both compact, two columns */}
+                  <ListaKartya
+                    product={product}
+                    eloAllat={vilagaTermeknek(product, katalogus) === "sotet"}
+                    elso={i === 0}
+                    t={t}
+                    a2={a2}
+                    tomorMuszaki
+                  />
                 </li>
               ))}
             </ul>
@@ -421,7 +510,11 @@ export default async function KeresesLap({
                 <a
                   href={cim({ page: page + 1 })}
                   rel={szuroLinkRel(cim({ page: page + 1 }))}
-                  className="flex h-[54px] w-full max-w-[320px] items-center justify-center border border-acr-line bg-acr-white px-8 text-[15px] font-medium text-acr-ink"
+                  className={
+                    a2
+                      ? `${BTN_SECONDARY} w-full max-w-[320px]`
+                      : "flex h-[54px] w-full max-w-[320px] items-center justify-center border border-acr-line bg-acr-white px-8 text-[15px] font-medium text-acr-ink"
+                  }
                   data-testid="kereses-tovabb"
                 >
                   {t("search.more")}

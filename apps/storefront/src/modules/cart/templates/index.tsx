@@ -180,6 +180,7 @@ const CartTemplate = ({
                     (session) => session.status === "pending",
                   )?.provider_id,
                 )}
+                kosar={cart}
                 countryCode={countryCode}
               />
               {!customer && <SignInPrompt countryCode={countryCode} />}

@@ -210,9 +210,14 @@ describe("a vendég bejárata a rendelés-visszaigazoló oldalon", () => {
     const link = screen.getByTestId("rendeles-megtekintese-link")
     expect(link.getAttribute("href")).toBe("/rendeles-megtekintese")
     expect(link.textContent).toBe("Rendelés megtekintése")
+    // a guest has no account: "Rendeléseim" would be a sign-in form, so it is not there at all
+    expect(screen.queryByTestId("rendeleseim")).toBeNull()
     cleanup()
     await oldal({ vendeg: false })
     expect(screen.queryByTestId("rendeles-megtekintese-link")).toBeNull()
+    expect(screen.getByTestId("rendeleseim").getAttribute("href")).toContain(
+      "/account/orders",
+    )
     cleanup()
     await oldal({})
     expect(screen.queryByTestId("rendeles-megtekintese-link")).toBeNull()

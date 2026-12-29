@@ -1,3 +1,6 @@
+import type { HttpTypes } from "@medusajs/types"
+
+import { boltiAtvetelAKosaron } from "@lib/data/kosar-atvetel"
 import { szallitasiOsztalyValasz } from "@lib/data/product-shipping"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { localeOf } from "@lib/i18n/locale"
@@ -26,11 +29,14 @@ export default async function SplitNotice({
   visible = true,
   fizetes = null,
   countryCode,
+  kosar,
 }: {
   lines: readonly string[]
   visible?: boolean
   fizetes?: SplitFizetes
   countryCode: string
+  /** The cart, to see whether the other half is collected in the shop too: then nothing is shipped, and the sentences say so. */
+  kosar?: Pick<HttpTypes.StoreCart, "id" | "shipping_methods"> | null
 }) {
   if (!visible) return null
   const t = await vevoiForditas(localeOf(countryCode))
@@ -39,6 +45,16 @@ export default async function SplitNotice({
     ((await szallitasiOsztalyValasz("NORMAL"))?.vegyesKosarKartya === true
       ? "nincs"
       : "utanvet")
+  const bolti = kosar
+    ? await boltiAtvetelAKosaron(kosar).catch(() => false)
+    : false
+  const fizetesiMondat = !bolti
+    ? SPLIT_PAYMENT[mondat]
+    : mondat === "kartya"
+      ? SPLIT_PAYMENT.kartya
+      : mondat === "nincs"
+        ? "cartPage.splitPayNonePickup"
+        : "cartPage.splitPayAtShop"
 
   return (
     <section
@@ -50,10 +66,11 @@ export default async function SplitNotice({
         {t(SPLIT_LEAD)}
       </p>
       <p className="text-body text-tk-muted">
-        {t(SPLIT_REASON)} {t(SPLIT_PICKUP)}
+        {t(bolti ? "cartPage.splitReasonPickup" : SPLIT_REASON)}{" "}
+        {t(bolti ? "cartPage.splitPickupBoth" : SPLIT_PICKUP)}
       </p>
       <p className="text-body text-tk-muted" data-testid="split-notice-payment">
-        {t(SPLIT_PAYMENT[mondat])}
+        {t(fizetesiMondat)}
       </p>
       {lines.length > 0 && (
         <ul
