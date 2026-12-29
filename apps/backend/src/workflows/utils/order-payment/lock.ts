@@ -9,7 +9,9 @@ import { PARENT_ORDER_METADATA_KEY } from "../split-completion"
  * it, so they run one at a time on an order and each reads the order inside it:
  *   - the switch to bank transfer (`switchToBankTransfer`);
  *   - the capture at Kiszállítás and at the close (`captureOnTransitionUnderLock`);
- *   - "Csúszik a szállítás", the card hold's release (`releaseHoldUnderLock`).
+ *   - "Csúszik a szállítás", the card hold's release (`releaseHoldUnderLock`);
+ *   - the call-off (card ebd2383d): "Sikertelenül lezárt" and the admin's own cancel, with the check of the money after it;
+ *   - the admin's own capture button, and a payment link paid (`completeLinkPayment`).
  * Without it a switch and a Kiszállítás side by side could both read the order before the other wrote: the switch cancels the hold
  * the capture is taking, or opens a transfer collection on an order whose money was just taken.
  *
@@ -45,7 +47,7 @@ export const orderPaymentLock =
       if (isLockTimeout(error))
         throw new MedusaError(
           MedusaError.Types.CONFLICT,
-          "Ezen a rendelésen épp fut egy fizetési művelet (átállítás, Kiszállítás vagy a zárolás feloldása): várd meg, és töltsd újra a rendelést."
+          "Ezen a rendelésen épp fut egy fizetési művelet (átállítás, Kiszállítás, lemondás vagy a zárolás feloldása): várd meg, és töltsd újra a rendelést."
         )
       throw error
     }

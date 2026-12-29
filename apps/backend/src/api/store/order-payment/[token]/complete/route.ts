@@ -1,8 +1,9 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 
 import { requirePaymentLinkConfig } from "../../../../../workflows/utils/order-payment/link-config"
+import { orderPaymentLock } from "../../../../../workflows/utils/order-payment/lock"
 import { payByLinkOperations } from "../../../../../workflows/utils/order-payment/operations"
-import { completeLinkPayment } from "../../../../../workflows/utils/order-payment/pay-by-link"
+import { completeLinkPaymentUnderLock } from "../../../../../workflows/utils/order-payment/pay-by-link"
 import { answerRefusal } from "../../../../refusal"
 
 /**
@@ -12,7 +13,7 @@ import { answerRefusal } from "../../../../refusal"
 export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
   const { secret } = requirePaymentLinkConfig()
   try {
-    res.json(await completeLinkPayment(req.params.token, payByLinkOperations(req.scope), secret))
+    res.json(await completeLinkPaymentUnderLock(req.params.token, payByLinkOperations(req.scope), secret, orderPaymentLock(req.scope)))
   } catch (error) {
     if (answerRefusal(res, error, { keepCode: true })) return
     throw error

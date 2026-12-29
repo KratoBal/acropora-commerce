@@ -4,9 +4,14 @@ import { refundPaymentWorkflow } from "@medusajs/medusa/core-flows"
 
 import { GIFT_CARD_MODULE } from "../../modules/gift-card"
 import type GiftCardModuleService from "../../modules/gift-card/service"
+import { capturedPartKey, stripeShareFactsOf } from "../../modules/stripe-capture/share"
+import { GIVEN_BACK_METADATA_KEY } from "./cancel-on-unsuccessful-close"
+import type { MoneyAfterCancelOperations } from "./money-after-cancel"
 import { CANCEL_REFUND_NOTE, CANCEL_REFUNDS_NOTED_KEY, type CancelOrderFacts, type OrderCancelOperations } from "./order-cancel-guard"
 import { underPickupLock } from "./parent-cancel"
 import { PICKUP_ORDER_METADATA_KEY } from "./split-completion"
+import { majorUnit } from "./stripe-settlement/feed"
+import { createStripeReader } from "./stripe-settlement/reader"
 
 const sum = (rows: any[] | undefined) =>
   (rows ?? []).reduce((total: number, row: any) => total + Number(row?.amount ?? 0), 0)
@@ -35,6 +40,7 @@ export const orderCancelOperations = (
         "fulfillments.canceled_at",
         "payment_collections.payments.id",
         "payment_collections.payments.data",
+        "payment_collections.payments.provider_id",
         "payment_collections.payments.canceled_at",
         "payment_collections.payments.captures.amount",
         "payment_collections.payments.refunds.amount",
@@ -74,6 +80,7 @@ export const orderCancelOperations = (
             outstanding: captured - sum(payment.refunds),
             canceled: !!payment.canceled_at,
             data: payment.data ?? null,
+            provider_id: payment.provider_id ?? null,
           }
         }),
       }
@@ -89,5 +96,47 @@ export const orderCancelOperations = (
     markSentBackBefore: async (orderId) => {
       await container.resolve(Modules.ORDER).updateOrders([{ id: orderId, metadata: { [CANCEL_REFUNDS_NOTED_KEY]: true } }])
     },
+  }
+}
+
+/** The Medusa side of `settleMoneyAfterCancel`: the guard's own reading and refund, the release, and the mark the OS reads. */
+export const moneyAfterCancelOperations = (container: MedusaContainer, actorId: string | undefined): MoneyAfterCancelOperations => {
+  const { load, refund } = orderCancelOperations(container, actorId)
+  return {
+    load,
+    refund,
+    releaseHold: async (paymentId) => {
+      await container.resolve(Modules.PAYMENT).cancelPayment(paymentId)
+    },
+    chargedAtStripe: async (payment) => {
+      const share = stripeShareFactsOf(payment.data)
+      const key = process.env.STRIPE_API_KEY?.trim()
+      if (!key) throw new Error("no Stripe key is set")
+      const { status, body } = await createStripeReader(key)(`payment_intents/${share?.transactionId ?? payment.data?.id}`)
+      if (status !== 200 || typeof body?.status !== "string") throw new Error(`Stripe answered ${status}`)
+      if (body.status !== "succeeded") return 0
+      // a mixed cart's intent carries both orders' money: this payment's own part is on it by name
+      const units = Number(share ? (body.metadata?.[capturedPartKey(payment.id)] ?? 0) : body.amount_received)
+      if (!Number.isFinite(units)) throw new Error("Stripe gave no amount")
+      return majorUnit(units, body.currency)
+    },
+    bookCharge: async (paymentId, amount) => {
+      await container.resolve(Modules.PAYMENT).capturePayment({ payment_id: paymentId, amount, captured_by: actorId, is_captured: true })
+    },
+    markMoneyLeft: async (orderId, amount) => {
+      const { data } = await container
+        .resolve(ContainerRegistrationKeys.QUERY)
+        .graph({ entity: "order", filters: { id: orderId }, fields: ["id", "metadata"] })
+      // a mark that is there already may be settled by a person: it stays
+      if ((data?.[0] as { metadata?: Record<string, unknown> | null } | undefined)?.metadata?.[GIVEN_BACK_METADATA_KEY]) return
+      // only this key goes in: the order module merges it with the others
+      await container.resolve(Modules.ORDER).updateOrders([
+        {
+          id: orderId,
+          metadata: { [GIVEN_BACK_METADATA_KEY]: { credit_lines: 0, captured_unrefunded: amount, at: new Date().toISOString() } },
+        },
+      ])
+    },
+    logError: (message) => container.resolve(ContainerRegistrationKeys.LOGGER).error(message),
   }
 }

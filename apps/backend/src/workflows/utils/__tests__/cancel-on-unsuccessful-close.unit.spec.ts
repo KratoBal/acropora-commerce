@@ -26,12 +26,24 @@ const order = (over: Partial<CancelOrderFacts> = {}): CancelOrderFacts => ({
 })
 const setup = (
   facts: CancelOrderFacts | null,
-  opts: { spentCard?: boolean; recall?: GiftCardRecall; refundFails?: string; cancelFails?: string; notAllowed?: boolean; creditLines?: number } = {}
+  opts: { spentCard?: boolean; recall?: GiftCardRecall; refundFails?: string; cancelFails?: string; notAllowed?: boolean; creditLines?: number; after?: CancelOrderFacts | null } = {}
 ) => {
   const calls: string[] = []
+  let canceled = false
+  // what the shop shows once the cancel ran: the money back, the hold released (or `after`, when a case says otherwise)
+  const settled = facts && {
+    ...facts,
+    status: "canceled",
+    payments: facts.payments.map((p) => ({ ...p, outstanding: 0, canceled: p.captured === 0 })),
+  }
   const ops: CancelOnCloseOperations = {
     underPickupLock: (_orderId, job) => job(async () => {}),
-    load: async () => facts,
+    load: async () => (canceled ? (opts.after !== undefined ? opts.after : settled) : facts),
+    releaseHold: async (id) => void calls.push(`release ${id}`),
+    chargedAtStripe: async () => 0,
+    bookCharge: async () => undefined,
+    markMoneyLeft: async (id, amount) => void calls.push(`mark money left ${id} ${amount}`),
+    logError: () => undefined,
     recallGiftCard: async () =>
       opts.recall ?? (opts.spentCard ? { action: "spent", spent: 2100, code_last4: "PTFP" } : { action: "none" }),
     refund: async (id, amount) => {
@@ -42,6 +54,7 @@ const setup = (
     cancel: async (id) => {
       calls.push(`cancel ${id}`)
       if (opts.cancelFails) throw new Error(opts.cancelFails)
+      canceled = true
     },
     giveBackCredits: async (id) => {
       calls.push(`give back ${id}`)
@@ -82,6 +95,23 @@ describe("cancelOnUnsuccessfulClose", () => {
     const { calls, run } = setup(paid)
     for (const to of ["closed", "confirmed", "stocking", "out_for_delivery"]) expect(await run(to)).toEqual({ action: "other_status" })
     expect(calls).toEqual([])
+  })
+
+  // card ebd2383d: Medusa's cancel swallowed a failed refund; the money is asked back again and the close says what stayed
+  it("money still here after the cancel is refunded once more; what stays is written on the order", async () => {
+    const after = { ...paid, status: "canceled" }
+    const again = setup(order(), { after })
+    expect(await again.run()).toEqual({ action: "canceled", refunded: [] })
+    expect(again.calls).toEqual(["assert", "cancel order_1", "refund pay_1 22600"])
+    const stays = setup(order(), { after, refundFails: "Stripe refused" })
+    expect(await stays.run()).toEqual({ action: "canceled", refunded: [], left: 22600 })
+    expect(stays.calls).toEqual(["assert", "cancel order_1", "refund pay_1 22600", "mark money left order_1 22600"])
+  })
+
+  it("an order canceled before is asked about its money too", async () => {
+    const { calls, run } = setup({ ...paid, status: "canceled" })
+    expect(await run()).toEqual({ action: "already_canceled" })
+    expect(calls).toEqual(["assert", "refund pay_1 22600"])
   })
 
   it("a move the status table refuses cancels and refunds nothing", async () => {

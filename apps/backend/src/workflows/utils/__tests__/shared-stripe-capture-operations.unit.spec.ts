@@ -95,6 +95,24 @@ describe("loadSide", () => {
     expect(side?.payment?.id).toBe("pay_hold")
   })
 
+  /**
+   * Card ebd2383d. What must fail: an order the admin canceled read as a live one (its payments are canceled, so Kiszállítás would pass
+   * it like cash on delivery); the query not asking for the status, which reads as "not canceled" for every order.
+   */
+  it("says whether the order itself is canceled, and asks Medusa for it", async () => {
+    const asked: string[] = []
+    const canceledOf = async (status: string) => {
+      const graph = async ({ fields }: { fields: string[] }) => {
+        asked.push(...fields)
+        // as Medusa: only what was asked for comes back
+        return { data: [{ id: "order_1", total: big(1), currency_code: "huf", payment_collections: [], ...(fields.includes("status") ? { status } : {}) }] }
+      }
+      return (await loadSide({ resolve: () => ({ graph }) } as never, "order_1"))?.canceled
+    }
+    expect([await canceledOf("canceled"), await canceledOf("pending")]).toEqual([true, false])
+    expect(asked).toContain("status")
+  })
+
   it("a captured order still reads its payment, and a canceled one counts nothing", async () => {
     const side = await sideWith([
       [payment("pay_hold", "2026-10-05T08:00:00.000Z", [14000])],

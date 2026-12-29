@@ -2,7 +2,7 @@ import { MedusaError } from "@medusajs/framework/utils"
 
 import { POST as COMPLETE } from "../[token]/complete/route"
 import { POST as SESSION } from "../[token]/session/route"
-import { completeLinkPayment, startLinkSession } from "../../../../workflows/utils/order-payment/pay-by-link"
+import { completeLinkPaymentUnderLock, startLinkSession } from "../../../../workflows/utils/order-payment/pay-by-link"
 
 jest.mock("../../../../workflows/utils/order-payment/link-config", () => ({
   requirePaymentLinkConfig: () => ({ secret: "s" }),
@@ -10,7 +10,7 @@ jest.mock("../../../../workflows/utils/order-payment/link-config", () => ({
 jest.mock("../../../../workflows/utils/order-payment/operations", () => ({ payByLinkOperations: () => "ops" }))
 jest.mock("../../../../workflows/utils/order-payment/pay-by-link", () => ({
   startLinkSession: jest.fn(),
-  completeLinkPayment: jest.fn(),
+  completeLinkPaymentUnderLock: jest.fn(),
 }))
 
 /**
@@ -42,7 +42,7 @@ beforeEach(() => jest.clearAllMocks())
 
 describe.each([
   ["session", SESSION, startLinkSession],
-  ["complete", COMPLETE, completeLinkPayment],
+  ["complete", COMPLETE, completeLinkPaymentUnderLock],
 ])("POST /store/order-payment/:token/%s", (_name, route, util) => {
   const sentence = "Ez a fizetési link lejárt. Írj nekünk, és segítünk."
 

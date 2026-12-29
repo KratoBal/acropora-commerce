@@ -38,6 +38,8 @@ export type CancelPayment = {
   captured: number
   canceled: boolean
   data: Record<string, unknown> | null
+  /** Who holds the money; the check after the cancel releases only a card's hold (`money-after-cancel.ts`). */
+  provider_id?: string | null
 }
 
 export type CancelOrderFacts = {

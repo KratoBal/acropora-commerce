@@ -2,7 +2,7 @@ import { GET } from "../[token]/route"
 import { POST as SESSION } from "../[token]/session/route"
 import { POST as COMPLETE } from "../[token]/complete/route"
 import { POST as SEND_LINK } from "../../../admin/order-payment/[order_id]/payment-link/route"
-import { completeLinkPayment, resolvePaymentLink, startLinkSession } from "../../../../workflows/utils/order-payment/pay-by-link"
+import { completeLinkPaymentUnderLock, resolvePaymentLink, startLinkSession } from "../../../../workflows/utils/order-payment/pay-by-link"
 import { sendPaymentLink } from "../../../../workflows/utils/order-payment/payment-link"
 import { notifyPaymentLink } from "../../../../workflows/utils/webshop-mail/payment-notify"
 import middlewares from "../../../middlewares"
@@ -14,7 +14,7 @@ jest.mock("../../../../workflows/utils/order-payment/operations", () => ({
 jest.mock("../../../../workflows/utils/order-payment/pay-by-link", () => ({
   resolvePaymentLink: jest.fn(),
   startLinkSession: jest.fn(async () => ({ client_secret: "cs", amount: 9800 })),
-  completeLinkPayment: jest.fn(async () => ({ state: "paid", paid_at: "2026-10-07T10:00:00.000Z" })),
+  completeLinkPaymentUnderLock: jest.fn(async () => ({ state: "paid", paid_at: "2026-10-07T10:00:00.000Z" })),
 }))
 jest.mock("../../../../workflows/utils/order-payment/payment-link", () => ({ sendPaymentLink: jest.fn() }))
 jest.mock("../../../../workflows/utils/webshop-mail/payment-notify", () => ({
@@ -112,7 +112,8 @@ describe("the store's payment link routes", () => {
     expect(session.sent).toEqual([{ client_secret: "cs", amount: 9800 }])
     const complete = respond()
     await COMPLETE(req() as never, complete.res as never)
-    expect(completeLinkPayment).toHaveBeenCalledWith("t.s", "pay-ops", SETTINGS.ACROPORA_PAYMENT_LINK_SECRET)
+    // it takes money: under the order's payment lock (card ebd2383d)
+    expect(completeLinkPaymentUnderLock).toHaveBeenCalledWith("t.s", "pay-ops", SETTINGS.ACROPORA_PAYMENT_LINK_SECRET, expect.any(Function))
     expect(complete.sent).toEqual([{ state: "paid", paid_at: "2026-10-07T10:00:00.000Z" }])
   })
 
