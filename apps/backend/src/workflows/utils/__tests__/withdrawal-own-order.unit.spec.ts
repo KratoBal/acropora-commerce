@@ -40,6 +40,15 @@ describe("ownOrder", () => {
     expect(c.filters).toEqual([{ id: "ord_a", customer_id: "cus_a" }])
   })
 
+  // a1d72bd4: the session's way in names the fee line too
+  it("names the cash on delivery fee's line among the ids", async () => {
+    const graph = async () => ({
+      data: [{ ...ORDERS[0]!, items: [{ id: "li_1" }, { id: "li_fee", metadata: { acropora_line_item_kind: "fee", fee_type: "cash_on_delivery" } }] }],
+    })
+    const scope = { resolve: () => ({ graph }) } as never
+    expect(await ownOrder(scope, "cus_a", "ord_a")).toMatchObject({ codFeeItemIds: ["li_fee"] })
+  })
+
   it("answers null for another customer's order, the same as for an order that does not exist", async () => {
     const c = container()
     expect(await ownOrder(c.scope, "cus_a", "ord_b")).toBeNull()
