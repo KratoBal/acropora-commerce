@@ -52,8 +52,9 @@ function Csempe({
   elso: boolean
 }) {
   const fajta = csempeFajta(dia)
-  /* a SMALL tile on a phone: the picture on top, the text in its own strip under it, so the name is not written over the words printed on the pictured box */
-  const sav = (osztaly: string) => (nagy ? "" : ` ${osztaly}`)
+  /* a SMALL tile on a phone: the picture on top, the text in its own strip under it, so the name is not written over the words printed on the pictured box. Without a picture there is no strip: the
+     text stays at the bottom, clear of the badge */
+  const sav = (osztaly: string) => (nagy || !dia.image_url ? "" : ` ${osztaly}`)
   const belso = (
     <>
       {dia.image_url ? (
@@ -105,7 +106,7 @@ function Csempe({
         </span>
         {dia.caption ? (
           <span
-            className={`mt-1 block text-[13px] text-white/85 ${!nagy && fajta !== "termek" ? "max-xsmall:hidden" : ""}`}
+            className={`mt-1 block text-[13px] text-white/85 ${nagy ? "" : fajta === "termek" ? "max-xsmall:line-clamp-1" : "max-xsmall:hidden"}`}
           >
             {dia.caption}
           </span>
@@ -123,7 +124,8 @@ function Csempe({
   const osztaly = `relative block h-full overflow-hidden rounded-[4px] bg-a2-navy ${
     nagy
       ? "min-h-[260px] small:row-span-2 small:min-h-[420px]"
-      : "min-h-[150px] max-xsmall:flex max-xsmall:flex-col"
+      : /* ONE height on a phone whatever the text (picture 130 px + three title lines and the price), or the page below jumps at every turn of the carousel */
+        "min-h-[150px] max-xsmall:flex max-xsmall:min-h-[246px] max-xsmall:flex-col"
   }`
   return dia.cta_href ? (
     <DiaLink

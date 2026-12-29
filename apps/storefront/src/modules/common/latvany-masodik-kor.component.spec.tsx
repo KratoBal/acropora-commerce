@@ -108,6 +108,25 @@ describe("a nyitóoldal kis csempéje és a szünet gomb (10. és 17. sor)", () 
     expect(kep.className).toContain("max-xsmall:h-[130px]")
   })
 
+  it("telefonon a kis csempe magassága nem függ a szövegtől (a carousel váltásakor nem ugrik a lap)", () => {
+    render(<Carousel diak={[dia(1), dia(2), dia(3)] as never} />)
+    const [, kicsi] = screen.getAllByTestId("uj-carousel-csempe")
+    expect(kicsi!.className).toContain("max-xsmall:min-h-[246px]")
+    expect(within(kicsi!).getByText("7 900 Ft").className).toContain(
+      "max-xsmall:line-clamp-1",
+    )
+  })
+
+  it("kép nélkül a kis csempe szövege alul marad, a címke alatt, a magasság ugyanaz", () => {
+    const kepNelkul = { ...dia(2), image_url: null }
+    render(<Carousel diak={[dia(1), kepNelkul, dia(3)] as never} />)
+    const [, kicsi] = screen.getAllByTestId("uj-carousel-csempe")
+    const szoveg = within(kicsi!).getByTestId("uj-carousel-szoveg")
+    expect(szoveg.className).toContain("absolute")
+    expect(szoveg.className).not.toContain("max-xsmall:static")
+    expect(kicsi!.className).toContain("max-xsmall:min-h-[246px]")
+  })
+
   it("a szünet gomb telefonon ikon, a neve a felirat marad", () => {
     // without `matchMedia` the carousel assumes reduced motion and draws no pause button
     vi.stubGlobal("matchMedia", () => ({
