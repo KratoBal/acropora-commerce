@@ -60,6 +60,16 @@ describe("the Stripe reader is read-only", () => {
     expect(calls).toHaveLength(0)
   })
 
+  // the settlement feed reads in the account's own version and must go on doing so
+  it("names an API version only when one is asked for", async () => {
+    const versionOf = async (version?: string) => {
+      const { calls, impl } = fakeFetch()
+      await createStripeReader(KEY, impl, 1000, version)("payouts")
+      return (calls[0].init.headers as Record<string, string>)["stripe-version"]
+    }
+    expect([await versionOf(), await versionOf("2024-04-10")]).toEqual([undefined, "2024-04-10"])
+  })
+
   it("gives every request a time limit", async () => {
     const { calls, impl } = fakeFetch()
     await createStripeReader(KEY, impl)("payouts")

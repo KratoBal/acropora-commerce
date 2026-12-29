@@ -28,6 +28,13 @@
  */
 export const STRIPE_PROVIDER_ID = "pp_stripe_stripe" as const
 
+/**
+ * The Stripe API version Medusa's provider asks for (`DEFAULT_STRIPE_API_VERSION`, @medusajs/payment-stripe 2.24.2). A read that decides
+ * about the provider's own payments asks for the same one: without it the ACCOUNT's default version answers, and the two may describe one
+ * payment differently (measured 2026-12-29, #1328: a lapsed hold's reason). A test compares it with the installed package.
+ */
+export const STRIPE_PROVIDER_API_VERSION = "2024-04-10"
+
 export type StripeProviderEntry = {
   resolve: "./src/modules/stripe-capture"
   id: "stripe"

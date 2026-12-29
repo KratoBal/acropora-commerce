@@ -10,8 +10,9 @@ import type { MoneyAfterCancelOperations } from "./money-after-cancel"
 import { CANCEL_REFUND_NOTE, CANCEL_REFUNDS_NOTED_KEY, type CancelOrderFacts, type OrderCancelOperations } from "./order-cancel-guard"
 import { underPickupLock } from "./parent-cancel"
 import { PICKUP_ORDER_METADATA_KEY } from "./split-completion"
+import { STRIPE_PROVIDER_API_VERSION } from "./stripe-config"
 import { majorUnit } from "./stripe-settlement/feed"
-import { createStripeReader } from "./stripe-settlement/reader"
+import { createStripeReader, STRIPE_READ_TIMEOUT_MS } from "./stripe-settlement/reader"
 
 const sum = (rows: any[] | undefined) =>
   (rows ?? []).reduce((total: number, row: any) => total + Number(row?.amount ?? 0), 0)
@@ -102,7 +103,8 @@ export const orderCancelOperations = (
       const share = stripeShareFactsOf(payment.data)
       const key = process.env.STRIPE_API_KEY?.trim()
       if (!key) throw new Error("no Stripe key is set")
-      const { status, body } = await createStripeReader(key)(`payment_intents/${share?.transactionId ?? payment.data?.id}`, {
+      const read = createStripeReader(key, fetch, STRIPE_READ_TIMEOUT_MS, STRIPE_PROVIDER_API_VERSION)
+      const { status, body } = await read(`payment_intents/${share?.transactionId ?? payment.data?.id}`, {
         expand: ["latest_charge"],
       })
       if (status !== 200 || typeof body?.status !== "string") throw new Error(`Stripe answered ${status}`)

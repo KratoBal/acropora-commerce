@@ -1,7 +1,11 @@
+import { readFileSync } from "node:fs"
+import { dirname, join } from "node:path"
+
 const run = jest.fn()
 jest.mock("@medusajs/medusa/core-flows", () => ({ refundPaymentWorkflow: () => ({ run }) }))
 
 import { moneyAfterCancelOperations, orderCancelOperations } from "../order-cancel-guard-operations"
+import { STRIPE_PROVIDER_API_VERSION } from "../stripe-config"
 import { CANCEL_REFUND_NOTE, CANCEL_REFUNDS_NOTED_KEY } from "../order-cancel-guard"
 
 /*
@@ -72,7 +76,10 @@ describe("what Stripe has of a payment", () => {
     expect(await asked(taken(all, { amount: all, amount_refunded: 0 }))).toEqual({ charged: 33490, left: 33490 })
     expect(await asked(taken(all, { amount: all, amount_refunded: 1349000 }))).toEqual({ charged: 33490, left: 20000 })
     expect(await asked(taken(all, { amount: all, amount_refunded: all }))).toEqual({ charged: 33490, left: 0 })
-    expect(String((global.fetch as jest.Mock).mock.calls[0][0])).toContain("expand[]=latest_charge")
+    const [url, init] = (global.fetch as jest.Mock).mock.calls[0]
+    expect(String(url)).toContain("expand[]=latest_charge")
+    // in the version the provider that made the payment uses, not the account's own
+    expect(init.headers["stripe-version"]).toBe(STRIPE_PROVIDER_API_VERSION)
   })
 
   // stage #36: a capture smaller than the hold releases the rest as a refund object
@@ -116,4 +123,9 @@ describe("what Stripe has of a payment", () => {
     await orderCancelOperations({ resolve: () => ({ capturePayment }) } as never, "user_1").bookCharge("pay_1", 33490)
     expect(capturePayment).toHaveBeenCalledWith({ payment_id: "pay_1", amount: 33490, captured_by: "user_1", is_captured: true })
   })
+})
+
+it("the version is the installed provider's own", () => {
+  const base = readFileSync(join(dirname(require.resolve("@medusajs/payment-stripe", { paths: [require.resolve("@medusajs/medusa")] })), "core/stripe-base.js"), "utf8")
+  expect(base).toContain(`DEFAULT_STRIPE_API_VERSION = "${STRIPE_PROVIDER_API_VERSION}"`)
 })
