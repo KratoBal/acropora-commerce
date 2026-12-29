@@ -255,7 +255,11 @@ export function teljesites(
   */
   if (
     bolti ||
-    (!fox?.name && !gls?.name && !mpl?.name && /átvétel/i.test(mod?.name ?? ""))
+    (!fox?.name &&
+      !gls?.name &&
+      !mpl?.name &&
+      (/átvétel/i.test(mod?.name ?? "") ||
+        !!(mod as { bolti_atvetel?: boolean } | undefined)?.bolti_atvetel))
   ) {
     return {
       ...alap,

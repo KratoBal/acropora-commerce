@@ -2,6 +2,8 @@ import { getRendelesMegtekintes } from "@lib/data/cookies"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { retrieveCustomer } from "@lib/data/customer"
 import { retrieveOrder } from "@lib/data/orders"
+import { retrieveModSzovegKulcsok } from "@lib/data/mod-nevek"
+import { modNevekANyelven } from "@lib/util/mod-nevek"
 import { retrievePickupState } from "@lib/data/bolti-resz"
 import type { BoltiResz } from "@lib/util/bolti-resz"
 import { rendelesEsemeny } from "@lib/util/merokod-tetelek"
@@ -73,6 +75,11 @@ export default async function OrderConfirmedPage(props: Props) {
   const talaltPar = par ? await retrieveOrder(par.id).catch(() => null) : null
   const parRendeles = talaltPar && sajat(talaltPar) ? talaltPar : null
 
+  // the delivery methods in the page's language (card acf45cd3)
+  const locale = localeOf(countryCode)
+  const t = await vevoiForditas(locale)
+  const kulcsok = await retrieveModSzovegKulcsok(locale)
+
   return (
     <>
       {/* purchase: one event per order shown (a mixed cart has two); the measurement gate sends it once per order (modules/suti/merokodok.tsx) */}
@@ -81,8 +88,8 @@ export default async function OrderConfirmedPage(props: Props) {
         <MerokodVasarlas esemeny={rendelesEsemeny(parRendeles)} />
       ) : null}
       <OrderCompletedTemplate
-        order={order}
-        par={parRendeles}
+        order={modNevekANyelven(order, kulcsok, t)}
+        par={parRendeles ? modNevekANyelven(parRendeles, kulcsok, t) : null}
         parBolti={par?.bolti ?? false}
         boltiResz={parRendeles ? null : boltiResz}
         countryCode={countryCode}

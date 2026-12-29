@@ -1,5 +1,6 @@
 "use client"
 
+import type { Key } from "@lib/i18n/dictionary"
 import { useLocale, useTranslateFor } from "@lib/i18n/use-translate"
 import {
   carrierName,
@@ -368,7 +369,9 @@ function OrderBlock({
           <li className="flex justify-between gap-x-4 text-acr-slate">
             <span>
               {t("guestOrder.shippingLine", {
-                name: order.shipping.method_name,
+                name: order.shipping.method_name_key
+                  ? t(order.shipping.method_name_key as Key)
+                  : order.shipping.method_name,
               })}
             </span>
             {order.shipping.amount !== undefined && (

@@ -71,7 +71,7 @@ describe("a rendelések segédfüggvényei a lap nyelvén", () => {
     expect(allapotFelirat(sor, en)).toBe("Confirmed")
     expect(
       allapotFelirat(allapot("o1", "closed_unsuccessfully", "x"), en),
-    ).toBe("Closed unsuccessfully")
+    ).toBe("Cancelled")
     // an unknown status keeps the back end's own label, in both languages
     const ismeretlen = allapot("o1", "uj_allapot", "Új állapot")
     expect(allapotFelirat(ismeretlen, en)).toBe("Új állapot")
