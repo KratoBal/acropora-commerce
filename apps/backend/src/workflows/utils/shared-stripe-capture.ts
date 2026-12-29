@@ -164,6 +164,21 @@ export const captureSharedStripePayment = async (
   }
 
   /*
+    THE LINK PAYS BOTH ORDERS (test shop, #22: the sentence named this order's 17300, the link asked 25800). Said only when the pickup
+    order still owes something. The sum only when it is certain: nothing booked on either part, no difference paid on the pickup order,
+    and its total within the hold; the link asks each order's total less what was paid.
+  */
+  const sumIsCertain =
+    shipped.payment.captured === 0 &&
+    pickupPayment?.captured === 0 &&
+    !pickup.other_captured &&
+    pickupAmount === pickup.total
+  const linkNote =
+    pickupAmount > 0
+      ? `A fizetési link a kosár mindkét rendelését együtt fizeti${sumIsCertain ? ` (${shippedAmount + pickupAmount} Ft)` : ""}.`
+      : undefined
+
+  /*
     A REFUSED CAPTURE SAYS WHAT THE PLAIN CARD ORDER'S SAYS (test shop, 2026-12-29: the provider's English words reached the
     operator alone). The amount named is the part of the order being captured, not the whole shared payment (acrobot
     85493), although Stripe takes the two parts in one capture.
@@ -179,6 +194,7 @@ export const captureSharedStripePayment = async (
           reason: errorText(error),
           code: errorCode(error),
           paymentIntentId: typeof shipped.payment?.data?.id === "string" ? shipped.payment.data.id : null,
+          linkNote,
         })
       )
     }
