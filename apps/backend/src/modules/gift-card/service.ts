@@ -96,6 +96,18 @@ export type GiftCardRecall =
   | { action: "spent"; spent: number; code_last4: string }
   | { action: "recalled"; card_disabled: boolean }
 
+/**
+ * When the recall runs. `before_cancel`: the order still stands and its money is here, so a card already paid with is left alone and
+ * stops the cancel. `after_cancel`: the money is back, so the card goes off whatever was paid with it (card 2f06b6cb).
+ */
+export type GiftCardRecallStage = "before_cancel" | "after_cancel"
+
+/** The reason a recalled purchase carries. The first is written BEFORE the cancel, which can still stop, so it does not say "was". */
+const RECALL_REASON: Record<GiftCardRecallStage, string> = {
+  before_cancel: "recalled: the order is being canceled",
+  after_cancel: "recalled: the order was canceled",
+}
+
 type Knex = {
   raw(sql: string, bindings?: unknown[]): Promise<{ rows: Record<string, unknown>[] }>
 }
@@ -542,18 +554,30 @@ class GiftCardModuleService extends MedusaService({ GiftCard, GiftCardTransactio
    * after it and finds the card disabled.
    *
    *   none      the order sold no gift card
-   *   spent     something was paid with it: NOTHING changes here, the caller must not refund
+   *   spent     something was paid with it. Before the cancel NOTHING changes here, and the caller must not refund; after it the card
+   *             is disabled all the same, and the caller names the amount
    *   recalled  the card (if one was issued) is disabled, and the purchase is `void`, so the job issues and mails nothing more
+   *
+   * IT RUNS TWICE: before the refund, and once more after the cancellation (`order-canceled-sold-gift-card.ts`), because the first run
+   * answers `none` for an order the job has not recorded yet, and the job could still issue its card until the order is canceled.
    *
    * A repeat answers the same. A redemption that was given back in full counts as not spent: the balance says so.
    */
   @InjectManager()
-  async recallPurchasedGiftCard(orderId: string, @MedusaContext() sharedContext: Context = {}) {
-    return await this.recall_(orderId, sharedContext)
+  async recallPurchasedGiftCard(
+    orderId: string,
+    stage: GiftCardRecallStage = "before_cancel",
+    @MedusaContext() sharedContext: Context = {}
+  ) {
+    return await this.recall_(orderId, stage, sharedContext)
   }
 
   @InjectTransactionManager()
-  protected async recall_(orderId: string, @MedusaContext() sharedContext: Context = {}): Promise<GiftCardRecall> {
+  protected async recall_(
+    orderId: string,
+    stage: GiftCardRecallStage,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<GiftCardRecall> {
     const knex = this.transaction(sharedContext.transactionManager)
     const purchases = await knex.raw(
       `select id, gift_card_id from gift_card_purchase where order_id = ? and deleted_at is null for update`,
@@ -561,6 +585,7 @@ class GiftCardModuleService extends MedusaService({ GiftCard, GiftCardTransactio
     )
     const purchase = purchases.rows[0]
     if (!purchase) return { action: "none" }
+    let paidWith: GiftCardRecall | null = null
     if (purchase.gift_card_id) {
       const cards = await knex.raw(
         `select initial_amount, balance, code_last4 from gift_card where id = ? and deleted_at is null for update`,
@@ -568,15 +593,16 @@ class GiftCardModuleService extends MedusaService({ GiftCard, GiftCardTransactio
       )
       const card = cards.rows[0]
       const spent = card ? Number(card.initial_amount) - Number(card.balance) : 0
-      if (card && spent > 0) return { action: "spent", spent, code_last4: String(card.code_last4) }
+      if (card && spent > 0) paidWith = { action: "spent", spent, code_last4: String(card.code_last4) }
+      if (paidWith && stage === "before_cancel") return paidWith
       await knex.raw(`update gift_card set status = 'disabled', updated_at = now() where id = ?`, [purchase.gift_card_id])
     }
     await knex.raw(
-      `update gift_card_purchase set state = 'void', next_attempt_at = null, last_error = 'recalled: the order was canceled', updated_at = now()
-       where id = ? and state <> 'void'`,
-      [purchase.id]
+      `update gift_card_purchase set state = 'void', next_attempt_at = null, last_error = ?, updated_at = now()
+       where id = ? and (state <> 'void' or last_error = ?)`,
+      [RECALL_REASON[stage], purchase.id, RECALL_REASON.before_cancel]
     )
-    return { action: "recalled", card_disabled: !!purchase.gift_card_id }
+    return paidWith ?? { action: "recalled", card_disabled: !!purchase.gift_card_id }
   }
 
   /**

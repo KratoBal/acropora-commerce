@@ -25,7 +25,8 @@ import type { UnderPickupLock } from "./parent-cancel"
  *      any refund: the card is disabled, or, when something was already paid
  *      with it, the cancel is refused. Otherwise the buyer has the money and a
  *      card that still pays. The card goes first on purpose: if the refund then
- *      fails, the money is still here and the cancel can be tried again.
+ *      fails, the money is still here and the cancel can be tried again. EVERY stop after that says what happened to the card
+ *      (`cardNote`), also the caller's own, when Medusa's cancel fails after this passed (card 2f06b6cb).
  *
  * Nothing here moves money on its own beyond what the cancel would have
  * refunded anyway.
@@ -61,7 +62,12 @@ export type OrderCancelOperations = {
 }
 
 export type OrderCancelResult =
-  | { action: "pass"; refunded: { paymentId: string; amount: number }[] }
+  | {
+      action: "pass"
+      refunded: { paymentId: string; amount: number }[]
+      /** What the recall did to the gift card the order sold, a sentence with its leading space; none: it sold no card. */
+      cardNote?: string
+    }
   | { action: "refuse"; message: string }
 
 /**
@@ -124,10 +130,22 @@ const prepareLocked = async (
       message: `A rendelés nincs törölve: a benne vett ajándékkártyával (…${recall.code_last4}) már fizettek ${recall.spent} Ft-ot, ezért az ára nem téríthető vissza egyben. A kártyához nem nyúltunk, pénz nem mozdult.`,
     }
   }
-  const cardIsOff = recall.action === "recalled" && recall.card_disabled ? " A kiadott ajándékkártya már ki van kapcsolva." : ""
+  const cardNote =
+    recall.action !== "recalled"
+      ? ""
+      : recall.card_disabled
+        ? " A kiadott ajándékkártya már ki van kapcsolva."
+        : " A benne vett ajándékkártya már nem kerül kiadásra, a lemondást fejezd be."
 
   // before any refund, as the mark below: from here on the pickup order is not to be made
-  await announceCancel()
+  try {
+    await announceCancel()
+  } catch (error) {
+    return {
+      action: "refuse",
+      message: `A rendelés nincs törölve: nem sikerült jelezni a lemondást a rendelés bolti átvételes részének (${(error as Error)?.message ?? error}). Próbáld újra.${cardNote}`,
+    }
+  }
 
   // before any refund: if it cannot be written, nothing has moved and the cancel can be tried again
   if (order.payments.some((payment) => !payment.canceled && payment.captured > 0 && !(payment.outstanding > 0))) {
@@ -136,7 +154,7 @@ const prepareLocked = async (
     } catch (error) {
       return {
         action: "refuse",
-        message: `A rendelés nincs törölve: nem sikerült feljegyezni, hogy a pénz korábban már visszament (${(error as Error)?.message ?? error}). Próbáld újra.`,
+        message: `A rendelés nincs törölve: nem sikerült feljegyezni, hogy a pénz korábban már visszament (${(error as Error)?.message ?? error}). Próbáld újra.${cardNote}`,
       }
     }
   }
@@ -152,9 +170,9 @@ const prepareLocked = async (
         action: "refuse",
         message: `A rendelés nincs törölve: a levont összeg visszatérítése nem sikerült (${(error as Error)?.message ?? error}).${
           refunded.length ? " Ami addig visszatérült, az visszatérült." : ""
-        }${cardIsOff}`,
+        }${cardNote}`,
       }
     }
   }
-  return { action: "pass", refunded }
+  return { action: "pass", refunded, ...(cardNote ? { cardNote } : {}) }
 }

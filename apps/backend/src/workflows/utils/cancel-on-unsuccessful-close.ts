@@ -108,7 +108,7 @@ export const cancelOnUnsuccessfulClose = async (
       MedusaError.Types.NOT_ALLOWED,
       `A rendelés nincs lemondva, ezért nem is zárható le sikertelenül: ${(error as Error)?.message ?? error}.${
         refunded > 0 ? ` Ami addig visszatérült (${refunded}), az visszatérült.` : ""
-      }`
+      }${prepared.cardNote ?? ""}`
     )
   }
   return { action: "canceled", refunded: prepared.refunded }

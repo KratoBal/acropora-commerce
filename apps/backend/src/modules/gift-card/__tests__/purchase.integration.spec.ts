@@ -140,7 +140,7 @@ moduleIntegrationTestRunner<GiftCardModuleService>({
         const { purchaseId, cardId } = await soldCard("order_rec_1")
         expect(await service.recallPurchasedGiftCard("order_rec_1")).toEqual({ action: "recalled", card_disabled: true })
         expect(await cardRow(cardId)).toEqual({ status: "disabled", balance: 10_000 })
-        expect((await purchaseRows("order_rec_1"))[0]).toMatchObject({ state: "void", last_error: "recalled: the order was canceled" })
+        expect((await purchaseRows("order_rec_1"))[0]).toMatchObject({ state: "void", last_error: "recalled: the order is being canceled" })
         await expect(service.redeemGiftCard({ gift_card_id: cardId, amount: 100, reference: "cart_a" })).rejects.toThrow("nem aktív")
         expect(await service.stepGiftCardPurchase({ id: purchaseId, from: "issuing", to: "sent" })).toBe(false)
         expect(await service.recallPurchasedGiftCard("order_rec_1")).toEqual({ action: "recalled", card_disabled: true })
@@ -163,6 +163,40 @@ moduleIntegrationTestRunner<GiftCardModuleService>({
         expect(await service.recallPurchasedGiftCard("order_rec_3")).toEqual({ action: "recalled", card_disabled: false })
         expect(await service.issueGiftCardForPurchase({ id: row.id, now: new Date() })).toBeNull()
         expect(await service.recallPurchasedGiftCard("order_without_card")).toEqual({ action: "none" })
+      })
+
+      // card 2f06b6cb: the job can record and issue between the first recall ("none") and the cancellation
+      it("recall after the cancellation: a card issued meanwhile goes off, and the reason says the order was canceled", async () => {
+        expect(await service.recallPurchasedGiftCard("order_rec_5")).toEqual({ action: "none" })
+        const { purchaseId, cardId } = await soldCard("order_rec_5")
+        expect(await service.recallPurchasedGiftCard("order_rec_5", "after_cancel")).toEqual({ action: "recalled", card_disabled: true })
+        expect(await cardRow(cardId)).toEqual({ status: "disabled", balance: 10_000 })
+        expect((await purchaseRows("order_rec_5"))[0]).toMatchObject({ state: "void", last_error: "recalled: the order was canceled" })
+        expect(await service.stepGiftCardPurchase({ id: purchaseId, from: "issuing", to: "sent" })).toBe(false)
+      })
+
+      it("recall after the cancellation: a card paid with goes off too, the spent part is named, a repeat answers the same", async () => {
+        const { cardId } = await soldCard("order_rec_6")
+        await service.redeemGiftCard({ gift_card_id: cardId, amount: 2_100, reference: "cart_c" })
+        for (let i = 0; i < 2; i++)
+          expect(await service.recallPurchasedGiftCard("order_rec_6", "after_cancel")).toMatchObject({ action: "spent", spent: 2_100 })
+        expect(await cardRow(cardId)).toEqual({ status: "disabled", balance: 7_900 })
+        expect((await purchaseRows("order_rec_6"))[0].state).toBe("void")
+        await expect(service.redeemGiftCard({ gift_card_id: cardId, amount: 100, reference: "cart_d" })).rejects.toThrow("nem aktív")
+      })
+
+      it("the reason follows the cancellation: being canceled, then canceled; another reason for void stays", async () => {
+        await service.recordGiftCardPurchase({ ...RECORD, order_id: "order_rec_7" })
+        const reason = async (orderId: string) => (await purchaseRows(orderId))[0].last_error
+        await service.recallPurchasedGiftCard("order_rec_7")
+        expect(await reason("order_rec_7")).toBe("recalled: the order is being canceled")
+        await service.recallPurchasedGiftCard("order_rec_7", "after_cancel")
+        expect(await reason("order_rec_7")).toBe("recalled: the order was canceled")
+        await service.recordGiftCardPurchase({ ...RECORD, order_id: "order_rec_8" })
+        const [row] = await purchaseRows("order_rec_8")
+        await service.stepGiftCardPurchase({ id: row.id, from: "placed", to: "void", patch: { last_error: "nothing to capture: not_card" } })
+        await service.recallPurchasedGiftCard("order_rec_8", "after_cancel")
+        expect(await reason("order_rec_8")).toBe("nothing to capture: not_card")
       })
 
       it("recall waits for a payment still in progress on the card, and then counts it as spent", async () => {

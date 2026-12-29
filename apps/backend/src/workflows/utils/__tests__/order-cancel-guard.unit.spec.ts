@@ -25,7 +25,7 @@ const order = (over: Partial<CancelOrderFacts> = {}): CancelOrderFacts => ({
   pickupPaymentLive: false,
   ...over,
 })
-const opsFor = (facts: CancelOrderFacts | null, fail?: string, recall: GiftCardRecall | Error = { action: "none" }) => {
+const opsFor = (facts: CancelOrderFacts | null, fail?: string, recall: GiftCardRecall | Error = { action: "none" }, announceFail?: string) => {
   /** every step that moves something, in order */
   const steps: string[] = []
   const refunds: string[] = []
@@ -38,7 +38,11 @@ const opsFor = (facts: CancelOrderFacts | null, fail?: string, recall: GiftCardR
     steps,
     ops: {
       underPickupLock: <T,>(_orderId: string, job: (announce: () => Promise<void>) => Promise<T>) =>
-        job(async () => void (steps.push("announce"), announced.push([...refunds, ...marked]))),
+        job(async () => {
+          if (announceFail) throw new Error(announceFail)
+          steps.push("announce")
+          announced.push([...refunds, ...marked])
+        }),
       load: async () => facts,
       recallGiftCard: async (id: string) => {
         steps.push(`recall ${id}`)
@@ -154,14 +158,19 @@ describe("announcing the cancel to the pickup completion", () => {
 /**
  * AN ORDER THAT SOLD A GIFT CARD (card 2b58b824; measured on the test shop 2026-12-28: refunded, and the card still paid). Red: the
  * refund going before the card is off; money or the pickup announcement moving when the card was spent from or could not be switched
- * off; the recall running for a cancel that is refused anyway; the operator not told that the card is already off.
+ * off; the recall running for a cancel that is refused anyway; the operator not told, at EVERY stop after the recall, that the card is
+ * already off, or that the one not issued yet will not be (card 2f06b6cb); an order without a gift card hearing about one.
  */
 describe("taking back the gift card the order sold", () => {
   const paidCard = order({ payments: [payment({ captured: 5000, outstanding: 5000 })] })
 
   it("switches the card off first, then refunds", async () => {
     const world = opsFor(paidCard, undefined, { action: "recalled", card_disabled: true })
-    expect(await prepareOrderCancel("order_1", world.ops)).toEqual({ action: "pass", refunded: [{ paymentId: "pay_1", amount: 5000 }] })
+    expect(await prepareOrderCancel("order_1", world.ops)).toEqual({
+      action: "pass",
+      refunded: [{ paymentId: "pay_1", amount: 5000 }],
+      cardNote: " A kiadott ajándékkártya már ki van kapcsolva.",
+    })
     expect(world.steps).toEqual(["recall order_1", "announce", "refund pay_1"])
   })
 
@@ -178,14 +187,24 @@ describe("taking back the gift card the order sold", () => {
     expect(world.steps).toEqual(["recall order_1"])
   })
 
-  it("a refund that fails afterwards says that the card is already off, and only then", async () => {
+  const sentBack = order({ payments: [payment({ captured: 5000, outstanding: 0 })] })
+  it.each([
+    ["the refund fails", paidCard, /levont összeg visszatérítése nem sikerült \(down\)\./, undefined],
+    ["the earlier refund cannot be noted", sentBack, /korábban már visszament \(down\)\. Próbáld újra\./, undefined],
+    ["the pickup part cannot be told", paidCard, /bolti átvételes részének \(cart down\)\. Próbáld újra\./, "cart down"],
+  ])("when %s, the sentence ends with what happened to the card", async (_name, facts, stop, announceFail) => {
     const said = async (recall: GiftCardRecall) => {
-      const result = await prepareOrderCancel("order_1", opsFor(paidCard, "Stripe refused", recall).ops)
+      const world = opsFor(facts, "down", recall, announceFail)
+      const result = await prepareOrderCancel("order_1", world.ops)
+      expect(world.refunds).toEqual([])
       return result.action === "refuse" ? result.message : ""
     }
-    expect(await said({ action: "recalled", card_disabled: true })).toMatch(/Stripe refused.*ajándékkártya már ki van kapcsolva/)
-    expect(await said({ action: "recalled", card_disabled: false })).not.toContain("ajándékkártya")
-    expect(await said({ action: "none" })).not.toContain("ajándékkártya")
+    const withNote = (note: string) => new RegExp(`${stop.source}${note}$`)
+    expect(await said({ action: "recalled", card_disabled: true })).toMatch(withNote(" A kiadott ajándékkártya már ki van kapcsolva\\."))
+    expect(await said({ action: "recalled", card_disabled: false })).toMatch(
+      withNote(" A benne vett ajándékkártya már nem kerül kiadásra, a lemondást fejezd be\\.")
+    )
+    expect(await said({ action: "none" })).toMatch(withNote(""))
   })
 
   it.each([
