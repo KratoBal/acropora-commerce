@@ -12,6 +12,10 @@ import { medusaOrderQueryLoader } from "../../../services/order-query-medusa-loa
  * every `/admin` route. Invoicing and parcels are the OS's own records, so
  * `invoice_status` stays null here.
  *
+ * With `order_id` it answers with that one order's row, the same as on its page.
+ * The OS's order page needs the customer signals of one order, and read the whole
+ * list for them: five seconds at a thousand orders (card 52fe30b1).
+ *
  * The query is checked here, not in `middlewares.ts`, so this read touches no
  * shared file.
  */
@@ -19,6 +23,7 @@ export const AdminGetOrderOverviewParams = z
   .object({
     limit: z.coerce.number().int().min(1).max(100).default(50),
     offset: z.coerce.number().int().min(0).default(0),
+    order_id: z.string().startsWith("order_").max(64).optional(),
   })
   .strict()
 
