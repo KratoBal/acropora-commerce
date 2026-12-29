@@ -71,6 +71,32 @@ describe("the names in the order mail", () => {
     expect(shipped!.method_name).toBe(name)
   })
 
+  // 9e7194e8: the fee line's stored title is Hungarian, and the English mail printed it
+  it.each([
+    ["en", "Cash on delivery fee"],
+    ["hu", "Utánvét kezelési díj"],
+  ] as const)("a %s order: the cash on delivery fee's line in the order's language", async (locale, title) => {
+    const base = order(locale)
+    const withFee = {
+      ...base,
+      items: [
+        ...base.items,
+        {
+          id: "i_fee",
+          title: "Utánvét kezelési díj",
+          product_title: "",
+          variant_title: "",
+          quantity: 1,
+          total: 450,
+          original_total: 450,
+          metadata: { acropora_line_item_kind: "fee", fee_type: "cash_on_delivery" },
+        },
+      ],
+    }
+    const loaded = await orderMailOperations(containerWith(withFee)).loadOrder("order_1")
+    expect(loaded!.items.map((item) => item.title)).toEqual(["Szárazkő (élőkőből) /kg", title])
+  })
+
   it("every delivery option the shop knows has its English name; an unknown one keeps its own", () => {
     const env = {
       ACROPORA_SO_MPL_HOME: "so_mpl_home",
