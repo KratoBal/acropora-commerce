@@ -51,6 +51,8 @@ export type RefundedPayment = {
   refunds: ShopRefund[]
   /** The refunds of this payment that are noted on its order as failed. */
   noted: string[]
+  /** What a person sent back by hand on its order; the shop's records do not have it, Stripe may (a refund started in its dashboard). */
+  handSettled: number
 }
 
 export type FailedRefundNote = {
@@ -99,7 +101,11 @@ export type FailedRefund = { refundId: string; stripeId: string; amount: number 
 export type FailedRefundFinding = {
   failed: FailedRefund[]
   unexplained: number
-  /** Failed refunds of a mixed cart's payment that a refund made by hand at Stripe covers up: whose money that one was is not known. */
+  /**
+   * Failed refunds that money sent back by hand covers up, so that Stripe does not have more than the shop thinks: a refund started at Stripe
+   * on a mixed cart's payment (whose money that was is not known), or a hand settlement of this order (it may have gone through Stripe, and
+   * then this failure is not made good; or by bank transfer, and then it is). Never marked, only said.
+   */
   hidden: FailedRefund[]
 }
 
@@ -127,10 +133,12 @@ export const findFailedRefunds = (payment: RefundedPayment, stripe: StripeRefund
     failed.push({ refundId: record.id, stripeId: refund.id, amount: record.amount })
     more -= record.amount
   }
-  const hidden = !(payment.shared && nameless > NOTHING)
+  const hidden = !(payment.shared ? nameless > NOTHING : payment.handSettled > NOTHING)
     ? []
     : stripe.refunds.flatMap((refund): FailedRefund[] => {
-        const record = refund.failed && refund.payment === payment.id && records.find((row) => row.id === refund.record)
+        const record =
+          refund.failed &&
+          records.find((row) => (payment.shared ? refund.payment === payment.id && row.id === refund.record : Math.abs(row.amount - refund.amount) < NOTHING))
         return record ? [{ refundId: record.id, stripeId: refund.id, amount: record.amount }] : []
       })
   return { failed, unexplained: more > NOTHING ? Math.round(more * 100) / 100 : 0, hidden }
@@ -291,7 +299,7 @@ export const checkFailedRefunds = async (
     }
     if (found.hidden.length)
       ops.logError(
-        `Order ${payment.orderId}: the bank sent a refund of a mixed cart back (${found.hidden.map((refund) => refund.stripeId).join(", ")}), and somebody refunded by hand on the same payment at Stripe; whose money that was is not known here, look at it in Stripe`
+        `Order ${payment.orderId}: the bank sent a refund back (${found.hidden.map((refund) => refund.stripeId).join(", ")}), and money sent back by hand covers it up; the shop cannot tell what that was for, look at it in Stripe`
       )
   }
   return report

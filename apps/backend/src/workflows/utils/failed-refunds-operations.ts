@@ -13,6 +13,7 @@ import {
   type RefundedPayment,
   type StripeRefundView,
 } from "./failed-refunds"
+import { handSettledAmount } from "./hand-refund-mark"
 import { orderPaymentLock } from "./order-payment/lock"
 import { STRIPE_PROVIDER_API_VERSION, STRIPE_PROVIDER_ID } from "./stripe-config"
 import { majorUnit } from "./stripe-settlement/feed"
@@ -104,6 +105,7 @@ export const failedRefundOperations = (container: MedusaContainer): FailedRefund
             .filter(Boolean)
             .map((refund: any) => ({ id: refund.id, amount: Number(refund.amount), createdAt: new Date(refund.created_at).getTime() })),
           noted: failedRefundNotesOf(order?.metadata).filter((note) => note.payment_id === payment.id).map((note) => note.refund_id),
+          handSettled: handSettledAmount(order?.metadata?.[GIVEN_BACK_METADATA_KEY]),
         },
       ]
     })

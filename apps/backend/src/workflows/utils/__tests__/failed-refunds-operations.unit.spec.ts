@@ -56,7 +56,7 @@ describe("Stripe's answer", () => {
   it("the released part of a hold is told apart from a refund", () => {
     const view = stripeRefundView(RELEASED, "pay_1", false)
     expect(view).toMatchObject({ taken: 600, released: 400, refunded: 400 })
-    const payment = { id: "pay_1", orderId: "o", intentId: "pi", shared: false, outstanding: 600, refunds: [], noted: [] }
+    const payment = { id: "pay_1", orderId: "o", intentId: "pi", shared: false, outstanding: 600, refunds: [], noted: [], handSettled: 0 }
     expect(findFailedRefunds(payment, view)).toMatchObject({ failed: [], unexplained: 0 })
   })
 
@@ -101,7 +101,7 @@ describe("the shop's side", () => {
         ],
       },
     ],
-    payment_collection: [{ id: "col_1", order: { id: "order_1", metadata: { card_refunds_sent_back: [NOTE] } }, payments: [{ refunds: [{ id: "ref_1", amount: 3000 }, { id: "ref_2", amount: 500 }] }] }],
+    payment_collection: [{ id: "col_1", order: { id: "order_1", metadata: { card_refunds_sent_back: [NOTE], [GIVEN_BACK_METADATA_KEY]: { captured_unrefunded: 700, settled_at: "t" } } }, payments: [{ refunds: [{ id: "ref_1", amount: 3000 }, { id: "ref_2", amount: 500 }] }] }],
     order: [
       {
         id: "order_1",
@@ -145,7 +145,7 @@ describe("the shop's side", () => {
         },
       })[key],
   }
-  const PAYMENT = { id: "pay_1", orderId: "order_1", intentId: "pi_1", shared: false, outstanding: 1500, refunds: [], noted: [] }
+  const PAYMENT = { id: "pay_1", orderId: "order_1", intentId: "pi_1", shared: false, outstanding: 1500, refunds: [], noted: [], handSettled: 0 }
   const FAILED = { refundId: "ref_1", stripeId: "re_1", amount: 3000 }
 
   beforeEach(() => {
@@ -168,6 +168,7 @@ describe("the shop's side", () => {
           { id: "ref_2", amount: 500, createdAt: Date.parse("2026-12-29T11:00:00Z") },
         ],
         noted: ["ref_1"],
+        handSettled: 700,
       },
     ])
     expect(asked[0].filters).toEqual({ created_at: { $gte: since } })

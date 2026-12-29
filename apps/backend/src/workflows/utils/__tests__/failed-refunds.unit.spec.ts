@@ -25,6 +25,7 @@ const payment = (over: Partial<RefundedPayment> = {}): RefundedPayment => ({
   outstanding: 0,
   refunds: [{ id: "ref_1", amount: 33490, createdAt: 1000 }],
   noted: [],
+  handSettled: 0,
   ...over,
 })
 const refund = (over: Partial<StripeRefundFacts> = {}): StripeRefundFacts => ({
@@ -75,6 +76,16 @@ describe("which refund failed", () => {
       unexplained: 0,
       hidden: [],
     })
+  })
+
+  // 10000 taken; the shop sent 2000, a person the other 8000; then the 2000 failed
+  it("a failure on an order with a hand settlement: found beside a bank transfer, only signalled beside a refund at Stripe", () => {
+    const shop = payment({ outstanding: 8000, refunds: [{ id: "ref_1", amount: 2000, createdAt: 1000 }], handSettled: 8000 })
+    const back = refund({ amount: 2000 })
+    const name = { refundId: "ref_1", stripeId: "re_1", amount: 2000 }
+    expect(findFailedRefunds(shop, stripe({ taken: 10000, refunds: [back] }))).toEqual({ failed: [name], unexplained: 0, hidden: [] })
+    const atStripe = stripe({ taken: 10000, refunded: 8000, refunds: [back, refund({ id: "re_hand", amount: 8000, failed: false })] })
+    expect(findFailedRefunds(shop, atStripe)).toEqual({ failed: [], unexplained: 0, hidden: [name] })
   })
 
   it("does not take the hold's released part for money that is here, or for a refund", () => {
@@ -432,7 +443,7 @@ describe("the round", () => {
         w.errors.length = 0
         await checkFailedRefunds(w.ops, { write: true })
         expect(w.notes.order_1).toHaveLength(1)
-        expect(w.errors.join()).toContain(shared ? "whose money that was is not known" : "no failed refund explains it")
+        expect(w.errors.join()).toContain(shared ? "money sent back by hand covers it up" : "no failed refund explains it")
       }
     })
 
