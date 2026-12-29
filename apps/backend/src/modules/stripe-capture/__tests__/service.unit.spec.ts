@@ -64,6 +64,32 @@ describe("AcroporaStripeService.capturePayment", () => {
     expect(out.data.amount_received).toBe(900_000)
   })
 
+  /*
+    A HOLD STRIPE LET EXPIRE (test shop, 2026-12-29): its intent is `canceled` with `expired`. Only that reason says so;
+    a released or called-off intent is canceled too, and must not be told it expired.
+  */
+  it("names an expired authorization, and only that canceled reason", async () => {
+    const refusal = (cancellation_reason: string | null) => {
+      const { service, capture } = make({ intent: { status: "canceled", cancellation_reason, amount_capturable: 0 } })
+      return service
+        .capturePayment({ data: { id: "pi_1" }, context: { idempotency_key: "capt_1" } })
+        .then(
+          () => null,
+          (error: Error & { code?: string }) => ({ message: error.message, code: error.code, calls: capture.mock.calls.length })
+        )
+    }
+    expect(await refusal("expired")).toEqual({
+      message: expect.stringContaining("has already expired"),
+      code: "charge_expired_for_capture",
+      calls: 0,
+    })
+    for (const reason of ["requested_by_customer", "abandoned", null]) {
+      const other = await refusal(reason)
+      expect(other!.message).toContain("(status canceled)")
+      expect(other!.message).not.toContain("expired")
+    }
+  })
+
   it("the whole amount when nothing dropped out", async () => {
     const { service, capture } = make({ amount: 12000 })
     await service.capturePayment({ data: { id: "pi_1" }, context: { idempotency_key: "capt_1" } })
@@ -299,6 +325,7 @@ describe("capturing the shared Stripe payment", () => {
     status: string
     metadata?: Record<string, string>
     capturable?: number
+    cancellationReason?: string
   }) => {
     const service = new AcroporaStripeService(
       { captureService: { retrieve: jest.fn(async () => ({ id: "capt_1", ...opts.record })) } },
@@ -309,6 +336,7 @@ describe("capturing the shared Stripe payment", () => {
         retrieve: jest.fn(async () => ({
           id: "pi_joint",
           status: opts.status,
+          cancellation_reason: opts.cancellationReason,
           currency: "huf",
           amount_capturable: opts.capturable ?? 2_195_000,
           metadata: opts.metadata ?? {},
@@ -321,6 +349,22 @@ describe("capturing the shared Stripe payment", () => {
     return { service, stripe }
   }
   const PARTS = { total: 2_100_000, parts: { pay_ship: 400_000, pay_pick: 1_700_000 } }
+
+  it("an expired shared hold is named as expired, not as a payment for two orders", async () => {
+    const { service, stripe } = make({
+      record: { amount: 4000, payment_id: "pay_ship" },
+      status: "canceled",
+      cancellationReason: "expired",
+      capturable: 0,
+    })
+    await expect(
+      service.capturePayment({
+        data: { id: "pi_joint", stripe_share: SHARE, stripe_capture_parts: PARTS },
+        context: { idempotency_key: "capt_1" },
+      })
+    ).rejects.toThrow("has already expired")
+    expect(stripe.paymentIntents.capture).not.toHaveBeenCalled()
+  })
 
   it("without the parts, a shared payment is not captured (one order alone)", async () => {
     const { service, stripe } = make({ record: { amount: 4950, payment_id: "pay_ship" }, status: "requires_capture" })

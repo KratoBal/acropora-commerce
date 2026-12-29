@@ -46,6 +46,24 @@ type StripeIntent = {
   currency: string
   amount_capturable: number
   amount_received: number
+  /** Why a canceled intent was canceled; `expired` when the authorization ran out. */
+  cancellation_reason?: string | null
+}
+
+/**
+ * A HOLD STRIPE LET EXPIRE IS NAMED, BEFORE ANY OTHER REFUSAL (test shop, 2026-12-29). An expired intent is `canceled`,
+ * so the capture was refused as "status canceled", which names no cause and gave the operator no advice. Only the
+ * `expired` reason says it: a released or canceled order's intent is `canceled` too. Nothing was taken (a canceled intent
+ * never captured). The words and the code are what `captureRefusalSentence` reads.
+ */
+const refuseExpiredHold = (intent: { status: string; cancellation_reason?: string | null }) => {
+  if (intent.status === "canceled" && intent.cancellation_reason === "expired") {
+    throw new MedusaError(
+      MedusaError.Types.NOT_ALLOWED,
+      "The authorization of this card payment has already expired (status canceled): nothing was taken",
+      "charge_expired_for_capture"
+    )
+  }
 }
 
 type CaptureRecords = {
@@ -245,6 +263,7 @@ export default class AcroporaStripeService extends StripeProviderService {
     const paymentId = record.payment_id
     const stripe = (this as any).stripe_
     const intent = await stripe.paymentIntents.retrieve(share.transactionId)
+    refuseExpiredHold(intent)
     const units = smallestUnit(Number(record.amount), intent.currency)
     const parts = data[STRIPE_CAPTURE_PARTS_KEY] as StripeCaptureParts | undefined
     const kept = { ...data, [STRIPE_SHARE_KEY]: share }
@@ -318,6 +337,7 @@ export default class AcroporaStripeService extends StripeProviderService {
     })
     const stripe = (this as any).stripe_
     const intent: StripeIntent = await stripe.paymentIntents.retrieve(id)
+    refuseExpiredHold(intent)
     const units = smallestUnit(Number(record.amount), intent.currency)
 
     if (intent.status === "succeeded") {

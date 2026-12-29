@@ -1,3 +1,4 @@
+import { errorText } from "./error-text";
 import { MedusaError } from "@medusajs/framework/utils";
 
 import { buildProviderRoleMap, resolvePaymentRole } from "./payment-providers";
@@ -48,7 +49,7 @@ export const capturePayAtStorePayment = async (
   try {
     await ops.capture(payment.id, owed);
   } catch (error) {
-    const reason = (error instanceof Error ? error.message : String(error))
+    const reason = errorText(error)
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 200);
