@@ -2,6 +2,7 @@ import { MedusaError } from "@medusajs/framework/utils"
 
 import { noteMoneyAfterCancel, type MoneyAfterCancelOperations } from "./money-after-cancel"
 import { prepareOrderCancel, type OrderCancelOperations } from "./order-cancel-guard"
+import { errorText } from "./error-text"
 
 /**
  * "SIKERTELENÜL LEZÁRT" CANCELS THE ORDER (card dfb79916; acrobot 60859, option A, measured on the test shop 2026-11-24).
@@ -116,7 +117,7 @@ export const cancelOnUnsuccessfulClose = async (
     const refunded = prepared.refunded.reduce((total, row) => total + row.amount, 0)
     throw new MedusaError(
       MedusaError.Types.NOT_ALLOWED,
-      `A rendelés nincs lemondva, ezért nem is zárható le sikertelenül: ${(error as Error)?.message ?? error}.${
+      `A rendelés nincs lemondva, ezért nem is zárható le sikertelenül: ${errorText(error)}.${
         refunded > 0 ? ` Ami addig visszatérült (${refunded}), az visszatérült.` : ""
       }${prepared.cardNote ?? ""}`
     )

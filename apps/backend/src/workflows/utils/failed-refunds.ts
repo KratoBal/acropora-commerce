@@ -1,4 +1,5 @@
 import { handSettledAmount, openAmount, reopenedMark, type HandRefundMark } from "./hand-refund-mark"
+import { errorText } from "./error-text"
 
 /**
  * A CARD REFUND THAT FAILS LATER (card 909d3764). Stripe says "succeeded" at once, and the bank may send the money back afterwards.
@@ -198,8 +199,6 @@ export type FailedRefundReport = {
   notWritten: FailedRefundRow[]
 }
 
-const text = (error: unknown) => String((error as { message?: unknown } | null | undefined)?.message ?? error)
-
 /** What a finding puts on its order, in writes the next round can finish. `write: false` tells the same without any of them. */
 const putOnOrder = async (ops: FailedRefundOperations, payment: RefundedPayment, found: FailedRefundFinding, write: boolean, now: Date) => {
   const done = { marked: [] as FailedRefund[], noted: [] as FailedRefund[] }
@@ -255,7 +254,7 @@ export const checkFailedRefunds = async (
     } catch (error) {
       silent += 1
       report.unseen.push(payment.id)
-      ops.logError(`Failed refunds: Stripe was not readable for payment ${payment.id} of order ${payment.orderId} (${text(error)})`)
+      ops.logError(`Failed refunds: Stripe was not readable for payment ${payment.id} of order ${payment.orderId} (${errorText(error)})`)
       continue
     }
 
@@ -287,7 +286,7 @@ export const checkFailedRefunds = async (
         }
       } catch (error) {
         report.notWritten.push(row(total(found.failed)))
-        ops.logError(`Order ${payment.orderId}: a failed refund of ${total(found.failed)} could not be written on it (${text(error)}); the next round tries again`)
+        ops.logError(`Order ${payment.orderId}: a failed refund of ${total(found.failed)} could not be written on it (${errorText(error)}); the next round tries again`)
       }
     }
 
