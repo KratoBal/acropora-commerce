@@ -43,7 +43,8 @@ const opsFor = (side: CapturePaymentSide | null, fails = false) => {
     loadPair: async () => (side ? { shipped: side, pickup: null } : null),
     setPaymentData: async () => undefined,
     capture: async (id, amount) => {
-      if (fails) throw new Error("capture boom\n  at somewhere");
+      // the capture runs in a Medusa workflow, which rethrows a plain object, not an Error
+      if (fails) throw { message: "capture boom\n  at somewhere", name: "Error" };
       log.push(`capture ${id} ${amount}`);
     },
   };

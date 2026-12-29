@@ -5,6 +5,7 @@ import {
   storedOrderPaymentOf,
 } from "./state"
 import { PARENT_ORDER_METADATA_KEY } from "../split-completion"
+import { errorText } from "../error-text"
 
 /**
  * THE LINK'S DEADLINES (brief, point 6; acrobot 26483, decision 2): an
@@ -129,7 +130,7 @@ export const runPaymentDeadlines = async (
     } catch (error) {
       report.failed.push(candidate.order_id)
       ops.log(
-        `Order ${candidate.order_id}: the payment deadline step "${step}" failed: ${error instanceof Error ? error.message : String(error)}`
+        `Order ${candidate.order_id}: the payment deadline step "${step}" failed: ${errorText(error)}`
       )
     }
   }

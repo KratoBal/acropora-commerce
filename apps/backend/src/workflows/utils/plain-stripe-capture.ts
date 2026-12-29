@@ -1,6 +1,7 @@
 import { MedusaError } from "@medusajs/framework/utils"
 
 import { stripeShareFactsOf } from "../../modules/stripe-capture/share"
+import { errorCode, errorText } from "./error-text"
 import { refuseWhileEditing } from "./order-edit-hold"
 import { guardAdminCapture } from "./admin-capture-guard"
 import { DIFFERENCE_UNPAID, differenceOverpaid } from "./order-payment/state"
@@ -21,12 +22,19 @@ import { STRIPE_PROVIDER_ID } from "./stripe-config"
  * characters). THE HEAD IS NEUTRAL ("hibát jelzett"): "the levonás nem történt meg" stands only in the two known branches, where it is true
  * (barracuda 61130). The status did not change in any of them (the capture runs before the status step).
  */
-export const captureRefusalSentence = (input: { owed: number; reason: string; paymentIntentId: string | null }): string => {
+export const captureRefusalSentence = (input: {
+  owed: number
+  reason: string
+  /** Stripe's error code, when the thrown value carries one: it names the cause as surely as the text does. */
+  code?: string
+  paymentIntentId: string | null
+}): string => {
+  const cause = `${input.code ?? ""} ${input.reason}`
   const reason = input.reason.replace(/\s+/g, " ").trim().slice(0, 200)
   const head = `A kártyás levonás (${input.owed} Ft) hibát jelzett, a rendelés állapota nem változott. A szolgáltató válasza: ${reason || "nincs"}.`
-  if (/charge_expired_for_capture|has already expired|expired for capture/i.test(input.reason))
+  if (/charge_expired_for_capture|has already expired|expired for capture/i.test(cause))
     return `${head} A zárolás lejárt, a levonás nem történt meg: küldj a rendelés oldalán fizetési linket.`
-  if (/card_declined|was declined/i.test(input.reason))
+  if (/card_declined|was declined/i.test(cause))
     return `${head} A kártyát elutasították, a levonás nem történt meg: kérd a vevőt, hogy másik kártyával fizessen.`
   return `${head} Nem tudjuk, hogy az összeg a vevő kártyájáról lejött-e (a hiba a szolgáltató sikere UTÁN is jöhetett): nézd meg a Stripe-ban a fizetést${
     input.paymentIntentId ? ` (${input.paymentIntentId})` : ""
@@ -118,7 +126,8 @@ export const capturePlainStripePayment = async (
       MedusaError.Types.NOT_ALLOWED,
       captureRefusalSentence({
         owed,
-        reason: error instanceof Error ? error.message : String(error),
+        reason: errorText(error),
+        code: errorCode(error),
         paymentIntentId: typeof payment.data?.id === "string" ? payment.data.id : null,
       })
     )
