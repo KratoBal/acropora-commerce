@@ -56,6 +56,8 @@ export type RefundedPayment = {
   noted: string[]
   /** The refunds AT STRIPE whose failure is on the order's mark and off the shop's records: their story is over. */
   writtenOff?: string[]
+  /** The refunds AT STRIPE that are looked for first when several could be the missing one: `lookedForFirst`. */
+  first?: string[]
   /** What a person sent back by hand on its order; the shop's records do not have it, Stripe may (a refund started in its dashboard). */
   handSettled: number
 }
@@ -163,10 +165,11 @@ export const findFailedRefunds = (payment: RefundedPayment, stripe: StripeRefund
   const apart = (row: ShopRefund, refund: StripeRefundFacts) => Math.abs(row.createdAt - refund.createdAt)
   // a refund of the shop is made at Stripe within moments of its record; one a person made at Stripe has no record, and looks for one last
   const nearest = (refund: StripeRefundFacts) => Math.min(...payment.refunds.filter((row) => fits(row, refund)).map((row) => apart(row, refund)))
+  const first = (refund: StripeRefundFacts) => !!payment.first?.includes(refund.id)
   const failures = stripe.refunds
     .filter((refund) => refund.failed && !payment.writtenOff?.includes(refund.id))
     .map((refund) => ({ refund, gap: nearest(refund) }))
-    .sort((a, b) => (a.gap === b.gap ? 0 : a.gap - b.gap))
+    .sort((a, b) => Number(first(b.refund)) - Number(first(a.refund)) || (a.gap === b.gap ? 0 : a.gap - b.gap))
     .map(({ refund }) => refund)
   /** Is the record that of a refund that went through? */
   const wentThrough = (row: ShopRefund, refund: StripeRefundFacts) => !refund.record && live.some((other) => fits(row, other) && apart(row, other) < apart(row, refund))
@@ -210,6 +213,16 @@ export const writtenOffAtStripe = (mark: unknown, records: readonly { id: string
   Object.entries((mark as { failed_at_stripe?: Record<string, string> } | null | undefined)?.failed_at_stripe ?? {})
     .filter(([refundId]) => !records.some((row) => row.id === refundId))
     .map(([, stripeId]) => stripeId)
+
+/**
+ * The failures that are SURELY missing at Stripe: one a person made good by bank transfer (Stripe never sees that money), and one that is on the
+ * mark while its record still counts (a round cut in half). Of two equal failures with one sent again at Stripe, the wrong one would be named
+ * without this, and the customer paid twice (barracuda 86298).
+ */
+export const lookedForFirst = (mark: unknown, notes: readonly FailedRefundNote[]): string[] => [
+  ...notes.filter((note) => sentParts(note).length).map((note) => note.stripe_id),
+  ...Object.values((mark as { failed_at_stripe?: Record<string, string> } | null | undefined)?.failed_at_stripe ?? {}),
+]
 
 /**
  * The hand-refund mark of a called-off order with a failed refund's amount on it; `null` when the refund is on it already. An amount still

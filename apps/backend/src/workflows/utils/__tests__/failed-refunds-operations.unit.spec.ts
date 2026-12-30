@@ -169,6 +169,7 @@ describe("the shop's side", () => {
         ],
         noted: ["ref_1"],
         writtenOff: ["re_gone"],
+        first: ["re_gone", "re_half"],
         handSettled: 700,
       },
     ])

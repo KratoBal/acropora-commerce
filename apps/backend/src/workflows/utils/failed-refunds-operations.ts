@@ -8,6 +8,7 @@ import { isCalledOff } from "./called-off"
 import { GIVEN_BACK_METADATA_KEY } from "./cancel-on-unsuccessful-close"
 import {
   FAILED_REFUND_NOTES_KEY,
+  lookedForFirst,
   reopenNote,
   settleNote,
   writtenOffAtStripe,
@@ -96,6 +97,8 @@ export const failedRefundOperations = (container: MedusaContainer): FailedRefund
     return payments.flatMap((payment: any): RefundedPayment[] => {
       const order = orderOf.get(payment.payment_collection_id)
       const orderId = order?.id
+      const mark = order?.metadata?.[GIVEN_BACK_METADATA_KEY]
+      const notes = failedRefundNotesOf(order?.metadata)
       const share = stripeShareFactsOf(payment.data)
       const intentId = share?.transactionId ?? payment.data?.id
       if (!orderId || typeof intentId !== "string") return []
@@ -109,9 +112,10 @@ export const failedRefundOperations = (container: MedusaContainer): FailedRefund
           refunds: (payment.refunds ?? [])
             .filter(Boolean)
             .map((refund: any) => ({ id: refund.id, amount: Number(refund.amount), createdAt: new Date(refund.created_at).getTime() })),
-          noted: failedRefundNotesOf(order?.metadata).filter((note) => note.payment_id === payment.id).map((note) => note.refund_id),
-          writtenOff: writtenOffAtStripe(order?.metadata?.[GIVEN_BACK_METADATA_KEY], (payment.refunds ?? []).filter(Boolean)),
-          handSettled: handSettledAmount(order?.metadata?.[GIVEN_BACK_METADATA_KEY]),
+          noted: notes.filter((note) => note.payment_id === payment.id).map((note) => note.refund_id),
+          writtenOff: writtenOffAtStripe(mark, (payment.refunds ?? []).filter(Boolean)),
+          first: lookedForFirst(mark, notes),
+          handSettled: handSettledAmount(mark),
         },
       ]
     })

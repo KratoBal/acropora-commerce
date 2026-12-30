@@ -7,6 +7,7 @@ import {
   markWithFailedRefund,
   reopenNote,
   settleNote,
+  lookedForFirst,
   writtenOffAtStripe,
   type FailedRefund,
   type FailedRefundNote,
@@ -297,6 +298,7 @@ describe("the round", () => {
     const seen = (row: RefundedPayment) => ({
       ...structuredClone(row),
       writtenOff: writtenOffAtStripe(marks[row.orderId], row.refunds),
+      first: lookedForFirst(marks[row.orderId], notes[row.orderId] ?? []),
       handSettled: row.handSettled + handSettledAmount(marks[row.orderId]),
       noted: (notes[row.orderId] ?? []).filter((note) => note.payment_id === row.id).map((note) => note.refund_id),
     })
@@ -617,6 +619,58 @@ describe("the round", () => {
       await round(w)
       expect(w.marks.order_1).toMatchObject({ captured_unrefunded: 1000 })
       expect(w.marks.order_1).not.toHaveProperty("settled_before")
+    })
+
+    // barracuda 86298. RED when: of two equal failures the nearer in time is named, not the one that went by transfer: the customer is paid twice
+    it.each([
+      [0, "live", "at_stripe"],
+      [1, "live", "at_stripe"],
+      [0, "called off", "at_stripe"],
+      [1, "called off", "at_stripe"],
+      [0, "live", null],
+      [1, "live", null],
+      [0, "called off", null],
+      [1, "called off", null],
+    ] as const)("two equal failures, number %s transferred, the other one sent back at Stripe: no money is asked for (%s, %s)", async (which, state, other) => {
+      const rows = [
+        { id: "ref_1", amount: 1000, createdAt: 1000 },
+        { id: "ref_2", amount: 1000, createdAt: 500_000 },
+      ]
+      // the first one is the nearer in time to its record
+      const failures = [refund({ amount: 1000, createdAt: 1000 }), refund({ id: "re_2", amount: 1000, createdAt: 502_000 })]
+      const views: Record<string, StripeRefundView> = { pay_1: stripe({ taken: 10000, refunds: failures }) }
+      const w = world({ live: true, payments: [payment({ outstanding: 8000, refunds: rows })], views })
+      await round(w)
+      const answer = (index: number, how: "transferred" | "at_stripe") => {
+        const { refund_id, stripe_id } = w.notes.order_1.find((note) => note.refund_id === rows[index].id) as FailedRefundNote
+        w.notes.order_1 = settleNote(w.notes.order_1, { refund_id, stripe_id, covered: false, how, by: "Kati", reason: "r" }, new Date("2026-12-30T10:00:00Z")) as FailedRefundNote[]
+      }
+      answer(which, "transferred")
+      if (other) answer(1 - which, other)
+      views.pay_1 = stripe({ taken: 10000, refunded: 1000, refunds: [refund({ id: "re_hand", amount: 1000, createdAt: 900_000, failed: false }), ...failures] })
+      w.errors.length = 0
+      if (state === "called off") w.order.live = false
+      await round(w)
+      await round(w)
+      // called off, the mark carries money sent by hand, and the shop cannot tell what that covers: one look in Stripe is asked for, no money
+      const open = (w.notes.order_1 ?? []).filter((note) => !note.settled)
+      expect(open.map((note) => [note.refund_id, note.covered])).toEqual(state === "live" ? [] : [[rows[1 - which].id, true]])
+      expect(w.marks.order_1?.captured_unrefunded ?? 0).toBe(0)
+      expect(w.errors.filter((line) => /twice|the order is live/.test(line))).toEqual([])
+    })
+
+    it("a round cut in half takes up the refund it marked, not its equal twin", async () => {
+      const rows = [
+        { id: "ref_1", amount: 1000, createdAt: 1000 },
+        { id: "ref_2", amount: 1000, createdAt: 500_000 },
+      ]
+      const failures = [refund({ amount: 1000, createdAt: 1000 }), refund({ id: "re_2", amount: 1000, createdAt: 502_000 })]
+      const views = { pay_1: stripe({ taken: 10000, refunded: 1000, refunds: [refund({ id: "re_hand", amount: 1000, createdAt: 900_000, failed: false }), ...failures] }) }
+      const w = world({ payments: [payment({ outstanding: 8000, refunds: rows })], views })
+      w.marks.order_1 = { captured_unrefunded: 1000, failed_refunds: ["ref_2"], failed_at_stripe: { ref_2: "re_2" } }
+      await round(w)
+      expect(w.marks.order_1).toMatchObject({ captured_unrefunded: 1000, failed_refunds: ["ref_2"] })
+      expect(w.payments.get("pay_1")!.refunds.map((row) => row.id)).toEqual(["ref_1"])
     })
 
     it("refunded again in the shop, then called off: what is still missing is asked for in full", async () => {
