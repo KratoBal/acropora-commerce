@@ -8,18 +8,16 @@ import type { MarkaSor } from "@lib/util/marka-szuro"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import type { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 
-import A2Kartya from "@modules/products/components/related-products/a2-kartya"
 import NemregNezted from "@modules/products/components/nemreg-nezted"
 
-import EloAllatKartya from "./elo-allat-kartya"
 import KategoriaCsempek from "./kategoria-csempek"
+import ListaKartya, { A2_RACS } from "./lista-kartya"
 import type { Csempe } from "./kategoria-csempek.data"
 import { LINK } from "@modules/common/megjelenes"
 
 import { JeloloNegyzet, szuroSorOsztaly } from "./jelolo-negyzet"
 import MarkaLista from "./marka-lista"
 import CommerceRendezes from "./rendezes"
-import CommerceTermekKartya from "./termek-kartya"
 import TovabbiGomb from "./tovabbi-gomb"
 
 export { LAP_MERET }
@@ -693,7 +691,7 @@ export default function ListaLap({
               <ul
                 className={
                   a2
-                    ? "grid grid-cols-2 gap-[var(--s-3)] small:grid-cols-3 small:gap-[var(--s-4)] large:grid-cols-4"
+                    ? A2_RACS
                     : eloAllat
                       ? "grid grid-cols-2 gap-x-3 gap-y-5 small:gap-x-5 small:gap-y-[26px] medium:grid-cols-3"
                       : "grid gap-x-5 gap-y-[26px] xsmall:grid-cols-2 medium:grid-cols-3"
@@ -703,28 +701,14 @@ export default function ListaLap({
                 {products.map((product, i) => (
                   // the anchor of the "load more" jump: the product's place in the whole list, not on this page
                   <li key={product.id} id={`kartya-${elso + i}`}>
-                    {eloAllatKartya(product) ? (
-                      <EloAllatKartya
-                        product={product}
-                        elso={i === 0}
-                        t={t}
-                        tomor={eloAllat}
-                        gombFelirat={a2?.t("ujKezdolap.view")}
-                        kerek={Boolean(a2)}
-                      />
-                    ) : a2 ? (
-                      <A2Kartya
-                        product={product}
-                        countryCode={a2.countryCode}
-                        t={a2.t}
-                      />
-                    ) : (
-                      <CommerceTermekKartya
-                        product={product}
-                        elso={i === 0}
-                        t={t}
-                      />
-                    )}
+                    <ListaKartya
+                      product={product}
+                      eloAllat={eloAllatKartya(product)}
+                      elso={i === 0}
+                      t={t}
+                      a2={a2}
+                      tomorElo={eloAllat}
+                    />
                   </li>
                 ))}
               </ul>
