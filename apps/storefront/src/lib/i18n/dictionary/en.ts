@@ -375,35 +375,6 @@ export const en: Dictionary = {
       pairDelivery: "delivery",
       metaTitle: "My orders",
       metaDescription: "Your current and past orders in one place.",
-      transfer: {
-        heading: "Claim an order",
-        leadFirst: "Cannot find the order you are looking for?",
-        leadSecond: "Link the order to your account.",
-        placeholder: "Order ID",
-        submit: "Request the transfer",
-        requested: "You asked to claim order {id}",
-        note: "We have recorded your request. The confirmation e-mail is not set up yet, so please contact us to complete the transfer.",
-        errorIdRequired: "Enter the order ID.",
-        errorGeneric:
-          "We could not request the transfer right now. Try again, or write to us.",
-        acceptTitle: "Do you accept taking over the order?",
-        acceptLead:
-          "We accept the takeover of order {id} when you press the button below.",
-        acceptButton: "Accept the takeover",
-        acceptDone: "The order has been transferred.",
-        acceptDoneLine: "Order {id} was transferred to the new owner.",
-        acceptError: "Accepting the transfer did not work. Please try again.",
-        declineTitle: "Do you decline taking over the order?",
-        declineLead:
-          "We decline the transfer of order {id} when you press the button below.",
-        declineButton: "Decline the takeover",
-        declineDone: "You declined the transfer.",
-        declineDoneLine: "You declined the transfer of order {id}.",
-        declineError: "Declining the transfer did not work. Please try again.",
-        networkError:
-          "We got no answer, so the transfer may not have happened. Reload the page or try again.",
-        errorDetail: "Error message: {error}",
-      },
     },
     orderStatus: {
       pending_processing: "Received",

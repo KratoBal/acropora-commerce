@@ -17,8 +17,6 @@ const KOR = [
   "account/components/rendeles-elallas/index.tsx",
   "account/components/address-card/edit-address-modal.tsx",
   "account/components/address-card/add-address.tsx",
-  "order/components/transfer-actions/index.tsx",
-  "order/components/transfer-confirm/index.tsx",
   // 3/4: a kosar-legordulo, a Link-fizetes, a hirlevel-link urlap, a kosar-eltérés sav
   "layout/components/cart-dropdown/index.tsx",
   "rendeles-fizetese/components/link-fizetes.tsx",
