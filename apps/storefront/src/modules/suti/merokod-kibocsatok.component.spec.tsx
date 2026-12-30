@@ -1,4 +1,4 @@
-import { cleanup, render } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
@@ -8,6 +8,7 @@ import {
 
 import {
   MerokodPenztar,
+  MerokodPenztarIndulas,
   MerokodTermekNezet,
   MerokodVasarlas,
 } from "./merokod-kibocsatok"
@@ -91,5 +92,39 @@ describe("MerokodVasarlas", () => {
     hallgato.mockReset()
     render(<MerokodVasarlas esemeny={null} />)
     expect(hallgato).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * A KOSAR LAPJA. MI PIROSIT: ha a penztarra vivo link lenyomasa nem jelez (a penztaron magan mar nem fut mero szkript), ha a jelzes a link sajat kezeloje
+ * UTAN jon (a lap akkor mar elment), ha mas link is jelez, vagy ha a penztar lapja ugyanazt a kosarat meg egyszer jelzi.
+ */
+describe("MerokodPenztarIndulas", () => {
+  const [BOLT, PENZTAR] = ["/hu/store", "/hu/checkout?step=address"]
+  it("the link to the checkout says it once, before the link's own handler, and the checkout page not again", () => {
+    const sorrend: string[] = []
+    hallgato.mockImplementation(() => sorrend.push("jelzes"))
+    render(
+      <>
+        <MerokodPenztarIndulas esemeny={e("begin_checkout")} kosar="cart_9" />
+        <a href={BOLT}>vissza</a>
+        <a
+          href={PENZTAR}
+          onClick={(ev) => {
+            ev.preventDefault()
+            sorrend.push("link")
+          }}
+        >
+          <span>tovább</span>
+        </a>
+      </>,
+    )
+    fireEvent.click(screen.getByText("vissza"))
+    expect(sorrend).toEqual([])
+    fireEvent.click(screen.getByText("tovább"))
+    fireEvent.click(screen.getByText("tovább"))
+    expect(sorrend).toEqual(["jelzes", "link", "link"])
+    render(<MerokodPenztar esemeny={e("begin_checkout")} kosar="cart_9" />)
+    expect(hallgato).toHaveBeenCalledTimes(1)
   })
 })

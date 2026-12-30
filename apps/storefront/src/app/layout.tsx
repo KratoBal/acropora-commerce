@@ -8,6 +8,7 @@ import RumJelento from "@modules/common/components/rum-jelento"
 import { merokodAzonositok } from "@lib/util/merokodok"
 import { consentAlapSzkript } from "@lib/util/suti-hozzajarulas"
 import FogyasztobaratWidget from "@modules/jogi/fogyasztobarat-widget"
+import KulsoSzkriptHatar from "@modules/suti/kulso-szkript-hatar"
 import Merokodok from "@modules/suti/merokodok"
 import SutiAblak from "@modules/suti/suti-ablak"
 import YoutubeBetolto from "@modules/common/components/youtube-betolto"
@@ -186,8 +187,10 @@ export default function RootLayout(props: { children: React.ReactNode }) {
           <JsonLd adat={webhelyLd(getBaseURL())} />
           {/* a kattintott link lapja uton van: sav a lap tetejen (`szandek-link`) */}
           <NavigaciosJelzo />
+          {/* a zart lapok (penztar, fiok, jelszo, levelbol nyilo lap) kulso szkript nelkuli dokumentumban nyilnak */}
+          <KulsoSzkriptHatar />
           <main className="relative">{props.children}</main>
-          {/* a Fogyasztobarat widgetje minden oldalon (Balazs kerese, 2026-10-05) */}
+          {/* a Fogyasztobarat widgetje (Balazs kerese, 2026-10-05), a nyitott lapokon (`lib/util/kulso-szkript.ts`) */}
           <FogyasztobaratWidget />
           {/* FE-7 RUM: a Core Web Vitals a /api/rum utra, oldaltipusonkent */}
           <RumJelento />

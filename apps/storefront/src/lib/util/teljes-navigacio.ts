@@ -6,3 +6,8 @@
 export function teljesNavigacio(cim: string): void {
   window.location.assign(cim)
 }
+
+/** A mostani lap uj dokumentumban (ugyanazert kulon modul). */
+export function ujratolt(): void {
+  window.location.reload()
+}

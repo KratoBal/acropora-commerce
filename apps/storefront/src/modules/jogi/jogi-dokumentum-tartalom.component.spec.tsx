@@ -2,6 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { fogyasztobaratBekapcsolva } from "@lib/util/fogyasztobarat"
+import { ujDokumentumKell } from "@lib/util/kulso-szkript"
 
 import FogyasztobaratWidget from "./fogyasztobarat-widget"
 import JogiDokumentumTartalom from "./jogi-dokumentum-tartalom"
@@ -25,8 +26,13 @@ vi.mock("next/script", () => ({
   },
 }))
 
+let utvonal: string | null = "/hu/store"
+vi.mock("next/navigation", () => ({ usePathname: () => utvonal }))
+
 afterEach(() => {
   cleanup()
+  utvonal = "/hu/store"
+  delete (window as { __acrKulsoSzkript?: unknown }).__acrKulsoSzkript
   vi.unstubAllGlobals()
 })
 
@@ -63,6 +69,26 @@ describe("kikapcsolva (az alapállapot, acrobot 26244)", () => {
         strategy: "afterInteractive",
       },
     ])
+  })
+
+  it("zárt lapon (pénztár, fiók, jelszó, levélből nyíló lap, visszaigazoló) és ismeretlen úton bekapcsolva sem kér szkriptet", () => {
+    szkriptek.length = 0
+    for (utvonal of [
+      "/hu/checkout",
+      "/hu/account/orders",
+      "/hu/uj-jelszo",
+      "/hu/rendeles-fizetese/x",
+      "/hu/order/1/confirmed",
+      null,
+    ])
+      render(<FogyasztobaratWidget bekapcsolva />)
+    expect(szkriptek).toEqual([])
+    expect(ujDokumentumKell("/hu/checkout")).toBe(false)
+    utvonal = "/hu/store"
+    render(<FogyasztobaratWidget bekapcsolva />)
+    expect(szkriptek).toHaveLength(1)
+    // a dokumentumrol tudni kell, hogy mar fut benne
+    expect(ujDokumentumKell("/hu/checkout")).toBe(true)
   })
 
   it("csak a pontos `true` kapcsolja be", () => {
