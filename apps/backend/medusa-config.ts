@@ -9,10 +9,6 @@ import {
 import { testMailModules, webshopMailModules } from "./src/workflows/utils/webshop-mail-config"
 import { STORE_RELATIONS_LIMIT } from "./src/api/store-relations-limit"
 import { logLegalGateMode } from "./src/workflows/utils/legal-documents"
-import { applyInputLimits } from "./src/input-limits"
-
-// Input limits of Medusa's query parser, set before its API is loaded (src/input-limits.ts).
-applyInputLimits()
 
 loadEnv(process.env.NODE_ENV || "development", process.cwd())
 

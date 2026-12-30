@@ -1,6 +1,6 @@
 /**
  * THE QUERY PARSER'S INPUT LIMITS THROUGH MEDUSA'S OWN LOADER (card c61d005f): the first middleware of `dist/loaders/api.js`
- * parses every request's query; this test takes that very function and runs it, before and after `medusa-config.ts` is loaded.
+ * parses every request's query; this test takes that very function and runs it. Medusa sets the limit itself since 2.25.4.
  */
 import path from "node:path"
 
@@ -20,17 +20,11 @@ const queryOf = async (url: string) => {
 }
 
 describe("the query parser's array index", () => {
-  it("is not limited by Medusa's own loader yet (red once it is: delete input-limits then)", async () => {
-    expect(Array.isArray((await queryOf("/x?a[1001]=y")).a)).toBe(true)
-  })
-
-  it("above the limit is an object key once the shop's config is loaded", async () => {
-    require("../../medusa-config")
+  it("above the limit is an object key", async () => {
     expect((await queryOf("/x?a[1001]=y")).a).toEqual({ "1001": "y" })
   })
 
-  it("lists are parsed as before", async () => {
-    require("../../medusa-config")
+  it("lists are parsed as lists", async () => {
     expect((await queryOf("/store/products?id[0]=a&id[1]=b")).id).toEqual(["a", "b"])
     expect((await queryOf("/store/products?id[]=a&id[]=b&limit=2")).id).toEqual(["a", "b"])
     const many = Array.from({ length: 300 }, (_, i) => `id[]=${i}`).join("&")
