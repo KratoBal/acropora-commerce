@@ -14,8 +14,12 @@ vi.mock("@modules/checkout/components/discount-code", () => ({
 }))
 // the card field only shows what the page hands it
 vi.mock("@modules/checkout/components/gift-card-code", () => ({
-  default: ({ osszeg }: { osszeg?: number }) => (
-    <span data-testid="kartya-mezo" data-value={osszeg} />
+  default: ({ osszeg, bekeres }: { osszeg?: number; bekeres?: boolean }) => (
+    <span
+      data-testid="kartya-mezo"
+      data-value={osszeg}
+      data-bekeres={String(bekeres)}
+    />
   ),
 }))
 vi.mock("@modules/common/components/localized-client-link", () => ({
@@ -438,6 +442,12 @@ describe("a kosár gombja és a szállítási mód megerősítése", () => {
  * PIROSÍT: a kód-mező a kosár nyers jóváírását írja ki, nem az összegzés sorának számát.
  */
 describe("az ajándékkártya két helye", () => {
+  // MI PIROSIT: ha a kosár lapja a kártya kódját kérné be (ott a bolton kívüli szkriptek is futnak)
+  it("a kosár lapja a kódot nem kéri be", () => {
+    render(<Summary cart={kosar()} />)
+    expect(screen.getByTestId("kartya-mezo").dataset.bekeres).toBe("false")
+  })
+
   it("ugyanazt a számot írja ki", () => {
     render(
       <Summary

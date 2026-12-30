@@ -68,26 +68,45 @@ describe("GiftCardCode", () => {
     ).toBeTruthy()
   })
 
-  it("a beváltott kártya sora a jóváírást mutatja, és levehető", async () => {
-    removeGiftCard.mockResolvedValue({ ok: true })
-    render(
-      <GiftCardCode
-        cart={kosar([
-          {
-            amount: 6000,
-            reference: "gift_card",
-            metadata: { code_last4: "H4BW" },
-          },
-        ])}
-      />,
+  it("a kosár lapján nincs beírómező, csak a mondat; a pénztárban a mező áll, a mondat nem", () => {
+    const { container } = render(
+      <GiftCardCode cart={kosar()} bekeres={false} />,
     )
-    const sor = screen.getByTestId("gift-card-row").textContent ?? ""
-    expect(sor).toContain("…H4BW")
-    expect(sor).toMatch(/6\s?000/)
-    expect(screen.queryByTestId("add-gift-card-button")).toBeNull()
-    screen.getByTestId("remove-gift-card-button").click()
-    await waitFor(() => expect(removeGiftCard).toHaveBeenCalled())
+    expect(container.textContent).toBe(
+      "Ajándékkártyádat a pénztárban írhatod be.",
+    )
+    expect(container.querySelector("input, form, button")).toBeNull()
+    cleanup()
+    render(<GiftCardCode cart={kosar()} />)
+    expect(screen.getByTestId("add-gift-card-button")).toBeTruthy()
+    expect(screen.queryByTestId("gift-card-at-checkout")).toBeNull()
   })
+
+  it.each([true, false])(
+    "a beváltott kártya sora a jóváírást mutatja, és levehető (beírás: %s)",
+    async (bekeres) => {
+      removeGiftCard.mockResolvedValue({ ok: true })
+      render(
+        <GiftCardCode
+          bekeres={bekeres}
+          cart={kosar([
+            {
+              amount: 6000,
+              reference: "gift_card",
+              metadata: { code_last4: "H4BW" },
+            },
+          ])}
+        />,
+      )
+      const sor = screen.getByTestId("gift-card-row").textContent ?? ""
+      expect(sor).toContain("…H4BW")
+      expect(sor).toMatch(/6\s?000/)
+      expect(screen.queryByTestId("add-gift-card-button")).toBeNull()
+      expect(screen.queryByTestId("gift-card-at-checkout")).toBeNull()
+      screen.getByTestId("remove-gift-card-button").click()
+      await waitFor(() => expect(removeGiftCard).toHaveBeenCalled())
+    },
+  )
 
   it("részleges fedezésnél megmondja, hogy a maradékhoz újra kell fizetési módot választani; teljesnél nem", () => {
     const sor = {

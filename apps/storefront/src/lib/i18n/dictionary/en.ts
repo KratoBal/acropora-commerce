@@ -1302,6 +1302,7 @@ export const en: Dictionary = {
     discountPending:
       "We kept the code, but it cannot be applied to the cart right now. If it is a shipping coupon, we try again once you choose the shipping method.",
     giftCardAdd: "Redeem a gift card",
+    giftCardAtCheckout: "You can enter your gift card at the checkout.",
     giftCardApply: "Redeem",
     giftCard: "Gift card",
     giftCardRemove: "Remove the gift card from the order",

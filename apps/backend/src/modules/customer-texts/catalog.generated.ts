@@ -2906,6 +2906,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Redeem a gift card"
   },
   {
+    "key": "cartPage.giftCardAtCheckout",
+    "group": "penztar",
+    "hu": "Ajándékkártyádat a pénztárban írhatod be.",
+    "en": "You can enter your gift card at the checkout."
+  },
+  {
     "key": "cartPage.giftCardApply",
     "group": "penztar",
     "hu": "Beváltás",
