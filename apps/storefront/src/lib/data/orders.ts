@@ -1,14 +1,11 @@
 "use server"
 
 import { sdk } from "@lib/config"
+import { alapValtozatNevNelkul } from "@lib/data/alap-valtozat"
 import type { UzletiAllapot } from "@lib/util/rendelesek"
 import medusaError from "@lib/util/medusa-error"
 import { RENDELES_MEGTEKINTES_FEJLEC } from "@lib/util/rendeles-megtekintes"
-import {
-  getAuthHeaders,
-  getCacheOptions,
-  getRendelesMegtekintes,
-} from "./cookies"
+import { getAuthHeaders, getRendelesMegtekintes } from "./cookies"
 import { HttpTypes } from "@medusajs/types"
 
 export const retrieveOrder = async (id: string) => {
@@ -20,10 +17,6 @@ export const retrieveOrder = async (id: string) => {
     ...(megtekintes ? { [RENDELES_MEGTEKINTES_FEJLEC]: megtekintes } : {}),
   }
 
-  const next = {
-    ...(await getCacheOptions("orders")),
-  }
-
   return sdk.client
     .fetch<HttpTypes.StoreOrderResponse>(`/store/orders/${id}`, {
       method: "GET",
@@ -32,10 +25,14 @@ export const retrieveOrder = async (id: string) => {
           "*payment_collections.payments,*payment_collections.payment_sessions,*items,*items.metadata,*items.variant,*items.product,*shipping_address,*billing_address,*shipping_methods,+metadata,+customer_id",
       },
       headers,
-      next,
-      cache: "force-cache",
+      // no-store: an order changes in the shop's admin and in the OS, and nothing tells the storefront (card a789a6e6)
+      cache: "no-store",
     })
-    .then(({ order }) => order)
+    .then(async ({ order }) => {
+      if (!order?.items?.length) return order
+      const [items] = await alapValtozatNevNelkul([order.items])
+      return { ...order, items }
+    })
     .catch((err) => medusaError(err))
 }
 
@@ -46,10 +43,6 @@ export const listOrders = async (
 ) => {
   const headers = {
     ...(await getAuthHeaders()),
-  }
-
-  const next = {
-    ...(await getCacheOptions("orders")),
   }
 
   return sdk.client
@@ -65,10 +58,15 @@ export const listOrders = async (
         ...filters,
       },
       headers,
-      next,
-      cache: "force-cache",
+      // no-store, like retrieveOrder above
+      cache: "no-store",
     })
-    .then(({ orders }) => orders)
+    .then(async ({ orders }) => {
+      const sorok = await alapValtozatNevNelkul(
+        orders.map((order) => order.items ?? []),
+      )
+      return orders.map((order, i) => ({ ...order, items: sorok[i] }))
+    })
     .catch((err) => medusaError(err))
 }
 
@@ -109,62 +107,4 @@ export const retrieveOrderBusinessStatus = async (
     )
     .then(({ business_status }) => business_status ?? null)
     .catch(() => null)
-}
-
-/**
- * AZ ATVETELI KERELEM HIBAJA KOD (2026-11-03): a muvelet nem tudja, milyen
- * nyelven ir, ezert KODOT ad (a komponens fordit, `account.orders.transfer.*`),
- * es a szerver nyers, angol szovege nem megy ki a vevo ele.
- */
-export type AtvetelHibaKod = "order_id_required" | "generic"
-
-export const createTransferRequest = async (
-  state: {
-    success: boolean
-    error: AtvetelHibaKod | null
-    order: HttpTypes.StoreOrder | null
-  },
-  formData: FormData,
-): Promise<{
-  success: boolean
-  error: AtvetelHibaKod | null
-  order: HttpTypes.StoreOrder | null
-}> => {
-  const id = formData.get("order_id") as string
-
-  if (!id) {
-    return { success: false, error: "order_id_required", order: null }
-  }
-
-  const headers = await getAuthHeaders()
-
-  return await sdk.store.order
-    .requestTransfer(
-      id,
-      {},
-      {
-        fields: "id, email",
-      },
-      headers,
-    )
-    .then(({ order }) => ({ success: true, error: null, order }))
-    .catch(() => ({ success: false, error: "generic" as const, order: null }))
-}
-
-export const acceptTransferRequest = async (id: string, token: string) => {
-  const headers = await getAuthHeaders()
-
-  return await sdk.store.order
-    .acceptTransfer(id, { token }, {}, headers)
-    .then(({ order }) => ({ success: true, error: null, order }))
-    .catch((err) => ({ success: false, error: err.message, order: null }))
-}
-
-export const declineTransferRequest = async (id: string, token: string) => {
-  const headers = await getAuthHeaders()
-
-  return await sdk.store.order
-    .declineTransfer(id, { token }, {}, headers)
-    .then(({ order }) => ({ success: true, error: null, order }))
-    .catch((err) => ({ success: false, error: err.message, order: null }))
 }

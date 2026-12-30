@@ -20,10 +20,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 /**
  * A RENDELESEIM (P5, 249:3). Az utolso 50 rendeles; a keret lapozast nem
- * mutat. A vendegkent leadott rendeles atvetelenek doboza (`TransferRequestForm`)
- * NINCS a lapon (acrobot, bolt-szovegek dontes 2026-12-28): a jovahagyo level
- * nincs bekotve, tehat az atvetel ma nem fejezheto be. A komponens es az
- * elfogado lapok megmaradnak a bekotesig.
+ * mutat. Vendegrendeles atvetele a boltban nincs (kartya 39812cc5): a
+ * Medusa atveteli utjai a hatterben zarva (`refuse-order-transfer.ts`).
  */
 export default async function Orders(props: Props) {
   const { countryCode } = await props.params

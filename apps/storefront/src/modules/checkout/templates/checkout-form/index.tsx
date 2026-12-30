@@ -123,6 +123,7 @@ export default async function CheckoutForm({
                 (session) => session.status === "pending",
               )?.provider_id,
             )}
+            kosar={cart}
             countryCode={countryCode}
           />
         }

@@ -31,6 +31,7 @@ import { collectedMailKept } from "./send"
 import { webshopMailCollects } from "../webshop-mail-config"
 import { PRODUCT_KNOWLEDGE_MODULE } from "../../../modules/product-knowledge"
 import type ProductKnowledgeModuleService from "../../../modules/product-knowledge/service"
+import { DEFAULT_VARIANT_FIELDS, isOnlyDefaultVariant } from "../default-variant"
 
 /**
  * AN MPL ORDER'S POINT FOR THE "FELADTUK" MAIL (card 0588e52b): its name, its address, and its kind in the customer's words, from the
@@ -68,6 +69,7 @@ const ORDER_FIELDS = [
   "items.title",
   "items.product_title",
   "items.variant_title",
+  ...DEFAULT_VARIANT_FIELDS,
   "items.quantity",
   "items.total",
   "items.metadata",
@@ -93,7 +95,8 @@ const englishMail = (metadata: unknown): boolean =>
 export const lineTitle = (item: any): string => {
   const product = String(item?.product_title || item?.title || "").trim()
   const variant = String(item?.variant_title ?? "").trim()
-  return variant && !sameName(variant, product) && !/^default/i.test(variant) ? `${product} (${variant})` : product
+  if (!variant || sameName(variant, product) || /^default/i.test(variant) || isOnlyDefaultVariant(item?.variant)) return product
+  return `${product} (${variant})`
 }
 
 const roleOf = (order: any, roles: Map<string, PaymentRole>): PaymentRole | null => orderPaymentRoleOf(order, roles)
@@ -302,6 +305,7 @@ export const shippedMailOperations = (container: MedusaContainer): ShippedDeps =
         "items.title",
         "items.product_title",
         "items.variant_title",
+        ...DEFAULT_VARIANT_FIELDS,
         "items.quantity",
         "items.metadata",
         "items.product_id",

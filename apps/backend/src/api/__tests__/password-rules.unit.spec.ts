@@ -1,4 +1,3 @@
-import middlewares from "../middlewares"
 import {
   PASSWORD_MIN_LENGTH,
   PASSWORD_TOO_SHORT,
@@ -63,13 +62,5 @@ describe("the password length", () => {
     expect(StoreChangePassword.safeParse({ ...body, current_password: "r" }).success).toBe(true)
   })
 
-  it.each([
-    "/auth/customer/emailpass/register",
-    "/auth/customer/emailpass/update",
-  ])("guards POST %s", (matcher) => {
-    const route = middlewares.routes?.find(
-      (r) => r.matcher === matcher && ((r as { methods?: string[] }).methods ?? []).includes("POST")
-    )
-    expect(route?.middlewares).toContain(requireLongPassword)
-  })
+  // That the sign-up and the reset-link doors run this rule is tested through Medusa's own router: password-doors.unit.spec.ts.
 })

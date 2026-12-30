@@ -440,3 +440,31 @@ describe("a keresési találatok lapja", () => {
     )
   })
 })
+
+/** A KERESO AZ A V2 NEZETBEN (kartya 976dcdf5). MI PIROSIT: ha a kapcsolo mellett a lap a regi hatterrel es cimmel all, a muszaki termek nem az A kartyat kapja, vagy a lista elveszti a kategoria lap racsat. */
+describe("a keresési találatok az A v2 nézetben", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it("a kategória lap háttere, címe, rácsa és kártyája", async () => {
+    vi.stubEnv("ACROPORA_A2_AKTIV", "true")
+    await lap()
+    expect(screen.getByTestId("kereses-lap").className).toContain("bg-tk-bg")
+    expect(screen.getByTestId("store-page-title").className).toBe(
+      "text-h1 text-tk-ink",
+    )
+    expect(screen.getByTestId("products-list").className).toContain(
+      "large:grid-cols-4",
+    )
+    expect(screen.getAllByTestId("a2-kartya").length).toBeGreaterThan(0)
+  })
+
+  it("a kapcsoló nélkül a régi lap", async () => {
+    await lap()
+    expect(screen.getByTestId("kereses-lap").className).toContain(
+      "bg-acr-shell",
+    )
+    expect(screen.queryByTestId("a2-kartya")).toBeNull()
+  })
+})

@@ -172,6 +172,17 @@ function szallitasiMod<
   )
 }
 
+/**
+ * THE PARCEL POINT THE BUYER CHOSE, as one line ("name, address"), read from the method that carries one; empty for home delivery and pickup in the shop. For pages that show the method's name only.
+ */
+export function atveteliPontSora(rendeles: Rendeles): string {
+  const data = szallitasiMod(rendeles.shipping_methods ?? [])?.data
+  const pont = (data?.foxpost_pickup_point ??
+    data?.gls_pickup_point ??
+    data?.mpl_pickup_point) as Pont | undefined
+  return pont?.name ? [pont.name, pont.address].filter(Boolean).join(", ") : ""
+}
+
 export function teljesites(
   rendeles: Rendeles,
   bolti: boolean,

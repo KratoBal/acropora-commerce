@@ -31,19 +31,4 @@ describe("order pages stay out of search engines", () => {
     const meta = await page.generateMetadata(args)
     expect(meta.robots).toEqual(NOINDEX)
   })
-
-  it("the order transfer page (the token is in the address)", async () => {
-    const page = await import("./transfer/[token]/page")
-    expect(page.metadata.robots).toEqual(NOINDEX)
-  })
-
-  it("the order transfer accept page", async () => {
-    const page = await import("./transfer/[token]/accept/page")
-    expect(page.metadata.robots).toEqual(NOINDEX)
-  })
-
-  it("the order transfer decline page", async () => {
-    const page = await import("./transfer/[token]/decline/page")
-    expect(page.metadata.robots).toEqual(NOINDEX)
-  })
 })

@@ -323,3 +323,36 @@ describe("az ajándékkártya-rendelés a fiókban", () => {
     expect(szoveg).toContain("Minta utca")
   })
 })
+
+/** A CSOMAGPONT (kartya 976dcdf5, 10. lelet). MI PIROSIT: ha a fiok adatlapja csak a mod nevet mutatja, a pontot nem; ha pont nelkuli modnal is allit valamit. */
+describe("a fiók adatlapja megnevezi az átvételi pontot", () => {
+  afterEach(cleanup)
+
+  const foxpost = {
+    ...(RENDELES as unknown as Record<string, unknown>),
+    shipping_methods: [
+      {
+        name: "Foxpost csomagpont",
+        total: 1150,
+        data: {
+          foxpost_pickup_point: {
+            name: "Budapest Árkád automata",
+            address: "1106 Budapest, Örs vezér tere 25.",
+          },
+        },
+      },
+    ],
+  } as never
+
+  it("a mód neve alatt a pont neve és címe áll", () => {
+    render(<RendelesReszletek rendeles={foxpost} allapot={ALLAPOT} />)
+    expect(screen.getByTestId("rendeles-atveteli-pont").textContent).toBe(
+      "Budapest Árkád automata, 1106 Budapest, Örs vezér tere 25.",
+    )
+  })
+
+  it("házhozszállításnál nincs ilyen sor", () => {
+    render(<RendelesReszletek rendeles={RENDELES} allapot={ALLAPOT} />)
+    expect(screen.queryByTestId("rendeles-atveteli-pont")).toBeNull()
+  })
+})

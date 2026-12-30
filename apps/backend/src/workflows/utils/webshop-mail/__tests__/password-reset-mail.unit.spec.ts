@@ -71,6 +71,13 @@ describe("notifyPasswordReset", () => {
     expect(deliverShopMail.mock.calls[1][1].common.locale).toBe("hu")
   })
 
+  it("PR-MAIL-NAME: the name is asked for in the order of the mail's actual language", async () => {
+    const name = (locale: "hu" | "en") => (locale === "en" ? "Anna Kiss" : "Kiss Anna")
+    await notifyPasswordReset(container, { ...input, name }, { ...ON, ACROPORA_WEBSHOP_MAIL_ENGLISH: "on" } as NodeJS.ProcessEnv)
+    await notifyPasswordReset(container, { ...input, name }, ON as NodeJS.ProcessEnv)
+    expect(deliverShopMail.mock.calls.map((call) => call[1].common.customer_name)).toEqual(["Anna Kiss", "Kiss Anna"])
+  })
+
   it("PR-MAIL-KEY: a new token is a new mail; the same one keeps its key", async () => {
     await notifyPasswordReset(container, input, ON)
     await notifyPasswordReset(container, input, ON)

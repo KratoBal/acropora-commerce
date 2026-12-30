@@ -27,3 +27,28 @@ describe("accountDeletionDeps.customer", () => {
     expect(row).toMatchObject({ id: "cus_1", deleted: true })
   })
 })
+
+/**
+ * THE METADATA IS REPLACED, NOT WRITTEN THROUGH THE MODULE (card 4beec2a3): Medusa merges it into the stored one, and every earlier key would
+ * stay. On a real Postgres: `deleted-account-metadata.integration.spec.ts`. What must fail: the metadata handed to the module's update.
+ */
+describe("accountDeletionDeps.anonymize", () => {
+  it("hands the module the row's own fields only, then replaces the whole metadata of that row", async () => {
+    const calls: unknown[][] = []
+    const scope = {
+      resolve: (key: string) => {
+        if (key === Modules.CUSTOMER) return { updateCustomers: async (...args: unknown[]) => void calls.push(["module", ...args]) }
+        if (key === ContainerRegistrationKeys.PG_CONNECTION)
+          return { raw: async (sql: string, bindings: unknown[]) => (calls.push(["sql", sql, bindings]), {}) }
+        return {}
+      },
+    }
+    const metadata = { account_deleted_at: "2026-12-29T18:00:00.000Z", os_notified: false as const }
+    const row = { email: "torolt-cus_1@torolt.invalid", first_name: null, last_name: null, phone: null, company_name: null }
+    await accountDeletionDeps(scope as never).anonymize("cus_1", { ...row, metadata })
+    expect(calls).toEqual([
+      ["module", "cus_1", row],
+      ["sql", "UPDATE customer SET metadata = ?::jsonb WHERE id = ?", [JSON.stringify(metadata), "cus_1"]],
+    ])
+  })
+})

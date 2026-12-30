@@ -1,5 +1,7 @@
 import { MedusaError } from "@medusajs/framework/utils"
 
+import { STOREFRONT_LOCALE_KEY } from "../order-locale"
+
 /**
  * THE CUSTOMER DELETES THEIR OWN ACCOUNT ("Fiók törlése" on Fiókom; Balázs's mail text 4, 2026-12-17; the rules are acrobot's, 76148-76152).
  *
@@ -31,6 +33,7 @@ export type DeletionCustomer = {
   email: string | null
   first_name: string | null
   last_name: string | null
+  metadata?: Record<string, unknown> | null
   addresses: { id: string }[]
 }
 
@@ -69,7 +72,10 @@ export type AnonymizedCustomer = {
 export type AccountDeletionResult = {
   /** read BEFORE the deletion: the mail of the deletion goes here (the row no longer holds it) */
   email: string | null
-  name: string
+  first_name: string | null
+  last_name: string | null
+  /** the language the account signed up in, read before the anonymizing write; null = Hungarian */
+  language: string | null
   loyaltyForfeited: number
   newsletterLeft: boolean
   authIdentitiesDeleted: number
@@ -87,8 +93,6 @@ export const deletedEmailOf = (customerId: string): string => `torolt-${customer
 const anonymized = (customer: DeletionCustomer): boolean =>
   customer.deleted || customer.email === deletedEmailOf(customer.id)
 
-const nameOf = (customer: DeletionCustomer): string =>
-  [customer.last_name, customer.first_name].map((part) => part?.trim()).filter(Boolean).join(" ")
 
 export const deleteCustomerAccount = async (
   customerId: string,
@@ -100,7 +104,11 @@ export const deleteCustomerAccount = async (
   // a repeat finds the placeholder, not the address: nothing to mail, nothing to unsubscribe by it
   const done = anonymized(customer)
   const email = done ? null : customer.email?.trim() || null
-  const name = done ? "" : nameOf(customer)
+  const signedUpIn = done ? undefined : customer.metadata?.[STOREFRONT_LOCALE_KEY]
+  const language = typeof signedUpIn === "string" ? signedUpIn : null
+  // the parts, not a joined name: their order follows the mail's language, which the sender settles
+  const first_name = done ? null : customer.first_name
+  const last_name = done ? null : customer.last_name
 
   const balance = await deps.loyaltyBalance(customerId)
   if (balance > 0) await deps.loyaltyForfeit(customerId, -balance, LOYALTY_FORFEIT_REASON)
@@ -135,7 +143,9 @@ export const deleteCustomerAccount = async (
   if (os === "sent") await deps.markOsNotified(customerId, now)
   return {
     email,
-    name,
+    first_name,
+    last_name,
+    language,
     loyaltyForfeited: balance > 0 ? balance : 0,
     newsletterLeft,
     authIdentitiesDeleted: own.length,

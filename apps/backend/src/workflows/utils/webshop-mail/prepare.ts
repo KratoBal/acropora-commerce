@@ -6,6 +6,7 @@ import { STRIPE_PROVIDER_ID } from "../stripe-config"
 import { ASZF_METADATA_KEY, PARENT_CART_METADATA_KEY, PICKUP_CART_METADATA_KEY } from "../split-completion"
 import { type MailContent, type MailOrder, type OrderPlacedExtra, renderOrderPlacedMail } from "./order-placed-mail"
 import { cardLast4Of, renderRefundMail } from "./refund-mail"
+import { errorText } from "../error-text"
 
 /**
  * WHEN A SHOP MAIL GOES, AND TO WHOM. The Medusa reads sit behind the deps, so
@@ -158,7 +159,7 @@ const optionalRead = <T>(orderId: string, what: string, read: () => Promise<T>):
   Promise.resolve()
     .then(read)
     .catch((error: unknown) => {
-      console.warn(`Order ${orderId}: the ${what} read failed, the confirmation goes without it (${error instanceof Error ? error.message : String(error)})`)
+      console.warn(`Order ${orderId}: the ${what} read failed, the confirmation goes without it (${errorText(error)})`)
       return null
     })
 

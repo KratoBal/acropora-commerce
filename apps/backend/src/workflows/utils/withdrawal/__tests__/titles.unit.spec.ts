@@ -55,7 +55,16 @@ describe("withdrawalLineTitles", () => {
     expect(f.graph).toHaveBeenCalledWith({
       entity: "order",
       filters: { id: "order_1" },
-      fields: ["id", "items.id", "items.title", "items.product_title", "items.variant_title"],
+      fields: [
+        "id",
+        "items.id",
+        "items.title",
+        "items.product_title",
+        "items.variant_title",
+        // the product's option, to leave a default variant's name out (d39c4bd0): still nothing about the buyer
+        "items.variant.product.options.title",
+        "items.variant.product.options.values.value",
+      ],
     })
   })
 

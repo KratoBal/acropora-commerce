@@ -7,6 +7,7 @@ import { deliverShopMail } from "../../../../workflows/utils/webshop-mail/delive
 import { prepareShippedMail } from "../../../../workflows/utils/webshop-mail/shipped"
 import { saveShippingTracking } from "../../../../workflows/utils/order-tracking"
 import { AdminOrderShippingNoticeType } from "../validators"
+import { errorText } from "../../../../workflows/utils/error-text"
 
 /**
  * POST /admin/order-shipping-notice/:order_id
@@ -35,7 +36,7 @@ export const POST = async (
   } catch (error) {
     req.scope
       .resolve<Logger>(ContainerRegistrationKeys.LOGGER)
-      .warn(`Order ${order_id}: the tracking data was not stored (${error instanceof Error ? error.message : "unknown error"}).`)
+      .warn(`Order ${order_id}: the tracking data was not stored (${errorText(error) || "unknown error"}).`)
   }
   if (result.status === "skip") {
     res.json({ sent: false, reason: result.reason })

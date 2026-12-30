@@ -384,3 +384,54 @@ describe("notifyCustomerDeleted", () => {
     expect(await notifyCustomerDeleted(container, input, ON)).toEqual({ sent: false, reason: "failed" })
   })
 })
+
+/*
+  THE ACCOUNT'S OWN LANGUAGE (card acf45cd3: an English buyer got the welcome, the data-change and the password notice in Hungarian).
+  WHAT TURNS THIS RED: a mail ignoring the language stored at registration; an account without one getting anything but Hungarian; the
+  data-change hash moving with the language (every English account would then be mailed for nothing).
+*/
+describe("the account mails are in the language the account signed up in", () => {
+  const ENGLISH = { ...ON, ACROPORA_WEBSHOP_MAIL_ENGLISH: "on" }
+  const english = () => account({ metadata: { storefront_locale: "en" } })
+  const sent = () => deliverShopMail.mock.calls[0][1]
+
+  it("the welcome: English, with the country named in English", async () => {
+    customers.retrieveCustomer.mockResolvedValue(english())
+    await notifyCustomerRegistered(container, { customer_id: "cus_1", loyalty_points: null }, ENGLISH)
+    expect(sent().common.locale).toBe("en")
+    expect(sent().render.facts.customer.billing.country).toBe("Hungary")
+    // "Dear Márta Kiss", not the Hungarian order
+    expect(sent().common.customer_name).toBe("Márta Kiss")
+    expect(sent().render.facts.customer.name).toBe("Márta Kiss")
+  })
+
+  it("the password notice: English, and its link is the English page", async () => {
+    customers.listCustomers.mockResolvedValue([english()])
+    await notifyPasswordChanged(container, { email: "marta@example.hu", changed_at: 1 }, ENGLISH)
+    expect(sent().common.locale).toBe("en")
+    expect(sent().render.facts.forgot_password_url).toContain("/en-hu/elfelejtett-jelszo")
+  })
+
+  it("the data change: English, and the stored hash is the same one a Hungarian account has", async () => {
+    customers.retrieveCustomer.mockResolvedValue(account({ metadata: { storefront_locale: "en", [MAIL_DATA_HASH_KEY]: "old" } }))
+    await notifyCustomerUpdated(container, { customer_id: "cus_1" }, ENGLISH)
+    expect(sent().common.locale).toBe("en")
+    expect(customers.updateCustomers).toHaveBeenCalledWith("cus_1", { metadata: { [MAIL_DATA_HASH_KEY]: mailDataHash(customerFactsOf(account() as never)) } })
+  })
+
+  it("an account with no stored language stays Hungarian, the English mails on", async () => {
+    await notifyCustomerRegistered(container, { customer_id: "cus_1", loyalty_points: null }, ENGLISH)
+    expect(sent().common.locale).toBe("hu")
+  })
+
+  it("with the English mails off, an English account gets Hungarian", async () => {
+    customers.retrieveCustomer.mockResolvedValue(english())
+    await notifyCustomerRegistered(container, { customer_id: "cus_1", loyalty_points: null }, ON)
+    expect(sent().common.locale).toBe("hu")
+  })
+
+  it("the deletion notice takes the language the deletion read", async () => {
+    await notifyCustomerDeleted(container, { customer_id: "cus_1", email: "marta@example.hu", name: null, language: "en" }, ENGLISH)
+    expect(sent().common.locale).toBe("en")
+  })
+})

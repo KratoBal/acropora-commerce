@@ -5,6 +5,10 @@ import { szerverFa } from "@lib/teszt/szerver-fa"
 
 let orszagKod = "hu"
 
+// the two-orders notice asks which method is chosen (a server action)
+vi.mock("@lib/data/fulfillment", () => ({
+  listCartShippingMethods: vi.fn(async () => []),
+}))
 vi.mock("@lib/data/cart", () => ({
   retrieveCartShippingClass: vi.fn(),
   applyPromotions: vi.fn(),

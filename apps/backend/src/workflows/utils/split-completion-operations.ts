@@ -43,6 +43,7 @@ import {
   shippingProfileGaps,
 } from "./split-completion"
 import { closedUnsuccessfullyOf } from "./closed-unsuccessfully"
+import { errorText } from "./error-text"
 
 type Container = MedusaContainer
 
@@ -235,7 +236,7 @@ export const splitCompletionOperations = (
         // A code that does not apply to live animals is simply not applied.
         logger.info(
           `Split completion: promotion codes not applied to ${cartId}: ${
-            error instanceof Error ? error.message : String(error)
+            errorText(error)
           }`
         )
       }

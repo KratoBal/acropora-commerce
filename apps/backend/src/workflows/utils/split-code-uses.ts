@@ -6,6 +6,7 @@ import {
   PromotionActions,
 } from "@medusajs/framework/utils"
 import { updateCartPromotionsWorkflow } from "@medusajs/medusa/core-flows"
+import { errorText } from "./error-text"
 
 /**
  * ONE PURCHASE IS ONE USE OF A CODE (card 5e0756d5).
@@ -131,7 +132,7 @@ export const releaseSharedCodeUses = async (
     } catch (error) {
       logger.warn(
         `Split completion: the use of ${given.join(", ")} could not be counted again for cart ${shippedCartId}: ${
-          error instanceof Error ? error.message : String(error)
+          errorText(error)
         }`
       )
     }
@@ -142,7 +143,7 @@ export const releaseSharedCodeUses = async (
     } catch (error) {
       logger.warn(
         `Split completion: the mark of the given back use of ${given.join(", ")} stayed on pickup cart ${pickupCartId}, and the next attempt takes it as still given back: ${
-          error instanceof Error ? error.message : String(error)
+          errorText(error)
         }`
       )
     }

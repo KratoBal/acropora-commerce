@@ -85,6 +85,7 @@ import { StorePostCartGiftCardPurchase } from "./store/carts/[id]/gift-card-purc
 import { refuseClientSessionData } from "./refuse-client-session-data";
 import { refuseClientCartMetadata } from "./refuse-client-cart-metadata";
 import { refuseStockCartComplete } from "./refuse-stock-cart-complete";
+import { refuseOrderTransfer, refuseStockReturn } from "./refuse-order-transfer";
 import { storeCartMetadata } from "./store-cart-metadata";
 import { guardOrderRead } from "./order-read-guard";
 import { storeOrderMetadata } from "./store-order-metadata";
@@ -116,6 +117,7 @@ import { StorePostGuestProblemPhoto } from "./store/guest-orders/problem-photos/
 import { StorePostGuestWithdrawal } from "./store/guest-orders/withdrawal/validators";
 import { StorePostCustomerWithdrawal } from "./store/customers/me/orders/[order_id]/withdrawal/validators";
 import { requireLongPassword } from "./password-rules";
+import { atAdminDoor, atCustomerDoor, atEitherDoor, closePasswordDoors, hideAdminPassword } from "./password-doors";
 import { StorePostAszfElfogadas } from "./store/carts/[id]/aszf-elfogadas/validators";
 import { StorePostGoogleLoginComplete, StorePostGoogleLoginConfirm } from "./store/google-login/validators";
 import { StorePostCartGiftCard } from "./store/carts/[id]/gift-card/validators"
@@ -264,6 +266,9 @@ export default defineMiddlewares({
       matcher: "/store/customers/me",
       middlewares: [storeOrderMetadata],
     },
+    // Medusa's order transfer is closed (card 39812cc5; refuse-order-transfer.ts): no `method`, so a prefix that covers all four.
+    { matcher: "/store/orders/:id/transfer", middlewares: [refuseOrderTransfer] },
+    { matcher: "/store/returns", middlewares: [refuseStockReturn] },
     {
       // Medusa's order read has no authentication: only the order's customer, or the
       // storefront's view signature for this order, reads it (audit A6b, order-read-guard.ts).
@@ -372,42 +377,39 @@ export default defineMiddlewares({
       method: "POST" as const,
       middlewares: [refuseClientCartMetadata],
     })),
+    // THE PASSWORD DOORS (card e619174d; password-doors.ts). Bound to the SAME parameterised paths as Medusa's routes: a guard on
+    // the written path missed an encoded letter, a GET with a body and an invented actor, all of which reached the password check.
+    { matcher: "/auth/:actor_type/:auth_provider", middlewares: [closePasswordDoors] },
     {
-      // Attempt limits and the password length (audit P1/8; attempt-limits.ts,
-      // password-rules.ts). The sign-in is the stock route; the limit counts per address.
-      matcher: "/auth/customer/emailpass",
+      // Attempt limits (audit P1/8; attempt-limits.ts), counted per address. The sign-in is the stock route. The admin's is
+      // counted too (card 4e13af79): DISABLE_MEDUSA_ADMIN was not set when it was found open to any number of tries.
+      matcher: "/auth/:actor_type/:auth_provider",
       method: "POST",
-      // the lazy UNAS password transfer (V1 K6) runs UNDER the attempt limit: a failed old-password check is a counted try
-      middlewares: [signInAttempts, unasLazySignIn],
+      middlewares: [
+        atCustomerDoor(signInAttempts),
+        // the lazy UNAS password transfer (V1 K6) runs UNDER the attempt limit: a failed old-password check is a counted try
+        atCustomerDoor(unasLazySignIn),
+        atCustomerDoor(hideAdminPassword),
+        atAdminDoor(adminSignInAttempts),
+      ],
     },
     {
-      // The admin sign-in is the stock route too (card 4e13af79): DISABLE_MEDUSA_ADMIN closes the admin SCREEN only, the
-      // sign-in under `/auth` stays open, and it took any number of tries. Counted per address (attempt-limits.ts).
-      matcher: "/auth/user/emailpass",
+      // A reset REQUEST mails a link on every try (cards 4e13af79 and 7bfca4eb).
+      matcher: "/auth/:actor_type/:auth_provider/reset-password",
       method: "POST",
-      middlewares: [adminSignInAttempts],
+      middlewares: [atAdminDoor(adminResetAttempts), atCustomerDoor(customerResetAttempts), atCustomerDoor(unasImportedReset)],
     },
     {
-      // The admin reset request mails a link on every try (attempt-limits.ts, adminResetPerAddress).
-      matcher: "/auth/user/emailpass/reset-password",
+      // Both doors: the identity is one per address whatever the actor, so a sign-up at the admin's door (the invite's acceptance
+      // uses it) holds a customer's address just as the customer's does (password-rules.ts for the length).
+      matcher: "/auth/:actor_type/:auth_provider/register",
       method: "POST",
-      middlewares: [adminResetAttempts],
+      middlewares: [atEitherDoor(signUpAttempts), atEitherDoor(requireLongPassword), atEitherDoor(unasImportedSignUp)],
     },
     {
-      // The customer's reset REQUEST mails a link on every try (card 7bfca4eb; attempt-limits.ts, customerResetPerAddress).
-      matcher: "/auth/customer/emailpass/reset-password",
+      matcher: "/auth/:actor_type/:auth_provider/update",
       method: "POST",
-      middlewares: [customerResetAttempts, unasImportedReset],
-    },
-    {
-      matcher: "/auth/customer/emailpass/register",
-      method: "POST",
-      middlewares: [signUpAttempts, requireLongPassword, unasImportedSignUp],
-    },
-    {
-      matcher: "/auth/customer/emailpass/update",
-      method: "POST",
-      middlewares: [requireLongPassword],
+      middlewares: [atEitherDoor(requireLongPassword)],
     },
     {
       // the card-refused report: counted per cart, before the Stripe read (card cdb171a9)
