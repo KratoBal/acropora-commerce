@@ -181,8 +181,10 @@ export const findFailedRefunds = (payment: RefundedPayment, stripe: StripeRefund
   /** Is the record that of a refund that went through? */
   const wentThrough = (row: ShopRefund, refund: StripeRefundFacts) => !refund.record && live.some((other) => fits(row, other) && apart(row, other) < apart(row, refund))
   /** The shop's record of it, taken once: a mixed cart's refund names it; a plain one is known by its amount, the nearest in time if there are several. */
+  const recordOf = (refund: StripeRefundFacts, from: readonly ShopRefund[]): ShopRefund | undefined =>
+    from.filter((row) => fits(row, refund)).sort((a, b) => apart(a, refund) - apart(b, refund))[0]
   const take = (refund: StripeRefundFacts, from: readonly ShopRefund[] = records): ShopRefund | undefined => {
-    const [record] = from.filter((row) => fits(row, refund)).sort((a, b) => apart(a, refund) - apart(b, refund))
+    const record = recordOf(refund, from)
     if (record) records.splice(records.indexOf(record), 1)
     return record
   }
@@ -194,17 +196,19 @@ export const findFailedRefunds = (payment: RefundedPayment, stripe: StripeRefund
   /*
     FAILURES THAT ADD UP TO WHAT IS MISSING ARE THE MISSING ONES (barracuda 86386): with 1000 and 2000 failed and the 1000 sent again at Stripe,
     2000 is missing; taken one after the other the 1000 was named, and it could be sent twice. The first such group in the order above; if none
-    adds up, one after the other as they come. Above twelve failures of one payment the groups are not tried.
+    adds up, one after the other as they come. Each needs a record of its own (barracuda 86434): a refund made at Stripe by hand that failed too
+    fits the record of the one it stood for, and both of them do not count. Above twelve failures of one payment the groups are not tried.
   */
-  const addingUp = (rows: readonly StripeRefundFacts[], left: number): StripeRefundFacts[] | null => {
+  const addingUp = (rows: readonly StripeRefundFacts[], left: number, free: readonly ShopRefund[]): StripeRefundFacts[] | null => {
     if (Math.abs(left) < NOTHING) return []
     if (!rows.length || left < 0) return null
     const [row, ...others] = rows
-    const rest = addingUp(others, left - row.amount)
-    return rest ? [row, ...rest] : addingUp(others, left)
+    const own = recordOf(row, free)
+    const rest = own ? addingUp(others, left - row.amount, free.filter((record) => record !== own)) : null
+    return rest ? [row, ...rest] : addingUp(others, left, free)
   }
   const recorded = failures.filter((refund) => Number.isFinite(nearest(refund)))
-  const exact = recorded.length <= 12 ? addingUp(recorded, more) : null
+  const exact = recorded.length <= 12 ? addingUp(recorded, more, records) : null
   for (const refund of failures) {
     const missing = more > NOTHING && !(refund.amount - more > NOTHING) && (!exact || exact.includes(refund))
     const record = missing ? take(refund) : undefined

@@ -688,6 +688,37 @@ describe("the round", () => {
       expect(w.errors.filter((line) => /no failed refund explains/.test(line))).toEqual([])
     })
 
+    // barracuda 86434. RED when: the failed try by hand and the refund it stood for count as two: with nothing new, the amount asked for jumps
+    it.each([
+      [true, true],
+      [true, false],
+      [false, true],
+      [false, false],
+    ])("1000 and 2000 failed, the 1000 went at the second try by hand: 2000 is asked for every day (button: %s, called off at the end: %s)", async (button, calledOff) => {
+      const rows = [
+        { id: "ref_1", amount: 1000, createdAt: 1000 },
+        { id: "ref_2", amount: 2000, createdAt: 61_000 },
+      ]
+      const failures = rows.map((row, i) => refund({ id: `re_${i + 1}`, amount: row.amount, createdAt: row.createdAt + 1000 }))
+      const views: Record<string, StripeRefundView> = { pay_1: stripe({ taken: 10000, refunds: failures }) }
+      const w = world({ live: true, payments: [payment({ outstanding: 7000, refunds: rows })], views })
+      const asked = () => (w.order.live ? w.notes.order_1.filter((note) => !note.settled).reduce((all, note) => all + note.amount, 0) : w.marks.order_1.captured_unrefunded)
+      await round(w)
+      expect(asked()).toBe(3000)
+      if (button)
+        w.notes.order_1 = settleNote(w.notes.order_1, { refund_id: "ref_1", stripe_id: "re_1", covered: false, how: "at_stripe", by: "Kati", reason: "r" }, new Date("2026-12-30T10:00:00Z")) as FailedRefundNote[]
+      const byHand = [refund({ id: "re_try", amount: 1000, createdAt: 900_000 }), refund({ id: "re_hand", amount: 1000, createdAt: 1_500_000, failed: false })]
+      views.pay_1 = stripe({ taken: 10000, refunded: 1000, refunds: [...byHand, ...failures] })
+      w.errors.length = 0
+      for (const day of [1, 2, 3, 4]) {
+        // nothing happens in between; the last day may be a call-off
+        if (day === 4 && calledOff) w.order.live = false
+        await round(w)
+        expect([day, asked()]).toEqual([day, 2000])
+      }
+      expect(w.errors.filter((line) => /no failed refund explains/.test(line))).toEqual([])
+    })
+
     it("what is missing adds up from two of three failures: those two, not the nearest one", () => {
       const rows = [1000, 2000, 3000].map((amount, i) => ({ id: `ref_${i + 1}`, amount, createdAt: (i + 1) * 60_000 }))
       const failures = rows.map((row, i) => refund({ id: `re_${i + 1}`, amount: row.amount, createdAt: row.createdAt + (i + 1) * 1000 }))
