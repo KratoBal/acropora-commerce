@@ -9,8 +9,8 @@ import {
 } from "../types"
 
 const admin =
-  (from: OrderBusinessStatus | null, to: OrderBusinessStatus) => () =>
-    assertBusinessStatusTransition({ from, to, actor: "admin", source: "admin" })
+  (from: OrderBusinessStatus | null, to: OrderBusinessStatus, confirmedBefore = true) => () =>
+    assertBusinessStatusTransition({ from, to, actor: "admin", source: "admin", confirmedBefore })
 
 describe("order business-status transitions", () => {
   it("allows a newly created order to enter Feldolgozásra vár", () => {
@@ -20,6 +20,7 @@ describe("order business-status transitions", () => {
         to: "pending_processing",
         actor: "system",
         source: "order_created",
+        confirmedBefore: true,
       }),
     ).not.toThrow()
   })
@@ -31,6 +32,7 @@ describe("order business-status transitions", () => {
         to: "ready_for_pickup",
         actor: "admin",
         source: "admin",
+        confirmedBefore: true,
       }),
     ).not.toThrow()
   })
@@ -42,6 +44,7 @@ describe("order business-status transitions", () => {
         to: "closed",
         actor: "admin",
         source: "admin",
+        confirmedBefore: true,
       }),
     ).toThrow("pending_processing cannot transition to closed")
   })
@@ -53,6 +56,7 @@ describe("order business-status transitions", () => {
         to: "closed",
         actor: "admin",
         source: "admin",
+        confirmedBefore: true,
       }),
     ).not.toThrow()
   })
@@ -64,6 +68,7 @@ describe("order business-status transitions", () => {
         to: "stocking",
         actor: "admin",
         source: "admin",
+        confirmedBefore: true,
       }),
     ).not.toThrow()
   })
@@ -75,6 +80,7 @@ describe("order business-status transitions", () => {
         to: "stocking",
         actor: "admin",
         source: "admin",
+        confirmedBefore: true,
       }),
     ).toThrow("closed cannot transition to stocking")
   })
@@ -110,6 +116,7 @@ describe("the seventh business status, Visszaigazolva", () => {
         to: "confirmed",
         actor: "carrier",
         source: "carrier",
+        confirmedBefore: true,
       }),
     ).toThrow("carrier cannot transition pending_processing to confirmed")
   })
@@ -123,7 +130,7 @@ describe("the seventh business status, Visszaigazolva", () => {
   it("may go straight to Kiszállítás from Visszaigazolva, by an admin only", () => {
     expect(admin("confirmed", "out_for_delivery")).not.toThrow()
     expect(() =>
-      assertBusinessStatusTransition({ from: "confirmed", to: "out_for_delivery", actor: "carrier", source: "carrier" }),
+      assertBusinessStatusTransition({ from: "confirmed", to: "out_for_delivery", actor: "carrier", source: "carrier", confirmedBefore: true }),
     ).toThrow("carrier cannot transition confirmed to out_for_delivery")
   })
 
@@ -143,14 +150,28 @@ describe("the seventh business status, Visszaigazolva", () => {
         to: "confirmed",
         actor: "system",
         source: "order_created",
+        confirmedBefore: true,
       }),
     ).toThrow("Only a newly created order may enter Feldolgozásra vár")
   })
 
-  it("is not where a reopened order goes back to", () => {
-    expect(admin("closed_unsuccessfully", "confirmed")).toThrow(
+  /*
+    WHAT TURNS THIS RED (card 7b11a5c8): a reopened order that was never confirmed going on without its confirming letter, or one that was
+    confirmed getting a second one.
+  */
+  it("is where a reopened order goes back to only if it was never confirmed", () => {
+    expect(admin("closed_unsuccessfully", "confirmed", false)).not.toThrow()
+    expect(admin("closed_unsuccessfully", "stocking", false)).toThrow(/még nem volt visszaigazolva.*visszaigazoló levél/)
+    expect(admin("closed_unsuccessfully", "stocking", true)).not.toThrow()
+    expect(admin("closed_unsuccessfully", "confirmed", true)).toThrow(
       "closed_unsuccessfully cannot transition to confirmed",
     )
+    expect(nextBusinessStatuses("closed_unsuccessfully", "admin", false)).toEqual(["confirmed"])
+    expect(nextBusinessStatuses("closed_unsuccessfully", "admin", true)).toEqual(["stocking"])
+    expect(nextBusinessStatuses("closed_unsuccessfully", "carrier", false)).toEqual([])
+    // the past changes nothing anywhere else
+    for (const from of ORDER_BUSINESS_STATUSES.filter((status) => status !== "closed_unsuccessfully"))
+      expect(nextBusinessStatuses(from, "admin", false)).toEqual(nextBusinessStatuses(from, "admin", true))
   })
 
   /*
@@ -171,34 +192,34 @@ describe("the seventh business status, Visszaigazolva", () => {
 describe("nextBusinessStatuses", () => {
   it("is exactly the set the rules allow, for every status and actor", () => {
     for (const from of ORDER_BUSINESS_STATUSES)
-      for (const actor of ["admin", "carrier"] as const) {
+      for (const [actor, confirmedBefore] of [["admin", true], ["admin", false], ["carrier", true]] as const) {
         const allowedByRules = ORDER_BUSINESS_STATUSES.filter((to) => {
           try {
-            assertBusinessStatusTransition({ from, to, actor, source: "admin" })
+            assertBusinessStatusTransition({ from, to, actor, source: "admin", confirmedBefore })
             return true
           } catch {
             return false
           }
         })
-        expect([...nextBusinessStatuses(from, actor)].sort()).toEqual(
+        expect([...nextBusinessStatuses(from, actor, confirmedBefore)].sort()).toEqual(
           [...allowedByRules].sort(),
         )
       }
   })
 
   it("names the admin steps from Készletezés alatt, and none from Megrendelés lezárva", () => {
-    expect(nextBusinessStatuses("stocking", "admin")).toEqual([
+    expect(nextBusinessStatuses("stocking", "admin", true)).toEqual([
       "out_for_delivery",
       "ready_for_pickup",
       "closed_unsuccessfully",
     ])
-    expect(nextBusinessStatuses("confirmed", "admin")).toEqual([
+    expect(nextBusinessStatuses("confirmed", "admin", true)).toEqual([
       "stocking",
       "out_for_delivery",
       "closed_unsuccessfully",
     ])
-    expect(nextBusinessStatuses("closed", "admin")).toEqual([])
-    expect(nextBusinessStatuses("stocking", "carrier")).toEqual([])
+    expect(nextBusinessStatuses("closed", "admin", true)).toEqual([])
+    expect(nextBusinessStatuses("stocking", "carrier", true)).toEqual([])
   })
 })
 
@@ -214,6 +235,7 @@ describe("the system's payment-deadline close", () => {
       to: "closed_unsuccessfully",
       actor: "system",
       source: source as never,
+      confirmedBefore: true,
     })
 
   it("closes an order still in the shop, only for the payment deadline", () => {
@@ -231,9 +253,9 @@ describe("the system's payment-deadline close", () => {
 
   it("the system takes no other step, and the admin's list is unchanged", () => {
     expect(() =>
-      assertBusinessStatusTransition({ from: "stocking", to: "out_for_delivery", actor: "system", source: "payment_deadline" })
+      assertBusinessStatusTransition({ from: "stocking", to: "out_for_delivery", actor: "system", source: "payment_deadline", confirmedBefore: true })
     ).toThrow(/system cannot transition/)
-    expect(nextBusinessStatuses("stocking", "admin")).toEqual(["out_for_delivery", "ready_for_pickup", "closed_unsuccessfully"])
-    expect(nextBusinessStatuses("stocking", "system")).toEqual(["closed_unsuccessfully"])
+    expect(nextBusinessStatuses("stocking", "admin", true)).toEqual(["out_for_delivery", "ready_for_pickup", "closed_unsuccessfully"])
+    expect(nextBusinessStatuses("stocking", "system", true)).toEqual(["closed_unsuccessfully"])
   })
 })
