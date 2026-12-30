@@ -16,6 +16,7 @@ import {
 } from "../modules/commerce-settings/accessor"
 import { COMMERCE_SETTINGS_MODULE } from "../modules/commerce-settings"
 import {
+  ENABLED_IN_STORE_ATTRIBUTE,
   SHIPPING_CLASS_RULE_ATTRIBUTE,
   ShippingOptionRole,
   ruleForRole,
@@ -27,9 +28,10 @@ import {
 } from "../workflows/utils/shipping-option-roles"
 
 /**
- * THE THREE MPL SHIPPING OPTIONS (card 0588e52b; acrobot 71069), IN TWO STEPS, because one Acropora option the shop cannot price takes
- * the whole shipping list of every cart down with it (Medusa prices a cart's calculated options together, `promiseAll`): an option
- * whose id is not bound yet, or whose placeholder price is unset, must never be listed. DRY RUN BY DEFAULT; `apply` writes.
+ * THE THREE MPL SHIPPING OPTIONS (card 0588e52b; acrobot 71069), IN TWO STEPS, because an option the shop cannot price (id not
+ * bound, or placeholder price unset) must never be listed: it is offered with no price, refuses to be chosen, and a cart that
+ * already holds it fails every refresh until the option is hidden. The other options stay priceable (the store prices each on
+ * its own; measured on Medusa 2.24.2, card 521074c5). DRY RUN BY DEFAULT; `apply` writes.
  *
  *   npx medusa exec ./src/scripts/create-mpl-shipping-options.ts create [apply]
  *     Creates the missing MPL options HIDDEN from the store (`enabled_in_store` = "false"), in the GLS home delivery's zone and profile,
@@ -45,7 +47,7 @@ import {
  * TEST SHOP ONLY (acrobot 71069: no live Medusa write). Nothing here reads which shop it runs on; the operator runs it there.
  */
 
-export const ENABLED_IN_STORE_ATTRIBUTE = "enabled_in_store"
+export { ENABLED_IN_STORE_ATTRIBUTE }
 
 /** The MPL rows of the binding table: their names, their variables, their roles. */
 export const MPL_BINDINGS: ShippingOptionRoleBinding[] = SHIPPING_OPTION_ROLE_BINDINGS.filter(

@@ -246,7 +246,7 @@ describe("Acropora calculated fulfillment provider", () => {
       cradleWith(configuredSettings),
     )
     const update = {
-      id: "so_stored_option",
+      id: idFor("GLS_NORMAL"),
       price_type: "calculated",
       name: "Foxpost csomagautomata",
       rules: [{ attribute: "enabled_in_store", operator: "eq", value: "true" }],
@@ -258,6 +258,51 @@ describe("Acropora calculated fulfillment provider", () => {
     ).toBe(false)
     for (const data of [null, {}, { id: "" }, { id: idFor("FOXPOST") }]) {
       expect(await service.canCalculate({ ...update, data } as any)).toBe(false)
+    }
+  })
+
+  // Shown without a price, the option would be listed at checkout with none and refuse to be chosen (card 521074c5).
+  it("refuses to show in the store an option it cannot price, and lets every other change through", async () => {
+    const show = (id: string, value: unknown = "true") =>
+      ({
+        id,
+        price_type: "calculated",
+        rules: [{ attribute: "enabled_in_store", operator: "eq", value }],
+      }) as any
+    const saved = process.env.ACROPORA_SO_MPL_HOME
+    process.env.ACROPORA_SO_MPL_HOME = "so_mpl_home"
+    try {
+      const service = new AcroporaFulfillmentService(
+        cradleWith(configuredSettings),
+      )
+
+      await expect(service.canCalculate(show("so_unbound"))).rejects.toThrow(
+        /bound to no Acropora role/,
+      )
+      await expect(service.canCalculate(show("so_unbound", true))).rejects.toThrow(
+        /bound to no Acropora role/,
+      )
+      // bound, but its placeholder price is not set
+      await expect(service.canCalculate(show("so_mpl_home"))).rejects.toThrow(
+        /shipping_mpl_home_huf/,
+      )
+      expect(await service.canCalculate(show("so_unbound", "false"))).toBe(true)
+      expect(
+        await service.canCalculate({
+          id: "so_unbound",
+          price_type: "calculated",
+          name: "Atnevezve",
+        } as any),
+      ).toBe(true)
+      expect(await service.canCalculate(show(idFor("FOXPOST")))).toBe(true)
+      expect(await service.canCalculate(show(idFor("PICKUP")))).toBe(true)
+      const priced = new AcroporaFulfillmentService(
+        cradleWith({ ...configuredSettings, shipping_mpl_home_huf: 2_990 }),
+      )
+      expect(await priced.canCalculate(show("so_mpl_home"))).toBe(true)
+    } finally {
+      if (saved === undefined) delete process.env.ACROPORA_SO_MPL_HOME
+      else process.env.ACROPORA_SO_MPL_HOME = saved
     }
   })
 
