@@ -28,7 +28,6 @@ const SZANDEKOSAN_DINAMIKUS = [
   "cart/page.tsx",
   "order/",
   "rendeles-fizetese/",
-  "verify-account/",
   // a szurt lista (rendezes, szurok, kereses): korlatlan kombinacio, a 3. resz
   // szandekosan dinamikusan hagyja (`belso-utvonalak.js`)
   "%5Fszurt/",

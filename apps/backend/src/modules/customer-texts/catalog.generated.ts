@@ -122,18 +122,6 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Sign in to see your orders and invoices."
   },
   {
-    "key": "account.auth.login.verificationStart",
-    "group": "fiok",
-    "hu": "A belépés előtt ellenőrizni kell ezt az e-mail-címet:",
-    "en": "This e-mail address has to be verified before you can sign in:"
-  },
-  {
-    "key": "account.auth.login.verificationEnd",
-    "group": "fiok",
-    "hu": "Az ellenőrző levél küldése még nincs bekötve, ezért kérjük, vedd fel velünk a kapcsolatot.",
-    "en": "The verification e-mail is not set up yet, so please contact us."
-  },
-  {
     "key": "account.auth.login.email",
     "group": "fiok",
     "hu": "E-mail",
@@ -494,46 +482,94 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Google sign-in did not work just now. Try again, or sign in with your password."
   },
   {
-    "key": "account.auth.verify.title",
-    "group": "fiok",
-    "hu": "E-mail-cím ellenőrzése",
-    "en": "Verifying your e-mail address"
-  },
-  {
-    "key": "account.auth.verify.verifying",
-    "group": "fiok",
-    "hu": "Az e-mail-cím ellenőrzése folyamatban…",
-    "en": "Verifying your e-mail address..."
-  },
-  {
-    "key": "account.auth.verify.success",
-    "group": "fiok",
-    "hu": "Az e-mail-címed ellenőrizve. Most már beléphetsz a fiókodba.",
-    "en": "Your e-mail address is verified. You can sign in now."
-  },
-  {
-    "key": "account.auth.verify.failure",
-    "group": "fiok",
-    "hu": "Ez az ellenőrző link érvénytelen vagy lejárt. Jelentkezz be, és kérj új ellenőrző levelet.",
-    "en": "This verification link is invalid or has expired. Sign in to ask for a new verification e-mail."
-  },
-  {
-    "key": "account.auth.verify.signIn",
-    "group": "fiok",
-    "hu": "Belépés",
-    "en": "Sign in"
-  },
-  {
-    "key": "account.auth.verify.metaTitle",
+    "key": "account.auth.address.title",
     "group": "fiok",
     "hu": "E-mail-cím megerősítése",
     "en": "Confirm your e-mail address"
   },
   {
-    "key": "account.auth.verify.metaDescription",
+    "key": "account.auth.address.question",
     "group": "fiok",
-    "hu": "Erősítsd meg az e-mail-címedet a regisztráció befejezéséhez.",
-    "en": "Confirm your e-mail address to finish registering."
+    "hu": "Erősítsd meg, hogy ez az e-mail-cím a tiéd.",
+    "en": "Confirm that this e-mail address is yours."
+  },
+  {
+    "key": "account.auth.address.button",
+    "group": "fiok",
+    "hu": "Megerősítem",
+    "en": "Confirm"
+  },
+  {
+    "key": "account.auth.address.signIn",
+    "group": "fiok",
+    "hu": "Előbb lépj be a fiókodba, utána megerősítheted az e-mail-címed.",
+    "en": "Sign in to your account first, then you can confirm your e-mail address."
+  },
+  {
+    "key": "account.auth.address.signInButton",
+    "group": "fiok",
+    "hu": "Belépés",
+    "en": "Sign in"
+  },
+  {
+    "key": "account.auth.address.done",
+    "group": "fiok",
+    "hu": "Köszönjük, megerősítettük az e-mail-címed. Ha jár neked pont, a fiókodban látod.",
+    "en": "Thank you, your e-mail address is confirmed. Any points you are due are in your account."
+  },
+  {
+    "key": "account.auth.address.invalid",
+    "group": "fiok",
+    "hu": "Ez a link nem érvényes, lejárt, vagy másik fiókhoz tartozik. A fiókodban új levelet kérhetsz.",
+    "en": "This link is not valid, has expired, or belongs to another account. You can ask for a new e-mail in your account."
+  },
+  {
+    "key": "account.auth.address.failed",
+    "group": "fiok",
+    "hu": "Most nem sikerült megerősíteni. Próbáld újra egy kicsit később.",
+    "en": "We could not confirm it just now. Please try again a little later."
+  },
+  {
+    "key": "account.auth.address.toAccount",
+    "group": "fiok",
+    "hu": "Ugrás a fiókomhoz",
+    "en": "Go to my account"
+  },
+  {
+    "key": "account.auth.address.band",
+    "group": "fiok",
+    "hu": "Erősítsd meg az e-mail-címed a levélben küldött linkkel. Utána írjuk jóvá a pontjaidat.",
+    "en": "Confirm your e-mail address with the link we sent you. We credit your points after that."
+  },
+  {
+    "key": "account.auth.address.resend",
+    "group": "fiok",
+    "hu": "Levél újraküldése",
+    "en": "Send the e-mail again"
+  },
+  {
+    "key": "account.auth.address.sent",
+    "group": "fiok",
+    "hu": "Elküldtük a levelet. Nézd meg a levélszemét mappát is.",
+    "en": "We have sent the e-mail. Please check your spam folder too."
+  },
+  {
+    "key": "account.auth.address.already",
+    "group": "fiok",
+    "hu": "Az e-mail-címed már meg van erősítve.",
+    "en": "Your e-mail address is already confirmed."
+  },
+  {
+    "key": "account.auth.address.tooMany",
+    "group": "fiok",
+    "hu": "Ma már több levelet nem tudunk küldeni erre a címre.",
+    "en": "We cannot send more e-mails to this address today."
+  },
+  {
+    "key": "account.auth.address.sendFailed",
+    "group": "fiok",
+    "hu": "Most nem sikerült elküldeni a levelet. Próbáld újra egy kicsit később.",
+    "en": "We could not send the e-mail just now. Please try again a little later."
   },
   {
     "key": "account.auth.loginMetaDescription",

@@ -48,27 +48,11 @@ export type CustomerAuthState =
   // refill after React 19 resets it following the action.
   // `error` is a CODE (`AuthHibaKod`): the component translates it (`authHibaFelirat`).
   | { state: "error"; error: AuthHibaKod; ertekek?: Record<string, string> }
-  | { state: "verification_required"; email: string }
   // `aszfRogzitesHianyzik`: the sign-in went through, but the server could not
   // record the ÁSZF acceptance yet; the pending cookie stays and the next
   // sign-in records it again.
   | { state: "success"; aszfRogzitesHianyzik?: boolean }
   | null
-
-// Requests a verification email for the given customer. The request must be
-// authenticated with a token tied to the auth identity (the token returned by
-// register or by a login that requires verification).
-async function requestVerificationEmail(email: string, token: string) {
-  await sdk.auth.verification.request(
-    {
-      entity_id: email,
-      entity_type: "email",
-    },
-    {
-      authorization: `Bearer ${token}`,
-    },
-  )
-}
 
 export const retrieveCustomer =
   async (): Promise<HttpTypes.StoreCustomer | null> => {
@@ -332,8 +316,8 @@ async function regisztral(formData: FormData): Promise<CustomerAuthState> {
     last_name: formData.get("last_name") as string,
     phone: (formData.get("phone") as string | null) ?? undefined,
     // THE ACCEPTANCE RECORD IS THE SERVER'S (audit A4, customer twin): the
-    // form only remembers that the box was ticked (it survives email
-    // verification in the pending-customer cookie); the server writes the
+    // form only remembers that the box was ticked (in the pending-customer
+    // cookie, until the customer exists); the server writes the
     // record once the customer record exists (`rogzitsRegisztraciosAszfet`).
     aszf: true,
     // the form carries the page's own segment (`en-hu`); Hungarian is the absence of the field
@@ -360,13 +344,9 @@ async function regisztral(formData: FormData): Promise<CustomerAuthState> {
     }
   }
 
-  // Persist the extra signup fields. The customer record is created during
-  // login, which is deferred until after email verification when the backend
-  // requires it.
+  // Persist the extra signup fields: the customer record is created during login.
   await setPendingCustomer(customerForm)
 
-  // Continue by logging in. The login response tells us whether the backend
-  // requires email verification — we don't need a storefront-side flag.
   return completeLogin(customerForm.email, password)
 }
 
@@ -409,9 +389,9 @@ async function rogzitsRegisztraciosAszfet(token: string): Promise<boolean> {
   }
 }
 
-// Logs the customer in and reconciles the customer record. The behavior is
-// driven entirely by the backend's login response, so it works whether or not
-// email verification is enabled.
+// Logs the customer in and reconciles the customer record. Registering is one
+// step: the account lives at once, only what is built on owning the address
+// waits for the mailed link (email-megerosites.ts).
 async function completeLogin(
   email: string,
   password: string,
@@ -433,21 +413,6 @@ async function completeLogin(
     }
   }
 
-  // The backend requires email verification and the customer hasn't verified
-  // yet. Send the verification email and ask them to check their inbox.
-  if (
-    typeof result === "object" &&
-    "verification_required" in result &&
-    result.verification_required
-  ) {
-    try {
-      await requestVerificationEmail(email, result.token)
-    } catch {
-      // Ignore: the customer can resend from the verification page.
-    }
-    return { state: "verification_required", email }
-  }
-
   if (typeof result !== "string") {
     return {
       state: "error",
@@ -457,8 +422,8 @@ async function completeLogin(
 
   let token = result
 
-  // The token may not be tied to a customer record yet — right after
-  // registration, or after verifying a brand-new account. Ask the backend:
+  // The token may not be tied to a customer record yet, right after
+  // registration. Ask the backend:
   // `/store/customers/me` rejects tokens without a registered actor, so a
   // failed retrieve means we still need to create the customer, then log in
   // again to obtain a customer-bound token.
@@ -538,21 +503,6 @@ async function completeLogin(
   return aszfRogzitesHianyzik
     ? { state: "success", aszfRogzitesHianyzik: true }
     : { state: "success" }
-}
-
-// Confirms a customer's email using the token from the verification link.
-//
-// The confirm route doesn't require authentication, so this works even when the
-// customer opens the link on a different device than the one they signed up on.
-export async function confirmEmailVerification(
-  token: string,
-): Promise<{ success: boolean; error?: string }> {
-  try {
-    await sdk.auth.verification.confirm({ code: token })
-    return { success: true }
-  } catch (error) {
-    return { success: false, error: String(error) }
-  }
 }
 
 /**

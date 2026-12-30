@@ -322,6 +322,43 @@ describe("sign-up, reset and update are guarded on the same paths", () => {
   })
 })
 
+/*
+  ONE SPELLING OF AN ADDRESS. What must fail: a new password kept under the spelling it was typed in; a sign-in or a reset that misses it from another
+  spelling; an identity made earlier under a capital letter no longer signing in as it is typed.
+*/
+describe("one address, one spelling", () => {
+  it("a sign-up is kept in lower case, and any spelling signs in to it", async () => {
+    expect((await signIn("/auth/customer/emailpass/register", " Irasmod@Example.Test", RIGHT)).status).toBe(200)
+    expect([...identities.keys()].filter((key) => key.toLowerCase().includes("irasmod"))).toEqual(["irasmod@example.test"])
+    for (const typed of ["irasmod@example.test", "IRASMOD@example.test"]) expect((await signIn("/auth/customer/emailpass", typed, RIGHT)).status).toBe(200)
+    // a second sign-up under another spelling meets the first, and its other password makes no second one
+    expect((await signIn("/auth/customer/emailpass/register", "IRASMOD@example.test", "another-long-password")).status).toBe(401)
+    expect([...identities.keys()].filter((key) => key.toLowerCase().includes("irasmod"))).toHaveLength(1)
+  })
+
+  it("the admin's door keeps a sign-up in lower case too", async () => {
+    await signIn("/auth/user/emailpass/register", "Masik.Irasmod@Example.test", RIGHT)
+    expect(identities.has("masik.irasmod@example.test")).toBe(true)
+  })
+
+  it("one made earlier under a capital letter still signs in as it is typed", async () => {
+    await addIdentity("Regi@Example.test", { customer_id: "cus_regi" })
+    expect((await signIn("/auth/customer/emailpass", "Regi@Example.test", RIGHT)).status).toBe(200)
+  })
+})
+
+describe("Medusa's own address verification", () => {
+  it.each([
+    ["POST", "/auth/verification/request"],
+    ["POST", "/auth/verification/confirm"],
+    ["GET", "/auth/verification/request"],
+    ["POST", "/AUTH/Verification/request/"],
+  ])("%s %s is closed", async (method, url) => {
+    const answer = await send(method, url, { entity_id: ADMIN, code: "x" })
+    expect(answer).toEqual({ status: 404, text: JSON.stringify({ type: "not_found", message: "Not found" }) })
+  })
+})
+
 describe("DISABLE_MEDUSA_ADMIN closes the admin's doors with its screen", () => {
   afterEach(() => {
     delete process.env.DISABLE_MEDUSA_ADMIN

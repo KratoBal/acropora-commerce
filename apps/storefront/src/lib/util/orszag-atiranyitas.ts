@@ -53,7 +53,6 @@ export const ISMERT_LAP_SZAKASZOK = [
   "uj-kezdolap",
   "uj-termek",
   "valogatas",
-  "verify-account",
 ] as const
 
 export function orszagAtiranyitasKod(

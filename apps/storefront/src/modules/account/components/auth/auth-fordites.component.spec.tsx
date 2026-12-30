@@ -4,7 +4,6 @@ import {
   fireEvent,
   render,
   screen,
-  waitFor,
   within,
 } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -12,7 +11,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 // the language of the page is its path segment: `hu` (Hungarian) or `en-hu` (English)
 const nav = vi.hoisted(() => ({
   countryCode: "hu",
-  token: "tok" as string | null,
 }))
 vi.mock("next/navigation", () => ({
   useParams: () => ({ countryCode: nav.countryCode }),
@@ -24,16 +22,13 @@ vi.mock("next/navigation", () => ({
 const muveletek = vi.hoisted(() => ({
   login: vi.fn(),
   signup: vi.fn(),
-  confirmEmailVerification: vi.fn(),
 }))
 vi.mock("@lib/data/customer", () => muveletek)
 
-import VerifyAccount from "@modules/account/components/verify-account"
 import LoginTemplate from "@modules/account/templates/login-template"
 
 beforeEach(() => {
   nav.countryCode = "hu"
-  nav.token = "tok"
 })
 
 vi.mock("@lib/data/google-login", () => ({ googleKezdes: vi.fn() }))
@@ -82,19 +77,6 @@ describe("a belépés a lap nyelvén", () => {
       "Wrong e-mail address or password.",
     )
   })
-
-  it("az ellenőrzés-szükséges üzenet angolul, a címmel", async () => {
-    nav.countryCode = "en-hu"
-    muveletek.login.mockResolvedValue({
-      state: "verification_required",
-      email: "a@b.hu",
-    })
-    render(<LoginTemplate />)
-    await bekuld(screen.getByTestId("login-page").querySelector("form")!)
-    const uzenet = screen.getByTestId("login-verification-message")
-    expect(uzenet.textContent).toContain("has to be verified")
-    expect(uzenet.textContent).toContain("a@b.hu")
-  })
 })
 
 describe("a regisztráció a lap nyelvén", () => {
@@ -132,38 +114,5 @@ describe("a regisztráció a lap nyelvén", () => {
       "The two passwords do not match.",
     )
     expect(within(lap).getByText("Create account")).toBeTruthy()
-  })
-})
-
-describe("az e-mail-cím ellenőrzése a lap nyelvén", () => {
-  it("magyarul: siker és hiba", async () => {
-    muveletek.confirmEmailVerification.mockResolvedValue({ success: true })
-    render(<VerifyAccount />)
-    await waitFor(() =>
-      expect(screen.getByText(/Most már beléphetsz/)).toBeTruthy(),
-    )
-    expect(screen.getByRole("heading").textContent).toBe(
-      "E-mail-cím ellenőrzése",
-    )
-  })
-
-  it("angolul: siker, hiba és a hiányzó token", async () => {
-    nav.countryCode = "en-hu"
-    muveletek.confirmEmailVerification.mockResolvedValue({ success: true })
-    render(<VerifyAccount />)
-    await waitFor(() =>
-      expect(screen.getByText(/You can sign in now/)).toBeTruthy(),
-    )
-    expect(screen.getByRole("heading").textContent).toBe(
-      "Verifying your e-mail address",
-    )
-    expect(screen.getByRole("link").textContent).toContain("Sign in")
-    cleanup()
-
-    nav.token = null
-    render(<VerifyAccount />)
-    await waitFor(() =>
-      expect(screen.getByText(/invalid or has expired/)).toBeTruthy(),
-    )
   })
 })

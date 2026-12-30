@@ -1,8 +1,8 @@
 /**
  * WHERE A BUYER GOES BACK AFTER SIGNING IN (card 125456f5, item 4): a sign-in started from the cart returns to the cart, not
- * to the order list. The address carries a KEY from this closed list, never a path, so nothing outside the shop can be named.
+ * to the order list; one started from the mailed link that confirms the address returns to it. The address carries a KEY from this closed list, never a path, so nothing outside the shop can be named.
  */
-const CELOK = { kosar: "/cart" } as const
+const CELOK = { kosar: "/cart", email: "/email-megerosites" } as const
 
 export type VisszaKulcs = keyof typeof CELOK
 
