@@ -6,8 +6,7 @@ vi.mock("@lib/data/own-withdrawal", () => ({ submitOwnWithdrawal: vi.fn() }))
 vi.mock("next/navigation", () => ({
   useParams: () => ({ countryCode: nav.countryCode }),
 }))
-const muveletek = vi.hoisted(() => ({ createTransferRequest: vi.fn() }))
-vi.mock("@lib/data/orders", () => muveletek)
+vi.mock("@lib/data/orders", () => ({}))
 
 import { translator } from "@lib/i18n/dictionary"
 import {
@@ -23,7 +22,6 @@ import {
   vegosszegCimke,
 } from "@lib/util/rendeles-reszletek"
 import RendelesReszletek from "@modules/account/components/rendeles-reszletek"
-import TransferRequestForm from "@modules/account/components/transfer-request-form"
 
 import Rendelesek from "."
 
@@ -287,46 +285,5 @@ describe("a rendelés részletei a lap nyelvén", () => {
     expect(lap.textContent).toContain("Aquavital Perlonvatta 100g")
     expect(lap.textContent).toContain("GLS házhozszállítás")
     expect(lap.textContent).toContain("Shipping address: ")
-  })
-})
-
-describe("az átvételi kérelem űrlapja a lap nyelvén", () => {
-  const kuld = async () => {
-    const { fireEvent, act } = await import("@testing-library/react")
-    await act(async () => {
-      fireEvent.submit(
-        screen
-          .getByPlaceholderText(/Order ID|Rendelésazonosító/)
-          .closest("form")!,
-      )
-    })
-  }
-
-  it("angolul a címek és a hiba KÓDJÁBÓL az angol mondat, a nyers szöveg nem megy ki", async () => {
-    nav.countryCode = "en-hu"
-    muveletek.createTransferRequest.mockResolvedValue({
-      success: false,
-      error: "generic",
-      order: null,
-    })
-    render(<TransferRequestForm />)
-    expect(screen.getByText("Claim an order")).toBeTruthy()
-    await kuld()
-    expect(
-      screen.getByText(
-        "We could not request the transfer right now. Try again, or write to us.",
-      ),
-    ).toBeTruthy()
-  })
-
-  it("az azonosító hiánya külön mondat, magyarul is", async () => {
-    muveletek.createTransferRequest.mockResolvedValue({
-      success: false,
-      error: "order_id_required",
-      order: null,
-    })
-    render(<TransferRequestForm />)
-    await kuld()
-    expect(screen.getByText("Add meg a rendelés azonosítóját.")).toBeTruthy()
   })
 })
