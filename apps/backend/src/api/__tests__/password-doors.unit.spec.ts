@@ -226,6 +226,21 @@ describe("the customer's door", () => {
     expect(rest.right).toBe(429)
   })
 
+  it("does not let the password through when it cannot find out whose the address is", async () => {
+    const lookup = auth.listProviderIdentities
+    auth.listProviderIdentities = async () => {
+      throw new Error("the store is down")
+    }
+    try {
+      const before = checks
+      const answer = await signIn("/auth/customer/emailpass", ADMIN, RIGHT)
+      expect(answer.status).toBe(500)
+      expect(checks).toBe(before)
+    } finally {
+      auth.listProviderIdentities = lookup
+    }
+  })
+
   it("signs in an admin who is a customer too", async () => {
     await addIdentity("mindketto@example.test", { user_id: "user_both", customer_id: "cus_both" })
     const answer = await signIn("/auth/customer/emailpass", "mindketto@example.test", RIGHT)
