@@ -61,7 +61,7 @@ describe("the attention list", () => {
     const items = await computeAttention(
       ops({
         failedRefunds: async () => [
-          { order_id: "order_1", display_id: 57, notes: [note("a", 5, false), note("b", 90, true), { ...note("old", CLOSED_LOOK_BACK_DAYS * 24 * 60 + 1, false), covered: true }, { ...note("done", 3, false), settled: { how: "sent" as const, amount: 3000, at: "t", by: "Kati", reason: "r" } }] },
+          { order_id: "order_1", display_id: 57, notes: [note("a", 5, false), note("b", 90, true), { ...note("old", CLOSED_LOOK_BACK_DAYS * 24 * 60 + 1, false), covered: true }, { ...note("done", 3, false), settled: { how: "transferred" as const, amount: 3000, at: "t", by: "Kati", reason: "r" } }] },
         ],
       }),
       NOW

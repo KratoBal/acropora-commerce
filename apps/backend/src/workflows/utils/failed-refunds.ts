@@ -61,12 +61,15 @@ export type RefundedPayment = {
 }
 
 /**
- * How a person put a noted refund right (card a8daad20). The answers differ once the order is called off:
- *   sent             sent by bank transfer or at Stripe, now: the shop does not see it, so it is taken off what is asked for;
+ * How a person put a noted refund right (card a8daad20). The answers differ once the order is called off, and in whether they can turn out wrong:
+ *   transferred      sent by bank transfer: the shop does not see it, so it is taken off what is asked for;
+ *   at_stripe        sent back at Stripe, to the same card that returned the first: the shop SEES it on Stripe's balance, so it is never taken off,
+ *                    and if that one fails too the settlement is refuted and the note speaks again (barracuda 86243). Not for a shared payment:
+ *                    the shop could not tell whose money it was;
  *   in_shop          refunded again in the shop admin: the shop's records have it already;
  *   customer_has_it  nothing was sent, the customer has the money; only for a covered refund.
  */
-export const NOTE_SETTLED_HOW = ["sent", "in_shop", "customer_has_it"] as const
+export const NOTE_SETTLED_HOW = ["transferred", "at_stripe", "in_shop", "customer_has_it"] as const
 export type NoteSettlement = {
   how: (typeof NOTE_SETTLED_HOW)[number]
   amount: number
@@ -92,10 +95,10 @@ export type FailedRefundNote = {
   even_at_stripe?: string
 }
 
-/** What a person sent back of this refund, as parts of a hand-refund mark. */
+/** What a person transferred of this refund, as parts of a hand-refund mark. */
 export const sentParts = (note: FailedRefundNote | undefined): SettledPart[] =>
   [...(note?.settled_before ?? []), ...(note?.settled ? [note.settled] : [])]
-    .filter((settled) => settled.how === "sent")
+    .filter((settled) => settled.how === "transferred")
     .map((settled) => ({ amount: settled.amount, settled_at: settled.at, settled_by: settled.by, settled_note: settled.reason }))
 
 /** The order as it stands, read inside its payment lock. */
@@ -173,6 +176,10 @@ export const findFailedRefunds = (payment: RefundedPayment, stripe: StripeRefund
     if (record) records.splice(records.indexOf(record), 1)
     return record
   }
+  /*
+    Here the AMOUNT is what counts, and it is always right. With two failures, money by hand covering part of it and a hand refund failing too, the
+    record named may be a good refund's (barracuda 86243: 322 of 128 362 random pairs); refusing that record would lose part of the sum instead.
+  */
   const unnamed: StripeRefundFacts[] = []
   for (const refund of failures) {
     const missing = more > NOTHING && !(refund.amount - more > NOTHING)
@@ -293,9 +300,11 @@ const putOnOrder = async (ops: FailedRefundOperations, payment: RefundedPayment,
       done[covered ? "covered" : "noted"].push(refund)
       return { refund_id: refund.refundId, stripe_id: refund.stripeId, payment_id: payment.id, amount: refund.amount, shared: payment.shared, at: now.toISOString(), covered }
     }
-    if (old.covered === covered) return old
+    // surely missing, though a person sent it at Stripe: that one failed too
+    const refuted = !covered && old.settled?.how === "at_stripe"
+    if (old.covered === covered && !refuted) return old
     if (old.covered === undefined) return { ...old, covered }
-    // it turned: what a person said was about the other state, so the note speaks again
+    // it turned, or was refuted: what a person said does not hold any more, so the note speaks again
     done[covered ? "covered" : "noted"].push(refund)
     const { settled, even_at_stripe: _even, ...rest } = old
     return { ...rest, stripe_id: refund.stripeId, covered, ...(settled ? { settled_before: [...(old.settled_before ?? []), settled] } : {}) }
@@ -311,7 +320,8 @@ const putOnOrder = async (ops: FailedRefundOperations, payment: RefundedPayment,
     if (found.unexplained > 0) return [row.covered === undefined ? { ...row, covered: true } : row]
     // put right at Stripe since: the note goes, unless a person settled it. Then the customer may have it twice, which is said once
     if (!row.settled) return []
-    if (row.even_at_stripe) return [row]
+    // sent at Stripe: that it is gone there is what was said
+    if (row.even_at_stripe || row.settled.how === "at_stripe") return [row]
     done.twice.push(row)
     return [{ ...row, even_at_stripe: now.toISOString() }]
   })
@@ -338,7 +348,7 @@ const noteOf = (notes: readonly FailedRefundNote[], ref: NoteRef) =>
 /** The notes after a person settled one; `null`: it is not there as the page showed it; "already": the first settlement stays. */
 export const settleNote = (notes: readonly FailedRefundNote[], input: SettleNoteInput, now: Date): FailedRefundNote[] | "already" | null => {
   const note = noteOf(notes, input)
-  if (!note || (input.how === "customer_has_it" && !note.covered)) return null
+  if (!note || (input.how === "customer_has_it" && !note.covered) || (input.how === "at_stripe" && note.shared)) return null
   if (note.settled) return "already"
   const settled: NoteSettlement = { how: input.how, amount: note.amount, at: now.toISOString(), by: input.by, reason: input.reason }
   return notes.map((row) => (row === note ? { ...row, settled } : row))

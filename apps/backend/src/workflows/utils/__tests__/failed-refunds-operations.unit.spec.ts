@@ -233,9 +233,9 @@ describe("the shop's side", () => {
             }
           : container.resolve(key),
     }
-    const settle = { refund_id: "ref_1", stripe_id: "re_1", covered: false, how: "sent", by: "Kati", reason: "utalva" } as const
+    const settle = { refund_id: "ref_1", stripe_id: "re_1", covered: false, how: "transferred", by: "Kati", reason: "utalva" } as const
     const now = new Date("2026-12-30T10:00:00Z")
-    const settled = { ...NOTE, covered: false, settled: { how: "sent", amount: 3000, at: now.toISOString(), by: "Kati", reason: "utalva" } }
+    const settled = { ...NOTE, covered: false, settled: { how: "transferred", amount: 3000, at: now.toISOString(), by: "Kati", reason: "utalva" } }
     try {
       expect(await changeFailedRefundNote(inside, "order_1", { settle }, now)).toEqual({ status: "done", notes: [settled] })
       expect(locked).toEqual(["order-payment:order_1"])
