@@ -5,11 +5,7 @@ import { alapValtozatNevNelkul } from "@lib/data/alap-valtozat"
 import type { UzletiAllapot } from "@lib/util/rendelesek"
 import medusaError from "@lib/util/medusa-error"
 import { RENDELES_MEGTEKINTES_FEJLEC } from "@lib/util/rendeles-megtekintes"
-import {
-  getAuthHeaders,
-  getCacheOptions,
-  getRendelesMegtekintes,
-} from "./cookies"
+import { getAuthHeaders, getRendelesMegtekintes } from "./cookies"
 import { HttpTypes } from "@medusajs/types"
 
 export const retrieveOrder = async (id: string) => {
@@ -21,10 +17,6 @@ export const retrieveOrder = async (id: string) => {
     ...(megtekintes ? { [RENDELES_MEGTEKINTES_FEJLEC]: megtekintes } : {}),
   }
 
-  const next = {
-    ...(await getCacheOptions("orders")),
-  }
-
   return sdk.client
     .fetch<HttpTypes.StoreOrderResponse>(`/store/orders/${id}`, {
       method: "GET",
@@ -33,8 +25,8 @@ export const retrieveOrder = async (id: string) => {
           "*payment_collections.payments,*payment_collections.payment_sessions,*items,*items.metadata,*items.variant,*items.product,*shipping_address,*billing_address,*shipping_methods,+metadata,+customer_id",
       },
       headers,
-      next,
-      cache: "force-cache",
+      // no-store: an order changes in the shop's admin and in the OS, and nothing tells the storefront (card a789a6e6)
+      cache: "no-store",
     })
     .then(async ({ order }) => {
       if (!order?.items?.length) return order
@@ -53,10 +45,6 @@ export const listOrders = async (
     ...(await getAuthHeaders()),
   }
 
-  const next = {
-    ...(await getCacheOptions("orders")),
-  }
-
   return sdk.client
     .fetch<HttpTypes.StoreOrderListResponse>(`/store/orders`, {
       method: "GET",
@@ -70,8 +58,8 @@ export const listOrders = async (
         ...filters,
       },
       headers,
-      next,
-      cache: "force-cache",
+      // no-store, like retrieveOrder above
+      cache: "no-store",
     })
     .then(async ({ orders }) => {
       const sorok = await alapValtozatNevNelkul(
