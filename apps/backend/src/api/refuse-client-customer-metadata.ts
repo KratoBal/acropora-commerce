@@ -53,7 +53,7 @@ export const allowClientCustomerMetadata = (
   const allowed =
     typeof metadata === "object" &&
     !Array.isArray(metadata) &&
-    Object.entries(metadata).every(([key, value]) => Object.hasOwn(CLIENT_CUSTOMER_METADATA, key) && CLIENT_CUSTOMER_METADATA[key]!(value))
+    Object.entries(metadata).every(([key, value]) => Object.keys(CLIENT_CUSTOMER_METADATA).includes(key) && CLIENT_CUSTOMER_METADATA[key]!(value))
   if (!allowed) {
     res.status(400).json({
       type: "invalid_data",
