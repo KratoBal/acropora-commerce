@@ -1,5 +1,6 @@
 "use server"
 
+import { alapValtozatNevNelkul } from "@lib/data/alap-valtozat"
 import { megosztottKorlat } from "@lib/data/megosztott-korlat"
 import { cegesAdatok, cimMetadata } from "@lib/util/penztar-adoszam"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
@@ -112,7 +113,11 @@ export async function retrieveCart(cartId?: string, fields?: string) {
       next,
       cache: "force-cache",
     })
-    .then(({ cart }: { cart: HttpTypes.StoreCart }) => cart)
+    .then(async ({ cart }: { cart: HttpTypes.StoreCart }) => {
+      if (!cart?.items?.length) return cart
+      const [items] = await alapValtozatNevNelkul([cart.items])
+      return { ...cart, items }
+    })
     .catch(() => null)
 }
 

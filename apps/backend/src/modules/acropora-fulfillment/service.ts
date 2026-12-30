@@ -16,7 +16,10 @@ import {
   getShippingPricingSettings,
 } from "../commerce-settings/accessor"
 import { calculateGoodsTotal } from "../../workflows/utils/goods-total"
-import { ShippingOptionRole } from "../../workflows/utils/shipping-eligibility"
+import {
+  ENABLED_IN_STORE_ATTRIBUTE,
+  ShippingOptionRole,
+} from "../../workflows/utils/shipping-eligibility"
 import {
   buildShippingOptionRoleMap,
   glsPointOptionOf,
@@ -191,6 +194,20 @@ const hasMatchingOptionDataId = (shippingOption: CalculableShippingOption) => {
     ?.id
 
   return typeof optionDataId === "string" && shippingOption.id === optionDataId
+}
+
+/** Whether the request's own rules show the option in the store (`enabled_in_store` = "true"), as the Admin's toggle writes it. */
+const showsInStore = (shippingOption: CalculableShippingOption): boolean => {
+  const rules = (shippingOption as { rules?: unknown }).rules
+
+  return (
+    Array.isArray(rules) &&
+    rules.some(
+      (rule) =>
+        rule?.attribute === ENABLED_IN_STORE_ATTRIBUTE &&
+        [rule.value].flat().map(String).includes("true"),
+    )
+  )
 }
 
 /**
@@ -439,7 +456,38 @@ class AcroporaFulfillmentService extends AbstractFulfillmentProviderService {
   }
 
   async canCalculate(data: CreateShippingOptionDTO): Promise<boolean> {
-    return data.price_type === "calculated" && hasMatchingOptionDataId(data)
+    if (data.price_type !== "calculated" || !hasMatchingOptionDataId(data)) {
+      return false
+    }
+
+    await this.assertShowable(data)
+    return true
+  }
+
+  /**
+   * SHOWING AN OPTION IN THE STORE NEEDS A PRICE (card 521074c5): an update that sets `enabled_in_store` to "true" is refused
+   * when the shop could not price the option, its id bound to no role or the role's price unset. Shown anyway, it would be
+   * listed at checkout with no price and refuse to be chosen. A new option (no id yet) cannot be checked here.
+   */
+  private async assertShowable(shippingOption: CalculableShippingOption): Promise<void> {
+    if (!shippingOption.id || !showsInStore(shippingOption)) {
+      return
+    }
+
+    const role = buildShippingOptionRoleMap().get(shippingOption.id)
+
+    if (!role) {
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        `Shipping option ${shippingOption.id} is bound to no Acropora role (ACROPORA_SO_*): it cannot be shown in the store`,
+      )
+    }
+
+    // pickup costs nothing and asks no setting; every other role must be able to name its price, or this throws
+    if (role !== "PICKUP") {
+      const settings = await getShippingPricingSettings(this.commerceSettings_)
+      calculateShippingPrice({ role, goodsTotalHuf: 0, settings })
+    }
   }
 
   async calculatePrice(

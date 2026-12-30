@@ -5,6 +5,7 @@ import type LoyaltyModuleService from "../../../modules/loyalty/service"
 import { NEWSLETTER_MODULE } from "../../../modules/newsletter"
 import { loadLoyaltyAccrualSettings } from "./loyalty-accrual"
 import type { BonusKind } from "./ledger-rules"
+import { errorText } from "../error-text"
 
 type Container = { resolve: <T = unknown>(key: string) => T }
 type Logger = { info: (message: string) => void; error: (message: string) => void }
@@ -56,7 +57,7 @@ export async function grantLoyaltyBonuses(
   try {
     settings = (await loadLoyaltyAccrualSettings(container)).settings
   } catch (error) {
-    return failed(error instanceof Error ? error.message : String(error))
+    return failed(errorText(error))
   }
   if (!settings.enabled) return { signup: { status: "off" }, newsletter: { status: "off" } }
 
@@ -67,7 +68,7 @@ export async function grantLoyaltyBonuses(
     }>(Modules.CUSTOMER)
     customer = await customers.retrieveCustomer(customerId, { select: ["id", "email", "has_account"] })
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
+    const message = errorText(error)
     logger?.error(`Loyalty bonuses for customer ${customerId} could not be checked: ${message}. Credit them by hand if due.`)
     return failed(message)
   }
@@ -84,7 +85,7 @@ export async function grantLoyaltyBonuses(
       )
       return { status: "credited", points: result.points, repeated: result.repeated }
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
+      const message = errorText(error)
       logger?.error(
         `Loyalty ${kind} bonus (${points} points, customer ${customerId}) could not be credited: ${message}. Credit it by hand.`,
       )

@@ -2,6 +2,7 @@ import type { Logger, MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { lineTitle } from "../webshop-mail/operations"
+import { DEFAULT_VARIANT_FIELDS } from "../default-variant"
 
 /**
  * THE TITLES OF THE LINES A WITHDRAWAL DECLARATION NAMES (V0.3, card 3c292c56), for the acknowledgement mail: the OS lists
@@ -24,7 +25,7 @@ export const withdrawalLineTitles = async (
     const { data } = await query.graph({
       entity: "order",
       filters: { id: orderId } as Record<string, unknown>,
-      fields: ["id", "items.id", "items.title", "items.product_title", "items.variant_title"],
+      fields: ["id", "items.id", "items.title", "items.product_title", "items.variant_title", ...DEFAULT_VARIANT_FIELDS],
     })
     const order = (data?.[0] ?? null) as { id: string; items?: ({ id: string } | null)[] } | null
     if (!order || order.id !== orderId) return []

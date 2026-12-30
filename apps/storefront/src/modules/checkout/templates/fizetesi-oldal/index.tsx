@@ -5,6 +5,7 @@ import { a2Aktiv } from "@lib/util/a2-kapcsolo"
 import { engedelyezettFizetesiModok } from "@lib/util/fizetesi-modok"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { listCartShippingMethods } from "@lib/data/fulfillment"
+import { boltiOpcioValasztva } from "@lib/data/kosar-atvetel"
 import {
   getCartPaymentOptions,
   listCartPaymentMethods,
@@ -167,6 +168,7 @@ export async function FizetesiOldalNezet({
                       (session) => session.status === "pending",
                     )?.provider_id,
                   )}
+                  kosar={cart}
                   countryCode={countryCode}
                 />
               }
@@ -196,11 +198,7 @@ export default async function FizetesiOldal({
   // amit a szallitasi lepes hasznal), nem kovetkeztetes a nevebol
   const valasztottOpcio = cart.shipping_methods?.at(-1)?.shipping_option_id
   const opciok = valasztottOpcio ? await listCartShippingMethods(cart.id) : null
-  const szemelyesAtvetel =
-    (
-      opciok?.find((opcio) => opcio.id === valasztottOpcio) as
-        { service_zone?: { fulfillment_set?: { type?: string } } } | undefined
-    )?.service_zone?.fulfillment_set?.type === "pickup"
+  const szemelyesAtvetel = boltiOpcioValasztva(opciok, valasztottOpcio)
 
   return (
     <FizetesiOldalNezet

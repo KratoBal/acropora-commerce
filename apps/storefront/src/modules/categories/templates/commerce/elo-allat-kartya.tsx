@@ -3,6 +3,7 @@ import { HttpTypes } from "@medusajs/types"
 import { translator, type Translate } from "@lib/i18n/dictionary"
 import { getProductPrice } from "@lib/util/get-product-price"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { BTN_SECONDARY, KARTYA } from "@modules/common/megjelenes"
 import Thumbnail from "@modules/products/components/thumbnail"
 import {
   anyVariantPurchasable,
@@ -38,6 +39,7 @@ export default function EloAllatKartya({
   t = translator("hu"),
   tomor = true,
   gombFelirat,
+  kerek = false,
 }: {
   product: HttpTypes.StoreProduct
   /** The first card of the list: its image is not lazy (FE-3). */
@@ -53,6 +55,8 @@ export default function EloAllatKartya({
   tomor?: boolean
   /** The button's text on an available card (the A v2 look: "Megnézem"); missing: the card's own "Részletek". A sold card keeps its "similar" label. */
   gombFelirat?: string
+  /** The A v2 look: the SAME card as the brand page and the recommendations (rounded, white surface, outline button); default false: the square card as before. */
+  kerek?: boolean
 }) {
   /** The compact class below `small`, else the full-size one at every width. */
   const m = (tomorOsztaly: string, rendes: string) =>
@@ -79,7 +83,7 @@ export default function EloAllatKartya({
 
   return (
     <article
-      className="flex h-full flex-col border border-acr-line bg-acr-shell"
+      className={`flex h-full flex-col ${kerek ? `${KARTYA} overflow-hidden` : "border border-acr-line bg-acr-shell"}`}
       data-testid="category-product-card-livestock"
     >
       <LocalizedClientLink href={href} className="group flex flex-1 flex-col">
@@ -172,14 +176,16 @@ export default function EloAllatKartya({
         <LocalizedClientLink
           href={href}
           className={
-            "flex items-center justify-center font-medium " +
-            m(
-              "h-[44px] text-[13px] small:text-[14px] ",
-              "h-[44px] text-[14px] ",
-            ) +
-            (eladva
-              ? "border border-acr-line bg-acr-white text-acr-ink"
-              : "bg-acr-heritage text-acr-white")
+            kerek
+              ? `${BTN_SECONDARY} w-full`
+              : "flex items-center justify-center font-medium " +
+                m(
+                  "h-[44px] text-[13px] small:text-[14px] ",
+                  "h-[44px] text-[14px] ",
+                ) +
+                (eladva
+                  ? "border border-acr-line bg-acr-white text-acr-ink"
+                  : "bg-acr-heritage text-acr-white")
           }
           data-testid="kartya-reszletek"
         >

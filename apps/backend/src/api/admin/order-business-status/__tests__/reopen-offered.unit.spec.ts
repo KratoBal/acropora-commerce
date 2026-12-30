@@ -7,7 +7,7 @@ import { GET } from "../[order_id]/route"
  * the card back on; the old label-only close, which CAN be reopened, losing its step; another status losing or gaining a step, or
  * carrying a reason; the reason not being the sentence the transition answers.
  */
-const run = async (opts: { status: string; orderStatus?: string; metadata?: Record<string, unknown> | null }) => {
+const run = async (opts: { status: string; orderStatus?: string; metadata?: Record<string, unknown> | null; confirmed?: boolean }) => {
   const sent: { business_status: { next_statuses: { status: string }[]; reopen_refused: string | null } }[] = []
   const scope = {
     resolve: (key: string) => {
@@ -18,7 +18,14 @@ const run = async (opts: { status: string; orderStatus?: string; metadata?: Reco
       return {
         retrieveOrderBusinessStatusForOrder: async (id: string) => ({
           status: { order_id: id, status: opts.status, updated_at: new Date("2026-11-24T19:00:00.000Z") },
-          history: [],
+          history: ["pending_processing", ...(opts.confirmed ? ["confirmed"] : []), opts.status].map((to, index) => ({
+            id: `h${index}`,
+            from_status: null,
+            to_status: to,
+            actor: "admin",
+            source: "admin",
+            created_at: new Date("2026-11-24T19:00:00.000Z"),
+          })),
         }),
         listOrderBusinessStatusModels: async () => [{ status: opts.status }],
       }
@@ -46,9 +53,16 @@ describe("the reopening is offered only where the server would allow it", () => 
   })
 
   it("an old label-only close (not canceled, no marker) is still offered Készletezés, with no reason", async () => {
-    const status = await run({ status: "closed_unsuccessfully" })
+    const status = await run({ status: "closed_unsuccessfully", confirmed: true })
     expect(offers(status)).toEqual(["stocking"])
     expect(status.reopen_refused).toBeNull()
+  })
+
+  it("one that was never confirmed is offered Visszaigazolva instead, where its letter goes (card 7b11a5c8)", async () => {
+    const status = await run({ status: "closed_unsuccessfully" })
+    expect(offers(status)).toEqual(["confirmed"])
+    expect(status.reopen_refused).toBeNull()
+    expect(offers(await run({ status: "closed_unsuccessfully", orderStatus: "canceled" }))).toEqual([])
   })
 
   it("any other status is untouched: its steps as the table has them, no reason, even on a canceled order", async () => {

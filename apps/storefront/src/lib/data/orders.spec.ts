@@ -11,7 +11,7 @@ vi.mock("./cookies", () => ({
 
 import { RENDELES_MEGTEKINTES_FEJLEC } from "@lib/util/rendeles-megtekintes"
 
-import { retrieveOrder } from "./orders"
+import { listOrders, retrieveOrder } from "./orders"
 
 afterEach(() => {
   vi.clearAllMocks()
@@ -46,5 +46,29 @@ describe("retrieveOrder", () => {
       { headers: Record<string, string> },
     ]
     expect(RENDELES_MEGTEKINTES_FEJLEC in opciok.headers).toBe(false)
+  })
+})
+
+/**
+ * CARD a789a6e6: an order closed in the OS stayed "amount held on your card" on the account page for as long as the sign-in
+ * lived, because the two reads were `force-cache` and nothing invalidates them. WHAT TURNS THIS RED: either read cached again.
+ */
+describe("a rendelés olvasása nem gyorsítótáras", () => {
+  it.each([
+    [
+      "retrieveOrder",
+      () => retrieveOrder("order_A"),
+      { order: { id: "order_A" } },
+    ],
+    ["listOrders", () => listOrders(50), { orders: [] }],
+  ])("%s", async (_nev, hivas, valasz) => {
+    sdk.client.fetch.mockResolvedValueOnce(valasz)
+    await hivas()
+    const [, opciok] = sdk.client.fetch.mock.calls[0] as unknown as [
+      string,
+      { cache?: string; next?: unknown },
+    ]
+    expect(opciok.cache).toBe("no-store")
+    expect(opciok.next).toBeUndefined()
   })
 })

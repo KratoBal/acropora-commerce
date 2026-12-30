@@ -41,6 +41,9 @@ describe("a penztar erintesi celjei", () => {
     expect(cim).toContain("min-h-[var(--touch)]")
     expect(szallitas).toContain("min-h-[var(--touch)]")
     expect(fizetes).toContain("min-h-[var(--touch)]")
+    // EGY LINK-STILUS AZ A V2-BEN (kartya 41321035, 18. sor): korabban a cime tintaszinu volt, a masik ketto kek
+    for (const nyito of [cim, szallitas, fizetes])
+      expect(nyito).toContain("${LINK} inline-flex")
   })
 
   it("a ceges vasarlas es a „szamlazasi cim megegyezik” pipajanak sora legalabb --touch magas", () => {

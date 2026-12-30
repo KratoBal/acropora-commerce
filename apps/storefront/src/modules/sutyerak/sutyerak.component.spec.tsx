@@ -130,6 +130,7 @@ describe("closed", () => {
   // Picasso 2026-12-28, row 2: on a phone's form page the big figure covered the link and the save button
   it.each([
     ["phone, account page", true, "/hu/account/profile", true],
+    ["phone, gift card page", true, "/hu/ajandekkartya", true],
     ["phone, forgotten password", true, "/en-hu/elfelejtett-jelszo", true],
     ["phone, shop page", true, "/hu/store", false],
     ["desktop, account page", false, "/hu/account", false],

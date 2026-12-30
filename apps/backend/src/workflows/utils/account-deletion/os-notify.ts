@@ -1,3 +1,4 @@
+import { errorText } from "../error-text"
 /**
  * THE OS IS TOLD THAT A CUSTOMER DELETED THEIR ACCOUNT (acrobot 76152, decision A): the OS then takes the webshop key off its partner, switches
  * its marketing consents off and writes an audit row. The partner itself stays (its invoices are kept 8 years).
@@ -44,7 +45,7 @@ export const notifyOsCustomerDeleted = async (
       ? { result: "sent", status: response.status, message: null }
       : { result: "failed", status: response.status, message: `Az OS ${response.status} kóddal válaszolt.` }
   } catch (error) {
-    return { result: "failed", status: null, message: error instanceof Error ? error.message : String(error) }
+    return { result: "failed", status: null, message: errorText(error) }
   } finally {
     clearTimeout(timer)
   }

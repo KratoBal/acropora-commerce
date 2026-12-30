@@ -6,6 +6,7 @@ import { type PaymentDelayedInput, type PaymentDelayedSkip, preparePaymentDelaye
 import { type PaymentLinkMailSkip, preparePaymentLinkMail } from "./payment-link-mail"
 import { deliverShopMail } from "./deliver"
 import type { DeliveryResult } from "./outbox-delivery"
+import { errorText } from "../error-text"
 
 /**
  * WHAT HAPPENED TO THE CUSTOMER'S MAIL OF A PAYMENT STEP, in the same shape as
@@ -27,7 +28,7 @@ const outcome = (delivery: DeliveryResult): PaymentNotification =>
 const failed = (container: MedusaContainer, orderId: string, mail: string, error: unknown): PaymentNotification => {
   container
     .resolve<Logger>(ContainerRegistrationKeys.LOGGER)
-    .error(`Order ${orderId}: the ${mail} mail failed: ${error instanceof Error ? error.message : String(error)}`)
+    .error(`Order ${orderId}: the ${mail} mail failed: ${errorText(error)}`)
   return { sent: false, reason: "failed" }
 }
 

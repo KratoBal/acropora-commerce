@@ -2864,6 +2864,30 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "You collect the live animal in the shop."
   },
   {
+    "key": "cartPage.splitReasonPickup",
+    "group": "penztar",
+    "hu": "Egyszerre adod le, de két rendelés lesz belőle: az élő állatos rendelés és a többi termék rendelése. A fiókodban mindkettőt látod.",
+    "en": "You place it at once, but it becomes two orders: the live-animal one and the one with the other items. You see both in your account."
+  },
+  {
+    "key": "cartPage.splitPickupBoth",
+    "group": "penztar",
+    "hu": "Mindkettőt a boltban veszed át.",
+    "en": "You collect both in the shop."
+  },
+  {
+    "key": "cartPage.splitPayNonePickup",
+    "group": "penztar",
+    "hu": "Kártyával a két rendelést egy fizetéssel rendezed; ha az átvételkori fizetést választod, a boltban fizetsz.",
+    "en": "By card you settle the two orders in one payment; if you choose to pay on collection, you pay in the shop."
+  },
+  {
+    "key": "cartPage.splitPayAtShop",
+    "group": "penztar",
+    "hu": "Ha az átvételkori fizetést választod, a boltban fizetsz.",
+    "en": "If you choose to pay on collection, you pay in the shop."
+  },
+  {
     "key": "cartPage.splitLine",
     "group": "penztar",
     "hu": "{name} · a boltban veszed át",

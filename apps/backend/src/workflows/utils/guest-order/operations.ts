@@ -33,6 +33,7 @@ import { ORDER_MONEY_FIELDS, orderMoneyOf } from "../order-money"
 import { cancelledBeforeDispatchOf } from "../order-dispatch"
 import { ORDER_REFUND_FIELDS, orderRefundsOf } from "../order-refunds"
 import { invoiceLinkConfig, requestInvoiceLinks } from "./invoice-link"
+import { DEFAULT_VARIANT_FIELDS } from "../default-variant"
 
 /**
  * The Medusa side of the guest order lookup. It asks for the fields the customer-safe view names and
@@ -59,6 +60,7 @@ const ORDER_FIELDS = [
   "items.title",
   "items.product_title",
   "items.variant_title",
+  ...DEFAULT_VARIANT_FIELDS,
   "items.quantity",
   "items.total",
   "items.metadata",

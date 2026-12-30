@@ -40,6 +40,10 @@ const hasVisibleContent = (html: string) =>
     .replace(/&nbsp;/gi, " ")
     .trim().length > 0
 
+/** A description's own structure, made visible: a bold subheading with space above it, and lists with bullets (the reset takes both away). */
+const TAGOLAS =
+  "[&_:is(h2,h3,h4,h5)]:mb-1 [&_:is(h2,h3,h4,h5)]:mt-5 [&_:is(h2,h3,h4,h5)]:font-semibold [&>:first-child]:mt-0 [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5"
+
 /**
  * The description has already been sanitized before it reaches the storefront.
  * This component only separates its existing HTML tables; it deliberately does
@@ -148,7 +152,7 @@ const ProductDescriptionTabs = ({
   if (tabs.length === 1 && !egyB) {
     return (
       <div
-        className="leiras-tartalom text-medium prose prose-sm max-w-none text-[var(--terv-szoveg-halvany)]"
+        className={`leiras-tartalom text-medium prose prose-sm max-w-none text-[var(--terv-szoveg-halvany)] ${TAGOLAS}`}
         data-testid="product-description"
         dangerouslySetInnerHTML={{ __html: tabs[0].html }}
       />
@@ -223,7 +227,7 @@ const ProductDescriptionTabs = ({
           role="tabpanel"
           aria-labelledby={`${baseId}-tab-${index}`}
           hidden={index !== activeIndex}
-          className={`leiras-tartalom ${egyB ? "pt-[18px]" : "pt-4"} text-medium prose prose-sm max-w-none text-[var(--terv-szoveg-halvany)]`}
+          className={`leiras-tartalom ${egyB ? "pt-[18px]" : "pt-4"} text-medium prose prose-sm max-w-none text-[var(--terv-szoveg-halvany)] ${TAGOLAS}`}
           dangerouslySetInnerHTML={{ __html: tab.html }}
         />
       ))}

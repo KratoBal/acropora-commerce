@@ -308,6 +308,8 @@ describe("the webshop mail facts", () => {
   it("the name is family name first, from the billing address", () => {
     expect(customerNameOf({ first_name: "Elek", last_name: "Teszt" })).toBe("Teszt Elek")
     expect(customerNameOf({ first_name: " ", last_name: null })).toBeNull()
+    // the English mail greets given name first
+    expect(customerNameOf({ first_name: "Elek", last_name: "Teszt" }, "en")).toBe("Elek Teszt")
     expect(customerNameOf(null)).toBeNull()
   })
 })

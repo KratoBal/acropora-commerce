@@ -112,6 +112,29 @@ describe("a regisztráció az ÁSZF-elfogadással", () => {
     expect(valasz).toEqual({ state: "success" })
   })
 
+  // card acf45cd3: the welcome mail goes on the creation, so the language has to be on the record the creation writes
+  it("angol oldalról a vevő a létrehozáskor kapja a nyelvet, és mást a metaadatban nem", async () => {
+    await signup(null, urlap({ ...JO, page_segment: "en-hu" }))
+    const [adat] = sdk.store.customer.create.mock.calls[0]
+    expect(adat.metadata).toEqual({ storefront_locale: "en" })
+  })
+
+  it("magyar oldalról nem kap nyelvet", async () => {
+    await signup(null, urlap({ ...JO, page_segment: "hu" }))
+    const [adat] = sdk.store.customer.create.mock.calls[0]
+    expect(adat).not.toHaveProperty("metadata")
+  })
+
+  it("egy másik cím sütijének nyelve nem kerül a fiókra", async () => {
+    await suti.setPendingCustomer({ email: "mas@example.hu", nyelv: "en" })
+    await login(
+      null,
+      urlap({ email: "vevo@example.hu", password: "titok12345" }),
+    )
+    const [adat] = sdk.store.customer.create.mock.calls[0]
+    expect(adat).not.toHaveProperty("metadata")
+  })
+
   it("a vevő létrehozása nem visz metaadatot, és a rekordot a szerver írja a vevőhöz kötött tokennel", async () => {
     await signup(null, urlap(JO))
 
