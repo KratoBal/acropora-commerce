@@ -1,7 +1,7 @@
 /**
  * THE ORDER TRANSFER THROUGH MEDUSA'S OWN ROUTER (card 39812cc5): the router, the publishable-key gate, the sign-in check and the
  * transfer routes are Medusa's, the refusal is the `/store/orders` rows of the shop's real `middlewares.ts`. A request that reaches
- * Medusa's route asks the container for its workflow engine, which this test records.
+ * Medusa's route runs a workflow, which finds no database here and logs an error: a refused request logs none.
  */
 import { createHmac } from "node:crypto"
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
@@ -25,9 +25,9 @@ const customerToken = () => {
   return `${unsigned}.${createHmac("sha256", SECRET).update(unsigned).digest("base64url")}`
 }
 
-const asked: string[] = []
+const errors: string[] = []
 const quiet = () => {}
-const logger = { debug: quiet, info: quiet, warn: quiet, error: quiet, log: quiet, activity: () => "a", success: quiet, failure: quiet, progress: quiet }
+const logger = { debug: quiet, info: quiet, warn: quiet, error: (e: unknown) => errors.push(String((e as Error)?.message ?? e)), log: quiet, activity: () => "a", success: quiet, failure: quiet, progress: quiet }
 const query = {
   graph: async ({ entity }: { entity: string }) => ({
     data: entity === "api_key" ? [{ id: "apk_1", token: "pk_test", revoked_at: null, sales_channels_link: [] }] : [],
@@ -40,7 +40,8 @@ let port = 0
 
 const send = (method: string, url: string, signedIn = true) =>
   new Promise<{ status: number; text: string }>((done, fail) => {
-    const text = JSON.stringify({ token: "a-token" })
+    // the body each step takes, so a request that got past the refusal would reach the workflow
+    const text = JSON.stringify(/accept|decline/i.test(url) ? { token: "a-token" } : {})
     const headers: Record<string, string> = { "content-type": "application/json", "content-length": String(Buffer.byteLength(text)), "x-publishable-api-key": "pk_test" }
     if (signedIn) headers.authorization = `Bearer ${customerToken()}`
     const request = http.request({ host: "127.0.0.1", port, method, path: url, headers }, (response) => {
@@ -69,7 +70,6 @@ beforeAll(async () => {
   const container = {
     resolve: (key: string) => {
       if (key in services) return services[key]
-      asked.push(key)
       throw new Error(`not in this test: ${key}`)
     },
   }
@@ -99,11 +99,11 @@ describe("Medusa's order transfer is refused", () => {
       `/STORE/orders/order_1/TRANSFER/${step}`,
     ])
   )("POST %s is 404 for a signed-in customer and never reaches Medusa's route", async (url) => {
-    asked.length = 0
+    errors.length = 0
     const answer = await send("POST", url)
     expect(answer.status).toBe(404)
     expect(JSON.parse(answer.text).message).toBe("Order transfer is not available in this shop.")
-    expect(asked).toEqual([])
+    expect(errors).toEqual([])
   })
 
   it.each([
