@@ -1,5 +1,6 @@
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 
+import { only, withPublicPayments } from "./public-payment"
 import { CARRIER_NOTE_KEY, CUSTOMER_NOTE_KEY } from "../workflows/utils/order-notes"
 
 /**
@@ -7,9 +8,8 @@ import { CARRIER_NOTE_KEY, CUSTOMER_NOTE_KEY } from "../workflows/utils/order-no
  * shop keeps its own records in its metadata: the "do not retry this pickup order" mark names the staff member who set
  * it and their reason. Medusa's cart answers return the whole object.
  *
- * THE SAME FOR THE CART'S CUSTOMER: its number and its address, whatever `fields` asks for. An e-mail typed into a cart ties the cart to the
- * record under that address, so what else stands on the record is nobody's to read from here. The signed-in customer reads their own record on
- * `/store/customers/me`.
+ * THE SAME FOR THE CART'S CUSTOMER: its number and its address, whatever `fields` asks for; the signed-in customer reads their own record on
+ * `/store/customers/me`. The payments: `public-payment.ts`.
  *
  * ADDING A KEY HERE PUBLISHES IT. The storefront reads the two notes the customer typed (the checkout's fields); a new
  * key belongs here only when a customer page reads it and its value holds nothing about staff.
@@ -18,12 +18,10 @@ export const CUSTOMER_CART_METADATA_KEYS: readonly string[] = [CUSTOMER_NOTE_KEY
 
 export const CART_CUSTOMER_FIELDS: readonly string[] = ["id", "email"]
 
-const only = (value: object, keys: readonly string[]) => Object.fromEntries(Object.entries(value).filter(([key]) => keys.includes(key)))
-
 const withOwnCustomer = (holder: unknown): Record<string, unknown> => {
   const { customer } = holder as { customer?: unknown }
   return {
-    ...(holder as Record<string, unknown>),
+    ...withPublicPayments(holder as Record<string, unknown>),
     ...(customer && typeof customer === "object" ? { customer: only(customer, CART_CUSTOMER_FIELDS) } : {}),
   }
 }

@@ -36,7 +36,7 @@ describe("storeCartMetadata", () => {
     expect(answered(null)).toBeNull()
   })
 
-  // task bolt-valasz-szukites: an e-mail typed into a cart ties the cart to the record under it
+  // task bolt-valasz-szukites
   it("the cart's customer is its number and its address, whatever else was asked for", () => {
     const customer = {
       id: "cus_1",

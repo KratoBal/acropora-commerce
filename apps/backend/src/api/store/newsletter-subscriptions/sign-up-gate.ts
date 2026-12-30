@@ -33,11 +33,11 @@ const signed = (value: string | string[] | undefined, secret: string, now: numbe
 export type SignUpLimiters = { perAddress: RateLimiter; overall: RateLimiter }
 export type SignUpRefusal = { status: 403 | 429; message: string }
 
-let warnedAt = 0
-/** At most one line in ten minutes; never an address. */
+const warnedAt = new Map<string, number>()
+/** At most one line in ten minutes for each of the two; never an address. */
 const warnMany = (what: string, now: number) => {
-  if (now - warnedAt < 10 * 60_000) return
-  warnedAt = now
+  if (now - (warnedAt.get(what) ?? 0) < 10 * 60_000) return
+  warnedAt.set(what, now)
   console.warn(`[${what}] unusually many sign-ups in ten minutes; none is refused for it`)
 }
 

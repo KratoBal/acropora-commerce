@@ -57,6 +57,9 @@ describe("the limits", () => {
     expect(warn).toHaveBeenCalledTimes(1)
     expect(warn.mock.calls[0][0]).toMatch(/^\[newsletter\] unusually many sign-ups/)
     expect(warn.mock.calls[0][0]).not.toContain("@")
+    // the other sign-up has a line of its own
+    await signUpRefusal({ headers: { [SIGN_UP_HEADER]: VALUE }, email: "d@pelda.hu", what: "stock-alert" }, limiters, env, NOW)
+    expect(warn).toHaveBeenCalledTimes(2)
   })
 
   it("without the secret nobody can be told apart: no signature is asked for, and the count refuses", async () => {

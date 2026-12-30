@@ -86,6 +86,7 @@ import { refuseClientSessionData } from "./refuse-client-session-data";
 import { refuseClientCartMetadata } from "./refuse-client-cart-metadata";
 import { refuseStockCartComplete } from "./refuse-stock-cart-complete";
 import { refuseOrderTransfer, refuseStockReturn } from "./refuse-order-transfer";
+import { storePaymentCollection } from "./public-payment";
 import { storeCartMetadata } from "./store-cart-metadata";
 import { guardOrderRead } from "./order-read-guard";
 import { storeOrderMetadata } from "./store-order-metadata";
@@ -300,6 +301,8 @@ export default defineMiddlewares({
       matcher: "/store/carts",
       middlewares: [storeCartMetadata],
     },
+    // no `method`, for the same reason
+    { matcher: "/store/payment-collections", middlewares: [storePaymentCollection] },
     {
       // The ÁSZF record is the server's (aszf-record.ts); the stock cart and line writes
       // carry no metadata from the client (audit A4).
