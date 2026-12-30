@@ -14,9 +14,7 @@ const nav = vi.hoisted(() => ({
 }))
 vi.mock("next/navigation", () => ({
   useParams: () => ({ countryCode: nav.countryCode }),
-  useSearchParams: () => ({
-    get: (k: string) => (k === "token" ? nav.token : null),
-  }),
+  useSearchParams: () => ({ get: () => null }),
 }))
 
 const muveletek = vi.hoisted(() => ({
