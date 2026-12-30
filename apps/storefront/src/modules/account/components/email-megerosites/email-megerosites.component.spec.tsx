@@ -107,7 +107,7 @@ describe("the mailed link's page", () => {
 
 describe("the account's band", () => {
   it.each([
-    ["sent", "Elküldtük a levelet"],
+    ["sent", "Hamarosan megkapod a levelet"],
     ["confirmed", "már meg van erősítve"],
     ["too_many", "Ma már több levelet nem"],
     ["failed", "Most nem sikerült elküldeni"],
@@ -115,7 +115,7 @@ describe("the account's band", () => {
     muvelet.emailMegerositesUjra.mockResolvedValue(valasz)
     render(<EmailMegerositesSav />)
     expect(screen.getByTestId("email-megerosites-sav").textContent).toContain(
-      "Erősítsd meg az e-mail-címed a levélben küldött linkkel. Utána írjuk jóvá a pontjaidat.",
+      "Erősítsd meg az e-mail-címed a levelünkben kapott linkkel. Utána írjuk jóvá a pontjaidat. Ha nincs meg a levél, itt kérheted.",
     )
     await kuld("email-megerosites-ujra")
     expect(

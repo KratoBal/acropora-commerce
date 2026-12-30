@@ -36,7 +36,7 @@ export async function emailMegerositesreVar(): Promise<boolean> {
     .catch(() => false)
 }
 
-/** „Levél újraküldése": three mails a day to one address, the sign-up's included (the backend counts). */
+/** „Kérem a levelet": three mails a day to one address, the sign-up's included (the backend counts). */
 export async function emailMegerositesUjra(): Promise<UjraKuldesAllapot> {
   try {
     const { status } = await sdk.client.fetch<{ status?: string }>(

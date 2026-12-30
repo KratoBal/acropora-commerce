@@ -347,9 +347,9 @@ export const en: Dictionary = {
         failed:
           "We could not confirm it just now. Please try again a little later.",
         toAccount: "Go to my account",
-        band: "Confirm your e-mail address with the link we sent you. We credit your points after that.",
-        resend: "Send the e-mail again",
-        sent: "We have sent the e-mail. Please check your spam folder too.",
+        band: "Confirm your e-mail address with the link in our e-mail. We credit your points after that. If you do not have the e-mail, ask for it here.",
+        resend: "Send me the e-mail",
+        sent: "The e-mail will reach you shortly. Please check your spam folder too.",
         already: "Your e-mail address is already confirmed.",
         tooMany: "We cannot send more e-mails to this address today.",
         sendFailed:

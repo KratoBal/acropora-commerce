@@ -538,20 +538,20 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "account.auth.address.band",
     "group": "fiok",
-    "hu": "Erősítsd meg az e-mail-címed a levélben küldött linkkel. Utána írjuk jóvá a pontjaidat.",
-    "en": "Confirm your e-mail address with the link we sent you. We credit your points after that."
+    "hu": "Erősítsd meg az e-mail-címed a levelünkben kapott linkkel. Utána írjuk jóvá a pontjaidat. Ha nincs meg a levél, itt kérheted.",
+    "en": "Confirm your e-mail address with the link in our e-mail. We credit your points after that. If you do not have the e-mail, ask for it here."
   },
   {
     "key": "account.auth.address.resend",
     "group": "fiok",
-    "hu": "Levél újraküldése",
-    "en": "Send the e-mail again"
+    "hu": "Kérem a levelet",
+    "en": "Send me the e-mail"
   },
   {
     "key": "account.auth.address.sent",
     "group": "fiok",
-    "hu": "Elküldtük a levelet. Nézd meg a levélszemét mappát is.",
-    "en": "We have sent the e-mail. Please check your spam folder too."
+    "hu": "Hamarosan megkapod a levelet. Nézd meg a levélszemét mappát is.",
+    "en": "The e-mail will reach you shortly. Please check your spam folder too."
   },
   {
     "key": "account.auth.address.already",

@@ -358,9 +358,9 @@ export const hu = {
         failed:
           "Most nem sikerült megerősíteni. Próbáld újra egy kicsit később.",
         toAccount: "Ugrás a fiókomhoz",
-        band: "Erősítsd meg az e-mail-címed a levélben küldött linkkel. Utána írjuk jóvá a pontjaidat.",
-        resend: "Levél újraküldése",
-        sent: "Elküldtük a levelet. Nézd meg a levélszemét mappát is.",
+        band: "Erősítsd meg az e-mail-címed a levelünkben kapott linkkel. Utána írjuk jóvá a pontjaidat. Ha nincs meg a levél, itt kérheted.",
+        resend: "Kérem a levelet",
+        sent: "Hamarosan megkapod a levelet. Nézd meg a levélszemét mappát is.",
         already: "Az e-mail-címed már meg van erősítve.",
         tooMany: "Ma már több levelet nem tudunk küldeni erre a címre.",
         sendFailed:
