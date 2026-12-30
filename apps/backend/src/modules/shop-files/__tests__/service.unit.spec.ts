@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -77,9 +77,10 @@ describe("a picture", () => {
     expect(await files.getPresignedDownloadUrl({ fileKey: saved.key })).toBe(saved.url)
   })
 
-  it("a photo stored before this change (its folder, then the old mark) opens where it was", async () => {
-    const { key } = await files.upload({ filename: "problem-reports/ab12/private-1-cd.jpg", mimeType: "image/jpeg", content: "eA==", access: "public" })
-    expect(await files.getPresignedDownloadUrl({ fileKey: key })).toBe(`https://bolt.example/static/${key}`)
+  it("a photo with the old mark behind its folder is not found by its key (its row's own address opens it)", async () => {
+    mkdirSync(join(base, "static/problem-reports/ab12"), { recursive: true })
+    writeFileSync(join(base, "static/problem-reports/ab12/private-1-cd.jpg"), "x")
+    await expect(files.getPresignedDownloadUrl({ fileKey: "problem-reports/ab12/private-1-cd.jpg" })).rejects.toMatchObject({ type: "not_found" })
   })
 })
 

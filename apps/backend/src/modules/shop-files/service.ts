@@ -15,6 +15,12 @@ export const privateFolder = (): string => join(tmpdir(), "acropora-private-file
  * THE SHOP'S FILES: Medusa's local provider, with one folder for the public files and another for the private ones (the exports). A private file's
  * address is `/admin/private-files/<key>`, which answers to a signed-in member of staff.
  *
+ * ONE BACKEND CONTAINER: the private folder is the container's own. With a separate worker (`MEDUSA_WORKER_MODE`) one container writes the export and
+ * the other looks for it, so such a setup needs a folder both can see.
+ *
+ * A PHOTO STORED BEFORE THIS PROVIDER has the private mark behind its folder (`problem-reports/<x>/private-...`). Everybody opens it by the address its row
+ * holds, which has not changed; BY ITS KEY it is looked for in the private folder and is not found (a deletion then says nothing).
+ *
  * A PUBLIC FILE (product and content pictures, the photos of a problem report under a random name) works as before.
  */
 export default class ShopFileService extends LocalFileService {
