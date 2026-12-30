@@ -44,7 +44,7 @@ const lapok = (): string[] => {
     }
   }
   jar(APP)
-  return [...ki].sort()
+  return Array.from(ki).sort()
 }
 
 afterEach(() => {
