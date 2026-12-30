@@ -1312,6 +1312,7 @@ export const en: Dictionary = {
       "This discount code is not valid. Codes from our previous webshop cannot be used here.",
     discountUnavailable:
       "We cannot check the discount code right now. Please try again.",
+    discountTooMany: "Too many tries. Please try again in a few minutes.",
     discountOwnCouponBlocked:
       "You cannot use this coupon because you already have your own discount.",
     giftCardInvalid:

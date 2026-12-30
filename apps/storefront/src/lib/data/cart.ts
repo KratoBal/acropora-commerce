@@ -26,6 +26,7 @@ import {
   kosarbaElutasitasMondat,
   LATOGATO_FOGLALAS_KORLAT,
 } from "@lib/util/kosar-foglalas"
+import { latogatoLenyomat } from "@lib/util/latogato-lenyomat"
 import { engedelyezett, latogatoKulcs } from "@lib/util/vendeg-korlat"
 import {
   kosarbaTehetoMennyiseg,
@@ -584,8 +585,13 @@ export async function applyPromotions(
     return { ok: false, kod: kedvezmenyUzenet(undefined) }
   }
 
+  // the shop counts code tries per caller; without the visitor's key every guest is the storefront server (card bfd9d55d)
+  const latogato = await keresFejlecek()
+    .then(latogatoKulcs)
+    .catch(() => null)
   const headers = {
     ...(await getAuthHeaders()),
+    ...(latogato ? { "x-acropora-visitor": latogatoLenyomat(latogato) } : {}),
   }
 
   let elfogadva: string[] | undefined

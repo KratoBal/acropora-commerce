@@ -9,6 +9,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { paymentLinkConfig } from "../workflows/utils/order-payment/link-config"
 import { verifyPaymentLink } from "../workflows/utils/order-payment/link-token"
 import { createRateLimiter, type RateLimiter } from "./store/newsletter-subscriptions/rate-limit"
+import { whoIsAsking } from "./who-is-asking"
 
 /**
  * ATTEMPT LIMITS ON THE CUSTOMER SIDE (audit P1/8, 04-biztonsag.md B8). The
@@ -37,8 +38,9 @@ import { createRateLimiter, type RateLimiter } from "./store/newsletter-subscrip
  * the per-address limit still holds, and spraying across many addresses is
  * the proxy's job (an IP-based limit at Traefik, outside this repo).
  *
- * THE CART LIMIT catches an accidental repeat, not targeted guessing: anyone
- * can open a new cart, and each new cart brings ten new tries.
+ * A DISCOUNT CODE is counted three ways (card bfd9d55d): per cart, per caller (the customer, or the visitor the storefront
+ * forwards), and per source address, on every route that takes a code: creating a cart, updating it (the storefront's own
+ * way) and the promotions route. The source limit is wide: the storefront's calls share one source.
  *
  * A SUCCESSFUL sign-in counts as a try too (the count is taken before the
  * route answers), so a customer signing in from many devices in quick
@@ -82,6 +84,10 @@ export const ATTEMPT_LIMITS = {
   signUpOverall: { max: 100, windowMs: 10 * MINUTES },
   /** A discount code on a cart: ten tries in ten minutes. */
   promotionsPerCart: { max: 10, windowMs: 10 * MINUTES },
+  /** ...by one customer or visitor, over all their carts. */
+  promotionsPerCaller: { max: 20, windowMs: 10 * MINUTES },
+  /** ...from one source address: the storefront server is one, so this is the whole shop's room as well. */
+  promotionsPerSource: { max: 200, windowMs: 10 * MINUTES },
   /**
    * The card-refused report (`/store/carts/:id/payment-failed`, card cdb171a9): every report can cost a Stripe read and a mail, so five per CART in
    * fifteen minutes (a customer who tries three cards fits; the mail itself goes once per Stripe-recorded attempt anyway).
@@ -218,10 +224,41 @@ export const signUpAttempts = limitAttempts({
   keyOf: (req) => addressKeyOf(req.body),
 })
 
-export const promotionAttempts = limitAttempts({
-  perKey: limiter("promotionsPerCart"),
-  keyOf: (req) => (typeof req.params?.id === "string" && req.params.id ? req.params.id : null),
-})
+const promotionLimits = {
+  cart: limiter("promotionsPerCart"),
+  caller: limiter("promotionsPerCaller"),
+  source: limiter("promotionsPerSource"),
+}
+
+const counted = new WeakSet<object>()
+
+/**
+ * A try is a request that names at least one code; removing the last one is not. Refused at the first limit that is full, so
+ * one caller past their own does not spend the source's.
+ */
+export const promotionAttempts = async (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => {
+  const codes = (req.body as { promo_codes?: unknown } | undefined)?.promo_codes
+  // a request the router hands over twice (a shorter path matched too) is one try
+  if (!Array.isArray(codes) || codes.length === 0 || counted.has(req)) {
+    next()
+    return
+  }
+  counted.add(req)
+  const { caller, source } = whoIsAsking(req as Parameters<typeof whoIsAsking>[0])
+  const cart = typeof req.params?.id === "string" && req.params.id ? req.params.id : null
+  const counts = [
+    [promotionLimits.cart, cart],
+    [promotionLimits.caller, caller],
+    [promotionLimits.source, source],
+  ] as const
+  for (const [limit, key] of counts) {
+    if (key !== null && !(await limit.allow(key))) {
+      res.status(429).json(TOO_MANY_ATTEMPTS)
+      return
+    }
+  }
+  next()
+}
 
 export const paymentFailedAttempts = limitAttempts({
   perKey: limiter("paymentFailedPerCart"),

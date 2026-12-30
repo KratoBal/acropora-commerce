@@ -136,12 +136,50 @@ describe("the sign-in limit", () => {
 })
 
 describe("the other limits", () => {
+  const code = (cart: string | undefined, over: object = {}) => ({
+    params: cart ? { id: cart } : {},
+    body: { promo_codes: ["KOD"] },
+    headers: {},
+    ...over,
+  })
+  const visitor = (key: string, address = "10.0.0.1") => ({ headers: { "x-acropora-visitor": key, "x-real-ip": address } })
+  const tries = async (request: () => object) => (await call(promotionAttempts, request() as never)).res.statusCode
+
   it("a discount code is counted per cart, ten in ten minutes", async () => {
-    for (let i = 0; i < ATTEMPT_LIMITS.promotionsPerCart.max; i++) {
-      expect((await call(promotionAttempts, { params: { id: "cart_limit" }, body: {} })).next).toHaveBeenCalledTimes(1)
+    for (let i = 0; i < ATTEMPT_LIMITS.promotionsPerCart.max; i++) expect(await tries(() => code("cart_limit"))).not.toBe(429)
+    expect(await tries(() => code("cart_limit"))).toBe(429)
+    expect(await tries(() => code("cart_masik"))).not.toBe(429)
+  })
+
+  it("a caller is counted over all their carts, and when a cart is created with a code", async () => {
+    const who = visitor("a".repeat(32))
+    for (let i = 0; i < ATTEMPT_LIMITS.promotionsPerCaller.max; i++) {
+      expect(await tries(() => code(i % 2 ? `cart_new_${i}` : undefined, who))).not.toBe(429)
     }
-    expect((await call(promotionAttempts, { params: { id: "cart_limit" }, body: {} })).res.statusCode).toBe(429)
-    expect((await call(promotionAttempts, { params: { id: "cart_masik" }, body: {} })).next).toHaveBeenCalledTimes(1)
+    expect(await tries(() => code(undefined, who))).toBe(429)
+    expect(await tries(() => code("cart_fresh", who))).toBe(429)
+    expect(await tries(() => code("cart_other_visitor", visitor("b".repeat(32))))).not.toBe(429)
+  })
+
+  it("tries are also counted per source address", async () => {
+    const from = (i: number) => visitor(i.toString(16).padStart(32, "c"), "10.9.9.9")
+    for (let i = 0; i < ATTEMPT_LIMITS.promotionsPerSource.max; i++) {
+      expect(await tries(() => code(undefined, from(i)))).not.toBe(429)
+    }
+    expect(await tries(() => code(undefined, from(9999)))).toBe(429)
+  })
+
+  it("a request without a code is not a try, and one handed over twice is one", async () => {
+    const who = visitor("d".repeat(32))
+    for (let i = 0; i < 30; i++) {
+      expect(await tries(() => ({ ...code("cart_empty", who), body: { promo_codes: [] } }))).not.toBe(429)
+      expect(await tries(() => ({ ...code("cart_empty", who), body: { email: "a@b.hu" } }))).not.toBe(429)
+    }
+    for (let i = 0; i < ATTEMPT_LIMITS.promotionsPerCart.max; i++) {
+      const request = code("cart_twice", who)
+      await call(promotionAttempts, request as never)
+      expect((await call(promotionAttempts, request as never)).res.statusCode).not.toBe(429)
+    }
   })
 
   it("the password change is counted per account, five in fifteen minutes", async () => {
@@ -206,11 +244,15 @@ describe("the admin reset request limit (card 4e13af79)", () => {
 
 // The limits under `/auth` are wired to parameterised paths, and tested through Medusa's own router: password-doors.unit.spec.ts.
 describe("the wiring", () => {
-  it.each([["/store/carts/:id/promotions", promotionAttempts]] as const)("guards POST %s", async (matcher, guard) => {
-    const route = middlewares.routes?.find(
-      (r) => r.matcher === matcher && ((r as { methods?: string[] }).methods ?? []).includes("POST")
-    )
-    expect(route?.middlewares).toContain(guard)
+  it.each([
+    ["/store/carts", promotionAttempts],
+    ["/store/carts/:id", promotionAttempts],
+    ["/store/carts/:id/promotions", promotionAttempts],
+  ] as const)("guards POST %s", async (matcher, guard) => {
+    const guards = (middlewares.routes ?? [])
+      .filter((r) => r.matcher === matcher && ((r as { methods?: string[] }).methods ?? []).includes("POST"))
+      .flatMap((r) => r.middlewares ?? [])
+    expect(guards).toContain(guard)
   })
 })
 

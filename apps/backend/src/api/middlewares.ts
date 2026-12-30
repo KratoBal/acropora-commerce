@@ -417,11 +417,12 @@ export default defineMiddlewares({
       method: "POST",
       middlewares: [paymentFailedAttempts],
     },
-    {
-      matcher: "/store/carts/:id/promotions",
-      method: "POST",
+    // a discount code on any route that takes one (attempt-limits.ts, card bfd9d55d)
+    ...["/store/carts", "/store/carts/:id", "/store/carts/:id/promotions"].map((matcher) => ({
+      matcher,
+      method: "POST" as const,
       middlewares: [promotionAttempts],
-    },
+    })),
     {
       // No ÁSZF acceptance on the cart: no shared PaymentIntent (aszf-guard.ts).
       matcher: "/store/carts/:id/stripe-start",
