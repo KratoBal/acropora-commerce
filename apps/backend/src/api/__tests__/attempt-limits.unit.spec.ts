@@ -204,14 +204,9 @@ describe("the admin reset request limit (card 4e13af79)", () => {
   })
 })
 
+// The limits under `/auth` are wired to parameterised paths, and tested through Medusa's own router: password-doors.unit.spec.ts.
 describe("the wiring", () => {
-  it.each([
-    ["/auth/user/emailpass/reset-password", adminResetAttempts],
-    ["/auth/user/emailpass", adminSignInAttempts],
-    ["/auth/customer/emailpass", signInAttempts],
-    ["/auth/customer/emailpass/register", signUpAttempts],
-    ["/store/carts/:id/promotions", promotionAttempts],
-  ] as const)("guards POST %s", async (matcher, guard) => {
+  it.each([["/store/carts/:id/promotions", promotionAttempts]] as const)("guards POST %s", async (matcher, guard) => {
     const route = middlewares.routes?.find(
       (r) => r.matcher === matcher && ((r as { methods?: string[] }).methods ?? []).includes("POST")
     )
