@@ -41,6 +41,8 @@ const fakes = (
           addresses: [{ id: "addr_1" }, { id: "addr_2" }],
         }
       : over.customer
+  // what the auth module keeps: an update MERGES app_metadata into the stored one (mikro-orm assign, mergeObjectProperties)
+  const stored = new Map((over.identities ?? []).map((identity) => [identity.id, { ...identity.app_metadata }]))
   const deps: AccountDeletionDeps = {
     customer: async (id) => {
       log.push(`read ${id}`)
@@ -51,7 +53,8 @@ const fakes = (
       return over.identities ?? [{ id: "authid_pw", app_metadata: { customer_id: "cus_1" } }]
     },
     updateAuthIdentity: async (id, meta) => {
-      log.push(`untie ${id} ${JSON.stringify(meta)}`)
+      stored.set(id, { ...stored.get(id), ...meta })
+      log.push(`untie ${id}`)
     },
     deleteAuthIdentities: async (ids) => {
       if (authFailures > 0) {
@@ -92,7 +95,7 @@ const fakes = (
       return 2
     },
   }
-  return { deps, log }
+  return { deps, log, stored }
 }
 
 describe("deleteCustomerAccount", () => {
@@ -144,7 +147,7 @@ describe("deleteCustomerAccount", () => {
   })
 
   it("deletes every sign-in of the customer (password and Google), and only unties one an admin also signs in with", async () => {
-    const { deps, log } = fakes({
+    const { deps, log, stored } = fakes({
       identities: [
         { id: "authid_pw", app_metadata: { customer_id: "cus_1" } },
         { id: "authid_google", app_metadata: { customer_id: "cus_1" } },
@@ -152,7 +155,8 @@ describe("deleteCustomerAccount", () => {
       ],
     })
     const result = await deleteCustomerAccount("cus_1", deps, NOW)
-    expect(log).toContain('untie authid_admin {"user_id":"user_9"}')
+    expect(log).toContain("untie authid_admin")
+    expect(stored.get("authid_admin")).toEqual({ customer_id: null, user_id: "user_9" })
     expect(log).toContain("delete-auth authid_pw,authid_google")
     expect(log.some((line) => line.startsWith("delete-auth") && line.includes("authid_admin"))).toBe(false)
     expect(result.authIdentitiesDeleted).toBe(2)
