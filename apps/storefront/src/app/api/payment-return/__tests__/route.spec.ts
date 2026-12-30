@@ -1,12 +1,19 @@
 import { NextRequest } from "next/server"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const sdk = vi.hoisted(() => ({ fetch: vi.fn() }))
 vi.mock("@lib/config", () => ({ sdk: { client: { fetch: sdk.fetch } } }))
+const suti = vi.hoisted(() => ({ kosar: "cart-1" as string | undefined }))
+vi.mock("server-only", () => ({}))
 vi.mock("@lib/data/cookies", () => ({
+  NINCS_KOSAR: "nincs",
   getAuthHeaders: vi.fn(async () => ({})),
   getCacheTag: vi.fn(async (tag: string) => `${tag}-cimke`),
+  getCartId: vi.fn(async () => suti.kosar),
   setCartId: vi.fn(async () => {}),
+  removeCartId: vi.fn(async () => {}),
+  setPenztarUzenet: vi.fn(async () => {}),
+  setRendelesMegtekintes: vi.fn(async () => {}),
 }))
 // a Next 16-ban az `updateTag` route handlerben HIBAT DOB (csak szerver-akcioban el): a mock ezt adja vissza, hogy egy route-bol elerheto updateTag piros legyen
 vi.mock("next/cache", () => ({
@@ -19,19 +26,39 @@ vi.mock("@lib/data/cart", () => ({
   placeOrder: vi.fn(async () => ({ ok: true })),
 }))
 vi.mock("@lib/data/stripe-visszarendezes", () => ({
-  stripeVisszarendezesHivas: vi.fn(async () => {}),
+  stripeVisszarendezesHivas: vi.fn(async () => "valtozatlan"),
 }))
 
 import { placeOrder } from "@lib/data/cart"
+import {
+  removeCartId,
+  setCartId,
+  setPenztarUzenet,
+  setRendelesMegtekintes,
+} from "@lib/data/cookies"
 import { stripeVisszarendezesHivas } from "@lib/data/stripe-visszarendezes"
 import { revalidateTag, updateTag } from "next/cache"
 import { GET } from "../route"
 
+const KOSAR = {
+  cart: {
+    payment_collection: {
+      payment_sessions: [{ data: { id: "pi_1", client_secret: "cs_1" } }],
+    },
+  },
+}
+
+beforeEach(() => {
+  suti.kosar = "cart-1"
+  sdk.fetch.mockReset().mockResolvedValue(KOSAR)
+  vi.spyOn(console, "error").mockImplementation(() => {})
+})
 afterEach(() => vi.clearAllMocks())
 
-const keres = (status: string) =>
+const keres = (status: string, fejlec: Record<string, string> = {}) =>
   new NextRequest(
     `https://shop.example/api/payment-return?cart_id=cart-1&country_code=hu&payment_intent=pi_1&payment_intent_client_secret=cs_1&redirect_status=${status}`,
+    { headers: fejlec },
   )
 
 /**
@@ -41,14 +68,6 @@ const keres = (status: string) =>
  * ha a route `updateTag`-et ér el (Next 16: route handlerben hibát dob, a vevő szerverhibát kap).
  */
 describe("GET /api/payment-return", () => {
-  sdk.fetch.mockResolvedValue({
-    cart: {
-      payment_collection: {
-        payment_sessions: [{ data: { id: "pi_1", client_secret: "cs_1" } }],
-      },
-    },
-  })
-
   it("sikertelen fizetés: a kosár visszarendeződik, a vevő a fizetési lépésre jut", async () => {
     const valasz = await GET(keres("failed"))
     expect(stripeVisszarendezesHivas).toHaveBeenCalledWith("cart-1")
@@ -144,5 +163,168 @@ describe("GET /api/payment-return", () => {
       expect(cel, rossz).not.toMatch(/^\/\/|^\/\\|evil/)
       expect(cel.startsWith("/checkout?"), `${rossz} -> ${cel}`).toBe(true)
     }
+  })
+})
+
+/**
+ * A BÖNGÉSZŐ KOSARA A VISSZATÉRÉSKOR SOHA NEM CSERÉLŐDIK, ÉS A FIZETETT RENDELÉS AKKOR IS LÉTREJÖN. MI PIROSÍT: az út bármilyen
+ * ágon kosarat ír vagy töröl; egy más böngészőben visszatérő vevő fizetése leadás nélkül marad, vagy nem a megerősített
+ * fizetésre kéri; a bizonytalan állapot elengedi a zárolást; vagy a vevő szó nélkül marad.
+ */
+describe("GET /api/payment-return, ha a böngésző nem a kifizetett kosarat tartja", () => {
+  const leadasok = () =>
+    sdk.fetch.mock.calls.filter(([ut]) =>
+      String(ut).endsWith("/complete-split"),
+    )
+  /** The cart's read, then one answer for each placing call. */
+  const hatter = (...valaszok: (object | Error)[]) =>
+    sdk.fetch.mockImplementation(async (ut: string) => {
+      if (!ut.endsWith("/complete-split")) return KOSAR
+      const valasz = valaszok.shift()
+      if (valasz instanceof Error) throw valasz
+      return valasz
+    })
+  const rendeles = { orders: [{ id: "order_1" }, { id: "order_2" }] }
+
+  afterEach(() => {
+    expect(setCartId).not.toHaveBeenCalled()
+    expect(removeCartId).not.toHaveBeenCalled()
+    expect(updateTag).not.toHaveBeenCalled()
+  })
+
+  describe.each([
+    ["nincs kosara", undefined, "nincs"],
+    ["más kosara van", "cart-sajat", "cart-sajat"],
+  ])("%s", (_nev, kosar, uzenetKosara) => {
+    beforeEach(() => {
+      suti.kosar = kosar
+    })
+
+    it("jóváhagyott fizetés: a rendelés erre a fizetésre létrejön, és a visszaigazolás jön", async () => {
+      hatter(rendeles)
+      const valasz = await GET(keres("succeeded"))
+      expect(leadasok()).toHaveLength(1)
+      expect(leadasok()[0]).toMatchObject([
+        "/store/carts/cart-1/complete-split",
+        { method: "POST", body: { payment_intent: "pi_1" } },
+      ])
+      expect(setRendelesMegtekintes).toHaveBeenCalledWith([
+        "order_1",
+        "order_2",
+      ])
+      expect(valasz.headers.get("location")).toBe("/hu/order/order_1/confirmed")
+      expect(setPenztarUzenet).not.toHaveBeenCalled()
+      expect(stripeVisszarendezesHivas).not.toHaveBeenCalled()
+    })
+
+    it("elutasított fizetés: nincs leadás, a zárolás elengedve, a vevő megtudja", async () => {
+      const valasz = await GET(keres("failed"))
+      expect(leadasok()).toHaveLength(0)
+      expect(stripeVisszarendezesHivas).toHaveBeenCalledWith("cart-1")
+      expect(setPenztarUzenet).toHaveBeenCalledWith(
+        uzenetKosara,
+        "masholNemSikerult",
+      )
+      expect(valasz.headers.get("location")).toBe("/hu/cart")
+    })
+
+    it("elbukott leadás: a kártya zárolása elengedve, a vevő megtudja", async () => {
+      hatter(new Error("sold out"))
+      vi.mocked(stripeVisszarendezesHivas).mockResolvedValueOnce("elengedve")
+      const valasz = await GET(keres("succeeded"))
+      expect(stripeVisszarendezesHivas).toHaveBeenCalledWith("cart-1", {
+        kartyaElengedes: true,
+      })
+      expect(setPenztarUzenet).toHaveBeenCalledWith(
+        uzenetKosara,
+        "masholElengedve",
+      )
+      expect(valasz.headers.get("location")).toBe("/hu/cart")
+    })
+
+    it("a webhook közben leadta: ugyanaz a rendelés jön", async () => {
+      hatter(new Error("timeout"), rendeles)
+      vi.mocked(stripeVisszarendezesHivas).mockResolvedValueOnce("leadva")
+      const valasz = await GET(keres("succeeded"))
+      expect(leadasok()).toHaveLength(2)
+      expect(valasz.headers.get("location")).toBe("/hu/order/order_1/confirmed")
+    })
+
+    it.each(["sikertelen", "valtozatlan"] as const)(
+      "nem tudjuk, mi lett (%s): ellenőrizzük, és nem küldjük újra rendelni",
+      async (allas) => {
+        hatter(new Error("timeout"))
+        vi.mocked(stripeVisszarendezesHivas).mockResolvedValueOnce(allas)
+        await GET(keres("succeeded"))
+        expect(setPenztarUzenet).toHaveBeenCalledWith(
+          uzenetKosara,
+          "masholEllenorzes",
+        )
+      },
+    )
+
+    it.each(["payment_changed: x", "pickup_lines_back: x"])(
+      "%s: semmit nem engedünk el",
+      async (uzenet) => {
+        hatter(new Error(uzenet))
+        await GET(keres("succeeded"))
+        expect(stripeVisszarendezesHivas).not.toHaveBeenCalled()
+        expect(setPenztarUzenet).toHaveBeenCalledWith(
+          uzenetKosara,
+          "masholEllenorzes",
+        )
+      },
+    )
+
+    it("a megtekintési süti hibája nem veszi el a rendelést", async () => {
+      hatter(rendeles)
+      vi.mocked(setRendelesMegtekintes).mockRejectedValueOnce(new Error("x"))
+      const valasz = await GET(keres("succeeded"))
+      expect(valasz.headers.get("location")).toBe("/hu/order/order_1/confirmed")
+    })
+
+    it("idegen fizetési titokkal semmi nem történik", async () => {
+      sdk.fetch.mockResolvedValue({
+        cart: {
+          payment_collection: {
+            payment_sessions: [{ data: { id: "pi_1", client_secret: "más" } }],
+          },
+        },
+      })
+      const valasz = await GET(keres("succeeded"))
+      expect(leadasok()).toHaveLength(0)
+      expect(stripeVisszarendezesHivas).not.toHaveBeenCalled()
+      expect(valasz.headers.get("location")).toBe(
+        "/hu/cart?error=payment_failed",
+      )
+    })
+  })
+
+  it("a saját kosarával visszatérő vevőnél sem íródik kosár", async () => {
+    await GET(keres("succeeded"))
+    await GET(keres("failed"))
+    expect(leadasok()).toHaveLength(0)
+  })
+
+  it.each([
+    [{ "sec-fetch-mode": "no-cors", "sec-fetch-dest": "image" }],
+    [{ "sec-fetch-mode": "navigate", "sec-fetch-dest": "iframe" }],
+    [{ "sec-fetch-mode": "cors", "sec-fetch-dest": "empty" }],
+    [{ "sec-fetch-mode": "cors" }],
+  ])("nem lapbetöltés: 403, és semmihez nem nyúl (%o)", async (fejlec) => {
+    const valasz = await GET(keres("succeeded", fejlec as never))
+    expect(valasz.status).toBe(403)
+    expect(sdk.fetch).not.toHaveBeenCalled()
+  })
+
+  it("a bank átirányítása lapbetöltés: átmegy", async () => {
+    const valasz = await GET(
+      keres("succeeded", {
+        "sec-fetch-mode": "navigate",
+        "sec-fetch-dest": "document",
+        "sec-fetch-site": "cross-site",
+      }),
+    )
+    expect(valasz.status).toBe(307)
   })
 })

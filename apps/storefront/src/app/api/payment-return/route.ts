@@ -1,11 +1,30 @@
 import { sdk } from "@lib/config"
-import { getAuthHeaders, getCacheTag, setCartId } from "@lib/data/cookies"
+import {
+  getAuthHeaders,
+  getCacheTag,
+  getCartId,
+  NINCS_KOSAR,
+  setPenztarUzenet,
+} from "@lib/data/cookies"
+import { masikKosarLeadasa } from "@lib/data/masik-kosar-leadasa"
 import { stripeVisszarendezesHivas } from "@lib/data/stripe-visszarendezes"
 import { HttpTypes } from "@medusajs/types"
 import { revalidateTag } from "next/cache"
 import { NextRequest, NextResponse } from "next/server"
 
+/**
+ * The bank sends the buyer back with a page load. Anything else that names this address (a picture, a frame, a script's call) has
+ * no business here. A browser that sends no such header is let through.
+ */
+const lapbetoltes = (req: NextRequest) => {
+  const mod = req.headers.get("sec-fetch-mode")
+  const cel = req.headers.get("sec-fetch-dest")
+  return (!mod || mod === "navigate") && (!cel || cel === "document")
+}
+
 export async function GET(req: NextRequest) {
+  if (!lapbetoltes(req)) return new NextResponse(null, { status: 403 })
+
   const { searchParams } = req.nextUrl
 
   const cartId = searchParams.get("cart_id")
@@ -59,7 +78,28 @@ export async function GET(req: NextRequest) {
     return rejected()
   }
 
-  await setCartId(cartId)
+  /*
+    THE BROWSER'S CART IS NEVER CHANGED HERE. The address names a cart, and whoever wrote the address chose it. The buyer's own
+    cart goes on in the checkout as before; any other one (a browser the bank app opened, a new cart begun meanwhile) is settled
+    here for its payment alone, and what the visitor has in this browser stays theirs.
+  */
+  const sajatKosar = await getCartId()
+  if (sajatKosar !== cartId) {
+    const uzenettel = async (
+      fajta: "masholNemSikerult" | "masholElengedve" | "masholEllenorzes",
+    ) => {
+      await setPenztarUzenet(sajatKosar ?? NINCS_KOSAR, fajta)
+      return redirectTo(`${prefix}/cart`)
+    }
+    if (redirectStatus === "failed") {
+      await stripeVisszarendezesHivas(cartId)
+      return uzenettel("masholNemSikerult")
+    }
+    const eredmeny = await masikKosarLeadasa(cartId, paymentIntent)
+    return "rendeles" in eredmeny
+      ? redirectTo(`${prefix}/order/${eredmeny.rendeles}/confirmed`)
+      : uzenettel(eredmeny.uzenet)
+  }
 
   // The customer backed out or the bank declined. Stripe puts the PaymentIntent
   // back into `requires_payment_method`, so the Payment Element can mount

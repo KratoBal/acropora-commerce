@@ -103,6 +103,16 @@ function isOwnShopLink(href: string): boolean {
   }
 }
 
+/** Read as the browser reads it, so an odd spelling of an own address is still an own address; unreadable counts as own. */
+function onShopHost(address: string): boolean {
+  try {
+    const base = getBaseURL()
+    return new URL(address, base).host === new URL(base).host
+  } catch {
+    return true
+  }
+}
+
 /**
  * THE OLD SHOP'S LEGAL LINE IN A TABLE ROW (Picasso 2026-12-28, row 9): "Felhívjuk szíves figyelmét, hogy ... élő állatot ...
  * nem áll módunkban házhoz szállítani" sits in the right cell of the last row beside an EMPTY left cell (measured: 142 rows
@@ -166,7 +176,9 @@ const OPTIONS: sanitizeHtml.IOptions = {
   // and it means nothing inside a product description. The source-side pollution
   // itself is a migration question and is tracked separately.
   allowedAttributes: {
-    "*": ["style", "class"],
+    // no `class`: it would reach the shop's own utility classes (a full-page layer among them). None of the classes in the
+    // stored descriptions has a rule here (measured 2026-12-30 over 1497 products), so nothing is lost with them.
+    "*": ["style"],
     // the YouTube placeholder marker (see youtube-helyorzo.ts): an id of exactly 11 safe characters or nothing
     div: ["data-yt-embed"],
     a: ["href", "title", "target", "rel"],
@@ -223,6 +235,13 @@ const OPTIONS: sanitizeHtml.IOptions = {
       return azonosito
         ? { tagName: "div", attribs: { "data-yt-embed": azonosito } }
         : { tagName, attribs: {} }
+    },
+    // A PICTURE IS A FILE, NEVER AN ADDRESS OF THE SHOP ITSELF: the pictures stand on the backend's or the maker's host (measured
+    // on the same products), while an address on the shop's own host is one of its pages or calls. Without a src the img goes.
+    img: (tagName, attribs) => {
+      if (!attribs.src || !onShopHost(attribs.src)) return { tagName, attribs }
+      const { src: _own, ...rest } = attribs
+      return { tagName, attribs: rest }
     },
     // Our own link carries no `rel` of its own, whatever the source wrote there; a link to a filtered list keeps the
     // shop-wide `nofollow` of filter links (lib/seo/szuro-link.ts). Every other link stays closed as before.

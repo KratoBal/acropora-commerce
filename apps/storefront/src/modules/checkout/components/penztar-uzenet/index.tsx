@@ -12,6 +12,9 @@ const MONDAT = {
   visszakerult: "checkoutPayment.pickupLinesBack",
   masikKosar: "checkoutPayment.otherCartStarted",
   masikKosarLevelNelkul: "checkoutPayment.otherCartStartedNoMail",
+  masholNemSikerult: "checkoutPayment.elsewherePaymentFailed",
+  masholElengedve: "checkoutPayment.elsewhereReleased",
+  masholEllenorzes: "checkoutPayment.elsewhereChecking",
 } as const
 
 /**

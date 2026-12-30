@@ -4328,6 +4328,24 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "You have started a new cart in the meantime. We are checking the payment of the previous one. Please do not order it again: write to us if you have a question."
   },
   {
+    "key": "checkoutPayment.elsewherePaymentFailed",
+    "group": "penztar",
+    "hu": "A kártyás fizetés nem sikerült, a rendelést nem adtuk le. Ha másik böngészőben kezdted a rendelést, a kosarad ott vár: ott próbáld újra.",
+    "en": "The card payment did not go through, and your order was not placed. If you started the order in another browser, your cart is waiting there: please try again in that one."
+  },
+  {
+    "key": "checkoutPayment.elsewhereReleased",
+    "group": "penztar",
+    "hu": "A rendelés nem jött létre, a kártyás zárolást visszavontuk. Ha másik böngészőben kezdted a rendelést, a kosarad ott vár: ott próbáld újra.",
+    "en": "The order was not placed and the card hold was cancelled. If you started the order in another browser, your cart is waiting there: please try again in that one."
+  },
+  {
+    "key": "checkoutPayment.elsewhereChecking",
+    "group": "penztar",
+    "hu": "A fizetésedet ellenőrizzük. Ne rendeld meg újra: ha rövid időn belül nem kapsz visszaigazolást, írj nekünk.",
+    "en": "We are checking your payment. Please do not order again: if you do not get a confirmation shortly, write to us."
+  },
+  {
     "key": "checkoutPayment.errPaymentChanged",
     "group": "penztar",
     "hu": "A fizetés időközben megváltozott, ezért a rendelést nem adtuk le. Ellenőrizd a kosarat és a fizetési módot, majd nyomd meg a Megrendel gombot.",
