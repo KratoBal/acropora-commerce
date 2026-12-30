@@ -4,6 +4,7 @@ import {
   Modules,
   QueryContext,
 } from "@medusajs/framework/utils"
+import { errorText } from "./error-text"
 
 /**
  * THE OMNIBUS REFERENCE OF A CART LINE, KEPT ON THE LINE (card 90c54873, acrobot 62358, 2026-11-26).
@@ -199,7 +200,7 @@ export const snapshotOmnibusReferences = async (
   } catch (error) {
     logger.error(
       `Cart ${cartId}: could not keep the Omnibus reference on its lines. ${
-        error instanceof Error ? error.message : String(error)
+        errorText(error)
       }`
     )
   }

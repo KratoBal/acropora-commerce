@@ -1,4 +1,5 @@
 import { rateLimitStore } from "../../../modules/rate-limit/store"
+import { errorText } from "../../../workflows/utils/error-text"
 
 /**
  * A SLIDING-WINDOW LIMIT. The newsletter route is the shop's first public write
@@ -58,7 +59,7 @@ const warnStoreFailed = (name: string, error: unknown, now: number) => {
   if (last !== undefined && now - last < 10 * 60 * 1000) return
   failedAt.set(name, now)
   console.warn(
-    `[rate-limit] the shared store failed for "${name}" (${error instanceof Error ? error.message : String(error)}); this try is counted in memory`
+    `[rate-limit] the shared store failed for "${name}" (${errorText(error)}); this try is counted in memory`
   )
 }
 

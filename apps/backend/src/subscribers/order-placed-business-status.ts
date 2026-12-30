@@ -3,6 +3,7 @@ import type { Logger } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { ensureInitialBusinessStatus } from "../workflows/utils/ensure-initial-business-status"
+import { errorText } from "../workflows/utils/error-text"
 
 /**
  * A store order gets its first business status here.
@@ -32,7 +33,7 @@ export default async function orderPlacedBusinessStatus({
   } catch (error) {
     logger.error(
       `Order ${orderId} was placed, but its first business status (Feldolgozásra vár) could not be set: ${
-        error instanceof Error ? error.message : String(error)
+        errorText(error)
       }. The order is not affected; set the status by hand.`,
     )
   }

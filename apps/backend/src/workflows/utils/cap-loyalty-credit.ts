@@ -4,6 +4,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { amountOf, giftCardCredits, type CreditLineRow } from "./gift-card-credit"
 import { loyaltyCreditPlan, loyaltyCredits } from "./loyalty/loyalty-credit"
 import { loadLoyaltySettings } from "./loyalty/loyalty-settings"
+import { errorText } from "./error-text"
 
 type Container = { resolve: <T = unknown>(key: string) => T }
 
@@ -72,7 +73,7 @@ export async function capLoyaltyCredit(cartId: string, container: Container, log
   } catch (error) {
     logger.error(
       `Cart ${cartId}: could not keep the points credit within the cart. ${
-        error instanceof Error ? error.message : String(error)
+        errorText(error)
       } The completion checks again.`,
     )
   }

@@ -6,6 +6,7 @@ import { capGiftCardCredit } from "../utils/cap-gift-card-credit"
 import { capLoyaltyCredit } from "../utils/cap-loyalty-credit"
 import { snapshotOmnibusReferences } from "../utils/omnibus-line-snapshot"
 import { loadCartCashOnDeliveryFeeState } from "../utils/load-cart-cod-fee-state"
+import { errorText } from "../utils/error-text"
 
 /**
  * Takes a cash-on-delivery fee off a cart that no longer pays cash on delivery.
@@ -104,7 +105,7 @@ refreshCartItemsWorkflow.hooks.beforeRefreshingPaymentCollection(
       } catch (error) {
         logger.error(
           `Cart ${cartId}: could not reconcile the cash-on-delivery fee. ${
-            error instanceof Error ? error.message : String(error)
+            errorText(error)
           }`
         )
       }
