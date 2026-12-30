@@ -50,6 +50,10 @@ export type GuestOrderSource = {
     data?: Record<string, unknown> | null
     /** the shipping option is the store pickup one (decided by the option id, never by the name) */
     store_pickup: boolean
+    /** the storefront's dictionary key of the method's name, when the option is a bound one */
+    text_key?: string
+    /** the name in another language when it is no dictionary text (the carrier's mark) */
+    fixed_name?: string
   } | null
   metadata: Record<string, unknown> | null
   /** what the refund rule reads (`order-refunds.ts`); never part of the view */
@@ -140,6 +144,8 @@ export type GuestOrderView = {
     amount?: number
     original_amount?: number
     method_name: string
+    method_name_key?: string
+    method_name_fixed?: string
     pickup_point: { name: string; address: string } | null
     /** the order is collected in the store (a mixed cart's live-animal order): the page names its block by this */
     store_pickup: boolean
@@ -306,6 +312,8 @@ export const guestOrderView = (
           ? {}
           : { original_amount: source.shipping_method.original_amount }),
         method_name: source.shipping_method.name,
+        ...(source.shipping_method.text_key ? { method_name_key: source.shipping_method.text_key } : {}),
+        ...(source.shipping_method.fixed_name ? { method_name_fixed: source.shipping_method.fixed_name } : {}),
         pickup_point: pickupPointOf(source.shipping_method.data),
         store_pickup: source.shipping_method.store_pickup,
       }

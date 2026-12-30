@@ -8,18 +8,16 @@ import type { MarkaSor } from "@lib/util/marka-szuro"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import type { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 
-import A2Kartya from "@modules/products/components/related-products/a2-kartya"
 import NemregNezted from "@modules/products/components/nemreg-nezted"
 
-import EloAllatKartya from "./elo-allat-kartya"
 import KategoriaCsempek from "./kategoria-csempek"
+import ListaKartya, { A2_RACS } from "./lista-kartya"
 import type { Csempe } from "./kategoria-csempek.data"
 import { LINK } from "@modules/common/megjelenes"
 
 import { JeloloNegyzet, szuroSorOsztaly } from "./jelolo-negyzet"
 import MarkaLista from "./marka-lista"
 import CommerceRendezes from "./rendezes"
-import CommerceTermekKartya from "./termek-kartya"
 import TovabbiGomb from "./tovabbi-gomb"
 
 export { LAP_MERET }
@@ -194,6 +192,8 @@ export default function ListaLap({
   const kezdoSzel = kezdolapStilus || Boolean(a2)
   const szel = kezdoSzel ? "small:px-16" : "small:px-[56px]"
   const morzsaSzel = kezdoSzel ? "small:px-16" : "small:px-[80px]"
+  // embedded (the brand page): the page around the list already holds the side margin, a second one would set the products in from the sections above
+  const oldalSzel = beagyazott ? "" : `px-4 ${szel}`
 
   const termekszamSzoveg = t(
     count === 1 ? "category.productCountOne" : "category.productCount",
@@ -257,7 +257,7 @@ export default function ListaLap({
       {a2 ? (
         /* AZ A V2 FEJ: a cim, a darabszam es a rendezes EGY sorban (mockup `irany-A/kategoria`). */
         <header
-          className={`mx-auto max-w-[1440px] px-4 pb-4 pt-2 ${szel}`}
+          className={`mx-auto max-w-[1440px] pb-4 pt-2 ${oldalSzel}`}
           data-testid="a2-kategoria-fej"
         >
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -385,12 +385,13 @@ export default function ListaLap({
       {/* AZ ALKATEGORIA-CSEMPEK (A v2): a cim alatt, a gyors-sav helyett */}
       {a2 && csempek.length > 0 ? (
         <section
-          className={`mx-auto max-w-[1440px] px-4 pb-8 pt-4 ${szel}`}
+          className={`mx-auto max-w-[1440px] pb-8 pt-4 ${oldalSzel}`}
           data-testid="a2-kategoria-csempek"
         >
           <KategoriaCsempek
             csempek={csempek}
             cim={t("category.subcategories")}
+            sorban
           />
         </section>
       ) : null}
@@ -400,7 +401,7 @@ export default function ListaLap({
       (!(csempek.length > 0) && (sav.osszes || sav.elemek.length > 0)) ? (
         <div className={a2 ? "bg-tk-surface" : "bg-acr-mist"}>
           <div
-            className={`mx-auto flex max-w-[1440px] flex-col gap-4 px-4 ${a2 ? "py-3" : "py-[18px]"} small:flex-row small:items-center small:justify-between ${szel}`}
+            className={`mx-auto flex max-w-[1440px] flex-col gap-4 ${a2 ? "py-3" : "py-[18px]"} small:flex-row small:items-center small:justify-between ${oldalSzel}`}
           >
             {sav.osszes || sav.elemek.length > 0 ? (
               <ul
@@ -459,7 +460,7 @@ export default function ListaLap({
 
       {/* A csempek es a lista kozott elvalaszto (A v2); ha a kategoriának nincs sajat termeke, a lista maga elmarad */}
       {a2 && csempek.length > 0 && count > 0 ? (
-        <div className={`mx-auto max-w-[1440px] px-4 ${szel}`}>
+        <div className={`mx-auto max-w-[1440px] ${oldalSzel}`}>
           <hr
             className="border-t border-tk-line"
             data-testid="csempek-elvalaszto"
@@ -469,7 +470,7 @@ export default function ListaLap({
       {a2 && csempek.length > 0 && count === 0 ? null : (
         <div
           className={
-            `mx-auto max-w-[1440px] px-4 pb-16 pt-8 ${szel} ` +
+            `mx-auto max-w-[1440px] pb-16 pt-8 ${oldalSzel} ` +
             (szuro ? "grid gap-7 small:grid-cols-[250px_minmax(0,1fr)]" : "")
           }
         >
@@ -690,7 +691,7 @@ export default function ListaLap({
               <ul
                 className={
                   a2
-                    ? "grid grid-cols-2 gap-[var(--s-3)] small:grid-cols-3 small:gap-[var(--s-4)] large:grid-cols-4"
+                    ? A2_RACS
                     : eloAllat
                       ? "grid grid-cols-2 gap-x-3 gap-y-5 small:gap-x-5 small:gap-y-[26px] medium:grid-cols-3"
                       : "grid gap-x-5 gap-y-[26px] xsmall:grid-cols-2 medium:grid-cols-3"
@@ -700,27 +701,14 @@ export default function ListaLap({
                 {products.map((product, i) => (
                   // the anchor of the "load more" jump: the product's place in the whole list, not on this page
                   <li key={product.id} id={`kartya-${elso + i}`}>
-                    {eloAllatKartya(product) ? (
-                      <EloAllatKartya
-                        product={product}
-                        elso={i === 0}
-                        t={t}
-                        tomor={eloAllat}
-                        gombFelirat={a2?.t("ujKezdolap.view")}
-                      />
-                    ) : a2 ? (
-                      <A2Kartya
-                        product={product}
-                        countryCode={a2.countryCode}
-                        t={a2.t}
-                      />
-                    ) : (
-                      <CommerceTermekKartya
-                        product={product}
-                        elso={i === 0}
-                        t={t}
-                      />
-                    )}
+                    <ListaKartya
+                      product={product}
+                      eloAllat={eloAllatKartya(product)}
+                      elso={i === 0}
+                      t={t}
+                      a2={a2}
+                      tomorElo={eloAllat}
+                    />
                   </li>
                 ))}
               </ul>

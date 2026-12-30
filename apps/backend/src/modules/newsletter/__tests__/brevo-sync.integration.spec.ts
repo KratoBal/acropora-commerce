@@ -239,7 +239,7 @@ moduleIntegrationTestRunner<NewsletterModuleService>({
           ],
           () => `tok-${Math.random()}`
         )
-        expect(done).toEqual({ created: 2, marked: 1, appeared_meanwhile: 1 })
+        expect(done).toEqual({ created: 2, marked: 1, appeared_meanwhile: 1, left: 0 })
         const rows = (
           await knex().raw(
             `select s.email, s.status, s.source, s.unsubscribed_via, b.dirty_at is not null as marked

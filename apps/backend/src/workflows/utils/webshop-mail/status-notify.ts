@@ -8,6 +8,7 @@ import { deliverShopMail } from "./deliver"
 import type { DeliveryResult } from "./outbox-delivery"
 import { operationsOrSkip } from "./send"
 import { prepareStatusMail, type StatusMailSkip } from "./status-mail"
+import { errorText } from "../error-text"
 
 /**
  * WHAT HAPPENED TO THE CUSTOMER'S MAIL OF ONE STATUS CHANGE, for the OS's
@@ -59,7 +60,7 @@ export const notifyStatusChange = async (
     return outcome(await deliverShopMail(container, result.mail))
   } catch (error) {
     logger.error(
-      `Order ${input.orderId}: the ${input.status} status mail failed: ${error instanceof Error ? error.message : String(error)}`
+      `Order ${input.orderId}: the ${input.status} status mail failed: ${errorText(error)}`
     )
     return { sent: false, reason: "failed" }
   }

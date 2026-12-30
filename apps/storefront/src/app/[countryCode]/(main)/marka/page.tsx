@@ -4,6 +4,7 @@ import { markaLista } from "@lib/data/brands"
 import { translator } from "@lib/i18n/dictionary"
 import { localeOf } from "@lib/i18n/locale"
 import { indexelhetoRobots, lapCim, openGraph } from "@lib/seo/oldal-metaadat"
+import { a2Aktiv } from "@lib/util/a2-kapcsolo"
 import { markaListaCanonical } from "@lib/util/lap-canonical"
 import { MarkaListaLap } from "@modules/marka/marka-lista-lap"
 
@@ -51,5 +52,11 @@ export default async function MarkaListaOldal(props: Props) {
     console.warn("[marka] a markalista nem jott meg:", hiba)
     return []
   })
-  return <MarkaListaLap markak={markak} countryCode={countryCode} />
+  return (
+    <MarkaListaLap
+      markak={markak}
+      countryCode={countryCode}
+      a2={a2Aktiv(process.env)}
+    />
+  )
 }

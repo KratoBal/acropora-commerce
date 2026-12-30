@@ -383,7 +383,7 @@ export const en: Dictionary = {
       out_for_delivery: "On its way",
       ready_for_pickup: "Ready for collection",
       closed: "Received by you",
-      closed_unsuccessfully: "Closed unsuccessfully",
+      closed_unsuccessfully: "Cancelled",
       cancelled: "Cancelled",
     },
     paymentStatus: {
@@ -1264,6 +1264,12 @@ export const en: Dictionary = {
     splitReason:
       "You place it at once, but it becomes two orders: the live-animal one and the one we ship. You see both in your account.",
     splitPickup: "You collect the live animal in the shop.",
+    splitReasonPickup:
+      "You place it at once, but it becomes two orders: the live-animal one and the one with the other items. You see both in your account.",
+    splitPickupBoth: "You collect both in the shop.",
+    splitPayNonePickup:
+      "By card you settle the two orders in one payment; if you choose to pay on collection, you pay in the shop.",
+    splitPayAtShop: "If you choose to pay on collection, you pay in the shop.",
     splitLine: "{name} · you collect it in the shop",
     splitPayCard:
       "When you pay by card, you settle the two orders in one payment.",
@@ -1813,7 +1819,7 @@ export const en: Dictionary = {
       },
       closed: { label: "Received by you", text: "The order is closed." },
       closedUnsuccessfully: {
-        label: "Closed unsuccessfully",
+        label: "Cancelled",
         text: "The order could not be fulfilled. We will refund what you paid by the same payment method within 14 days.",
       },
       cancelled: {
@@ -1866,8 +1872,8 @@ export const en: Dictionary = {
         pending: "To be refunded to your bank card",
       },
       cardHold: {
-        done: "Hold on your bank card released",
-        pending: "Hold on your bank card to be released",
+        done: "Card hold released",
+        pending: "Card hold to be released",
       },
       transfer: {
         done: "Transferred back to your bank account",

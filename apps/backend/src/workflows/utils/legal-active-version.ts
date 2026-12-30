@@ -1,4 +1,5 @@
 import { LEGAL_TEST_MODE_VERSION } from "./legal-documents";
+import { errorText } from "./error-text";
 
 /**
  * THE LEGAL VERSION THE CHECKOUT RECORDS COMES FROM THE OS (acrobot 77796, 2026-12-22: "a környezeti utótag helyett egy forrás legyen").
@@ -152,7 +153,7 @@ const readOs = async (
       ok: false,
       reason: abort.signal.aborted
         ? "az OS nem válaszolt időben"
-        : `az OS nem érhető el: ${error instanceof Error ? error.message : String(error)}`,
+        : `az OS nem érhető el: ${errorText(error)}`,
     };
   } finally {
     clearTimeout(timer);

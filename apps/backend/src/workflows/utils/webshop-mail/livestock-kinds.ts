@@ -4,6 +4,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { SHIPPING_ATTRIBUTES_MODULE } from "../../../modules/shipping-attributes"
 import { type LivestockKind, distinctLivestockKinds } from "../../../modules/shipping-attributes/livestock-kind"
 import type ShippingAttributesModuleService from "../../../modules/shipping-attributes/service"
+import { errorText } from "../error-text"
 
 /**
  * THE KINDS OF LIVE ANIMAL IN AN ORDER (V2.6, card f4e4832b), for the order
@@ -27,7 +28,7 @@ export const livestockKindsOf = async (
     const rows = await list(ids)
     return distinctLivestockKinds(rows.map((row) => row.livestock_kind))
   } catch (error) {
-    warn(`The livestock kinds of an order could not be read: ${error instanceof Error ? error.message : String(error)}`)
+    warn(`The livestock kinds of an order could not be read: ${errorText(error)}`)
     return []
   }
 }

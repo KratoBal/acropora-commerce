@@ -2,6 +2,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
 import { LOYALTY_MODULE } from "../../../modules/loyalty"
 import type LoyaltyModuleService from "../../../modules/loyalty/service"
+import { errorText } from "../error-text"
 
 type Container = { resolve: <T = unknown>(key: string) => T }
 type Logger = { info: (message: string) => void; error: (message: string) => void }
@@ -59,7 +60,7 @@ export async function transferGuestPoints(container: Container, customerId: stri
       { take: 20, select: ["id", "email", "has_account", "metadata"] },
     )
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
+    const message = errorText(error)
     logger?.error(`Guest points of the new customer ${customerId} could not be checked: ${message}. Move them by hand if any.`)
     return { status: "failed", message }
   }
@@ -94,7 +95,7 @@ export async function transferGuestPoints(container: Container, customerId: stri
       transfers.push({ guest_id: guest.id, points: moved.points, repeated: moved.repeated, marked })
       if (moved.points > 0) logger?.info(`Loyalty transfer: ${moved.points} points from guest ${guest.id} to customer ${customerId}.`)
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
+      const message = errorText(error)
       logger?.error(
         `Loyalty transfer from guest ${guest.id} to customer ${customerId} failed: ${message}. Move the balance by hand.`,
       )

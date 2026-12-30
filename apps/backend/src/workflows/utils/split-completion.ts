@@ -7,6 +7,7 @@ import {
   STRIPE_JOINT_KEY,
   STRIPE_SHARE_KEY,
 } from "../../modules/stripe-capture/share"
+import { errorText } from "./error-text"
 
 /**
  * THE SPLIT COMPLETION (P4-2a2): one mixed cart becomes two orders.
@@ -324,7 +325,7 @@ const finishPickup = async (
     await uses?.takeBack()
     ops.warn(
       `Split completion: the shipped order ${parentOrderId} exists, the pickup cart ${pickupCartId} is not completed yet: ${
-        error instanceof Error ? error.message : String(error)
+        errorText(error)
       }`
     )
     return { order_ids: [parentOrderId], pending_pickup_cart_id: pickupCartId }

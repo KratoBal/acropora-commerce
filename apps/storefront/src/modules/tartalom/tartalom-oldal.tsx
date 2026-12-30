@@ -61,16 +61,22 @@ export function TartalomOldalSablon({
           className="mx-auto flex w-full max-w-[944px] flex-col gap-6 px-4 py-8 small:px-8 small:py-12"
           data-testid="tartalom-oldal"
         >
-          {vissza}
-          <h1 className="break-words text-h1 text-tk-ink">{oldal.title}</h1>
-          {datum ? (
-            <p
-              className="-mt-3 text-small text-tk-muted"
-              data-testid="tartalom-datum"
-            >
-              {datum}
-            </p>
-          ) : null}
+          {/* the head stands in the TEXT's column (same width, same font size, so `68ch` is the same), its left edge is the body's */}
+          <div
+            className="mx-auto flex w-full max-w-[68ch] flex-col gap-6 text-[17px] small:text-[18px]"
+            data-testid="tartalom-fej"
+          >
+            {vissza}
+            <h1 className="break-words text-h1 text-tk-ink">{oldal.title}</h1>
+            {datum ? (
+              <p
+                className="-mt-3 text-small text-tk-muted"
+                data-testid="tartalom-datum"
+              >
+                {datum}
+              </p>
+            ) : null}
+          </div>
           {oldal.cover_image_url ? (
             <Boritokep
               kep={

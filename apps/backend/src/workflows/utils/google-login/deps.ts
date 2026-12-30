@@ -2,6 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { createCustomerAccountWorkflow } from "@medusajs/medusa/core-flows"
 
+import { STOREFRONT_LOCALE_KEY } from "../order-locale"
 import type { GoogleLoginDeps } from "./complete"
 import { signLinkToken, usableLinkSecret } from "./link-token"
 import { notifyGoogleLinkConfirmation, notifyGoogleLinked } from "./notify"
@@ -51,6 +52,8 @@ export const googleLoginDeps = (scope: MedusaContainer): GoogleLoginDeps => {
             email: input.email,
             first_name: input.first_name,
             last_name: input.last_name,
+            // Hungarian is the absence of the key, as for every account made before it
+            ...(input.locale === "en" ? { metadata: { [STOREFRONT_LOCALE_KEY]: input.locale } } : {}),
           },
         },
       })

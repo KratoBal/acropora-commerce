@@ -4,6 +4,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { cartOfOrder, completeSplitForCart } from "../workflows/utils/complete-split-for-cart"
 import { finishPickupAfterOrderPlaced } from "../workflows/utils/finish-pickup-after-order-placed"
+import { errorText } from "../workflows/utils/error-text"
 
 /**
  * A mixed cart's pickup order is finished when its shipped order is placed,
@@ -32,7 +33,7 @@ export default async function orderPlacedFinishPickup({
   } catch (error) {
     logger.error(
       `Order ${orderId} was placed, but its pickup order could not be finished: ${
-        error instanceof Error ? error.message : String(error)
+        errorText(error)
       }. Finish it with POST /store/carts/<cart>/complete-split.`
     )
   }

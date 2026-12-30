@@ -4,6 +4,7 @@ import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/util
 import { ORDER_PROBLEM_REPORT_MODULE } from "../../../modules/order-problem-report"
 import type OrderProblemReportModuleService from "../../../modules/order-problem-report/service"
 import type { ProblemKind } from "../../../modules/order-problem-report/types"
+import { shippingFixedNames, shippingTextKeys } from "../webshop-mail/shipping-name"
 import { ORDER_WITHDRAWAL_MODULE } from "../../../modules/order-withdrawal"
 import type OrderWithdrawalModuleService from "../../../modules/order-withdrawal/service"
 import { ORDER_BUSINESS_STATUS_MODULE } from "../../../modules/order-business-status"
@@ -31,6 +32,7 @@ import { ORDER_MONEY_FIELDS, orderMoneyOf } from "../order-money"
 import { cancelledBeforeDispatchOf } from "../order-dispatch"
 import { ORDER_REFUND_FIELDS, orderRefundsOf } from "../order-refunds"
 import { invoiceLinkConfig, requestInvoiceLinks } from "./invoice-link"
+import { DEFAULT_VARIANT_FIELDS } from "../default-variant"
 
 /**
  * The Medusa side of the guest order lookup. It asks for the fields the customer-safe view names and
@@ -57,6 +59,7 @@ const ORDER_FIELDS = [
   "items.title",
   "items.product_title",
   "items.variant_title",
+  ...DEFAULT_VARIANT_FIELDS,
   "items.quantity",
   "items.total",
   "shipping_methods.id",
@@ -106,6 +109,12 @@ const sourceOf = (order: any): GuestOrderSource => {
           name: String(method.name ?? ""),
           data: method.data ?? null,
           store_pickup: isStorePickupOption(method.shipping_option_id),
+          ...(shippingTextKeys()[String(method.shipping_option_id)]
+            ? { text_key: shippingTextKeys()[String(method.shipping_option_id)] }
+            : {}),
+          ...(shippingFixedNames()[String(method.shipping_option_id)]
+            ? { fixed_name: shippingFixedNames()[String(method.shipping_option_id)] }
+            : {}),
           // every method's price together, so that the page's lines add up to the total
           amount: money.shipping.reduce((sum, row) => sum + row.amount, 0),
           ...(money.shipping.some((row) => row.original_amount !== undefined)

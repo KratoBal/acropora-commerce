@@ -1,5 +1,7 @@
 "use client"
 
+import type { Key } from "@lib/i18n/dictionary"
+import { DEFAULT_LOCALE } from "@lib/i18n/locale"
 import { useLocale, useTranslateFor } from "@lib/i18n/use-translate"
 import {
   carrierName,
@@ -368,7 +370,14 @@ function OrderBlock({
           <li className="flex justify-between gap-x-4 text-acr-slate">
             <span>
               {t("guestOrder.shippingLine", {
-                name: order.shipping.method_name,
+                // the Hungarian page shows the shop's own name, as the account does
+                name:
+                  locale === DEFAULT_LOCALE
+                    ? order.shipping.method_name
+                    : order.shipping.method_name_key
+                      ? t(order.shipping.method_name_key as Key)
+                      : (order.shipping.method_name_fixed ??
+                        order.shipping.method_name),
               })}
             </span>
             {order.shipping.amount !== undefined && (

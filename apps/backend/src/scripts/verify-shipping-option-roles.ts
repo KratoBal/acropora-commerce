@@ -9,6 +9,7 @@ import {
   describeUncheckableShippingOptions,
   verifyShippingOptionRoles,
 } from "../workflows/utils/verify-shipping-option-roles"
+import { errorText } from "../workflows/utils/error-text"
 
 /**
  * DO THE SIX SHIPPING OPTION IDS ACTUALLY EXIST? THE CHECK, WHERE IT CAN RUN.
@@ -72,7 +73,7 @@ export default async function verifyShippingOptionRolesScript({
   } catch (error) {
     logger.warn(
       describeUncheckableShippingOptions(
-        error instanceof Error ? error.message : String(error),
+        errorText(error),
       ),
     )
     return

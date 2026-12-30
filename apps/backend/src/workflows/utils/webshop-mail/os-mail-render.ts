@@ -1,4 +1,5 @@
 import type { WebshopMailRenderRequest } from "./facts"
+import { errorText } from "../error-text"
 
 /**
  * THE OS RENDERS THE SHOP'S MAIL (Levélsablonok; Balázs, 2026-10-05 20:11
@@ -113,7 +114,7 @@ export const renderWithOs = async (
       kind: "transient",
       message: abort.signal.aborted
         ? "Az OS nem válaszolt időben."
-        : `Az OS nem érhető el: ${error instanceof Error ? error.message : String(error)}`,
+        : `Az OS nem érhető el: ${errorText(error)}`,
     }
   } finally {
     clearTimeout(timer)

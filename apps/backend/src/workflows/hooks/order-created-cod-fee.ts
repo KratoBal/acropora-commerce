@@ -8,6 +8,7 @@ import {
   findCashOnDeliveryFeeLineItems,
   type MarkableLineItem,
 } from "../utils/cod-fee-line-item"
+import { errorText } from "../utils/error-text"
 
 /**
  * Notices an order that carries more than one cash-on-delivery fee.
@@ -92,7 +93,7 @@ createOrderWorkflow.hooks.orderCreated(async ({ order }, { container }) => {
      */
     logger.error(
       `The cash-on-delivery fee check could not run on a newly created order: ${
-        error instanceof Error ? error.message : String(error)
+        errorText(error)
       }. The order was not affected, but it was not checked either.`
     )
   }

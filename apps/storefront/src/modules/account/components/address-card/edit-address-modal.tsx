@@ -82,7 +82,7 @@ const EditAddress: React.FC<EditAddressProps> = ({
             className="order-1 text-[14px] font-semibold leading-[18px] text-acr-ink small:order-none small:text-[15px] small:leading-[20px]"
             data-testid="address-name"
           >
-            {cimCim(address, t("account.addresses.fallbackName"))}
+            {cimCim(address, t("account.addresses.fallbackName"), locale)}
           </p>
           {address.is_default_shipping ? (
             <span

@@ -42,6 +42,7 @@ export const accountDeletionDeps = (scope: MedusaContainer): AccountDeletionDeps
             email: row.email ?? null,
             first_name: row.first_name ?? null,
             last_name: row.last_name ?? null,
+            metadata: (row.metadata as Record<string, unknown> | null | undefined) ?? null,
             addresses: (row.addresses ?? []).map((address) => ({ id: address.id })),
           }
         : null
@@ -78,7 +79,10 @@ export const accountDeletionDeps = (scope: MedusaContainer): AccountDeletionDeps
       await customers.deleteCustomerAddresses(ids)
     },
     anonymize: async (customerId, data) => {
-      await customers.updateCustomers(customerId, data)
+      const { metadata, ...row } = data
+      await customers.updateCustomers(customerId, row)
+      // Medusa merges a written metadata into the stored one key by key, so every earlier key would stay: the whole value is replaced instead
+      await pg.raw(`UPDATE customer SET metadata = ?::jsonb WHERE id = ?`, [JSON.stringify(metadata), customerId])
     },
     softDelete: async (customerId) => {
       await customers.softDeleteCustomers([customerId])

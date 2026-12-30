@@ -719,7 +719,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "key": "account.orderStatus.closed_unsuccessfully",
     "group": "fiok",
     "hu": "Sikertelenül lezárt",
-    "en": "Closed unsuccessfully"
+    "en": "Cancelled"
   },
   {
     "key": "account.orderStatus.cancelled",
@@ -2724,6 +2724,30 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "penztar",
     "hu": "Az élő állatot a boltban veszed át.",
     "en": "You collect the live animal in the shop."
+  },
+  {
+    "key": "cartPage.splitReasonPickup",
+    "group": "penztar",
+    "hu": "Egyszerre adod le, de két rendelés lesz belőle: az élő állatos rendelés és a többi termék rendelése. A fiókodban mindkettőt látod.",
+    "en": "You place it at once, but it becomes two orders: the live-animal one and the one with the other items. You see both in your account."
+  },
+  {
+    "key": "cartPage.splitPickupBoth",
+    "group": "penztar",
+    "hu": "Mindkettőt a boltban veszed át.",
+    "en": "You collect both in the shop."
+  },
+  {
+    "key": "cartPage.splitPayNonePickup",
+    "group": "penztar",
+    "hu": "Kártyával a két rendelést egy fizetéssel rendezed; ha az átvételkori fizetést választod, a boltban fizetsz.",
+    "en": "By card you settle the two orders in one payment; if you choose to pay on collection, you pay in the shop."
+  },
+  {
+    "key": "cartPage.splitPayAtShop",
+    "group": "penztar",
+    "hu": "Ha az átvételkori fizetést választod, a boltban fizetsz.",
+    "en": "If you choose to pay on collection, you pay in the shop."
   },
   {
     "key": "cartPage.splitLine",
@@ -4967,7 +4991,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "key": "guestOrder.status.closedUnsuccessfully.label",
     "group": "rendeles-allapota",
     "hu": "Sikertelenül lezárt",
-    "en": "Closed unsuccessfully"
+    "en": "Cancelled"
   },
   {
     "key": "guestOrder.status.closedUnsuccessfully.text",
@@ -5123,13 +5147,13 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "key": "guestOrder.refunds.cardHold.done",
     "group": "rendeles-allapota",
     "hu": "Feloldottuk a zárolást a bankkártyádon",
-    "en": "Hold on your bank card released"
+    "en": "Card hold released"
   },
   {
     "key": "guestOrder.refunds.cardHold.pending",
     "group": "rendeles-allapota",
     "hu": "Feloldódik a zárolás a bankkártyádon",
-    "en": "Hold on your bank card to be released"
+    "en": "Card hold to be released"
   },
   {
     "key": "guestOrder.refunds.transfer.done",

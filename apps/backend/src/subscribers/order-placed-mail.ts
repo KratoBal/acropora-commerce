@@ -6,6 +6,7 @@ import { deliverShopMail } from "../workflows/utils/webshop-mail/deliver"
 import { operationsOrSkip } from "../workflows/utils/webshop-mail/send"
 import { prepareOrderPlacedMail } from "../workflows/utils/webshop-mail/prepare"
 import { orderMailOperations } from "../workflows/utils/webshop-mail/operations"
+import { errorText } from "../workflows/utils/error-text"
 
 /**
  * The order confirmation (`prepareOrderPlacedMail`), only while the shop's mail
@@ -28,7 +29,7 @@ export default async function orderPlacedMail({ event, container }: SubscriberAr
   } catch (error) {
     logger.error(
       `Order ${orderId}: the order confirmation mail was not sent: ${
-        error instanceof Error ? error.message : String(error)
+        errorText(error)
       }`
     )
   }
