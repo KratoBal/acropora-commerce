@@ -22,3 +22,18 @@ export const refuseOrderTransfer = (
     message: "Order transfer is not available in this shop.",
   })
 }
+
+/**
+ * MEDUSA'S OWN `POST /store/returns` IS CLOSED TOO (card 39812cc5; barracuda 86266 A3): it needs no sign-in and opens a return for
+ * anyone who has an order's id and its line ids. Nothing in the shop calls it; a withdrawal has its own routes.
+ */
+export const refuseStockReturn = (
+  _req: MedusaRequest,
+  res: MedusaResponse,
+  _next: MedusaNextFunction
+) => {
+  res.status(404).json({
+    type: "not_found",
+    message: "Returns are not opened through this route in this shop.",
+  })
+}

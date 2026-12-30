@@ -1,6 +1,6 @@
 /**
- * THE ORDER TRANSFER THROUGH MEDUSA'S OWN ROUTER (card 39812cc5): the router, the publishable-key gate, the sign-in check and the
- * transfer routes are Medusa's, the refusal is the `/store/orders` rows of the shop's real `middlewares.ts`. A request that reaches
+ * THE ORDER TRANSFER AND THE STOCK RETURN THROUGH MEDUSA'S OWN ROUTER (card 39812cc5): the router, the publishable-key gate, the sign-in check and the
+ * routes are Medusa's, the refusals are the `/store/orders` and `/store/returns` rows of the shop's real `middlewares.ts`. A request that reaches
  * Medusa's route runs a workflow, which finds no database here and logs an error: a refused request logs none.
  */
 import { createHmac } from "node:crypto"
@@ -41,7 +41,7 @@ let port = 0
 const send = (method: string, url: string, signedIn = true) =>
   new Promise<{ status: number; text: string }>((done, fail) => {
     // the body each step takes, so a request that got past the refusal would reach the workflow
-    const text = JSON.stringify(/accept|decline/i.test(url) ? { token: "a-token" } : {})
+    const text = JSON.stringify(/returns/i.test(url) ? { order_id: "order_1", items: [{ id: "item_1", quantity: 1 }] } : /accept|decline/i.test(url) ? { token: "a-token" } : {})
     const headers: Record<string, string> = { "content-type": "application/json", "content-length": String(Buffer.byteLength(text)), "x-publishable-api-key": "pk_test" }
     if (signedIn) headers.authorization = `Bearer ${customerToken()}`
     const request = http.request({ host: "127.0.0.1", port, method, path: url, headers }, (response) => {
@@ -56,7 +56,7 @@ const send = (method: string, url: string, signedIn = true) =>
 beforeAll(async () => {
   dir = mkdtempSync(path.join(tmpdir(), "order-transfer-"))
   mkdirSync(path.join(dir, "api"))
-  ;(global as any).__orderRoutes = (middlewares.routes ?? []).filter((route) => String(route.matcher).startsWith("/store/orders"))
+  ;(global as any).__orderRoutes = (middlewares.routes ?? []).filter((route) => /^\/store\/(orders|returns)/.test(String(route.matcher)))
   writeFileSync(path.join(dir, "api", "middlewares.js"), "exports.default = { routes: global.__orderRoutes }\n")
 
   const config = defineConfig({
@@ -115,5 +115,22 @@ describe("Medusa's order transfer is refused", () => {
     const answer = await send(method, url, signedIn)
     expect(answer.status).toBe(404)
     expect(JSON.parse(answer.text).message).toBe("Order transfer is not available in this shop.")
+  })
+})
+
+describe("Medusa's own return is refused", () => {
+  it.each(["/store/returns", "/store/returns/", "/STORE/Returns"])("POST %s is 404, signed in or not, and never reaches Medusa's route", async (url) => {
+    for (const signedIn of [true, false]) {
+      errors.length = 0
+      const answer = await send("POST", url, signedIn)
+      expect(answer.status).toBe(404)
+      expect(JSON.parse(answer.text).message).toBe("Returns are not opened through this route in this shop.")
+      expect(errors).toEqual([])
+    }
+  })
+
+  it("the return reasons stay readable (another path, not under the refusal)", async () => {
+    const answer = await send("GET", "/store/return-reasons")
+    expect(answer.status).not.toBe(404)
   })
 })

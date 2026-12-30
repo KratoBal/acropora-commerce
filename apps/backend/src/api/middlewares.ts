@@ -85,7 +85,7 @@ import { StorePostCartGiftCardPurchase } from "./store/carts/[id]/gift-card-purc
 import { refuseClientSessionData } from "./refuse-client-session-data";
 import { refuseClientCartMetadata } from "./refuse-client-cart-metadata";
 import { refuseStockCartComplete } from "./refuse-stock-cart-complete";
-import { refuseOrderTransfer } from "./refuse-order-transfer";
+import { refuseOrderTransfer, refuseStockReturn } from "./refuse-order-transfer";
 import { storeCartMetadata } from "./store-cart-metadata";
 import { guardOrderRead } from "./order-read-guard";
 import { storeOrderMetadata } from "./store-order-metadata";
@@ -268,6 +268,7 @@ export default defineMiddlewares({
     },
     // Medusa's order transfer is closed (card 39812cc5; refuse-order-transfer.ts): no `method`, so a prefix that covers all four.
     { matcher: "/store/orders/:id/transfer", middlewares: [refuseOrderTransfer] },
+    { matcher: "/store/returns", middlewares: [refuseStockReturn] },
     {
       // Medusa's order read has no authentication: only the order's customer, or the
       // storefront's view signature for this order, reads it (audit A6b, order-read-guard.ts).
