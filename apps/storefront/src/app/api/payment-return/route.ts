@@ -91,10 +91,13 @@ export async function GET(req: NextRequest) {
       await setPenztarUzenet(sajatKosar ?? NINCS_KOSAR, fajta)
       return redirectTo(`${prefix}/cart`)
     }
-    if (redirectStatus === "failed") {
-      await stripeVisszarendezesHivas(cartId)
+    // "declined" is what the address says. The same payment may have gone through since (the address opened again): then the cart is
+    // an order, and the buyer gets that one, not a sentence that sends them to order again.
+    if (
+      redirectStatus === "failed" &&
+      (await stripeVisszarendezesHivas(cartId)) !== "leadva"
+    )
       return uzenettel("masholNemSikerult")
-    }
     const eredmeny = await masikKosarLeadasa(cartId, paymentIntent)
     return "rendeles" in eredmeny
       ? redirectTo(`${prefix}/order/${eredmeny.rendeles}/confirmed`)

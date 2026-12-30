@@ -184,6 +184,8 @@ describe("GET /api/payment-return, ha a böngésző nem a kifizetett kosarat tar
       if (valasz instanceof Error) throw valasz
       return valasz
     })
+  const allapottal = (uzenet: string, status?: number) =>
+    Object.assign(new Error(uzenet), { status })
   const rendeles = { orders: [{ id: "order_1" }, { id: "order_2" }] }
 
   afterEach(() => {
@@ -228,10 +230,37 @@ describe("GET /api/payment-return, ha a böngésző nem a kifizetett kosarat tar
       expect(valasz.headers.get("location")).toBe("/hu/cart")
     })
 
+    it("elutasított cím, de a fizetés azóta átment: a meglévő rendelés jön, mondat nélkül", async () => {
+      hatter(rendeles)
+      vi.mocked(stripeVisszarendezesHivas).mockResolvedValueOnce("leadva")
+      const valasz = await GET(keres("failed"))
+      expect(leadasok()[0]).toMatchObject([
+        "/store/carts/cart-1/complete-split",
+        { body: { payment_intent: "pi_1" } },
+      ])
+      expect(valasz.headers.get("location")).toBe("/hu/order/order_1/confirmed")
+      expect(setPenztarUzenet).not.toHaveBeenCalled()
+    })
+
+    it.each([502, undefined])(
+      "a háttér első hibája (%s): még egy próba, és nincs elengedés",
+      async (status) => {
+        hatter(allapottal("x", status), rendeles)
+        const valasz = await GET(keres("succeeded"))
+        expect(leadasok()).toHaveLength(2)
+        expect(stripeVisszarendezesHivas).not.toHaveBeenCalled()
+        expect(valasz.headers.get("location")).toBe(
+          "/hu/order/order_1/confirmed",
+        )
+      },
+    )
+
     it("elbukott leadás: a kártya zárolása elengedve, a vevő megtudja", async () => {
-      hatter(new Error("sold out"))
+      hatter(allapottal("sold out", 400), rendeles)
       vi.mocked(stripeVisszarendezesHivas).mockResolvedValueOnce("elengedve")
       const valasz = await GET(keres("succeeded"))
+      // a refusal is an answer: not asked again
+      expect(leadasok()).toHaveLength(1)
       expect(stripeVisszarendezesHivas).toHaveBeenCalledWith("cart-1", {
         kartyaElengedes: true,
       })
@@ -243,17 +272,17 @@ describe("GET /api/payment-return, ha a böngésző nem a kifizetett kosarat tar
     })
 
     it("a webhook közben leadta: ugyanaz a rendelés jön", async () => {
-      hatter(new Error("timeout"), rendeles)
+      hatter(new Error("timeout"), new Error("timeout"), rendeles)
       vi.mocked(stripeVisszarendezesHivas).mockResolvedValueOnce("leadva")
       const valasz = await GET(keres("succeeded"))
-      expect(leadasok()).toHaveLength(2)
+      expect(leadasok()).toHaveLength(3)
       expect(valasz.headers.get("location")).toBe("/hu/order/order_1/confirmed")
     })
 
     it.each(["sikertelen", "valtozatlan"] as const)(
       "nem tudjuk, mi lett (%s): ellenőrizzük, és nem küldjük újra rendelni",
       async (allas) => {
-        hatter(new Error("timeout"))
+        hatter(new Error("timeout"), new Error("timeout"))
         vi.mocked(stripeVisszarendezesHivas).mockResolvedValueOnce(allas)
         await GET(keres("succeeded"))
         expect(setPenztarUzenet).toHaveBeenCalledWith(
@@ -266,7 +295,7 @@ describe("GET /api/payment-return, ha a böngésző nem a kifizetett kosarat tar
     it.each(["payment_changed: x", "pickup_lines_back: x"])(
       "%s: semmit nem engedünk el",
       async (uzenet) => {
-        hatter(new Error(uzenet))
+        hatter(allapottal(uzenet, 409))
         await GET(keres("succeeded"))
         expect(stripeVisszarendezesHivas).not.toHaveBeenCalled()
         expect(setPenztarUzenet).toHaveBeenCalledWith(

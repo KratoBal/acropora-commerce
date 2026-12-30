@@ -41,7 +41,15 @@ export async function masikKosarLeadasa(
 
   let rendelesek: string[] = []
   try {
-    rendelesek = idk(await lead())
+    rendelesek = idk(
+      await lead().catch((hiba) => {
+        // no answer, or a failure of the server's own: once more before anything is released (the buyer has no button to press here,
+        // and a placing that did go through answers with its order)
+        if ((hibaAllapota(hiba) ?? 500) < 500) throw hiba
+        naplo(hiba)
+        return lead()
+      }),
+    )
   } catch (elso) {
     naplo(elso)
     const uzenet = elso instanceof Error ? elso.message : ""
