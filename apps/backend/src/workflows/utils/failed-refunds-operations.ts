@@ -8,9 +8,14 @@ import { isCalledOff } from "./called-off"
 import { GIVEN_BACK_METADATA_KEY } from "./cancel-on-unsuccessful-close"
 import {
   FAILED_REFUND_NOTES_KEY,
+  reopenNote,
+  settleNote,
+  writtenOffAtStripe,
   type FailedRefundNote,
   type FailedRefundOperations,
   type RefundedPayment,
+  type NoteRef,
+  type SettleNoteInput,
   type StripeRefundView,
 } from "./failed-refunds"
 import { handSettledAmount } from "./hand-refund-mark"
@@ -105,6 +110,7 @@ export const failedRefundOperations = (container: MedusaContainer): FailedRefund
             .filter(Boolean)
             .map((refund: any) => ({ id: refund.id, amount: Number(refund.amount), createdAt: new Date(refund.created_at).getTime() })),
           noted: failedRefundNotesOf(order?.metadata).filter((note) => note.payment_id === payment.id).map((note) => note.refund_id),
+          writtenOff: writtenOffAtStripe(order?.metadata?.[GIVEN_BACK_METADATA_KEY], (payment.refunds ?? []).filter(Boolean)),
           handSettled: handSettledAmount(order?.metadata?.[GIVEN_BACK_METADATA_KEY]),
         },
       ]
@@ -198,4 +204,31 @@ export const failedRefundOperations = (container: MedusaContainer): FailedRefund
 
     logError: (message) => container.resolve(ContainerRegistrationKeys.LOGGER).error(message),
   }
+}
+
+export type NoteChange = { status: "done" | "already" | "changed" | "not_found"; notes: FailedRefundNote[] }
+
+/**
+ * A PERSON SETTLES A NOTE, OR TAKES THAT BACK (card a8daad20). No money moves. Under the order's payment lock, on the note read inside it: the
+ * daily round may be making a mark of the same note, and a settlement written beside it would be lost, the money asked for again.
+ */
+export const changeFailedRefundNote = async (
+  container: MedusaContainer,
+  orderId: string,
+  change: { settle: SettleNoteInput } | { reopen: NoteRef },
+  now: Date = new Date()
+): Promise<NoteChange> => {
+  const read = async () => {
+    const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({ entity: "order", filters: { id: orderId }, fields: ["id", "metadata"] })
+    return data?.[0] as { metadata?: Record<string, unknown> | null } | undefined
+  }
+  if (!(await read())) return { status: "not_found", notes: [] }
+  return orderPaymentLock(container)(orderId, async () => {
+    const notes = failedRefundNotesOf((await read())?.metadata)
+    const next = "settle" in change ? settleNote(notes, change.settle, now) : reopenNote(notes, change.reopen)
+    if (next === null) return { status: "changed", notes }
+    if (next === "already") return { status: "already", notes }
+    await failedRefundOperations(container).writeOrder(orderId, { notes: next })
+    return { status: "done", notes: next }
+  })
 }

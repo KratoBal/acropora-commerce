@@ -6,7 +6,7 @@
  * person sent back earlier then moves into `settled_before`, and every reader counts it as sent back: money a bank transfer returned is never
  * asked for again, and never sent to the card.
  */
-type SettledPart = { amount: number; settled_at: string; settled_by?: unknown; settled_note?: unknown }
+export type SettledPart = { amount: number; settled_at: string; settled_by?: unknown; settled_note?: unknown }
 export type HandRefundMark = Record<string, unknown>
 
 const objectOf = (mark: unknown): Record<string, any> =>
@@ -28,6 +28,12 @@ const settledParts = (mark: Record<string, any>): SettledPart[] => [
       ]
     : []),
 ]
+
+/** The mark with parts a person had sent back before there was a mark: on a live order they stand on its note (`failed-refunds.ts`). */
+export const withSettledParts = (mark: unknown, parts: readonly SettledPart[]): HandRefundMark => {
+  const old = objectOf(mark)
+  return parts.length ? { ...old, settled_before: [...(Array.isArray(old.settled_before) ? old.settled_before : []), ...parts] } : old
+}
 
 /** How much a person sent back by hand, all settlements of the order together. */
 export const handSettledAmount = (mark: unknown): number =>

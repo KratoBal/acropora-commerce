@@ -3,7 +3,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
 import { GIVEN_BACK_METADATA_KEY } from "../cancel-on-unsuccessful-close"
 import { findFailedRefunds } from "../failed-refunds"
-import { failedRefundOperations, stripeRefundView } from "../failed-refunds-operations"
+import { changeFailedRefundNote, failedRefundOperations, stripeRefundView } from "../failed-refunds-operations"
 import { STRIPE_PROVIDER_API_VERSION } from "../stripe-config"
 
 /*
@@ -101,7 +101,7 @@ describe("the shop's side", () => {
         ],
       },
     ],
-    payment_collection: [{ id: "col_1", order: { id: "order_1", metadata: { card_refunds_sent_back: [NOTE], [GIVEN_BACK_METADATA_KEY]: { captured_unrefunded: 700, settled_at: "t" } } }, payments: [{ refunds: [{ id: "ref_1", amount: 3000 }, { id: "ref_2", amount: 500 }] }] }],
+    payment_collection: [{ id: "col_1", order: { id: "order_1", metadata: { card_refunds_sent_back: [NOTE], [GIVEN_BACK_METADATA_KEY]: { captured_unrefunded: 700, settled_at: "t", failed_at_stripe: { ref_gone: "re_gone", ref_2: "re_half" } } } }, payments: [{ refunds: [{ id: "ref_1", amount: 3000 }, { id: "ref_2", amount: 500 }] }] }],
     order: [
       {
         id: "order_1",
@@ -168,6 +168,7 @@ describe("the shop's side", () => {
           { id: "ref_2", amount: 500, createdAt: Date.parse("2026-12-29T11:00:00Z") },
         ],
         noted: ["ref_1"],
+        writtenOff: ["re_gone"],
         handSettled: 700,
       },
     ])
@@ -212,6 +213,44 @@ describe("the shop's side", () => {
       ["refund", { id: "ref_1", status: "failed" }],
       ["refund gone", ["ref_1"]],
     ])
+  })
+
+  // RED when: the settlement is written outside the payment lock, or on a note read before it; the answer is "done" with nothing written
+  it("a person's settlement goes on the note read inside the payment lock", async () => {
+    const order = rows.order[0]
+    const before = order.metadata.card_refunds_sent_back
+    const locked: string[] = []
+    const inside: any = {
+      resolve: (key: string) =>
+        key === Modules.LOCKING
+          ? {
+              execute: async (name: string, job: () => Promise<unknown>) => {
+                locked.push(name)
+                // the round gave the note its state while this one waited
+                order.metadata.card_refunds_sent_back = [{ ...NOTE, covered: false }]
+                return job()
+              },
+            }
+          : container.resolve(key),
+    }
+    const settle = { refund_id: "ref_1", stripe_id: "re_1", covered: false, how: "sent", by: "Kati", reason: "utalva" } as const
+    const now = new Date("2026-12-30T10:00:00Z")
+    const settled = { ...NOTE, covered: false, settled: { how: "sent", amount: 3000, at: now.toISOString(), by: "Kati", reason: "utalva" } }
+    try {
+      expect(await changeFailedRefundNote(inside, "order_1", { settle }, now)).toEqual({ status: "done", notes: [settled] })
+      expect(locked).toEqual(["order-payment:order_1"])
+      expect(steps).toEqual([["order", [{ id: "order_1", metadata: { card_refunds_sent_back: [settled] } }]]])
+      steps.length = 0
+      expect((await changeFailedRefundNote(inside, "order_1", { settle: { ...settle, covered: true } }, now)).status).toBe("changed")
+      expect((await changeFailedRefundNote(inside, "order_1", { reopen: { refund_id: "ref_1", stripe_id: "re_1", covered: false } }, now)).status).toBe("already")
+      const kept = rows.order
+      rows.order = []
+      expect(await changeFailedRefundNote(inside, "order_1", { settle }, now)).toEqual({ status: "not_found", notes: [] })
+      rows.order = kept
+      expect(steps).toEqual([])
+    } finally {
+      order.metadata.card_refunds_sent_back = before
+    }
   })
 
   describe("the question", () => {
