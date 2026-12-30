@@ -3,6 +3,7 @@ import { Metadata } from "next"
 import { ajandekkartyaDizajnok } from "@lib/data/ajandekkartya-dizajnok"
 import { localeOf } from "@lib/i18n/locale"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
+import { a2Aktiv } from "@lib/util/a2-kapcsolo"
 import { kirakatDizajnok } from "@lib/util/ajandekkartya-dizajn"
 import AjandekkartyaUrlap from "@modules/ajandekkartya/ajandekkartya-urlap"
 
@@ -40,7 +41,14 @@ export default async function AjandekkartyaOldal(props: Props) {
   const { dizajnok, veheto } = await ajandekkartyaDizajnok()
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-8 small:px-16 small:py-[52px]">
-      <h1 className="pb-3 font-kiemelt text-[40px] font-normal leading-[44px] tracking-[-0.01em] text-acr-ink small:text-[58px] small:leading-[62px]">
+      {/* the A v2 heading is the shop's own, like the cart's and the category page's */}
+      <h1
+        className={
+          a2Aktiv(process.env)
+            ? "pb-3 text-h1 text-tk-ink"
+            : "pb-3 font-kiemelt text-[40px] font-normal leading-[44px] tracking-[-0.01em] text-acr-ink small:text-[58px] small:leading-[62px]"
+        }
+      >
         {t("giftCardPage.title")}
       </h1>
       <p
