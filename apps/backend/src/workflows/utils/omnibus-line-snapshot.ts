@@ -116,6 +116,36 @@ export const saleVariantIdsOf = (
 
 type Container = { resolve: <T = unknown>(key: string) => T }
 
+export type CartQuery = {
+  graph: (input: {
+    entity: string
+    filters: Record<string, unknown>
+    fields: string[]
+    context?: Record<string, unknown>
+  }) => Promise<{ data?: unknown[] }>
+}
+
+/** Which of these variants cost a sale price in the cart's own region and currency right now. None asked, none read. */
+export const saleVariantsOfCart = async (
+  query: CartQuery,
+  cart: { region_id?: string | null; currency_code?: string | null } | undefined,
+  variantIds: string[]
+): Promise<Set<string>> => {
+  if (variantIds.length === 0) return new Set()
+  const priced = await query.graph({
+    entity: "variant",
+    filters: { id: variantIds },
+    fields: ["id", "calculated_price.*"],
+    context: {
+      calculated_price: QueryContext({
+        region_id: cart?.region_id,
+        currency_code: cart?.currency_code,
+      }),
+    },
+  })
+  return saleVariantIdsOf(priced.data as PricedVariant[])
+}
+
 type CartLines = {
   updateLineItems(
     data: { id: string; metadata: Record<string, unknown> }[]
@@ -133,14 +163,7 @@ export const snapshotOmnibusReferences = async (
   logger: Pick<Logger, "error">
 ): Promise<void> => {
   try {
-    const query = container.resolve<{
-      graph: (input: {
-        entity: string
-        filters: Record<string, unknown>
-        fields: string[]
-        context?: Record<string, unknown>
-      }) => Promise<{ data?: unknown[] }>
-    }>(ContainerRegistrationKeys.QUERY)
+    const query = container.resolve<CartQuery>(ContainerRegistrationKeys.QUERY)
 
     const { data } = await query.graph({
       entity: "cart",
@@ -172,23 +195,7 @@ export const snapshotOmnibusReferences = async (
           .map((line) => line.variant_id as string)
       ),
     ]
-    let saleVariantIds = new Set<string>()
-
-    if (keyed.length > 0) {
-      const priced = await query.graph({
-        entity: "variant",
-        filters: { id: keyed },
-        fields: ["id", "calculated_price.*"],
-        context: {
-          calculated_price: QueryContext({
-            region_id: cart?.region_id,
-            currency_code: cart?.currency_code,
-          }),
-        },
-      })
-
-      saleVariantIds = saleVariantIdsOf(priced.data as PricedVariant[])
-    }
+    const saleVariantIds = await saleVariantsOfCart(query, cart, keyed)
 
     const updates = planOmnibusSnapshots(cart?.items, saleVariantIds)
 
