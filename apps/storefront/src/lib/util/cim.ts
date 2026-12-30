@@ -1,3 +1,6 @@
+import { DEFAULT_LOCALE, type Locale } from "@lib/i18n/locale"
+import { teljesNev } from "@lib/util/penztar-cim"
+
 /**
  * A MENTETT CIMEK (P5, 257:51): a kartya szovege es az urlap ket uj mezoje.
  * Tiszta fuggvenyek; a mentes a `lib/data/customer.ts`-ben van.
@@ -16,15 +19,16 @@ type Cim = {
 
 /**
  * A kartya cime (257:89): a cim neve ("Otthon"). Nev nelkul a cimzett neve,
- * magyar sorrendben; ha az sincs, a `tartalek` (alapertelmezetten "Cím").
+ * a lap nyelve szerinti sorrendben; ha az sincs, a `tartalek` (alapertelmezetten "Cím").
  */
-export function cimCim(cim: Cim, tartalek = "Cím"): string {
+export function cimCim(
+  cim: Cim,
+  tartalek = "Cím",
+  locale: Locale = DEFAULT_LOCALE,
+): string {
   const nev = (cim.address_name ?? "").trim()
   if (nev) return nev
-  const cimzett = [cim.last_name, cim.first_name]
-    .map((r) => (r ?? "").trim())
-    .filter(Boolean)
-    .join(" ")
+  const cimzett = teljesNev(cim.first_name, cim.last_name, locale)
   return cimzett || tartalek
 }
 

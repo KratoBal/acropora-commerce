@@ -857,7 +857,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "key": "account.orderStatus.closed_unsuccessfully",
     "group": "fiok",
     "hu": "Sikertelenül lezárt",
-    "en": "Closed unsuccessfully"
+    "en": "Cancelled"
   },
   {
     "key": "account.orderStatus.cancelled",
@@ -5129,7 +5129,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "key": "guestOrder.status.closedUnsuccessfully.label",
     "group": "rendeles-allapota",
     "hu": "Sikertelenül lezárt",
-    "en": "Closed unsuccessfully"
+    "en": "Cancelled"
   },
   {
     "key": "guestOrder.status.closedUnsuccessfully.text",
@@ -5285,13 +5285,13 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "key": "guestOrder.refunds.cardHold.done",
     "group": "rendeles-allapota",
     "hu": "Feloldottuk a zárolást a bankkártyádon",
-    "en": "Hold on your bank card released"
+    "en": "Card hold released"
   },
   {
     "key": "guestOrder.refunds.cardHold.pending",
     "group": "rendeles-allapota",
     "hu": "Feloldódik a zárolás a bankkártyádon",
-    "en": "Hold on your bank card to be released"
+    "en": "Card hold to be released"
   },
   {
     "key": "guestOrder.refunds.transfer.done",

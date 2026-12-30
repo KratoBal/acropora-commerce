@@ -9,6 +9,7 @@ import { HttpTypes } from "@medusajs/types"
 import { translator, type Translate } from "@lib/i18n/dictionary"
 import { DEFAULT_LOCALE, type Locale } from "@lib/i18n/locale"
 import { cimSor } from "@lib/util/cim"
+import { teljesNev } from "@lib/util/penztar-cim"
 import { lemondott } from "@lib/util/lemondott-rendeles"
 import { convertToLocale } from "@lib/util/money"
 import {
@@ -371,9 +372,11 @@ export default function RendelesReszletek({
               </h2>
               <p className="text-[13.5px] font-semibold leading-[18px] text-acr-ink">
                 {szamlazasi.company ||
-                  [szamlazasi.last_name, szamlazasi.first_name]
-                    .filter(Boolean)
-                    .join(" ")}
+                  teljesNev(
+                    szamlazasi.first_name,
+                    szamlazasi.last_name,
+                    locale,
+                  )}
               </p>
               <p className="text-[12.5px] leading-[16px] text-acr-slate">
                 {cimSor(szamlazasi)}

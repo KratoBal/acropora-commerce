@@ -412,7 +412,7 @@ export const en: Dictionary = {
       out_for_delivery: "On its way",
       ready_for_pickup: "Ready for collection",
       closed: "Received by you",
-      closed_unsuccessfully: "Closed unsuccessfully",
+      closed_unsuccessfully: "Cancelled",
       cancelled: "Cancelled",
     },
     paymentStatus: {
@@ -1848,7 +1848,7 @@ export const en: Dictionary = {
       },
       closed: { label: "Received by you", text: "The order is closed." },
       closedUnsuccessfully: {
-        label: "Closed unsuccessfully",
+        label: "Cancelled",
         text: "The order could not be fulfilled. We will refund what you paid by the same payment method within 14 days.",
       },
       cancelled: {
@@ -1901,8 +1901,8 @@ export const en: Dictionary = {
         pending: "To be refunded to your bank card",
       },
       cardHold: {
-        done: "Hold on your bank card released",
-        pending: "Hold on your bank card to be released",
+        done: "Card hold released",
+        pending: "Card hold to be released",
       },
       transfer: {
         done: "Transferred back to your bank account",

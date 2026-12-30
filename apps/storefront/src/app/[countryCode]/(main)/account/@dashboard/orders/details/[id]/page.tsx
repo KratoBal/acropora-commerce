@@ -3,6 +3,7 @@ import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { notFound } from "next/navigation"
 
 import { retrieveOrder, retrieveOrderBusinessStatus } from "@lib/data/orders"
+import { retrieveModSzovegKulcsok } from "@lib/data/mod-nevek"
 import { retrieveOwnWithdrawalState } from "@lib/data/own-withdrawal"
 import { localeOf } from "@lib/i18n/locale"
 import {
@@ -10,6 +11,7 @@ import {
   kapcsoltRendeles,
   rendelesSzam,
 } from "@lib/util/rendelesek"
+import { modNevekANyelven } from "@lib/util/mod-nevek"
 import RendelesReszletek from "@modules/account/components/rendeles-reszletek"
 
 type Props = {
@@ -53,9 +55,12 @@ export default async function OrderDetailPage(props: Props) {
   const par = kapcsoltRendeles(order.metadata)
   const parRendeles = par ? await retrieveOrder(par.id).catch(() => null) : null
 
+  // the delivery method in the page's language (card acf45cd3)
+  const kulcsok = await retrieveModSzovegKulcsok(locale)
+
   return (
     <RendelesReszletek
-      rendeles={order}
+      rendeles={modNevekANyelven(order, kulcsok, t)}
       allapot={allapot}
       t={t}
       locale={locale}
