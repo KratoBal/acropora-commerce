@@ -366,8 +366,6 @@ export default defineMiddlewares({
       middlewares: [refuseCustomerMetadataUpdate, announceSelfDataChange],
     },
     // the customer's OWN address changes: the "data changed" mail listens to these, not to the module's address events (commerce #1180)
-    // the same product stays on one line while its price is a sale price (card 1451a856)
-    { matcher: "/store/carts/:id/line-items", method: "POST", middlewares: [carryLineReference] },
     { matcher: "/store/customers/me/addresses", method: "POST", middlewares: [announceSelfDataChange] },
     { matcher: "/store/customers/me/addresses/:address_id", method: ["POST", "DELETE"], middlewares: [announceSelfDataChange] },
     ...[
@@ -380,6 +378,9 @@ export default defineMiddlewares({
       method: "POST" as const,
       middlewares: [refuseClientCartMetadata],
     })),
+    // the same product stays on one line while its price is a sale price (card 1451a856). AFTER the refusal above: it must see
+    // the client's own body, not the reference the shop adds here
+    { matcher: "/store/carts/:id/line-items", method: "POST", middlewares: [carryLineReference] },
     // THE PASSWORD DOORS (card e619174d; password-doors.ts). Bound to the SAME parameterised paths as Medusa's routes: a guard on
     // the written path missed an encoded letter, a GET with a body and an invented actor, all of which reached the password check.
     { matcher: "/auth/:actor_type/:auth_provider", middlewares: [closePasswordDoors] },

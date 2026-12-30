@@ -1,5 +1,7 @@
 import { OMNIBUS_LINE_KEY } from "../../../../workflows/utils/omnibus-line-snapshot"
 import { lineReferenceOnAdd } from "../../../../workflows/utils/line-reference-on-add"
+import middlewares from "../../../middlewares"
+import { refuseClientCartMetadata } from "../../../refuse-client-cart-metadata"
 import { carryLineReference } from "../carry-line-reference"
 
 jest.mock("../../../../workflows/utils/line-reference-on-add", () => ({ lineReferenceOnAdd: jest.fn() }))
@@ -21,6 +23,15 @@ describe("the add-to-cart middleware", () => {
   beforeEach(() => {
     read.mockReset()
     logged.length = 0
+  })
+
+  it("is registered after the refusal of client metadata", () => {
+    const at = (handler: unknown) =>
+      (middlewares.routes ?? []).findIndex(
+        (route) => route.matcher === "/store/carts/:id/line-items" && (route.middlewares as unknown[] | undefined)?.includes(handler)
+      )
+    expect(at(refuseClientCartMetadata)).toBeGreaterThanOrEqual(0)
+    expect(at(carryLineReference)).toBeGreaterThan(at(refuseClientCartMetadata))
   })
 
   it("puts the reference on the item the route will read", async () => {
