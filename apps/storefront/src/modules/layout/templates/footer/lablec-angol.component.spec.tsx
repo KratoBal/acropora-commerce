@@ -161,6 +161,24 @@ describe("az angol lábléc kirajzolva", () => {
     ).toBe("en")
   })
 
+  // 9e7194e8: the payment picture has its heading drawn in it
+  it("a fizetési kép angol lapon az angol feliratú, magyaron a mostani", () => {
+    const kepek = (locale: "hu" | "en") => {
+      const { container } = render(
+        <LablecKeret lablec={lablecAdat(null, locale)} locale={locale} />,
+      )
+      const forrasok = Array.from(container.querySelectorAll("img"))
+        .map((kep) => decodeURIComponent(kep.getAttribute("src") ?? ""))
+        .filter((src) => src.includes("fizetesi-opciok"))
+      cleanup()
+      return forrasok
+    }
+    const [hu] = kepek("hu")
+    const [en] = kepek("en")
+    expect(hu).toContain("/images/fizetesi-opciok-ideiglenes.png")
+    expect(en).toContain("/images/fizetesi-opciok-ideiglenes-en.png")
+  })
+
   it("a magyar lábléc alapértelmezésben magyar", () => {
     render(<LablecKeret lablec={lablecAdat(null)} />)
     expect(screen.getByTestId("footer-also-sor").textContent).toMatch(

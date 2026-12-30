@@ -308,7 +308,12 @@ export function LablecKeret({
             {ALSO_LOGOK.map((logo) => (
               <li key={logo.src}>
                 <Image
-                  src={logo.src}
+                  // the payment picture has its heading drawn in it: outside Hungarian its English twin stands there
+                  src={
+                    logo.src === FIZETESI_OPCIOK_KEP.src && locale !== "hu"
+                      ? FIZETESI_OPCIOK_KEP.srcMasNyelven
+                      : logo.src
+                  }
                   alt={
                     logo.src === FIZETESI_OPCIOK_KEP.src
                       ? t("footer.paymentAlt")

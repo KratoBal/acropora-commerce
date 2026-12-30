@@ -16,6 +16,7 @@ import { orderOutstanding, orderPaymentStatus } from "./payment-status"
 import { isStorePickupOption } from "../shipping-option-roles"
 import { livestockKindsOfOrder } from "../webshop-mail/livestock-kinds"
 import { lineTitle } from "../webshop-mail/operations"
+import { isCashOnDeliveryFeeLineItem } from "../cod-fee-line-item"
 import { PARENT_ORDER_METADATA_KEY, PICKUP_ORDER_METADATA_KEY } from "../split-completion"
 import {
   guestProblemReports,
@@ -62,6 +63,7 @@ const ORDER_FIELDS = [
   ...DEFAULT_VARIANT_FIELDS,
   "items.quantity",
   "items.total",
+  "items.metadata",
   "shipping_methods.id",
   "shipping_methods.name",
   "shipping_methods.shipping_option_id",
@@ -101,6 +103,7 @@ const sourceOf = (order: any): GuestOrderSource => {
     items: (order.items ?? []).filter(Boolean).map((item: any, index: number) => ({
       id: String(item.id),
       title: lineTitle(item),
+      ...(isCashOnDeliveryFeeLineItem(item) ? { cod_fee: true as const } : {}),
       quantity: medusaNumber(item.quantity, `The quantity of item ${item.id}`),
       ...money.items[index],
     })),

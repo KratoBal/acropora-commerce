@@ -73,6 +73,8 @@ export type GuestOrder = {
     total: number
     /** the price before a coupon, when a coupon changed it */
     original_total?: number
+    /** the cash on delivery fee's line: outside Hungarian the page names it, not its stored title */
+    cod_fee?: true
   }[]
   /** the order itself is canceled; present only then */
   canceled?: boolean
