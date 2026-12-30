@@ -97,7 +97,7 @@ export default function MarkaSablon({
 
         {/* HERO: a kep (ha van) mogott sotet atmenet, hogy a szoveg olvashatosaga ne fuggjon a kepetol */}
         <section
-          className="relative flex min-h-[460px] items-end overflow-hidden rounded-[var(--r-card)] bg-tk-navy text-white small:min-h-[420px]"
+          className={`relative flex items-end overflow-hidden rounded-[var(--r-card)] bg-tk-navy text-white small:min-h-[420px]${vanHeroKep ? " min-h-[460px]" : ""}`}
           style={{
             backgroundColor: szin
               ? "color-mix(in srgb, var(--brand) 55%, #061622)"

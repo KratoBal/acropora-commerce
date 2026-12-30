@@ -52,6 +52,9 @@ function Csempe({
   elso: boolean
 }) {
   const fajta = csempeFajta(dia)
+  /* a SMALL tile on a phone: the picture on top, the text in its own strip under it, so the name is not written over the words printed on the pictured box. Without a picture there is no strip: the
+     text stays at the bottom, clear of the badge */
+  const sav = (osztaly: string) => (nagy || !dia.image_url ? "" : ` ${osztaly}`)
   const belso = (
     <>
       {dia.image_url ? (
@@ -67,10 +70,12 @@ function Csempe({
           })}
           alt={dia.image_alt}
           draggable={false}
-          className="absolute inset-0 h-full w-full object-cover object-center"
+          className={`absolute inset-0 h-full w-full object-cover object-center${sav("max-xsmall:static max-xsmall:h-[130px] max-xsmall:shrink-0")}`}
         />
       ) : null}
-      <span className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/70 to-transparent" />
+      <span
+        className={`absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/70 to-transparent${sav("max-xsmall:hidden")}`}
+      />
       {dia.eyebrow ? (
         <span
           className={`absolute left-3 top-3 rounded-[3px] px-2 py-0.5 font-text text-label text-white ${CIMKE_SZIN[fajta]}`}
@@ -82,14 +87,17 @@ function Csempe({
       {fajta === "youtube" ? (
         <span
           aria-hidden="true"
-          className="absolute left-1/2 top-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#c4301f] text-white"
+          className={`absolute left-1/2 top-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#c4301f] text-white${sav("max-xsmall:top-[65px]")}`}
         >
           <svg width="22" height="22" viewBox="0 0 20 20" fill="currentColor">
             <path d="M6 4l10 6-10 6z" />
           </svg>
         </span>
       ) : null}
-      <span className="absolute inset-x-0 bottom-0 p-4 text-white">
+      <span
+        className={`absolute inset-x-0 bottom-0 p-4 text-white${sav("max-xsmall:static max-xsmall:p-3")}`}
+        data-testid="uj-carousel-szoveg"
+      >
         <span
           /* a small tile on a phone is 150 px high: at most three title lines, and no description under it (the product tile keeps its price), or the title climbs over the badge */
           className={`block font-semibold leading-tight ${nagy ? "text-[28px]" : "text-[17px] max-xsmall:line-clamp-3"}`}
@@ -98,14 +106,16 @@ function Csempe({
         </span>
         {dia.caption ? (
           <span
-            className={`mt-1 block text-[13px] text-white/85 ${!nagy && fajta !== "termek" ? "max-xsmall:hidden" : ""}`}
+            className={`mt-1 block text-[13px] text-white/85 ${nagy ? "" : fajta === "termek" ? "max-xsmall:line-clamp-1" : "max-xsmall:hidden"}`}
           >
             {dia.caption}
           </span>
         ) : null}
       </span>
       {fajta === "youtube" && dia.caption2 ? (
-        <span className="absolute bottom-3 right-3 rounded-[3px] bg-black/75 px-1.5 py-0.5 text-[12px] font-semibold text-white">
+        <span
+          className={`absolute bottom-3 right-3 rounded-[3px] bg-black/75 px-1.5 py-0.5 text-[12px] font-semibold text-white${sav("max-xsmall:bottom-auto max-xsmall:top-[98px]")}`}
+        >
           {dia.caption2}
         </span>
       ) : null}
@@ -114,7 +124,8 @@ function Csempe({
   const osztaly = `relative block h-full overflow-hidden rounded-[4px] bg-a2-navy ${
     nagy
       ? "min-h-[260px] small:row-span-2 small:min-h-[420px]"
-      : "min-h-[150px]"
+      : /* ONE height on a phone whatever the text (picture 130 px + three title lines and the price), or the page below jumps at every turn of the carousel */
+        "min-h-[150px] max-xsmall:flex max-xsmall:min-h-[246px] max-xsmall:flex-col"
   }`
   return dia.cta_href ? (
     <DiaLink
@@ -207,7 +218,7 @@ export default function Carousel({ diak }: { diak: readonly CarouselDia[] }) {
         ))}
       </div>
       {darab > 1 ? (
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-0.5 xsmall:gap-2">
           <button
             type="button"
             onClick={() => lep(-1)}
@@ -232,19 +243,36 @@ export default function Carousel({ diak }: { diak: readonly CarouselDia[] }) {
           ))}
           {/* LATHATO SZUNET / LEJATSZAS (Picasso Mozgas, 14. sor): a carousel megall egerre, fokuszra ES erre a gombra is; csokkentett mozgasnal nincs automata lepes, tehat a gomb sem kell */}
           {csokkentett ? null : (
-            <div className="order-last flex w-full justify-center min-[480px]:order-none min-[480px]:w-auto">
-              <button
-                type="button"
-                onClick={() => setSzunet((s) => !s)}
-                aria-pressed={szunet}
-                className="flex h-11 items-center justify-center rounded-full border border-a2-line bg-white px-3 text-small text-a2-ink"
-                data-testid="uj-carousel-szunet"
+            <button
+              type="button"
+              onClick={() => setSzunet((s) => !s)}
+              aria-pressed={szunet}
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-a2-line bg-white text-small text-a2-ink xsmall:w-auto xsmall:px-3"
+              data-testid="uj-carousel-szunet"
+            >
+              {/* on a phone the pager row has no room for the word: an icon, and the word stays the button's name */}
+              <svg
+                aria-hidden="true"
+                width="14"
+                height="14"
+                viewBox="0 0 14 14"
+                fill="currentColor"
+                className="xsmall:hidden"
               >
+                <path
+                  d={
+                    szunet
+                      ? "M3 1l10 6-10 6z"
+                      : "M2 1h3.5v12H2zM8.5 1H12v12H8.5z"
+                  }
+                />
+              </svg>
+              <span className="max-xsmall:sr-only">
                 {szunet
                   ? t("ujKezdolap.carouselPlay")
                   : t("ujKezdolap.carouselPause")}
-              </button>
-            </div>
+              </span>
+            </button>
           )}
           <button
             type="button"

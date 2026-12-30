@@ -1,6 +1,6 @@
 "use client"
 import { useA2 } from "@modules/common/a2-context"
-import { KARTYA } from "@modules/common/megjelenes"
+import { KARTYA, LINK } from "@modules/common/megjelenes"
 import { Radio, RadioGroup } from "@headlessui/react"
 import {
   applyPromotions,
@@ -681,7 +681,11 @@ const Shipping: React.FC<ShippingProps> = ({
           cart?.email && (
             <button
               onClick={handleEdit}
-              className="inline-flex min-h-[var(--touch)] items-center text-[14px] font-medium leading-[22px] text-acr-ocean underline"
+              className={
+                a2
+                  ? `${LINK} inline-flex min-h-[var(--touch)] items-center font-text text-body`
+                  : "inline-flex min-h-[var(--touch)] items-center text-[14px] font-medium leading-[22px] text-acr-ocean underline"
+              }
               data-testid="edit-delivery-button"
             >
               {t("checkoutPage.edit")}

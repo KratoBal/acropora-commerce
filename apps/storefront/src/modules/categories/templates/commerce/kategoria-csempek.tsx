@@ -145,15 +145,18 @@ function CsempeElem({ csempe }: { csempe: Csempe }) {
 export default function KategoriaCsempek({
   csempek,
   cim,
+  sorban = false,
 }: {
   csempek: Csempe[]
   /** A racs felolvasott neve (a szerver-oldal forditja: a kliens-komponens nem kaphat fuggvenyt). */
   cim: string
+  /** On a phone the tiles stand in ONE horizontally scrollable row, so the products of the page do not start below a wall of tiles (category page); default false: the grid. */
+  sorban?: boolean
 }) {
   if (csempek.length === 0) return null
   return (
     <ul
-      className="grid grid-cols-2 gap-x-3 gap-y-5 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-8"
+      className={`grid grid-cols-2 gap-x-3 gap-y-5 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-8${sorban ? " max-xsmall:flex max-xsmall:overflow-x-auto max-xsmall:pb-2 max-xsmall:[&>li]:w-[140px] max-xsmall:[&>li]:shrink-0" : ""}`}
       aria-label={cim}
       data-testid="kategoria-csempek"
     >
