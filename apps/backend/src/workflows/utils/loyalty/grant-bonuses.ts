@@ -27,7 +27,7 @@ type CustomerRow = { id: string; email?: string | null; has_account?: boolean | 
  * THE ONE-TIME BONUSES OF A CUSTOMER, whichever is due now (card dfb79916; the old shop: 500 points after registering, 500 after
  * confirming the newsletter). Called from the two places that can make one due: the account's address being confirmed (`settleAddress`)
  * and the newsletter confirmation. So the ORDER does not matter: a newsletter confirmed before the address was pays then, one
- * confirmed after pays at once. AN ACCOUNT WHOSE ADDRESS NOBODY CONFIRMED GETS NEITHER: an account costs nothing to open. Each is credited ONCE (the ledger key is `bonus:<kind>:<customer>`).
+ * confirmed after pays at once. AN ACCOUNT WHOSE ADDRESS NOBODY CONFIRMED GETS NEITHER. Each is credited ONCE (the ledger key is `bonus:<kind>:<customer>`).
  *
  * UNDER THE ACCRUAL'S MASTER SWITCH: while `loyalty_accrual_enabled` is off nothing is credited, and a customer who registered
  * while it was off gets no signup bonus later on its own (the registration event has passed). ONLY A CUSTOMER WITH AN ACCOUNT
