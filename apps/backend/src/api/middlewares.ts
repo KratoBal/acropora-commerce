@@ -117,6 +117,7 @@ import { StorePostGuestProblemPhoto } from "./store/guest-orders/problem-photos/
 import { StorePostGuestWithdrawal } from "./store/guest-orders/withdrawal/validators";
 import { StorePostCustomerWithdrawal } from "./store/customers/me/orders/[order_id]/withdrawal/validators";
 import { requireLongPassword } from "./password-rules";
+import { refuseStaleSignIn } from "./refuse-stale-sign-in";
 import { atAdminDoor, atCustomerDoor, atEitherDoor, closePasswordDoors, hideAdminPassword } from "./password-doors";
 import { StorePostAszfElfogadas } from "./store/carts/[id]/aszf-elfogadas/validators";
 import { StorePostGoogleLoginComplete, StorePostGoogleLoginConfirm } from "./store/google-login/validators";
@@ -140,6 +141,10 @@ import { paymentSessionUnderSplitLock } from "./payment-session-split-lock";
 
 export default defineMiddlewares({
   routes: [
+    // a sign-in that no longer stands is taken off the request before any route reads it (refuse-stale-sign-in.ts): no `method`, every path below
+    { matcher: "/admin", middlewares: [refuseStaleSignIn] },
+    { matcher: "/store", middlewares: [refuseStaleSignIn] },
+    { matcher: "/auth", middlewares: [refuseStaleSignIn] },
     {
       matcher: "/admin/shipping-attributes",
       method: "GET",

@@ -178,14 +178,16 @@ export async function changePassword(
   }
 
   try {
-    await sdk.client.fetch<{ success: boolean }>(
-      `/store/customers/me/password`,
-      {
-        method: "POST",
-        headers,
-        body: { current_password: String(jelenlegi), new_password: String(uj) },
-      },
-    )
+    const { token } = await sdk.client.fetch<{
+      success: boolean
+      token?: string
+    }>(`/store/customers/me/password`, {
+      method: "POST",
+      headers,
+      body: { current_password: String(jelenlegi), new_password: String(uj) },
+    })
+    // a csere minden korabbi belepest lezar, ezt is: a vevo az uj tokennel marad bent
+    if (token) await setAuthToken(token)
   } catch (error) {
     const uzenet = error instanceof Error ? error.message : String(error ?? "")
     return {
