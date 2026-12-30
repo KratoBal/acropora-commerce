@@ -9,6 +9,7 @@ import { GIVEN_BACK_METADATA_KEY } from "./cancel-on-unsuccessful-close"
 import {
   FAILED_REFUND_NOTES_KEY,
   lookedForFirst,
+  toldPairs,
   reopenNote,
   settleNote,
   writtenOffAtStripe,
@@ -115,6 +116,7 @@ export const failedRefundOperations = (container: MedusaContainer): FailedRefund
           noted: notes.filter((note) => note.payment_id === payment.id).map((note) => note.refund_id),
           writtenOff: writtenOffAtStripe(mark, (payment.refunds ?? []).filter(Boolean)),
           first: lookedForFirst(mark, notes),
+          told: toldPairs(mark, notes),
           handSettled: handSettledAmount(mark),
         },
       ]

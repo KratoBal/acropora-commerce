@@ -58,6 +58,8 @@ export type RefundedPayment = {
   writtenOff?: string[]
   /** The refunds AT STRIPE that are looked for first when several could be the missing one: `lookedForFirst`. */
   first?: string[]
+  /** Which record a failure at Stripe was told to belong to, by the refund's id at Stripe: `toldPairs`. */
+  told?: Record<string, string>
   /** What a person sent back by hand on its order; the shop's records do not have it, Stripe may (a refund started in its dashboard). */
   handSettled: number
 }
@@ -161,7 +163,12 @@ export const findFailedRefunds = (payment: RefundedPayment, stripe: StripeRefund
   const failed: FailedRefund[] = []
   const records = [...payment.refunds]
   // one written off before has no record any more: by its amount it would take a good refund for the failed one (barracuda 86183)
-  const fits = (row: ShopRefund, refund: StripeRefundFacts) => (refund.record ? row.id === refund.record : Math.abs(row.amount - refund.amount) < NOTHING)
+  const told = Object.fromEntries(Object.entries(payment.told ?? {}).filter(([, record]) => payment.refunds.some((row) => row.id === record)))
+  const taken = new Set(Object.values(told))
+  const fits = (row: ShopRefund, refund: StripeRefundFacts) => {
+    const record = refund.record ?? told[refund.id]
+    return record ? row.id === record : !taken.has(row.id) && Math.abs(row.amount - refund.amount) < NOTHING
+  }
   const apart = (row: ShopRefund, refund: StripeRefundFacts) => Math.abs(row.createdAt - refund.createdAt)
   // a refund of the shop is made at Stripe within moments of its record; one a person made at Stripe has no record, and looks for one last
   const nearest = (refund: StripeRefundFacts) => Math.min(...payment.refunds.filter((row) => fits(row, refund)).map((row) => apart(row, refund)))
@@ -184,8 +191,22 @@ export const findFailedRefunds = (payment: RefundedPayment, stripe: StripeRefund
     record named may be a good refund's (barracuda 86243: 322 of 128 362 random pairs); refusing that record would lose part of the sum instead.
   */
   const unnamed: StripeRefundFacts[] = []
+  /*
+    FAILURES THAT ADD UP TO WHAT IS MISSING ARE THE MISSING ONES (barracuda 86386): with 1000 and 2000 failed and the 1000 sent again at Stripe,
+    2000 is missing; taken one after the other the 1000 was named, and it could be sent twice. The first such group in the order above; if none
+    adds up, one after the other as they come. Above twelve failures of one payment the groups are not tried.
+  */
+  const addingUp = (rows: readonly StripeRefundFacts[], left: number): StripeRefundFacts[] | null => {
+    if (Math.abs(left) < NOTHING) return []
+    if (!rows.length || left < 0) return null
+    const [row, ...others] = rows
+    const rest = addingUp(others, left - row.amount)
+    return rest ? [row, ...rest] : addingUp(others, left)
+  }
+  const recorded = failures.filter((refund) => Number.isFinite(nearest(refund)))
+  const exact = recorded.length <= 12 ? addingUp(recorded, more) : null
   for (const refund of failures) {
-    const missing = more > NOTHING && !(refund.amount - more > NOTHING)
+    const missing = more > NOTHING && !(refund.amount - more > NOTHING) && (!exact || exact.includes(refund))
     const record = missing ? take(refund) : undefined
     if (!record) {
       unnamed.push(refund)
@@ -223,6 +244,17 @@ export const lookedForFirst = (mark: unknown, notes: readonly FailedRefundNote[]
   ...notes.filter((note) => sentParts(note).length).map((note) => note.stripe_id),
   ...Object.values((mark as { failed_at_stripe?: Record<string, string> } | null | undefined)?.failed_at_stripe ?? {}),
 ]
+
+/**
+ * The pairs already written down, on a note or on the mark. The time between record and refund is a guess, and one that reached Stripe late could
+ * be taken for its neighbour's; once a pair is written, the next rounds keep to it.
+ */
+export const toldPairs = (mark: unknown, notes: readonly FailedRefundNote[]): Record<string, string> => ({
+  ...Object.fromEntries(notes.map((note) => [note.stripe_id, note.refund_id])),
+  ...Object.fromEntries(
+    Object.entries((mark as { failed_at_stripe?: Record<string, string> } | null | undefined)?.failed_at_stripe ?? {}).map(([refundId, stripeId]) => [stripeId, refundId])
+  ),
+})
 
 /**
  * The hand-refund mark of a called-off order with a failed refund's amount on it; `null` when the refund is on it already. An amount still

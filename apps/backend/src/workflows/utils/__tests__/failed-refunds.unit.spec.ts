@@ -8,6 +8,7 @@ import {
   reopenNote,
   settleNote,
   lookedForFirst,
+  toldPairs,
   writtenOffAtStripe,
   type FailedRefund,
   type FailedRefundNote,
@@ -299,6 +300,7 @@ describe("the round", () => {
       ...structuredClone(row),
       writtenOff: writtenOffAtStripe(marks[row.orderId], row.refunds),
       first: lookedForFirst(marks[row.orderId], notes[row.orderId] ?? []),
+      told: toldPairs(marks[row.orderId], notes[row.orderId] ?? []),
       handSettled: row.handSettled + handSettledAmount(marks[row.orderId]),
       noted: (notes[row.orderId] ?? []).filter((note) => note.payment_id === row.id).map((note) => note.refund_id),
     })
@@ -657,6 +659,73 @@ describe("the round", () => {
       expect(open.map((note) => [note.refund_id, note.covered])).toEqual(state === "live" ? [] : [[rows[1 - which].id, true]])
       expect(w.marks.order_1?.captured_unrefunded ?? 0).toBe(0)
       expect(w.errors.filter((line) => /twice|the order is live/.test(line))).toEqual([])
+    })
+
+    // barracuda 86386. RED when: of two different failures the nearer in time is named, not the one whose amount is missing: 3000 is asked for
+    // instead of 2000 on a live order, and 1000 instead of 2000 once it is called off
+    it.each(
+      ([true, false] as const).flatMap((live) => ([true, false] as const).flatMap((button) => ([0, 1] as const).flatMap((sent) => ([0, 1] as const).map((nearer) => [live, button, sent, nearer] as const))))
+    )("two failures, 1000 and 2000, one sent again at Stripe: the other is asked for, to the forint (live: %s, button: %s, sent: %s, nearer: %s)", async (live, button, sent, nearer) => {
+      const rows = [
+        { id: "ref_1", amount: 1000, createdAt: 1000 },
+        { id: "ref_2", amount: 2000, createdAt: 61_000 },
+      ]
+      const failures = rows.map((row, i) => refund({ id: `re_${i + 1}`, amount: row.amount, createdAt: row.createdAt + (i === nearer ? 1000 : 3000) }))
+      const views: Record<string, StripeRefundView> = { pay_1: stripe({ taken: 10000, refunds: failures }) }
+      const w = world({ live: true, payments: [payment({ outstanding: 7000, refunds: rows })], views })
+      await round(w)
+      expect(w.notes.order_1).toHaveLength(2)
+      if (button)
+        w.notes.order_1 = settleNote(w.notes.order_1, { refund_id: rows[sent].id, stripe_id: failures[sent].id, covered: false, how: "at_stripe", by: "Kati", reason: "r" }, new Date("2026-12-30T10:00:00Z")) as FailedRefundNote[]
+      const amount = rows[sent].amount
+      views.pay_1 = stripe({ taken: 10000, refunded: amount, refunds: [refund({ id: "re_hand", amount, createdAt: 900_000, failed: false }), ...failures] })
+      w.errors.length = 0
+      w.order.live = live
+      await round(w)
+      await round(w)
+      const asked = live ? w.notes.order_1.filter((note) => !note.settled).reduce((all, note) => all + note.amount, 0) : w.marks.order_1.captured_unrefunded
+      expect(asked).toBe(rows[1 - sent].amount)
+      expect(w.errors.filter((line) => /no failed refund explains/.test(line))).toEqual([])
+    })
+
+    it("what is missing adds up from two of three failures: those two, not the nearest one", () => {
+      const rows = [1000, 2000, 3000].map((amount, i) => ({ id: `ref_${i + 1}`, amount, createdAt: (i + 1) * 60_000 }))
+      const failures = rows.map((row, i) => refund({ id: `re_${i + 1}`, amount: row.amount, createdAt: row.createdAt + (i + 1) * 1000 }))
+      const found = (taken: number, refunded: number) => findFailedRefunds(payment({ outstanding: taken - 6000, refunds: rows }), stripe({ taken, refunded, refunds: failures })).failed.map((row) => row.amount)
+      expect(found(10000, 1000)).toEqual([2000, 3000])
+      // no group adds up: one after the other, as they come
+      expect(found(10000, 2500)).toEqual([1000, 2000])
+    })
+
+    // RED when: a written pair is guessed again by time: a refund that reached Stripe late takes its neighbour's record, and the money goes twice
+    it.each(["at_stripe", "transferred"] as const)("a refund that reached Stripe 59 s late keeps the record its note names (the other one: %s)", async (how) => {
+      const rows = [{ id: "ref_1", amount: 1000, createdAt: 0 }]
+      const first = refund({ id: "re_1", amount: 1000, createdAt: 59_000 })
+      const views: Record<string, StripeRefundView> = { pay_1: stripe({ taken: 10000, refunds: [first] }) }
+      const w = world({ live: true, payments: [payment({ outstanding: 9000, refunds: rows })], views })
+      await round(w)
+      // the second one, a minute later, fails as well
+      const second = refund({ id: "re_2", amount: 1000, createdAt: 118_000 })
+      Object.assign(w.payments.get("pay_1")!, { outstanding: 8000, refunds: [...rows, { id: "ref_2", amount: 1000, createdAt: 60_000 }] })
+      views.pay_1 = stripe({ taken: 10000, refunds: [first, second] })
+      await round(w)
+      expect(w.notes.order_1.map((note) => [note.refund_id, note.stripe_id]).sort()).toEqual([["ref_1", "re_1"], ["ref_2", "re_2"]])
+      w.notes.order_1 = settleNote(w.notes.order_1, { refund_id: "ref_2", stripe_id: "re_2", covered: false, how, by: "Kati", reason: "r" }, new Date("2026-12-30T10:00:00Z")) as FailedRefundNote[]
+      w.order.live = false
+      if (how === "at_stripe") views.pay_1 = stripe({ taken: 10000, refunded: 1000, refunds: [refund({ id: "re_hand", amount: 1000, createdAt: 900_000, failed: false }), first, second] })
+      await round(w)
+      expect(w.marks.order_1.captured_unrefunded).toBe(1000)
+    })
+
+    // RED when: a failure nobody wrote down yet takes the record a written one names, because it is the nearer in time
+    it("a new failure leaves the written pairs their records", () => {
+      const rows = [
+        { id: "ref_1", amount: 1000, createdAt: 60_000 },
+        { id: "ref_2", amount: 1000, createdAt: 0 },
+      ]
+      const failures = [refund({ id: "re_1", amount: 1000, createdAt: 119_000 }), refund({ id: "re_2", amount: 1000, createdAt: 59_000 })]
+      const { failed } = findFailedRefunds(payment({ outstanding: 8000, refunds: rows, told: { re_1: "ref_1" } }), stripe({ taken: 10000, refunds: failures }))
+      expect(failed.map((row) => [row.stripeId, row.refundId]).sort()).toEqual([["re_1", "ref_1"], ["re_2", "ref_2"]])
     })
 
     it("a round cut in half takes up the refund it marked, not its equal twin", async () => {
