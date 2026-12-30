@@ -344,18 +344,27 @@ export const renderRequest = <T extends WebshopMailTemplate>(
   ({ template, facts_version: WEBSHOP_MAIL_FACTS_VERSION, facts }) as WebshopMailRenderRequest
 
 /**
- * The customer's name as the invoice and the success page write it: family
- * name first. Null when the address carries neither.
+ * The customer's name in the order of the mail's language: family name first in Hungarian (as the invoice writes it), given
+ * name first in English ("Dear Smith John" was what an English buyer read, card acf45cd3). Null when the address carries neither.
  */
 export const customerNameOf = (
-  address: { first_name?: string | null; last_name?: string | null } | null | undefined
+  address: { first_name?: string | null; last_name?: string | null } | null | undefined,
+  locale: OrderLocale = "hu"
 ): string | null => {
-  const name = [address?.last_name, address?.first_name]
+  const name = (locale === "en" ? [address?.first_name, address?.last_name] : [address?.last_name, address?.first_name])
     .map((part) => part?.trim())
     .filter(Boolean)
     .join(" ")
   return name || null
 }
+
+/**
+ * A name handed to a mail before its language is settled: the sender that knows the mail's ACTUAL language (the request's, and
+ * the English switch) asks for it in that order. A plain string is used as it is (a name typed into a form).
+ */
+export type MailName = string | null | ((locale: OrderLocale) => string | null)
+
+export const mailName = (name: MailName, locale: OrderLocale): string | null => (typeof name === "function" ? name(locale) : name)
 
 /**
  * THE KEYS THE OS RECEIVES, PER BUILT-IN TYPE, AND A COMPILE-TIME GUARD.

@@ -68,7 +68,7 @@ export const outboxOperations = (
       // English switch off every mail is asked for in Hungarian
       const locale = webshopMailEnglish(env) ? orderLocaleOf(order?.metadata) : "hu"
       return {
-        customer_name: customerNameOf(order?.billing_address),
+        customer_name: customerNameOf(order?.billing_address, locale),
         order_created_at: order?.created_at ? new Date(order.created_at).toISOString() : null,
         locale,
         // the address of the guest order page in that language (null without the storefront's https address)

@@ -103,8 +103,11 @@ describe("completeGoogleLogin", () => {
     expect(calls.updated).toEqual([{ id: "authid_google", app_metadata: { customer_id: "cus_1" } }])
     expect(calls.deleted).toEqual([])
     expect(calls.notified).toEqual([
-      { authIdentityId: "authid_google", customer_id: "cus_1", email: "vevo@gmail.com", name: "Kovács Géza", password_removed: false, locale: "hu" },
+      { authIdentityId: "authid_google", customer_id: "cus_1", email: "vevo@gmail.com", name: expect.any(Function), password_removed: false, locale: "hu" },
     ])
+    // the sender asks for the name in the order of the mail's language
+    const { name } = calls.notified[0] as { name: (locale: "hu" | "en") => string | null }
+    expect([name("hu"), name("en")]).toEqual(["Kovács Géza", "Géza Kovács"])
   })
 
   it("an UNVERIFIED password identity of that customer is removed in the same step, with the notice saying so (the negative case: its password no longer signs in)", async () => {
@@ -155,7 +158,7 @@ describe("completeGoogleLogin", () => {
     const r = await completeGoogleLogin(b.deps, { authIdentityId: "authid_google", create: true })
     expect(r).toEqual({ status: "created", customer_id: "cus_new", password_removed: false })
     expect(b.calls.created).toEqual([
-      { authIdentityId: "authid_google", email: "vevo@gmail.com", first_name: "Géza", last_name: "Kovács" },
+      { authIdentityId: "authid_google", email: "vevo@gmail.com", first_name: "Géza", last_name: "Kovács", locale: "hu" },
     ])
     expect(b.calls.notified).toEqual([])
   })
@@ -189,8 +192,13 @@ describe("completeGoogleLogin", () => {
       names: { first_name: "Béla", last_name: "  " },
     })
     expect(typed.calls.created).toEqual([
-      { authIdentityId: "authid_google", email: "vevo@gmail.com", first_name: "Béla", last_name: "Kovács" },
+      { authIdentityId: "authid_google", email: "vevo@gmail.com", first_name: "Béla", last_name: "Kovács", locale: "hu" },
     ])
+
+    // the account is made with the language of the page the registration started on (card acf45cd3)
+    const english = fixture({ customers: [] })
+    await completeGoogleLogin(english.deps, { authIdentityId: "x", create: true, locale: "en" })
+    expect(english.calls.created[0]).toMatchObject({ locale: "en" })
   })
 
   it("an identity already tied to a customer is left alone", async () => {
@@ -247,7 +255,7 @@ describe("completeGoogleLogin", () => {
         customer_id: "cus_1",
         email: "vevo@ceg.example.invalid",
         to: "vevo@ceg.example.invalid",
-        name: "Kovács Géza",
+        name: expect.any(Function),
         locale: "hu",
       },
     ])
@@ -334,7 +342,7 @@ describe("confirmGoogleLink (the link of the mail was opened)", () => {
         authIdentityId: "authid_google",
         customer_id: "cus_1",
         email: "vevo@ceg.example.invalid",
-        name: "Kovács Géza",
+        name: expect.any(Function),
         password_removed: true,
         locale: "en",
       },

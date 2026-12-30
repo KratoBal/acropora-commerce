@@ -4,6 +4,7 @@ import type { Logger, MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { deliverShopMail } from "../webshop-mail/deliver"
+import { mailName, type MailName } from "../webshop-mail/facts"
 import { storefrontPageUrl } from "../webshop-mail/order-view-url"
 import { webshopMailEnglish, webshopMailRenderer } from "../webshop-mail/os-mail-render"
 import type { MailRenderFacts } from "../webshop-mail/outbox-delivery"
@@ -43,7 +44,7 @@ const send = async (
   input: {
     customer_id: string
     to: string
-    name: string | null
+    name: MailName
     locale: GoogleLoginLocale
     path: string
     key: string
@@ -64,7 +65,7 @@ const send = async (
     // never sent as it is: the OS renders the text, and the renderer is checked above
     content: { subject: "", text: "", html: "" },
     render,
-    common: { customer_name: input.name, order_created_at: null, locale: input.locale, order_view_url: null },
+    common: { customer_name: mailName(input.name, input.locale), order_created_at: null, locale: input.locale, order_view_url: null },
   }
   const delivery = await deliverShopMail(container, mail, env)
   return delivery.sent ? { sent: true } : { sent: false, reason: "queued" }
@@ -80,7 +81,7 @@ export const notifyGoogleLinked = async (
     authIdentityId: string
     customer_id: string
     email: string
-    name: string | null
+    name: MailName
     password_removed: boolean
     locale: GoogleLoginLocale
   },
@@ -117,7 +118,7 @@ export const notifyGoogleLinked = async (
  */
 export const notifyGoogleLinkConfirmation = async (
   container: MedusaContainer,
-  input: { customer_id: string; email: string; name: string | null; token: string; locale: GoogleLoginLocale },
+  input: { customer_id: string; email: string; name: MailName; token: string; locale: GoogleLoginLocale },
   env: NodeJS.ProcessEnv = process.env
 ): Promise<boolean> => {
   try {

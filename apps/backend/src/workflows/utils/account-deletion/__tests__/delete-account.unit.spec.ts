@@ -122,7 +122,10 @@ describe("deleteCustomerAccount", () => {
     // the mail's address and name were read BEFORE the row was emptied
     expect(result).toEqual({
       email: "anna@example.hu",
-      name: "Kiss Anna",
+      first_name: "Anna",
+      last_name: "Kiss",
+      // no language stored on the account: the notice stays Hungarian
+      language: null,
       loyaltyForfeited: 340,
       newsletterLeft: true,
       authIdentitiesDeleted: 1,
@@ -130,6 +133,14 @@ describe("deleteCustomerAccount", () => {
       mailsScrubbed: 2,
       os: "sent",
     })
+  })
+
+  // card acf45cd3: the language is read from the row before the anonymizing write
+  it("carries the account's language for the deletion notice", async () => {
+    const { deps } = fakes({
+      customer: { id: "cus_1", deleted: false, email: "anna@example.hu", first_name: "Anna", last_name: "Kiss", addresses: [], metadata: { storefront_locale: "en" } },
+    })
+    expect((await deleteCustomerAccount("cus_1", deps)).language).toBe("en")
   })
 
   it("deletes every sign-in of the customer (password and Google), and only unties one an admin also signs in with", async () => {
@@ -157,7 +168,7 @@ describe("deleteCustomerAccount", () => {
     expect(log.some((line) => line.startsWith("forfeit"))).toBe(false)
     expect(log.some((line) => line.startsWith("newsletter"))).toBe(false)
     expect(log.some((line) => line.startsWith("delete-addresses"))).toBe(false)
-    expect(result).toMatchObject({ email: null, name: "", loyaltyForfeited: 0, newsletterLeft: false })
+    expect(result).toMatchObject({ email: null, first_name: null, last_name: null, loyaltyForfeited: 0, newsletterLeft: false })
   })
 
   it("an OS that does not answer does not undo the deletion, and the row stays marked for the retry (not marked notified)", async () => {
@@ -185,7 +196,7 @@ describe("deleteCustomerAccount", () => {
     expect(log).toContain("delete-auth authid_pw")
     expect(log).toContain("os cus_1")
     // the address is gone by then: the repeat mails nothing
-    expect(second).toMatchObject({ email: null, name: "", authIdentitiesDeleted: 1 })
+    expect(second).toMatchObject({ email: null, first_name: null, last_name: null, authIdentitiesDeleted: 1 })
   })
 
   it("an unknown customer is a not-found and nothing is touched", async () => {

@@ -2,6 +2,8 @@ import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import type { Logger } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
+import type { OrderLocale } from "../workflows/utils/order-locale"
+import { customerNameOf } from "../workflows/utils/webshop-mail/facts"
 import { notifyPasswordReset } from "../workflows/utils/webshop-mail/password-reset-mail"
 
 type ResetEvent = { entity_id?: string; actor_type?: string; token?: string; metadata?: Record<string, unknown> | null }
@@ -30,7 +32,8 @@ export default async function authPasswordResetMail({ event, container }: Subscr
       { take: 1, select: ["id", "email", "first_name", "last_name"] }
     )
     if (!customer) return
-    const name = [customer.last_name, customer.first_name].filter(Boolean).join(" ").trim() || null
+    // the order of the name follows the mail's actual language, which the sender settles (the English switch)
+    const name = (locale: OrderLocale) => customerNameOf(customer, locale)
     const language = typeof metadata?.locale === "string" ? metadata.locale : "hu"
     await notifyPasswordReset(container, { customer_id: customer.id, to: customer.email, name, language, token })
   } catch (error) {

@@ -6,6 +6,7 @@ import {
   aszfElfogadasTorzs,
   regisztracioHiba,
 } from "@lib/util/aszf"
+import { localeOf } from "@lib/i18n/locale"
 import { authHibaKod, type AuthHibaKod } from "@lib/util/auth-hiba"
 import {
   alapertelmezettUrlapbol,
@@ -335,6 +336,10 @@ async function regisztral(formData: FormData): Promise<CustomerAuthState> {
     // verification in the pending-customer cookie); the server writes the
     // record once the customer record exists (`rogzitsRegisztraciosAszfet`).
     aszf: true,
+    // the form carries the page's own segment (`en-hu`); Hungarian is the absence of the field
+    ...(localeOf(String(formData.get("page_segment") ?? "")) === "en"
+      ? { nyelv: "en" as const }
+      : {}),
   }
 
   try {
@@ -466,13 +471,19 @@ async function completeLogin(
     const pending = await getPendingCustomer()
 
     try {
-      // No metadata: the server refuses the ÁSZF key from a client.
+      // Of the metadata only the language: the server refuses the ÁSZF key from a client. It has to be on the record at creation,
+      // the welcome mail is sent on that event. Only the cookie of THIS address counts.
+      const nyelv =
+        pending?.email?.toLowerCase() === email.trim().toLowerCase()
+          ? pending?.nyelv
+          : undefined
       await sdk.store.customer.create(
         {
           email,
           first_name: pending?.first_name,
           last_name: pending?.last_name,
           phone: pending?.phone,
+          ...(nyelv ? { metadata: { storefront_locale: nyelv } } : {}),
         },
         {},
         { authorization: `Bearer ${token}` },

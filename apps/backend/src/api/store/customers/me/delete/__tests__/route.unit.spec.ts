@@ -6,7 +6,9 @@ jest.mock("../../../../../../workflows/utils/account-deletion/delete-account", (
     deletion.calls.push(customerId)
     return {
       email: "a@example.hu",
-      name: "A",
+      first_name: "Anna",
+      last_name: "Teszt",
+      language: null,
       loyaltyForfeited: 0,
       newsletterLeft: false,
       authIdentitiesDeleted: 1,
@@ -90,7 +92,10 @@ describe("POST /store/customers/me/delete", () => {
     expect(res.body).toEqual({ deleted: true })
     expect(deletion.calls).toEqual(["cus_session"])
     // the deletion's mail goes to the address read BEFORE the deletion (Balázs's UNAS text 4)
-    expect(mails.calls).toEqual([{ customer_id: "cus_session", email: "a@example.hu", name: "A" }])
+    expect(mails.calls).toEqual([{ customer_id: "cus_session", email: "a@example.hu", name: expect.any(Function), language: null }])
+    // the parts are put in the order of the notice's language by the sender
+    const { name } = mails.calls[0] as { name: (locale: "hu" | "en") => string | null }
+    expect([name("hu"), name("en")]).toEqual(["Teszt Anna", "Anna Teszt"])
   })
 
   it.each([
