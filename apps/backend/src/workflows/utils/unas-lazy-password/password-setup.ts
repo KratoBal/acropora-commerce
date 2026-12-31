@@ -12,7 +12,8 @@ import { decodeScriptInput } from "./closing"
  * stock reset route already makes the missing identity of an imported customer (`preparePasswordReset`).
  *
  * WHO HAS GOT IN: an identity that is not a placeholder, of any provider, tied to the account (a Google sign-in is one) or made for its
- * address; or the lazy transfer's own mark on the customer. A placeholder alone (a reset asked for and never finished) has not.
+ * address; or the lazy transfer's own mark on the customer. A placeholder alone (a reset asked for and never finished) has not,
+ * nor has an identity nobody signs in with (lazy-password.ts).
  */
 export type SetupAccount = {
   id: string
@@ -22,7 +23,7 @@ export type SetupAccount = {
   metadata: Record<string, unknown> | null
 }
 
-export type SetupIdentity = { provider: string; entity_id: string; customer_id: string | null; placeholder: boolean }
+export type SetupIdentity = { provider: string; entity_id: string; customer_id: string | null; placeholder: boolean; ownerless: boolean }
 
 export type SetupRecipient = { unas_id: string; to: string; name: string | null }
 
@@ -48,7 +49,7 @@ export const planPasswordSetup = (
   identities: SetupIdentity[],
   states: Map<string, string>
 ): SetupPlan => {
-  const usable = identities.filter((i) => !i.placeholder)
+  const usable = identities.filter((i) => !i.placeholder && !i.ownerless)
   const signedInCustomers = new Set(usable.map((i) => i.customer_id).filter(Boolean))
   const passwordAddresses = new Set(usable.filter((i) => i.provider === "emailpass").map((i) => i.entity_id.toLowerCase()))
 

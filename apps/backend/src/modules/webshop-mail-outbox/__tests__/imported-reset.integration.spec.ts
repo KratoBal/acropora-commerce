@@ -20,7 +20,8 @@ const AUTH = moduleRoot("@medusajs/auth")
   AN IMPORTED CUSTOMER'S FORGOTTEN PASSWORD, on a real Postgres with Medusa's own customer and auth modules.
 
   WHAT TURNS IT RED: a customer deleted on Medusa's admin page and loaded again who sets a new password and still does not get in; a password set
-  before that opens the account, or a sign-in made with it lives on; a request alone opens it; an identity tied to anybody but the imported account of the very same address, or taken
+  before that opens the account; anything of the old identity carried over; a request alone opens the account; two requests that leave two
+  identities or none; an identity tied to anybody but the imported account of the very same address, or taken
   from an admin or from a living customer.
 */
 moduleIntegrationTestRunner<ICustomerModuleService>({
@@ -93,25 +94,39 @@ moduleIntegrationTestRunner<ICustomerModuleService>({
       expect(await opens(BEFORE)).toBeNull()
 
       const again = await load()
-      expect(await preparePasswordReset(deps(), "Anna@Example.test")).toBe("tied_again")
+      expect(await preparePasswordReset(deps(), "Anna@Example.test")).toBe("placeholder_made")
       expect(await opens(BEFORE)).toBe(false)
       expect(await preparePasswordReset(deps(), EMAIL)).toBe("has_identity")
+      expect(await stored()).toHaveLength(1)
       await useLink(CHOSEN)
       expect(await opens(CHOSEN)).toBe(again.id)
       expect(await opens(BEFORE)).toBe(false)
     })
 
-    it("an earlier sign-in with the untied identity ends when the customer asks for a new password", async () => {
+    it("nothing of the untied identity is carried over", async () => {
       await signUp({ customer_id: null })
-      const [identity] = await auth.listAuthIdentities({})
-      const made = { auth_identity_id: identity!.id, auth_provider: "emailpass", actor_type: "customer", actor_id: "", iat: Math.floor(Date.now() / 1000) }
+      const [old] = await auth.listAuthIdentities({})
       const scope = { resolve: () => auth } as unknown as MedusaContainer
-      expect(await signInStands(scope, made)).toBe(true)
-      // both dates are kept to the second
-      await new Promise((done) => setTimeout(done, 1100))
-      await load()
+      // the newest a sign-in can be: `iat` is a whole second, and this one is not older than the request itself
+      const signIn = { auth_identity_id: old!.id, auth_provider: "emailpass", actor_type: "customer", actor_id: "", iat: Math.floor(Date.now() / 1000) + 60 }
+      expect(await signInStands(scope, signIn)).toBe(true)
+      const { id } = await load()
       await preparePasswordReset(deps(), EMAIL)
-      expect(await signInStands(scope, made)).toBe(false)
+      expect(await signInStands(scope, signIn)).toBe(false)
+      const now = await auth.listAuthIdentities({})
+      expect(now.map((one) => [one.id === old!.id, one.app_metadata?.customer_id])).toEqual([[false, id]])
+    })
+
+    it.each([false, true])("two requests at once leave one identity, the customer's (an untied one before: %s)", async (untied) => {
+      const { id } = await load()
+      if (untied) await signUp({ customer_id: null })
+      // the one that comes second may fail: the stock route answers after either
+      const answers = await Promise.allSettled([preparePasswordReset(deps(), EMAIL), preparePasswordReset(deps(), EMAIL)])
+      expect(answers.some(({ status }) => status === "fulfilled")).toBe(true)
+      expect((await auth.listAuthIdentities({})).map((one) => one.app_metadata?.customer_id)).toEqual([id])
+      expect(await stored()).toHaveLength(1)
+      await useLink(CHOSEN)
+      expect(await opens(CHOSEN)).toBe(id)
     })
 
     it("a second deletion and loading ends the same way", async () => {
