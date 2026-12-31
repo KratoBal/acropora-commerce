@@ -3,6 +3,7 @@ import {
   ContainerRegistrationKeys,
   MedusaError,
   ModuleRegistrationName,
+  Modules,
 } from "@medusajs/framework/utils";
 import {
   createRegionsWorkflow,
@@ -206,6 +207,43 @@ export function adoteruletBemenet() {
   ];
 }
 
+/** The providers the six options use: the pick-up is manual, the priced ones are ours. */
+export const RAKTAR_SZOLGALTATOK = [
+  "manual_manual",
+  "acropora_shipping",
+] as const;
+
+/**
+ * THE WAREHOUSE'S LINKS THAT ARE STILL MISSING (card 6eaf0d3c): to the providers and to the two fulfillment sets. Without the
+ * provider link no shipping option can be created for a zone of the warehouse, so on an empty database the seed stopped at
+ * the first option. Only the missing ones: a second run, or a run after one that stopped halfway, links nothing twice.
+ */
+export function raktarKotesek(
+  raktarId: string,
+  meglevo: {
+    fulfillment_providers?: ({ id: string } | null)[] | null;
+    fulfillment_sets?: ({ id: string } | null)[] | null;
+  } | null,
+  setIds: string[],
+) {
+  const van = (sorok: ({ id: string } | null)[] | null | undefined) =>
+    new Set((sorok ?? []).map((sor) => sor?.id));
+  const szolgaltatok = van(meglevo?.fulfillment_providers);
+  const setek = van(meglevo?.fulfillment_sets);
+  const kotes = (fulfillment: Record<string, string>) => ({
+    [Modules.STOCK_LOCATION]: { stock_location_id: raktarId },
+    [Modules.FULFILLMENT]: fulfillment,
+  });
+  return [
+    ...RAKTAR_SZOLGALTATOK.filter((id) => !szolgaltatok.has(id)).map((id) =>
+      kotes({ fulfillment_provider_id: id }),
+    ),
+    ...setIds
+      .filter((id) => !setek.has(id))
+      .map((id) => kotes({ fulfillment_set_id: id })),
+  ];
+}
+
 export default async function initial_data_seed({
   container,
 }: {
@@ -371,6 +409,24 @@ export default async function initial_data_seed({
     "shipping",
     SHIPPING_ZONA,
   );
+
+  // the warehouse offers the providers and the sets (raktarKotesek)
+  const { data: raktarKotve } = await query.graph({
+    entity: "stock_location",
+    fields: ["id", "fulfillment_providers.id", "fulfillment_sets.id"],
+    filters: { id: raktar.id },
+  });
+  const hianyzo = raktarKotesek(raktar.id, raktarKotve?.[0] ?? null, [
+    (pickupSet as { id: string }).id,
+    (shippingSet as { id: string }).id,
+  ]);
+  const link = container.resolve(ContainerRegistrationKeys.LINK);
+  for (const kotes of hianyzo) await link.create(kotes);
+  if (hianyzo.length) {
+    logger.info(
+      `A raktárhoz kötve: ${hianyzo.length} szolgáltató és fulfillment set.`,
+    );
+  }
 
   const zonaAzonosito = (set: unknown, nev: string) => {
     const zonak = (set as { service_zones?: { name: string; id: string }[] })

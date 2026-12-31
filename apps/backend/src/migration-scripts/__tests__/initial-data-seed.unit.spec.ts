@@ -2,7 +2,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { SHIPPING_OPTION_ROLE_BINDINGS } from "../../workflows/utils/shipping-option-roles";
-import { adoteruletBemenet, SEED_SETTINGS } from "../initial-data-seed";
+import {
+  adoteruletBemenet,
+  raktarKotesek,
+  SEED_SETTINGS,
+} from "../initial-data-seed";
 
 /**
  * A SEED HET TETELE, ALLITASBA TEVE.
@@ -205,5 +209,32 @@ describe("a seed újrafuttathatósága", () => {
       ...forras.matchAll(/create[A-Za-z]+Workflow\(container\)/g),
     ];
     expect(letrehozok.length).toBe(5);
+  });
+});
+
+/**
+ * A RAKTÁR KÖTÉSEI (card 6eaf0d3c). MI PIROSÍT: a seed nem köti a raktárhoz a két szolgáltatót vagy a két set-et (üres
+ * adatbázison a szállítási mód létrehozása elbukik), vagy a meglévő kötést újra létrehozná.
+ */
+describe("a raktár kötései", () => {
+  const nevek = (kotesek: ReturnType<typeof raktarKotesek>) =>
+    kotesek.map((k) => Object.values(k.fulfillment as Record<string, string>)[0]);
+
+  it("üres raktárnál a két szolgáltató és a két set", () => {
+    const kotesek = raktarKotesek("sloc_1", null, ["set_a", "set_b"]);
+    expect(nevek(kotesek)).toEqual(["manual_manual", "acropora_shipping", "set_a", "set_b"]);
+    for (const k of kotesek) {
+      expect(k.stock_location).toEqual({ stock_location_id: "sloc_1" });
+    }
+  });
+
+  it("csak a hiányzót köti, a teljeshez semmit", () => {
+    const fel = { fulfillment_providers: [{ id: "manual_manual" }], fulfillment_sets: [{ id: "set_a" }] };
+    expect(nevek(raktarKotesek("sloc_1", fel, ["set_a", "set_b"]))).toEqual(["acropora_shipping", "set_b"]);
+    const tele = {
+      fulfillment_providers: [{ id: "manual_manual" }, { id: "acropora_shipping" }],
+      fulfillment_sets: [{ id: "set_a" }, { id: "set_b" }],
+    };
+    expect(raktarKotesek("sloc_1", tele, ["set_a", "set_b"])).toEqual([]);
   });
 });
