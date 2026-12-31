@@ -208,15 +208,29 @@ export const heldWithShippedOrder = (order: RefundOrder, business: string | null
   )
 }
 
+/** The points of a redemption that went back while the order was alive, once per order version that recorded them. */
+const pointsBackBefore = (all: RefundOrder["credit_lines"], redeemed: CreditLineRow): number => {
+  const back = new Map(
+    loyaltyCredits(all)
+      .filter((line) => amountOf(line.amount) < 0 && line.reference_id === redeemed.reference_id)
+      .map((line) => [String(line.metadata?.created_in_version ?? line.id), -amountOf(line.amount)])
+  )
+  const amount = [...back.values()].reduce((sum, one) => sum + one, 0)
+  return amount ? Math.round((amount * pointsOfCredit(redeemed)) / amountOf(redeemed.amount)) : 0
+}
+
 /**
  * The points the order was paid with, back or not. A cart's points come back at once. An unreadable ledger (`null`, logged) leaves
- * the points out, and only them: the money beside them is still told.
+ * the points out, and only them: the money beside them is still told. Points that went back earlier, when the order got cheaper (a
+ * negative line, card b5677bad), are not told again.
  */
 const pointsParts = (order: RefundOrder, reversed: ReadonlySet<string> | null): OrderRefundPart[] => {
   const lines = loyaltyCredits(order.credit_lines).filter((line) => pointsOfCredit(line) > 0)
   if (!reversed) return []
   // a new order version copies the credit lines, a cart is one redemption
-  const byCart = new Map(lines.map((line) => [String(line.metadata?.cart_id), pointsOfCredit(line)]))
+  const byCart = new Map(
+    lines.map((line) => [String(line.metadata?.cart_id), pointsOfCredit(line) - pointsBackBefore(order.credit_lines, line)])
+  )
   return [true, false].flatMap((done) => {
     const amount = [...byCart].reduce((total, [cart, points]) => total + (reversed.has(reverseReference(cart)) === done ? points : 0), 0)
     return amount > 0 ? [{ kind: "points" as const, amount, done }] : []

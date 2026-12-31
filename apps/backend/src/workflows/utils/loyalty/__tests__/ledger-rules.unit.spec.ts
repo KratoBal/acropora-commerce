@@ -1,5 +1,5 @@
 import type { LoyaltyEntryRow, NewLoyaltyEntry } from "../../../../modules/loyalty/service"
-import { accrueReference, accrueRule, bonusReference, bonusRule, redeemReference, redeemRule, reverseReference, reverseRule, transferInReference, transferOutReference, transferRule, voidRule, type LedgerTx } from "../ledger-rules"
+import { accrueReference, accrueRule, bonusReference, bonusRule, redeemReference, redeemRule, reverseReference, reverseRule, surplusReference, surplusRule, transferInReference, transferOutReference, transferRule, voidRule, type LedgerTx } from "../ledger-rules"
 
 /**
  * THE POINTS LEDGER'S REDEMPTION RULES against an in-memory ledger (card dfb79916). What must fail: points taken from a
@@ -294,5 +294,64 @@ describe("transferRule", () => {
     await expect(transferRule(l.tx, MOVE)).rejects.toThrow(/negatív/)
     await expect(transferRule(l.tx, { from_customer_id: "cus_reg", to_customer_id: "cus_reg" })).rejects.toThrow(/önmagára/)
     expect(l.rows).toHaveLength(1)
+  })
+})
+
+// card b5677bad. What must fail: more points back than were taken, by any order of the surplus and the cancellation; the same surplus twice
+describe("surplusRule", () => {
+  const order = { ...A, cart_id: "cart_1", order_id: "order_1" }
+  const redeemed = async () => {
+    const l = make([{ ...A, points: 20_000 }])
+    await redeemRule(l.tx, { ...A, points: 16_500, cart_id: "cart_1" })
+    return l
+  }
+
+  it("gives the surplus back once per order version", async () => {
+    const l = await redeemed()
+    expect(await surplusRule(l.tx, { ...order, points: 8_500, version: 2 })).toEqual({ balance: 12_000, points: 8_500, repeated: false })
+    expect(await surplusRule(l.tx, { ...order, points: 8_500, version: 2 })).toEqual({ balance: 12_000, points: 8_500, repeated: true })
+    expect(l.rows.find((r) => r.reference === surplusReference("cart_1", 2))).toMatchObject({ kind: "reversal", points: 8_500, order_id: "order_1" })
+    await surplusRule(l.tx, { ...order, points: 1_000, version: 12 })
+    expect(l.balance("cus_a")).toBe(13_000)
+  })
+
+  it("a cancellation afterwards gives back the rest only: every point comes back once", async () => {
+    const l = await redeemed()
+    await surplusRule(l.tx, { ...order, points: 8_500, version: 2 })
+    expect(await reverseRule(l.tx, order)).toEqual({ balance: 20_000, points: 8_000, repeated: false })
+    expect(await reverseRule(l.tx, order)).toEqual({ balance: 20_000, points: 8_000, repeated: true })
+    expect(l.balance("cus_a")).toBe(20_000)
+  })
+
+  it("a cancellation after all of it went back writes no row", async () => {
+    const l = await redeemed()
+    await surplusRule(l.tx, { ...order, points: 16_500, version: 2 })
+    const before = l.rows.length
+    expect(await reverseRule(l.tx, order)).toEqual({ balance: 20_000, points: 0, repeated: true })
+    expect(l.rows).toHaveLength(before)
+  })
+
+  it("refuses more than is still out, and anything after the cancellation", async () => {
+    const l = await redeemed()
+    await surplusRule(l.tx, { ...order, points: 16_000, version: 2 })
+    await expect(surplusRule(l.tx, { ...order, points: 501, version: 3 })).rejects.toThrow(/\(500\)/)
+    await reverseRule(l.tx, order)
+    await expect(surplusRule(l.tx, { ...order, points: 1, version: 4 })).rejects.toThrow(/\(0\)/)
+    expect(l.balance("cus_a")).toBe(20_000)
+  })
+
+  it("another cart's surplus, one whose id starts alike too, does not lower this cart's", async () => {
+    const l = await redeemed()
+    await redeemRule(l.tx, { ...A, points: 1_000, cart_id: "cart_12" })
+    await surplusRule(l.tx, { ...order, cart_id: "cart_12", points: 1_000, version: 2 })
+    expect(await reverseRule(l.tx, order)).toMatchObject({ points: 16_500 })
+  })
+
+  it("refuses a cart that was never redeemed, another customer's, and points that are not whole", async () => {
+    const l = await redeemed()
+    await expect(surplusRule(l.tx, { ...order, cart_id: "other", points: 1, version: 2 })).rejects.toThrow(/nem volt beváltás/)
+    await expect(surplusRule(l.tx, { ...order, customer_id: "cus_b", points: 1, version: 2 })).rejects.toThrow(/nem volt beváltás/)
+    for (const points of [0, -1, 1.5]) await expect(surplusRule(l.tx, { ...order, points, version: 2 })).rejects.toThrow(/pozitív egész/)
+    expect(l.locks.length).toBeGreaterThan(0)
   })
 })
