@@ -1504,6 +1504,8 @@ export const hu = {
     free: "Ingyenes",
     toPayment: "Tovább a fizetéshez",
     chooseFirst: "A továbblépéshez válassz szállítási módot.",
+    chooseAgain:
+      "Válaszd ki újra a szállítási módot. Ezt új böngészőlapon és a kosár módosítása után kérjük.",
     choosePointFirst: "A továbblépéshez válaszd ki az átvételi pontot.",
     phoneHint: "A futár ezen a számon ér el.",
     phoneFirst: "A továbblépéshez add meg a telefonszámodat.",

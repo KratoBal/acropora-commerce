@@ -146,6 +146,7 @@ const CartTemplate = ({
                 tetelek={cart.items}
                 foglalasok={foglalasok}
                 countryCode={countryCode}
+                elkeltKezelok={elkeltKezelok}
               />
               <ItemsTemplate
                 cart={cart}

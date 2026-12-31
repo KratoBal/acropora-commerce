@@ -1464,6 +1464,8 @@ export const en: Dictionary = {
     free: "Free",
     toPayment: "Continue to payment",
     chooseFirst: "Choose a delivery method to continue.",
+    chooseAgain:
+      "Choose your delivery method again. We ask for this in a new browser tab and after the cart changes.",
     choosePointFirst: "Choose a pickup point to continue.",
     phoneHint: "The courier will reach you on this number.",
     phoneFirst: "Add your phone number to continue.",
