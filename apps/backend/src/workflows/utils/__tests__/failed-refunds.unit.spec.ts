@@ -6,6 +6,7 @@ import {
   findFailedRefunds,
   markWithFailedRefund,
   reopenNote,
+  sentParts,
   settleNote,
   lookedForFirst,
   toldPairs,
@@ -836,6 +837,27 @@ describe("the round", () => {
       await round(w)
       expect(w.marks.order_1).toMatchObject({ settled_before: [PART] })
       expect(w.marks.order_1).not.toHaveProperty("captured_unrefunded")
+    })
+
+    it("transferred, then surely missing at Stripe: the customer may have it, and a second transfer replaces the first", async () => {
+      const views: Record<string, StripeRefundView> = { pay_1: coveredView() }
+      const w = world({ live: true, payments: [payment({ shared: true })], views })
+      await round(w)
+      say(w, "transferred")
+      views.pay_1 = stripe({ refunds: [own, hand] })
+      await round(w)
+      const notes = w.notes.order_1 as FailedRefundNote[]
+      const ref = { refund_id: "ref_1", stripe_id: "re_1", covered: false, by: "Kati", reason: "x" }
+      const now = new Date("2026-12-30T10:00:00Z")
+      const has = settleNote(notes, { ...ref, how: "customer_has_it" }, now) as FailedRefundNote[]
+      expect(sentParts(has[0])).toEqual([PART])
+      const again = settleNote(notes, { ...ref, how: "transferred" }, now) as FailedRefundNote[]
+      expect(sentParts(again[0])).toMatchObject([{ amount: 33490, settled_at: now.toISOString() }])
+      // sent at Stripe, and that failed too: nobody has it
+      for (const [how, may] of [["in_shop", true], ["at_stripe", false], ["customer_has_it", false]] as const) {
+        const before = [{ ...notes[0], settled_before: [{ ...notes[0].settled_before![0], how }] }]
+        expect(settleNote(before, { ...ref, how: "customer_has_it" }, now) !== null).toBe(may)
+      }
     })
 
     it("settled, and Stripe shows the money gone back too: the note stays, and it is said once", async () => {

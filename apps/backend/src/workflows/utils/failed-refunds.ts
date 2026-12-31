@@ -71,7 +71,7 @@ export type RefundedPayment = {
  *                    and if that one fails too the settlement is refuted and the note speaks again (barracuda 86243). Not for a shared payment:
  *                    the shop could not tell whose money it was;
  *   in_shop          refunded again in the shop admin: the shop's records have it already;
- *   customer_has_it  nothing was sent, the customer has the money; only for a covered refund.
+ *   customer_has_it  nothing was sent now, the customer has the money; only for a covered refund, or one a person has sent once already.
  */
 export const NOTE_SETTLED_HOW = ["transferred", "at_stripe", "in_shop", "customer_has_it"] as const
 export type NoteSettlement = {
@@ -99,10 +99,14 @@ export type FailedRefundNote = {
   even_at_stripe?: string
 }
 
-/** What a person transferred of this refund, as parts of a hand-refund mark. */
+/**
+ * What a person transferred of this refund, as parts of a hand-refund mark. The last transfer only: another one is sent because the bank returned
+ * the one before, and counting both would keep the customer's money at a call-off.
+ */
 export const sentParts = (note: FailedRefundNote | undefined): SettledPart[] =>
   [...(note?.settled_before ?? []), ...(note?.settled ? [note.settled] : [])]
     .filter((settled) => settled.how === "transferred")
+    .slice(-1)
     .map((settled) => ({ amount: settled.amount, settled_at: settled.at, settled_by: settled.by, settled_note: settled.reason }))
 
 /** The order as it stands, read inside its payment lock. */
@@ -397,7 +401,9 @@ const noteOf = (notes: readonly FailedRefundNote[], ref: NoteRef) =>
 /** The notes after a person settled one; `null`: it is not there as the page showed it; "already": the first settlement stays. */
 export const settleNote = (notes: readonly FailedRefundNote[], input: SettleNoteInput, now: Date): FailedRefundNote[] | "already" | null => {
   const note = noteOf(notes, input)
-  if (!note || (input.how === "customer_has_it" && !note.covered) || (input.how === "at_stripe" && note.shared)) return null
+  // sent once already, and it speaks again: that money may have arrived, whatever Stripe says of the refund
+  const mayHaveIt = note?.covered || note?.settled_before?.some(({ how }) => how === "transferred" || how === "in_shop")
+  if (!note || (input.how === "customer_has_it" && !mayHaveIt) || (input.how === "at_stripe" && note.shared)) return null
   if (note.settled) return "already"
   const settled: NoteSettlement = { how: input.how, amount: note.amount, at: now.toISOString(), by: input.by, reason: input.reason }
   return notes.map((row) => (row === note ? { ...row, settled } : row))
