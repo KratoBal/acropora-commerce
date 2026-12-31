@@ -4436,6 +4436,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "{title}: another cart is holding this piece right now, so you cannot order it yet. Try again later or choose a similar piece."
   },
   {
+    "key": "checkoutPayment.errNotEnoughStock",
+    "group": "penztar",
+    "hu": "{title}: ebből nincs ennyi raktáron. Csökkentsd a darabszámot a kosárban (ha két sorban szerepel, töröld a fölösleget), és add le újra a rendelést.",
+    "en": "{title}: there is not enough of this in stock. Lower the quantity in your cart (if it is listed twice, remove the extra line), then place the order again."
+  },
+  {
     "key": "checkoutPayment.errPersonalDiscountCoupon",
     "group": "penztar",
     "hu": "Ezt a kupont nem tudod felhasználni, mert saját kedvezményed van. Vedd le a kupont a kosárból, és próbáld újra.",

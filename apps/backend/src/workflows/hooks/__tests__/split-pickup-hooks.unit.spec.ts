@@ -10,6 +10,7 @@ const handlers = {
 }
 
 jest.mock("../../utils/assert-payment-allowed", () => ({ assertPaymentAllowedForCart: async () => undefined }))
+jest.mock("../../utils/sold-lines-of-cart", () => ({ assertProductsInStock: async () => undefined }))
 jest.mock("@medusajs/medusa/core-flows", () => ({
   calculateShippingOptionsPricesWorkflow: {
     hooks: {

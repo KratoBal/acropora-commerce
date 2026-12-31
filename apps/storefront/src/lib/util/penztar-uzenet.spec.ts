@@ -23,6 +23,7 @@ import {
   RENDELES_TELEFON_HIANY,
   TELEFON_HIANY_KOD,
   AR_VALTOZOTT_KOD,
+  KESZLET_KEVES_KOD,
   RENDELES_AR_VALTOZOTT,
   arValtozottAzUzenetben,
   RENDELES_JOGI_HIANY,
@@ -32,6 +33,7 @@ import {
   RENDELES_KARTYA_NEM_VEHETO,
   RENDELES_SAJAT_KEDVEZMENY_KUPON,
   rendelesHibaUzenet,
+  rendelesHibaParameterek,
   rendelesUzenet,
   szallitasUzenet,
 } from "./penztar-uzenet"
@@ -368,6 +370,46 @@ describe("a kosar-ar valtozasanak hibaja", () => {
       "utf8",
     )
     expect(hatter).toContain(`CART_PRICE_CHANGED_CODE = "${AR_VALTOZOTT_KOD}"`)
+  })
+})
+
+// card 1451a856: a shortage at completion names the product (the backend adds its lines together)
+describe("nincs ennyi raktaron a leadasnal", () => {
+  const hiba = new Error(
+    `${KESZLET_KEVES_KOD}:[{"title":"Korallsó $& 20 kg"},{"title":"Pumpa"}]`,
+  )
+
+  it("a mondat a termekeket nevezi meg, a kulcs es a helyorzo ugyanazt adja mindket nyelven", () => {
+    expect(rendelesHibaKod(hiba)).toBe("checkoutPayment.errNotEnoughStock")
+    const parameterek = rendelesHibaParameterek(hiba)
+    expect(parameterek).toEqual({ title: "Korallsó $& 20 kg, Pumpa" })
+    expect(
+      translator("hu")("checkoutPayment.errNotEnoughStock", parameterek),
+    ).toBe(rendelesHibaUzenet(hiba))
+    expect(rendelesHibaUzenet(hiba)).toContain(
+      "Korallsó $& 20 kg, Pumpa: ebből nincs ennyi raktáron",
+    )
+    expect(
+      translator("en")("checkoutPayment.errNotEnoughStock", parameterek),
+    ).toContain("Pumpa: there is not enough of this in stock")
+  })
+
+  it("nev nelkul az altalanos mondat marad", () => {
+    for (const uzenet of [`${KESZLET_KEVES_KOD}:[]`, `${KESZLET_KEVES_KOD}:x`])
+      expect(rendelesHibaKod(new Error(uzenet))).not.toBe(
+        "checkoutPayment.errNotEnoughStock",
+      )
+  })
+
+  it("a kod azonos a hatter kodjaval", () => {
+    const hatter = readFileSync(
+      resolve(
+        __dirname,
+        "../../../../backend/src/workflows/utils/sold-lines.ts",
+      ),
+      "utf8",
+    )
+    expect(hatter).toContain(`NOT_ENOUGH_CODE = "${KESZLET_KEVES_KOD}"`)
   })
 })
 

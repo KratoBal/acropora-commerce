@@ -83,7 +83,12 @@ const kodUtan = (uzenet: string, kod: string): unknown => {
  * darab nevet is adja (`unique_piece_held:[{title,...}]`); ures vagy hibas alaknal `null` (a mondat a nev nelkuli).
  */
 export function foglaltNevek(uzenet: string): string[] | null {
-  const foglalt = kodUtan(uzenet, FOGLALT_KOD)
+  return nevekKodUtan(uzenet, FOGLALT_KOD)
+}
+
+/** A hibakod utan kuldott `[{ title }]` lista nevei, vagy `null`, ha nincs ilyen kod vagy nincs benne nev. */
+export function nevekKodUtan(uzenet: string, kod: string): string[] | null {
+  const foglalt = kodUtan(uzenet, kod)
   if (!Array.isArray(foglalt)) return null
   const nevek = foglalt
     .map((sor) => (sor as { title?: unknown })?.title)
