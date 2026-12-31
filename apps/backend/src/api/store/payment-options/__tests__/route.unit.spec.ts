@@ -153,3 +153,29 @@ describe("GET /store/payment-options: the cash-on-delivery fee on offer", () => 
     expect(o.allowed_payment_roles).toEqual(["COD"])
   })
 })
+
+/** MI PIROSÍT: ha a kirakat nem tudná meg, hogy a fizetendő a kártya minimuma alatt van, vagy az utánvét díjával együtt mérné. */
+describe("the card minimum in the payment options", () => {
+  const options = async (total: number, fee = 0) => {
+    resolveCartPaymentContext.mockResolvedValue({
+      allowed_payment_roles: ["ONLINE_CARD"],
+      allowed_payment_providers: KINALAT,
+      selected_payment_role: fee ? "COD" : null,
+      cash_on_delivery_fee: fee,
+    })
+    loadCartShippingDecision.mockResolvedValue({ split_line_ids: [] })
+    const graph = jest.fn(async () => ({ data: [{ id: "cart_1", metadata: null, total, currency_code: "huf" }] }))
+    const res = { json: jest.fn() }
+    await GET({ validatedQuery: { cart_id: "cart_1" }, scope: { resolve: () => ({ graph }) } } as never, res as never)
+    return res.json.mock.calls[0][0].payment_options
+  }
+
+  it("says the minimum and whether the cart is under it", async () => {
+    expect(await options(100)).toMatchObject({ card_minimum_huf: 175, card_below_minimum: true })
+    expect(await options(175)).toMatchObject({ card_below_minimum: false })
+  })
+
+  it("measures what a card would pay: without the cash-on-delivery fee", async () => {
+    expect(await options(550, 450)).toMatchObject({ card_below_minimum: true })
+  })
+})

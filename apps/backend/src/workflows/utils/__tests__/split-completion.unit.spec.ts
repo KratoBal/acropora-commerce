@@ -683,6 +683,16 @@ describe("starting one card payment for a mixed cart", () => {
     expect(shop.carts.get("cart_1")!.items).toHaveLength(2)
   })
 
+  // a gift card can leave less than a card can pay: no intent, and the cart is not split (card 653aa9cd)
+  it("under the card minimum nothing moves and no payment starts", async () => {
+    const shop = vegyes()
+    shop.ops.cartTotal = async () => 100
+
+    await expect(startCardPayment("cart_1", shop.ops, CARD)).rejects.toThrow("175 Ft alatt")
+    expect(shop.log.filter((step) => !step.startsWith("dropCashOnDeliveryFee"))).toEqual([])
+    expect(shop.carts.get("cart_1")!.items).toHaveLength(2)
+  })
+
   it("the lock leaves a cart that is not split alone", async () => {
     const plain = makeShop([cart("cart_1", [line("l1", "v_eszkoz")])], {})
 

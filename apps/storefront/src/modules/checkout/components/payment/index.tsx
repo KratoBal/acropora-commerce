@@ -81,6 +81,7 @@ const Payment = ({
   availablePaymentMethods,
   engedelyezettModok,
   utanvetDijAjanlat = null,
+  cardMinimum = null,
   vegyes = false,
   oldal = false,
   halasztott = false,
@@ -113,6 +114,8 @@ const Payment = ({
    * irjuk ("+450 Ft"), mert a dij nem kosar-tetel (Balazs, 2026-12-14, 0a1b0ee6). 0 vagy null: nincs felirat.
    */
   utanvetDijAjanlat?: number | null
+  /** Set only when what is left to pay is under what a card can pay: the card cannot be chosen then (card 653aa9cd). */
+  cardMinimum?: number | null
   /** A lap tar nelkuli olvasasa szerint a 3DS visszateres a kosar mostani kartyas fizetesehez tartozik. */
   visszateresMegerositve?: boolean
 }) => {
@@ -324,7 +327,10 @@ const Payment = ({
   function stripeKozosE(mod: string) {
     return (vegyes || halasztott) && isStripeLike(mod)
   }
-  const stripeKozosValasztva = stripeKozosE(selectedPaymentMethod)
+  // a gift card that pays everything has no payment step at all, so the rule is about what is left
+  const cardBlocked = !ajandekkartyavalFizetve(cart) && cardMinimum != null
+  const stripeKozosValasztva =
+    !cardBlocked && stripeKozosE(selectedPaymentMethod)
 
   /**
    * A CIMKE A SZEREPBOL JON, NEM AZ AZONOSITOBOL.
@@ -499,7 +505,8 @@ const Payment = ({
       }),
     },
   )
-  const stripeValasztva = isStripeLike(selectedPaymentMethod) && !paidByGiftcard
+  const stripeValasztva =
+    isStripeLike(selectedPaymentMethod) && !paidByGiftcard && !cardBlocked
   /*
     A GOMB A STRIPE KORNYEZETEBEN ELHET CSAK (`useStripe`). A nem bontott
     kosarnal a munkamenet a valasztas UTAN keszul el, es a burok csak akkor
@@ -620,7 +627,10 @@ const Payment = ({
                       {isStripeLike(paymentMethod.id) ? (
                         <StripePaymentContainer
                           paymentProviderId={paymentMethod.id}
-                          selectedPaymentOptionId={selectedPaymentMethod}
+                          selectedPaymentOptionId={
+                            cardBlocked ? "" : selectedPaymentMethod
+                          }
+                          disabled={cardBlocked}
                           paymentInfoMap={cimkek}
                           setError={setError}
                           setPaymentComplete={setPaymentComplete}
@@ -668,6 +678,25 @@ const Payment = ({
                     </div>
                   ))}
                 </RadioGroup>
+                {cardBlocked &&
+                  megjelenitheto.some((mod) => isStripeLike(mod.id)) && (
+                    <p
+                      className={clx(SOR, "mt-1")}
+                      data-testid="card-below-minimum"
+                    >
+                      {t(
+                        megjelenitheto.some((mod) => !isStripeLike(mod.id))
+                          ? "checkoutPayment.cardBelowMinimumOtherMethod"
+                          : "checkoutPayment.cardBelowMinimumNoMethod",
+                        {
+                          amount: convertToLocale({
+                            amount: cardMinimum!,
+                            currency_code: cart.currency_code,
+                          }),
+                        },
+                      )}
+                    </p>
+                  )}
                 {/* a card covering part of the cart covers the cash-on-delivery fee too, up to its balance (#1046; korall's text, 0a1b0ee6) */}
                 {!!ajandekkartyaJovairas(cart) &&
                   megjelenitheto.some((mod) => mod.role === "COD") && (
@@ -870,6 +899,7 @@ const Payment = ({
                         (!paidByGiftcard &&
                           isStripeLike(selectedPaymentMethod) &&
                           !paymentComplete) ||
+                        (cardBlocked && isStripeLike(selectedPaymentMethod)) ||
                         (!selectedPaymentMethod && !paidByGiftcard)
                       }
                       data-testid="submit-payment-button"
