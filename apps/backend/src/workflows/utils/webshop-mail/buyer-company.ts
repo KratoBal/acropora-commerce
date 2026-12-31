@@ -1,5 +1,6 @@
 import type { Logger, MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { errorText } from "../error-text"
 
 /**
  * THE COMPANY OF A COMPANY PURCHASE, FOR THE ORDER CONFIRMATION (card aba7120c, A15). The checkout puts the company name on the
@@ -44,7 +45,7 @@ export const buyerCompanyOfOrder = async (container: MedusaContainer, orderId: s
     try {
       container
         .resolve<Logger>(ContainerRegistrationKeys.LOGGER)
-        .warn(`Order ${orderId}: the buyer company could not be read: ${error instanceof Error ? error.message : String(error)}`)
+        .warn(`Order ${orderId}: the buyer company could not be read: ${errorText(error)}`)
     } catch {
       // the log is a courtesy: with none to write to, the mail still goes
     }

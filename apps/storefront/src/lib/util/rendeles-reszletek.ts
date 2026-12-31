@@ -9,7 +9,7 @@ import {
   type KosarJovairassal,
 } from "@lib/util/ajandekkartya"
 import { translator, type Translate } from "@lib/i18n/dictionary"
-import { DEFAULT_LOCALE } from "@lib/i18n/locale"
+import { DEFAULT_LOCALE, type Locale } from "@lib/i18n/locale"
 
 type Tetel = {
   id: string
@@ -90,13 +90,19 @@ export type OsszesitoSor = { cimke: string; osszeg: number }
 export function osszesitoSorok(
   rendeles: Rendeles,
   t: Translate = translator(DEFAULT_LOCALE),
+  locale: Locale = DEFAULT_LOCALE,
 ): OsszesitoSor[] {
   const termekek = termekTetelek(rendeles).reduce(
     (osszeg, t) => osszeg + (t.total ?? 0),
     0,
   )
   const dijak = (rendeles.items ?? []).filter(dijSor).map((tetel) => ({
-    cimke: tetel.title ?? t("account.orderDetails.sumFee"),
+    // the COD fee line carries a Hungarian title: outside Hungarian the page names it itself (9e7194e8)
+    cimke:
+      locale !== DEFAULT_LOCALE &&
+      tetel.metadata?.fee_type === "cash_on_delivery"
+        ? t("cartPage.codFee")
+        : (tetel.title ?? t("account.orderDetails.sumFee")),
     osszeg: tetel.total ?? 0,
   }))
   const szallitas = (rendeles.shipping_methods ?? []).map((m) => ({

@@ -4,6 +4,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { GIFT_CARD_MODULE } from "../modules/gift-card"
 import type GiftCardModuleService from "../modules/gift-card/service"
+import { errorText } from "../workflows/utils/error-text"
 
 /**
  * THE GIFT CARD A CANCELLED ORDER SOLD IS TAKEN BACK ONCE MORE, AFTER THE CANCELLATION (card 2f06b6cb). The guard before the cancel
@@ -34,7 +35,7 @@ export default async function orderCanceledSoldGiftCard({ event, container }: Su
   } catch (error) {
     logger.error(
       `Order ${orderId} cancelled, but a gift card it sold may still pay, it could not be switched off: ${
-        error instanceof Error ? error.message : String(error)
+        errorText(error)
       }. Switch it off by hand.`
     )
   }

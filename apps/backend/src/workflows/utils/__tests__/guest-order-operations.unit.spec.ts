@@ -25,6 +25,17 @@ const order = (id: string, displayId: number, optionId: string, name = "Bármi")
   shipping_methods: [{ id: "sm1", name, shipping_option_id: optionId, data: null, total: 0 }],
 })
 
+/** The cash on delivery fee's own line, as the backend writes it (`cod-fee-line-item.ts`). */
+const FEE_LINE = {
+  id: "i_fee",
+  title: "Utánvét kezelési díj",
+  product_title: "",
+  variant_title: "",
+  quantity: 1,
+  total: 450,
+  metadata: { acropora_line_item_kind: "fee", fee_type: "cash_on_delivery" },
+}
+
 const reportCalls: { filter: Record<string, unknown>; config: unknown }[] = []
 const problemService = {
   listOrderProblemReports: async (filter: Record<string, unknown>, config: unknown) => {
@@ -100,6 +111,7 @@ const container = (calls: { entity: string; filters: Record<string, unknown>; fi
                 ...order("o_9", 2001, "so_other"),
                 status: "canceled",
                 payment_status: undefined,
+                items: [...order("o_9", 2001, "so_other").items, FEE_LINE],
                 payment_collections: [
                   {
                     status: "awaiting",
@@ -206,6 +218,15 @@ describe("guestOrderOperations", () => {
       if (previous === undefined) delete process.env.ACROPORA_PP_COD
       else process.env.ACROPORA_PP_COD = previous
     }
+  })
+
+  // 9e7194e8: the page names the fee line in its own language, so it has to know which line it is
+  it("marks the cash on delivery fee's line, and no other", async () => {
+    const found = await guestOrderOperations(container([])).findByDisplayId(2001)
+    expect(found!.items.map((item) => [item.id, "cod_fee" in item])).toEqual([
+      ["i1", false],
+      ["i_fee", true],
+    ])
   })
 
   it("asks for NO address, name or phone field", async () => {

@@ -23,6 +23,7 @@ const run = async (to: string, opts: { accrue?: jest.Mock; rows?: unknown[] } = 
     logger: asValue(logger),
     [ORDER_BUSINESS_STATUS_MODULE]: asValue({
       assertTransitionAllowed: async () => void calls.push("assert"),
+      listOrderBusinessStatusModels: async () => [{ status: "pending_processing" }],
       transitionOrderBusinessStatus: async (input: { to: string }) => {
         calls.push("transition")
         return { id: "obs_1", status: input.to }

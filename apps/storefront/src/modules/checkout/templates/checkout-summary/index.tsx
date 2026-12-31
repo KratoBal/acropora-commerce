@@ -76,6 +76,7 @@ export async function CheckoutSummaryView({
               (session) => session.status === "pending",
             )?.provider_id,
           )}
+          kosar={cart}
           countryCode={countryCode}
         />
       ) : null}

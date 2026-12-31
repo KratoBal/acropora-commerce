@@ -5,6 +5,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { parseOrderLocale } from "../order-locale"
 import { mailEventEnabledForTemplate } from "./events"
+import { mailName, type MailName } from "./facts"
 import { deliverShopMail } from "./deliver"
 import { storefrontPageUrl } from "./order-view-url"
 import { webshopMailEnglish, webshopMailRenderer } from "./os-mail-render"
@@ -38,8 +39,8 @@ export type PasswordResetInput = {
   /** the account's customer id (the outbox's resource) */
   customer_id: string
   to: string
-  /** the account's name, or null when it has none */
-  name: string | null
+  /** the account's name, or null when it has none; asked for in the order of the mail's language */
+  name: MailName
   /** the language the request was made in (`hu` or `en`) */
   language: string
   /** Medusa's reset token, as the event gave it */
@@ -100,7 +101,7 @@ export const notifyPasswordReset = async (
       // never sent as it is: the OS renders the text, and the renderer switch is checked above
       content: { subject: "", text: "", html: "" },
       render,
-      common: { customer_name: input.name, order_created_at: null, locale, order_view_url: null },
+      common: { customer_name: mailName(input.name, locale), order_created_at: null, locale, order_view_url: null },
     }
     const delivery = await deliverShopMail(container, mail, env)
     return delivery.sent ? { sent: true } : { sent: false, reason: "queued" }

@@ -24,11 +24,13 @@ describe("erintesi celok, masodik kor", () => {
     const f = read("modules/uj-kezdolap/carousel/index.tsx")
     expect(f).toContain("before:h-11 before:w-11")
     expect(f).toContain("mx-1 flex h-11 w-7")
-    expect(f).toContain("mt-3 flex flex-wrap items-center justify-center gap-2")
-    // picasso 74880: 390 px-en a sor 381 px (358 a hely), ezert a Szunet gomb a masodik sorba KOZEPRE kerul, a nyilak a pottyok ket oldalan maradnak;
-    // 480 px-tol egy sorban all
     expect(f).toContain(
-      "order-last flex w-full justify-center min-[480px]:order-none min-[480px]:w-auto",
+      "mt-3 flex flex-wrap items-center justify-center gap-0.5 xsmall:gap-2",
     )
+    // picasso 2026-12-28, 17. sor: telefonon a Szunet IKON, 44 px-es gomb a lapozo soraban (korabban kulon sorba torott); a szukebb (2 px) kozzel a sor 326 px, tehat 360 px-es telefonon is egy sor
+    expect(f).toContain(
+      "flex h-11 w-11 items-center justify-center rounded-full",
+    )
+    expect(f).not.toContain("order-last")
   })
 })

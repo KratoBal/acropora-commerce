@@ -39,7 +39,8 @@ export type GuestOrderSource = {
   payment_role?: PaymentRole | null
   /** Medusa's own order status (`canceled` when the shop canceled it); absent from an older source */
   order_status?: string | null
-  items: { id: string; title: string; quantity: number; total: number; original_total?: number }[]
+  /** `cod_fee`: the cash on delivery fee's own line, which the page names in its own language */
+  items: { id: string; title: string; quantity: number; total: number; original_total?: number; cod_fee?: true }[]
   discount?: number
   gift_card?: number
   points_credit?: number
@@ -50,6 +51,10 @@ export type GuestOrderSource = {
     data?: Record<string, unknown> | null
     /** the shipping option is the store pickup one (decided by the option id, never by the name) */
     store_pickup: boolean
+    /** the storefront's dictionary key of the method's name, when the option is a bound one */
+    text_key?: string
+    /** the name in another language when it is no dictionary text (the carrier's mark) */
+    fixed_name?: string
   } | null
   metadata: Record<string, unknown> | null
   /** what the refund rule reads (`order-refunds.ts`); never part of the view */
@@ -114,7 +119,8 @@ export type GuestOrderView = {
    */
   balance_reference: string | null
   business_status: GuestOrderStatus | null
-  items: { id: string; title: string; quantity: number; total: number; original_total?: number }[]
+  /** `cod_fee`: the cash on delivery fee's own line, which the page names in its own language */
+  items: { id: string; title: string; quantity: number; total: number; original_total?: number; cod_fee?: true }[]
   /**
    * The order itself is canceled. Present only then. The payment status cannot say it: an order a gift card paid in full has
    * no payment collection, so a canceled one still reads `not_paid`.
@@ -140,6 +146,8 @@ export type GuestOrderView = {
     amount?: number
     original_amount?: number
     method_name: string
+    method_name_key?: string
+    method_name_fixed?: string
     pickup_point: { name: string; address: string } | null
     /** the order is collected in the store (a mixed cart's live-animal order): the page names its block by this */
     store_pickup: boolean
@@ -288,6 +296,7 @@ export const guestOrderView = (
     quantity: item.quantity,
     total: item.total,
     ...(item.original_total === undefined ? {} : { original_total: item.original_total }),
+    ...(item.cod_fee ? { cod_fee: true as const } : {}),
   })),
   ...(source.order_status === "canceled" ? { canceled: true as const } : {}),
   ...(source.discount ? { discount: source.discount } : {}),
@@ -306,6 +315,8 @@ export const guestOrderView = (
           ? {}
           : { original_amount: source.shipping_method.original_amount }),
         method_name: source.shipping_method.name,
+        ...(source.shipping_method.text_key ? { method_name_key: source.shipping_method.text_key } : {}),
+        ...(source.shipping_method.fixed_name ? { method_name_fixed: source.shipping_method.fixed_name } : {}),
         pickup_point: pickupPointOf(source.shipping_method.data),
         store_pickup: source.shipping_method.store_pickup,
       }

@@ -214,10 +214,14 @@ describe("transitionOrderBusinessStatusWorkflow cancels the order on an unsucces
       expect(calls).toContain("transition")
     })
 
-    it("a move into Készletezés from any other status is not looked at", async () => {
-      const { attempt, calls } = await run("stocking", { ...unpaid, status: "canceled" }, { current: "confirmed" })
-      await attempt
-      expect(calls).toContain("transition")
+    it("from any other status the marker does not matter, but a canceled order goes no further (card 7b11a5c8)", async () => {
+      const marked = { ...unpaid, metadata: { unsuccessful_close_credits_given_back: { credit_lines: 2, captured_unrefunded: 0 } } }
+      const passes = await run("stocking", marked, { current: "confirmed" })
+      await passes.attempt
+      expect(passes.calls).toContain("transition")
+      const canceled = await run("stocking", { ...unpaid, status: "canceled" }, { current: "confirmed" })
+      expect(await failureOf(canceled.attempt)).toMatch(/le van mondva/)
+      expect(canceled.calls).not.toContain("transition")
     })
   })
 })

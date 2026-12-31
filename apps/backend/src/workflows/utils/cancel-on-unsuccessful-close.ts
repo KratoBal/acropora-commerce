@@ -128,10 +128,13 @@ export const cancelOnUnsuccessfulClose = async (
 
 /**
  * THE REOPENING IS REFUSED WHEN THE UNSUCCESSFUL CLOSE MOVED SOMETHING (see the header). Only the move out of
- * `closed_unsuccessfully` (the status table allows one: `stocking`) is looked at; every other move passes untouched.
+ * `closed_unsuccessfully` (the status table allows `stocking`, or `confirmed` for an order never confirmed) is looked at, and one thing on
+ * every move to these two: a canceled order goes no further, whatever its status says. The close cancels first and moves the status after,
+ * so between the two an order still reads as in progress, and a confirmation then would send its letter for a canceled order (7b11a5c8).
+ * Answers the status it saw, for the move to be bound to (`seen`).
  */
 export const REOPEN_FROM_STATUS = "closed_unsuccessfully"
-export const REOPEN_TO_STATUS = "stocking"
+export const REOPEN_TO_STATUSES: readonly string[] = ["confirmed", "stocking"]
 
 export type ReopenOperations = {
   /** The order's business status right now, or null if it has none. */
@@ -144,10 +147,16 @@ export type ReopenOperations = {
   transferSentBack(orderId: string): Promise<boolean>
 }
 
-export const refuseReopenAfterMovement = async (input: { order_id: string; to: string }, ops: ReopenOperations): Promise<void> => {
-  if (input.to !== REOPEN_TO_STATUS) return
-  if ((await ops.currentStatus(input.order_id)) !== REOPEN_FROM_STATUS) return
-  if ((await ops.orderStatus(input.order_id)) === "canceled")
+export const refuseReopenAfterMovement = async (input: { order_id: string; to: string }, ops: ReopenOperations): Promise<string | null | undefined> => {
+  if (!REOPEN_TO_STATUSES.includes(input.to)) return undefined
+  const seen = await ops.currentStatus(input.order_id)
+  const canceled = (await ops.orderStatus(input.order_id)) === "canceled"
+  if (seen !== REOPEN_FROM_STATUS) {
+    if (canceled)
+      throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Ez a rendelés le van mondva, ezért nem léptethető tovább. Újraküldéshez új rendelés kell.")
+    return seen
+  }
+  if (canceled)
     throw new MedusaError(
       MedusaError.Types.NOT_ALLOWED,
       "Ez a rendelés a sikertelen lezáráskor le lett mondva (a foglalás felszabadult, a befizetett összeg visszatérült, a pont és az ajándékkártya visszajárt), ezért nem nyitható újra. Újraküldéshez új rendelés kell."
@@ -162,16 +171,17 @@ export const refuseReopenAfterMovement = async (input: { order_id: string; to: s
       MedusaError.Types.NOT_ALLOWED,
       "Ennél a rendelésnél az átutalás már visszament a vevőnek, ezért nem nyitható újra. Újraküldéshez új rendelés kell."
     )
+  return seen
 }
 
 /**
- * THE SAME CHECK, AS A SENTENCE OR NOTHING: the admin read asks it to stop OFFERING "Készletezés" on an order the server would refuse to
+ * THE SAME CHECK, AS A SENTENCE OR NOTHING: the admin read asks it to stop OFFERING the way back on an order the server would refuse to
  * reopen (the OS lists the next steps from the status table, which still has the way back, so it offered a step that always answered 422).
  * `null`: the reopening is allowed (or not a reopening at all). Only a refusal is caught; any other error propagates.
  */
 export const reopenRefusalOf = async (orderId: string, ops: ReopenOperations): Promise<string | null> => {
   try {
-    await refuseReopenAfterMovement({ order_id: orderId, to: REOPEN_TO_STATUS }, ops)
+    await refuseReopenAfterMovement({ order_id: orderId, to: "stocking" }, ops)
     return null
   } catch (error) {
     if (error instanceof MedusaError && error.type === MedusaError.Types.NOT_ALLOWED) return error.message

@@ -15,6 +15,8 @@ import { retrieveCustomer } from "@lib/data/customer"
 import { getCartPaymentOptions } from "@lib/data/payment"
 import { isStripeLike } from "@lib/constants"
 import { localeOf } from "@lib/i18n/locale"
+import { retrieveModSzovegKulcsok } from "@lib/data/mod-nevek"
+import { modNevekANyelven } from "@lib/util/mod-nevek"
 import { a2Aktiv } from "@lib/util/a2-kapcsolo"
 import { lepesjelzoAllas } from "@lib/util/penztar-lepes"
 import StepIndicator from "@modules/cart/components/step-indicator"
@@ -91,6 +93,15 @@ export default async function Checkout(props: {
     redirect(`/${countryCode}/cart`)
   }
 
+  // the delivery method in the page's language (card acf45cd3): the summaries print the cart's own, Hungarian, name
+  const locale = localeOf(countryCode)
+  const t = await vevoiForditas(locale)
+  const nevesKosar = modNevekANyelven(
+    cart,
+    await retrieveModSzovegKulcsok(locale),
+    t,
+  )
+
   const customer = await retrieveCustomer()
   /*
     VEGYES KOSÁR STRIPE-PAL (Balázs 2026-10-01): a kártyamező ilyenkor
@@ -123,7 +134,7 @@ export default async function Checkout(props: {
         <CimLepesVedo kosarId={cart.id} vanMentettCim={vanMentettCim} />
         <MerokodPenztar esemeny={penztarEsemeny} kosar={cart.id} />
         <PaymentWrapper
-          cart={cart}
+          cart={nevesKosar}
           vegyesStripe={vegyesStripe}
           mindigHalasztott={stripeKinalva}
         >
@@ -133,7 +144,7 @@ export default async function Checkout(props: {
             </div>
           ) : null}
           <FizetesiOldal
-            cart={cart}
+            cart={nevesKosar}
             countryCode={countryCode}
             visszateresMegerositve={megerositve}
           />
@@ -142,7 +153,6 @@ export default async function Checkout(props: {
     )
   }
 
-  const t = await vevoiForditas(localeOf(countryCode))
   // the order button's step: the same phone guard as the payment page; the options are asked only when the cart has no usable number
   const telefonHianyzik =
     step === "review" &&
@@ -179,15 +189,15 @@ export default async function Checkout(props: {
       </h1>
       <PenztarUzenet fajta={uzenet} />
       <div className="grid grid-cols-1 gap-y-8 small:grid-cols-[minmax(0,1fr)_452px] small:items-start small:gap-x-[44px]">
-        <PaymentWrapper cart={cart} vegyesStripe={vegyesStripe}>
+        <PaymentWrapper cart={nevesKosar} vegyesStripe={vegyesStripe}>
           <CheckoutForm
-            cart={cart}
+            cart={nevesKosar}
             customer={customer}
             countryCode={countryCode}
           />
         </PaymentWrapper>
         <CheckoutSummary
-          cart={cart}
+          cart={nevesKosar}
           countryCode={countryCode}
           savMutat={step !== "review"}
         />

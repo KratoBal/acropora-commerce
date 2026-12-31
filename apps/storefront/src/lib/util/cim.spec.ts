@@ -28,6 +28,13 @@ describe("a cím-kártya szövege", () => {
     expect(cimCim({})).toBe("Cím")
   })
 
+  // card acf45cd3: the English account wrote "Tester Angela"
+  it("angol lapon keresztnév, vezetéknév", () => {
+    expect(
+      cimCim({ first_name: "Anna", last_name: "Minta" }, "Address", "en"),
+    ).toBe("Anna Minta")
+  })
+
   it("egy sor: irányítószám város, utca", () => {
     expect(
       cimSor({

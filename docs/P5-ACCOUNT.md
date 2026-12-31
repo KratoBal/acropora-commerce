@@ -155,7 +155,7 @@ The order details page (`249:96`) is its own PR (4b).
 - **Dates:** Budapest dates: "2026. szeptember 28." on desktop, "2026. 09. 28." on mobile.
 - **The order number** is Medusa's display id ("#12"). The frame's "ACR-2026-…" form does not exist.
 - **The account start page** (`/account`) now goes to the orders when signed in. The orders frame starts its menu with "Áttekintés" in the orders' place, and the old overview had no frame. The redirect happens inside the streamed page (the response is 200 and the client moves on), so it needs no separate route. Signed out, `/account` still shows sign-in. The old overview, its order list and card are removed.
-- **"Rendelés átvétele"** (claiming a guest order, the existing `TransferRequestForm`) is not on the frame. It stays under the list, because it is an account function.
+- **"Rendelés átvétele"** (claiming a guest order) is not in the shop: its pages and form were removed and Medusa's transfer routes are refused (card 39812cc5), because the request answered with another customer's data and no mail carried the accept link.
 - **Left out:**
   - the fulfillment groups (`249:46`: Foxpost, GLS, pickup, each with its own status) are P4 background;
   - the "Számla" button (`249:68`) has no invoice data;

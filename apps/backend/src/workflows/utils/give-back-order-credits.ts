@@ -7,6 +7,7 @@ import { LOYALTY_MODULE } from "../../modules/loyalty"
 import type LoyaltyModuleService from "../../modules/loyalty/service"
 import { amountOf, giftCardCredits, type CreditLineRow } from "./gift-card-credit"
 import { loyaltyCredits, pointsOfCredit } from "./loyalty/loyalty-credit"
+import { errorText } from "./error-text"
 
 /**
  * WHAT AN ORDER GAVE UP WHEN IT WAS PAID, GIVEN BACK: the points the customer redeemed and the gift card's share. Two callers
@@ -61,7 +62,7 @@ export async function giveBackLoyaltyPoints(
       logger.error(
         `Order ${orderId} ${cause}, but its points (${pointsOfCredit(line)}, customer ${
           line.reference_id ?? "?"
-        }) could not be put back: ${error instanceof Error ? error.message : String(error)}. Put them back by hand.`,
+        }) could not be put back: ${errorText(error)}. Put them back by hand.`,
       )
     }
   }
@@ -111,7 +112,7 @@ export async function giveBackGiftCardShare(
       logger.error(
         `Order ${orderId} ${cause}, but its gift card share (${amountOf(line.amount)}, card ${
           line.reference_id ?? "?"
-        }) could not be put back: ${error instanceof Error ? error.message : String(error)}. Put it back by hand.`,
+        }) could not be put back: ${errorText(error)}. Put it back by hand.`,
       )
     }
   }

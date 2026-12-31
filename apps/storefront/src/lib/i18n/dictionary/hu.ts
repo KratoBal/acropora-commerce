@@ -387,37 +387,6 @@ export const hu = {
       pairDelivery: "kiszállítás",
       metaTitle: "Rendeléseim",
       metaDescription: "Aktuális és korábbi rendeléseid egy helyen.",
-      transfer: {
-        heading: "Rendelés átvétele",
-        leadFirst: "Nem találod a keresett rendelést?",
-        leadSecond: "Kapcsold a rendelést a fiókodhoz.",
-        placeholder: "Rendelésazonosító",
-        submit: "Átvétel kérése",
-        requested: "A(z) {id} rendelés átvételét kérted",
-        note: "A kérelmet rögzítettük. Az átvételhez írj nekünk a webshop@acropora.hu címre, és segítünk.",
-        errorIdRequired: "Add meg a rendelés azonosítóját.",
-        errorGeneric:
-          "Az átvételt most nem sikerült kérni. Próbáld újra, vagy írj nekünk.",
-        acceptTitle: "Elfogadod a rendelés átvételét?",
-        acceptLead:
-          "A(z) {id} rendelés átvételét az alábbi gombbal fogadhatod el.",
-        acceptButton: "Átvétel elfogadása",
-        acceptDone: "A rendelés átkerült.",
-        acceptDoneLine:
-          "A(z) {id} rendelés sikeresen átkerült az új tulajdonoshoz.",
-        acceptError: "Az átvétel elfogadása nem sikerült. Próbáld meg újra.",
-        declineTitle: "Elutasítod a rendelés átvételét?",
-        declineLead:
-          "A(z) {id} rendelés átvételét az alábbi gombbal utasíthatod el.",
-        declineButton: "Átvétel elutasítása",
-        declineDone: "Az átvételt elutasítottad.",
-        declineDoneLine:
-          "A(z) {id} rendelés átvételét sikeresen elutasítottad.",
-        declineError: "Az átvétel elutasítása nem sikerült. Próbáld meg újra.",
-        networkError:
-          "Nem kaptunk választ, az átvétel nem biztos, hogy megtörtént. Töltsd újra az oldalt, vagy próbáld meg újra.",
-        errorDetail: "Hibaüzenet: {error}",
-      },
     },
     orderStatus: {
       pending_processing: "Beérkezett",
@@ -1339,6 +1308,12 @@ export const hu = {
     splitReason:
       "Egyszerre adod le, de két rendelés lesz belőle: az élő állatos rendelés és a kiszállítandó. A fiókodban mindkettőt látod.",
     splitPickup: "Az élő állatot a boltban veszed át.",
+    splitReasonPickup:
+      "Egyszerre adod le, de két rendelés lesz belőle: az élő állatos rendelés és a többi termék rendelése. A fiókodban mindkettőt látod.",
+    splitPickupBoth: "Mindkettőt a boltban veszed át.",
+    splitPayNonePickup:
+      "Kártyával a két rendelést egy fizetéssel rendezed; ha az átvételkori fizetést választod, a boltban fizetsz.",
+    splitPayAtShop: "Ha az átvételkori fizetést választod, a boltban fizetsz.",
     splitLine: "{name} · a boltban veszed át",
     splitPayCard: "Kártyás fizetésnél a két rendelést egy fizetéssel rendezed.",
     splitPayCod:

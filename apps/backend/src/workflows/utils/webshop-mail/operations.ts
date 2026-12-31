@@ -8,6 +8,7 @@ import { cartOfOrder, completeSplitForCart } from "../complete-split-for-cart"
 import type { PaymentRole } from "../payment-eligibility"
 import { buildProviderRoleMap, orderPaymentRoleOf } from "../payment-providers"
 import { isCashOnDeliveryFeeLineItem } from "../cod-fee-line-item"
+import { CUSTOMER_TEXT_CATALOG } from "../../../modules/customer-texts/catalog.generated"
 import { cartHasGiftCardPurchase, cartHasGoods, isGiftCardPurchaseLine } from "../gift-card-purchase"
 import { orderLocaleOf } from "../order-locale"
 import { isStorePickupOption } from "../shipping-option-roles"
@@ -30,6 +31,7 @@ import { collectedMailKept } from "./send"
 import { webshopMailCollects } from "../webshop-mail-config"
 import { PRODUCT_KNOWLEDGE_MODULE } from "../../../modules/product-knowledge"
 import type ProductKnowledgeModuleService from "../../../modules/product-knowledge/service"
+import { DEFAULT_VARIANT_FIELDS, isOnlyDefaultVariant } from "../default-variant"
 
 /**
  * AN MPL ORDER'S POINT FOR THE "FELADTUK" MAIL (card 0588e52b): its name, its address, and its kind in the customer's words, from the
@@ -67,6 +69,7 @@ const ORDER_FIELDS = [
   "items.title",
   "items.product_title",
   "items.variant_title",
+  ...DEFAULT_VARIANT_FIELDS,
   "items.quantity",
   "items.total",
   "items.metadata",
@@ -92,7 +95,8 @@ const englishMail = (metadata: unknown): boolean =>
 export const lineTitle = (item: any): string => {
   const product = String(item?.product_title || item?.title || "").trim()
   const variant = String(item?.variant_title ?? "").trim()
-  return variant && !sameName(variant, product) && !/^default/i.test(variant) ? `${product} (${variant})` : product
+  if (!variant || sameName(variant, product) || /^default/i.test(variant) || isOnlyDefaultVariant(item?.variant)) return product
+  return `${product} (${variant})`
 }
 
 const roleOf = (order: any, roles: Map<string, PaymentRole>): PaymentRole | null => orderPaymentRoleOf(order, roles)
@@ -152,7 +156,13 @@ export const orderMailOperations = (container: MedusaContainer, cancelledFromRow
     // a bought gift card's line and the delivery method are named by the shop, in Hungarian; an English mail names them in English
     const english = englishMail(order.metadata)
     const items = (order.items ?? []).filter(Boolean).map((item: any, index: number) => ({
-      title: english && isGiftCardPurchaseLine(item) ? "Gift card" : lineTitle(item),
+      title: !english
+        ? lineTitle(item)
+        : isGiftCardPurchaseLine(item)
+          ? "Gift card"
+          : isCashOnDeliveryFeeLineItem(item)
+            ? (CUSTOMER_TEXT_CATALOG.find((text) => text.key === "cartPage.codFee")?.en ?? lineTitle(item))
+            : lineTitle(item),
       quantity: medusaNumber(item.quantity, `The quantity of item ${item.id}`),
       ...money.items[index],
     }))
@@ -295,6 +305,7 @@ export const shippedMailOperations = (container: MedusaContainer): ShippedDeps =
         "items.title",
         "items.product_title",
         "items.variant_title",
+        ...DEFAULT_VARIANT_FIELDS,
         "items.quantity",
         "items.metadata",
         "items.product_id",

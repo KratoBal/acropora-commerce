@@ -174,12 +174,14 @@ export async function adminStatusDetail(
       label: label(current),
       // the history's last row is the change; the status row's own time is the fallback
       changed_at: iso(latest?.created_at ?? status.updated_at),
-      next_statuses: nextBusinessStatuses(current, "admin")
-        .filter((to) => !(reopenRefused && to === "stocking"))
-        .map((to) => ({
-          status: to,
-          label: label(to),
-        })),
+      // every step from "Sikertelenül lezárt" is a way back
+      next_statuses: (reopenRefused
+        ? []
+        : nextBusinessStatuses(current, "admin", history.some((row) => row.to_status === "confirmed"))
+      ).map((to) => ({
+        status: to,
+        label: label(to),
+      })),
       reopen_refused: reopenRefused,
       pickup_missing: pickupMissing,
       history: history.map((row) => ({

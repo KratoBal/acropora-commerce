@@ -11,7 +11,7 @@ import type LoyaltyModuleService from "../service"
   turned into the admin view; a retry with the same reference stores a second row.
 
   Runs only against a database (it is not in the CI's unit run):
-    DB_HOST=127.0.0.1 DB_PORT=<port> DB_USERNAME=<user> DB_PASSWORD=<password> pnpm test:integration:modules
+    DB_HOST=127.0.0.1 DB_PORT=<port> DB_USERNAME=<user> DB_PASSWORD=<password> pnpm test:integration:db
 */
 jest.setTimeout(60_000)
 

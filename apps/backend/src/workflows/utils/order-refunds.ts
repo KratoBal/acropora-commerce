@@ -225,7 +225,9 @@ const pointsParts = (order: RefundOrder, reversed: ReadonlySet<string> | null): 
 
 /**
  * The parts the PAGES show, the points among them: `undefined` also when the payment status they show beside them already says
- * the truth, an order paid by bank card only, where "refunded" is Stripe's refund (unless a person gave it back by hand). The mail shows no such status, so it takes
+ * the truth, an order whose money was TAKEN by bank card only, where "refunded" is Stripe's refund (unless a person gave it back
+ * by hand). A hold that was never captured IS a part: "payment canceled" does not tell the buyer the money is free again
+ * (card acf45cd3). The mail shows no such status, so it takes
  * every part of the money (above); it has no words for the points yet.
  */
 export const orderRefundParts = (
@@ -238,7 +240,7 @@ export const orderRefundParts = (
   const parts = [...(calledOffMoneyParts(order, business, ledger) ?? []), ...pointsParts(order, reversed)]
   // money a person sent back by hand: the payment status still reads "captured", so the parts say it
   const byHand = settledByHand(order.metadata)
-  return parts.some((part) => byHand || (part.kind !== "card" && part.kind !== "card_hold")) ? parts : undefined
+  return parts.some((part) => byHand || part.kind !== "card") ? parts : undefined
 }
 
 type PartsOf<P extends OrderRefundPart> = (...given: Parameters<typeof orderRefundParts>) => P[] | undefined

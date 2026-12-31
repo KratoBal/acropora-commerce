@@ -5,6 +5,7 @@ import { LOYALTY_MODULE } from "../../../modules/loyalty"
 import type LoyaltyModuleService from "../../../modules/loyalty/service"
 import type { LoyaltyEntryRow, NewLoyaltyEntry } from "../../../modules/loyalty/service"
 import { MERGED_INTO_METADATA_KEY } from "./transfer-guest-points"
+import { errorText } from "../error-text"
 
 /**
  * THE LOYALTY LEDGER'S READ AND MANUAL ADJUSTMENT (card dfb79916, first PR: no cart, no accrual yet). The rules sit here
@@ -228,7 +229,7 @@ export const loyaltyOperations = (scope: MedusaContainer): LoyaltyOperations => 
       } catch (error) {
         const logger = scope.resolve(ContainerRegistrationKeys.LOGGER) as { error: (message: string) => void }
         logger.error(
-          `Loyalty sweep from merged guest ${fromCustomerId} to ${toCustomerId} failed: ${error instanceof Error ? error.message : String(error)}. Move the rest by hand.`,
+          `Loyalty sweep from merged guest ${fromCustomerId} to ${toCustomerId} failed: ${errorText(error)}. Move the rest by hand.`,
         )
       }
     },

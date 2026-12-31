@@ -25,7 +25,7 @@ import {
   cancelOnUnsuccessfulClose,
   refuseReopenAfterMovement,
   GIVEN_BACK_METADATA_KEY,
-  REOPEN_TO_STATUS,
+  REOPEN_TO_STATUSES,
 } from "./utils/cancel-on-unsuccessful-close"
 import { moneyAfterCancelOperations, orderCancelOperations } from "./utils/order-cancel-guard-operations"
 import { giveBackGiftCardShare, giveBackLoyaltyPoints } from "./utils/give-back-order-credits"
@@ -37,19 +37,20 @@ export const transitionOrderBusinessStatusStep = createStep(
     const service = container.resolve<OrderBusinessStatusModuleService>(
       ORDER_BUSINESS_STATUS_MODULE,
     )
-    const move = () => service.transitionOrderBusinessStatus(input)
     /*
-      THE WAY BACK (`closed_unsuccessfully` -> `stocking`) is refused once the close moved something or the transfer was sent back
+      THE WAY BACK (`closed_unsuccessfully` -> `stocking`, or -> `confirmed` when it was never confirmed) is refused once the close moved something or the transfer was sent back
       (`refuseReopenAfterMovement`). The check and the move run under the order's payment lock, the one the record of a transfer
-      sent back writes under (card 33b57a00): pressed at once, one of the two finds the other done.
+      sent back writes under (card 33b57a00): pressed at once, one of the two finds the other done. The close cancels under that lock but
+      moves the status after it, so the move is bound to the status the check saw (`seen`): a step pressed during a close cannot take the
+      canceled order on (card 7b11a5c8). Nobody who moves an order holds the lock already: the call-off and the capture let it go first.
     */
     const status =
-      input.to === REOPEN_TO_STATUS
+      REOPEN_TO_STATUSES.includes(input.to)
         ? await orderPaymentLock(container)(input.order_id, async () => {
-            await refuseReopenAfterMovement(input, reopenOperations(container))
-            return move()
+            const seen = await refuseReopenAfterMovement(input, reopenOperations(container))
+            return service.transitionOrderBusinessStatus({ ...input, seen })
           })
-        : await move()
+        : await service.transitionOrderBusinessStatus(input)
 
     return new StepResponse(status)
   },

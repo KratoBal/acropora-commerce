@@ -4,6 +4,7 @@ import { LOYALTY_MODULE } from "../../../modules/loyalty"
 import type LoyaltyModuleService from "../../../modules/loyalty/service"
 import { accrualPoints, loadLoyaltyAccrualSettings, type AccrualOrder } from "./loyalty-accrual"
 import { loadLoyaltySettings } from "./loyalty-settings"
+import { errorText } from "../error-text"
 
 type Container = { resolve: <T = unknown>(key: string) => T }
 type Logger = { info: (message: string) => void; warn: (message: string) => void; error: (message: string) => void }
@@ -79,7 +80,7 @@ export async function creditOrderLoyaltyAccrual(container: Container, orderId: s
     )
     return { status: "credited", points: result.points, repeated: result.repeated }
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
+    const message = errorText(error)
     logger?.error(
       `Order ${orderId} closed, but its points (${points}, customer ${customerId ?? "?"}) could not be credited: ${message}. Credit them by hand.`,
     )

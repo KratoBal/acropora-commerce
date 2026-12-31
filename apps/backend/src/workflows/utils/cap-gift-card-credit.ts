@@ -10,6 +10,7 @@ import {
   usableGiftCardBalance,
   type CreditLineRow,
 } from "./gift-card-credit"
+import { errorText } from "./error-text"
 
 type Container = { resolve: <T = unknown>(key: string) => T }
 
@@ -100,7 +101,7 @@ export async function capGiftCardCredit(
   } catch (error) {
     logger.error(
       `Cart ${cartId}: could not keep the gift card credit within the total. ${
-        error instanceof Error ? error.message : String(error)
+        errorText(error)
       } The completion checks the card again.`
     )
   }

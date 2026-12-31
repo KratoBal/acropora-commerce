@@ -6,6 +6,7 @@ import { settledByHandAmount } from "./called-off"
 import { closedUnsuccessfullyOf } from "./closed-unsuccessfully"
 import { completeSplitForCart } from "./complete-split-for-cart"
 import { PARENT_CART_METADATA_KEY, PICKUP_CART_METADATA_KEY } from "./split-completion"
+import { errorText } from "./error-text"
 
 /**
  * A MIXED CART'S PICKUP ORDER THAT DID NOT GET MADE IS RETRIED, AND SAID ALOUD
@@ -148,7 +149,7 @@ export const runPickupRetry = async (
       if (ageMinutes >= ALERT_AFTER_MINUTES) alert(ops, memory, now, item, ageMinutes, error)
       else {
         ops.info(
-          `Pickup retry: cart ${item.parent_cart_id} failed: ${error instanceof Error ? error.message : String(error)}`
+          `Pickup retry: cart ${item.parent_cart_id} failed: ${errorText(error)}`
         )
       }
     }
@@ -169,7 +170,7 @@ const alert = (
   memory.set(item.parent_cart_id, now.getTime())
   ops.error(
     `ALERT pickup order missing: the shipped cart ${item.parent_cart_id} was completed ${Math.round(ageMinutes)} minutes ago, its pickup cart ${item.pickup_cart_id} still has no order${
-      error ? ` (${error instanceof Error ? error.message : String(error)})` : ""
+      error ? ` (${errorText(error)})` : ""
     }. The customer's card may be held for it. Finish it with POST /store/carts/${item.parent_cart_id}/complete-split, or, if the shop does not fulfil it, stop the retry with POST /admin/order-attention/pickup-skip (that stops only the retry: the card hold still has to be released or refunded by a person).`
   )
 }

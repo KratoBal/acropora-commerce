@@ -680,144 +680,6 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Your current and past orders in one place."
   },
   {
-    "key": "account.orders.transfer.heading",
-    "group": "fiok",
-    "hu": "Rendelés átvétele",
-    "en": "Claim an order"
-  },
-  {
-    "key": "account.orders.transfer.leadFirst",
-    "group": "fiok",
-    "hu": "Nem találod a keresett rendelést?",
-    "en": "Cannot find the order you are looking for?"
-  },
-  {
-    "key": "account.orders.transfer.leadSecond",
-    "group": "fiok",
-    "hu": "Kapcsold a rendelést a fiókodhoz.",
-    "en": "Link the order to your account."
-  },
-  {
-    "key": "account.orders.transfer.placeholder",
-    "group": "fiok",
-    "hu": "Rendelésazonosító",
-    "en": "Order ID"
-  },
-  {
-    "key": "account.orders.transfer.submit",
-    "group": "fiok",
-    "hu": "Átvétel kérése",
-    "en": "Request the transfer"
-  },
-  {
-    "key": "account.orders.transfer.requested",
-    "group": "fiok",
-    "hu": "A(z) {id} rendelés átvételét kérted",
-    "en": "You asked to claim order {id}"
-  },
-  {
-    "key": "account.orders.transfer.note",
-    "group": "fiok",
-    "hu": "A kérelmet rögzítettük. Az átvételhez írj nekünk a webshop@acropora.hu címre, és segítünk.",
-    "en": "We have recorded your request. The confirmation e-mail is not set up yet, so please contact us to complete the transfer."
-  },
-  {
-    "key": "account.orders.transfer.errorIdRequired",
-    "group": "fiok",
-    "hu": "Add meg a rendelés azonosítóját.",
-    "en": "Enter the order ID."
-  },
-  {
-    "key": "account.orders.transfer.errorGeneric",
-    "group": "fiok",
-    "hu": "Az átvételt most nem sikerült kérni. Próbáld újra, vagy írj nekünk.",
-    "en": "We could not request the transfer right now. Try again, or write to us."
-  },
-  {
-    "key": "account.orders.transfer.acceptTitle",
-    "group": "fiok",
-    "hu": "Elfogadod a rendelés átvételét?",
-    "en": "Do you accept taking over the order?"
-  },
-  {
-    "key": "account.orders.transfer.acceptLead",
-    "group": "fiok",
-    "hu": "A(z) {id} rendelés átvételét az alábbi gombbal fogadhatod el.",
-    "en": "We accept the takeover of order {id} when you press the button below."
-  },
-  {
-    "key": "account.orders.transfer.acceptButton",
-    "group": "fiok",
-    "hu": "Átvétel elfogadása",
-    "en": "Accept the takeover"
-  },
-  {
-    "key": "account.orders.transfer.acceptDone",
-    "group": "fiok",
-    "hu": "A rendelés átkerült.",
-    "en": "The order has been transferred."
-  },
-  {
-    "key": "account.orders.transfer.acceptDoneLine",
-    "group": "fiok",
-    "hu": "A(z) {id} rendelés sikeresen átkerült az új tulajdonoshoz.",
-    "en": "Order {id} was transferred to the new owner."
-  },
-  {
-    "key": "account.orders.transfer.acceptError",
-    "group": "fiok",
-    "hu": "Az átvétel elfogadása nem sikerült. Próbáld meg újra.",
-    "en": "Accepting the transfer did not work. Please try again."
-  },
-  {
-    "key": "account.orders.transfer.declineTitle",
-    "group": "fiok",
-    "hu": "Elutasítod a rendelés átvételét?",
-    "en": "Do you decline taking over the order?"
-  },
-  {
-    "key": "account.orders.transfer.declineLead",
-    "group": "fiok",
-    "hu": "A(z) {id} rendelés átvételét az alábbi gombbal utasíthatod el.",
-    "en": "We decline the transfer of order {id} when you press the button below."
-  },
-  {
-    "key": "account.orders.transfer.declineButton",
-    "group": "fiok",
-    "hu": "Átvétel elutasítása",
-    "en": "Decline the takeover"
-  },
-  {
-    "key": "account.orders.transfer.declineDone",
-    "group": "fiok",
-    "hu": "Az átvételt elutasítottad.",
-    "en": "You declined the transfer."
-  },
-  {
-    "key": "account.orders.transfer.declineDoneLine",
-    "group": "fiok",
-    "hu": "A(z) {id} rendelés átvételét sikeresen elutasítottad.",
-    "en": "You declined the transfer of order {id}."
-  },
-  {
-    "key": "account.orders.transfer.declineError",
-    "group": "fiok",
-    "hu": "Az átvétel elutasítása nem sikerült. Próbáld meg újra.",
-    "en": "Declining the transfer did not work. Please try again."
-  },
-  {
-    "key": "account.orders.transfer.networkError",
-    "group": "fiok",
-    "hu": "Nem kaptunk választ, az átvétel nem biztos, hogy megtörtént. Töltsd újra az oldalt, vagy próbáld meg újra.",
-    "en": "We got no answer, so the transfer may not have happened. Reload the page or try again."
-  },
-  {
-    "key": "account.orders.transfer.errorDetail",
-    "group": "fiok",
-    "hu": "Hibaüzenet: {error}",
-    "en": "Error message: {error}"
-  },
-  {
     "key": "account.orderStatus.pending_processing",
     "group": "fiok",
     "hu": "Beérkezett",
@@ -857,7 +719,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "key": "account.orderStatus.closed_unsuccessfully",
     "group": "fiok",
     "hu": "Sikertelenül lezárt",
-    "en": "Closed unsuccessfully"
+    "en": "Cancelled"
   },
   {
     "key": "account.orderStatus.cancelled",
@@ -2862,6 +2724,30 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "penztar",
     "hu": "Az élő állatot a boltban veszed át.",
     "en": "You collect the live animal in the shop."
+  },
+  {
+    "key": "cartPage.splitReasonPickup",
+    "group": "penztar",
+    "hu": "Egyszerre adod le, de két rendelés lesz belőle: az élő állatos rendelés és a többi termék rendelése. A fiókodban mindkettőt látod.",
+    "en": "You place it at once, but it becomes two orders: the live-animal one and the one with the other items. You see both in your account."
+  },
+  {
+    "key": "cartPage.splitPickupBoth",
+    "group": "penztar",
+    "hu": "Mindkettőt a boltban veszed át.",
+    "en": "You collect both in the shop."
+  },
+  {
+    "key": "cartPage.splitPayNonePickup",
+    "group": "penztar",
+    "hu": "Kártyával a két rendelést egy fizetéssel rendezed; ha az átvételkori fizetést választod, a boltban fizetsz.",
+    "en": "By card you settle the two orders in one payment; if you choose to pay on collection, you pay in the shop."
+  },
+  {
+    "key": "cartPage.splitPayAtShop",
+    "group": "penztar",
+    "hu": "Ha az átvételkori fizetést választod, a boltban fizetsz.",
+    "en": "If you choose to pay on collection, you pay in the shop."
   },
   {
     "key": "cartPage.splitLine",
@@ -5105,7 +4991,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "key": "guestOrder.status.closedUnsuccessfully.label",
     "group": "rendeles-allapota",
     "hu": "Sikertelenül lezárt",
-    "en": "Closed unsuccessfully"
+    "en": "Cancelled"
   },
   {
     "key": "guestOrder.status.closedUnsuccessfully.text",
@@ -5261,13 +5147,13 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "key": "guestOrder.refunds.cardHold.done",
     "group": "rendeles-allapota",
     "hu": "Feloldottuk a zárolást a bankkártyádon",
-    "en": "Hold on your bank card released"
+    "en": "Card hold released"
   },
   {
     "key": "guestOrder.refunds.cardHold.pending",
     "group": "rendeles-allapota",
     "hu": "Feloldódik a zárolás a bankkártyádon",
-    "en": "Hold on your bank card to be released"
+    "en": "Card hold to be released"
   },
   {
     "key": "guestOrder.refunds.transfer.done",

@@ -1,5 +1,7 @@
 "use client"
 
+import type { Key } from "@lib/i18n/dictionary"
+import { DEFAULT_LOCALE } from "@lib/i18n/locale"
 import { useLocale, useTranslateFor } from "@lib/i18n/use-translate"
 import {
   carrierName,
@@ -120,8 +122,19 @@ export default function GuestOrderView({
   )
 }
 
+/**
+ * THE COD FEE LINE IN THE PAGE'S LANGUAGE (9e7194e8): its stored title is Hungarian. Renamed once, on the order's lines,
+ * so the list and every form under it (problem report, withdrawal, the declarations made) say the same.
+ */
+const withFeeNamed = (order: GuestOrder, name: string): GuestOrder => ({
+  ...order,
+  items: order.items.map((item) =>
+    item.cod_fee ? { ...item, title: name } : item,
+  ),
+})
+
 function OrderBlock({
-  order,
+  order: stored,
   heading,
   email,
   onReportsChanged,
@@ -135,6 +148,10 @@ function OrderBlock({
 }) {
   const locale = useLocale()
   const t = useTranslateFor(locale)
+  const order =
+    locale === DEFAULT_LOCALE
+      ? stored
+      : withFeeNamed(stored, t("cartPage.codFee"))
   const [reporting, setReporting] = useState(false)
   const [withdrawing, setWithdrawing] = useState(false)
   const offer = withdrawalOffer(order)
@@ -368,7 +385,14 @@ function OrderBlock({
           <li className="flex justify-between gap-x-4 text-acr-slate">
             <span>
               {t("guestOrder.shippingLine", {
-                name: order.shipping.method_name,
+                // the Hungarian page shows the shop's own name, as the account does
+                name:
+                  locale === DEFAULT_LOCALE
+                    ? order.shipping.method_name
+                    : order.shipping.method_name_key
+                      ? t(order.shipping.method_name_key as Key)
+                      : (order.shipping.method_name_fixed ??
+                        order.shipping.method_name),
               })}
             </span>
             {order.shipping.amount !== undefined && (

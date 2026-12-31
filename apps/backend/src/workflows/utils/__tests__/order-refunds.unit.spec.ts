@@ -185,16 +185,16 @@ describe("every part, for the closing mail (card 3d48e648)", () => {
   const all = (o: RefundOrder, business: string | null = "closed_unsuccessfully") => calledOffMoneyParts(o, business, [])
   const card = (over: Partial<RefundOrder>, payments: unknown[]) => order({ credit_lines: [], ...over }, payments)
 
-  it("an order paid by bank card only is told too: refunded, still to be refunded, or a hold; the pages leave it to the status", () => {
+  it("an order paid by bank card only is told too: refunded, still to be refunded, or a hold; the pages leave taken money to the status", () => {
     const cases: [RefundOrder, unknown][] = [
       [card({}, [paid(STRIPE, 5000, 5000)]), [{ kind: "card", amount: 5000, done: true }]],
       [card({ status: "pending" }, [paid(STRIPE, 5000)]), [{ kind: "card", amount: 5000, done: false }]],
       [card({}, [paid(STRIPE, 0, 0, { amount: 5000, canceled_at: "2026-12-02" })]), [{ kind: "card_hold", amount: 5000, done: true }]],
     ]
-    for (const [o, parts] of cases) {
-      expect(all(o)).toEqual(parts)
-      expect(orderRefundParts(o, "closed_unsuccessfully", [])).toBeUndefined()
-    }
+    for (const [o, parts] of cases) expect(all(o)).toEqual(parts)
+    for (const [o] of cases.slice(0, 2)) expect(orderRefundParts(o, "closed_unsuccessfully", [])).toBeUndefined()
+    // card acf45cd3: a released hold IS said on the pages, the status word ("payment canceled") does not say the money is free
+    expect(orderRefundParts(cases[2]![0], "closed_unsuccessfully", [])).toEqual(cases[2]![1])
   })
 
   // red: the pages saying "Feloldottuk a zárolást" beside the points, while the shipped order still holds the money

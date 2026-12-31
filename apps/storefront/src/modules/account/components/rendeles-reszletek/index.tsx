@@ -9,6 +9,7 @@ import { HttpTypes } from "@medusajs/types"
 import { translator, type Translate } from "@lib/i18n/dictionary"
 import { DEFAULT_LOCALE, type Locale } from "@lib/i18n/locale"
 import { cimSor } from "@lib/util/cim"
+import { teljesNev } from "@lib/util/penztar-cim"
 import { lemondott } from "@lib/util/lemondott-rendeles"
 import { convertToLocale } from "@lib/util/money"
 import {
@@ -26,6 +27,7 @@ import {
   type UzletiAllapot,
 } from "@lib/util/rendelesek"
 import { digitalisKosar } from "@lib/util/ajandekkartya-vasarlas"
+import { atveteliPontSora } from "@lib/util/sikeroldal"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import VisszajaroLista from "@modules/common/components/visszajaro"
 import { visszajaroSorok } from "@lib/util/visszajaro"
@@ -127,6 +129,8 @@ export default function RendelesReszletek({
   const szam = rendelesSzam(rendeles.display_id)
   const tetelek = termekTetelek(rendeles)
   const szallitas = rendeles.shipping_methods?.[0]
+  // the parcel point the buyer chose: the method's name alone ("Foxpost csomagpont") does not say WHERE the parcel waits
+  const atveteliPont = atveteliPontSora(rendeles)
   // az ajandekkartya e-mailben megy: se szallitasi mod, se szallitasi cim (kartya 125456f5)
   const digitalis = digitalisKosar({ items: tetelek })
   const szallitasiCim = digitalis ? null : rendeles.shipping_address
@@ -252,6 +256,14 @@ export default function RendelesReszletek({
                       t("account.orderDetails.noShippingMethod"))}
                 </p>
               )}
+              {atveteliPont ? (
+                <p
+                  className="text-[12.5px] leading-[16px] text-acr-ink"
+                  data-testid="rendeles-atveteli-pont"
+                >
+                  {atveteliPont}
+                </p>
+              ) : null}
               {cimke ? (
                 <p className="text-[11.8px] leading-[15px] text-acr-slate small:hidden">
                   {allapotFelirat(cimke, t)}
@@ -325,7 +337,7 @@ export default function RendelesReszletek({
             <h2 className="text-[18px] font-semibold leading-[23px] text-acr-ink small:text-[22px] small:leading-[29px]">
               {t("account.orderDetails.summary")}
             </h2>
-            {osszesitoSorok(rendeles, t).map((s) => (
+            {osszesitoSorok(rendeles, t, locale).map((s) => (
               <Sor key={s.cimke} cimke={s.cimke} ertek={penz(s.osszeg)} />
             ))}
             <div className="h-px bg-acr-line" />
@@ -360,9 +372,11 @@ export default function RendelesReszletek({
               </h2>
               <p className="text-[13.5px] font-semibold leading-[18px] text-acr-ink">
                 {szamlazasi.company ||
-                  [szamlazasi.last_name, szamlazasi.first_name]
-                    .filter(Boolean)
-                    .join(" ")}
+                  teljesNev(
+                    szamlazasi.first_name,
+                    szamlazasi.last_name,
+                    locale,
+                  )}
               </p>
               <p className="text-[12.5px] leading-[16px] text-acr-slate">
                 {cimSor(szamlazasi)}

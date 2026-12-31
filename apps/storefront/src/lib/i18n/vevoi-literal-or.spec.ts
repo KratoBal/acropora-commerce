@@ -26,9 +26,6 @@ const FAJLOK = [
   "modules/checkout/components/gift-card-code/index.tsx",
   "modules/rendeles-fizetese/components/link-fizetes.tsx",
   "app/[countryCode]/(main)/rendeles-fizetese/[token]/page.tsx",
-  "modules/order/components/transfer-confirm/index.tsx",
-  "app/[countryCode]/(main)/order/[id]/transfer/[token]/accept/page.tsx",
-  "app/[countryCode]/(main)/order/[id]/transfer/[token]/decline/page.tsx",
   "modules/layout/components/cart-mismatch-banner/index.tsx",
 ]
 

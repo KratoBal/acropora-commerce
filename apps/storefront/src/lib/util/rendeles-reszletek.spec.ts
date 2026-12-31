@@ -62,6 +62,12 @@ describe("a rendelés részleteinek számai", () => {
     ])
   })
 
+  // 9e7194e8: the fee line's title is Hungarian; a Hungarian page keeps it, another language names it itself
+  it("angol lapon az utánvét díja angolul áll", () => {
+    const sorok = osszesitoSorok(RENDELES, translator("en"), "en")
+    expect(sorok[1]).toEqual({ cimke: "Cash on delivery fee", osszeg: 450 })
+  })
+
   it("a fizetési mód a pénztár szótárából: kész fizetés, különben a munkamenet", () => {
     expect(fizetesiMod(RENDELES)).toBe("Utánvét")
     expect(
