@@ -3,6 +3,7 @@ import { moduleIntegrationTestRunner } from "@medusajs/test-utils"
 
 import { ORDER_BUSINESS_STATUS_MODULE } from ".."
 import { currentOrderIds } from "../../../services/order-current-ids"
+import { handedOverOrders } from "../../../services/order-handed-over"
 import OrderBusinessStatusModel from "../models/order-business-status"
 import OrderBusinessStatusHistory from "../models/order-business-status-history"
 import OrderBusinessStatusModuleService from "../service"
@@ -15,6 +16,7 @@ jest.setTimeout(120_000)
 
   WHAT TURNS THIS RED: an open order left out, one without a status row too; a closed or canceled one given; a called-off order that owes a
   transfer left out, or given after somebody recorded sending it; a deleted row counted; the count being the page's; two pages overlapping.
+  Of the ones handed over: any other status given, a canceled or deleted one given (the order or its status row), or a wrong count or order.
 */
 const MEDUSA = `
   create table if not exists "order" (id text primary key, status text not null default 'pending', metadata jsonb, created_at timestamptz not null, deleted_at timestamptz);
@@ -63,8 +65,8 @@ moduleIntegrationTestRunner<OrderBusinessStatusModuleService>({
         if (made.captured !== false) await knex()("capture").insert([{ id: `c_${id}`, payment_id: `p_${id}` }, { id: `d_${id}`, payment_id: `p_${id}` }])
       }
     }
-    const read = (limit = 100, offset = 0) =>
-      currentOrderIds({ resolve: (key: string) => (key === ContainerRegistrationKeys.PG_CONNECTION ? knex() : null) } as never, { limit, offset })
+    const scope = { resolve: (key: string) => (key === ContainerRegistrationKeys.PG_CONNECTION ? knex() : null) } as never
+    const read = (limit = 100, offset = 0) => currentOrderIds(scope, { limit, offset })
 
     describe("the orders that still need somebody", () => {
       it("every open status and the order without one, newest first; no closed, canceled or deleted one", async () => {
@@ -107,6 +109,27 @@ moduleIntegrationTestRunner<OrderBusinessStatusModuleService>({
           { ids: [], count: 5 },
         ])
       })
+    })
+
+    it("the orders handed over: on the way or closed, newest first, paged; not the ones waiting, called off, come back or deleted", async () => {
+      await make({
+        pickup: { business: "ready_for_pickup" },
+        closed_first: { business: "closed" },
+        confirmed: { business: "confirmed" },
+        delivery: { business: "out_for_delivery" },
+        unsuccessful: { business: "closed_unsuccessfully" },
+        canceled_after: { business: "closed", status: "canceled" },
+        deleted: { business: "closed", deleted: true },
+        no_status: {},
+        withdrawn_row: { business: "closed" },
+        closed_last: { business: "closed" },
+      })
+      await knex()("order_business_status").where({ order_id: "withdrawn_row" }).update({ deleted_at: new Date() })
+      expect(await handedOverOrders(scope, { limit: 2, offset: 0 })).toEqual({
+        orders: [{ id: "closed_last", status: "closed" }, { id: "delivery", status: "out_for_delivery" }],
+        count: 3,
+      })
+      expect(await handedOverOrders(scope, { limit: 2, offset: 2 })).toEqual({ orders: [{ id: "closed_first", status: "closed" }], count: 3 })
     })
   },
 })

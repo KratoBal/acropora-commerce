@@ -19,6 +19,9 @@ import { medusaOrderQueryLoader } from "../../../services/order-query-medusa-loa
  * With `view=current` it answers with the orders that still need somebody, and `count` is their number: the open ones, and the called-off
  * ones whose bank transfer is to be sent back (`order-current-ids.ts`, card 5f3248f4). Without it, every order as before.
  *
+ * With `order_ids` (comma-separated, at most a hundred) it answers with those orders, in the order they were asked for: the OS picks them by
+ * what only it knows, such as the invoice. `count` is then how many were asked for, not how many were found.
+ *
  * The query is checked here, not in `middlewares.ts`, so this read touches no
  * shared file.
  */
@@ -27,10 +30,17 @@ export const AdminGetOrderOverviewParams = z
     limit: z.coerce.number().int().min(1).max(100).default(50),
     offset: z.coerce.number().int().min(0).default(0),
     order_id: z.string().startsWith("order_").max(64).optional(),
+    order_ids: z
+      .string()
+      .transform((ids) => ids.split(","))
+      .pipe(z.array(z.string().startsWith("order_").max(64)).max(100))
+      .optional(),
     view: z.literal("current").optional(),
   })
   .strict()
-  .refine((query) => !(query.order_id && query.view), { message: "order_id and view do not go together" })
+  .refine((query) => [query.order_id, query.order_ids, query.view].filter(Boolean).length < 2, {
+    message: "order_id, order_ids and view do not go together",
+  })
 
 export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
   const parsed = AdminGetOrderOverviewParams.safeParse(req.query ?? {})
