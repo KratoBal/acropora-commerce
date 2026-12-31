@@ -109,6 +109,11 @@ export default async function CheckoutForm({
         engedelyezettModok={
           fizetesiLehetosegek?.allowed_payment_providers ?? []
         }
+        cardMinimum={
+          fizetesiLehetosegek?.card_below_minimum
+            ? fizetesiLehetosegek.card_minimum_huf
+            : null
+        }
       />
 
       <Review

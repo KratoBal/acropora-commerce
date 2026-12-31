@@ -1603,6 +1603,10 @@ export const en: Dictionary = {
     codNeutral: "Pay on delivery.",
     modeTransfer: "Bank transfer in advance",
     modeTransferText: "Proforma invoice by email, payable within 8 days",
+    cardBelowMinimumOtherMethod:
+      "A card cannot pay less than {amount}. Choose another payment method.",
+    cardBelowMinimumNoMethod:
+      "A card cannot pay less than {amount}. Choose another delivery method, or add something to your cart.",
     cardWallets: "Card · Apple Pay · Google Pay",
     codSurcharge: "+{amount} fee",
     codGiftCardPartial:

@@ -4076,6 +4076,18 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Proforma invoice by email, payable within 8 days"
   },
   {
+    "key": "checkoutPayment.cardBelowMinimumOtherMethod",
+    "group": "penztar",
+    "hu": "Bankkártyával {amount} alatt nem lehet fizetni. Válassz másik fizetési módot.",
+    "en": "A card cannot pay less than {amount}. Choose another payment method."
+  },
+  {
+    "key": "checkoutPayment.cardBelowMinimumNoMethod",
+    "group": "penztar",
+    "hu": "Bankkártyával {amount} alatt nem lehet fizetni. Válassz másik szállítási módot, vagy tegyél még valamit a kosárba.",
+    "en": "A card cannot pay less than {amount}. Choose another delivery method, or add something to your cart."
+  },
+  {
     "key": "checkoutPayment.cardWallets",
     "group": "penztar",
     "hu": "Kártya · Apple Pay · Google Pay",

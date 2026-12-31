@@ -1,5 +1,6 @@
 import { MedusaError } from "@medusajs/framework/utils"
 
+import { CARD_MINIMUM_MESSAGE, isBelowCardMinimum } from "./card-minimum"
 import type { CodeUses } from "./split-code-uses"
 import { parseOrderLocale, STOREFRONT_LOCALE_KEY } from "./order-locale"
 import {
@@ -770,6 +771,12 @@ const startCardPaymentLocked = async (
   }
 
   await ops.dropCashOnDeliveryFee(cartId)
+
+  // UNDER THE CARD MINIMUM NO INTENT IS MADE (`card-minimum.ts`): asked before the lines move, so a refusal leaves the cart whole.
+  const due = (await ops.cartTotal(cartId)) + (pickupCartId ? await ops.cartTotal(pickupCartId) : 0)
+  if (isBelowCardMinimum(due)) {
+    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, CARD_MINIMUM_MESSAGE)
+  }
 
   // NOT SPLIT: one intent for the cart itself.
   if (!pickupLines.length && !pickupCartId) {

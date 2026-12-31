@@ -146,6 +146,7 @@ import {
   aszfBeforeCardStart,
   aszfBeforePlaceOrder,
 } from "./require-aszf-acceptance";
+import { cardMinimumBeforeSession } from "./require-card-minimum"
 import { phoneBeforeCardSession, phoneBeforeCardStart, phoneBeforePlaceOrder } from "./require-delivery-phone";
 import { giftCardSaleBeforeCardStart, giftCardSaleBeforeSession } from "./refuse-gift-card-sale";
 import { paymentSessionUnderSplitLock } from "./payment-session-split-lock";
@@ -792,7 +793,7 @@ export default defineMiddlewares({
     {
       matcher: "/store/payment-collections/:id/payment-sessions",
       method: "POST",
-      middlewares: [refuseClientSessionData, giftCardSaleBeforeSession, aszfBeforeCardSession, phoneBeforeCardSession, paymentSessionUnderSplitLock],
+      middlewares: [refuseClientSessionData, giftCardSaleBeforeSession, aszfBeforeCardSession, phoneBeforeCardSession, cardMinimumBeforeSession, paymentSessionUnderSplitLock],
     },
     {
       matcher: "/store/shipping-class",

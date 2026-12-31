@@ -8,6 +8,7 @@ import { loadCartCashOnDeliveryFeeState } from "../../../workflows/utils/load-ca
 import { loadCartShippingDecision } from "../../../workflows/utils/load-cart-shipping-decision"
 import { providersForMixedCart } from "../../../workflows/utils/payment-providers"
 import { resolveCartPaymentContext } from "../../../workflows/utils/resolve-cart-payment-context"
+import { CARD_MINIMUM_HUF, isBelowCardMinimum } from "../../../workflows/utils/card-minimum"
 import { hasPickupPart } from "../../../workflows/utils/pickup-part"
 
 /**
@@ -62,6 +63,8 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
       "metadata",
       "shipping_methods.shipping_option_id",
       "payment_collection.payment_sessions.provider_id",
+      "total",
+      "currency_code",
     ],
   })
 
@@ -93,6 +96,12 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
       ),
       selected_payment_role: context.selected_payment_role,
       cash_on_delivery_fee: context.cash_on_delivery_fee,
+      // what a card would have to pay: the cash-on-delivery fee comes off when the buyer chooses the card
+      card_minimum_huf: CARD_MINIMUM_HUF,
+      card_below_minimum: isBelowCardMinimum(
+        Number((cart as { total?: unknown }).total) - context.cash_on_delivery_fee,
+        (cart as { currency_code?: string }).currency_code
+      ),
       cash_on_delivery_fee_offer: await cashOnDeliveryFeeOffer(
         context.allowed_payment_roles,
         req.scope

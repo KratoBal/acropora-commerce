@@ -1651,6 +1651,10 @@ export const hu = {
     codNeutral: "Fizetés átvételkor.",
     modeTransfer: "Előre utalás",
     modeTransferText: "Díjbekérő e-mailben, 8 napos fizetési határidővel",
+    cardBelowMinimumOtherMethod:
+      "Bankkártyával {amount} alatt nem lehet fizetni. Válassz másik fizetési módot.",
+    cardBelowMinimumNoMethod:
+      "Bankkártyával {amount} alatt nem lehet fizetni. Válassz másik szállítási módot, vagy tegyél még valamit a kosárba.",
     cardWallets: "Kártya · Apple Pay · Google Pay",
     codSurcharge: "+{amount}",
     codGiftCardPartial:

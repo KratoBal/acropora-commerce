@@ -134,6 +134,11 @@ export async function FizetesiOldalNezet({
                 engedelyezettModok={
                   lehetosegek?.allowed_payment_providers ?? []
                 }
+                cardMinimum={
+                  lehetosegek?.card_below_minimum
+                    ? lehetosegek.card_minimum_huf
+                    : null
+                }
               />
             </PenztarKartya>
             <RendelesiAdatok cart={cart} countryCode={countryCode} />

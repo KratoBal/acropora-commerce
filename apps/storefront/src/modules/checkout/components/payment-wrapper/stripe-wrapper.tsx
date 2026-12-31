@@ -82,9 +82,11 @@ export default StripeWrapper
 export const StripeHalasztott: React.FC<{
   osszeg: number
   penznem: string
+  /** A Stripe legkisebb terhelhető összege a mező egységében (a háttér mondja, `card-minimum.ts`). */
+  legkisebb?: number
   stripePromise: Promise<Stripe | null>
   children: React.ReactNode
-}> = ({ osszeg, penznem, stripePromise, children }) => {
+}> = ({ osszeg, penznem, legkisebb = 1, stripePromise, children }) => {
   const vilag = useStripeVilag()
   const locale = useLocale()
   return (
@@ -93,9 +95,9 @@ export const StripeHalasztott: React.FC<{
         stripe={stripePromise}
         options={{
           mode: "payment",
-          // Stripe dob nulla összegre (amikor egy ajándékkártya mindent fedez), és a pénztár hibalapra vált; nullánál a
-          // gomb úgysem fizettet kártyával, ez az összeg nem kerül terhelésre
-          amount: Math.max(osszeg, 1),
+          // a Stripe nulla összegre dob, a minimum alatti összegre hibát ír a konzolra (egy ajándékkártya után ez a
+          // maradék); ilyenkor a kártya nem választható, ez az összeg nem kerül terhelésre
+          amount: Math.max(osszeg, legkisebb),
           currency: penznem.toLowerCase(),
           captureMethod: "manual",
           // a kartya: az Apple Pay es a Google Pay is ezen a tipuson fut
