@@ -2014,6 +2014,8 @@ export const en: Dictionary = {
         "The card payment did not go through. Try again, or try another card.",
       cardUnavailable:
         "Card payment is not available right now. Write to us and we will help.",
+      belowMinimum:
+        "This amount is too small to be paid by card. Write to us at webshop@acropora.hu and we will help.",
       payButton: "Pay: {amount}",
     },
     withdrawal: {

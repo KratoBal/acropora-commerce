@@ -1,6 +1,7 @@
 import { MedusaError } from "@medusajs/framework/utils"
 
 import { type PaymentLinkConfig, paymentLinkUrl } from "./link-config"
+import { CARD_MINIMUM_HUF, isBelowCardMinimum } from "../card-minimum"
 import { signPaymentLink } from "./link-token"
 import type { ReleaseSide } from "./release-hold"
 import {
@@ -57,6 +58,15 @@ const refuse = (message: string): never => {
   throw new MedusaError(MedusaError.Types.CONFLICT, message)
 }
 
+/** A link for less than a card can pay would end in Stripe's error on the payment page: none is sent. */
+const refuseBelowCardMinimum = (amount: number) => {
+  if (isBelowCardMinimum(amount)) {
+    refuse(
+      `Bankkártyával ${CARD_MINIMUM_HUF} Ft alatt nem lehet fizetni, ezért a ${Math.round(amount)} Ft-ra fizetési link nem küldhető. Rendezd a rendelés módosításával, vagy állítsd előre utalásra, ha a rendelés engedi.`
+    )
+  }
+}
+
 const REFUSALS: Record<string, string> = {
   hold: "A kártya még zárolva van: a fizetési link a zárolás feloldása („Csúszik a szállítás”) után küldhető.",
   paid: "A rendelést már kifizették, nincs mit fizetni.",
@@ -75,7 +85,10 @@ export const sendPaymentLink = async (
   const sides = [pair.primary, ...(pair.pickup ? [pair.pickup] : [])]
 
   const view = orderPaymentView(pair.primary)
-  if (view.due?.reason === "difference") return sendDifferenceLink(pair, view.due.amount, ops, config, now)
+  if (view.due?.reason === "difference") {
+    refuseBelowCardMinimum(view.due.amount)
+    return sendDifferenceLink(pair, view.due.amount, ops, config, now)
+  }
 
   const stored = storedOrderPaymentOf(pair.primary.metadata)
   // a released hold (L1), or a split-off order that never had one (C/3)
@@ -96,6 +109,7 @@ export const sendPaymentLink = async (
   }
 
   const amount = collections.reduce((sum, collection) => sum + collection.amount, 0)
+  refuseBelowCardMinimum(amount)
   const sentAt = now()
   const expiresAt = new Date(sentAt.getTime() + LINK_DAYS * DAY_MS)
   const token = signPaymentLink(

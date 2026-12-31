@@ -53,7 +53,7 @@ describe("a webshop 4xx kodjai a kirakat szotaraban", () => {
 
   it("a mérő olvasható kódokat talál (pozitív kontroll)", () => {
     expect(kartyaKodok.length).toBeGreaterThanOrEqual(6)
-    expect(linkKodok.length).toBe(6)
+    expect(linkKodok.length).toBe(7)
   })
 
   it("minden ajándékkártya-kódnak van külön, mindkét nyelven kitöltött szótár-kulcsa (az 'unusable' a régi kulcs)", () => {

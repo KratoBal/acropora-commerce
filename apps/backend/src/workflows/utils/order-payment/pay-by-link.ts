@@ -1,6 +1,7 @@
 import { MedusaError } from "@medusajs/framework/utils"
 
 import { STRIPE_SHARE, sessionStartFacts } from "../split-completion"
+import { isBelowCardMinimum } from "../card-minimum"
 import { type PaymentLinkPayload, verifyPaymentLink } from "./link-token"
 import type { OrderPaymentLock } from "./lock"
 import type { ReleaseSide } from "./release-hold"
@@ -128,6 +129,7 @@ export const PAY_LINK_CODES = {
   superseded: "payment_link_superseded",
   inProgress: "payment_in_progress",
   notConfirmed: "payment_not_confirmed",
+  belowMinimum: "payment_below_card_minimum",
 } as const
 
 const NOT_OPEN: Record<Exclude<LinkState, "open">, string> = {
@@ -164,6 +166,14 @@ export const startLinkSession = async (
   now: () => Date = () => new Date()
 ): Promise<{ client_secret: string | null; amount: number }> => {
   const resolved = mustBeOpen(await resolvePaymentLink(token, ops, secret, now))
+  // a link sent before the minimum was known
+  if (isBelowCardMinimum(resolved.payload.amount)) {
+    throw new MedusaError(
+      MedusaError.Types.CONFLICT,
+      "Ilyen kis összeget bankkártyával nem lehet kifizetni. Írj nekünk a webshop@acropora.hu címre, és segítünk.",
+      PAY_LINK_CODES.belowMinimum
+    )
+  }
   const ids = collectionIds(resolved)
   const collections = await Promise.all([ids.shipped, ids.pickup].filter(Boolean).map((id) => ops.collection(id!)))
   if (collections.some((collection) => collection?.sessions.some((session) => session.status === "authorized"))) {

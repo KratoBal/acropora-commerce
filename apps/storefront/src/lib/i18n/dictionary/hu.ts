@@ -2071,6 +2071,8 @@ export const hu = {
         "A kártyás fizetés nem sikerült. Próbáld újra, vagy próbálj másik kártyát.",
       cardUnavailable:
         "A kártyás fizetés most nem érhető el. Írj nekünk, és segítünk.",
+      belowMinimum:
+        "Ilyen kis összeget bankkártyával nem lehet kifizetni. Írj nekünk a webshop@acropora.hu címre, és segítünk.",
       payButton: "Fizetés: {amount}",
     },
     withdrawal: {
