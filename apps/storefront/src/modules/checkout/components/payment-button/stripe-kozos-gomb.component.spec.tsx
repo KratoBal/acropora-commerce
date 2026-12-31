@@ -130,20 +130,25 @@ describe("StripeKozosGomb", () => {
   })
 
   // 6f5b8911: a `stripe-start` a zárolás előtt jelzi az elkelt egyedi darabot; a vevő a kosárra kerül a darabbal
-  it("elkelt egyedi darabnál a kosárra visz a darabbal, megerősítés nincs", async () => {
-    elements.submit.mockImplementation(async () => ({}))
-    vi.mocked(inditsStripeKozosFizetest).mockResolvedValueOnce({
-      ok: false,
-      uzenet: "x",
-      elkelt: [{ title: "Egyedi korall", handle: "egyedi-korall" }],
-    })
-    lead()
-    await waitFor(() =>
-      expect(router.push).toHaveBeenCalledWith("/hu/cart?elkelt=egyedi-korall"),
-    )
-    expect(stripe.confirmPayment).not.toHaveBeenCalled()
-    expect(screen.queryByTestId("stripe-payment-error-message")).toBeNull()
-  })
+  it.each([
+    ["hu", "/hu/cart?elkelt=egyedi-korall"],
+    ["en-hu", "/en-hu/cart?elkelt=egyedi-korall"],
+  ])(
+    "elkelt egyedi darabnál a kosárra visz a darabbal, megerősítés nincs (%s oldal)",
+    async (szegmens, ut) => {
+      oldal.szegmens = szegmens
+      elements.submit.mockImplementation(async () => ({}))
+      vi.mocked(inditsStripeKozosFizetest).mockResolvedValueOnce({
+        ok: false,
+        uzenet: "x",
+        elkelt: [{ title: "Egyedi korall", handle: "egyedi-korall" }],
+      })
+      lead()
+      await waitFor(() => expect(router.push).toHaveBeenCalledWith(ut))
+      expect(stripe.confirmPayment).not.toHaveBeenCalled()
+      expect(screen.queryByTestId("stripe-payment-error-message")).toBeNull()
+    },
+  )
 
   it("elutasított kártya: a kosár visszarendeződik, a hiba látszik, leadás nincs", async () => {
     elements.submit.mockResolvedValue({})

@@ -25,9 +25,10 @@ vi.mock("@stripe/react-stripe-js", () => ({
   ),
 }))
 const router = vi.hoisted(() => ({ push: vi.fn() }))
+const oldal = vi.hoisted(() => ({ szegmens: "hu" }))
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
-  useParams: () => ({ countryCode: "hu" }),
+  useParams: () => ({ countryCode: oldal.szegmens }),
   unstable_rethrow: () => {},
 }))
 vi.mock("@lib/i18n/use-translate", () => ({
@@ -51,6 +52,7 @@ import ExpressFizetes from "./express"
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  oldal.szegmens = "hu"
 })
 
 const kosar = {
@@ -78,21 +80,27 @@ const nyom = () => {
  * answered by a sentence instead of the cart page; a confirmation after a refused start.
  */
 describe("ExpressFizetes, refused card start", () => {
-  it("a sold unique piece: the sheet closes and the buyer goes to the cart with the piece", async () => {
-    inditas.mockResolvedValue({
-      ok: false,
-      uzenet: "x",
-      elkelt: [{ title: "Egyedi korall", handle: "egyedi-korall" }],
-    })
-    const { onHiba } = nyom()
+  it.each(["hu", "en-hu"])(
+    "a sold unique piece: the sheet closes and the buyer goes to the cart with the piece (%s page)",
+    async (szegmens) => {
+      oldal.szegmens = szegmens
+      inditas.mockResolvedValue({
+        ok: false,
+        uzenet: "x",
+        elkelt: [{ title: "Egyedi korall", handle: "egyedi-korall" }],
+      })
+      const { onHiba } = nyom()
 
-    await waitFor(() =>
-      expect(router.push).toHaveBeenCalledWith("/hu/cart?elkelt=egyedi-korall"),
-    )
-    expect(paymentFailed).toHaveBeenCalledWith({ reason: "fail" })
-    expect(onHiba).not.toHaveBeenCalledWith("x")
-    expect(stripe.confirmPayment).not.toHaveBeenCalled()
-  })
+      await waitFor(() =>
+        expect(router.push).toHaveBeenCalledWith(
+          `/${szegmens}/cart?elkelt=egyedi-korall`,
+        ),
+      )
+      expect(paymentFailed).toHaveBeenCalledWith({ reason: "fail" })
+      expect(onHiba).not.toHaveBeenCalledWith("x")
+      expect(stripe.confirmPayment).not.toHaveBeenCalled()
+    },
+  )
 
   it("any other refusal: the sheet closes and the sentence shows, no redirect", async () => {
     inditas.mockResolvedValue({ ok: false, uzenet: "nincs elég" })
