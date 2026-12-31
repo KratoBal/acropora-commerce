@@ -29,9 +29,9 @@ import { HttpTypes } from "@medusajs/types"
 import { FetchError } from "@medusajs/js-sdk"
 import { updateTag } from "next/cache"
 import { redirect } from "next/navigation"
+import { cache } from "react"
 import {
   getAuthHeaders,
-  getCacheOptions,
   getCacheTag,
   getCartId,
   getPendingCustomer,
@@ -54,32 +54,29 @@ export type CustomerAuthState =
   | { state: "success"; aszfRogzitesHianyzik?: boolean }
   | null
 
-export const retrieveCustomer =
-  async (): Promise<HttpTypes.StoreCustomer | null> => {
-    const authHeaders = await getAuthHeaders()
-
-    if (!authHeaders) return null
-
-    const headers = {
-      ...authHeaders,
-    }
-
-    const next = {
-      ...(await getCacheOptions("customers")),
-    }
-
-    return await sdk.client
+/** One read for a whole render: the account's frame and its page ask for the same customer. */
+const sajatVevo = cache(
+  async (authorization: string): Promise<HttpTypes.StoreCustomer | null> =>
+    sdk.client
       .fetch<{ customer: HttpTypes.StoreCustomer }>(`/store/customers/me`, {
         method: "GET",
-        query: {
-          fields: "*orders",
-        },
-        headers,
-        next,
-        cache: "force-cache",
+        query: { fields: "*orders" },
+        headers: { authorization },
+        cache: "no-store",
       })
       .then(({ customer }) => customer)
-      .catch(() => null)
+      .catch(() => null),
+)
+
+/**
+ * THE SIGNED-IN CUSTOMER, read anew for every page. A sign-in can end somewhere else (a password change or a reset on another device, a
+ * deleted account): an answer kept from before would show the account as open while every other read of it is refused, and the reader
+ * could not even reach the sign-in. Without a sign-in nothing is asked.
+ */
+export const retrieveCustomer =
+  async (): Promise<HttpTypes.StoreCustomer | null> => {
+    const headers = await getAuthHeaders()
+    return "authorization" in headers ? sajatVevo(headers.authorization) : null
   }
 
 export const updateCustomer = async (body: HttpTypes.StoreUpdateCustomer) => {

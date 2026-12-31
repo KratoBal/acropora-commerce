@@ -106,9 +106,27 @@ const biztositsCacheAzonositot = (
   )
 }
 
+/** Whose sign-in a token is. Read, not checked: it decides only about this browser's own cookies. */
+const kieABelepes = (token: string | undefined): string | null => {
+  try {
+    const { actor_id } = JSON.parse(
+      Buffer.from(token!.split(".")[1], "base64url").toString("utf8"),
+    )
+    return typeof actor_id === "string" && actor_id ? actor_id : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Keeps the sign-in. ANOTHER customer's over one that was never signed out (it ended by itself, see `retrieveCustomer`) starts with a cart
+ * of its own, as after a sign-out.
+ */
 export const setAuthToken = async (token: string) => {
   const cookies = await nextCookies()
   biztositsCacheAzonositot(cookies)
+  const elozo = kieABelepes(cookies.get("_medusa_jwt")?.value)
+  if (elozo && elozo !== kieABelepes(token)) await removeCartId()
   cookies.set("_medusa_jwt", token, {
     maxAge: 60 * 60 * 24 * 7,
     httpOnly: true,
