@@ -184,7 +184,7 @@ describe("a Szállítás oldal", () => {
 
   it("a bolt válasza nélkül a nevek állnak, futárdíj nem", () => {
     const { container } = render(<SzallitasLap cim="Szállítás" />)
-    expect(nevek()).toHaveLength(6)
+    expect(nevek()).toHaveLength(8)
     expect(olvasva(container).match(/\d Ft/g)).toEqual(["0 Ft"])
   })
 
@@ -373,7 +373,7 @@ describe("a Fizetés oldal", () => {
     ).toEqual(["PICKUP", "FOXPOST", "GLS_HEAVY"])
   })
 
-  it("egy nevet nem viselő szerep (MPL) a sorok között sem rajzolódik ki: nincs jóváhagyott név, a helyőrző ár sem kerül az oldalra", () => {
+  it("egy nevet nem viselő szerep (a zárt MPL automata) a sorok között sem rajzolódik ki: nincs jóváhagyott név, a helyőrző ár sem kerül az oldalra", () => {
     const { container } = render(
       <FizetesLap
         cim="Fizetés"
@@ -382,17 +382,17 @@ describe("a Fizetés oldal", () => {
             ...(ADATOK as object),
             normal: [
               ...(ADATOK as { normal: unknown[] }).normal,
-              { role: "MPL_HOME", amount_huf: 9999, free_from_huf: null },
+              { role: "MPL_LOCKER", amount_huf: 9999, free_from_huf: null },
             ],
             fizetes: {
               ...(ADATOK as { fizetes: object }).fizetes,
-              MPL_HOME: ["ONLINE_CARD", "BANK_TRANSFER"],
+              MPL_LOCKER: ["ONLINE_CARD", "BANK_TRANSFER"],
             },
           } as never
         }
       />,
     )
-    expect(document.querySelector('[data-szerep="MPL_HOME"]')).toBeNull()
+    expect(document.querySelector('[data-szerep="MPL_LOCKER"]')).toBeNull()
     expect(container.textContent).not.toMatch(/9\s?999/)
     expect(screen.getAllByTestId("atveteli-mod")).toHaveLength(4)
   })
@@ -401,7 +401,7 @@ describe("a Fizetés oldal", () => {
     const { container } = render(<FizetesLap cim="Fizetés" adatok={null} />)
     expect(container.textContent).not.toMatch(/\d\s?Ft/)
     expect(screen.queryByTestId("utanvet-felar")).toBeNull()
-    expect(screen.getAllByTestId("atveteli-mod")).toHaveLength(4)
+    expect(screen.getAllByTestId("atveteli-mod")).toHaveLength(6)
     // the pickup is free by its nature, the carriers' fee lines are missing, not invented
     expect(
       document.querySelector(
@@ -548,6 +548,70 @@ describe("a vegyes kosar bekezdese", () => {
       const t = szoveg(extra)
       expect(t).toBe(vart)
       expect(t).not.toContain("Kártyával")
+    }
+  })
+})
+
+describe("az MPL a két lapon", () => {
+  const sorok = [
+    { role: "MPL_HOME" as const, amount_huf: 3500, free_from_huf: null },
+    { role: "MPL_POSTAPONT" as const, amount_huf: 2500, free_from_huf: null },
+  ]
+
+  it("a Szállítás lap a bolt díjával írja ki a házhozszállítást és a Postapontot", () => {
+    render(
+      <SzallitasLap
+        cim="Szállítás"
+        adatok={{
+          ...SZALLITAS,
+          sorok,
+          modok: ["PICKUP", "MPL_HOME", "MPL_POSTAPONT"],
+        }}
+      />,
+    )
+    const lap = screen
+      .getAllByTestId("szallitasi-mod")
+      .map((li) => li.textContent?.replace(/\s/g, " "))
+    expect(lap).toHaveLength(3)
+    expect(lap[1]).toMatch(/^MPL házhozszállítás.*3 500 Ft/)
+    expect(lap[2]).toMatch(/^Átvétel postán vagy MPL Postaponton.*2 500 Ft/)
+  })
+
+  it("a kikapcsolt MPL mód a díjsora mellett sem látszik", () => {
+    render(
+      <SzallitasLap
+        cim="Szállítás"
+        adatok={{ ...SZALLITAS, sorok, modok: ["PICKUP", "MPL_POSTAPONT"] }}
+      />,
+    )
+    const lap = screen
+      .getAllByTestId("szallitasi-mod")
+      .map((li) => li.textContent?.replace(/\s/g, " "))
+    expect(lap).toHaveLength(2)
+    expect(lap.join("|")).not.toContain("MPL házhozszállítás")
+  })
+
+  it("a Fizetés lap a szabálytábla szerinti módokat adja mellé: csak kártya, ha csak az van", () => {
+    render(
+      <FizetesLap
+        cim="Fizetés"
+        adatok={
+          {
+            ...(ADATOK as object),
+            normal: sorok,
+            fizetes: {
+              ...(ADATOK as { fizetes: object }).fizetes,
+              MPL_HOME: ["ONLINE_CARD"],
+              MPL_POSTAPONT: ["ONLINE_CARD"],
+            },
+          } as never
+        }
+      />,
+    )
+    for (const szerep of ["MPL_HOME", "MPL_POSTAPONT"]) {
+      const sor = document.querySelector(`[data-szerep="${szerep}"]`)
+      expect(sor?.textContent).toMatch(/kártya/i)
+      expect(sor?.textContent).not.toMatch(/utánvét|átutalás|előre utalás/i)
     }
   })
 })

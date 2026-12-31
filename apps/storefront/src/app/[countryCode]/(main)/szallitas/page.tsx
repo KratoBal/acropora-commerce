@@ -18,6 +18,7 @@ const leiras = (modok: readonly string[] | null | undefined) => {
   const futarok = [
     gls.length ? `GLS ${gls.join(" és ")}` : null,
     van("FOXPOST") ? "Foxpost automata" : null,
+    van("MPL_HOME", "MPL_POSTAPONT") ? "MPL" : null,
   ].filter(Boolean)
   return `Az Acropora webshop szállítási módjai és költségei: ${futarok.length ? `${futarok.join(", ")}, valamint ` : ""}személyes átvétel az üzletben.`
 }
