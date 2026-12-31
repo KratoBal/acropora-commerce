@@ -20,6 +20,7 @@ import {
 } from "../../modules/cart-hold/policy"
 import { isUniquePiece } from "./sold-lines"
 import { PARENT_CART_METADATA_KEY, PICKUP_CART_METADATA_KEY } from "./split-completion"
+import { errorText } from "./error-text"
 
 /**
  * THE CART HOLD'S MEDUSA WIRING (V2.3, card 52024fc0): the two hooks that already guard a cart call these.
@@ -273,7 +274,7 @@ export async function holdOnAdd(container: Container, cartId: string, variantIds
       }
     }
   } catch (error) {
-    warn(container, `Cart hold skipped on add to cart ${cartId}: ${(error as Error)?.message ?? error}`)
+    warn(container, `Cart hold skipped on add to cart ${cartId}: ${errorText(error)}`)
     return
   }
   if (refusal) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, refusal)
@@ -307,7 +308,7 @@ export async function assertNoForeignHold(
       blocked.push({ title: line.title, handle: line.handle, until: expiresAtOf(row).toISOString() })
     }
   } catch (error) {
-    warn(container, `Cart hold check skipped on completing cart ${cart.id}: ${(error as Error)?.message ?? error}`)
+    warn(container, `Cart hold check skipped on completing cart ${cart.id}: ${errorText(error)}`)
     return
   }
   if (blocked.length) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, heldMessage(blocked))

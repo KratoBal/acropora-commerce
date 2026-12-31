@@ -66,3 +66,7 @@ export type StripeCaptureParts = {
 
 /** The intent's metadata key for one payment's captured part (Stripe keys: 40 chars at most). */
 export const capturedPartKey = (paymentId: string): string => `a:${paymentId}`
+
+/** On a shared payment's refund at Stripe: which Medusa payment it belongs to, and which Medusa refund it is. */
+export const REFUND_PAYMENT_KEY = "acropora_payment"
+export const REFUND_RECORD_KEY = "acropora_refund"

@@ -204,7 +204,7 @@ describe("transitionOrderBusinessStatusWorkflow cancels the order on an unsucces
     it("is refused for an order whose close gave the points and the card back (the marker)", async () => {
       const marked = { ...unpaid, metadata: { unsuccessful_close_credits_given_back: { credit_lines: 2, captured_unrefunded: 0 } } }
       const { attempt, calls } = await run("stocking", marked, { current: "closed_unsuccessfully" })
-      expect(await failureOf(attempt)).toMatch(/visszajárt.*új rendelés kell/)
+      expect(await failureOf(attempt)).toMatch(/visszaadása már elindult.*új rendelés kell/)
       expect(calls).not.toContain("transition")
     })
 

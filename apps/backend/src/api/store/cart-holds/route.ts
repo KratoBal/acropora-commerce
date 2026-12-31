@@ -2,6 +2,7 @@ import type { MedusaResponse, MedusaStoreRequest } from "@medusajs/framework/htt
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { pieceHolds } from "../../../workflows/utils/cart-hold"
+import { errorText } from "../../../workflows/utils/error-text"
 
 /**
  * GET /store/cart-holds?variant_id=…[&cart_id=…] (V2.3 S2, card 52024fc0): whether each piece is a unique piece, and
@@ -16,7 +17,7 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
     try {
       req.scope
         .resolve(ContainerRegistrationKeys.LOGGER)
-        .warn(`Cart hold lookup failed: ${(error as Error)?.message ?? error}`)
+        .warn(`Cart hold lookup failed: ${errorText(error)}`)
     } catch {
       // no logger: nothing to write
     }

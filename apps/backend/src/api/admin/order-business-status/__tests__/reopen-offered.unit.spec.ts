@@ -49,7 +49,7 @@ describe("the reopening is offered only where the server would allow it", () => 
       metadata: { unsuccessful_close_credits_given_back: { credit_lines: 2, captured_unrefunded: 0 } },
     })
     expect(offers(status)).toEqual([])
-    expect(status.reopen_refused).toMatch(/visszajárt.*új rendelés kell/)
+    expect(status.reopen_refused).toMatch(/visszaadása már elindult.*új rendelés kell/)
   })
 
   it("an old label-only close (not canceled, no marker) is still offered Készletezés, with no reason", async () => {
