@@ -218,7 +218,11 @@ export default function Carousel({ diak }: { diak: readonly CarouselDia[] }) {
         ))}
       </div>
       {darab > 1 ? (
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-0.5 xsmall:gap-2">
+        // the floating assistant steps aside rather than cover one of these (`modules/sutyerak/also-hely`)
+        <div
+          className="mt-3 flex flex-wrap items-center justify-center gap-0.5 xsmall:gap-2"
+          data-sarok-szabad
+        >
           <button
             type="button"
             onClick={() => lep(-1)}

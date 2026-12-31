@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ prefetch: vi.fn(), push: vi.fn() }),
 }))
 
-import { alsoSavMagassag, kosarSorLent } from "./also-hely"
+import { alsoSavMagassag, kosarSorLent, vezerloASarokban } from "./also-hely"
 import { alaphelyzet } from "./beszelgetes"
 import { SutyerakLablecHivatkozas } from "./lablec-hivatkozas"
 import { NezettTermekJelzo } from "./nezett-termek-jelzo"
@@ -125,6 +125,44 @@ describe("closed", () => {
     fireEvent.click(screen.getByRole("button", { name: "Bezárás" }))
     await ures()
     expect(screen.getByTestId("sutyerak-figura")).toBeInTheDocument()
+  })
+
+  it("steps aside while a marked control is under it, and comes back when the control has moved on", async () => {
+    let nyilTeteje = 705
+    const mert = vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: Element) {
+        const [x, y, w, h] = this.matches(".sk-sarok")
+          ? [298, 724, 84, 96]
+          : this.matches("[data-sarok-szabad] button")
+            ? [314, nyilTeteje, 44, 44]
+            : [0, 0, 0, 0]
+        return {
+          left: x,
+          right: x + w,
+          top: y,
+          bottom: y + h,
+          width: w,
+          height: h,
+        } as DOMRect
+      })
+    const gorget = () =>
+      act(async () => {
+        window.dispatchEvent(new Event("scroll"))
+        await new Promise((r) => window.requestAnimationFrame(r))
+      })
+    await kirajzol(
+      <div data-sarok-szabad>
+        <button type="button">›</button>
+      </div>,
+    )
+    await gorget()
+    const figura = screen.getByTestId("sutyerak-figura")
+    expect(figura).toHaveAttribute("data-felreall", "igen")
+    nyilTeteje = 400
+    await gorget()
+    expect(figura).not.toHaveAttribute("data-felreall")
+    mert.mockRestore()
   })
 
   // Picasso 2026-12-28, row 2: on a phone's form page the big figure covered the link and the save button
@@ -455,5 +493,50 @@ describe("the bottom of the screen", () => {
     document.body.innerHTML = ""
     doboz('<button data-testid="add-product-button"></button>', 820, 50)
     expect(kosarSorLent(document, 800, 124)).toBe(false)
+  })
+
+  it("steps aside only while it would lie over a marked control: its box, its X or its drawing", () => {
+    const teglalap = (
+      el: Element,
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+    ) =>
+      (el.getBoundingClientRect = () =>
+        ({
+          left: x,
+          right: x + w,
+          top: y,
+          bottom: y + h,
+          width: w,
+          height: h,
+        }) as DOMRect)
+    document.body.innerHTML =
+      '<div data-sarok-szabad><button id="nyil"></button></div><div class="sk-sarok"><div class="sk-rajz"></div><button class="sk-rejt"></button></div>'
+    const [nyil, sarok, rajz, rejt] = [
+      "#nyil",
+      ".sk-sarok",
+      ".sk-rajz",
+      ".sk-rejt",
+    ].map((q) => document.querySelector(q) as Element)
+    // the phone's measured corner: 390 x 844
+    teglalap(sarok, 298, 724, 84, 96)
+    teglalap(rajz, 283, 709, 112, 112)
+    teglalap(rejt, 291, 708, 44, 44)
+
+    teglalap(nyil, 314, 705, 44, 44)
+    expect(vezerloASarokban(document)).toBe(true)
+    // left of the figure, and above it: nothing is covered
+    teglalap(nyil, 200, 705, 44, 44)
+    expect(vezerloASarokban(document)).toBe(false)
+    teglalap(nyil, 314, 600, 44, 44)
+    expect(vezerloASarokban(document)).toBe(false)
+    // an unmarked button under the figure does not move it
+    teglalap(nyil, 314, 705, 44, 44)
+    document
+      .querySelector("[data-sarok-szabad]")
+      ?.removeAttribute("data-sarok-szabad")
+    expect(vezerloASarokban(document)).toBe(false)
   })
 })

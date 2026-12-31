@@ -83,6 +83,13 @@ describe("Carousel", () => {
     expect(racs.className).toContain("flex-1")
   })
 
+  it("marks its control row, so the floating assistant steps aside instead of covering an arrow", () => {
+    const { container } = render(<Carousel diak={diak(4)} />)
+    const sor = container.querySelector("[data-sarok-szabad]")
+    // the two arrows, the pause and a dot for every slide
+    expect(sor?.querySelectorAll("button")).toHaveLength(7)
+  })
+
   it("steps every 7 seconds, rolling the three tiles by one", () => {
     // a kovetelmeny maga: HET masodperc (a konstansra hivatkozo lepesek onmagukban nem fognak meg egy elirt erteket)
     expect(VALTAS_MS).toBe(7000)

@@ -36,6 +36,34 @@ export function kosarSorLent(
   })
 }
 
+/**
+ * A PAGE'S OWN CONTROL UNDER THE FIGURE: the buttons of a row marked `data-sarok-szabad` (the home carousel's arrows, dots
+ * and pause). The figure steps aside only while its box, its X or its drawing would lie over one of them. It is hidden with
+ * `visibility`, so its box is still there to compare with.
+ */
+export function vezerloASarokban(doc: Document): boolean {
+  const figura = Array.from(
+    doc.querySelectorAll(".sk-sarok, .sk-sarok .sk-rejt, .sk-sarok .sk-rajz"),
+  )
+    .map((elem) => elem.getBoundingClientRect())
+    .filter((r) => r.width > 0 && r.height > 0)
+  return Array.from(doc.querySelectorAll("[data-sarok-szabad] button")).some(
+    (gomb) => {
+      const g = gomb.getBoundingClientRect()
+      return (
+        g.width > 0 &&
+        figura.some(
+          (f) =>
+            g.left < f.right &&
+            g.right > f.left &&
+            g.top < f.bottom &&
+            g.bottom > f.top,
+        )
+      )
+    },
+  )
+}
+
 export type Also = { hely: number; felreall: boolean }
 
 /** Both, followed while the page scrolls, resizes or changes. `sav`: the strip to watch for the buy row, 0 to not watch. */
@@ -44,16 +72,24 @@ export function useAlsoHely(sav: number): Also {
 
   useEffect(() => {
     let kocka = 0
+    let elozoHely = 0
     const merj = () => {
       kocka = 0
       const magassag = window.innerHeight
       const hely = alsoSavMagassag(document, magassag)
-      const felreall = sav > 0 && kosarSorLent(document, magassag, sav)
+      const felreall =
+        (sav > 0 && kosarSorLent(document, magassag, sav)) ||
+        vezerloASarokban(document)
       setAlso((most) =>
         most.hely === hely && most.felreall === felreall
           ? most
           : { hely, felreall },
       )
+      // a bar appeared or left: the figure moves with it, so what it covers is measured again from its new place
+      if (hely !== elozoHely) {
+        elozoHely = hely
+        kerj()
+      }
     }
     const kerj = () => {
       if (!kocka) kocka = window.requestAnimationFrame(merj)
