@@ -1,3 +1,4 @@
+import { WEBSHOP_MAIL_OUTBOX_MODULE } from "../../../../modules/webshop-mail-outbox"
 import authCredentialsUpdatedMail, { config } from "../../../../subscribers/auth-credentials-updated-mail"
 
 const notifyPasswordChanged = jest.fn()
@@ -22,7 +23,8 @@ const identity = (over: Record<string, unknown> = {}) => ({
 })
 const auth = { retrieveAuthIdentity: jest.fn() }
 const warnings: string[] = []
-const container = { resolve: (key: string) => (key === "auth" ? auth : { warn: (message: string) => warnings.push(message) }) } as never
+const outbox = { listWebshopMailOutboxes: jest.fn() }
+const container = { resolve: (key: string) => (key === "auth" ? auth : key === WEBSHOP_MAIL_OUTBOX_MODULE ? outbox : { warn: (message: string) => warnings.push(message) }) } as never
 const run = (data: Record<string, unknown>) => authCredentialsUpdatedMail({ event: { name: "auth.credentials_updated", data }, container } as never)
 
 beforeEach(() => {
@@ -30,6 +32,7 @@ beforeEach(() => {
   auth.retrieveAuthIdentity.mockReset().mockResolvedValue(identity())
   loadAccountByEmail.mockReset().mockResolvedValue({ id: "cus_1" })
   confirmAddress.mockReset().mockResolvedValue("settled")
+  outbox.listWebshopMailOutboxes.mockReset().mockResolvedValue([{ facts: { locale: "en" } }])
   warnings.length = 0
 })
 
@@ -43,6 +46,19 @@ describe("the finished password reset's notice", () => {
     expect(auth.retrieveAuthIdentity).toHaveBeenCalledWith("authid_1", { relations: ["provider_identities"] })
     expect(notifyPasswordChanged).toHaveBeenCalledTimes(1)
     expect(notifyPasswordChanged.mock.calls[0][1]).toMatchObject({ email: "marta@example.hu", changed_at: expect.any(Number) })
+  })
+
+  it("speaks the language the last reset was asked for in; without that row, or when it cannot be read, the account's own", async () => {
+    await run({ auth_identity_id: "authid_1", provider: "emailpass" })
+    expect(outbox.listWebshopMailOutboxes).toHaveBeenCalledWith(
+      { template: "password-reset", resource_id: "cus_1" },
+      { order: { created_at: "DESC" }, take: 1 }
+    )
+    outbox.listWebshopMailOutboxes.mockResolvedValue([])
+    await run({ auth_identity_id: "authid_1", provider: "emailpass" })
+    outbox.listWebshopMailOutboxes.mockRejectedValue(new Error("down"))
+    await run({ auth_identity_id: "authid_1", provider: "emailpass" })
+    expect(notifyPasswordChanged.mock.calls.map((call) => call[1].language)).toEqual(["en", null, null])
   })
 
   it("the address is confirmed first, by its owner taking the account over; then the notice", async () => {

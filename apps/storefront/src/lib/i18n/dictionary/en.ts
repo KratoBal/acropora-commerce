@@ -255,10 +255,10 @@ export const en: Dictionary = {
         submit: "Sign in",
         noAccount: "Do not have an account yet?",
         toRegister: "Register",
-        forgot: "Forgot your password?",
+        forgot: "Forgot password?",
       },
       forgot: {
-        title: "Forgot your password",
+        title: "Forgot password",
         description:
           "Enter your e-mail address. If there is an account with this address, we will send you a link where you can set a new password.",
         mobileDescription:
@@ -280,7 +280,7 @@ export const en: Dictionary = {
         done: "Your new password is saved. You can sign in with it now.",
         toLogin: "Sign in",
         noLink:
-          'This link is not valid. Ask for a new one on the "Forgot your password" page.',
+          'This link is not valid. Ask for a new one on the "Forgot password" page.',
         askNew: "Ask for a new link",
       },
       register: {
@@ -446,11 +446,11 @@ export const en: Dictionary = {
         "There is already an account with this e-mail address. Sign in.",
       emailInvalid: "Enter a valid e-mail address.",
       importedAccount:
-        'You already have an account with this address from our old shop. Sign in with your old password, or ask for a new one with the "Forgot your password" link.',
+        'You already have an account with this address from our old shop. Sign in with your old password, or ask for a new one with the "Forgot password" link.',
       importedAccountReset:
-        'You already have an account with this address from our old shop. Ask for a new password on the "Forgot your password" page.',
+        'You already have an account with this address from our old shop. Ask for a new password on the "Forgot password" page.',
       resetLinkInvalid:
-        'This link is no longer valid (it has expired or was already used). Ask for a new one on the "Forgot your password" page.',
+        'This link is no longer valid (it has expired or was already used). Ask for a new one on the "Forgot password" page.',
       resetFieldsRequired: "You have to fill in both password fields.",
       generic:
         "That did not work, try again. If it happens again, write to us.",

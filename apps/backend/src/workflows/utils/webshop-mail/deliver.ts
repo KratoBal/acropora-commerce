@@ -17,7 +17,7 @@ import {
 } from "./outbox-delivery"
 import { mailEventEnabledForTemplate, mailEventOfTemplate } from "./events"
 import { unsentNewsletterConfirmations } from "./newsletter-unsent"
-import { isStuck } from "./outbox-policy"
+import { isStuck, passwordResetLinkSpent } from "./outbox-policy"
 import type { MailToSend } from "./prepare"
 import { sendShopMail } from "./send"
 
@@ -154,6 +154,17 @@ export const runWebshopMailOutbox = async (container: MedusaContainer, env: Node
       const enabled = new Map<string, boolean>()
       const keep: typeof dueRows = []
       for (const row of dueRows) {
+        // a reset link that would arrive dead is not sent: the customer asks for a new one, and the log says that this one did not go
+        if (passwordResetLinkSpent(row, now)) {
+          const closed = await container
+            .resolve<OutboxService>(WEBSHOP_MAIL_OUTBOX_MODULE)
+            .discardUnsentWebshopMail(row.id, "link_expired", now)
+          if (closed)
+            logger.warn(
+              `webshop mail outbox: ${row.template} (${row.id}) for ${row.resource_id} was NOT sent: its link ran out while the mail waited (${(row as OutboxRow & { last_error?: string | null }).last_error ?? "no answer yet"})`
+            )
+          continue
+        }
         if (!enabled.has(row.template))
           enabled.set(row.template, await mailEventEnabledForTemplate(container, row.template as MailToSend["template"], env))
         if (enabled.get(row.template)) keep.push(row)
@@ -244,11 +255,13 @@ export const requeueWebshopMail = async (
   container: MedusaContainer,
   id: string,
   now: Date = new Date()
-): Promise<{ status: "not_found" } | { status: "sent" } | { status: "requeued"; item: StuckMail }> => {
+): Promise<{ status: "not_found" } | { status: "sent" } | { status: "link_expired" } | { status: "requeued"; item: StuckMail }> => {
   const outbox = container.resolve<OutboxService>(WEBSHOP_MAIL_OUTBOX_MODULE)
   const row = (await outbox.listWebshopMailOutboxes({ id }))[0]
   if (!row) return { status: "not_found" }
   if (row.sent_at) return { status: "sent" }
+  // the job would close it at once: the colleague is told instead
+  if (passwordResetLinkSpent(row, now)) return { status: "link_expired" }
   const changes = {
     failure_kind: "transient",
     next_attempt_at: now,

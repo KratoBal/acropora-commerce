@@ -144,6 +144,13 @@ describe("POST /store/customers/me/password", () => {
     expect(notifyPasswordChanged).not.toHaveBeenCalled()
   })
 
+  it("the notice speaks the language of the page", async () => {
+    await run("authid_c", { current_password: "regi-c", new_password: "uj-jelszo", locale: "en" })
+    expect(notifyPasswordChanged.mock.calls[0][1]).toMatchObject({ language: "en" })
+    const body = { current_password: "regi-c", new_password: "uj-jelszo-12" }
+    expect([undefined, "hu", "en", "de"].map((locale) => StoreChangePassword.safeParse({ ...body, locale }).success)).toEqual([true, true, true, false])
+  })
+
   it("a notice that rejects does not fail the change", async () => {
     notifyPasswordChanged.mockRejectedValue(new Error("down"))
     const { res, error } = await run("authid_c", { current_password: "regi-c", new_password: "uj-jelszo" })

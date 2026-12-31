@@ -250,6 +250,17 @@ describe("notifyPasswordChanged", () => {
     })
   })
 
+  it("speaks the language it is given, else the account's", async () => {
+    const env = { ...ON, ACROPORA_WEBSHOP_MAIL_ENGLISH: "on" }
+    const change = { email: "marta@example.hu", changed_at: 1 }
+    await notifyPasswordChanged(container, { ...change, language: "en" }, env)
+    await notifyPasswordChanged(container, change, env)
+    customers.listCustomers.mockResolvedValue([account({ metadata: { ...account().metadata, storefront_locale: "en" } })])
+    await notifyPasswordChanged(container, change, env)
+    await notifyPasswordChanged(container, { ...change, language: "hu" }, env)
+    expect(deliverShopMail.mock.calls.map((call) => call[1].common.locale)).toEqual(["en", "hu", "en", "hu"])
+  })
+
   it("no account for the address, or no storefront address: no mail, never a link to nowhere", async () => {
     customers.listCustomers.mockResolvedValue([])
     expect(await notifyPasswordChanged(container, { email: "x@example.hu", changed_at: 1 }, ON)).toEqual({ sent: false, reason: "no_account" })

@@ -280,7 +280,8 @@ export const FORGOT_PASSWORD_PAGE = "elfelejtett-jelszo"
  */
 export const notifyPasswordChanged = async (
   container: MedusaContainer,
-  input: { email: string; changed_at: number },
+  /** `language`: the one the change was asked for in; without it the account's own */
+  input: { email: string; changed_at: number; language?: string | null },
   env: NodeJS.ProcessEnv = process.env
 ): Promise<AccountMailResult> => {
   try {
@@ -294,7 +295,7 @@ export const notifyPasswordChanged = async (
         template: "password-changed",
         to: account.email!.trim(),
         name: (locale) => nameOf(account, locale),
-        language: languageOf(account),
+        language: input.language || languageOf(account),
         resourceId: account.id,
         idempotencyKey: `password-changed:${account.id}:${input.changed_at}`,
         facts: ({ page }) => {

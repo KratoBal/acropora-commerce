@@ -10,6 +10,8 @@ export const StoreChangePassword = z
     new_password: z.string().refine((value) => [...value].length >= PASSWORD_MIN_LENGTH, {
       message: `The password must be at least ${PASSWORD_MIN_LENGTH} characters.`,
     }),
+    /** the language of the page the change was made on: the notice speaks it */
+    locale: z.enum(["hu", "en"]).optional(),
   })
   .strict()
 

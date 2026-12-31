@@ -4,6 +4,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
 import { confirmAddress } from "../workflows/utils/customer-address/settle-address"
 import { loadAccountByEmail, notifyPasswordChanged } from "../workflows/utils/webshop-mail/account-mails"
+import { lastPasswordResetLanguage } from "../workflows/utils/webshop-mail/password-reset-mail"
 
 type CredentialsEvent = { auth_identity_id?: string; provider?: string }
 
@@ -14,6 +15,7 @@ type CredentialsEvent = { auth_identity_id?: string; provider?: string }
  *
  * ONLY A CUSTOMER'S PASSWORD: the provider is `emailpass`, and the identity belongs to a customer (`app_metadata.customer_id`), so an admin user's reset,
  * or another provider's credentials, mail nothing. The address is the provider identity's `entity_id`; `notifyPasswordChanged` finds the ACCOUNT by it.
+ * It speaks the language the reset was asked for in.
  * NEVER throws, never logs an address.
  *
  * AND IT CONFIRMS THE ADDRESS (task megerositett-cim), before the notice: the reset's token went out by mail, so whoever finished it reads the
@@ -42,7 +44,7 @@ export default async function authCredentialsUpdatedMail({ event, container }: S
     // the mail went to the identity's address: it confirms the account's only when the two are one
     const account = await loadAccountByEmail(container, email)
     if (account?.id === customerId) await confirmAddress(container, customerId, { takesOver: true })
-    await notifyPasswordChanged(container, { email, changed_at: Date.now() })
+    await notifyPasswordChanged(container, { email, changed_at: Date.now(), language: await lastPasswordResetLanguage(container, customerId) })
   } catch (error) {
     try {
       container

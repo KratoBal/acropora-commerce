@@ -161,13 +161,13 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "key": "account.auth.login.forgot",
     "group": "fiok",
     "hu": "Elfelejtett jelszó?",
-    "en": "Forgot your password?"
+    "en": "Forgot password?"
   },
   {
     "key": "account.auth.forgot.title",
     "group": "fiok",
     "hu": "Elfelejtett jelszó",
-    "en": "Forgot your password"
+    "en": "Forgot password"
   },
   {
     "key": "account.auth.forgot.description",
@@ -263,7 +263,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "key": "account.auth.reset.noLink",
     "group": "fiok",
     "hu": "Ez a link nem érvényes. Kérj újat az „Elfelejtett jelszó” oldalon.",
-    "en": "This link is not valid. Ask for a new one on the \"Forgot your password\" page."
+    "en": "This link is not valid. Ask for a new one on the \"Forgot password\" page."
   },
   {
     "key": "account.auth.reset.askNew",
@@ -1037,19 +1037,19 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "key": "account.error.importedAccount",
     "group": "fiok",
     "hu": "Ezzel a címmel már van fiókod a régi webáruházunkból. Lépj be a régi jelszavaddal, vagy kérj új jelszót az „Elfelejtett jelszó” linkkel.",
-    "en": "You already have an account with this address from our old shop. Sign in with your old password, or ask for a new one with the \"Forgot your password\" link."
+    "en": "You already have an account with this address from our old shop. Sign in with your old password, or ask for a new one with the \"Forgot password\" link."
   },
   {
     "key": "account.error.importedAccountReset",
     "group": "fiok",
     "hu": "Ezzel a címmel már van fiókod a régi webáruházunkból. Kérj új jelszót az „Elfelejtett jelszó” oldalon.",
-    "en": "You already have an account with this address from our old shop. Ask for a new password on the \"Forgot your password\" page."
+    "en": "You already have an account with this address from our old shop. Ask for a new password on the \"Forgot password\" page."
   },
   {
     "key": "account.error.resetLinkInvalid",
     "group": "fiok",
     "hu": "Ez a link már nem érvényes (lejárt, vagy már felhasználták). Kérj újat az „Elfelejtett jelszó” oldalon.",
-    "en": "This link is no longer valid (it has expired or was already used). Ask for a new one on the \"Forgot your password\" page."
+    "en": "This link is no longer valid (it has expired or was already used). Ask for a new one on the \"Forgot password\" page."
   },
   {
     "key": "account.error.resetFieldsRequired",

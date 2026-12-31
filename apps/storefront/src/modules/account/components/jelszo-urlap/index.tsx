@@ -1,6 +1,6 @@
 "use client"
 
-import { useTranslate } from "@lib/i18n/use-translate"
+import { useLocale, useTranslate } from "@lib/i18n/use-translate"
 import { authHibaFelirat } from "@lib/util/auth-hiba"
 import { useActionState } from "react"
 
@@ -20,6 +20,7 @@ import { AuthHiba, AuthMezo } from "../auth"
  */
 export default function JelszoUrlap() {
   const t = useTranslate()
+  const locale = useLocale()
   const [allapot, mentes] = useActionState(changePassword, null)
 
   return (
@@ -28,6 +29,7 @@ export default function JelszoUrlap() {
       className="fiok-kartya-asztali flex max-w-[842px] flex-col gap-3 font-acr-sans small:gap-[14px] small:border small:border-acr-line small:bg-acr-white small:p-5"
       data-testid="jelszo-urlap"
     >
+      <input type="hidden" name="locale" value={locale} />
       <h2 className="text-[17px] font-semibold leading-[22px] text-acr-ink small:text-[20px] small:leading-[26px]">
         {t("account.password.heading")}
       </h2>
