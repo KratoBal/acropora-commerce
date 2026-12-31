@@ -133,9 +133,9 @@ export const deleteCustomerAccount = async (
   const identities = await deps.authIdentitiesOf(customerId)
   const shared = identities.filter((identity) => typeof identity.app_metadata?.user_id === "string" && identity.app_metadata.user_id)
   const own = identities.filter((identity) => !shared.includes(identity))
+  // the auth module MERGES app_metadata into what is stored: a key left out stays, so the tie is cut by writing null
   for (const identity of shared) {
-    const { customer_id: _customerId, ...rest } = identity.app_metadata ?? {}
-    await deps.updateAuthIdentity(identity.id, rest)
+    await deps.updateAuthIdentity(identity.id, { ...identity.app_metadata, customer_id: null })
   }
   if (own.length) await deps.deleteAuthIdentities(own.map((identity) => identity.id))
 
