@@ -46,7 +46,8 @@ const fixture = (
     identity?: AI
     customers?: { id: string; email: string; has_account: boolean; first_name?: string; last_name?: string; metadata?: Record<string, unknown> }[]
     passwords?: AI[]
-    verified?: string[]
+    /** the owner has confirmed the account's address */
+    confirmed?: boolean
     mailGoes?: boolean
   } = {}
 ) => {
@@ -58,18 +59,30 @@ const fixture = (
     created: [] as unknown[],
     notified: [] as unknown[],
     confirmations: [] as unknown[],
+    addresses: [] as unknown[],
+    /** the order of the writes */
+    order: [] as string[],
   }
   const deps: GoogleLoginDeps = {
     retrieveAuthIdentity: async () => identity as never,
-    updateAuthIdentity: async (d) => void calls.updated.push(d),
-    listPasswordIdentities: async (email) =>
-      (o.passwords ?? []).map((a) => ({
-        id: a.provider_identities![0].id,
-        entity_id: email,
-        auth_identity: a as never,
-      })),
-    isVerified: async (id) => (o.verified ?? []).includes(id),
-    deleteAuthIdentities: async (ids) => void calls.deleted.push(ids),
+    updateAuthIdentity: async (d) => {
+      calls.order.push("tie")
+      calls.updated.push(d)
+    },
+    // like the database: whatever is tied to the customer, under any spelling of the address
+    listPasswordIdentitiesOf: async (customerId) => (o.passwords ?? []).filter((a) => a.app_metadata?.customer_id === customerId),
+    isAddressConfirmed: async () => {
+      calls.order.push("confirmed?")
+      return o.confirmed === true
+    },
+    confirmAddress: async (id, options) => {
+      calls.order.push("confirm")
+      calls.addresses.push({ id, ...options })
+    },
+    deleteAuthIdentities: async (ids) => {
+      calls.order.push("remove")
+      calls.deleted.push(ids)
+    },
     listCustomersByEmail: async () => (o.customers ?? []) as never,
     markHasAccount: async (id) => void calls.accounts.push(id),
     createCustomerAccount: async (i) => {
@@ -97,7 +110,7 @@ const CORP_ACCOUNT = { ...ACCOUNT, email: "vevo@ceg.example.invalid" }
  */
 describe("completeGoogleLogin", () => {
   it("ties the identity to the existing ACCOUNT; a VERIFIED password identity stays, the notice says no password was removed", async () => {
-    const { deps, calls } = fixture({ customers: [ACCOUNT], passwords: [PASSWORD()], verified: ["authid_pw"] })
+    const { deps, calls } = fixture({ customers: [ACCOUNT], passwords: [PASSWORD()], confirmed: true })
     const r = await completeGoogleLogin(deps, { authIdentityId: "authid_google", create: false })
     expect(r).toEqual({ status: "linked", customer_id: "cus_1", password_removed: false })
     expect(calls.updated).toEqual([{ id: "authid_google", app_metadata: { customer_id: "cus_1" } }])
@@ -111,7 +124,7 @@ describe("completeGoogleLogin", () => {
   })
 
   it("an UNVERIFIED password identity of that customer is removed in the same step, with the notice saying so (the negative case: its password no longer signs in)", async () => {
-    const { deps, calls } = fixture({ customers: [ACCOUNT], passwords: [PASSWORD()], verified: [] })
+    const { deps, calls } = fixture({ customers: [ACCOUNT], passwords: [PASSWORD()] })
     const r = await completeGoogleLogin(deps, { authIdentityId: "authid_google", create: false })
     expect(r).toEqual({ status: "linked", customer_id: "cus_1", password_removed: true })
     expect(calls.deleted).toEqual([["authid_pw"]])
@@ -137,7 +150,7 @@ describe("completeGoogleLogin", () => {
     expect(a.calls.accounts).toEqual(["cus_guest"])
     expect(a.calls.updated).toEqual([{ id: "authid_google", app_metadata: { customer_id: "cus_guest" } }])
     expect(a.calls.created).toEqual([])
-    const b = fixture({ customers: [ACCOUNT], passwords: [PASSWORD()], verified: ["authid_pw"] })
+    const b = fixture({ customers: [ACCOUNT], passwords: [PASSWORD()], confirmed: true })
     await completeGoogleLogin(b.deps, { authIdentityId: "authid_google", create: false })
     expect(b.calls.accounts).toEqual([])
     const c = fixture({ customers: [GUEST, ACCOUNT] })
@@ -158,7 +171,7 @@ describe("completeGoogleLogin", () => {
     const r = await completeGoogleLogin(b.deps, { authIdentityId: "authid_google", create: true })
     expect(r).toEqual({ status: "created", customer_id: "cus_new", password_removed: false })
     expect(b.calls.created).toEqual([
-      { authIdentityId: "authid_google", email: "vevo@gmail.com", first_name: "Géza", last_name: "Kovács", locale: "hu" },
+      { authIdentityId: "authid_google", email: "vevo@gmail.com", first_name: "Géza", last_name: "Kovács", locale: "hu", address_confirmed: true },
     ])
     expect(b.calls.notified).toEqual([])
   })
@@ -192,7 +205,7 @@ describe("completeGoogleLogin", () => {
       names: { first_name: "Béla", last_name: "  " },
     })
     expect(typed.calls.created).toEqual([
-      { authIdentityId: "authid_google", email: "vevo@gmail.com", first_name: "Béla", last_name: "Kovács", locale: "hu" },
+      { authIdentityId: "authid_google", email: "vevo@gmail.com", first_name: "Béla", last_name: "Kovács", locale: "hu", address_confirmed: true },
     ])
 
     // the account is made with the language of the page the registration started on (card acf45cd3)
@@ -303,6 +316,33 @@ describe("completeGoogleLogin", () => {
     const r = await completeGoogleLogin(deps, { authIdentityId: "authid_google", create: true })
     expect(r.status).toBe("created")
     expect(calls.confirmations).toEqual([])
+    // Google is no authority over it: the account waits for the mailed link like any other
+    expect(calls.created[0]).toMatchObject({ address_confirmed: false })
+  })
+
+  it("the tie confirms the address, after the password is judged and removed; the tie itself is the LAST write (a run that stops is done again)", async () => {
+    const { deps, calls } = fixture({ customers: [ACCOUNT], passwords: [PASSWORD()] })
+    await completeGoogleLogin(deps, { authIdentityId: "authid_google", create: false })
+    expect(calls.order).toEqual(["confirmed?", "remove", "confirm", "tie"])
+    expect(calls.addresses).toEqual([{ id: "cus_1", takesOver: true }])
+    // a guest record was nobody's account: nothing to take over
+    const guest = fixture({ customers: [GUEST] })
+    await completeGoogleLogin(guest.deps, { authIdentityId: "authid_google", create: false })
+    expect(guest.calls.addresses).toEqual([{ id: "cus_guest", takesOver: false }])
+  })
+
+  it.each(["deleteAuthIdentities", "confirmAddress"] as const)("a failing %s leaves the identity untied and sends no notice", async (step) => {
+    const { deps, calls } = fixture({ customers: [ACCOUNT], passwords: [PASSWORD()] })
+    deps[step] = async () => Promise.reject(new Error("db down"))
+    await expect(completeGoogleLogin(deps, { authIdentityId: "authid_google", create: false })).rejects.toThrow("db down")
+    expect([calls.updated, calls.notified]).toEqual([[], []])
+  })
+
+  it("a password under another spelling of the address is the customer's too", async () => {
+    const other = PASSWORD({ provider_identities: [{ id: "pi_pw", provider: "emailpass", entity_id: "Vevo@Gmail.com" }] })
+    const { deps, calls } = fixture({ customers: [ACCOUNT], passwords: [other] })
+    expect((await completeGoogleLogin(deps, { authIdentityId: "authid_google", create: false })).password_removed).toBe(true)
+    expect(calls.deleted).toEqual([["authid_pw"]])
   })
 
   it("only gmail.com and googlemail.com are Google's own authority; lookalikes are not", () => {
@@ -356,7 +396,7 @@ describe("confirmGoogleLink (the link of the mail was opened)", () => {
   })
 
   it("a verified password identity stays", async () => {
-    const { deps, calls } = corpFixture({ verified: ["authid_pw"] })
+    const { deps, calls } = corpFixture({ confirmed: true })
     expect((await confirmGoogleLink(deps, PAYLOAD)).password_removed).toBe(false)
     expect(calls.deleted).toEqual([])
   })

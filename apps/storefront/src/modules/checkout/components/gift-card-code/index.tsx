@@ -27,7 +27,9 @@ const GiftCardCode: React.FC<{
   cart: KosarJovairassal & { currency_code: string }
   /** a lapon számolt jóváírás, ha a lap mást ír ki, mint a kosár (a kosár lap a még nem választott szállítást nem számolja) */
   osszeg?: number
-}> = ({ cart, osszeg }) => {
+  /** a kosar lapjan a kodot nem kerjuk be, csak megmondjuk, hol irhato be: azon a lapon a bolton kivuli szkriptek is futnak (`kulso-szkript.ts`) */
+  bekeres?: boolean
+}> = ({ cart, osszeg, bekeres = true }) => {
   const { countryCode } = useParams() as { countryCode: string }
   const t = useTranslateFor(localeOf(countryCode))
   const [isOpen, setIsOpen] = React.useState(false)
@@ -87,7 +89,15 @@ const GiftCardCode: React.FC<{
           {t("cartPage.giftCardRestNote")}
         </Text>
       ) : null}
-      {jovairas ? null : (
+      {jovairas || bekeres ? null : (
+        <Text
+          className="flex min-h-[var(--touch)] items-center text-body text-tk-ink"
+          data-testid="gift-card-at-checkout"
+        >
+          {t("cartPage.giftCardAtCheckout")}
+        </Text>
+      )}
+      {jovairas || !bekeres ? null : (
         <form action={(a) => bevalt(a)} className="w-full mb-0">
           <Label className="flex gap-x-1 my-0 items-center">
             <button

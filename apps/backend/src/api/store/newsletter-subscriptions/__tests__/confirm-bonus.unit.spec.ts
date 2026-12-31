@@ -6,9 +6,9 @@ import { POST } from "../confirm/route"
 /*
   WHAT TURNS THIS RED (card dfb79916): the confirmation route paying the newsletter bonus for a link that did NOT confirm (invalid, expired);
   the bonus not paid after a real confirmation; the visitor's answer carrying anything but `{ result }` (the address must stay on the
-  server); the points failing or throwing out of the confirmation link.
+  server); an account with an unconfirmed address paid; the points failing or throwing out of the confirmation link.
 */
-const run = async (confirmation: { result: string; email?: string }, opts: { byEmail?: { id: string }[]; grant?: jest.Mock } = {}) => {
+const run = async (confirmation: { result: string; email?: string }, opts: { byEmail?: { id: string }[]; grant?: jest.Mock; metadata?: Record<string, unknown> | null } = {}) => {
   const grant = opts.grant ?? jest.fn(async (i: { points: number }) => ({ balance: i.points, points: i.points, repeated: false }))
   const logger = { info: jest.fn(), error: jest.fn() }
   const scope = {
@@ -23,8 +23,14 @@ const run = async (confirmation: { result: string; email?: string }, opts: { byE
       if (key === "customer")
         return {
           listCustomers: async () => opts.byEmail ?? [{ id: "cus_1" }],
-          retrieveCustomer: async () => ({ id: "cus_1", email: "vevo@example.hu", has_account: true }),
+          retrieveCustomer: async () => ({
+            id: "cus_1",
+            email: "vevo@example.hu",
+            has_account: true,
+            metadata: opts.metadata === undefined ? { acropora_verified_email: "vevo@example.hu" } : opts.metadata,
+          }),
         }
+      if (key === "auth") return { listProviderIdentities: async () => [] }
       if (key === LOYALTY_MODULE) return { grantBonus: grant }
       throw new Error(`unknown ${key}`)
     },
@@ -40,6 +46,12 @@ describe("POST /store/newsletter-subscriptions/confirm", () => {
     const { json, status, grant } = await run({ result: "confirmed", email: "vevo@example.hu" })
     expect(grant).toHaveBeenCalledWith({ customer_id: "cus_1", kind: "newsletter", points: 500 })
     expect(status).toHaveBeenCalledWith(200)
+    expect(json).toHaveBeenCalledWith({ result: "confirmed" })
+  })
+
+  it("an account whose address nobody has confirmed is paid at its confirmation, not here; the link still confirms", async () => {
+    const { json, grant } = await run({ result: "confirmed", email: "vevo@example.hu" }, { metadata: null })
+    expect(grant).not.toHaveBeenCalled()
     expect(json).toHaveBeenCalledWith({ result: "confirmed" })
   })
 

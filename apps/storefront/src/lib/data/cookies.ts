@@ -158,10 +158,9 @@ export type PendingCustomer = {
   metadata?: Record<string, unknown>
 }
 
-// During the email verification flow the customer record isn't created until
-// the customer verifies their email and logs in. We temporarily persist the
-// extra signup fields in a cookie so they survive the customer leaving to open
-// their inbox, and read them back when creating the customer at login.
+// The customer record is created at the first login, not by the registration
+// itself. The extra signup fields wait in a cookie until then, so an
+// interrupted sign-up is finished by the next login.
 export const setPendingCustomer = async (customer: PendingCustomer) => {
   const cookies = await nextCookies()
   cookies.set("_medusa_pending_customer", JSON.stringify(customer), {

@@ -5,6 +5,7 @@ import type LoyaltyModuleService from "../../../modules/loyalty/service"
 import { NEWSLETTER_MODULE } from "../../../modules/newsletter"
 import { loadLoyaltyAccrualSettings } from "./loyalty-accrual"
 import type { BonusKind } from "./ledger-rules"
+import { addressKnown } from "../customer-address/known-address"
 import { errorText } from "../error-text"
 
 type Container = { resolve: <T = unknown>(key: string) => T }
@@ -13,25 +14,26 @@ type Logger = { info: (message: string) => void; error: (message: string) => voi
 export type BonusOutcome =
   | { status: "off" }
   | { status: "no_account" }
+  | { status: "address_not_known" }
   | { status: "none_due" }
   | { status: "credited"; points: number; repeated: boolean }
   | { status: "failed"; message: string }
 
 export type BonusOutcomes = { signup: BonusOutcome; newsletter: BonusOutcome }
 
-type CustomerRow = { id: string; email?: string | null; has_account?: boolean | null }
+type CustomerRow = { id: string; email?: string | null; has_account?: boolean | null; metadata?: Record<string, unknown> | null }
 
 /**
  * THE ONE-TIME BONUSES OF A CUSTOMER, whichever is due now (card dfb79916; the old shop: 500 points after registering, 500 after
- * confirming the newsletter). Called from the two places that can make one due: the registration (`customer.created`) and the
- * newsletter confirmation. So the ORDER does not matter: a newsletter confirmed before the customer registered pays at the
- * registration, one confirmed after pays at the confirmation. Each is credited ONCE (the ledger key is `bonus:<kind>:<customer>`).
+ * confirming the newsletter). Called from the two places that can make one due: the account's address being confirmed (`settleAddress`)
+ * and the newsletter confirmation. So the ORDER does not matter: a newsletter confirmed before the address was pays then, one
+ * confirmed after pays at once. AN ACCOUNT WHOSE ADDRESS NOBODY CONFIRMED GETS NEITHER. Each is credited ONCE (the ledger key is `bonus:<kind>:<customer>`).
  *
  * UNDER THE ACCRUAL'S MASTER SWITCH: while `loyalty_accrual_enabled` is off nothing is credited, and a customer who registered
  * while it was off gets no signup bonus later on its own (the registration event has passed). ONLY A CUSTOMER WITH AN ACCOUNT
  * (`has_account`): a guest checkout makes a customer record too, and nobody can spend points on it.
  *
- * THE SIGN-UP BONUS PAYS ONLY AT THE REGISTRATION (barracuda, #887): the newsletter confirmation passes `["newsletter"]`, so a customer who registered
+ * THE SIGN-UP BONUS PAYS ONLY AT THE REGISTRATION, which is finished by the confirmed address (barracuda, #887): the newsletter confirmation passes `["newsletter"]`, so a customer who registered
  * while the accrual was off does not get the sign-up bonus later because of an unrelated newsletter confirmation.
  *
  * NEVER THROWS (registration and the confirmation link must not fail on points): a failure is logged with the customer and the
@@ -66,7 +68,9 @@ export async function grantLoyaltyBonuses(
     const customers = container.resolve<{
       retrieveCustomer: (id: string, config: { select: string[] }) => Promise<CustomerRow>
     }>(Modules.CUSTOMER)
-    customer = await customers.retrieveCustomer(customerId, { select: ["id", "email", "has_account"] })
+    customer = await customers.retrieveCustomer(customerId, { select: ["id", "email", "has_account", "metadata"] })
+    if (customer.has_account === true && !(await addressKnown(container, customer)))
+      return { signup: { status: "address_not_known" }, newsletter: { status: "address_not_known" } }
   } catch (error) {
     const message = errorText(error)
     logger?.error(`Loyalty bonuses for customer ${customerId} could not be checked: ${message}. Credit them by hand if due.`)

@@ -13,6 +13,11 @@ const vevo = vi.hoisted(() => ({
   signout: vi.fn(),
 }))
 vi.mock("@lib/data/customer", () => vevo)
+const cim = vi.hoisted(() => ({
+  emailMegerositesreVar: vi.fn(),
+  emailMegerositesUjra: vi.fn(),
+}))
+vi.mock("@lib/data/email-megerosites", () => cim)
 
 import AccountPageLayout from "./layout"
 
@@ -34,7 +39,8 @@ const lap = async () =>
 /**
  * A FIOK UTVONALANAK KERETE (P5, 256:3). MI PIROSIT: ha bejelentkezes nelkul
  * a belepo lap a fiok keretebe (oldalmenu, "Kérdésed van?" sav) kerul; ha a
- * bejelentkezett vevo keret nelkul kapja a fiokot.
+ * bejelentkezett vevo keret nelkul kapja a fiokot; ha a cim megerositesenek
+ * savja megerositett cimnel is all, vagy meg nem erositettnel nem.
  */
 describe("a fiók útvonalának kerete", () => {
   it("bejelentkezés nélkül a belépő lap áll, a fiók kerete nélkül", async () => {
@@ -43,7 +49,19 @@ describe("a fiók útvonalának kerete", () => {
     expect(screen.getByTestId("belepo-slot")).toBeTruthy()
     expect(screen.queryByTestId("account-page")).toBeNull()
     expect(screen.queryByTestId("fiok-slot")).toBeNull()
+    expect(cim.emailMegerositesreVar).not.toHaveBeenCalled()
   })
+
+  it.each([true, false])(
+    "a cím megerősítésére vár: %s, a sáv eszerint áll, a fiók mindkétszer",
+    async (var_) => {
+      vevo.retrieveCustomer.mockResolvedValue({ id: "cus_1", email: "v@x.hu" })
+      cim.emailMegerositesreVar.mockResolvedValue(var_)
+      await lap()
+      expect(!!screen.queryByTestId("email-megerosites-sav")).toBe(var_)
+      expect(screen.getByTestId("fiok-slot")).toBeTruthy()
+    },
+  )
 
   it("bejelentkezve a fiók a keretben áll", async () => {
     vevo.retrieveCustomer.mockResolvedValue({

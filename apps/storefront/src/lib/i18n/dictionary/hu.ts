@@ -260,10 +260,6 @@ export const hu = {
         title: "Belépés",
         description: "Lépj be a rendeléseidhez, címeidhez és számláidhoz.",
         mobileDescription: "Lépj be a rendeléseidhez és számláidhoz.",
-        verificationStart:
-          "A belépés előtt ellenőrizni kell ezt az e-mail-címet:",
-        verificationEnd:
-          "Az ellenőrző levél küldése még nincs bekötve, ezért kérjük, vedd fel velünk a kapcsolatot.",
         email: "E-mail",
         emailTitle: "Adj meg érvényes e-mail-címet.",
         password: "Jelszó",
@@ -348,16 +344,27 @@ export const hu = {
         failed:
           "A Google-belépés most nem sikerült. Próbáld újra, vagy lépj be jelszóval.",
       },
-      verify: {
-        title: "E-mail-cím ellenőrzése",
-        verifying: "Az e-mail-cím ellenőrzése folyamatban…",
-        success: "Az e-mail-címed ellenőrizve. Most már beléphetsz a fiókodba.",
-        failure:
-          "Ez az ellenőrző link érvénytelen vagy lejárt. Jelentkezz be, és kérj új ellenőrző levelet.",
-        signIn: "Belépés",
-        metaTitle: "E-mail-cím megerősítése",
-        metaDescription:
-          "Erősítsd meg az e-mail-címedet a regisztráció befejezéséhez.",
+      // the mailed link that confirms the account's address, and the account's band until then
+      address: {
+        title: "E-mail-cím megerősítése",
+        question: "Erősítsd meg, hogy ez az e-mail-cím a tiéd.",
+        button: "Megerősítem",
+        signIn:
+          "Előbb lépj be a fiókodba, utána megerősítheted az e-mail-címed.",
+        signInButton: "Belépés",
+        done: "Köszönjük, megerősítettük az e-mail-címed. Ha jár neked pont, a fiókodban látod.",
+        invalid:
+          "Ez a link nem érvényes, lejárt, vagy másik fiókhoz tartozik. A fiókodban új levelet kérhetsz.",
+        failed:
+          "Most nem sikerült megerősíteni. Próbáld újra egy kicsit később.",
+        toAccount: "Ugrás a fiókomhoz",
+        band: "Erősítsd meg az e-mail-címed a levelünkben kapott linkkel. Utána írjuk jóvá a pontjaidat. Ha nincs meg a levél, itt kérheted.",
+        resend: "Kérem a levelet",
+        sent: "Hamarosan megkapod a levelet. Nézd meg a levélszemét mappát is.",
+        already: "Az e-mail-címed már meg van erősítve.",
+        tooMany: "Ma már több levelet nem tudunk küldeni erre a címre.",
+        sendFailed:
+          "Most nem sikerült elküldeni a levelet. Próbáld újra egy kicsit később.",
       },
       loginMetaDescription: "Lépj be a(z) {store} fiókodba.",
     },
@@ -1344,6 +1351,7 @@ export const hu = {
     discountPending:
       "A kódot megjegyeztük, de a kosáron most nem érvényesíthető. Ha szállításra szóló kupon, a szállítási mód kiválasztása után újra megpróbáljuk.",
     giftCardAdd: "Ajándékkártya beváltása",
+    giftCardAtCheckout: "Ajándékkártyádat a pénztárban írhatod be.",
     giftCardApply: "Beváltás",
     giftCard: "Ajándékkártya",
     giftCardRemove: "Ajándékkártya levétele a rendelésről",
