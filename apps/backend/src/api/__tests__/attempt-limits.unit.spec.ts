@@ -199,6 +199,13 @@ describe("the other limits", () => {
     }
   })
 
+  it("without a visitor key the guests of one address share no caller limit", async () => {
+    const bare = { headers: { "x-real-ip": "10.7.7.7" } }
+    for (let i = 0; i <= ATTEMPT_LIMITS.promotionsPerCaller.max; i++) {
+      expect(await tries(code(`cart_bare_${i}`, bare))).toBe(400)
+    }
+  })
+
   it("tries are also counted per source address", async () => {
     const from = (i: number) => visitor(i.toString(16).padStart(32, "c"), "10.9.9.9")
     for (let i = 0; i < ATTEMPT_LIMITS.promotionsPerSource.max; i++) {
