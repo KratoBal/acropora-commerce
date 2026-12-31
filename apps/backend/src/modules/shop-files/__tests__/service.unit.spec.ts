@@ -48,6 +48,17 @@ describe("an export", () => {
     expect(existsSync(join(base, "static", fileKey))).toBe(false)
   })
 
+  it("the admin has an address of its own: a path, so the download asks for the sign-in the member of staff has", async () => {
+    process.env.ACROPORA_ADMIN_DOOR_KEY = "a1".repeat(32)
+    try {
+      const { fileKey, url, done } = await written("1766000000000-order-exports.csv")
+      expect(url).toBe(`/admin/private-files/${fileKey}`)
+      expect(done).toEqual({ key: fileKey, url })
+    } finally {
+      delete process.env.ACROPORA_ADMIN_DOOR_KEY
+    }
+  })
+
   it("written at once, with a name nobody planned for: the same", async () => {
     const saved = await files.upload({ filename: "Vevő lista #2?.csv", mimeType: "text/csv", content: "x", access: "private" })
     expect(PRIVATE_KEY.test(saved.key)).toBe(true)

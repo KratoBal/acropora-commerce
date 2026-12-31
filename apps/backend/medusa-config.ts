@@ -10,6 +10,7 @@ import { testMailModules, webshopMailModules } from "./src/workflows/utils/websh
 import { STORE_RELATIONS_LIMIT } from "./src/api/store-relations-limit"
 import { logLegalGateMode } from "./src/workflows/utils/legal-documents"
 import { applyInputLimits } from "./src/input-limits"
+import { adminDoorProblem } from "./src/api/admin-door"
 
 // Input limits of Medusa's query parser, set before its API is loaded (src/input-limits.ts).
 applyInputLimits()
@@ -19,6 +20,8 @@ loadEnv(process.env.NODE_ENV || "development", process.cwd())
 // Says which legal gate mode is in force, and loudly why "test" was refused. It only logs: this file
 // is loaded by `medusa build` too, and a throw here would break the image build.
 logLegalGateMode()
+const doorProblem = adminDoorProblem(process.env)
+if (doorProblem) console.warn(doorProblem)
 
 module.exports = defineConfig({
   projectConfig: {

@@ -5,6 +5,8 @@ import { join } from "node:path"
 import { MedusaError } from "@medusajs/framework/utils"
 import { LocalFileService } from "@medusajs/medusa/file-local"
 
+import { adminHasOwnAddress } from "../../api/admin-door"
+
 /** What the stock provider puts at the front of a private file's key when the name has no folder: Medusa's exports. */
 export const PRIVATE_KEY = /^private-[^/\\]+$/
 
@@ -13,7 +15,8 @@ export const privateFolder = (): string => join(tmpdir(), "acropora-private-file
 
 /**
  * THE SHOP'S FILES: Medusa's local provider, with one folder for the public files and another for the private ones (the exports). A private file's
- * address is `/admin/private-files/<key>`, which answers to a signed-in member of staff.
+ * address is `/admin/private-files/<key>`, which answers to a signed-in member of staff. When the admin has an address of its own
+ * (`api/admin-door.ts`) this is a path, not a full address: the sign-in is good only under the name it was made at.
  *
  * ONE BACKEND CONTAINER: the private folder is the container's own. With a separate worker (`MEDUSA_WORKER_MODE`) one container writes the export and
  * the other looks for it, so such a setup needs a folder both can see.
@@ -31,8 +34,9 @@ export default class ShopFileService extends LocalFileService {
   }
 
   private privateAddress(key: string): string {
+    const path = `/admin/private-files/${encodeURIComponent(key)}`
     // the configured address carries the path of the public pictures (`.../static`); this one stands on the same host
-    return new URL(`/admin/private-files/${encodeURIComponent(key)}`, this.backendUrl_).href
+    return adminHasOwnAddress() ? path : new URL(path, this.backendUrl_).href
   }
 
   private async ready(file: { filename?: string; access?: string }): Promise<void> {
