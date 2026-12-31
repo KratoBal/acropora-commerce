@@ -16,6 +16,10 @@ import { randomBytes } from "node:crypto"
  *     the transfer);
  *   - FORGOTTEN PASSWORD: an identity with an unusable random password (32 bytes, CSPRNG, never logged) is made, marked as a
  *     placeholder, so the stock reset mails its link; a later right old password still replaces it.
+ *
+ * AN IDENTITY WITH NOBODY BEHIND IT is neither a password nor a refusal. Deleting a customer on Medusa's own admin page can leave the password
+ * identity and only untie it; loaded again, the customer would set a new password and still not get in. Such an identity is deleted and
+ * the customer gets a NEW one, as at the first time. It is never tied to the customer: nothing that belonged to it may become the customer's.
  */
 
 export type ImportedCustomer = {
@@ -30,15 +34,18 @@ export type LazyPasswordDeps = {
   importedCustomer(emailLower: string): Promise<ImportedCustomer | null>
   /**
    * The emailpass identity for this exact address: null, or whether it is STILL the forgotten-password placeholder (its password
-   * hash unchanged since it was made: a new password the customer set through the reset mail ends that, see deps.ts).
+   * hash unchanged since it was made: a new password the customer set through the reset mail ends that, see deps.ts). `ownerless`:
+   * nobody signs in with it, no living customer and no other actor.
    */
-  passwordIdentity(entityId: string): Promise<{ placeholder: boolean } | null>
+  passwordIdentity(entityId: string): Promise<{ id: string; placeholder: boolean; ownerless: boolean } | null>
   /** The OS's answer; throws when the OS or the UNAS cannot answer. */
   checkUnas(username: string, password: string): Promise<boolean>
   /** A new emailpass identity bound to the customer (`app_metadata.customer_id`), optionally marked as the placeholder. */
   createIdentity(entityId: string, password: string, customerId: string, placeholder: boolean): Promise<void>
   /** The placeholder's password replaced, and its mark removed. */
   replacePlaceholder(entityId: string, password: string, customerId: string): Promise<void>
+  /** By the identity's own id, not by the address: another request may have made the customer's new one meanwhile. */
+  deleteIdentity(id: string): Promise<void>
   markTransferred(customer: ImportedCustomer, at: Date): Promise<void>
 }
 
@@ -71,7 +78,7 @@ export const lazySignIn = async (
   if (!switchOn) return { email: lower, outcome: "off" }
   if (customer.blocked) return { email: lower, outcome: "blocked" }
   const identity = await deps.passwordIdentity(lower)
-  if (identity && !identity.placeholder) return { email: lower, outcome: "has_password" }
+  if (identity && !identity.placeholder && !identity.ownerless) return { email: lower, outcome: "has_password" }
   let valid: boolean
   try {
     valid = await deps.checkUnas(customer.unas_username ?? lower, body.password)
@@ -79,7 +86,8 @@ export const lazySignIn = async (
     return { email: lower, outcome: "unavailable" }
   }
   if (!valid) return { email: lower, outcome: "invalid" }
-  if (identity?.placeholder) await deps.replacePlaceholder(lower, body.password, customer.id)
+  if (identity?.ownerless) await deps.deleteIdentity(identity.id)
+  if (identity && !identity.ownerless) await deps.replacePlaceholder(lower, body.password, customer.id)
   else await deps.createIdentity(lower, body.password, customer.id, false)
   await deps.markTransferred(customer, now)
   return { email: lower, outcome: "transferred" }
@@ -97,7 +105,7 @@ export const signUpRefused = async (deps: Pick<LazyPasswordDeps, "importedCustom
 
 /** The forgotten password: a placeholder identity for an imported customer without one, so the stock reset has something to mail for. */
 export const preparePasswordReset = async (
-  deps: Pick<LazyPasswordDeps, "importedCustomer" | "passwordIdentity" | "createIdentity">,
+  deps: Pick<LazyPasswordDeps, "importedCustomer" | "passwordIdentity" | "createIdentity" | "deleteIdentity">,
   identifier: string,
   random: () => string = () => randomBytes(32).toString("base64url")
 ): Promise<"not_imported" | "blocked" | "has_identity" | "placeholder_made"> => {
@@ -105,7 +113,9 @@ export const preparePasswordReset = async (
   const customer = await deps.importedCustomer(lower)
   if (!customer) return "not_imported"
   if (customer.blocked) return "blocked"
-  if (await deps.passwordIdentity(lower)) return "has_identity"
+  const identity = await deps.passwordIdentity(lower)
+  if (identity && !identity.ownerless) return "has_identity"
+  if (identity) await deps.deleteIdentity(identity.id)
   await deps.createIdentity(lower, random(), customer.id, true)
   return "placeholder_made"
 }
