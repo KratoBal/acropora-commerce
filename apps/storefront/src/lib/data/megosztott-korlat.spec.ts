@@ -4,6 +4,7 @@ import { afterAll, describe, expect, it } from "vitest"
 import {
   type KorlatTar,
   CSUSZO_ABLAK_SZKRIPT,
+  VISSZAADAS_SZKRIPT,
   korlatKulcs,
   korlatTitok,
   megosztottKorlatTarral,
@@ -47,6 +48,39 @@ describe("megosztottKorlatTarral", () => {
       2,
     ])
     expect(kulcs).toBe(korlatKulcs(titok, "hirlevel", "203.0.113.7"))
+  })
+
+  it("egy proba ott adhato vissza, ahol szamolt: a tarban a tarbol, memoriaban a memoriabol; elutasitott proba semmit nem ad vissza", async () => {
+    const { t, hivasok } = tar([1, 1, 0])
+    const k = megosztottKorlatTarral("belepes", opts, () => t, titok)
+    const elso = await k.vesz("a")
+    expect(elso.szabad).toBe(true)
+    await elso.visszaad()
+    expect(hivasok[1]).toEqual([
+      VISSZAADAS_SZKRIPT,
+      1,
+      korlatKulcs(titok, "belepes", "a"),
+    ])
+    const elutasitott = await k.vesz("a")
+    expect(elutasitott.szabad).toBe(false)
+    await elutasitott.visszaad()
+    expect(hivasok).toHaveLength(3)
+
+    const m = megosztottKorlatTarral("belepes", opts, () => null, titok)
+    for (let i = 0; i < 5; i++) {
+      const proba = await m.vesz("a", 1000)
+      expect(proba.szabad).toBe(true)
+      await proba.visszaad()
+    }
+    await m.vesz("a", 1000)
+    await m.vesz("a", 1000)
+    expect((await m.vesz("a", 1000)).szabad).toBe(false)
+  })
+
+  it("ha a visszaadas hibazik, a hivo nem kap hibat", async () => {
+    const { t } = tar([1, new Error("ECONNREFUSED")])
+    const k = megosztottKorlatTarral("belepes-hiba", opts, () => t, titok)
+    await expect((await k.vesz("a")).visszaad()).resolves.toBeUndefined()
   })
 
   it("a kulcs sajat elotag, a nev olvashato, az IP nem", () => {
@@ -145,5 +179,22 @@ describe.skipIf(!redisUrl)("megosztott korlat valodi Redisen", () => {
     const pttl = await kliens!.pttl(korlatKulcs(titok, nev, "198.51.100.9"))
     expect(pttl).toBeGreaterThan(0)
     expect(pttl).toBeLessThanOrEqual(5_000)
+  })
+
+  it("a visszaadott proba helye ujra szabad, a tobbi all", async () => {
+    const k = megosztottKorlatTarral(
+      `proba-vissza-${Date.now()}`,
+      { max: 2, ablakMs: 5_000 },
+      () => kliens,
+      titok,
+    )
+    await k.vesz("198.51.100.9")
+    for (let i = 0; i < 4; i++) {
+      const proba = await k.vesz("198.51.100.9")
+      expect(proba.szabad).toBe(true)
+      await proba.visszaad()
+    }
+    expect((await k.vesz("198.51.100.9")).szabad).toBe(true)
+    expect((await k.vesz("198.51.100.9")).szabad).toBe(false)
   })
 })

@@ -18,6 +18,7 @@ import { JELSZO_MIN_HOSSZ } from "./jelszo"
 export type AuthHibaKod =
   | "invalid_credentials"
   | "too_many_attempts"
+  | "sign_in_limit"
   | "password_short"
   | "email_taken"
   | "imported_account"
@@ -55,6 +56,7 @@ const ISMERT: readonly [RegExp, AuthHibaKod][] = [
 const KULCS: Record<AuthHibaKod, Key> = {
   invalid_credentials: "account.error.invalidCredentials",
   too_many_attempts: "account.error.tooManyAttempts",
+  sign_in_limit: "account.error.signInLimit",
   password_short: "account.error.passwordShort",
   email_taken: "account.error.emailTaken",
   imported_account: "account.error.importedAccount",

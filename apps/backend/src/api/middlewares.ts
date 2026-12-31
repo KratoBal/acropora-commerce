@@ -113,6 +113,7 @@ import {
   signInAttempts,
   signUpAttempts,
 } from "./attempt-limits";
+import { limitDirectCaller, limitDirectSignIn } from "./direct-caller-limits";
 import { unasImportedReset, unasImportedSignUp, unasLazySignIn } from "./unas-lazy-password";
 import { StorePostGuestOrderLookup } from "./store/guest-orders/lookup/validators";
 import { StorePostGuestInvoice } from "./store/guest-orders/invoice/validators";
@@ -129,6 +130,7 @@ import {
   closePasswordDoors,
   closeVerificationDoors,
   hideAdminPassword,
+  hideCustomerPassword,
   oneSpellingOfAddress,
 } from "./password-doors";
 import { StorePostAszfElfogadas } from "./store/carts/[id]/aszf-elfogadas/validators";
@@ -407,26 +409,29 @@ export default defineMiddlewares({
       matcher: "/auth/:actor_type/:auth_provider",
       method: "POST",
       middlewares: [
+        // a caller that is not the storefront, counted by its own address BEFORE the per-address limit: a refused one uses up nobody's tries
+        atEitherDoor(limitDirectSignIn),
         atCustomerDoor(signInAttempts),
         atCustomerDoor(oneSpellingOfAddress("email")),
         // the lazy UNAS password transfer (V1 K6) runs UNDER the attempt limit: a failed old-password check is a counted try
         atCustomerDoor(unasLazySignIn),
         atCustomerDoor(hideAdminPassword),
         atAdminDoor(adminSignInAttempts),
+        atAdminDoor(hideCustomerPassword),
       ],
     },
     {
       // A reset REQUEST mails a link on every try (cards 4e13af79 and 7bfca4eb).
       matcher: "/auth/:actor_type/:auth_provider/reset-password",
       method: "POST",
-      middlewares: [atAdminDoor(adminResetAttempts), atCustomerDoor(customerResetAttempts), atCustomerDoor(oneSpellingOfAddress("identifier")), atCustomerDoor(unasImportedReset)],
+      middlewares: [atCustomerDoor(limitDirectCaller), atAdminDoor(adminResetAttempts), atCustomerDoor(customerResetAttempts), atCustomerDoor(oneSpellingOfAddress("identifier")), atCustomerDoor(unasImportedReset)],
     },
     {
       // Both doors: the identity is one per address whatever the actor, so a sign-up at the admin's door (the invite's acceptance
       // uses it) holds a customer's address just as the customer's does (password-rules.ts for the length).
       matcher: "/auth/:actor_type/:auth_provider/register",
       method: "POST",
-      middlewares: [atEitherDoor(signUpAttempts), atEitherDoor(requireLongPassword), atEitherDoor(oneSpellingOfAddress("email", { signUp: true })), atEitherDoor(unasImportedSignUp)],
+      middlewares: [atEitherDoor(limitDirectCaller), atEitherDoor(signUpAttempts), atEitherDoor(requireLongPassword), atEitherDoor(oneSpellingOfAddress("email", { signUp: true })), atEitherDoor(unasImportedSignUp)],
     },
     {
       matcher: "/auth/:actor_type/:auth_provider/update",

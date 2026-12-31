@@ -83,6 +83,7 @@ describe("a belépési hiba kódja", () => {
     const kodok: AuthHibaKod[] = [
       "invalid_credentials",
       "too_many_attempts",
+      "sign_in_limit",
       "password_short",
       "email_taken",
       "generic",

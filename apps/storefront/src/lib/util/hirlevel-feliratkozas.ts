@@ -23,20 +23,28 @@ export type SebessegKorlat = {
   allow(kulcs: string, most?: number): boolean | Promise<boolean>
 }
 
+/** A memoriaban szamolo korlat: a legutobbi proba vissza is adhato. */
+export type MemoriaKorlat = {
+  allow(kulcs: string, most?: number): boolean
+  visszaad(kulcs: string): void
+}
+
 /** Csuszo ablak, memoriaban (a bolt `rate-limit.ts`-evel azonos szabaly). */
 export function sebessegKorlat(opts: {
   max: number
   ablakMs: number
   takaritasFelett?: number
-}): SebessegKorlat {
+}): MemoriaKorlat {
   const talalatok = new Map<string, number[]>()
   const takaritas = opts.takaritasFelett ?? 10_000
   return {
+    visszaad: (kulcs) => void talalatok.get(kulcs)?.pop(),
     allow(kulcs, most = Date.now()) {
       const ota = most - opts.ablakMs
       if (talalatok.size > takaritas)
         talalatok.forEach((lista, k) => {
-          if (lista[lista.length - 1]! <= ota) talalatok.delete(k)
+          if (!lista.length || lista[lista.length - 1]! <= ota)
+            talalatok.delete(k)
         })
       const friss = (talalatok.get(kulcs) ?? []).filter((t) => t > ota)
       if (friss.length >= opts.max) {

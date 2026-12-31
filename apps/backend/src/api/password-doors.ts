@@ -56,22 +56,31 @@ export const atCustomerDoor = atDoorOf(["customer"])
 export const atAdminDoor = atDoorOf(["user"])
 export const atEitherDoor = atDoorOf(PASSWORD_ACTORS)
 
+/** Whose the password identity of an address is: an admin's (`user_id`), a customer's (`customer_id`), both or neither. */
+type Owner = { user_id?: unknown; customer_id?: unknown }
+
 /**
- * THE CUSTOMER'S DOOR DOES NOT SAY WHETHER AN ADMIN'S PASSWORD IS RIGHT. For an address whose password identity belongs to an admin
- * and to no customer, the typed password is replaced by a random one before the stock route: it then does the same hashing and gives
- * the same answer as for any wrong password, byte for byte. It runs after the attempt limit, so the try is counted like any other.
+ * A DOOR ANSWERS FOR ITS OWN KIND OF ACCOUNT ONLY. For an address that is not this door's, the typed password is replaced by a random one
+ * before the stock route: it then does the same hashing and gives the same answer as for any wrong password, byte for byte. It runs
+ * after the attempt limit, so the try is counted like any other. An address that is both signs in at both doors.
  */
-export const hideAdminPassword = async (req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) => {
-  const body = req.body as { email?: unknown; password?: unknown } | undefined
-  if (typeof body?.email !== "string" || typeof body.password !== "string" || !body.password) return next()
-  const [identity] = await req.scope
-    .resolve(Modules.AUTH)
-    .listProviderIdentities({ provider: PASSWORD_PROVIDER, entity_id: body.email }, { relations: ["auth_identity"] })
-  const owner = (identity as { auth_identity?: { app_metadata?: Record<string, unknown> | null } } | undefined)?.auth_identity
-    ?.app_metadata
-  if (owner?.user_id && !owner.customer_id) body.password = randomBytes(32).toString("base64url")
-  next()
-}
+const hidePasswordOf =
+  (notOurs: (owner: Owner) => boolean) =>
+  async (req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) => {
+    const body = req.body as { email?: unknown; password?: unknown } | undefined
+    if (typeof body?.email !== "string" || typeof body.password !== "string" || !body.password) return next()
+    const [identity] = await req.scope
+      .resolve(Modules.AUTH)
+      .listProviderIdentities({ provider: PASSWORD_PROVIDER, entity_id: body.email }, { relations: ["auth_identity"] })
+    const owner = (identity as { auth_identity?: { app_metadata?: Owner | null } } | undefined)?.auth_identity?.app_metadata
+    if (owner && notOurs(owner)) body.password = randomBytes(32).toString("base64url")
+    next()
+  }
+
+/** At the customer's door: an address that is an admin's and no customer's. */
+export const hideAdminPassword = hidePasswordOf((owner) => !!owner.user_id && !owner.customer_id)
+/** At the admin's door: an address that is a customer's and no admin's. */
+export const hideCustomerPassword = hidePasswordOf((owner) => !!owner.customer_id && !owner.user_id)
 
 /**
  * ONE ADDRESS, ONE SPELLING. The stock password provider keeps an address as it was typed, the customer record in lower case, so `Nev@x.hu` and

@@ -22,7 +22,7 @@ import { createRateLimiter, type RateLimiter } from "./store/newsletter-subscrip
  * address, and a per-IP limit would be one limit for the whole shop. The key
  * is the thing under attack instead: the e-mail address for sign-in and
  * sign-up, the cart for a code. A direct caller guessing across many accounts
- * is held by the overall cap.
+ * is held by its own count (direct-caller-limits.ts).
  *
  * THE PRICE OF A PER-ACCOUNT LIMIT, stated: someone who keeps sending wrong
  * tries for an address can keep that address from signing in for the window.
@@ -34,8 +34,9 @@ import { createRateLimiter, type RateLimiter } from "./store/newsletter-subscrip
  * wrong sign-ins to invented addresses would stop EVERY customer from signing
  * in for the window, and could keep it up for almost nothing. So crossing the
  * ceiling writes one warning line per window and lets the request through;
- * the per-address limit still holds, and spraying across many addresses is
- * the proxy's job (an IP-based limit at Traefik, outside this repo).
+ * the per-address limit still holds, and one caller across many addresses is
+ * counted by caller: a visitor in the storefront, a direct caller here
+ * (direct-caller-limits.ts).
  *
  * THE CART LIMIT catches an accidental repeat, not targeted guessing: anyone
  * can open a new cart, and each new cart brings ten new tries.

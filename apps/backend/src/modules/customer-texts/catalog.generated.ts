@@ -1004,6 +1004,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Too many attempts. Try again in a few minutes."
   },
   {
+    "key": "account.error.signInLimit",
+    "group": "fiok",
+    "hu": "Túl sok próbálkozás. Később újra beléphetsz. Ha nem emlékszel a jelszavadra, az „Elfelejtett jelszó” oldalon addig is beállíthatsz újat.",
+    "en": "Too many attempts. You can sign in again later. If you do not remember your password, you can set a new one on the \"Forgot password\" page in the meantime."
+  },
+  {
     "key": "account.error.passwordShort",
     "group": "fiok",
     "hu": "A jelszó legalább {min} karakter legyen.",

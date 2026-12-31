@@ -20,6 +20,7 @@ import {
   szamlazasiHiba,
   type SzamlazasiTipus,
 } from "@lib/util/szamlazas"
+import { hibaAllapota } from "@lib/util/kedvezmeny-uzenet"
 import medusaError from "@lib/util/medusa-error"
 import {
   fiokTorlesHibaKod,
@@ -30,6 +31,8 @@ import { FetchError } from "@medusajs/js-sdk"
 import { updateTag } from "next/cache"
 import { redirect } from "next/navigation"
 import { cache } from "react"
+import { belepesiProba, type BelepesiProba } from "./belepesi-korlat"
+import { identitasLetrehoz, jelszoBelepes } from "./vevoi-ajto"
 import {
   getAuthHeaders,
   getCacheTag,
@@ -325,11 +328,11 @@ async function regisztral(formData: FormData): Promise<CustomerAuthState> {
       : {}),
   }
 
+  const proba = await belepesiProba("regisztracio")
+  if (!proba.szabad) return { state: "error", error: "sign_in_limit" }
+
   try {
-    await sdk.auth.register("customer", "emailpass", {
-      email: customerForm.email,
-      password,
-    })
+    await identitasLetrehoz(customerForm.email, password)
   } catch (error) {
     const fetchError = error as FetchError
     // An existing identity (for example, an admin user with the same email) is
@@ -339,6 +342,8 @@ async function regisztral(formData: FormData): Promise<CustomerAuthState> {
       fetchError.statusText !== "Unauthorized" ||
       fetchError.message !== "Identity with email already exists"
     ) {
+      // no password was tried here: the sign-ins of the others behind this address keep their allowance
+      await proba.visszaad()
       return { state: "error", error: authHibaKod(error) }
     }
   }
@@ -346,7 +351,7 @@ async function regisztral(formData: FormData): Promise<CustomerAuthState> {
   // Persist the extra signup fields: the customer record is created during login.
   await setPendingCustomer(customerForm)
 
-  return completeLogin(customerForm.email, password)
+  return completeLogin(customerForm.email, password, proba)
 }
 
 export async function login(
@@ -356,7 +361,10 @@ export async function login(
   const email = formData.get("email") as string
   const password = formData.get("password") as string
 
-  const eredmeny = await completeLogin(email, password)
+  const proba = await belepesiProba("belepes")
+  const eredmeny: CustomerAuthState = proba.szabad
+    ? await completeLogin(email, password, proba)
+    : { state: "error", error: "sign_in_limit" }
   // The email is sent back so the form refills after the reset; the password
   // is not.
   return eredmeny?.state === "error"
@@ -394,14 +402,23 @@ async function rogzitsRegisztraciosAszfet(token: string): Promise<boolean> {
 async function completeLogin(
   email: string,
   password: string,
+  proba: BelepesiProba,
 ): Promise<CustomerAuthState> {
-  let result: Awaited<ReturnType<typeof sdk.auth.login>>
+  let result: Awaited<ReturnType<typeof jelszoBelepes>>
 
   try {
-    result = await sdk.auth.login("customer", "emailpass", { email, password })
+    result = await jelszoBelepes(email, password)
   } catch (error) {
-    return { state: "error", error: authHibaKod(error) }
+    // only a sign-in the shop refused stays counted: a shop that did not answer is not the visitor's try
+    const status = hibaAllapota(error)
+    if (status === undefined || status >= 500) await proba.visszaad()
+    const code = authHibaKod(error)
+    return {
+      state: "error",
+      error: code === "too_many_attempts" ? "sign_in_limit" : code,
+    }
   }
+  await proba.visszaad()
 
   // A `location` is returned by third-party auth providers, which this flow
   // doesn't support.
@@ -453,10 +470,7 @@ async function completeLogin(
         { authorization: `Bearer ${token}` },
       )
 
-      token = (await sdk.auth.login("customer", "emailpass", {
-        email,
-        password,
-      })) as string
+      token = (await jelszoBelepes(email, password)) as string
     } catch (error) {
       return { state: "error", error: authHibaKod(error) }
     }

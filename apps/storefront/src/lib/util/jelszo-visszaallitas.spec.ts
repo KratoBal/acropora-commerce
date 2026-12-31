@@ -20,7 +20,7 @@ describe("jelszoVisszaallitasKeres", () => {
   it("a keres a cimet kisbetuvel, a nyelvvel egyutt viszi a bolthoz, es a valasz altalanos siker", async () => {
     const kuld = vi.fn().mockResolvedValue("Created")
     const eredmeny = await jelszoVisszaallitasKeres(
-      { email: "  Vevo@Example.hu ", ip: "1.2.3.4", nyelv: "en" },
+      { email: "  Vevo@Example.hu ", kulcs: "1.2.3.4", nyelv: "en" },
       { korlat: kulcs(), kuld },
     )
     expect(eredmeny).toEqual({ state: "success" })
@@ -33,7 +33,7 @@ describe("jelszoVisszaallitasKeres", () => {
   it("nyelv nelkul magyar", async () => {
     const kuld = vi.fn().mockResolvedValue(undefined)
     await jelszoVisszaallitasKeres(
-      { email: "vevo@example.hu", ip: "ip" },
+      { email: "vevo@example.hu", kulcs: "ip" },
       { korlat: kulcs(), kuld },
     )
     expect(kuld.mock.calls[0][0].metadata).toEqual({ locale: "hu" })
@@ -49,7 +49,7 @@ describe("jelszoVisszaallitasKeres", () => {
     ]) {
       const kuld = vi.fn()
       const eredmeny = await jelszoVisszaallitasKeres(
-        { email, ip: "ip" },
+        { email, kulcs: "ip" },
         { korlat: kulcs(), kuld },
       )
       expect([email, eredmeny.state === "error" && eredmeny.error]).toEqual([
@@ -59,7 +59,7 @@ describe("jelszoVisszaallitasKeres", () => {
       expect(kuld).not.toHaveBeenCalled()
     }
     const eredmeny = await jelszoVisszaallitasKeres(
-      { email: " rossz ", ip: "ip" },
+      { email: " rossz ", kulcs: "ip" },
       { korlat: kulcs(), kuld: vi.fn() },
     )
     expect(eredmeny).toEqual({
@@ -74,11 +74,11 @@ describe("jelszoVisszaallitasKeres", () => {
     const kuld = vi.fn().mockResolvedValue("Created")
     for (let i = 0; i < 5; i++)
       await jelszoVisszaallitasKeres(
-        { email: `v${i}@example.hu`, ip: "ugyanaz" },
+        { email: `v${i}@example.hu`, kulcs: "ugyanaz" },
         { korlat, kuld },
       )
     const hatodik = await jelszoVisszaallitasKeres(
-      { email: "v6@example.hu", ip: "ugyanaz" },
+      { email: "v6@example.hu", kulcs: "ugyanaz" },
       { korlat, kuld },
     )
     expect(hatodik).toMatchObject({
@@ -90,7 +90,7 @@ describe("jelszoVisszaallitasKeres", () => {
     expect(
       (
         await jelszoVisszaallitasKeres(
-          { email: "v7@example.hu", ip: "masik" },
+          { email: "v7@example.hu", kulcs: "masik" },
           { korlat, kuld },
         )
       ).state,
@@ -100,12 +100,12 @@ describe("jelszoVisszaallitasKeres", () => {
   it("a bolt 429-e es minden mas hiba kodot ad, a nyers szoveg nem megy ki", async () => {
     const korlat = kulcs()
     const a = await jelszoVisszaallitasKeres(
-      { email: "a@example.hu", ip: "1" },
+      { email: "a@example.hu", kulcs: "1" },
       { korlat, kuld: vi.fn().mockRejectedValue(hiba(429)) },
     )
     expect(a).toMatchObject({ state: "error", error: "too_many_attempts" })
     const b = await jelszoVisszaallitasKeres(
-      { email: "b@example.hu", ip: "2" },
+      { email: "b@example.hu", kulcs: "2" },
       { korlat, kuld: vi.fn().mockRejectedValue(new Error("boom")) },
     )
     expect(b).toMatchObject({ state: "error", error: "generic" })
