@@ -2,6 +2,7 @@ import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import type { Logger } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
+import { addressKnown, type AddressRow } from "../workflows/utils/customer-address/known-address"
 import type { OrderLocale } from "../workflows/utils/order-locale"
 import { customerNameOf } from "../workflows/utils/webshop-mail/facts"
 import { notifyPasswordReset } from "../workflows/utils/webshop-mail/password-reset-mail"
@@ -25,15 +26,17 @@ export default async function authPasswordResetMail({ event, container }: Subscr
       listCustomers: (
         filters: { email: string; has_account: boolean },
         config: { take: number; select: string[] }
-      ) => Promise<{ id: string; email: string; first_name?: string | null; last_name?: string | null }[]>
+      ) => Promise<(AddressRow & { email: string; first_name?: string | null; last_name?: string | null })[]>
     }>(Modules.CUSTOMER)
     const [customer] = await customers.listCustomers(
       { email: entityId.trim().toLowerCase(), has_account: true },
-      { take: 1, select: ["id", "email", "first_name", "last_name"] }
+      { take: 1, select: ["id", "email", "first_name", "last_name", "metadata"] }
     )
     if (!customer) return
+    // the name is not written to an address its owner has not confirmed (task megerositett-cim)
+    const known = await addressKnown(container, customer)
     // the order of the name follows the mail's actual language, which the sender settles (the English switch)
-    const name = (locale: OrderLocale) => customerNameOf(customer, locale)
+    const name = (locale: OrderLocale) => (known ? customerNameOf(customer, locale) : null)
     const language = typeof metadata?.locale === "string" ? metadata.locale : "hu"
     await notifyPasswordReset(container, { customer_id: customer.id, to: customer.email, name, language, token })
   } catch (error) {

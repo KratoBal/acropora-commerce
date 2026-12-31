@@ -22,7 +22,7 @@ const ZART = [
   "checkout",
   "elfelejtett-jelszo",
   "uj-jelszo",
-  "verify-account",
+  "email-megerosites", // the link of the address confirmation mail
   "ertesites", // the links of the stock alert mail
   "hirlevel", // the links of the newsletter mail
   "rendeles-fizetese", // the payment link

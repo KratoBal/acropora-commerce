@@ -78,6 +78,7 @@ const SIGN_UP_RESOURCE: Partial<Record<MailToSend["template"], string>> = {
   "password-reset": "customer",
   "google-link-confirm": "customer",
   "google-linked": "customer",
+  "address-confirm": "customer",
 }
 
 /**

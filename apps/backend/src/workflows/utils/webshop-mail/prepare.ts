@@ -55,6 +55,8 @@ export type MailToSend = {
     // Google sign-in's confirmation link and the notice of the tie (OS-rendered only: they have no built-in text)
     | "google-link-confirm"
     | "google-linked"
+    // the account's address confirmation (OS-rendered only: it has no built-in text)
+    | "address-confirm"
     // the old shop's closing to an imported UNAS customer (V1 K6, slice 3; OS-rendered only: it has no built-in text)
     | "unas-closing"
     // the password setup to an imported customer who has not signed in (OS-rendered only: it has no built-in text)

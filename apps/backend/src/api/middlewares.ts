@@ -7,7 +7,7 @@ import {
 
 import { AdminPostPickupSkip } from "./admin/order-attention/pickup-skip/validators";
 import {
-  refuseCustomerAszfRecord,
+  allowClientCustomerMetadata,
   refuseCustomerMetadataUpdate,
 } from "./refuse-client-customer-metadata";
 import {
@@ -79,6 +79,7 @@ import {
 import { StoreOrderPaymentEmptyBody } from "./store/order-payment/validators";
 import { StoreChangePassword } from "./store/customers/me/password/validators";
 import { StoreDeleteAccount } from "./store/customers/me/delete/validators";
+import { StorePostAddressConfirm } from "./store/customers/me/address-confirmation/validators";
 import { StoreGetFoxpostPickupPointsParams } from "./store/foxpost/pickup-points/validators";
 import { StoreGetGlsPickupPointsParams } from "./store/gls/pickup-points/validators";
 import { StoreGetMplPickupPointsParams } from "./store/mpl/pickup-points/validators";
@@ -120,7 +121,15 @@ import { StorePostGuestWithdrawal } from "./store/guest-orders/withdrawal/valida
 import { StorePostCustomerWithdrawal } from "./store/customers/me/orders/[order_id]/withdrawal/validators";
 import { requireLongPassword } from "./password-rules";
 import { refuseStaleSignIn } from "./refuse-stale-sign-in";
-import { atAdminDoor, atCustomerDoor, atEitherDoor, closePasswordDoors, hideAdminPassword } from "./password-doors";
+import {
+  atAdminDoor,
+  atCustomerDoor,
+  atEitherDoor,
+  closePasswordDoors,
+  closeVerificationDoors,
+  hideAdminPassword,
+  oneSpellingOfAddress,
+} from "./password-doors";
 import { StorePostAszfElfogadas } from "./store/carts/[id]/aszf-elfogadas/validators";
 import { StorePostGoogleLoginComplete, StorePostGoogleLoginConfirm } from "./store/google-login/validators";
 import { StorePostCartGiftCard } from "./store/carts/[id]/gift-card/validators"
@@ -366,7 +375,7 @@ export default defineMiddlewares({
     {
       matcher: "/store/customers",
       method: "POST",
-      middlewares: [refuseCustomerAszfRecord],
+      middlewares: [allowClientCustomerMetadata],
     },
     {
       matcher: "/store/customers/me",
@@ -389,6 +398,7 @@ export default defineMiddlewares({
     // THE PASSWORD DOORS (card e619174d; password-doors.ts). Bound to the SAME parameterised paths as Medusa's routes: a guard on
     // the written path missed an encoded letter, a GET with a body and an invented actor, all of which reached the password check.
     { matcher: "/auth/:actor_type/:auth_provider", middlewares: [closePasswordDoors] },
+    { matcher: "/auth/verification", middlewares: [closeVerificationDoors] },
     {
       // Attempt limits (audit P1/8; attempt-limits.ts), counted per address. The sign-in is the stock route. The admin's is
       // counted too (card 4e13af79): DISABLE_MEDUSA_ADMIN was not set when it was found open to any number of tries.
@@ -396,6 +406,7 @@ export default defineMiddlewares({
       method: "POST",
       middlewares: [
         atCustomerDoor(signInAttempts),
+        atCustomerDoor(oneSpellingOfAddress("email")),
         // the lazy UNAS password transfer (V1 K6) runs UNDER the attempt limit: a failed old-password check is a counted try
         atCustomerDoor(unasLazySignIn),
         atCustomerDoor(hideAdminPassword),
@@ -406,14 +417,14 @@ export default defineMiddlewares({
       // A reset REQUEST mails a link on every try (cards 4e13af79 and 7bfca4eb).
       matcher: "/auth/:actor_type/:auth_provider/reset-password",
       method: "POST",
-      middlewares: [atAdminDoor(adminResetAttempts), atCustomerDoor(customerResetAttempts), atCustomerDoor(unasImportedReset)],
+      middlewares: [atAdminDoor(adminResetAttempts), atCustomerDoor(customerResetAttempts), atCustomerDoor(oneSpellingOfAddress("identifier")), atCustomerDoor(unasImportedReset)],
     },
     {
       // Both doors: the identity is one per address whatever the actor, so a sign-up at the admin's door (the invite's acceptance
       // uses it) holds a customer's address just as the customer's does (password-rules.ts for the length).
       matcher: "/auth/:actor_type/:auth_provider/register",
       method: "POST",
-      middlewares: [atEitherDoor(signUpAttempts), atEitherDoor(requireLongPassword), atEitherDoor(unasImportedSignUp)],
+      middlewares: [atEitherDoor(signUpAttempts), atEitherDoor(requireLongPassword), atEitherDoor(oneSpellingOfAddress("email", { signUp: true })), atEitherDoor(unasImportedSignUp)],
     },
     {
       matcher: "/auth/:actor_type/:auth_provider/update",
@@ -708,6 +719,12 @@ export default defineMiddlewares({
       matcher: "/store/customers/me/password",
       method: "POST",
       middlewares: [validateAndTransformBody(StoreChangePassword)],
+    },
+    {
+      // the mailed link that confirms the account's address (task megerositett-cim); the stock /store/customers/me* middleware requires the session
+      matcher: "/store/customers/me/address-confirmation/confirm",
+      method: "POST",
+      middlewares: [validateAndTransformBody(StorePostAddressConfirm)],
     },
     {
       // the customer's own account deletion (Balázs's mail text 4, 2026-12-17)

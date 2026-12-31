@@ -249,10 +249,6 @@ export const en: Dictionary = {
         title: "Sign in",
         description: "Sign in to see your orders, addresses and invoices.",
         mobileDescription: "Sign in to see your orders and invoices.",
-        verificationStart:
-          "This e-mail address has to be verified before you can sign in:",
-        verificationEnd:
-          "The verification e-mail is not set up yet, so please contact us.",
         email: "Email",
         emailTitle: "Enter a valid e-mail address.",
         password: "Password",
@@ -337,15 +333,27 @@ export const en: Dictionary = {
         failed:
           "Google sign-in did not work just now. Try again, or sign in with your password.",
       },
-      verify: {
-        title: "Verifying your e-mail address",
-        verifying: "Verifying your e-mail address...",
-        success: "Your e-mail address is verified. You can sign in now.",
-        failure:
-          "This verification link is invalid or has expired. Sign in to ask for a new verification e-mail.",
-        signIn: "Sign in",
-        metaTitle: "Confirm your e-mail address",
-        metaDescription: "Confirm your e-mail address to finish registering.",
+      // the mailed link that confirms the account's address, and the account's band until then
+      address: {
+        title: "Confirm your e-mail address",
+        question: "Confirm that this e-mail address is yours.",
+        button: "Confirm",
+        signIn:
+          "Sign in to your account first, then you can confirm your e-mail address.",
+        signInButton: "Sign in",
+        done: "Thank you, your e-mail address is confirmed. Any points you are due are in your account.",
+        invalid:
+          "This link is not valid, has expired, or belongs to another account. You can ask for a new e-mail in your account.",
+        failed:
+          "We could not confirm it just now. Please try again a little later.",
+        toAccount: "Go to my account",
+        band: "Confirm your e-mail address with the link in our e-mail. We credit your points after that. If you do not have the e-mail, ask for it here.",
+        resend: "Send me the e-mail",
+        sent: "The e-mail will reach you shortly. Please check your spam folder too.",
+        already: "Your e-mail address is already confirmed.",
+        tooMany: "We cannot send more e-mails to this address today.",
+        sendFailed:
+          "We could not send the e-mail just now. Please try again a little later.",
       },
       loginMetaDescription: "Sign in to your {store} account.",
     },

@@ -4,6 +4,7 @@ import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/frame
 import { TOO_MANY_ATTEMPTS, passwordChangeAttempts } from "../../../../attempt-limits"
 import { deleteCustomerAccount } from "../../../../../workflows/utils/account-deletion/delete-account"
 import { accountDeletionDeps } from "../../../../../workflows/utils/account-deletion/deps"
+import { addressKnown } from "../../../../../workflows/utils/customer-address/known-address"
 import { notifyCustomerDeleted } from "../../../../../workflows/utils/webshop-mail/account-mails"
 import { customerNameOf } from "../../../../../workflows/utils/webshop-mail/facts"
 import { StoreDeleteAccountType } from "./validators"
@@ -53,11 +54,20 @@ export const POST = async (req: MedusaStoreRequest<StoreDeleteAccountType>, res:
     }
   }
 
+  // read before the deletion empties the row: an address nobody confirmed gets no mail about the account (task megerositett-cim)
+  const known = await addressKnown(
+    req.scope,
+    await req.scope.resolve(Modules.CUSTOMER).retrieveCustomer(customerId, { select: ["id", "email", "metadata"], withDeleted: true })
+  )
   const result = await deleteCustomerAccount(customerId, accountDeletionDeps(req.scope))
   const logger = req.scope.resolve(ContainerRegistrationKeys.LOGGER) as { info(message: string): void }
   logger.info(
     `Fiók törlése: ${customerId} (hűségpont ${result.loyaltyForfeited} megszűnt, hírlevél ${result.newsletterLeft ? "leiratkozva" : "nem volt feliratkozva"}, belépés ${result.authIdentitiesDeleted} törölve, ${result.authIdentitiesUnlinked} leválasztva, fiók-levél ${result.mailsScrubbed} ürítve, OS ${result.os})`
   )
+  if (!known) {
+    res.json({ deleted: true })
+    return
+  }
   // the mail of the deletion (Balázs's UNAS text 4): to the address read BEFORE the deletion; it never throws, the deletion stands
   const mail = await notifyCustomerDeleted(req.scope, { customer_id: customerId, email: result.email, name: (locale) => customerNameOf(result, locale), language: result.language })
   if (!mail.sent && mail.reason !== "switch_off" && mail.reason !== "mail_off")

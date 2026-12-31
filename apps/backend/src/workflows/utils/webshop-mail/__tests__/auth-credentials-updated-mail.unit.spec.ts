@@ -1,11 +1,19 @@
 import authCredentialsUpdatedMail, { config } from "../../../../subscribers/auth-credentials-updated-mail"
 
 const notifyPasswordChanged = jest.fn()
-jest.mock("../account-mails", () => ({ notifyPasswordChanged: (...args: unknown[]) => notifyPasswordChanged(...args) }))
+const loadAccountByEmail = jest.fn()
+jest.mock("../account-mails", () => ({
+  notifyPasswordChanged: (...args: unknown[]) => notifyPasswordChanged(...args),
+  loadAccountByEmail: (...args: unknown[]) => loadAccountByEmail(...args),
+}))
+const confirmAddress = jest.fn()
+jest.mock("../../customer-address/settle-address", () => ({ confirmAddress: (...args: unknown[]) => confirmAddress(...args) }))
 
 /*
   WHAT TURNS THIS RED (card cdb171a9). A notice for an ADMIN user's reset or another provider's credentials (a customer's mailbox told about something it did not
   do); a notice with no address to send it to; the subscriber on a wrong event; a lookup that throws taking the event down or logging an address.
+  AND (task megerositett-cim): a finished reset not confirming the account's address, or confirming it after the notice; another account's address
+  confirmed by it (the identity's address and the account's are not one); a failed confirmation followed by the notice.
 */
 const identity = (over: Record<string, unknown> = {}) => ({
   app_metadata: { customer_id: "cus_1" },
@@ -20,6 +28,8 @@ const run = (data: Record<string, unknown>) => authCredentialsUpdatedMail({ even
 beforeEach(() => {
   notifyPasswordChanged.mockReset().mockResolvedValue({ sent: true })
   auth.retrieveAuthIdentity.mockReset().mockResolvedValue(identity())
+  loadAccountByEmail.mockReset().mockResolvedValue({ id: "cus_1" })
+  confirmAddress.mockReset().mockResolvedValue("settled")
   warnings.length = 0
 })
 
@@ -35,6 +45,32 @@ describe("the finished password reset's notice", () => {
     expect(notifyPasswordChanged.mock.calls[0][1]).toMatchObject({ email: "marta@example.hu", changed_at: expect.any(Number) })
   })
 
+  it("the address is confirmed first, by its owner taking the account over; then the notice", async () => {
+    const order: string[] = []
+    confirmAddress.mockImplementation(async () => void order.push("confirm"))
+    notifyPasswordChanged.mockImplementation(async () => void order.push("notice"))
+    await run({ auth_identity_id: "authid_1", provider: "emailpass" })
+    expect(confirmAddress).toHaveBeenCalledWith(container, "cus_1", { takesOver: true })
+    expect(order).toEqual(["confirm", "notice"])
+  })
+
+  it.each([
+    ["the address is another account's", { id: "cus_other" }],
+    ["no account has the address", null],
+  ])("%s: nothing is confirmed", async (_name, found) => {
+    loadAccountByEmail.mockResolvedValue(found)
+    await run({ auth_identity_id: "authid_1", provider: "emailpass" })
+    expect(confirmAddress).not.toHaveBeenCalled()
+  })
+
+  it("a confirmation that fails is logged and sends no notice", async () => {
+    confirmAddress.mockRejectedValue(new Error("marta@example.hu"))
+    await run({ auth_identity_id: "authid_1", provider: "emailpass" })
+    expect(notifyPasswordChanged).not.toHaveBeenCalled()
+    expect(warnings).toEqual([expect.stringContaining("the address was not confirmed")])
+    expect(warnings[0]).not.toContain("marta")
+  })
+
   it.each([
     ["another provider's credentials", { auth_identity_id: "authid_1", provider: "google" }, identity()],
     ["no identity id", { provider: "emailpass" }, identity()],
@@ -44,6 +80,7 @@ describe("the finished password reset's notice", () => {
     auth.retrieveAuthIdentity.mockResolvedValue(found)
     await run(data)
     expect(notifyPasswordChanged).not.toHaveBeenCalled()
+    expect(confirmAddress).not.toHaveBeenCalled()
   })
 
   it("a lookup that throws is a log line with the error kind, never an address, and no throw", async () => {

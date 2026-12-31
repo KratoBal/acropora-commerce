@@ -37,12 +37,34 @@ export const usableLinkSecret = (secret: string): boolean =>
   typeof secret === "string" && secret.length >= MIN_LINK_SECRET_LENGTH && secret !== MEDUSA_DEFAULT_SECRET
 
 /** The signing key derived from the shop's secret for this purpose only. */
-export const linkTokenKey = (secret: string): Buffer =>
-  Buffer.from(hkdfSync("sha256", secret, "", LINK_TOKEN_KEY_INFO, 32))
+export const linkTokenKey = (secret: string, info: string = LINK_TOKEN_KEY_INFO): Buffer =>
+  Buffer.from(hkdfSync("sha256", secret, "", info, 32))
 
 const b64 = (buf: Buffer) => buf.toString("base64url")
-const sign = (body: string, secret: string) =>
-  b64(createHmac("sha256", linkTokenKey(secret)).update(body).digest())
+const sign = (body: string, secret: string, info: string) =>
+  b64(createHmac("sha256", linkTokenKey(secret, info)).update(body).digest())
+
+/** A payload and its signature under the key of one purpose (`info`). The caller has checked the secret (`usableLinkSecret`). */
+export const signPayload = (data: Record<string, unknown>, secret: string, info: string): string => {
+  const body = b64(Buffer.from(JSON.stringify(data)))
+  return `${body}.${sign(body, secret, info)}`
+}
+
+/** What a well-signed token of this purpose holds, or `null` (a bad signature or shape, no usable secret). The caller checks the fields. Never throws. */
+export const openSigned = (token: unknown, secret: string, info: string): Record<string, unknown> | null => {
+  try {
+    if (!usableLinkSecret(secret) || typeof token !== "string") return null
+    const [body, signature, extra] = token.split(".")
+    if (!body || !signature || extra !== undefined) return null
+    const expected = Buffer.from(sign(body, secret, info))
+    const given = Buffer.from(signature)
+    if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null
+    const data: unknown = JSON.parse(Buffer.from(body, "base64url").toString("utf8"))
+    return data && typeof data === "object" ? (data as Record<string, unknown>) : null
+  } catch {
+    return null
+  }
+}
 
 export const signLinkToken = (
   payload: LinkTokenPayload,
@@ -50,16 +72,11 @@ export const signLinkToken = (
   now: number = Date.now()
 ): string => {
   if (!usableLinkSecret(secret)) throw new Error("no usable secret to sign the link token with")
-  const body = b64(
-    Buffer.from(
-      JSON.stringify({
-        ...payload,
-        purpose: LINK_TOKEN_PURPOSE,
-        exp: now + LINK_TOKEN_MINUTES * 60_000,
-      } satisfies Signed)
-    )
+  return signPayload(
+    { ...payload, purpose: LINK_TOKEN_PURPOSE, exp: now + LINK_TOKEN_MINUTES * 60_000 } satisfies Signed,
+    secret,
+    LINK_TOKEN_KEY_INFO
   )
-  return `${body}.${sign(body, secret)}`
 }
 
 /** The payload of a valid, unexpired token of this purpose, or `null` (a bad signature, a bad shape, another purpose, expired). Never throws. */
@@ -68,25 +85,16 @@ export const verifyLinkToken = (
   secret: string,
   now: number = Date.now()
 ): LinkTokenPayload | null => {
-  try {
-    if (!usableLinkSecret(secret) || typeof token !== "string") return null
-    const [body, signature, extra] = token.split(".")
-    if (!body || !signature || extra !== undefined) return null
-    const expected = Buffer.from(sign(body, secret))
-    const given = Buffer.from(signature)
-    if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null
-    const data = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as Partial<Signed>
-    if (
-      data.purpose !== LINK_TOKEN_PURPOSE ||
-      typeof data.exp !== "number" ||
-      data.exp < now ||
-      typeof data.authIdentityId !== "string" ||
-      typeof data.customerId !== "string" ||
-      typeof data.email !== "string"
-    )
-      return null
-    return { authIdentityId: data.authIdentityId, customerId: data.customerId, email: data.email }
-  } catch {
+  const data = openSigned(token, secret, LINK_TOKEN_KEY_INFO) as Partial<Signed> | null
+  if (
+    !data ||
+    data.purpose !== LINK_TOKEN_PURPOSE ||
+    typeof data.exp !== "number" ||
+    data.exp < now ||
+    typeof data.authIdentityId !== "string" ||
+    typeof data.customerId !== "string" ||
+    typeof data.email !== "string"
+  )
     return null
-  }
+  return { authIdentityId: data.authIdentityId, customerId: data.customerId, email: data.email }
 }

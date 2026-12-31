@@ -34,7 +34,8 @@ import { StoreDeleteAccount } from "../validators"
 /**
  * THE CUSTOMER DELETES ONLY THEIR OWN ACCOUNT, ONLY WITH THE WORD, AND WITH THE PASSWORD WHEN THERE IS ONE. What must fail: a deletion without
  * the confirmation word; a password account deleted without its password, or with a wrong one, or with a password that checks out for ANOTHER
- * identity; the customer taken from anywhere but the session; a Google account (no password) refused; the route missing its body validation.
+ * identity; the customer taken from anywhere but the session; a Google account (no password) refused; the route missing its body validation;
+ * a mail to an address nobody has confirmed (task megerositett-cim), or the address judged after the deletion emptied it.
  */
 type Identity = { authId: string; email: string; password: string }
 const PASSWORD_IDENTITIES: Identity[] = [{ authId: "authid_pw", email: "a@example.hu", password: "titok-a" }]
@@ -42,8 +43,9 @@ const PASSWORD_IDENTITIES: Identity[] = [{ authId: "authid_pw", email: "a@exampl
 function request(
   authIdentityId: string | undefined,
   body: { confirmation: string; password?: string },
-  options: { checkReturnsId?: string } = {}
+  options: { checkReturnsId?: string; metadata?: Record<string, unknown> | null } = {}
 ) {
+  const metadata = options.metadata === undefined ? { acropora_verified_email: "a@example.hu" } : options.metadata
   const auth = {
     listProviderIdentities: async (filter: { auth_identity_id?: string; provider?: string }) =>
       PASSWORD_IDENTITIES.filter((i) => i.authId === filter.auth_identity_id && filter.provider === "emailpass").map((i) => ({
@@ -61,6 +63,9 @@ function request(
     scope: {
       resolve: (key: string) => {
         if (key === Modules.AUTH) return auth
+        // as it stands before the deletion: afterwards the row has no address to judge
+        if (key === Modules.CUSTOMER)
+          return { retrieveCustomer: async (id: string) => ({ id, email: deletion.calls.length ? null : "a@example.hu", metadata }) }
         if (key === ContainerRegistrationKeys.LOGGER) return { info: () => undefined, warn: () => undefined }
         throw new Error(`unexpected resolve ${key}`)
       },
@@ -96,6 +101,18 @@ describe("POST /store/customers/me/delete", () => {
     // the parts are put in the order of the notice's language by the sender
     const { name } = mails.calls[0] as { name: (locale: "hu" | "en") => string | null }
     expect([name("hu"), name("en")]).toEqual(["Teszt Anna", "Anna Teszt"])
+  })
+
+  it("an account whose address nobody has confirmed is deleted too, without a mail to that address; an imported one with it", async () => {
+    const unknown = request("authid_google", { confirmation: "TÖRLÉS" }, { metadata: null })
+    await POST(unknown.req as never, unknown.res as never)
+    expect(unknown.res.body).toEqual({ deleted: true })
+    expect(deletion.calls).toEqual(["cus_session"])
+    expect(mails.calls).toEqual([])
+    deletion.calls = []
+    const old = request("authid_google", { confirmation: "TÖRLÉS" }, { metadata: { unas_identity: "imported" } })
+    await POST(old.req as never, old.res as never)
+    expect(mails.calls).toHaveLength(1)
   })
 
   it.each([

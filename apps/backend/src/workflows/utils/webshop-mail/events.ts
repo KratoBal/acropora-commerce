@@ -226,7 +226,7 @@ export const mailEventState = async (
 const settingsOf = (container: MedusaContainer) => container.resolve<CommerceSettingsService>(COMMERCE_SETTINGS_MODULE)
 
 /**
- * Is a template's event on? A template that is in no event is on (it is not switchable). A read that fails is NOT a reason to stop a mail that was going:
+ * Is a template's event on? A template that is in no event is on (it is not switchable). The address confirmation (`address-confirm`) is such on purpose: without it no account could get its points. A read that fails is NOT a reason to stop a mail that was going:
  * the event then keeps its environment default (the safe direction for a mail with an environment switch is "off", and `mailEventState` gives exactly that).
  */
 export const mailEventEnabledForTemplate = async (

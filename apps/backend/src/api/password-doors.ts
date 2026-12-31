@@ -72,3 +72,36 @@ export const hideAdminPassword = async (req: MedusaRequest, _res: MedusaResponse
   if (owner?.user_id && !owner.customer_id) body.password = randomBytes(32).toString("base64url")
   next()
 }
+
+/**
+ * ONE ADDRESS, ONE SPELLING. The stock password provider keeps an address as it was typed, the customer record in lower case, so `Nev@x.hu` and
+ * `nev@x.hu` are two passwords for one mailbox, and a password under one spelling is not found from the other. Every new password identity is
+ * therefore made in lower case, and a sign-in or a reset asks for the lower-case one. AN IDENTITY MADE BEFORE THIS under another spelling still
+ * works as it is typed: it is looked for first (one read, only when the address has a capital letter).
+ */
+export const oneSpellingOfAddress =
+  (field: "email" | "identifier", { signUp = false }: { signUp?: boolean } = {}): Guard =>
+  async (req, _res, next) => {
+    const body = req.body as Record<string, unknown> | undefined
+    const typed = body?.[field]
+    if (typeof typed !== "string") return next()
+    const one = typed.trim().toLowerCase()
+    if (one === typed) return next()
+    if (!signUp) {
+      const [asTyped] = await req.scope
+        .resolve(Modules.AUTH)
+        .listProviderIdentities({ provider: PASSWORD_PROVIDER, entity_id: typed }, { select: ["id"] })
+      if (asTyped) return next()
+    }
+    body![field] = one
+    next()
+  }
+
+/**
+ * MEDUSA'S OWN ADDRESS VERIFICATION IS CLOSED: it would have the shop mail a code to any address on request, and the shop confirms an address in
+ * its own way (known-address.ts). Mounted without a method, every sub-path below it.
+ */
+export const closeVerificationDoors = (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => {
+  if (req.method === "OPTIONS") return next()
+  res.status(404).json({ type: "not_found", message: "Not found" })
+}

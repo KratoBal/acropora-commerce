@@ -2,6 +2,8 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { createCustomerAccountWorkflow } from "@medusajs/medusa/core-flows"
 
+import { VERIFIED_EMAIL_METADATA_KEY, addressConfirmed } from "../customer-address/known-address"
+import { confirmAddress } from "../customer-address/settle-address"
 import { STOREFRONT_LOCALE_KEY } from "../order-locale"
 import type { GoogleLoginDeps } from "./complete"
 import { signLinkToken, usableLinkSecret } from "./link-token"
@@ -19,22 +21,25 @@ export const googleLoginSecret = (scope: MedusaContainer): string => {
 export const googleLoginDeps = (scope: MedusaContainer): GoogleLoginDeps => {
   const authModule = scope.resolve(Modules.AUTH)
   const customerModule = scope.resolve(Modules.CUSTOMER)
+  const pg = scope.resolve(ContainerRegistrationKeys.PG_CONNECTION) as unknown as {
+    raw(sql: string, bindings: unknown[]): Promise<{ rows?: { id: string; app_metadata: Record<string, unknown> | null }[] }>
+  }
   return {
     retrieveAuthIdentity: (id) =>
       authModule.retrieveAuthIdentity(id, { relations: ["provider_identities"] }) as never,
     updateAuthIdentity: (data) => authModule.updateAuthIdentities(data),
-    listPasswordIdentities: async (email) =>
-      (await authModule.listProviderIdentities(
-        { provider: "emailpass", entity_id: email },
-        { relations: ["auth_identity"] }
-      )) as never,
-    isVerified: async (id, entityId) =>
+    // the auth module filters no JSON field (account-deletion/deps.ts reads the same way)
+    listPasswordIdentitiesOf: async (customerId) =>
       (
-        await authModule.listAuthVerifications(
-          { auth_identity_id: id, entity_id: entityId },
-          { select: ["id", "verified_at"] }
+        await pg.raw(
+          `SELECT ai.id, ai.app_metadata FROM auth_identity ai
+            WHERE ai.deleted_at IS NULL AND ai.app_metadata->>'customer_id' = ?
+              AND EXISTS (SELECT 1 FROM provider_identity pi WHERE pi.auth_identity_id = ai.id AND pi.provider = 'emailpass' AND pi.deleted_at IS NULL)`,
+          [customerId]
         )
-      ).some((v) => !!v.verified_at),
+      ).rows ?? [],
+    isAddressConfirmed: (customer) => addressConfirmed(scope, customer),
+    confirmAddress: (id, options) => confirmAddress(scope, id, options),
     deleteAuthIdentities: (ids) => authModule.deleteAuthIdentities(ids),
     listCustomersByEmail: async (email) =>
       (await customerModule.listCustomers(
@@ -53,7 +58,10 @@ export const googleLoginDeps = (scope: MedusaContainer): GoogleLoginDeps => {
             first_name: input.first_name,
             last_name: input.last_name,
             // Hungarian is the absence of the key, as for every account made before it
-            ...(input.locale === "en" ? { metadata: { [STOREFRONT_LOCALE_KEY]: input.locale } } : {}),
+            metadata: {
+              ...(input.locale === "en" ? { [STOREFRONT_LOCALE_KEY]: input.locale } : {}),
+              ...(input.address_confirmed ? { [VERIFIED_EMAIL_METADATA_KEY]: input.email.trim().toLowerCase() } : {}),
+            },
           },
         },
       })
