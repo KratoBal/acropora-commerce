@@ -117,6 +117,15 @@ describe("GET /admin/order-overview", () => {
     expect([sent[0].count, sent[0].offset, sent[0].limit]).toEqual([27, 6, 3])
   })
 
+  it("asked for several by id, reads those only, in the order asked for", async () => {
+    const { promise, graphCalls, sent, asked } = run({ order_ids: "order_3,order_1", limit: "50" })
+    await promise
+    expect(asked).toEqual([])
+    expect(graphCalls[0].filters).toEqual({ id: ["order_3", "order_1"] })
+    expect(sent[0].orders.map((row: any) => row.id)).toEqual(["order_3", "order_1"])
+    expect(sent[0].count).toBe(2)
+  })
+
   it("with none of them, answers an empty page and does not read every order instead", async () => {
     const { promise, graphCalls, sent } = run({ view: "current" }, { ids: [], count: 0 })
     await promise
@@ -125,7 +134,7 @@ describe("GET /admin/order-overview", () => {
   })
 
   it("a malformed query is refused, not read as the defaults", async () => {
-    for (const query of [{ limit: "0" }, { limit: "500" }, { offset: "-1" }, { status: "x" }, { order_id: "cus_1" }, { order_id: "" }, { view: "open" }, { view: "current", order_id: "order_1" }]) {
+    for (const query of [{ limit: "0" }, { limit: "500" }, { offset: "-1" }, { status: "x" }, { order_id: "cus_1" }, { order_id: "" }, { view: "open" }, { view: "current", order_id: "order_1" }, { order_ids: "" }, { order_ids: "order_1,cus_1" }, { order_ids: "order_1", view: "current" }, { order_ids: "order_1", order_id: "order_1" }, { order_ids: Array.from({ length: 101 }, (_, i) => `order_${i}`).join(",") }]) {
       const { promise, sent } = run(query)
       await expect(promise).rejects.toMatchObject({ type: MedusaError.Types.INVALID_DATA })
       expect(sent).toEqual([])

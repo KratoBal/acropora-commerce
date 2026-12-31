@@ -76,14 +76,16 @@ const plain = (order: any) => ({
 
 export const medusaOrderQueryLoader = (
   scope: MedusaContainer,
-  page: { limit: number; offset: number; order_id?: string; view?: "current" }
+  page: { limit: number; offset: number; order_id?: string; order_ids?: string[]; view?: "current" }
 ): OrderQueryLoader => {
   const query = scope.resolve(ContainerRegistrationKeys.QUERY)
   const statuses = scope.resolve<OrderBusinessStatusModuleService>(ORDER_BUSINESS_STATUS_MODULE)
   return {
     loadPage: async () => {
-      if (page.view === "current") {
-        const { ids, count } = await currentOrderIds(scope, page)
+      if (page.view === "current" || page.order_ids) {
+        const { ids, count } = page.order_ids
+          ? { ids: page.order_ids, count: page.order_ids.length }
+          : await currentOrderIds(scope, page)
         const { data } = ids.length
           ? await query.graph({
               entity: "order",
