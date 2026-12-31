@@ -53,10 +53,11 @@ const kosarNyers = (modok: unknown[] = []) =>
     currency_code: "huf",
   }) as unknown as HttpTypes.StoreCart
 
-const rajzol = (k = kosar()) =>
+const rajzol = (k = kosar(), rendelesre = false) =>
   render(
     <Shipping
       cart={k}
+      rendelesre={rendelesre}
       availableShippingMethods={[
         mod("so-mpl-haz", "MPL házhozszállítás"),
         mod("so-mpl-pp", "MPL Postapont"),
@@ -95,6 +96,17 @@ describe("az MPL a szállítási lépésben", () => {
     for (const sor of sorok.slice(0, 2))
       expect(sor.textContent).toContain("1–2 munkanap")
     expect(sorok[2].textContent).not.toMatch(/munkanap/)
+  })
+
+  // barracuda, 614870b9: rendelésre jövő tétel mellett egyik sor sem ígér napot, az érkezésről értesítést ír
+  it("rendelésre jövő tételnél a ház és a Postapont sora nem ígér napot", () => {
+    rajzol(kosar(), true)
+    for (const sor of screen
+      .getAllByTestId("delivery-option-radio")
+      .slice(0, 2)) {
+      expect(sor.textContent).not.toMatch(/munkanap/)
+      expect(sor.textContent).toContain("az érkezésről értesítünk")
+    }
   })
 
   it("a Postapont és az automata választót nyit, a házhozszállítás nem", () => {

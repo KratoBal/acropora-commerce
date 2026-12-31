@@ -629,11 +629,12 @@ const Shipping: React.FC<ShippingProps> = ({
         ...szallitasiSor(
           mplPont.kind === "locker" ? "mplAutomata" : "mplPostapont",
           t,
+          rendelesre,
         ),
         logo: null,
       }
     if (mplHomeOptions.some((o) => o.option_id === optionId))
-      return { ...szallitasiSor("mplHaz", t), logo: null }
+      return { ...szallitasiSor("mplHaz", t, rendelesre), logo: null }
     return null
   }
 
