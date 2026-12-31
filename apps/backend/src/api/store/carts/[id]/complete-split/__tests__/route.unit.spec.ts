@@ -9,9 +9,9 @@ jest.mock("../../../../../../workflows/utils/split-completion-operations", () =>
     (splitCompletionOperations as any)(...args),
 }))
 
-const soldUniqueLinesOfCart = jest.fn()
+const shortageOfCart = jest.fn()
 jest.mock("../../../../../../workflows/utils/sold-lines-of-cart", () => ({
-  soldUniqueLinesOfCart: (...args: unknown[]) => soldUniqueLinesOfCart(...args),
+  shortageOfCart: (...args: unknown[]) => shortageOfCart(...args),
 }))
 
 const resolveCartShippingClass = jest.fn(async () => ({ split_line_ids: [] as string[] }))
@@ -54,7 +54,7 @@ const call = async (env: Record<string, string>) => {
 }
 
 beforeEach(() => {
-  soldUniqueLinesOfCart.mockReset()
+  shortageOfCart.mockReset()
   completeSplitCart.mockReset()
   splitCompletionOperations.mockClear()
 })
@@ -173,17 +173,25 @@ describe("POST /store/carts/:id/complete-split", () => {
 
     it("names the sold unique pieces in the error's message, after the code", async () => {
       completeSplitCart.mockRejectedValue(shortage())
-      soldUniqueLinesOfCart.mockResolvedValue([{ title: "WYSIWYG Acropora", handle: "wysiwyg-acropora" }])
+      shortageOfCart.mockResolvedValue({ sold: [{ title: "WYSIWYG Acropora", handle: "wysiwyg-acropora" }], short: [] })
       const error = await attempt()
       expect(error).toBeInstanceOf(MedusaError)
       expect(error!.message).toBe('unique_piece_sold:[{"title":"WYSIWYG Acropora","handle":"wysiwyg-acropora"}]')
-      expect(soldUniqueLinesOfCart.mock.calls[0]![1]).toBe("cart_1")
+      expect(shortageOfCart.mock.calls[0]![1]).toBe("cart_1")
     })
 
-    it("a shortage on no unique piece goes on unchanged (the generic sentence stays)", async () => {
+    it("names the products there is not enough of, when no unique piece is the shortage", async () => {
+      completeSplitCart.mockRejectedValue(shortage())
+      shortageOfCart.mockResolvedValue({ sold: [], short: [{ title: "Korallsó 20 kg" }] })
+      const error = await attempt()
+      expect(error).toBeInstanceOf(MedusaError)
+      expect(error!.message).toBe('not_enough_stock:[{"title":"Korallsó 20 kg"}]')
+    })
+
+    it("a shortage that cannot be named goes on unchanged (the generic sentence stays)", async () => {
       const original = shortage()
       completeSplitCart.mockRejectedValue(original)
-      soldUniqueLinesOfCart.mockResolvedValue([])
+      shortageOfCart.mockResolvedValue({ sold: [], short: [] })
       expect(await attempt()).toBe(original)
     })
 
@@ -191,7 +199,7 @@ describe("POST /store/carts/:id/complete-split", () => {
       const other = new Error("boom")
       completeSplitCart.mockRejectedValue(other)
       expect(await attempt()).toBe(other)
-      expect(soldUniqueLinesOfCart).not.toHaveBeenCalled()
+      expect(shortageOfCart).not.toHaveBeenCalled()
     })
   })
 })

@@ -7,8 +7,8 @@ import {
 } from "../../../../../workflows/utils/payment-providers"
 import { completeSplitCart } from "../../../../../workflows/utils/split-completion"
 import { splitCompletionOperations } from "../../../../../workflows/utils/split-completion-operations"
-import { isInsufficientInventory, soldMessage } from "../../../../../workflows/utils/sold-lines"
-import { soldUniqueLinesOfCart } from "../../../../../workflows/utils/sold-lines-of-cart"
+import { isInsufficientInventory, soldMessage, notEnoughMessage } from "../../../../../workflows/utils/sold-lines"
+import { shortageOfCart } from "../../../../../workflows/utils/sold-lines-of-cart"
 import { resolveShippingOptionRoleBindings } from "../../../../../workflows/utils/shipping-option-roles"
 import {
   GIFT_CARD_MIXED_CART_MESSAGE,
@@ -87,12 +87,14 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
       typeof paymentIntent === "string" && paymentIntent ? { paymentIntent } : undefined
     )
   } catch (error) {
-    // A unique piece sold while it was in the cart (V2.5): name it, so the storefront can say so. Any other failure goes on
-    // unchanged, and so does a shortage that is not on a unique piece.
+    // A shortage is named, so the storefront can say so: a unique piece sold while it was in the cart (V2.5), else the
+    // products there is not enough of (card 1451a856). Any other failure goes on unchanged.
     if (isInsufficientInventory(error)) {
-      const sold = await soldUniqueLinesOfCart(req.scope, cartId)
+      const { sold, short } = await shortageOfCart(req.scope, cartId)
       if (sold.length > 0)
         throw new MedusaError(MedusaError.Types.NOT_ALLOWED, soldMessage(sold))
+      if (short.length > 0)
+        throw new MedusaError(MedusaError.Types.NOT_ALLOWED, notEnoughMessage(short))
     }
     throw error
   }

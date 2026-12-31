@@ -20,6 +20,10 @@ const giftCardPlaceable = jest.fn(async (_cartId: string, _container: unknown) =
 jest.mock("../../utils/gift-card-purchase-guards", () => ({
   assertGiftCardCartPlaceable: (cartId: string, container: unknown) => giftCardPlaceable(cartId, container),
 }))
+const productsInStock = jest.fn(async (_container: unknown, _cartId: string) => undefined)
+jest.mock("../../utils/sold-lines-of-cart", () => ({
+  assertProductsInStock: (container: unknown, cartId: string) => productsInStock(container, cartId),
+}))
 jest.mock("../../utils/locker-rule", () => ({ assertCartPointsFitLocker: async () => undefined }))
 jest.mock("../../utils/assert-card-share", () => ({ assertCardShare: async () => undefined }))
 jest.mock("../../utils/cod-fee-reconciliation", () => ({ assertCashOnDeliveryFeeMatchesPayment: () => undefined }))
@@ -73,6 +77,15 @@ describe("the complete-cart hook and the payment offer", () => {
   it("an offered provider is placed, and then the redemptions run", async () => {
     await expect(run(cartWith("pp_stripe_stripe"))).resolves.toBeDefined()
     expect(calls).toEqual(["redeem-loyalty", "redeem-gift"])
+  })
+
+  // 1451a856: Medusa checks the stock line by line; the sum per product is asked on every placement, before anything is taken
+  it("the stock sum per product is asked with the cart, and its refusal stops the placement before the redemptions", async () => {
+    productsInStock.mockClear()
+    productsInStock.mockRejectedValueOnce(new Error("not_enough_stock:[]"))
+    await expect(run(cartWith("pp_stripe_stripe"))).rejects.toThrow("not_enough_stock")
+    expect(productsInStock.mock.calls[0]![1]).toBe("cart_1")
+    expect(calls).toEqual([])
   })
 
   // fc2b3d19: a gift-card cart's rule (nothing beside it, no gift card or points) is asked on every placement, before anything is taken

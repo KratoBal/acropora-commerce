@@ -5,10 +5,12 @@ import {
   isUniquePiece,
   SOLD_UNIQUE_CODE,
   soldMessage,
+  notEnoughMessage,
+  shortProducts,
   soldUniqueLines,
   type CartLineFacts,
 } from "../sold-lines"
-import { soldUniqueLinesOfCart } from "../sold-lines-of-cart"
+import { assertProductsInStock, shortageOfCart } from "../sold-lines-of-cart"
 
 /*
   WHAT TURNS THIS RED (V2.5). A shortage mistaken for any other 400 (or missed); an ordinary product named as "sold"; a line that
@@ -93,9 +95,18 @@ describe("soldMessage", () => {
   })
 })
 
-describe("soldUniqueLinesOfCart (the Medusa wiring, with a fake container)", () => {
-  const scope = (opts: { stock: Record<string, boolean>; manage?: boolean; backorder?: boolean; cartItems?: unknown[] }) => {
-    const confirm = jest.fn(async (itemId: string) => opts.stock[itemId] ?? true)
+describe("shortageOfCart (the Medusa wiring, with a fake container)", () => {
+  const scope = (opts: {
+    stock: Record<string, boolean>
+    manage?: boolean
+    backorder?: boolean
+    cartItems?: unknown[]
+    /** how many pieces there are of every item: then the asked quantity decides */
+    available?: number
+  }) => {
+    const confirm = jest.fn(async (itemId: string, _locations: unknown, quantity: number) =>
+      opts.available === undefined ? (opts.stock[itemId] ?? true) : quantity <= opts.available
+    )
     const graph = jest.fn(async (q: { entity: string; filters: { id: string } }) => {
       if (q.entity === "cart")
         return {
@@ -142,7 +153,7 @@ describe("soldUniqueLinesOfCart (the Medusa wiring, with a fake container)", () 
 
   it("names the unique piece whose inventory the module does not cover, asking over the channel's locations", async () => {
     const { container, confirm } = scope({ stock: { iitem_1: false } })
-    const sold = await soldUniqueLinesOfCart(container, "cart_1")
+    const { sold } = await shortageOfCart(container, "cart_1")
     expect(sold).toEqual([{ title: "WYSIWYG Acropora", handle: "wysiwyg-acropora" }])
     expect(confirm).toHaveBeenCalledWith("iitem_1", ["sloc_1"], 1)
     // the ordinary line is never asked about
@@ -150,13 +161,48 @@ describe("soldUniqueLinesOfCart (the Medusa wiring, with a fake container)", () 
   })
 
   it("names nothing while the piece still has stock, or when the variant manages no stock or allows backorder", async () => {
-    expect(await soldUniqueLinesOfCart(scope({ stock: {} }).container, "cart_1")).toEqual([])
-    expect(await soldUniqueLinesOfCart(scope({ stock: { iitem_1: false }, manage: false }).container, "cart_1")).toEqual([])
-    expect(await soldUniqueLinesOfCart(scope({ stock: { iitem_1: false }, backorder: true }).container, "cart_1")).toEqual([])
+    const none = { sold: [], short: [] }
+    expect(await shortageOfCart(scope({ stock: {} }).container, "cart_1")).toEqual(none)
+    expect(await shortageOfCart(scope({ stock: { iitem_1: false }, manage: false }).container, "cart_1")).toEqual(none)
+    expect(await shortageOfCart(scope({ stock: { iitem_1: false }, backorder: true }).container, "cart_1")).toEqual(none)
+  })
+
+  it("refuses the placement when a product on two lines is over the stock, and asks nothing for single lines", async () => {
+    const twice = { quantity: 2, title: "Pumpa", product_handle: "pumpa", variant_id: "var_2", product: { metadata: {} } }
+    const over = scope({ stock: {}, cartItems: [twice, twice], available: 3 })
+    await expect(assertProductsInStock(over.container, "cart_1")).rejects.toThrow('not_enough_stock:[{"title":"Pumpa"}]')
+
+    const fits = scope({ stock: {}, cartItems: [twice, twice], available: 4 })
+    await expect(assertProductsInStock(fits.container, "cart_1")).resolves.toBeUndefined()
+
+    const single = scope({ stock: {}, available: 0 })
+    await assertProductsInStock(single.container, "cart_1")
+    expect(single.confirm).not.toHaveBeenCalled()
+  })
+
+  it("names a product whose two lines ask for more together than there is, once", async () => {
+    const twice = { quantity: 2, title: "Pumpa", product_handle: "pumpa", variant_id: "var_2", product: { metadata: {} } }
+    const { container, confirm } = scope({ stock: {}, cartItems: [twice, twice], available: 3 })
+    expect(await shortageOfCart(container, "cart_1")).toEqual({ sold: [], short: [{ title: "Pumpa" }] })
+    expect(confirm.mock.calls).toEqual([["iitem_2", ["sloc_1"], 4]])
   })
 
   it("answers nothing, never throws, when a query fails", async () => {
     const broken = { resolve: () => ({ graph: async () => Promise.reject(new Error("db")) }) } as never
-    expect(await soldUniqueLinesOfCart(broken, "cart_1")).toEqual([])
+    expect(await shortageOfCart(broken, "cart_1")).toEqual({ sold: [], short: [] })
+  })
+})
+
+describe("shortProducts", () => {
+  const asked = (variantId: string, quantity: number) => ({ variantId, title: variantId.toUpperCase(), quantity })
+
+  it("adds a variant's lines together and keeps other variants apart", async () => {
+    const hasStock = jest.fn(async (_id: string, quantity: number) => quantity <= 2)
+    expect(await shortProducts([asked("a", 2), asked("b", 2), asked("a", 1)], hasStock)).toEqual([{ title: "A" }])
+    expect(hasStock.mock.calls).toEqual([["a", 3], ["b", 2]])
+  })
+
+  it("the message carries the code and the titles only", () => {
+    expect(notEnoughMessage([{ title: "Korallsó" }])).toBe('not_enough_stock:[{"title":"Korallsó"}]')
   })
 })

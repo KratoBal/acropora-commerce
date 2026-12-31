@@ -8,8 +8,9 @@ import { MedusaError } from "@medusajs/framework/utils"
  * code the storefront recognises (the way the split-discount and the legal-document codes already travel: the message is what
  * reaches the browser).
  *
- * ONLY UNIQUE PIECES: a shortage on an ordinary product keeps today's generic sentence. "It was sold meanwhile" is a statement
- * about the past that is only safe for a piece of which there was exactly one.
+ * "IT WAS SOLD MEANWHILE" IS FOR UNIQUE PIECES ONLY: it is a statement about the past that is safe only for a piece of which
+ * there was exactly one. Any other shortage is named for what it is now: not enough stock of this product (`shortProducts`, card
+ * 1451a856). That one adds the lines of a product together: each of two lines can fit in the stock while the two do not.
  *
  * THE DECISION IS PURE (`soldUniqueLines`), the Medusa wiring is thin (`probeLineInventory` in the route's helper): what turns
  * this red is a shortage mistaken for any other 400, an ordinary product named as sold, a line that still has stock named, or a
@@ -66,3 +67,27 @@ export async function soldUniqueLines(
 
 /** The message that reaches the browser: the code, a colon, the lines as JSON (titles and handles, nothing else). */
 export const soldMessage = (lines: readonly SoldLine[]): string => `${SOLD_UNIQUE_CODE}:${JSON.stringify(lines)}`
+
+export const NOT_ENOUGH_CODE = "not_enough_stock"
+
+export type ProductLine = { variantId: string; title: string; quantity: number }
+
+/** The products whose lines ask for more together than there is. `hasStock` is Medusa's own check, asked once per variant. */
+export async function shortProducts(
+  lines: readonly ProductLine[],
+  hasStock: (variantId: string, quantity: number) => Promise<boolean>
+): Promise<{ title: string }[]> {
+  const perVariant = new Map<string, ProductLine>()
+  for (const line of lines) {
+    const sum = perVariant.get(line.variantId)
+    perVariant.set(line.variantId, sum ? { ...sum, quantity: sum.quantity + line.quantity } : line)
+  }
+  const short: { title: string }[] = []
+  for (const line of perVariant.values()) {
+    if (!(await hasStock(line.variantId, line.quantity))) short.push({ title: line.title })
+  }
+  return short
+}
+
+export const notEnoughMessage = (products: readonly { title: string }[]): string =>
+  `${NOT_ENOUGH_CODE}:${JSON.stringify(products)}`
