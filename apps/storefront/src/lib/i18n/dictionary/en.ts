@@ -1662,6 +1662,12 @@ export const en: Dictionary = {
       "You have started a new cart in the meantime. We are checking the payment of the previous one: if the order was placed, we will send it by e-mail. Please do not order it again.",
     otherCartStartedNoMail:
       "You have started a new cart in the meantime. We are checking the payment of the previous one. Please do not order it again: write to us if you have a question.",
+    elsewherePaymentFailed:
+      "The card payment did not go through, and your order was not placed. If you started the order in another browser, your cart is waiting there: please try again in that one.",
+    elsewhereReleased:
+      "The order was not placed and the card hold was cancelled. If you started the order in another browser, your cart is waiting there: please try again in that one.",
+    elsewhereChecking:
+      "We are checking your payment. Please do not order again: if you do not get a confirmation shortly, write to us.",
     errPaymentChanged:
       "The payment has changed in the meantime, so your order was not placed. Check your cart and the payment method, then press the order button.",
     errOrderMadeNoPage:

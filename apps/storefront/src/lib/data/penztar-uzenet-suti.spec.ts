@@ -17,6 +17,7 @@ vi.mock("next/headers", () => ({
 
 import {
   getPenztarUzenet,
+  NINCS_KOSAR,
   removePenztarUzenet,
   setPenztarUzenet,
 } from "./cookies"
@@ -33,6 +34,19 @@ describe("the notice cookie of a refused placement", () => {
     expect(await getPenztarUzenet("cart_2")).toBeNull()
     expect(set.mock.calls[0]![2]).toMatchObject({ maxAge: 600, httpOnly: true })
   })
+
+  it.each([
+    "masholNemSikerult",
+    "masholElengedve",
+    "masholEllenorzes",
+  ] as const)(
+    "%s is read back in a browser without a cart, and not beside a cart",
+    async (fajta) => {
+      await setPenztarUzenet(NINCS_KOSAR, fajta)
+      expect(await getPenztarUzenet(NINCS_KOSAR)).toBe(fajta)
+      expect(await getPenztarUzenet("cart_1")).toBeNull()
+    },
+  )
 
   it("is removed only when there is one: a cookie write redraws the page", async () => {
     await removePenztarUzenet()
