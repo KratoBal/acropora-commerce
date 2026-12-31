@@ -63,7 +63,11 @@ export const lazyPasswordDeps = (scope: MedusaContainer, env: NodeJS.ProcessEnv 
     passwordIdentity: async (entityId) => {
       const identity = await providerIdentityOf(entityId)
       if (!identity?.auth_identity) return null
-      return { placeholder: isPlaceholderIdentity(identity) }
+      const { user_id, customer_id } = identity.auth_identity.app_metadata ?? {}
+      // a deleted customer is not listed
+      const owned =
+        !!user_id || (typeof customer_id === "string" && (await customers.listCustomers({ id: customer_id }, { select: ["id"], take: 1 })).length > 0)
+      return { placeholder: isPlaceholderIdentity(identity), ownerless: !owned }
     },
     checkUnas: (username, password) => checkUnasPassword(osUnasLoginConfig(env), username, password),
     createIdentity: async (entityId, password, customerId, placeholder) => {
@@ -76,12 +80,16 @@ export const lazyPasswordDeps = (scope: MedusaContainer, env: NodeJS.ProcessEnv 
         app_metadata: placeholder ? { customer_id: customerId, unas_placeholder: fingerprint } : { customer_id: customerId },
       })
     },
-    replacePlaceholder: async (entityId, password, customerId) => {
+    replacePassword: async (entityId, password, customerId, placeholder) => {
       const result = await auth.updateProvider("emailpass", { entity_id: entityId, password })
-      if (!result.success) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "the placeholder's password could not be replaced")
+      if (!result.success) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "the identity's password could not be replaced")
       const identity = await providerIdentityOf(entityId)
-      if (!identity?.auth_identity) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "the placeholder identity is gone")
-      await auth.updateAuthIdentities({ id: identity.auth_identity.id, app_metadata: { customer_id: customerId } })
+      if (!identity?.auth_identity) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "the password identity is gone")
+      // the module MERGES what it is given: without the null the old mark would stay, and Medusa's deletion reads any other entry as another owner
+      await auth.updateAuthIdentities({
+        id: identity.auth_identity.id,
+        app_metadata: { customer_id: customerId, unas_placeholder: placeholder ? hashFingerprint(identity) : null },
+      })
     },
     markTransferred: async (customer, at) => {
       await customers.updateCustomers(customer.id, {

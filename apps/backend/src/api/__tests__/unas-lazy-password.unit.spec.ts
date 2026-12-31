@@ -17,7 +17,7 @@ const deps = (o: { imported?: boolean; fail?: boolean } = {}) => ({
   passwordIdentity: async () => null,
   checkUnas: async () => true,
   createIdentity: jest.fn(async () => undefined),
-  replacePlaceholder: async () => undefined,
+  replacePassword: async () => undefined,
   markTransferred: async () => undefined,
 })
 const req = (body: Record<string, unknown>) => ({ body, scope: { resolve: () => ({ warn: () => undefined }) } }) as never
