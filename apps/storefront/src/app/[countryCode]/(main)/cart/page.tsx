@@ -15,6 +15,8 @@ import { ELKELT_PARAM, elkeltKezelok } from "@lib/util/elkelt-darab"
 import { getPenztarUzenet } from "@lib/data/cookies"
 import PenztarUzenet from "@modules/checkout/components/penztar-uzenet"
 import CartTemplate from "@modules/cart/templates"
+import { MerokodPenztarIndulas } from "@modules/suti/merokod-kibocsatok"
+import { kosarEsemeny } from "@lib/util/merokod-tetelek"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
@@ -114,6 +116,12 @@ export default async function Cart(props: {
 
   return (
     <>
+      {cart?.id ? (
+        <MerokodPenztarIndulas
+          esemeny={kosarEsemeny(cart.items)}
+          kosar={cart.id}
+        />
+      ) : null}
       {uzenet ? (
         <div className="bg-tk-bg font-text">
           <div className="mx-auto max-w-[1440px] px-4 pt-8 small:px-16 [&>p]:mb-0">
