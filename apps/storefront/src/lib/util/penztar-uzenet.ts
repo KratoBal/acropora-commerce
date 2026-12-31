@@ -183,6 +183,10 @@ export const RENDELES_KESZLET_KEVES =
 const kevesNevek = (szoveg: string): string | null =>
   nevekKodUtan(szoveg, KESZLET_KEVES_KOD)?.join(", ") ?? null
 
+/** A keves keszlet miatt elutasitott termekek neve a hibabol, ha ez az ok: a feloldott zarolas utani mondathoz (6f5b8911). */
+export const kevesTermekHibabol = (hiba: unknown): string | null =>
+  kevesNevek(hiba instanceof Error ? hiba.message : String(hiba ?? ""))
+
 /** Regi kosarban maradt ajandekkartya, amikor kartya nem veheto (7d973b2c): a hatter a zarolas elott allitja meg. */
 export const RENDELES_KARTYA_NEM_VEHETO = "Ajándékkártya most nem vásárolható."
 

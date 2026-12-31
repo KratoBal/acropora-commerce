@@ -210,6 +210,27 @@ describe("elbukott leadás a kártya megerősítése után", () => {
     expect(nav.redirect).not.toHaveBeenCalled()
   })
 
+  // 6f5b8911: too little stock is named after the release too, on the button and on the redrawn page
+  it("kevés készlet a feloldás után: a mondat megnevezi a terméket, a lap is megkapja", async () => {
+    vilag({
+      bontas: [new Error('not_enough_stock:[{"title":"Reef só 5 kg"}]')],
+    })
+
+    const eredmeny = await placeOrder("cart_1", "hu", kozos)
+
+    expect(eredmeny).toMatchObject({
+      ok: false,
+      kod: "checkoutPayment.errNotEnoughStockReleased",
+      parameterek: { title: "Reef só 5 kg" },
+    })
+    expect((eredmeny as { uzenet: string }).uzenet).toContain("Reef só 5 kg")
+    expect(sutik.set).toHaveBeenCalledWith(
+      "cart_1",
+      "elengedveKeves",
+      "Reef só 5 kg",
+    )
+  })
+
   // b3ac8a37: `completed_at` read without the cart's lock is also set while a completion that then fails is running
   it("a zár nélkül lezártnak látszó kosár nem elég: a háttér zár alatti válasza dönt", async () => {
     vilag({ bontas: [new Error("nem")], lezart: true })

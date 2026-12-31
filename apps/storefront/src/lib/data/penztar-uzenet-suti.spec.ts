@@ -17,6 +17,7 @@ vi.mock("next/headers", () => ({
 
 import {
   getPenztarUzenet,
+  getPenztarUzenetNev,
   NINCS_KOSAR,
   removePenztarUzenet,
   setPenztarUzenet,
@@ -33,6 +34,18 @@ describe("the notice cookie of a refused placement", () => {
     expect(await getPenztarUzenet("cart_1")).toBe("elengedve")
     expect(await getPenztarUzenet("cart_2")).toBeNull()
     expect(set.mock.calls[0]![2]).toMatchObject({ maxAge: 600, httpOnly: true })
+  })
+
+  it("carries the product's name, for its own cart only; a broken value names nothing", async () => {
+    const nev = 'Só: "5 kg"; 100%'
+    await setPenztarUzenet("cart_1", "elengedveKeves", nev)
+    expect(await getPenztarUzenet("cart_1")).toBe("elengedveKeves")
+    expect(await getPenztarUzenetNev("cart_1")).toBe(nev)
+    expect(await getPenztarUzenetNev("cart_2")).toBeNull()
+    tar.set(set.mock.calls[0]![0] as string, "cart_1:elengedveKeves:%E0%A4%A")
+    expect(await getPenztarUzenetNev("cart_1")).toBeNull()
+    await setPenztarUzenet("cart_1", "elengedve")
+    expect(await getPenztarUzenetNev("cart_1")).toBeNull()
   })
 
   it.each([

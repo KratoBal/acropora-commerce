@@ -8,6 +8,8 @@ import {
 import { resolveShippingOptionRoleBindings } from "../../../../../workflows/utils/shipping-option-roles"
 import { STRIPE_SHARE, startCardPayment } from "../../../../../workflows/utils/split-completion"
 import { sharedPaymentOperations } from "../../../../../workflows/utils/split-completion-operations"
+import { notEnoughMessage, soldMessage } from "../../../../../workflows/utils/sold-lines"
+import { shortageOfCart } from "../../../../../workflows/utils/sold-lines-of-cart"
 import { STRIPE_PROVIDER_ID } from "../../../../../workflows/utils/stripe-config"
 
 /**
@@ -24,6 +26,9 @@ import { STRIPE_PROVIDER_ID } from "../../../../../workflows/utils/stripe-config
  * Stripe by name, and only when it is listed for the card role: not listed
  * means not configured. A mixed cart only with ACROPORA_STRIPE_MIXED_CART=true
  * (the lock, `stripeMixedCartEnabled`).
+ *
+ * The stock is asked first, so a cart that cannot be placed is refused by name before any intent or hold exists (card
+ * 6f5b8911). A read that fails answers nothing and the start goes on: the completion checks again.
  */
 export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
   const storePickup = resolveShippingOptionRoleBindings().find(
@@ -34,6 +39,14 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
     throw new MedusaError(
       MedusaError.Types.UNEXPECTED_STATE,
       "The store pickup option is not bound"
+    )
+  }
+
+  const { sold, short } = await shortageOfCart(req.scope, req.params.id)
+  if (sold.length || short.length) {
+    throw new MedusaError(
+      MedusaError.Types.NOT_ALLOWED,
+      sold.length ? soldMessage(sold) : notEnoughMessage(short)
     )
   }
 

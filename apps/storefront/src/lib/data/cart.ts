@@ -44,6 +44,7 @@ import {
   TELEFON_MENTES_HIBA,
   TELEFON_MENTES_HIBA_KOD,
   rendelesHibaKod,
+  kevesTermekHibabol,
   rendelesHibaParameterek,
   rendelesHibaUzenet,
   rendelesUzenet,
@@ -1204,12 +1205,16 @@ export async function placeOrder(
     if (arValtozottAzUzenetben(hiba) || visszarendezes)
       updateTag(await getCacheTag("carts"))
     // the sentence also goes where a redrawn page finds it, the cart page included
+    // too little stock, hold released: the sentence names the product (6f5b8911), here and on the redrawn page
+    const keves =
+      visszarendezes === "elengedve" ? kevesTermekHibabol(hiba) : null
     const fajta = rendelesVan
       ? "leadva"
       : visszarendezes === "elengedve" || visszarendezes === "sikertelen"
         ? visszarendezes
         : undefined
-    if (fajta) await setPenztarUzenet(id, fajta)
+    if (keves) await setPenztarUzenet(id, "elengedveKeves", keves)
+    else if (fajta) await setPenztarUzenet(id, fajta)
     // van rendeles: nem mondhatjuk, hogy nem jott letre
     if (rendelesVan)
       return {
@@ -1225,6 +1230,17 @@ export async function placeOrder(
       redirect(
         `/${segmentInLanguageOf(orszag ?? "hu", oldalSzegmens)}/cart?${ELKELT_PARAM}=${encodeURIComponent(elkeltParam(elkeltek))}`,
       )
+    if (keves)
+      return {
+        ok: false,
+        uzenet:
+          "A rendelés nem jött létre, a kártyás zárolást visszavontuk. {title}: ebből nincs ennyi raktáron. Csökkentsd a darabszámot a kosárban (ha két sorban szerepel, töröld a fölösleget), és add le újra a rendelést.".replace(
+            "{title}",
+            () => keves,
+          ),
+        kod: "checkoutPayment.errNotEnoughStockReleased",
+        parameterek: { title: keves },
+      }
     if (visszarendezes === "elengedve")
       return {
         ok: false,

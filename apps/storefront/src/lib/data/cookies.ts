@@ -228,6 +228,7 @@ export const removeCartId = async () => {
 const PENZTAR_UZENET_SUTI = "_acropora_penztar_uzenet"
 export type PenztarUzenetFajta =
   | "elengedve"
+  | "elengedveKeves"
   | "sikertelen"
   | "leadva"
   | "visszakerult"
@@ -243,9 +244,12 @@ export const NINCS_KOSAR = "nincs"
 export const setPenztarUzenet = async (
   kosarId: string,
   fajta: PenztarUzenetFajta,
+  /** the product named by the sentence (`elengedveKeves`); encoded, so it cannot hold the separator */
+  nev?: string,
 ) => {
   const cookies = await nextCookies()
-  cookies.set(PENZTAR_UZENET_SUTI, `${kosarId}:${fajta}`, {
+  const ertek = `${kosarId}:${fajta}${nev ? `:${encodeURIComponent(nev)}` : ""}`
+  cookies.set(PENZTAR_UZENET_SUTI, ertek, {
     maxAge: 60 * 10,
     httpOnly: true,
     sameSite: "lax",
@@ -262,6 +266,7 @@ export const getPenztarUzenet = async (
   )
   return kosar === kosarId &&
     (fajta === "elengedve" ||
+      fajta === "elengedveKeves" ||
       fajta === "sikertelen" ||
       fajta === "leadva" ||
       fajta === "visszakerult" ||
@@ -272,6 +277,22 @@ export const getPenztarUzenet = async (
       fajta === "masholEllenorzes")
     ? fajta
     : null
+}
+
+/** The product name a message of this cart carries, or null: an unreadable value names nothing. */
+export const getPenztarUzenetNev = async (
+  kosarId: string,
+): Promise<string | null> => {
+  const cookies = await nextCookies()
+  const [kosar, , nev] = (cookies.get(PENZTAR_UZENET_SUTI)?.value ?? "").split(
+    ":",
+  )
+  if (kosar !== kosarId || !nev) return null
+  try {
+    return decodeURIComponent(nev)
+  } catch {
+    return null
+  }
 }
 
 // only when there is one: writing a cookie in an action redraws the page

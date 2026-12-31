@@ -6,7 +6,7 @@ import {
   kosarTelefonja,
 } from "@lib/util/szallitasi-telefon"
 import { visszateresMegerositve } from "@lib/data/visszateres"
-import { getPenztarUzenet } from "@lib/data/cookies"
+import { getPenztarUzenet, getPenztarUzenetNev } from "@lib/data/cookies"
 import PenztarUzenet from "@modules/checkout/components/penztar-uzenet"
 import { kosarEsemeny } from "@lib/util/merokod-tetelek"
 import { MerokodPenztar } from "@modules/suti/merokod-kibocsatok"
@@ -124,6 +124,8 @@ export default async function Checkout(props: {
   const vanMentettCim = vanMentettAlapCim(cart, customer)
 
   const uzenet = await getPenztarUzenet(cart.id)
+  const uzenetNev =
+    uzenet === "elengedveKeves" ? await getPenztarUzenetNev(cart.id) : null
 
   if (step === "payment") {
     // the 3-D Secure return places the order without a press: decided here, on a read without the cache
@@ -141,7 +143,7 @@ export default async function Checkout(props: {
         >
           {uzenet ? (
             <div className="mx-auto max-w-[1440px] px-4 pt-8 small:px-16">
-              <PenztarUzenet fajta={uzenet} />
+              <PenztarUzenet fajta={uzenet} nev={uzenetNev} />
             </div>
           ) : null}
           <FizetesiOldal
@@ -188,7 +190,7 @@ export default async function Checkout(props: {
       >
         {t("checkoutPage.title")}
       </h1>
-      <PenztarUzenet fajta={uzenet} />
+      <PenztarUzenet fajta={uzenet} nev={uzenetNev} />
       <div className="grid grid-cols-1 gap-y-8 small:grid-cols-[minmax(0,1fr)_452px] small:items-start small:gap-x-[44px]">
         <PaymentWrapper
           cart={nevesKosar}

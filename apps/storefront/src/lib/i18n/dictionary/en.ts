@@ -1698,6 +1698,8 @@ export const en: Dictionary = {
       "Another cart is holding this piece right now, so you cannot order it yet. Try again later or choose a similar piece.",
     errPieceHeldNamed:
       "{title}: another cart is holding this piece right now, so you cannot order it yet. Try again later or choose a similar piece.",
+    errNotEnoughStockReleased:
+      "The order was not placed and the hold on your card has been released. {title}: there is not enough of this in stock. Lower the quantity in your cart (if it is listed twice, remove the extra line), then place the order again.",
     errNotEnoughStock:
       "{title}: there is not enough of this in stock. Lower the quantity in your cart (if it is listed twice, remove the extra line), then place the order again.",
     errPersonalDiscountCoupon:
