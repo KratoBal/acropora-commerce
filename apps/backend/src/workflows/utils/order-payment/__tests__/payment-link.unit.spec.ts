@@ -13,6 +13,7 @@ import { metadataStore } from "./merged-metadata"
  *   order;
  * - the link not for the order's CURRENT amount, or for 0 Ft;
  * - the deadline not 6 days (decision 2);
+ * - a link sent for less than a card can pay (the page would end in Stripe's error);
  * - a mixed cart's pickup order left out of the amount or the state;
  * - the token not naming the collection it pays;
  * - the release's facts (released_at) lost from the state.
@@ -141,7 +142,7 @@ describe("sendPaymentLink", () => {
   })
 
   it("sent again: a new link with a new deadline", async () => {
-    const first = opsFor({ primary: order("order_1", 48, released(1)), pickup: null }, { order_1: { id: "c", amount: 100 } })
+    const first = opsFor({ primary: order("order_1", 48, released(1)), pickup: null }, { order_1: { id: "c", amount: 9800 } })
     const a = await sendPaymentLink("order_1", first.ops, CONFIG, () => NOW)
     const later = new Date(NOW.getTime() + 60_000)
     const b = await sendPaymentLink("order_1", first.ops, CONFIG, () => later)
@@ -166,5 +167,33 @@ describe("sendPaymentLink", () => {
       expect(error.message).toMatch(message)
       expect(written.size).toBe(0)
     }
+  })
+})
+
+describe("a link for less than a card can pay is not sent", () => {
+  const pairOf = (amount: number) => ({ primary: order("o", 1, released(amount)), pickup: null })
+
+  it("refuses under 175 Ft and writes nothing; 175 Ft goes", async () => {
+    const small = opsFor(pairOf(174), { o: { id: "c", amount: 174 } })
+    const error = await sendPaymentLink("o", small.ops, CONFIG, () => NOW).catch((caught) => caught)
+    expect(error).toBeInstanceOf(MedusaError)
+    expect(error.message).toMatch(/175 Ft alatt/)
+    expect(small.written.size).toBe(0)
+
+    const enough = opsFor(pairOf(175), { o: { id: "c", amount: 175 } })
+    await expect(sendPaymentLink("o", enough.ops, CONFIG, () => NOW)).resolves.toMatchObject({ state: "link_sent" })
+  })
+
+  it("a difference over a hold under 175 Ft: no new collection either", async () => {
+    const held = order("o", 1, {}, [card({ canceled_at: null, collection_status: "authorized" })])
+    const { ops, written } = opsFor({ primary: { ...held, total: 11750 }, pickup: null }, {})
+    let opened = 0
+    ops.openCollection = async () => {
+      opened++
+      return { id: "c", amount: 100 }
+    }
+    const error = await sendPaymentLink("o", ops, CONFIG, () => NOW).catch((caught) => caught)
+    expect(error.message).toMatch(/175 Ft alatt/)
+    expect([opened, written.size]).toEqual([0, 0])
   })
 })

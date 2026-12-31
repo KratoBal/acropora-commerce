@@ -5726,6 +5726,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Card payment is not available right now. Write to us and we will help."
   },
   {
+    "key": "guestOrder.payLink.belowMinimum",
+    "group": "rendeles-allapota",
+    "hu": "Ilyen kis összeget bankkártyával nem lehet kifizetni. Írj nekünk a webshop@acropora.hu címre, és segítünk.",
+    "en": "This amount is too small to be paid by card. Write to us at webshop@acropora.hu and we will help."
+  },
+  {
     "key": "guestOrder.payLink.payButton",
     "group": "rendeles-allapota",
     "hu": "Fizetés: {amount}",

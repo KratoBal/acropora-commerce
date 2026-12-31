@@ -77,11 +77,20 @@ export default async function RendelesFizetesePage(props: Props) {
             <h2 className="text-[18px] font-semibold text-acr-ink">
               {t("guestOrder.payLink.paymentHeading")}
             </h2>
-            <LinkFizetes
-              token={token}
-              osszeg={osszegzes.amount}
-              countryCode={countryCode}
-            />
+            {osszegzes.card_below_minimum ? (
+              <p
+                className="text-[14px] text-acr-slate"
+                data-testid="link-minimum-alatt"
+              >
+                {t("guestOrder.payLink.belowMinimum")}
+              </p>
+            ) : (
+              <LinkFizetes
+                token={token}
+                osszeg={osszegzes.amount}
+                countryCode={countryCode}
+              />
+            )}
           </section>
         ) : null}
       </div>

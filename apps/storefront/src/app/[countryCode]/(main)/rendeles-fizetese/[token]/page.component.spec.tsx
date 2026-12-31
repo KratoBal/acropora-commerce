@@ -141,3 +141,17 @@ describe("Rendelés fizetése lap: a levonások sorai", () => {
     ])
   })
 })
+
+describe("a link for less than a card can pay", () => {
+  afterEach(cleanup)
+
+  it("no card field, a sentence on what to do instead", async () => {
+    adat.osszegzes = osszegzes({ amount: 100, card_below_minimum: true })
+    await lap()
+
+    expect(screen.queryByTestId("link-fizetes")).toBeNull()
+    expect(screen.getByTestId("link-minimum-alatt").textContent).toBe(
+      hu("guestOrder.payLink.belowMinimum"),
+    )
+  })
+})
