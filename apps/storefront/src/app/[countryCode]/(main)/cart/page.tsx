@@ -12,7 +12,11 @@ import { listCartShippingOptionsFresh } from "@lib/data/fulfillment"
 import { kosarSzallitasiSorok } from "@lib/data/product-shipping"
 import { a2Aktiv } from "@lib/util/a2-kapcsolo"
 import { ELKELT_PARAM, elkeltKezelok } from "@lib/util/elkelt-darab"
-import { getPenztarUzenet, NINCS_KOSAR } from "@lib/data/cookies"
+import {
+  getPenztarUzenet,
+  getPenztarUzenetNev,
+  NINCS_KOSAR,
+} from "@lib/data/cookies"
 import PenztarUzenet from "@modules/checkout/components/penztar-uzenet"
 import CartTemplate from "@modules/cart/templates"
 import { MerokodPenztarIndulas } from "@modules/suti/merokod-kibocsatok"
@@ -113,6 +117,10 @@ export default async function Cart(props: {
 
   // a refused placement that sent the buyer back here still says what happened to the card, in a browser without a cart too
   const uzenet = await getPenztarUzenet(cart?.id ?? NINCS_KOSAR)
+  const uzenetNev =
+    uzenet === "elengedveKeves"
+      ? await getPenztarUzenetNev(cart?.id ?? NINCS_KOSAR)
+      : null
 
   return (
     <>
@@ -125,7 +133,7 @@ export default async function Cart(props: {
       {uzenet ? (
         <div className="bg-tk-bg font-text">
           <div className="mx-auto max-w-[1440px] px-4 pt-8 small:px-16 [&>p]:mb-0">
-            <PenztarUzenet fajta={uzenet} />
+            <PenztarUzenet fajta={uzenet} nev={uzenetNev} />
           </div>
         </div>
       ) : null}

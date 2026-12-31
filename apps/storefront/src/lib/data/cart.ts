@@ -4,11 +4,7 @@ import { alapValtozatNevNelkul } from "@lib/data/alap-valtozat"
 import { megosztottKorlat } from "@lib/data/megosztott-korlat"
 import { cegesAdatok, cimMetadata } from "@lib/util/penztar-adoszam"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
-import {
-  ELKELT_PARAM,
-  elkeltDarabokAzUzenetbol,
-  elkeltParam,
-} from "@lib/util/elkelt-darab"
+import { elkeltDarabokAzUzenetbol, elkeltKosarUt } from "@lib/util/elkelt-darab"
 import { BOLT_CIME, BOLT_KULCS, sdk } from "@lib/config"
 import { type Key } from "@lib/i18n/dictionary"
 import { localeOf, segmentInLanguageOf, type Locale } from "@lib/i18n/locale"
@@ -44,6 +40,7 @@ import {
   TELEFON_MENTES_HIBA,
   TELEFON_MENTES_HIBA_KOD,
   rendelesHibaKod,
+  kevesTermekHibabol,
   rendelesHibaParameterek,
   rendelesHibaUzenet,
   rendelesUzenet,
@@ -63,6 +60,7 @@ import {
   getCacheTag,
   getCartId,
   removeCartId,
+  getPenztarUzenet,
   removePenztarUzenet,
   setCartId,
   setPenztarUzenet,
@@ -306,6 +304,12 @@ export async function addToCart({
 export type KosarEredmeny =
   { ok: true; megjegyzes?: string } | { ok: false; uzenet: string }
 
+/** A keves keszlet mondata a darabszam csokkentesere ker: ha a kosar valtozott, mar nem all (6f5b8911). */
+const kevesUzenetLevetele = async (kosarId: string) => {
+  if ((await getPenztarUzenet(kosarId)) === "elengedveKeves")
+    await removePenztarUzenet()
+}
+
 export async function updateLineItem({
   lineId,
   quantity,
@@ -355,6 +359,8 @@ export async function updateLineItem({
     return { ok: false, uzenet: kosarUzenet(allapot) }
   }
 
+  await kevesUzenetLevetele(cartId)
+
   const cartCacheTag = await getCacheTag("carts")
   updateTag(cartCacheTag)
 
@@ -382,6 +388,8 @@ export async function deleteLineItem(lineId: string) {
   await sdk.store.cart
     .deleteLineItem(cartId, lineId, {}, headers)
     .then(async () => {
+      await kevesUzenetLevetele(cartId)
+
       const cartCacheTag = await getCacheTag("carts")
       updateTag(cartCacheTag)
 
@@ -1204,12 +1212,16 @@ export async function placeOrder(
     if (arValtozottAzUzenetben(hiba) || visszarendezes)
       updateTag(await getCacheTag("carts"))
     // the sentence also goes where a redrawn page finds it, the cart page included
+    // too little stock, hold released: the sentence names the product (6f5b8911), here and on the redrawn page
+    const keves =
+      visszarendezes === "elengedve" ? kevesTermekHibabol(hiba) : null
     const fajta = rendelesVan
       ? "leadva"
       : visszarendezes === "elengedve" || visszarendezes === "sikertelen"
         ? visszarendezes
         : undefined
-    if (fajta) await setPenztarUzenet(id, fajta)
+    if (keves) await setPenztarUzenet(id, "elengedveKeves", keves)
+    else if (fajta) await setPenztarUzenet(id, fajta)
     // van rendeles: nem mondhatjuk, hogy nem jott letre
     if (rendelesVan)
       return {
@@ -1221,10 +1233,18 @@ export async function placeOrder(
     const elkeltek = elkeltDarabokAzUzenetbol(
       hiba instanceof Error ? hiba.message : String(hiba),
     )
-    if (elkeltek)
-      redirect(
-        `/${segmentInLanguageOf(orszag ?? "hu", oldalSzegmens)}/cart?${ELKELT_PARAM}=${encodeURIComponent(elkeltParam(elkeltek))}`,
-      )
+    if (elkeltek) redirect(elkeltKosarUt(elkeltek, orszag, oldalSzegmens))
+    if (keves)
+      return {
+        ok: false,
+        uzenet:
+          "A rendelés nem jött létre, a kártyás zárolást visszavontuk. {title}: ebből nincs ennyi raktáron. Csökkentsd a darabszámot a kosárban (ha két sorban szerepel, töröld a fölösleget), és add le újra a rendelést.".replace(
+            "{title}",
+            () => keves,
+          ),
+        kod: "checkoutPayment.errNotEnoughStockReleased",
+        parameterek: { title: keves },
+      }
     if (visszarendezes === "elengedve")
       return {
         ok: false,

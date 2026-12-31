@@ -9,6 +9,11 @@ jest.mock("../../../../../../workflows/utils/split-completion-operations", () =>
   sharedPaymentOperations: (...args: unknown[]) => (sharedPaymentOperations as any)(...args),
 }))
 
+const shortageOfCart = jest.fn(async () => ({ sold: [] as unknown[], short: [] as unknown[] }))
+jest.mock("../../../../../../workflows/utils/sold-lines-of-cart", () => ({
+  shortageOfCart: (...args: unknown[]) => (shortageOfCart as any)(...args),
+}))
+
 import { STRIPE_SHARE } from "../../../../../../workflows/utils/split-completion"
 import { POST } from "../route"
 
@@ -44,6 +49,21 @@ describe("POST /store/carts/:id/stripe-start", () => {
     const env = { ACROPORA_PP_ONLINE_CARD: "pp_stripe_stripe" }
     expect((await call({ ...env, ACROPORA_STRIPE_MIXED_CART: "true" })).config).toMatchObject({ allowSplit: true })
     expect((await call({ ...env, ACROPORA_STRIPE_MIXED_CART: "1" })).config).toMatchObject({ allowSplit: false })
+  })
+
+  it("a cart short of stock is refused by name before any intent exists", async () => {
+    const env = { ACROPORA_PP_ONLINE_CARD: "pp_stripe_stripe" }
+    shortageOfCart.mockResolvedValueOnce({ sold: [], short: [{ title: "Reef só 5 kg" }] })
+    await expect(call(env)).rejects.toMatchObject({
+      type: "not_allowed",
+      message: 'not_enough_stock:[{"title":"Reef só 5 kg"}]',
+    })
+    shortageOfCart.mockResolvedValueOnce({ sold: [{ title: "Egyedi korall", handle: "egyedi" }], short: [] })
+    await expect(call(env)).rejects.toMatchObject({
+      message: 'unique_piece_sold:[{"title":"Egyedi korall","handle":"egyedi"}]',
+    })
+    expect(startCardPayment).not.toHaveBeenCalled()
+    expect(shortageOfCart).toHaveBeenLastCalledWith({}, "cart_1")
   })
 
   it("not listed for the card role: not configured", async () => {
