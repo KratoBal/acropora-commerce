@@ -1,5 +1,5 @@
 import { HttpTypes } from "@medusajs/types"
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 // a vegyes kosar Stripe-utjanak szerver-muveletei (a `server-only` orzo miatt mock)
@@ -22,6 +22,7 @@ vi.mock("@stripe/react-stripe-js", () => ({
   useStripe: () => null,
 }))
 
+import { placeOrder } from "@lib/data/cart"
 import PaymentButton from "./index"
 import { MEGRENDEL_GOMB_FELIRAT } from "@lib/util/megrendeles"
 
@@ -31,6 +32,7 @@ function kosar(providerId: string) {
   return {
     id: "cart-1",
     email: "vevo@example.test",
+    total: 60430,
     shipping_address: { id: "addr-1", country_code: "hu" },
     billing_address: { id: "addr-2", country_code: "hu" },
     shipping_methods: [{ id: "sm-1" }],
@@ -60,6 +62,13 @@ describe("a rendelés leadása utánvéttel", () => {
 
     expect(gomb.textContent).toContain(MEGRENDEL_GOMB_FELIRAT)
     expect(gomb.disabled).toBe(false)
+
+    // 6007ea6d: the total beside the button goes with the press
+    vi.mocked(placeOrder).mockResolvedValue({ ok: false, uzenet: "x" })
+    fireEvent.click(gomb)
+    expect(placeOrder).toHaveBeenCalledWith(undefined, "hu", {
+      latottOsszeg: 60430,
+    })
   })
 
   /**

@@ -1761,7 +1761,9 @@ export const hu = {
     errPhoneMissing:
       "A futáros és csomagpontos szállításhoz telefonszám kell. Menj vissza a Szállítás lépéshez, és add meg.",
     errPriceChanged:
-      "Közben megváltozott egy ár (például lejárt vagy elindult egy akció), ezért a kosarad frissült. Nézd át az új végösszeget, és add le újra a rendelést; a kártyádat nem terheltük.",
+      "Közben megváltozott a kosarad végösszege (például egy másik lapon módosítottad, vagy lejárt egy akció), ezért a kosarad frissült. Nézd át az új végösszeget, és add le újra a rendelést; a kártyádat nem terheltük.",
+    errStalePage:
+      "A rendelést most nem tudtuk elindítani. Frissítsd az oldalt, nézd át a végösszeget, és add le újra; a kártyádat nem terheltük.",
     errSplitDiscount:
       "Az élő állat miatt a kosarad két rendelésre bomlik, és így a kedvezmény nem érvényesíthető ugyanúgy. Add le az élő állatot külön kosárban, vagy távolítsd el a kupont, és próbáld újra.",
     errLegalMissing:

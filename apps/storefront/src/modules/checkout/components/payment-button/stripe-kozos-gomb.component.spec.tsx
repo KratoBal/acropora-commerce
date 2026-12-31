@@ -67,6 +67,7 @@ afterEach(() => {
 
 const kosar = {
   id: "cart-1",
+  total: 59980,
   email: "vevo@example.test",
   shipping_address: { id: "a1", country_code: "hu" },
   billing_address: {
@@ -100,8 +101,10 @@ describe("StripeKozosGomb", () => {
     })
     lead()
     await waitFor(() => expect(placeOrder).toHaveBeenCalled())
+    expect(inditsStripeKozosFizetest).toHaveBeenCalledWith("cart-1", 59980)
     expect(placeOrder).toHaveBeenCalledWith(undefined, "en-hu", {
       megerositettKartya: true,
+      latottOsszeg: 59980,
     })
   })
 
@@ -174,6 +177,24 @@ describe("StripeKozosGomb", () => {
     expect(await screen.findByText("Hiányzó kártyaszám.")).toBeInTheDocument()
     expect(inditsStripeKozosFizetest).not.toHaveBeenCalled()
     expect(stripe.confirmPayment).not.toHaveBeenCalled()
+  })
+
+  // egy régi kiadás nyitva maradt lapja: a szerver-művelet hívása maga dob
+  it("ha az indítás el sem ér a boltig, mondat jön, és a gomb újra nyomható", async () => {
+    elements.submit.mockResolvedValue({})
+    vi.mocked(inditsStripeKozosFizetest).mockRejectedValueOnce(new Error("x"))
+    lead()
+    expect(await screen.findByText(/Frissítsd az oldalt/)).toBeInTheDocument()
+    expect(screen.getByTestId("submit")).toBeEnabled()
+    expect(stripe.confirmPayment).not.toHaveBeenCalled()
+  })
+
+  it("ha a hiba a kártya megerősítése után jön, nem mondja, hogy a kártyát nem terheltük", async () => {
+    elements.submit.mockResolvedValue({})
+    stripe.confirmPayment.mockRejectedValueOnce(new Error("x"))
+    lead()
+    await screen.findByTestId("stripe-payment-error-message")
+    expect(screen.queryByText(/nem terheltük/)).toBeNull()
   })
 
   it("ha az indítás nem sikerül, kártyát sem erősít meg", async () => {

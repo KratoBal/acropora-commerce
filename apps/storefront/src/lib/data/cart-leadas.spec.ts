@@ -393,6 +393,20 @@ describe("leadás gombnyomás nélkül", () => {
     expect(masodik![1]).not.toHaveProperty("body")
   })
 
+  // 6007ea6d
+  it("a gomb melletti végösszeg a kéréssel megy; eltérésnél a lap teteje is megmondja, miért állt meg", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    sutik.set.mockClear()
+    valaszok(new Error("cart_price_changed: the page showed 59980"))
+    expect(
+      await placeOrder("cart_1", "hu", { latottOsszeg: 59980 }),
+    ).toMatchObject({ ok: false, kod: "checkoutPayment.errPriceChanged" })
+    expect(hivas("/complete-split").at(-1)![1]).toMatchObject({
+      body: { seen_total: 59980 },
+    })
+    expect(sutik.set).toHaveBeenCalledWith("cart_1", "arValtozott")
+  })
+
   it("`payment_changed`: semmit nem old fel, és megmondja, miért nem adta le", async () => {
     valaszok(new Error("payment_changed: not the confirmed one"))
 

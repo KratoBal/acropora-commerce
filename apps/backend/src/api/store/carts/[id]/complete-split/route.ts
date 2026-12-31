@@ -10,6 +10,7 @@ import { splitCompletionOperations } from "../../../../../workflows/utils/split-
 import { isInsufficientInventory, soldMessage, notEnoughMessage } from "../../../../../workflows/utils/sold-lines"
 import { shortageOfCart } from "../../../../../workflows/utils/sold-lines-of-cart"
 import { resolveShippingOptionRoleBindings } from "../../../../../workflows/utils/shipping-option-roles"
+import { seenTotalOf } from "../../../../../workflows/utils/cart-price-guard"
 import { refuseCreditOnMixedCart } from "../../../../../workflows/utils/cart-credit-guard"
 
 /**
@@ -27,6 +28,9 @@ import { refuseCreditOnMixedCart } from "../../../../../workflows/utils/cart-cre
  *
  * `payment_intent` in the body (the 3-D Secure return, which places without a
  * press): placed only if that is still the cart's card payment.
+ *
+ * `seen_total` in the body (a pressed button): the total the page showed. A cart
+ * that costs something else by now is not placed (`refuseUnseenTotal`).
  */
 export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
   const cartId = req.params.id
@@ -57,6 +61,7 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
         payAtStoreProviderId:
           process.env[PAYMENT_ROLE_PROVIDER_ENV.PAY_AT_STORE]?.trim() ?? "",
         onlineCardProviderIds: onlineCardProviderIds(),
+        seenTotal: seenTotalOf(req.body),
       },
       typeof paymentIntent === "string" && paymentIntent ? { paymentIntent } : undefined
     )

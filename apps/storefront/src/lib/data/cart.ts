@@ -1069,6 +1069,8 @@ export async function placeOrder(
   // `gombNelkul`: senki nem nyomott gombot (3DS-visszateres), tehat csak erre a fizetesre adhato le
   opciok?: {
     megerositettKartya?: boolean
+    // the total beside the pressed button: the shop places nothing at another one (6007ea6d)
+    latottOsszeg?: number
     gombNelkul?: { paymentIntent: string }
   },
 ): Promise<PenztarEredmeny> {
@@ -1148,7 +1150,9 @@ export async function placeOrder(
       headers,
       ...(opciok?.gombNelkul
         ? { body: { payment_intent: opciok.gombNelkul.paymentIntent } }
-        : {}),
+        : opciok?.latottOsszeg !== undefined
+          ? { body: { seen_total: opciok.latottOsszeg } }
+          : {}),
     })
 
   let valasz: Leadas | undefined
@@ -1227,6 +1231,9 @@ export async function placeOrder(
         : undefined
     if (keves) await setPenztarUzenet(id, "elengedveKeves", keves)
     else if (fajta) await setPenztarUzenet(id, fajta)
+    // the redrawn checkout may be back at the delivery step, where the button that said it is gone
+    else if (arValtozottAzUzenetben(hiba))
+      await setPenztarUzenet(id, "arValtozott")
     // van rendeles: nem mondhatjuk, hogy nem jott letre
     if (rendelesVan)
       return {
