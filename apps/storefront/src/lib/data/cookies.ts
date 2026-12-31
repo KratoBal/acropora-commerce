@@ -119,8 +119,8 @@ const kieABelepes = (token: string | undefined): string | null => {
 }
 
 /**
- * Keeps the sign-in. ANOTHER customer's over one that was never signed out (it ended by itself, see `retrieveCustomer`) starts without the
- * earlier cart, as after a sign-out: that cart carries the earlier customer's name, address and phone, and would be taken over with them.
+ * Keeps the sign-in. ANOTHER customer's over one that was never signed out (it ended by itself, see `retrieveCustomer`) starts with a cart
+ * of its own, as after a sign-out.
  */
 export const setAuthToken = async (token: string) => {
   const cookies = await nextCookies()
