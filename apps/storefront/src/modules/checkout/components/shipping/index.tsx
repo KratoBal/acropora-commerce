@@ -209,6 +209,8 @@ const Shipping: React.FC<ShippingProps> = ({
   const kosarModOpcio =
     cart.shipping_methods?.at(-1)?.shipping_option_id || null
   const [shippingMethodId, setShippingMethodId] = useState<string | null>(null)
+  // a kosarban all mod, de ebben a lapban nincs ra megerosites: a lepes megmondja, miert ker ujra valasztast (48a20b3c)
+  const [ujraKell, setUjraKell] = useState(false)
   const tetelUjjlenyomat = kosarTetelUjjlenyomat(cart.items)
 
   const searchParams = useSearchParams()
@@ -228,6 +230,7 @@ const Shipping: React.FC<ShippingProps> = ({
       // nincs tarolo: nincs megerosites
     }
     setShippingMethodId((elozo) => elozo ?? megerositett)
+    setUjraKell(!!kosarModOpcio && !megerositett)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cart.id, kosarModOpcio])
 
@@ -311,7 +314,9 @@ const Shipping: React.FC<ShippingProps> = ({
     if (elozoUjjlenyomat.current === tetelUjjlenyomat) return
     elozoUjjlenyomat.current = tetelUjjlenyomat
     setShippingMethodId(null)
+    setUjraKell(!!kosarModOpcio)
     setShowPickupOptions(PICKUP_OPTION_OFF)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tetelUjjlenyomat])
 
   const handleEdit = () => {
@@ -1100,7 +1105,11 @@ const Shipping: React.FC<ShippingProps> = ({
                 role="status"
                 data-testid="shipping-valassz-uzenet"
               >
-                {t("checkoutShipping.chooseFirst")}
+                {t(
+                  ujraKell
+                    ? "checkoutShipping.chooseAgain"
+                    : "checkoutShipping.chooseFirst",
+                )}
               </p>
             ) : aktivPontMod && !kosarPont ? (
               <p

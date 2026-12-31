@@ -3350,6 +3350,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Choose a delivery method to continue."
   },
   {
+    "key": "checkoutShipping.chooseAgain",
+    "group": "penztar",
+    "hu": "Válaszd ki újra a szállítási módot. Ezt új böngészőlapon és a kosár módosítása után kérjük.",
+    "en": "Choose your delivery method again. We ask for this in a new browser tab and after the cart changes."
+  },
+  {
     "key": "checkoutShipping.choosePointFirst",
     "group": "penztar",
     "hu": "A továbblépéshez válaszd ki az átvételi pontot.",

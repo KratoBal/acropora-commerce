@@ -16,16 +16,24 @@ export default async function FoglalasSorok({
   tetelek,
   foglalasok,
   countryCode,
+  elkeltKezelok = [],
   most = new Date(),
 }: {
-  tetelek: readonly { variant_id?: string | null; title?: string | null }[]
+  tetelek: readonly {
+    variant_id?: string | null
+    title?: string | null
+    product_handle?: string | null
+  }[]
   foglalasok: FoglalasValasz | null
   countryCode: string
+  /** az "elkelt" dobozban megnevezett darabok: azoknal nem all tartas-sor, mert ellentmondana a doboznak (48a20b3c) */
+  elkeltKezelok?: readonly string[]
   most?: Date
 }) {
   const t = await vevoiForditas(localeOf(countryCode))
   const sajat = sajatFoglalasok(foglalasok, most)
   const sorok = tetelek.flatMap((tetel) => {
+    if (elkeltKezelok.includes(tetel.product_handle ?? "")) return []
     const foglalas = tetel.variant_id ? sajat.get(tetel.variant_id) : undefined
     return foglalas
       ? [{ id: tetel.variant_id!, title: tetel.title ?? "", ...foglalas }]
