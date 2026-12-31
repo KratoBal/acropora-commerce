@@ -344,8 +344,14 @@ export default defineMiddlewares({
     {
       // the signed-in customer's points on their own cart (card dfb79916): the customer is the session's, never the body's
       matcher: "/store/carts/:id/loyalty-points",
-      method: ["GET", "DELETE"],
+      method: "DELETE",
       middlewares: [authenticate("customer", ["session", "bearer"])],
+    },
+    {
+      // a guest reaches the route only to be told "switched off" (409) or "sign in" (401): the cart page names the points to a guest on the latter
+      matcher: "/store/carts/:id/loyalty-points",
+      method: "GET",
+      middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true })],
     },
     {
       matcher: "/store/carts/:id/loyalty-points",

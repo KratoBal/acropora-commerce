@@ -55,7 +55,7 @@ describe("redeemRule", () => {
 
   it("refuses a balance that does not cover it, and writes nothing", async () => {
     const l = make([{ ...A, points: 100 }])
-    await expect(redeemRule(l.tx, { ...A, points: 101, cart_id: "c" })).rejects.toThrow(/Nincs elég hűségpontod/)
+    await expect(redeemRule(l.tx, { ...A, points: 101, cart_id: "c" })).rejects.toThrow(/^loyalty_points_refused: Nincs elég hűségpontod/)
     expect(l.rows).toHaveLength(1)
   })
 

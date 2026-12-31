@@ -2,6 +2,7 @@ import { MedusaError } from "@medusajs/framework/utils"
 
 import { sumPoints } from "../../../modules/loyalty/balance"
 import type { LoyaltyEntryRow, NewLoyaltyEntry } from "../../../modules/loyalty/service"
+import { LOYALTY_NO_BALANCE_MESSAGE, loyaltyRefused } from "./loyalty-credit"
 
 /**
  * THE REDEMPTION RULES OF THE POINTS LEDGER, over an injected transaction, so they are measured without a database
@@ -78,7 +79,7 @@ export async function redeemRule(
   }
   const balance = sumPoints(await tx.rows(input.customer_id))
   if (balance < input.points)
-    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Nincs elég hűségpontod ehhez a beváltáshoz.")
+    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, loyaltyRefused(LOYALTY_NO_BALANCE_MESSAGE))
   await tx.create({
     customer_id: input.customer_id,
     kind: "redemption",

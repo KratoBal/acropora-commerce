@@ -1,6 +1,7 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { MedusaError } from "@medusajs/framework/utils"
 
+import { refuseCreditOnMixedCart, refusePointsWithoutBalance } from "../../../../../workflows/utils/cart-credit-guard"
 import {
   onlineCardProviderIds,
   stripeMixedCartEnabled,
@@ -49,6 +50,10 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
       sold.length ? soldMessage(sold) : notEnoughMessage(short)
     )
   }
+
+  // both before the split and before the card is held
+  await refuseCreditOnMixedCart(req.scope, req.params.id)
+  await refusePointsWithoutBalance(req.scope, req.params.id)
 
   const started = await startCardPayment(
     req.params.id,

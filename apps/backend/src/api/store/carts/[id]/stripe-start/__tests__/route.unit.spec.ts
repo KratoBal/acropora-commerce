@@ -14,6 +14,17 @@ jest.mock("../../../../../../workflows/utils/sold-lines-of-cart", () => ({
   shortageOfCart: (...args: unknown[]) => (shortageOfCart as any)(...args),
 }))
 
+const guards: string[] = []
+let refusing: string | null = null
+const guard = (name: string) => async (_scope: unknown, cartId: string) => {
+  guards.push(`${name}:${cartId}`)
+  if (refusing === name) throw new Error(`${name} refused`)
+}
+jest.mock("../../../../../../workflows/utils/cart-credit-guard", () => ({
+  refuseCreditOnMixedCart: (...a: [unknown, string]) => guard("mixed")(...a),
+  refusePointsWithoutBalance: (...a: [unknown, string]) => guard("balance")(...a),
+}))
+
 import { STRIPE_SHARE } from "../../../../../../workflows/utils/split-completion"
 import { POST } from "../route"
 
@@ -64,6 +75,20 @@ describe("POST /store/carts/:id/stripe-start", () => {
     })
     expect(startCardPayment).not.toHaveBeenCalled()
     expect(shortageOfCart).toHaveBeenLastCalledWith({}, "cart_1")
+  })
+
+  // the split and the hold both begin in `startCardPayment`
+  it.each(["mixed", "balance"])("a cart whose credit is refused (%s) starts no payment", async (name) => {
+    guards.length = 0
+    expect((await call({ ACROPORA_PP_ONLINE_CARD: "pp_stripe_stripe" })).config).toBeDefined()
+    expect(guards).toEqual(["mixed:cart_1", "balance:cart_1"])
+    refusing = name
+    try {
+      await expect(call({ ACROPORA_PP_ONLINE_CARD: "pp_stripe_stripe" })).rejects.toThrow(`${name} refused`)
+    } finally {
+      refusing = null
+    }
+    expect(startCardPayment).not.toHaveBeenCalled()
   })
 
   it("not listed for the card role: not configured", async () => {
