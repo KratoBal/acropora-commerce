@@ -26,6 +26,8 @@ import {
   KESZLET_KEVES_KOD,
   RENDELES_AR_VALTOZOTT,
   arValtozottAzUzenetben,
+  JOVAIRAS_ELUTASITVA,
+  jovairasElutasitva,
   RENDELES_JOGI_HIANY,
   fizetesHibaUzenet,
   fizetesUzenet,
@@ -438,5 +440,34 @@ describe("a hiányzó telefonszám elutasítása", () => {
     expect(hatter).toContain(
       `DELIVERY_PHONE_MISSING_CODE = "${TELEFON_HIANY_KOD}"`,
     )
+  })
+})
+
+/** WHAT TURNS IT RED: a code the shop does not send, a sentence apart from the dictionary's, the general "look the cart over" for a refused credit. */
+describe("a credit on the cart stopped the placing", () => {
+  const forras = ["cart-credit-guard.ts", "loyalty/loyalty-credit.ts"]
+    .map((f) =>
+      readFileSync(
+        resolve(__dirname, "../../../../backend/src/workflows/utils", f),
+        "utf8",
+      ),
+    )
+    .join("\n")
+  it.each(JOVAIRAS_ELUTASITVA)("%s", (kod, kulcs, mondat) => {
+    expect(forras).toContain(`_CODE = "${kod}"`)
+    const hiba = Object.assign(new Error(`${kod}: a bolt belső mondata`), {
+      status: 400,
+    })
+    expect(rendelesHibaKod(hiba)).toBe(kulcs)
+    expect(rendelesHibaUzenet(hiba)).toBe(mondat)
+    expect(translator("hu")(kulcs)).toBe(mondat)
+    expect(jovairasElutasitva(hiba)).toBe(true)
+  })
+  it("another refusal is not one of these", () => {
+    const hiba = Object.assign(new Error("cart_price_changed: x"), {
+      status: 400,
+    })
+    expect(jovairasElutasitva(hiba)).toBe(false)
+    expect(rendelesHibaKod(hiba)).toBe("checkoutPayment.errPriceChanged")
   })
 })

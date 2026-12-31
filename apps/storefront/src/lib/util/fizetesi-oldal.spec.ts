@@ -96,7 +96,7 @@ describe("a szállítási csoportok", () => {
       cimke: "1. Kiszállítás",
       mod: "Foxpost csomagpont",
       osszeg: 1490,
-      tetelek: ["Reef LED 160 Pro", "Aquaforest Reef Salt × 2"],
+      tetelek: ["Reef LED 160 Pro", "Aquaforest Reef Salt ×\u00a02"],
       hova: "FOXPOST A-BOX Budagyöngye · 1026 Budapest, Szilágyi E. fasor 121.",
     })
   })
@@ -173,7 +173,7 @@ describe("a szállítási csoportok", () => {
         "1. Kiszállítás",
         "GLS házhozszállítás",
         2490,
-        "Reef LED 160 Pro + Aquaforest Reef Salt × 2",
+        "Reef LED 160 Pro + Aquaforest Reef Salt ×\u00a02",
         "1111 Budapest, Minta utca 12.",
       ],
       [
@@ -203,7 +203,7 @@ describe("a szállítási csoportok", () => {
       // a bolt neve, nem a Medusa opció neve (acrobot 56833)
       mod: "Acropora üzlet",
       osszeg: 0,
-      tetelek: ["Reef LED 160 Pro", "Aquaforest Reef Salt × 2"],
+      tetelek: ["Reef LED 160 Pro", "Aquaforest Reef Salt ×\u00a02"],
       hova: "1106 Budapest, Pesti Gábor utca 35",
     })
     // az alapértelmezés (nem átvétel) a kiszállítás, a vevő címével, és ott a mód neve marad
@@ -224,6 +224,6 @@ describe("a szállítási csoportok", () => {
 
   it("a tétel sora a darabszámot csak egynél többnél írja", () => {
     expect(tetelSor({ id: "a", title: "Só", quantity: 1 })).toBe("Só")
-    expect(tetelSor({ id: "a", title: "Só", quantity: 3 })).toBe("Só × 3")
+    expect(tetelSor({ id: "a", title: "Só", quantity: 3 })).toBe("Só ×\u00a03")
   })
 })

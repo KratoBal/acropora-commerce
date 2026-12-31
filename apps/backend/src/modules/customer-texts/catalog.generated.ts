@@ -3890,6 +3890,18 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Choose how you pay. Your order and billing details are already saved."
   },
   {
+    "key": "checkoutPayment.leadCovered",
+    "group": "penztar",
+    "hu": "Nincs mit fizetned. A rendelési, számlázási és szállítási adataid már rögzítve vannak.",
+    "en": "There is nothing to pay. Your order, billing and shipping details are already saved."
+  },
+  {
+    "key": "checkoutPayment.leadCoveredDigital",
+    "group": "penztar",
+    "hu": "Nincs mit fizetned. A rendelési és számlázási adataid már rögzítve vannak.",
+    "en": "There is nothing to pay. Your order and billing details are already saved."
+  },
+  {
     "key": "checkoutPayment.cardMode",
     "group": "penztar",
     "hu": "Fizetési mód",

@@ -8,6 +8,7 @@ import {
 } from "@lib/util/elkelt-darab"
 import {
   arValtozottAzUzenetben,
+  jovairasElutasitva,
   fizetesUzenet,
   fizetesUzenetKod,
   hibaAllapota,
@@ -107,7 +108,8 @@ export async function inditsStripeKozosFizetest(cartId: string): Promise<
       hiba instanceof Error ? hiba.message : String(hiba),
     )
     // A KOSAR ARA KOZBEN MEGVALTOZOTT (ae3b5c4d): a hatter ujraarazta a kosarat, a gyorsitotarazott nezet a regi osszeget mutatna
-    if (arValtozottAzUzenetben(hiba)) updateTag(await getCacheTag("carts"))
+    if (arValtozottAzUzenetben(hiba) || jovairasElutasitva(hiba))
+      updateTag(await getCacheTag("carts"))
     const elkeltek = elkeltDarabokAzUzenetbol(
       hiba instanceof Error ? hiba.message : String(hiba),
     )

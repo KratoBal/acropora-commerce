@@ -191,12 +191,48 @@ export const kevesTermekHibabol = (hiba: unknown): string | null =>
 export const RENDELES_KARTYA_NEM_VEHETO = "Ajándékkártya most nem vásárolható."
 
 /**
+ * A CREDIT ON THE CART STOPPED THE PLACING, before anything was charged or held: a gift card or loyalty points on a cart that became two
+ * orders, or points that cannot be taken as they stand (spent from another cart since, or switched off). The codes are the shop's
+ * (`cart-credit-guard.ts`, `loyalty-credit.ts`); `penztar-uzenet.spec.ts` holds the two sides together. "Look the cart over" would send
+ * the customer the wrong way: the way out is to take the credit off.
+ */
+export const JOVAIRAS_ELUTASITVA: readonly (readonly [string, Key, string])[] =
+  [
+    [
+      "loyalty_mixed_cart",
+      "loyaltyPoints.mixedCart",
+      "Élő állat és szállítható áru együtt van a kosárban, ilyenkor a pont még nem váltható be. A pontjaid megmaradnak.",
+    ],
+    [
+      "gift_card_mixed_cart",
+      "cartPage.giftCardMixedCart",
+      "Az ajándékkártya élő állatot és szállítható árut együtt tartalmazó rendelésnél egyelőre nem használható.",
+    ],
+    [
+      "loyalty_points_refused",
+      "loyaltyPoints.refused",
+      "A hűségpontjaidat így nem tudjuk levonni, ezért a rendelést még nem adtuk le. Vedd le a pontot a rendelésről, és ha van elég pontod, váltsd be újra.",
+    ],
+  ]
+
+const jovairasElutasitas = (hiba: unknown) => {
+  const szoveg = hiba instanceof Error ? hiba.message : String(hiba ?? "")
+  return JOVAIRAS_ELUTASITVA.find(([kod]) => szoveg.includes(`${kod}:`))
+}
+
+/** The page shows a credit the shop no longer accepts: it has to be read again. */
+export const jovairasElutasitva = (hiba: unknown): boolean =>
+  !!jovairasElutasitas(hiba)
+
+/**
  * A leadas hibajanak mondata: a bontas kedvezmeny-kodjara a sajat mondata
  * (itt biztonsagos az ujraprobalas, mert semmi nem adodott le), minden masra a
  * mai vagas.
  */
 export function rendelesHibaUzenet(hiba: unknown): string {
   const szoveg = hiba instanceof Error ? hiba.message : String(hiba ?? "")
+  const jovairas = jovairasElutasitas(hiba)
+  if (jovairas) return jovairas[2]
   if (szoveg.includes(JOGI_DOKUMENTUM_HIANY_KOD)) return RENDELES_JOGI_HIANY
   if (szoveg.includes(`${TELEFON_HIANY_KOD}:`)) return RENDELES_TELEFON_HIANY
   // a belépés előtt felvett kupon a lezáráson akad meg (20713f62): ugyanaz a mondat, mint a kódmezőnél
@@ -224,6 +260,8 @@ export function fizetesHibaUzenet(hiba: unknown): string {
 
 export function rendelesHibaKod(hiba: unknown): Key {
   const szoveg = hiba instanceof Error ? hiba.message : String(hiba ?? "")
+  const jovairas = jovairasElutasitas(hiba)
+  if (jovairas) return jovairas[1]
   if (szoveg.includes(JOGI_DOKUMENTUM_HIANY_KOD))
     return "checkoutPayment.errLegalMissing"
   if (szoveg.includes(`${TELEFON_HIANY_KOD}:`))

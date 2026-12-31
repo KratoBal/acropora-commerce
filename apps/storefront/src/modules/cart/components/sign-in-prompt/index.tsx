@@ -5,7 +5,14 @@ import { BTN_SECONDARY } from "@modules/common/megjelenes"
 import { KARTYA } from "@modules/common/megjelenes"
 
 /** A bejelentkezés felajánlása a vendég kosár fölött. */
-const SignInPrompt = async ({ countryCode }: { countryCode: string }) => {
+const SignInPrompt = async ({
+  countryCode,
+  pontokkal = false,
+}: {
+  countryCode: string
+  /** the loyalty points can be used in the web shop now */
+  pontokkal?: boolean
+}) => {
   const t = await vevoiForditas(localeOf(countryCode))
 
   return (
@@ -14,7 +21,10 @@ const SignInPrompt = async ({ countryCode }: { countryCode: string }) => {
     >
       <div>
         <h2 className="text-h3 text-tk-ink">{t("cartPage.signInHeading")}</h2>
-        <p className="text-body text-tk-muted">{t("cartPage.signInText")}</p>
+        <p className="text-body text-tk-muted">
+          {t("cartPage.signInText")}
+          {pontokkal ? ` ${t("loyaltyPoints.signIn")}` : ""}
+        </p>
       </div>
       <LocalizedClientLink
         href="/account?vissza=kosar"

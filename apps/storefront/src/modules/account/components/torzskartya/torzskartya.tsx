@@ -49,7 +49,7 @@ export function Torzskartya({
 
   return (
     <section
-      className="fiok-kartya mt-3 flex max-w-[842px] flex-col gap-3 border border-acr-line bg-acr-white p-4 font-acr-sans small:mt-0 small:p-5"
+      className="fiok-kartya flex max-w-[842px] flex-col gap-3 border border-acr-line bg-acr-white p-4 font-acr-sans small:p-5"
       aria-labelledby="torzskartya-cim"
       data-testid="torzskartya-szakasz"
     >

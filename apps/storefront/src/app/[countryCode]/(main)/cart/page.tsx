@@ -2,6 +2,7 @@ import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { localeOf } from "@lib/i18n/locale"
 import { retrieveCart, retrieveCartShippingClass } from "@lib/data/cart"
 import { retrieveCustomer } from "@lib/data/customer"
+import { pontAllapot, pontVendegnek } from "@lib/data/husegpont"
 import { kosarFoglalasai } from "@lib/data/kosar-foglalas"
 import {
   retrieveFoxpostOption,
@@ -122,6 +123,14 @@ export default async function Cart(props: {
       ? await getPenztarUzenetNev(cart?.id ?? NINCS_KOSAR)
       : null
 
+  // the points: the signed-in customer's own line in the summary, or one sentence for a guest
+  const [pontok, vendegnek] = cart?.items?.length
+    ? await Promise.all([
+        customer ? pontAllapot() : null,
+        customer ? false : pontVendegnek(),
+      ])
+    : [null, false]
+
   return (
     <>
       {cart?.id ? (
@@ -144,6 +153,8 @@ export default async function Cart(props: {
         cart={cart}
         customer={customer}
         shippingClass={shippingClass}
+        pontok={pontok}
+        pontVendegnek={vendegnek}
         countryCode={countryCode}
         elkeltKezelok={elkelt}
         foglalasok={foglalasok}

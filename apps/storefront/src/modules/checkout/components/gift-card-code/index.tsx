@@ -12,6 +12,7 @@ import {
   ajandekkartyaJovairas,
   type KosarJovairassal,
 } from "@lib/util/ajandekkartya"
+import { pontJovairas } from "@lib/util/husegpont"
 import { convertToLocale } from "@lib/util/money"
 import Trash from "@modules/common/icons/trash"
 import ErrorMessage from "../error-message"
@@ -35,6 +36,8 @@ const GiftCardCode: React.FC<{
   const [isOpen, setIsOpen] = React.useState(false)
   const [errorMessage, setErrorMessage] = React.useState("")
   const jovairas = ajandekkartyaJovairas(cart)
+  // a card and the points do not go together: the customer reads it here, not from a refusal
+  const pontMellett = !jovairas && !!pontJovairas(cart)
 
   const bevalt = async (formData: FormData) => {
     setErrorMessage("")
@@ -71,7 +74,8 @@ const GiftCardCode: React.FC<{
           </Text>
           <button
             type="button"
-            className="flex items-center"
+            // the whole touch area takes the click, the icon stays at the card's edge
+            className="-mr-[15px] flex size-11 items-center justify-center"
             onClick={() => void levesz()}
             data-testid="remove-gift-card-button"
           >
@@ -89,7 +93,15 @@ const GiftCardCode: React.FC<{
           {t("cartPage.giftCardRestNote")}
         </Text>
       ) : null}
-      {jovairas || bekeres ? null : (
+      {pontMellett ? (
+        <p
+          className="py-2 text-small text-tk-muted"
+          data-testid="gift-card-with-points"
+        >
+          {t("loyaltyPoints.noGiftCard")}
+        </p>
+      ) : null}
+      {jovairas || pontMellett || bekeres ? null : (
         <Text
           className="flex min-h-[var(--touch)] items-center text-body text-tk-ink"
           data-testid="gift-card-at-checkout"
@@ -97,7 +109,7 @@ const GiftCardCode: React.FC<{
           {t("cartPage.giftCardAtCheckout")}
         </Text>
       )}
-      {jovairas || !bekeres ? null : (
+      {jovairas || pontMellett || !bekeres ? null : (
         <form action={(a) => bevalt(a)} className="w-full mb-0">
           <Label className="flex gap-x-1 my-0 items-center">
             <button

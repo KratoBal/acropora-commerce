@@ -4,7 +4,7 @@ import { useA2 } from "@modules/common/a2-context"
 import { KARTYA } from "@modules/common/megjelenes"
 import { lepesCim } from "@lib/util/lepes-cim"
 import { useTranslate } from "@lib/i18n/use-translate"
-import { ajandekkartyavalFizetve } from "@lib/util/ajandekkartya"
+import { jovairassalFizetve } from "@lib/util/husegpont"
 import { szallitasKesz } from "@lib/util/ajandekkartya-vasarlas"
 import { clx } from "@modules/common/components/ui"
 
@@ -35,12 +35,12 @@ const Review = ({
   const isOpen = searchParams.get("step") === "review"
 
   // a kártya mindent fizet: nincs fizetési lépés (495c0007; a starter `gift_cards` mezője a Medusa 2-ben nincs)
-  const paidByGiftcard = ajandekkartyavalFizetve(cart)
+  const paidByCredit = jovairassalFizetve(cart)
 
   const previousStepsCompleted =
     cart.shipping_address &&
     szallitasKesz(cart) &&
-    (cart.payment_collection || paidByGiftcard)
+    (cart.payment_collection || paidByCredit)
 
   return (
     <section

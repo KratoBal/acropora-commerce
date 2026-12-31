@@ -140,4 +140,18 @@ describe("ajándékkártyával fizetett rendelés", () => {
   it("a fizetési mód az ajándékkártya", () => {
     expect(fizetesiMod(rendeles)).toBe("Ajándékkártya")
   })
+
+  it("loyalty points: their own name, and the rows add up", () => {
+    const pontos = {
+      ...rendeles,
+      credit_lines: [{ reference: "loyalty_points", amount: 11500 }],
+    }
+    const sorok = osszesitoSorok(pontos)
+    expect(sorok[sorok.length - 1]).toEqual({
+      cimke: "Hűségpont",
+      osszeg: -11500,
+    })
+    expect(sorok.reduce((s, x) => s + x.osszeg, 0)).toBe(0)
+    expect(fizetesiMod(pontos)).toBe("Hűségpont")
+  })
 })

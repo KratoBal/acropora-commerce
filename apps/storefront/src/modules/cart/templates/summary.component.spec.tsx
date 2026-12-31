@@ -441,6 +441,21 @@ describe("a kosár gombja és a szállítási mód megerősítése", () => {
  * A KÁRTYA NAGYOBB, MINT AMIT A LAP SZÁMOL (teszt 2026-12-25: a mező -11 500-at, az összegzés sora -8 000-et mondott). MI
  * PIROSÍT: a kód-mező a kosár nyers jóváírását írja ki, nem az összegzés sorának számát.
  */
+describe("the points on the cart page", () => {
+  it("their own row, and not under the gift card's name", () => {
+    render(
+      <Summary
+        cart={kosar({
+          credit_line_total: 5000,
+          credit_lines: [{ reference: "loyalty_points", amount: 5000 }],
+        })}
+      />,
+    )
+    expect(screen.getByTestId("cart-points").dataset.value).toBe("5000")
+    expect(screen.queryByTestId("cart-gift-card")).toBeNull()
+  })
+})
+
 describe("az ajándékkártya két helye", () => {
   // MI PIROSIT: ha a kosár lapja a kártya kódját kérné be (ott a bolton kívüli szkriptek is futnak)
   it("a kosár lapja a kódot nem kéri be", () => {

@@ -9,10 +9,12 @@ import { rendelesSorCsokkentes } from "@lib/util/get-product-price"
 import { convertToLocale } from "@lib/util/money"
 import DiscountCode from "@modules/checkout/components/discount-code"
 import GiftCardCode from "@modules/checkout/components/gift-card-code"
+import LoyaltyPoints from "@modules/checkout/components/loyalty-points"
+import type { PontAllapot } from "@lib/util/husegpont"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { BTN_SECONDARY, KARTYA } from "@modules/common/megjelenes"
 import { digitalisKosar } from "@lib/util/ajandekkartya-vasarlas"
-import { ajandekkartyavalFizetve } from "@lib/util/ajandekkartya"
+import { jovairassalFizetve } from "@lib/util/husegpont"
 
 /** A cselekvo gomb helye az osszesitoben: a fizetesi resz ide rajzolja (portal). */
 export const PENZTAR_CTA_HELY = "penztar-cta-hely"
@@ -29,7 +31,10 @@ export default function Rendelesed({
   ertesites,
   a2 = false,
   utanvetValaszthato = false,
+  pontok = null,
 }: {
+  /** what the shop says about the customer's loyalty points and this cart; null: no row */
+  pontok?: PontAllapot | "hiba" | null
   /**
    * Cash on delivery is among the methods offered for THIS cart. The sentence that the total changes with COD stands only then
    * (acrobot 85124): on a card-only GLS locker it promised a choice that is not there.
@@ -62,6 +67,7 @@ export default function Rendelesed({
     shippingDiscount: szallitasiKedvezmeny,
     discount: kedvezmeny,
     giftCard: ajandekkartya,
+    points: pont,
   } = kosarOsszegek(cart)
 
   return (
@@ -127,6 +133,7 @@ export default function Rendelesed({
       <div className="mt-4">
         <DiscountCode cart={cart} />
         <GiftCardCode cart={cart} />
+        <LoyaltyPoints cart={cart} allapot={pontok} />
       </div>
       <div className="my-4 h-px bg-acr-line" />
       <dl className="flex flex-col gap-3 text-[13px] text-acr-slate">
@@ -184,6 +191,12 @@ export default function Rendelesed({
             <dd className="text-acr-ink">- {penz(ajandekkartya)}</dd>
           </div>
         ) : null}
+        {pont > 0 ? (
+          <div className="flex justify-between" data-testid="rendelesed-pont">
+            <dt>{t("guestOrder.pointsLine")}</dt>
+            <dd className="text-acr-ink">- {penz(pont)}</dd>
+          </div>
+        ) : null}
       </dl>
       <div className="my-4 h-px bg-acr-line" />
       <div className="flex items-baseline justify-between">
@@ -215,7 +228,7 @@ export default function Rendelesed({
       >
         {t("checkoutPayment.backToDetails")}
       </LocalizedClientLink>
-      {!utanvetValaszthato || ajandekkartyavalFizetve(cart) ? null : (
+      {!utanvetValaszthato || jovairassalFizetve(cart) ? null : (
         <p
           className={
             a2

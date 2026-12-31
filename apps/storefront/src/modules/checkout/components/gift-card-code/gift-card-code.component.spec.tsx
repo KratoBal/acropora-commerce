@@ -143,6 +143,23 @@ describe("GiftCardCode", () => {
     expect(screen.queryByTestId("gift-card-rest-note")).toBeNull()
   })
 
+  it("beside loyalty points: a sentence instead of the link, in both forms", () => {
+    for (const bekeres of [true, false]) {
+      render(
+        <GiftCardCode
+          bekeres={bekeres}
+          cart={kosar([{ amount: 5000, reference: "loyalty_points" }])}
+        />,
+      )
+      expect(screen.getByTestId("gift-card-with-points").textContent).toContain(
+        "előbb vedd le a pontot",
+      )
+      expect(screen.queryByTestId("add-gift-card-button")).toBeNull()
+      expect(screen.queryByText(/a pénztárban írhatod be/)).toBeNull()
+      cleanup()
+    }
+  })
+
   it("egy másik jóváírás nem ajándékkártya: a mező beváltásra kész", () => {
     render(
       <GiftCardCode cart={kosar([{ amount: 100, reference: "loyalty" }])} />,
