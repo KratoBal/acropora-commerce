@@ -49,7 +49,7 @@ describe("the attention list", () => {
   })
 
   // card 909d3764. RED when: a live order's failed refund is seen by nobody, or without its amount, Stripe's id, or how it may be sent again
-  it("lists a live order's card refund the bank sent back, each one, for the look-back period", async () => {
+  it("lists a live order's card refund the bank sent back, each one, until a person settles it: no day ends it (card a8daad20)", async () => {
     const note = (refund: string, minutes: number, shared: boolean) => ({
       refund_id: refund,
       stripe_id: `re_${refund}`,
@@ -61,16 +61,17 @@ describe("the attention list", () => {
     const items = await computeAttention(
       ops({
         failedRefunds: async () => [
-          { order_id: "order_1", display_id: 57, notes: [note("a", 5, false), note("b", 90, true), note("old", CLOSED_LOOK_BACK_DAYS * 24 * 60 + 1, false)] },
+          { order_id: "order_1", display_id: 57, notes: [note("a", 5, false), note("b", 90, true), { ...note("old", CLOSED_LOOK_BACK_DAYS * 24 * 60 + 1, false), covered: true }, { ...note("done", 3, false), settled: { how: "transferred" as const, amount: 3000, at: "t", by: "Kati", reason: "r" } }] },
         ],
       }),
       NOW
     )
     expect(items.map((item) => item.card_refund)).toEqual([
-      { amount: 3000, stripe_refund_id: "re_b", shared: true },
-      { amount: 3000, stripe_refund_id: "re_a", shared: false },
+      { amount: 3000, stripe_refund_id: "re_old", shared: false, refund_id: "old", covered: true },
+      { amount: 3000, stripe_refund_id: "re_b", shared: true, refund_id: "b", covered: undefined },
+      { amount: 3000, stripe_refund_id: "re_a", shared: false, refund_id: "a", covered: undefined },
     ])
-    expect(items[1]).toEqual({
+    expect(items[2]).toEqual({
       kind: "card_refund_sent_back",
       order_id: "order_1",
       display_id: 57,
@@ -80,7 +81,7 @@ describe("the attention list", () => {
       minutes: 5,
       retry_stopped: null,
       parent_canceled: false,
-      card_refund: { amount: 3000, stripe_refund_id: "re_a", shared: false },
+      card_refund: { amount: 3000, stripe_refund_id: "re_a", shared: false, refund_id: "a", covered: undefined },
     })
   })
 

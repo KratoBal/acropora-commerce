@@ -34,8 +34,10 @@ import {
  *   (`failed-refunds.ts`): the customer did not get the money, and nothing on
  *   the order changed. A person sends it, NOT by a second refund in the shop
  *   admin: one started in Stripe's dashboard, or by bank transfer when the card
- *   paid a mixed cart (`shared`). Listed until Stripe shows it put right, for
- *   `CLOSED_LOOK_BACK_DAYS` at most: a bank transfer is not seen from here.
+ *   paid a mixed cart (`shared`). `covered`: money sent back by hand hides
+ *   whether the customer has it, on a live or a called-off order. Listed until
+ *   Stripe shows it put right or a person settles the note; no day ends it
+ *   (card a8daad20).
  *
  * WHY NOT THE UNPAID BANK-TRANSFER ORDERS (audit F3), which an earlier version
  * of this file also listed: the OS already tracks the proforma's own 8-day
@@ -73,7 +75,7 @@ export type AttentionItem = {
   /** `closed_pickup_live` only: paid together by card, and nothing was taken. */
   card_unpaid?: boolean
   /** `card_refund_sent_back` only. */
-  card_refund?: { amount: number; stripe_refund_id: string; shared: boolean }
+  card_refund?: { amount: number; stripe_refund_id: string; shared: boolean; refund_id: string; covered?: boolean }
 }
 
 export type AttentionOperations = {
@@ -133,8 +135,8 @@ export const computeAttention = async (
 
   for (const order of await ops.failedRefunds())
     for (const note of order.notes) {
+      if (note.settled) continue
       const waited = now.getTime() - Date.parse(note.at)
-      if (waited > CLOSED_LOOK_BACK_DAYS * DAY_MS) continue
       items.push({
         kind: "card_refund_sent_back",
         order_id: order.order_id,
@@ -145,7 +147,7 @@ export const computeAttention = async (
         minutes: Math.floor(waited / MINUTE_MS),
         retry_stopped: null,
         parent_canceled: false,
-        card_refund: { amount: note.amount, stripe_refund_id: note.stripe_id, shared: note.shared },
+        card_refund: { amount: note.amount, stripe_refund_id: note.stripe_id, shared: note.shared, refund_id: note.refund_id, covered: note.covered },
       })
     }
 

@@ -58,6 +58,7 @@ import { StorePostNewsletterSubscription, StorePostNewsletterToken } from "./sto
 import { StorePostStockAlert, StorePostStockAlertToken } from "./store/stock-alerts/validators";
 import { AdminPutLivestockArrivals } from "./admin/livestock-arrivals/validators";
 import { AdminPostOrderNotes } from "./admin/order-notes/validators";
+import { AdminPostFailedRefundNoteReopen, AdminPostFailedRefundNoteSettle } from "./admin/order-failed-refund-note/validators"
 import { AdminPostManualRefundSettle, AdminPostTransferRefund } from "./admin/order-manual-refund/validators"
 import { AdminGetLoyaltyParams, AdminPostLoyaltyAdjustment } from "./admin/loyalty/validators";
 import { StoreGetLoyaltyParams } from "./store/customers/me/loyalty/validators";
@@ -607,6 +608,17 @@ export default defineMiddlewares({
       matcher: "/admin/order-manual-refund/:order_id/settle",
       method: "POST",
       middlewares: [validateAndTransformBody(AdminPostManualRefundSettle)],
+    },
+    {
+      // a card refund the bank sent back, put right by a person, or that taken back (card a8daad20)
+      matcher: "/admin/order-failed-refund-note/:order_id/settle",
+      method: "POST",
+      middlewares: [validateAndTransformBody(AdminPostFailedRefundNoteSettle)],
+    },
+    {
+      matcher: "/admin/order-failed-refund-note/:order_id/reopen",
+      method: "POST",
+      middlewares: [validateAndTransformBody(AdminPostFailedRefundNoteReopen)],
     },
     {
       // the bank transfer of a canceled order sent back by hand (card 30372fb9)
