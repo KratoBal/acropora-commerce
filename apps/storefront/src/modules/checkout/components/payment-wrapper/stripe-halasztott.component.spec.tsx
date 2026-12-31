@@ -62,6 +62,21 @@ describe("PaymentWrapper, vegyes kosár", () => {
     ])
   })
 
+  /*
+    A kártya mindent fedez: a végösszeg nulla. MI PIROSÍT: ha a Stripe nullát kap, mert arra dob („amount must be greater
+    than 0”), és a pénztár helyén hibalap áll (teszt bolt, 2026-12-31). A mező a helyén marad: a pénztár elemei
+    Elements-környezetben hívják a Stripe-ot.
+  */
+  it("nulla végösszegnél sem ad nullát a Stripe-nak", () => {
+    render(
+      <PaymentWrapper cart={{ ...kosar, total: 0 }} mindigHalasztott>
+        <span>pénztár</span>
+      </PaymentWrapper>,
+    )
+    expect(screen.getByTestId("elements")).toHaveTextContent("pénztár")
+    expect(elements.options).toMatchObject([{ amount: 1 }])
+  })
+
   it("nem vegyes kosár munkamenet nélkül: nincs kártyamező", () => {
     render(
       <PaymentWrapper cart={kosar}>

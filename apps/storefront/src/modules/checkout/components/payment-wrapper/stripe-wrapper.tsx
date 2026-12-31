@@ -93,7 +93,9 @@ export const StripeHalasztott: React.FC<{
         stripe={stripePromise}
         options={{
           mode: "payment",
-          amount: osszeg,
+          // Stripe dob nulla összegre (amikor egy ajándékkártya mindent fedez), és a pénztár hibalapra vált; nullánál a
+          // gomb úgysem fizettet kártyával, ez az összeg nem kerül terhelésre
+          amount: Math.max(osszeg, 1),
           currency: penznem.toLowerCase(),
           captureMethod: "manual",
           // a kartya: az Apple Pay es a Google Pay is ezen a tipuson fut
