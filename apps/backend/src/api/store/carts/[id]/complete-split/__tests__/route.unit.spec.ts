@@ -85,7 +85,14 @@ describe("POST /store/carts/:id/complete-split", () => {
       resolveCartShippingClass.mockResolvedValueOnce({ split_line_ids: ["item_live"] })
       const error = await withCart([giftCard])
       expect(error).toBeInstanceOf(MedusaError)
-      expect(error!.message).toMatch(/ajándékkártya .* egyelőre nem használható/)
+      expect(error!.message).toMatch(/^gift_card_mixed_cart: .*ajándékkártya .* egyelőre nem használható/)
+      expect(completeSplitCart).not.toHaveBeenCalled()
+    })
+
+    it("and so are points", async () => {
+      resolveCartShippingClass.mockResolvedValueOnce({ split_line_ids: ["item_live"] })
+      const error = await withCart([{ ...giftCard, reference: "loyalty_points", reference_id: "cus_1" }])
+      expect(error!.message).toMatch(/^loyalty_mixed_cart: /)
       expect(completeSplitCart).not.toHaveBeenCalled()
     })
 
@@ -94,7 +101,7 @@ describe("POST /store/carts/:id/complete-split", () => {
       resolveCartShippingClass.mockClear()
       // mixed, but no gift card: the class is not even asked
       resolveCartShippingClass.mockResolvedValue({ split_line_ids: ["item_live"] })
-      expect((await withCart([{ ...giftCard, reference: "loyalty" }]))!.message).toBe("reached the split")
+      expect((await withCart([{ ...giftCard, reference: "something_else" }]))!.message).toBe("reached the split")
       expect(resolveCartShippingClass).not.toHaveBeenCalled()
       // a gift card, not mixed
       resolveCartShippingClass.mockResolvedValue({ split_line_ids: [] })

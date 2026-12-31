@@ -1,3 +1,11 @@
+const shipping = { split: [] as string[], fails: false }
+jest.mock("../resolve-cart-shipping-class", () => ({
+  resolveCartShippingClass: async (cart: { items?: unknown[] }) => {
+    if (shipping.fails) throw new Error("class down")
+    return { split_line_ids: cart.items?.length ? shipping.split : [] }
+  },
+}))
+
 import { capLoyaltyCredit } from "../cap-loyalty-credit"
 
 /*
@@ -26,6 +34,8 @@ const setup = (row: Record<string, unknown> | null) => {
 }
 
 beforeEach(() => {
+  shipping.split = []
+  shipping.fails = false
   process.env.LOYALTY_REDEMPTION_ENABLED = "true"
   process.env.LOYALTY_WEB_REDEMPTION = "true"
   delete process.env.LOYALTY_MAX_PERCENT
@@ -73,6 +83,26 @@ describe("capLoyaltyCredit", () => {
     await capLoyaltyCredit("cart_1", s.container, logger())
     expect(s.deleteCreditLines).toHaveBeenCalledWith(["cl_1"])
     expect(s.createCreditLines).not.toHaveBeenCalled()
+  })
+
+  it("removes a credit that fits when the cart became two orders, whether it paid a part or everything", async () => {
+    shipping.split = ["item_1"]
+    for (const total of [20_000, 0]) {
+      const s = setup({ total, credit_line_total: 40_000, credit_lines: [credit(40_000)], items: [{ id: "item_1" }] })
+      await capLoyaltyCredit("cart_1", s.container, logger())
+      expect(s.deleteCreditLines).toHaveBeenCalledWith(["cl_1"])
+      expect(s.createCreditLines).not.toHaveBeenCalled()
+    }
+  })
+
+  it("still holds the other limits when the cart's class could not be worked out", async () => {
+    shipping.fails = true
+    const small = setup({ total: 4_000, credit_line_total: 10_000, credit_lines: [credit(10_000)], items: [{ id: "item_1" }] })
+    await capLoyaltyCredit("cart_1", small.container, logger())
+    expect(small.deleteCreditLines).toHaveBeenCalledWith(["cl_1"])
+    const s = setup({ total: 20_000, credit_line_total: 10_000, credit_lines: [credit(10_000)], items: [{ id: "item_1" }] })
+    await capLoyaltyCredit("cart_1", s.container, logger())
+    expect(s.deleteCreditLines).not.toHaveBeenCalled()
   })
 
   it("leaves the credit when the settings could not be read", async () => {
