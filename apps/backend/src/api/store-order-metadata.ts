@@ -1,5 +1,6 @@
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 
+import { only, withPublicPayments } from "./public-payment"
 import { PARENT_ORDER_METADATA_KEY, PICKUP_ORDER_METADATA_KEY } from "../workflows/utils/split-completion"
 
 /**
@@ -14,11 +15,12 @@ import { PARENT_ORDER_METADATA_KEY, PICKUP_ORDER_METADATA_KEY } from "../workflo
 export const CUSTOMER_ORDER_METADATA_KEYS: readonly string[] = [PICKUP_ORDER_METADATA_KEY, PARENT_ORDER_METADATA_KEY]
 
 const customerOrder = (order: unknown): unknown => {
-  const metadata = (order as { metadata?: unknown } | null)?.metadata
-  if (!metadata || typeof metadata !== "object") return order
+  if (!order || typeof order !== "object") return order
+  const { metadata } = order as { metadata?: unknown }
   return {
-    ...(order as Record<string, unknown>),
-    metadata: Object.fromEntries(Object.entries(metadata).filter(([key]) => CUSTOMER_ORDER_METADATA_KEYS.includes(key))),
+    // the order's payments pass their own lists (`public-payment.ts`)
+    ...withPublicPayments(order as Record<string, unknown>),
+    ...(metadata && typeof metadata === "object" ? { metadata: only(metadata, CUSTOMER_ORDER_METADATA_KEYS) } : {}),
   }
 }
 
