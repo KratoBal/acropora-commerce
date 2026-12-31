@@ -1344,6 +1344,7 @@ export const hu = {
     discountPending:
       "A kódot megjegyeztük, de a kosáron most nem érvényesíthető. Ha szállításra szóló kupon, a szállítási mód kiválasztása után újra megpróbáljuk.",
     giftCardAdd: "Ajándékkártya beváltása",
+    giftCardAtCheckout: "Ajándékkártyádat a pénztárban írhatod be.",
     giftCardApply: "Beváltás",
     giftCard: "Ajándékkártya",
     giftCardRemove: "Ajándékkártya levétele a rendelésről",
