@@ -76,7 +76,7 @@ export const maxPoints = (input: { beforeCredits: number; balance: number; setti
 /**
  * What a cart's points credit may be after the cart changed. The plan is the gift card's three answers, over WHOLE
  * points: keep, cap (the credit becomes the most the cart now takes, never more than it carried), remove (the cart no
- * longer qualifies: under the order minimum, or the share below the minimum points).
+ * longer qualifies: under the order minimum, the share below the minimum points, or the redemption is off).
  */
 export function loyaltyCreditPlan(input: {
   totalWithCredits: number
@@ -95,7 +95,7 @@ export function loyaltyCreditPlan(input: {
   const first = input.credits[0]!
   const carried = pointsOfCredit(first)
   const room = maxPoints({ beforeCredits: before, balance: Number.MAX_SAFE_INTEGER, settings: input.settings })
-  if (carried < 1) return { action: "remove", removeIds: ids }
+  if (carried < 1 || !input.settings.enabled) return { action: "remove", removeIds: ids }
   const credited = input.credits.reduce((sum, line) => sum + amountOf(line.amount), 0)
   if (input.credits.length === 1 && carried <= room && credited <= before) return { action: "keep" }
   const points = Math.min(room, carried)

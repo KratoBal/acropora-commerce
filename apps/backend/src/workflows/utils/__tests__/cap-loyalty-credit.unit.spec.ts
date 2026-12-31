@@ -27,10 +27,12 @@ const setup = (row: Record<string, unknown> | null) => {
 
 beforeEach(() => {
   process.env.LOYALTY_REDEMPTION_ENABLED = "true"
+  process.env.LOYALTY_WEB_REDEMPTION = "true"
   delete process.env.LOYALTY_MAX_PERCENT
 })
 afterAll(() => {
   delete process.env.LOYALTY_REDEMPTION_ENABLED
+  delete process.env.LOYALTY_WEB_REDEMPTION
   delete process.env.LOYALTY_MAX_PERCENT
 })
 
@@ -63,6 +65,26 @@ describe("capLoyaltyCredit", () => {
     await capLoyaltyCredit("cart_1", s.container, logger())
     expect(s.deleteCreditLines).toHaveBeenCalledWith(["cl_1"])
     expect(s.createCreditLines).not.toHaveBeenCalled()
+  })
+
+  it.each(["LOYALTY_WEB_REDEMPTION", "LOYALTY_REDEMPTION_ENABLED"])("removes a credit that fits when %s was switched off since: the completion would refuse the cart", async (name) => {
+    process.env[name] = "false"
+    const s = setup({ total: 20_000, credit_line_total: 10_000, credit_lines: [credit(10_000)] })
+    await capLoyaltyCredit("cart_1", s.container, logger())
+    expect(s.deleteCreditLines).toHaveBeenCalledWith(["cl_1"])
+    expect(s.createCreditLines).not.toHaveBeenCalled()
+  })
+
+  it("leaves the credit when the settings could not be read", async () => {
+    const s = setup({ total: 20_000, credit_line_total: 10_000, credit_lines: [credit(10_000)] })
+    const container = {
+      resolve: (key: string) =>
+        key === "commerce_settings"
+          ? { listCommerceSettings: jest.fn().mockRejectedValue(new Error("db down")) }
+          : (s.container as { resolve: (key: string) => unknown }).resolve(key),
+    }
+    await capLoyaltyCredit("cart_1", container as never, logger())
+    expect(s.deleteCreditLines).not.toHaveBeenCalled()
   })
 
   it("a gift card's credit takes its share first: the points credit that no longer fits is removed", async () => {

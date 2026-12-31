@@ -21,7 +21,7 @@ import {
   maxPoints,
   pointsOfCredit,
 } from "../../../../../workflows/utils/loyalty/loyalty-credit"
-import { loadLoyaltySettings } from "../../../../../workflows/utils/loyalty/loyalty-settings"
+import { loadWebLoyaltySettings } from "../../../../../workflows/utils/loyalty/loyalty-settings"
 import { resolveCartShippingClass } from "../../../../../workflows/utils/resolve-cart-shipping-class"
 import type { StorePostCartLoyaltyPointsType } from "./validators"
 import {
@@ -62,7 +62,7 @@ async function loadCart(scope: AuthenticatedMedusaRequest["scope"], id: string):
 
 /** What the customer sees: the applied points and amount, the cart's total, and the limits the cart is measured against. */
 async function answer(scope: AuthenticatedMedusaRequest["scope"], cart: CartRow, customerId: string) {
-  const settings = (await loadLoyaltySettings(scope)).settings
+  const settings = (await loadWebLoyaltySettings(scope)).settings
   const credit = loyaltyCredits(cart.credit_lines)[0]
   const balance = await scope.resolve<LoyaltyModuleService>(LOYALTY_MODULE).balanceOf(customerId)
   const before = amountOf(cart.total) + amountOf(cart.credit_line_total)
@@ -83,9 +83,12 @@ async function answer(scope: AuthenticatedMedusaRequest["scope"], cart: CartRow,
 
 type Refusal = { status: number; body: { code: string; message: string } }
 
-/** The checks every verb shares: the switch, the customer, the cart is theirs and still open. */
-async function guard(req: AuthenticatedMedusaRequest): Promise<{ cart: CartRow; customerId: string } | Refusal> {
-  if (!(await loadLoyaltySettings(req.scope)).settings.enabled) return { status: 409, body: { code: "loyalty_off", message: LOYALTY_OFF_MESSAGE } }
+/** The checks every verb shares: the switch (not when the points only come OFF), the customer, the cart is theirs and still open. */
+async function guard(
+  req: AuthenticatedMedusaRequest,
+  { takingOff = false } = {},
+): Promise<{ cart: CartRow; customerId: string } | Refusal> {
+  if (!takingOff && !(await loadWebLoyaltySettings(req.scope)).settings.enabled) return { status: 409, body: { code: "loyalty_off", message: LOYALTY_OFF_MESSAGE } }
   const customerId = req.auth_context?.actor_id
   if (!customerId) return { status: 401, body: { code: "unauthorized", message: LOYALTY_LOGIN_MESSAGE } }
   const cart = await loadCart(req.scope, req.params.id)
@@ -129,7 +132,7 @@ export const POST = async (req: AuthenticatedMedusaRequest<StorePostCartLoyaltyP
     return
   }
   const { cart, customerId } = g
-  const settings = (await loadLoyaltySettings(req.scope)).settings
+  const settings = (await loadWebLoyaltySettings(req.scope)).settings
 
   // fc2b3d19: a gift card is bought by card only, never with points
   if (cartHasGiftCardPurchase(cart.items)) {
@@ -184,7 +187,8 @@ export const POST = async (req: AuthenticatedMedusaRequest<StorePostCartLoyaltyP
 }
 
 /**
- * DELETE /store/carts/:id/loyalty-points: takes the points off the cart; nothing was taken from the ledger yet.
+ * DELETE /store/carts/:id/loyalty-points: takes the points off the cart; nothing was taken from the ledger yet. It works while the
+ * redemption is off too: the completion refuses such a cart, so the customer must be able to get out of it.
  *
  * IT DOES NOT GIVE BACK A REDEMPTION, on purpose, for the gift card's reason (barracuda, #818 v3): `completed_at` is
  * still empty while a completion runs, so a DELETE in the middle of one would void a redemption whose order is still
@@ -192,7 +196,7 @@ export const POST = async (req: AuthenticatedMedusaRequest<StorePostCartLoyaltyP
  * redemption stays, keyed by the cart, for a reconciliation by hand.
  */
 export const DELETE = async (req: AuthenticatedMedusaRequest, res: MedusaResponse) => {
-  const g = await guard(req)
+  const g = await guard(req, { takingOff: true })
   if (refusal(g)) {
     res.status(g.status).json(g.body)
     return
