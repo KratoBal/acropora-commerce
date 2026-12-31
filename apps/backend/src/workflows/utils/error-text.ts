@@ -1,8 +1,8 @@
 /**
- * WHAT A THROWN VALUE SAYS (test shop, 2026-12-29: a refused capture told the operator "[object Object]"). Medusa's
- * workflow engine rethrows a failed step's error as a PLAIN OBJECT (`serializeError`: message, name, stack and the
- * error's own fields), so `error instanceof Error` is false there and `String(error)` says nothing. Read the message
- * from either shape.
+ * WHAT A THROWN VALUE SAYS (test shop, 2026-12-29: a refused capture told the operator "[object Object]"). Up to 2.24,
+ * Medusa's workflow engine rethrew a failed step's error as a PLAIN OBJECT (`serializeError`: message, name, stack and
+ * the error's own fields), where `error instanceof Error` is false and `String(error)` says nothing; 2.25 rebuilds an
+ * Error. Read the message from either shape.
  */
 export const errorText = (error: unknown): string => {
   const message = (error as { message?: unknown } | null | undefined)?.message
