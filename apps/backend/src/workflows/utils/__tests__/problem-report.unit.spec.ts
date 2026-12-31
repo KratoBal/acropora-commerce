@@ -194,7 +194,7 @@ describe("storePhoto", () => {
     expect(files[0].filename).not.toContain("order_1")
     expect(files[0].filename.startsWith(photoFolderOf("order_1") + "/")).toBe(true)
     expect(files[0].mimeType).toBe("image/jpeg")
-    expect(files[0].access).toBe("private")
+    expect(files[0].access).toBe("public")
     expect(Buffer.from(files[0].content, "base64")[0]).toBe(0xff)
     expect(images[0]).toMatchObject({ order_id: "order_1", report_id: null, mime_type: "image/jpeg", size_bytes: 4 })
   })

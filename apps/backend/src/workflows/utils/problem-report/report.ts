@@ -73,12 +73,13 @@ export const storePhoto = async (
       url: string
     }>
   }
-  // the name is chosen here, never taken from the browser: 16 random bytes, the type from the bytes
+  // the name is chosen here, never taken from the browser: 16 random bytes, the type from the bytes. The OS and the acknowledgement mail open it by
+  // its address, so it is a "public" file of the file module; "private" is what only a signed-in member of staff may open (modules/shop-files)
   const created = await file.createFiles({
     filename: `${photoFolderOf(orderId)}/${randomBytes(16).toString("hex")}.${type.ext}`,
     mimeType: type.mime,
     content: bytes.toString("base64"),
-    access: "private",
+    access: "public",
   })
   const row = await service(container).createOrderProblemImages({
     order_id: orderId,

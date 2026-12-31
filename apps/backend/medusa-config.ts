@@ -144,7 +144,8 @@ module.exports = defineConfig({
       options: {
         providers: [
           {
-            resolve: "@medusajs/medusa/file-local",
+            // the local provider, with the exports outside the served folder
+            resolve: "./src/modules/shop-files",
             id: "local",
             options: {
               backend_url: process.env.MEDUSA_FILE_BACKEND_URL,
