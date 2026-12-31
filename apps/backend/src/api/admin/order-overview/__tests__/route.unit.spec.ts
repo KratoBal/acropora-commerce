@@ -11,9 +11,10 @@ import { GET } from "../route"
  */
 const money = (value: number) => ({ valueOf: () => value, toJSON: () => ({ value: String(value) }) })
 
-function run(query: Record<string, unknown>) {
+function run(query: Record<string, unknown>, current?: { ids: string[]; count: number }) {
   const graphCalls: any[] = []
   const sent: any[] = []
+  const asked: unknown[][] = []
   const req = {
     query,
     scope: {
@@ -22,7 +23,7 @@ function run(query: Record<string, unknown>) {
           return {
             graph: async (args: any) => {
               graphCalls.push(args)
-              if (args.pagination)
+              if (args.pagination && !Array.isArray(args.filters?.id))
                 return {
                   data: [
                     {
@@ -46,7 +47,9 @@ function run(query: Record<string, unknown>) {
                   ],
                   metadata: { count: 7 },
                 }
-              return { data: [{ id: "order_1", customer_id: "cus_1", display_id: 38, created_at: new Date(), total: money(26390), email: "x" }] }
+              // asked by ids, it answers in its own order
+              const ids = Array.isArray(args.filters?.id) ? [...args.filters.id].sort() : ["order_1"]
+              return { data: ids.map((id: string) => ({ id, customer_id: "cus_1", display_id: 38, created_at: new Date(), total: money(26390), email: "x" })) }
             },
           }
         if (key === ORDER_BUSINESS_STATUS_MODULE)
@@ -56,12 +59,19 @@ function run(query: Record<string, unknown>) {
               { order_id: "order_1", to_status: "stocking", created_at: new Date("2026-10-05T11:00:00Z") },
             ],
           }
+        if (key === ContainerRegistrationKeys.PG_CONNECTION && current)
+          return {
+            raw: async (_sql: string, bindings: unknown[]) => {
+              asked.push(bindings)
+              return { rows: [current] }
+            },
+          }
         throw new Error(`unexpected ${key}`)
       },
     },
   }
   const res = { json: (body: unknown) => void sent.push(body) }
-  return { promise: GET(req as never, res as never), graphCalls, sent }
+  return { promise: GET(req as never, res as never), graphCalls, sent, asked }
 }
 
 describe("GET /admin/order-overview", () => {
@@ -97,8 +107,25 @@ describe("GET /admin/order-overview", () => {
     expect(all.graphCalls[0]).not.toHaveProperty("filters")
   })
 
+  it("asked for the current ones, reads those orders only, in the order they were found; the count is theirs", async () => {
+    const { promise, graphCalls, sent, asked } = run({ view: "current", limit: "3", offset: "6" }, { ids: ["order_3", "order_1", "order_2"], count: 27 })
+    await promise
+    expect(asked).toEqual([["acropora_transfer_refund", "pp_acropora_transfer", 3, 6]])
+    expect(graphCalls[0].filters).toEqual({ id: ["order_3", "order_1", "order_2"] })
+    expect(graphCalls[0].pagination).toEqual({ skip: 0, take: 3 })
+    expect(sent[0].orders.map((row: any) => row.id)).toEqual(["order_3", "order_1", "order_2"])
+    expect([sent[0].count, sent[0].offset, sent[0].limit]).toEqual([27, 6, 3])
+  })
+
+  it("with none of them, answers an empty page and does not read every order instead", async () => {
+    const { promise, graphCalls, sent } = run({ view: "current" }, { ids: [], count: 0 })
+    await promise
+    expect(sent[0]).toMatchObject({ orders: [], count: 0 })
+    expect(graphCalls).toEqual([])
+  })
+
   it("a malformed query is refused, not read as the defaults", async () => {
-    for (const query of [{ limit: "0" }, { limit: "500" }, { offset: "-1" }, { status: "x" }, { order_id: "cus_1" }, { order_id: "" }]) {
+    for (const query of [{ limit: "0" }, { limit: "500" }, { offset: "-1" }, { status: "x" }, { order_id: "cus_1" }, { order_id: "" }, { view: "open" }, { view: "current", order_id: "order_1" }]) {
       const { promise, sent } = run(query)
       await expect(promise).rejects.toMatchObject({ type: MedusaError.Types.INVALID_DATA })
       expect(sent).toEqual([])
