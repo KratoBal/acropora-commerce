@@ -416,9 +416,10 @@ export default async function initial_data_seed({
     fields: ["id", "fulfillment_providers.id", "fulfillment_sets.id"],
     filters: { id: raktar.id },
   });
+  const setAzonosito = (set: unknown) => (set as { id: string }).id;
   const hianyzo = raktarKotesek(raktar.id, raktarKotve?.[0] ?? null, [
-    (pickupSet as { id: string }).id,
-    (shippingSet as { id: string }).id,
+    setAzonosito(pickupSet),
+    setAzonosito(shippingSet),
   ]);
   const link = container.resolve(ContainerRegistrationKeys.LINK);
   for (const kotes of hianyzo) await link.create(kotes);
