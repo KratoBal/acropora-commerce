@@ -1,3 +1,4 @@
+import { segmentInLanguageOf } from "@lib/i18n/locale"
 import { anyVariantPurchasable } from "@modules/products/components/stock-state/availability"
 
 /**
@@ -47,6 +48,14 @@ export function elkeltDarabokAzUzenetbol(uzenet: string): ElkeltDarab[] | null {
 /** A kosar cimenek kereso-parametere: a kezelok vesszovel. */
 export const elkeltParam = (darabok: readonly ElkeltDarab[]): string =>
   darabok.map((d) => d.handle).join(",")
+
+/** A kosar cime az elkelt darabok ertesitesevel: a leadas es a kartyas fizetes inditasa ugyanide vezet. */
+export const elkeltKosarUt = (
+  darabok: readonly ElkeltDarab[],
+  orszag: string | undefined,
+  oldalSzegmens?: string,
+): string =>
+  `/${segmentInLanguageOf(orszag ?? "hu", oldalSzegmens)}/cart?${ELKELT_PARAM}=${encodeURIComponent(elkeltParam(darabok))}`
 
 /** A parameterbol a kezelok: csak ervenyes alak, legfeljebb ot, ismetles nelkul. */
 export function elkeltKezelok(ertek: string | string[] | undefined): string[] {

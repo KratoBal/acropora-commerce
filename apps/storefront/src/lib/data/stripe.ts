@@ -3,6 +3,10 @@
 import { sdk } from "@lib/config"
 import type { Key } from "@lib/i18n/dictionary"
 import {
+  type ElkeltDarab,
+  elkeltDarabokAzUzenetbol,
+} from "@lib/util/elkelt-darab"
+import {
   arValtozottAzUzenetben,
   fizetesUzenet,
   fizetesUzenetKod,
@@ -66,6 +70,10 @@ export async function valasszKartyatVegyesKosarra(cartId: string): Promise<
  * NINCS `revalidateTag` ITT: a kártya megerősítése még ugyanabban a
  * kezelőben jön, és egy újrarajzolt pénztár a kártyamezőt is újra csatolná.
  * A leadás (`placeOrder`) vagy a visszarendezés frissít utána.
+ *
+ * AZ ELKELT EGYEDI DARAB (`elkelt`): a gomb a kosárra viszi a vevőt, ahol a
+ * darab neve és a „Kiveszem” gomb áll, mint a leadásnál. Értékkel tér vissza,
+ * nem átirányít: az express gombnak a tárca lapját is le kell zárnia.
  */
 export async function inditsStripeKozosFizetest(cartId: string): Promise<
   | { ok: true; titok: string }
@@ -74,6 +82,7 @@ export async function inditsStripeKozosFizetest(cartId: string): Promise<
       uzenet: string
       kod?: Key
       parameterek?: Record<string, string>
+      elkelt?: ElkeltDarab[]
     }
 > {
   try {
@@ -99,11 +108,15 @@ export async function inditsStripeKozosFizetest(cartId: string): Promise<
     )
     // A KOSAR ARA KOZBEN MEGVALTOZOTT (ae3b5c4d): a hatter ujraarazta a kosarat, a gyorsitotarazott nezet a regi osszeget mutatna
     if (arValtozottAzUzenetben(hiba)) updateTag(await getCacheTag("carts"))
+    const elkeltek = elkeltDarabokAzUzenetbol(
+      hiba instanceof Error ? hiba.message : String(hiba),
+    )
     return {
       ok: false,
       uzenet: rendelesHibaUzenet(hiba),
       kod: rendelesHibaKod(hiba),
       parameterek: rendelesHibaParameterek(hiba),
+      ...(elkeltek ? { elkelt: elkeltek } : {}),
     }
   }
 }

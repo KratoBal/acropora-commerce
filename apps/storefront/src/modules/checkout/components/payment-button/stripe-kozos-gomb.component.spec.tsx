@@ -22,7 +22,9 @@ vi.mock("@stripe/react-stripe-js", () => ({
   useStripe: () => stripe,
   useElements: () => elements,
 }))
+const router = vi.hoisted(() => ({ push: vi.fn() }))
 vi.mock("next/navigation", () => ({
+  useRouter: () => router,
   useParams: () => ({ countryCode: oldal.szegmens }),
   unstable_rethrow: () => {},
 }))
@@ -125,6 +127,22 @@ describe("StripeKozosGomb", () => {
       clientSecret: "pi_joint_secret",
       redirect: "if_required",
     })
+  })
+
+  // 6f5b8911: a `stripe-start` a zárolás előtt jelzi az elkelt egyedi darabot; a vevő a kosárra kerül a darabbal
+  it("elkelt egyedi darabnál a kosárra visz a darabbal, megerősítés nincs", async () => {
+    elements.submit.mockImplementation(async () => ({}))
+    vi.mocked(inditsStripeKozosFizetest).mockResolvedValueOnce({
+      ok: false,
+      uzenet: "x",
+      elkelt: [{ title: "Egyedi korall", handle: "egyedi-korall" }],
+    })
+    lead()
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith("/hu/cart?elkelt=egyedi-korall"),
+    )
+    expect(stripe.confirmPayment).not.toHaveBeenCalled()
+    expect(screen.queryByTestId("stripe-payment-error-message")).toBeNull()
   })
 
   it("elutasított kártya: a kosár visszarendeződik, a hiba látszik, leadás nincs", async () => {

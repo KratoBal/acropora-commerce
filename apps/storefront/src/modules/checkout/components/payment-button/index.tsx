@@ -13,11 +13,12 @@ import {
 import { useTranslate } from "@lib/i18n/use-translate"
 import { ajandekkartyavalFizetve } from "@lib/util/ajandekkartya"
 import { szallitasKesz } from "@lib/util/ajandekkartya-vasarlas"
+import { elkeltKosarUt } from "@lib/util/elkelt-darab"
 import { hibaSzoveg } from "@lib/util/penztar-hiba"
 import { HttpTypes } from "@medusajs/types"
 import { A2Button as Button } from "@modules/common/components/a2-button"
 import { useElements, useStripe } from "@stripe/react-stripe-js"
-import { unstable_rethrow, useParams } from "next/navigation"
+import { unstable_rethrow, useParams, useRouter } from "next/navigation"
 import React, { useRef, useState } from "react"
 import {
   type StripeAllapot,
@@ -231,6 +232,7 @@ export const StripeKozosGomb = ({
   const stripe = useStripe()
   const elements = useElements()
   const { countryCode } = useParams()
+  const router = useRouter()
 
   const lead = async () => {
     try {
@@ -303,6 +305,16 @@ export const StripeKozosGomb = ({
 
       const inditas = await inditsStripeKozosFizetest(cart.id)
       if (!inditas.ok) {
+        if (inditas.elkelt) {
+          router.push(
+            elkeltKosarUt(
+              inditas.elkelt,
+              cart.shipping_address?.country_code?.toLowerCase(),
+              String(countryCode),
+            ),
+          )
+          return
+        }
         setErrorMessage(hibaSzoveg(t, inditas))
         jelez("alap")
         return
