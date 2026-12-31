@@ -291,7 +291,9 @@ describe("one identity, a customer and staff at once", () => {
 })
 
 describe("a customer's session has an end of its own", () => {
+  // the session cookie is shared with the admin and lives 30 days (medusa-config): a customer's sign-in still ends at its 24 hours
   it("ends with the token it was made from, however often it is used", async () => {
+    expect((await ask(ME, { session: customer({ iat: now() - 90_000, exp: now() - 3600 }) })).status).toBe(401)
     expect((await ask(ME, { session: customer({ exp: now() - 1 }) })).status).toBe(401)
     expect((await ask("/store/probe", { session: customer({ exp: now() - 1 }) })).body).toEqual({ actor: null })
   })
