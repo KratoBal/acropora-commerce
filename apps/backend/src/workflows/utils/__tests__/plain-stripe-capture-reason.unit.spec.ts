@@ -1,4 +1,4 @@
-import { MedusaError } from "@medusajs/framework/utils"
+import { MedusaError, serializeError } from "@medusajs/framework/utils"
 import { createStep, createWorkflow, StepResponse } from "@medusajs/framework/workflows-sdk"
 
 import { errorText } from "../error-text"
@@ -8,8 +8,9 @@ import { STRIPE_PROVIDER_ID } from "../stripe-config"
 
 /*
   A REFUSED CAPTURE SAYS WHY (test shop, 2026-12-29: the operator read "A szolgáltató válasza: [object Object]"). The
-  capture runs in a Medusa workflow, and `run()` rethrows the step's error as a plain object, not an Error. So these go
-  through a REAL workflow: a test that throws `new Error` itself passes on the broken code.
+  capture runs in a Medusa workflow, and up to 2.24 `run()` rethrew the step's error as a plain object, not an Error;
+  from 2.25 it rebuilds an Error. So these go through a REAL workflow, and the plain object has its own case below: a
+  test that only throws `new Error` itself passes on the broken code.
 */
 let thrown: Error
 const refuse = createStep("refuse-capture-for-the-spec", async () => {
@@ -52,13 +53,14 @@ const sentenceFor = async (error: Error) => {
 const stripeError = (message: string, code: string) => Object.assign(new Error(message), { code, type: "StripeInvalidRequestError" })
 
 describe("a refused capture, thrown through a Medusa workflow", () => {
-  it("is not an Error on the other side, and still says what the provider said", async () => {
+  it("comes back from a real workflow, and still says what the provider said", async () => {
     thrown = new MedusaError(MedusaError.Types.NOT_ALLOWED, "The card payment cannot be captured for 33490 (status canceled)")
     const raw = await refusedCapture({} as never).run().then(
       () => null,
       (error: unknown) => error
     )
-    expect(raw).not.toBeInstanceOf(Error)
+    // the engine's shape, pinned: if an upgrade changes it again, this says so
+    expect(raw).toBeInstanceOf(Error)
     expect(errorText(raw)).toContain("status canceled")
 
     const sentence = await sentenceFor(thrown)
@@ -67,6 +69,22 @@ describe("a refused capture, thrown through a Medusa workflow", () => {
     // a canceled intent is not one of the two named causes: no advice to ask for money again
     expect(sentence).toContain("Nem tudjuk, hogy az összeg")
     expect(sentence).not.toContain("küldj a rendelés oldalán fizetési linket.")
+  })
+
+  it("says what the provider said from a serialized error too (a plain object, not an Error)", async () => {
+    const plain = serializeError(new MedusaError(MedusaError.Types.NOT_ALLOWED, "The card payment cannot be captured (status canceled)"))
+    expect(plain).not.toBeInstanceOf(Error)
+    const sentence = await capturePlainStripePayment("order_plain", {
+      loadPair: async () => ({ shipped: side, pickup: null }),
+      setPaymentData: async () => {},
+      capture: async () => {
+        throw plain
+      },
+    }).then(
+      () => "captured",
+      (refusal: Error) => refusal.message
+    )
+    expect(sentence).toContain("A szolgáltató válasza: The card payment cannot be captured (status canceled).")
   })
 
   // barracuda, #1340: a database failure puts the statement, with the buyer's data in it, before the cause
