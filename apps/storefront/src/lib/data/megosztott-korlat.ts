@@ -90,6 +90,19 @@ const hataridovel = <T>(igeret: Promise<T>, ms: number): Promise<T> => {
   return Promise.race([igeret, lejar]).finally(() => clearTimeout(idozito))
 }
 
+/** Egy elszamolt proba. A `visszaad` ott veszi vissza, ahol szamolt; elutasitott probanal nem tesz semmit, es sosem dob. */
+export type Probalkozas = { szabad: boolean; visszaad(): Promise<void> }
+
+/** Korlat, amelynek egy probaja vissza is adhato (a sikeres belepes ne fogyasszon). */
+export type VisszavehetoKorlat = SebessegKorlat & {
+  vesz(kulcs: string, most?: number): Promise<Probalkozas>
+}
+
+const ELUTASITVA: Probalkozas = { szabad: false, visszaad: async () => {} }
+
+/** A legujabb proba visszavetele, mint a backend tarabol (`modules/rate-limit/store.ts`, `giveBack`). */
+export const VISSZAADAS_SZKRIPT = `return redis.call("ZREMRANGEBYRANK", KEYS[1], -1, -1)`
+
 /** A korlat egy megadott tarral (a teszt es a kornyezet kozos magja). */
 export const megosztottKorlatTarral = (
   nev: string,
@@ -97,17 +110,22 @@ export const megosztottKorlatTarral = (
   tar: () => KorlatTar | null,
   titok: Buffer | null,
   hataridoMs: number = TAR_HATARIDO_MS,
-): SebessegKorlat => {
+): VisszavehetoKorlat => {
   const memoria = sebessegKorlat(opts)
-  return {
-    allow(kulcs, most) {
-      const t = tar()
-      if (!t || !titok) return memoria.allow(kulcs, most)
-      return hataridovel(
+  const memoriaban = (kulcs: string, most?: number): Probalkozas =>
+    memoria.allow(kulcs, most)
+      ? { szabad: true, visszaad: async () => memoria.visszaad(kulcs) }
+      : ELUTASITVA
+  const vesz = async (kulcs: string, most?: number): Promise<Probalkozas> => {
+    const t = tar()
+    if (!t || !titok) return memoriaban(kulcs, most)
+    const tarKulcs = korlatKulcs(titok, nev, kulcs)
+    try {
+      const valasz = await hataridovel(
         t.eval(
           CSUSZO_ABLAK_SZKRIPT,
           1,
-          korlatKulcs(titok, nev, kulcs),
+          tarKulcs,
           most ?? -1,
           opts.ablakMs,
           opts.max,
@@ -115,12 +133,27 @@ export const megosztottKorlatTarral = (
         ),
         hataridoMs,
       )
-        .then((valasz) => Number(valasz) === 1)
-        .catch((hiba: unknown) => {
-          figyelmeztet(nev, hiba)
-          return memoria.allow(kulcs, most)
-        })
-    },
+      if (Number(valasz) !== 1) return ELUTASITVA
+    } catch (hiba) {
+      figyelmeztet(nev, hiba)
+      return memoriaban(kulcs, most)
+    }
+    return {
+      szabad: true,
+      // egy elveszett visszaadas egy probaba kerul, nem a belepesbe
+      visszaad: () =>
+        hataridovel(t.eval(VISSZAADAS_SZKRIPT, 1, tarKulcs), hataridoMs).then(
+          () => undefined,
+          (hiba: unknown) => figyelmeztet(nev, hiba),
+        ),
+    }
+  }
+  return {
+    vesz,
+    allow: (kulcs, most) =>
+      tar() && titok
+        ? vesz(kulcs, most).then((proba) => proba.szabad)
+        : memoria.allow(kulcs, most),
   }
 }
 
@@ -147,5 +180,5 @@ const tarAKornyezetbol = (): KorlatTar | null => {
 export const megosztottKorlat = (
   nev: string,
   opts: { max: number; ablakMs: number },
-): SebessegKorlat =>
+): VisszavehetoKorlat =>
   megosztottKorlatTarral(nev, opts, tarAKornyezetbol, korlatTitok())

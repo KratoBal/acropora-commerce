@@ -450,6 +450,8 @@ export const hu = {
     error: {
       invalidCredentials: "Hibás e-mail-cím vagy jelszó.",
       tooManyAttempts: "Túl sok próbálkozás. Próbáld újra pár perc múlva.",
+      signInLimit:
+        "Túl sok próbálkozás. Később újra beléphetsz. Ha nem emlékszel a jelszavadra, az „Elfelejtett jelszó” oldalon addig is beállíthatsz újat.",
       passwordShort: "A jelszó legalább {min} karakter legyen.",
       emailTaken: "Ezzel az e-mail-címmel már van fiók. Jelentkezz be.",
       generic: "Nem sikerült, próbáld újra. Ha újra előjön, írj nekünk.",

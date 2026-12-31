@@ -439,6 +439,8 @@ export const en: Dictionary = {
     error: {
       invalidCredentials: "Wrong e-mail address or password.",
       tooManyAttempts: "Too many attempts. Try again in a few minutes.",
+      signInLimit:
+        'Too many attempts. You can sign in again later. If you do not remember your password, you can set a new one on the "Forgot password" page in the meantime.',
       passwordShort: "The password must be at least {min} characters long.",
       emailTaken:
         "There is already an account with this e-mail address. Sign in.",

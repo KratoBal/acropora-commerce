@@ -27,6 +27,12 @@ const suti = vi.hoisted(() => {
 })
 vi.mock("./cookies", () => suti)
 vi.mock("next/cache", () => ({ updateTag: vi.fn() }))
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }))
+// the two signed calls themselves: `belepesi-korlat.spec.ts`
+vi.mock("./vevoi-ajto", () => ({
+  identitasLetrehoz: sdk.auth.register,
+  jelszoBelepes: sdk.auth.login,
+}))
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
 import { login, signup } from "./customer"
 
