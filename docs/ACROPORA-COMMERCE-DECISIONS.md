@@ -248,6 +248,7 @@ a pont a **szállításra is** beváltható. A szabályok **beállítások, nem 
 | Beállítás | Környezeti változó | Alap |
 |---|---|---|
 | beváltás bekapcsolva | `LOYALTY_REDEMPTION_ENABLED` | **ki** (a teszt kirakaton bekapcsolva megy) |
+| a webshop kosarában is (az előző kapcsoló a pénztáré is) | `LOYALTY_WEB_REDEMPTION` | **zárva**, csak a pontos `true` nyitja |
 | 1 pont értéke forintban | `LOYALTY_POINT_VALUE_HUF` | 1 |
 | a rendelés legalább (Ft, a hitelek előtti végösszeg, szállítással) | `LOYALTY_MIN_ORDER_HUF` | 30 000 |
 | legalább ennyi pont egyszerre | `LOYALTY_MIN_POINTS` | 100 |

@@ -63,10 +63,12 @@ beforeEach(() => {
   refreshed.length = 0
   shipping.split_line_ids = []
   process.env.LOYALTY_REDEMPTION_ENABLED = "true"
+  process.env.LOYALTY_WEB_REDEMPTION = "true"
   for (const k of ["LOYALTY_POINT_VALUE_HUF", "LOYALTY_MIN_ORDER_HUF", "LOYALTY_MIN_POINTS", "LOYALTY_MAX_PERCENT"]) delete process.env[k]
 })
 afterAll(() => {
   delete process.env.LOYALTY_REDEMPTION_ENABLED
+  delete process.env.LOYALTY_WEB_REDEMPTION
 })
 
 describe("POST /store/carts/:id/loyalty-points", () => {
@@ -124,6 +126,16 @@ describe("POST /store/carts/:id/loyalty-points", () => {
     expect(res.statusCode).toBe(409)
     expect(res.body.code).toBe("loyalty_off")
     expect(created).toEqual([])
+  })
+
+  // the switch is the till's too: a web cart needs its own, and only the exact word opens it
+  it.each([undefined, "", "false", "1", "igen", "tru"])("is off for the web while LOYALTY_WEB_REDEMPTION is %p, whatever the stored switch says", async (value) => {
+    if (value === undefined) delete process.env.LOYALTY_WEB_REDEMPTION
+    else process.env.LOYALTY_WEB_REDEMPTION = value
+    const res = await run(POST, { settingRows: [{ key: "loyalty_redemption_enabled", value: "1" }] })
+    expect([res.statusCode, res.body.code]).toEqual([409, "loyalty_off"])
+    expect(created).toEqual([])
+    expect((await run(GET)).statusCode).toBe(409)
   })
 
   // THE SETTINGS ARE THE ADMIN'S (card dfb79916; Balázs 2026-11-24): a stored row beats the environment
@@ -219,6 +231,13 @@ describe("DELETE /store/carts/:id/loyalty-points", () => {
     expect(res.statusCode).toBe(200)
     expect(deleted).toEqual(["cl_p"])
     expect(refreshed).toEqual(["cart_1"])
+  })
+
+  it.each(["LOYALTY_WEB_REDEMPTION", "LOYALTY_REDEMPTION_ENABLED"])("works while %s is off: the completion refuses such a cart", async (name) => {
+    process.env[name] = "false"
+    const res = await run(DELETE, { cart: cartRow({ credit_lines: [points(5_000)] }) })
+    expect(res.statusCode).toBe(200)
+    expect(deleted).toEqual(["cl_p"])
   })
 
   it("is the customer's own cart only", async () => {
