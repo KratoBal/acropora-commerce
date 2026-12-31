@@ -3,6 +3,7 @@ import {
   ContainerRegistrationKeys,
   MedusaError,
   ModuleRegistrationName,
+  Modules,
 } from "@medusajs/framework/utils";
 import {
   createRegionsWorkflow,
@@ -206,6 +207,38 @@ export function adoteruletBemenet() {
   ];
 }
 
+/** The providers of the seeded shipping options: the flat ones are manual, the calculated ones are ours. */
+const FLAT_PROVIDER = "manual_manual";
+const CALCULATED_PROVIDER = "acropora_shipping";
+
+/**
+ * THE STOCK LOCATION'S LINKS (card 6eaf0d3c). A shipping option is refused unless its zone's fulfillment set hangs on a
+ * stock location that has the option's provider enabled ("Providers (manual_manual) are not enabled for the service
+ * location"). On the running shops these links were made in the admin, so only an empty database showed the gap. Only
+ * what is missing is returned: a set that already hangs on a location stays there.
+ */
+export function missingLocationLinks(
+  locationId: string,
+  enabledProviders: readonly string[],
+  sets: readonly { id: string; linked: boolean }[],
+) {
+  const location = { stock_location_id: locationId };
+  return [
+    ...[FLAT_PROVIDER, CALCULATED_PROVIDER]
+      .filter((id) => !enabledProviders.includes(id))
+      .map((fulfillment_provider_id) => ({
+        [Modules.STOCK_LOCATION]: location,
+        [Modules.FULFILLMENT]: { fulfillment_provider_id },
+      })),
+    ...sets
+      .filter((set) => !set.linked)
+      .map((set) => ({
+        [Modules.STOCK_LOCATION]: location,
+        [Modules.FULFILLMENT]: { fulfillment_set_id: set.id },
+      })),
+  ];
+}
+
 export default async function initial_data_seed({
   container,
 }: {
@@ -338,7 +371,7 @@ export default async function initial_data_seed({
   // kerul letrehozasra: az a peldabol valo.
   const { data: meglevoSetek } = await query.graph({
     entity: "fulfillment_set",
-    fields: ["id", "name", "type", "service_zones.id", "service_zones.name"],
+    fields: ["id", "name", "type", "service_zones.id", "service_zones.name", "locations.id"],
   });
   const setNevSzerint = new Map(
     (meglevoSetek ?? []).map((s: { name: string }) => [s.name, s]),
@@ -384,6 +417,27 @@ export default async function initial_data_seed({
     }
     return zona.id;
   };
+
+  // The options below are only accepted once the warehouse carries their providers and the two sets.
+  const {
+    data: [location],
+  } = await query.graph({
+    entity: "stock_location",
+    fields: ["id", "fulfillment_providers.id"],
+    filters: { id: raktar.id },
+  });
+  const links = missingLocationLinks(
+    raktar.id,
+    ((location?.fulfillment_providers ?? []) as ({ id: string } | null)[]).flatMap((p) => (p ? [p.id] : [])),
+    ([pickupSet, shippingSet] as unknown as { id: string; locations?: unknown[] }[]).map((set) => ({
+      id: set.id,
+      linked: (set.locations ?? []).filter(Boolean).length > 0,
+    })),
+  );
+  if (links.length) {
+    await container.resolve(ContainerRegistrationKeys.LINK).create(links);
+    logger.info(`A raktárhoz ${links.length} hiányzó kapcsolat létrejött (szállítási szolgáltatók, fulfillment setek).`);
+  }
 
   // A SZALLITASI PROFIL A GYARI, es ez szandekos: a teszt gepen is egyetlen
   // profil all, a "Default Shipping Profile". Nem cserelni valo.
@@ -451,12 +505,12 @@ export default async function initial_data_seed({
           ? {
               ...kozos,
               price_type: "calculated" as const,
-              provider_id: "acropora_shipping",
+              provider_id: CALCULATED_PROVIDER,
             }
           : {
               ...kozos,
               price_type: "flat" as const,
-              provider_id: "manual_manual",
+              provider_id: FLAT_PROVIDER,
               data: { id: "manual-fulfillment" },
               // A BOLTI ATVETEL ARA NULLA, ES KI VAN IRVA, NEM ELHAGYVA. Egy ar
               // nelkuli flat opcio MAST jelent, mint egy nulla forintos: az

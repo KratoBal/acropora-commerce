@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { SHIPPING_OPTION_ROLE_BINDINGS } from "../../workflows/utils/shipping-option-roles";
-import { adoteruletBemenet, SEED_SETTINGS } from "../initial-data-seed";
+import { adoteruletBemenet, missingLocationLinks, SEED_SETTINGS } from "../initial-data-seed";
 
 /**
  * A SEED HET TETELE, ALLITASBA TEVE.
@@ -205,5 +205,34 @@ describe("a seed újrafuttathatósága", () => {
       ...forras.matchAll(/create[A-Za-z]+Workflow\(container\)/g),
     ];
     expect(letrehozok.length).toBe(5);
+  });
+});
+
+/*
+  THE STOCK LOCATION'S LINKS (card 6eaf0d3c): without them the first shipping option is refused on an empty database.
+*/
+describe("missingLocationLinks", () => {
+  const sets = [
+    { id: "set_pickup", linked: false },
+    { id: "set_shipping", linked: false },
+  ];
+  const flat = (links: ReturnType<typeof missingLocationLinks>) => links.map((link) => Object.values(link));
+
+  it("an empty location gets both providers of the options and both sets", () => {
+    const location = { stock_location_id: "sloc_1" };
+    expect(flat(missingLocationLinks("sloc_1", [], sets))).toEqual([
+      [location, { fulfillment_provider_id: "manual_manual" }],
+      [location, { fulfillment_provider_id: "acropora_shipping" }],
+      [location, { fulfillment_set_id: "set_pickup" }],
+      [location, { fulfillment_set_id: "set_shipping" }],
+    ]);
+  });
+
+  it("what is already linked is left alone", () => {
+    const linked = sets.map((set) => ({ ...set, linked: true }));
+    expect(missingLocationLinks("sloc_1", ["manual_manual", "acropora_shipping"], linked)).toEqual([]);
+    expect(flat(missingLocationLinks("sloc_1", ["manual_manual"], linked))).toEqual([
+      [{ stock_location_id: "sloc_1" }, { fulfillment_provider_id: "acropora_shipping" }],
+    ]);
   });
 });
