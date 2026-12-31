@@ -104,13 +104,6 @@ describe("the guest order view in English", () => {
                 cod_fee: true,
               },
             ],
-            withdrawals: [
-              {
-                id: "ordwdr_1",
-                created_at: "2026-11-05T18:00:00.000Z",
-                item_ids: ["item_salt"],
-              },
-            ],
           },
         ]}
       />,
@@ -125,10 +118,14 @@ describe("the guest order view in English", () => {
       "Cash on delivery fee × 1",
     )
 
+    // the withdrawal form does not offer the fee at all (a1d72bd4): the goods are its only line
     fireEvent.click(screen.getByTestId("withdrawal-open-1042"))
-    expect(screen.getByTestId("withdrawal-form-1042").textContent).toContain(
-      "Cash on delivery fee × 1",
+    const offered = Array.from(
+      screen.getByTestId("withdrawal-form-1042").querySelectorAll("label"),
     )
+      .map((label) => label.textContent ?? "")
+      .filter((text) => text.includes("×"))
+    expect(offered).toEqual(["Reef salt × 1"])
     expect(document.body.textContent).not.toContain("Utánvét")
   })
 
