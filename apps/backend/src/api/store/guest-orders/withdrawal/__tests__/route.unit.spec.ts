@@ -97,6 +97,35 @@ describe("POST /store/guest-orders/withdrawal", () => {
     expect(notifyWithdrawalReceived).not.toHaveBeenCalled()
   })
 
+  // a1d72bd4: the cash on delivery fee is not paid back on a withdrawal (owner, 2026-12-15), its line is never recorded
+  const withFee = {
+    id: "order_1",
+    itemIds: ["item_1", "item_fee"],
+    codFeeItemIds: ["item_fee"],
+    displayId: 1042,
+    email: "vevo@example.hu",
+  }
+
+  it("a request that names the fee beside goods is taken without the fee", async () => {
+    accessibleOrder.mockResolvedValue(withFee)
+    const { status } = await run({ item_ids: ["item_1", "item_fee"] })
+    expect(status).toHaveBeenCalledWith(201)
+    expect(createWithdrawal).toHaveBeenCalledWith(expect.anything(), withFee, {
+      customerName: "Kiss Anna",
+      itemIds: ["item_1"],
+    })
+  })
+
+  it("a request of the fee alone is a 400: nothing recorded, no acknowledgement", async () => {
+    accessibleOrder.mockResolvedValue(withFee)
+    const { json, status } = await run({ item_ids: ["item_fee"] })
+    expect(status).toHaveBeenCalledWith(400)
+    expect(json).toHaveBeenCalledWith(expect.objectContaining({ type: "invalid_items" }))
+    await settle()
+    expect(createWithdrawal).not.toHaveBeenCalled()
+    expect(notifyWithdrawalReceived).not.toHaveBeenCalled()
+  })
+
   it("records the declaration with the cleaned name and answers its id and time of receipt", async () => {
     const { json, status } = await run()
     expect(status).toHaveBeenCalledWith(201)

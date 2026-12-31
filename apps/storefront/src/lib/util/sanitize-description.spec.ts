@@ -403,9 +403,50 @@ describe("leírás-tisztítás: a fejlécek egy szinttel lejjebb", () => {
       '<H1 style="text-align:center" class="cim">Nagy cím</H1><p>szöveg</p>',
     )
     expect(ki).not.toMatch(/<h1/i)
-    expect(ki).toContain(
-      '<h2 style="text-align:center" class="cim">Nagy cím</h2>',
+    expect(ki).toContain('<h2 style="text-align:center">Nagy cím</h2>')
+  })
+})
+
+/**
+ * MI PIROSÍT: a leírásból egy `class` a lapra jut (a kirakat saját segédosztályait érné el); a bolt saját hosztjára mutató kép
+ * bármilyen írásmóddal bennmarad; vagy a háttér, illetve a gyártó hosztján álló kép elveszik.
+ */
+describe("leírás-tisztítás: a kinézet és a képek forrása a miénk", () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it("osztály egyetlen elemen sem marad", () => {
+    const ki = sanitizeDescription(
+      '<div class="attr-label"><p class="a b">szöveg</p><a class="c" href="https://x.hu/">link</a><table class="mytable"><tr class="d"><td class="e">cella</td></tr></table></div>',
     )
+    expect(ki).toContain("cella")
+    expect(ki).not.toMatch(/class=/i)
+  })
+
+  it.each([
+    "/hu/kosar",
+    "hu/kosar",
+    "/\t/bolt.example/a.png",
+    "\\\\bolt.example\\a.png",
+    "//bolt.example/a.png",
+    "https://bolt.example/a.png",
+    "HTTPS://BOLT.example/a.png",
+    "https:/a.png",
+    "https://valaki@bolt.example/a.png",
+    // unreadable: we cannot say it is not ours
+    "https://[bolt.example/a.png",
+  ])("a bolt saját címe nem kép: %s", (src) => {
+    vi.stubEnv("NEXT_PUBLIC_BASE_URL", "https://bolt.example")
+    const ki = sanitizeDescription(`<p>szöveg</p><img alt="x" src="${src}">`)
+    expect(ki).toBe("<p>szöveg</p>")
+  })
+
+  it.each([
+    "https://hatter.bolt.example/static/a.webp",
+    "//gyarto.example/a.jpg",
+    "http://gyarto.example/a.jpg",
+  ])("a háttér és a gyártó képe marad: %s", (src) => {
+    vi.stubEnv("NEXT_PUBLIC_BASE_URL", "https://bolt.example")
+    expect(sanitizeDescription(`<img src="${src}">`)).toContain(`src="${src}"`)
   })
 })
 

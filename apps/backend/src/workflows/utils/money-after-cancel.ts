@@ -2,6 +2,7 @@ import { MedusaError } from "@medusajs/framework/utils"
 
 import type { CancelOrderFacts, CancelPayment, StripeMoney } from "./order-cancel-guard"
 import { STRIPE_PROVIDER_ID } from "./stripe-config"
+import { errorText } from "./error-text"
 
 /**
  * IS ANY OF THE CUSTOMER'S MONEY STILL HERE AFTER THE ORDER WAS CANCELED? (card ebd2383d)
@@ -28,7 +29,6 @@ export type MoneyAfterCancelOperations = {
   logError(message: string): void
 }
 
-const text = (error: unknown) => String((error as { message?: unknown } | null | undefined)?.message ?? error)
 const intentOf = (payment: CancelPayment) => (typeof payment.data?.id === "string" ? payment.data.id : payment.id)
 
 /** How much captured money is still here; it is on the order when this returns. */
@@ -42,7 +42,7 @@ export const noteMoneyAfterCancel = async (orderId: string, ops: MoneyAfterCance
   try {
     facts = await ops.load(orderId)
   } catch (error) {
-    throw stopped(`nem sikerült ellenőrizni, hogy a vevő pénze visszament-e (${text(error)}). Próbáld újra pár perc múlva.`)
+    throw stopped(`nem sikerült ellenőrizni, hogy a vevő pénze visszament-e (${errorText(error)}). Próbáld újra pár perc múlva.`)
   }
 
   let left = 0
@@ -65,7 +65,7 @@ export const noteMoneyAfterCancel = async (orderId: string, ops: MoneyAfterCance
       ops.logError(`Order ${orderId} is canceled, but the hold ${intentOf(payment)} was not released; Stripe took ${charged}, ${kept} of it is still here`)
     } catch (error) {
       throw stopped(
-        `nem tudjuk, hogy a kártyát megterheltük-e (${intentOf(payment)}: ${text(error)}). Próbáld újra pár perc múlva; ha akkor sem megy, nézd meg a fizetést a Stripe-ban.`
+        `nem tudjuk, hogy a kártyát megterheltük-e (${intentOf(payment)}: ${errorText(error)}). Próbáld újra pár perc múlva; ha akkor sem megy, nézd meg a fizetést a Stripe-ban.`
       )
     }
   }
@@ -75,7 +75,7 @@ export const noteMoneyAfterCancel = async (orderId: string, ops: MoneyAfterCance
     try {
       await ops.markMoneyLeft(orderId, left)
     } catch (error) {
-      throw stopped(`${left} Ft nem ment vissza a vevőnek, és ezt a rendelésre sem sikerült felírni (${text(error)}). Térítsd vissza kézzel.`)
+      throw stopped(`${left} Ft nem ment vissza a vevőnek, és ezt a rendelésre sem sikerült felírni (${errorText(error)}). Térítsd vissza kézzel.`)
     }
   }
   return { left }

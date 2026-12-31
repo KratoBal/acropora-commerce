@@ -15,6 +15,7 @@ import {
   TransitionOrderBusinessStatusInput,
 } from "../modules/order-business-status/service"
 import OrderBusinessStatusModuleService from "../modules/order-business-status/service"
+import { markAfterClose } from "./utils/hand-refund-mark"
 import { orderPaymentLock } from "./utils/order-payment/lock"
 import { captureOnTransitionUnderLock } from "./utils/shared-stripe-capture"
 import { sharedCaptureOperations } from "./utils/shared-stripe-capture-operations"
@@ -119,7 +120,7 @@ export const cancelOrderOnUnsuccessfulCloseStep = createStep(
             .graph({ entity: "order", fields: ["id", "metadata"], filters: { id: orderId } })
           const metadata = ((data[0] as { metadata?: Record<string, unknown> | null } | undefined)?.metadata ?? {}) as Record<string, unknown>
           await orders.updateOrders([
-            { id: orderId, metadata: { ...metadata, [GIVEN_BACK_METADATA_KEY]: { ...trace, at: new Date().toISOString() } } },
+            { id: orderId, metadata: { ...metadata, [GIVEN_BACK_METADATA_KEY]: markAfterClose(metadata[GIVEN_BACK_METADATA_KEY], trace, new Date()) } },
           ])
         },
       },

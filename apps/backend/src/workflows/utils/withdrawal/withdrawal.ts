@@ -4,7 +4,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { ORDER_WITHDRAWAL_MODULE } from "../../../modules/order-withdrawal"
 import type OrderWithdrawalModuleService from "../../../modules/order-withdrawal/service"
 import { isStorePickupOption } from "../shipping-option-roles"
-import type { AccessibleOrder } from "../problem-report/report"
+import { codFeeItemIdsOf, type AccessibleOrder } from "../problem-report/report"
 
 /**
  * THE WITHDRAWAL'S FLOW (V0.3), the Medusa side. The customer reaches the order with the same pair the guest lookup
@@ -29,18 +29,19 @@ export const ownOrder = async (
   const { data } = await query.graph({
     entity: "order",
     filters: { id: orderId, customer_id: customerId } as Record<string, unknown>,
-    fields: ["id", "display_id", "email", "customer_id", "items.id"],
+    fields: ["id", "display_id", "email", "customer_id", "items.id", "items.metadata"],
   })
   const order = (data?.[0] ?? null) as {
     id: string
     display_id?: number | string
     email?: string | null
     customer_id?: string | null
-    items?: ({ id: string } | null)[]
+    items?: ({ id: string; metadata?: Record<string, unknown> | null } | null)[]
   } | null
   // the filter does the work; this is the net for a query layer that ignored it (the customer AND the order must match)
   if (!order || order.customer_id !== customerId || order.id !== orderId) return null
   return {
+    ...codFeeItemIdsOf(order.items),
     id: order.id,
     itemIds: (order.items ?? []).filter(Boolean).map((item) => item!.id),
     displayId: order.display_id ?? "",

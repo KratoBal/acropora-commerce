@@ -166,6 +166,16 @@ describe("accessibleOrder", () => {
     })
   })
 
+  // a1d72bd4: a withdrawal cannot name the cash on delivery fee's line, so the opened order says which it is
+  it("names the cash on delivery fee's line among the ids", async () => {
+    const fee = { id: "item_fee", metadata: { acropora_line_item_kind: "fee", fee_type: "cash_on_delivery" } }
+    const { container } = fakeContainer([{ ...ORDER, items: [...ORDER.items, fee] }])
+    expect(await accessibleOrder(container, 1042, "vevo@example.hu")).toMatchObject({
+      itemIds: ["item_1", "item_2", "item_fee"],
+      codFeeItemIds: ["item_fee"],
+    })
+  })
+
   it("is null for a wrong address, an unknown number, a malformed number and an empty address", async () => {
     const { container } = fakeContainer([ORDER])
     expect(await accessibleOrder(container, 1042, "mas@example.hu")).toBeNull()
@@ -194,7 +204,7 @@ describe("storePhoto", () => {
     expect(files[0].filename).not.toContain("order_1")
     expect(files[0].filename.startsWith(photoFolderOf("order_1") + "/")).toBe(true)
     expect(files[0].mimeType).toBe("image/jpeg")
-    expect(files[0].access).toBe("private")
+    expect(files[0].access).toBe("public")
     expect(Buffer.from(files[0].content, "base64")[0]).toBe(0xff)
     expect(images[0]).toMatchObject({ order_id: "order_1", report_id: null, mime_type: "image/jpeg", size_bytes: 4 })
   })

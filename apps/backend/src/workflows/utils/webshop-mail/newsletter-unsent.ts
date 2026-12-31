@@ -6,6 +6,7 @@ import type { NewsletterMailResult } from "../../../modules/newsletter/double-op
 import type NewsletterModuleService from "../../../modules/newsletter/service"
 import type { StuckMail } from "./deliver"
 import { NEWSLETTER_MAIL_NOT_SENT_WHY } from "./newsletter-mail-why"
+import { errorText } from "../error-text"
 
 /**
  * THE NEWSLETTER CONFIRMATIONS THAT DID NOT GO, in the OS's list of mails that did not go (task hirlevel-level-eredmeny-20261124).
@@ -65,7 +66,7 @@ export const unsentNewsletterConfirmations = async (
     try {
       container
         .resolve<{ warn(message: string): void }>(ContainerRegistrationKeys.LOGGER)
-        .warn(`the newsletter's unsent confirmations could not be read for the OS list (${(error as Error)?.name ?? "error"}): ${(error as Error)?.message ?? error}`)
+        .warn(`the newsletter's unsent confirmations could not be read for the OS list (${(error as Error)?.name ?? "error"}): ${errorText(error)}`)
     } catch {
       // no logger either
     }

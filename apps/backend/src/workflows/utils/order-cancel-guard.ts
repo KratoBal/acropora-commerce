@@ -2,6 +2,7 @@ import type { GiftCardRecall } from "../../modules/gift-card/service"
 import { stripeShareFactsOf } from "../../modules/stripe-capture/share"
 import type { UnderPickupLock } from "./parent-cancel"
 import { STRIPE_PROVIDER_ID } from "./stripe-config"
+import { errorText } from "./error-text"
 
 /**
  * AN ORDER IS CANCELED ONLY ONCE ITS CAPTURED MONEY IS BACK (acrobot 25694 and
@@ -151,7 +152,7 @@ const prepareLocked = async (
     } catch (error) {
       return {
         action: "refuse",
-        message: `A rendelés nincs törölve: nem tudtuk megkérdezni a Stripe-tól, hogy a kártyát megterheltük-e (${(error as Error)?.message ?? error}). Pénz nem mozdult. Próbáld újra pár perc múlva.`,
+        message: `A rendelés nincs törölve: nem tudtuk megkérdezni a Stripe-tól, hogy a kártyát megterheltük-e (${errorText(error)}). Pénz nem mozdult. Próbáld újra pár perc múlva.`,
       }
     }
     const lost = payment.captured === 0
@@ -171,7 +172,7 @@ const prepareLocked = async (
   } catch (error) {
     return {
       action: "refuse",
-      message: `A rendelés nincs törölve: nem sikerült kikapcsolni a hozzá kiadott ajándékkártyát (${(error as Error)?.message ?? error}). Próbáld újra.`,
+      message: `A rendelés nincs törölve: nem sikerült kikapcsolni a hozzá kiadott ajándékkártyát (${errorText(error)}). Próbáld újra.`,
     }
   }
   if (recall.action === "spent") {
@@ -193,7 +194,7 @@ const prepareLocked = async (
   } catch (error) {
     return {
       action: "refuse",
-      message: `A rendelés nincs törölve: nem sikerült jelezni a lemondást a rendelés bolti átvételes részének (${(error as Error)?.message ?? error}). Próbáld újra.${cardNote}`,
+      message: `A rendelés nincs törölve: nem sikerült jelezni a lemondást a rendelés bolti átvételes részének (${errorText(error)}). Próbáld újra.${cardNote}`,
     }
   }
 
@@ -204,7 +205,7 @@ const prepareLocked = async (
     } catch (error) {
       return {
         action: "refuse",
-        message: `A rendelés nincs törölve: nem sikerült feljegyezni, hogy a pénz korábban már visszament (${(error as Error)?.message ?? error}). Próbáld újra.${cardNote}`,
+        message: `A rendelés nincs törölve: nem sikerült feljegyezni, hogy a pénz korábban már visszament (${errorText(error)}). Próbáld újra.${cardNote}`,
       }
     }
   }
@@ -218,7 +219,7 @@ const prepareLocked = async (
     } catch (error) {
       return {
         action: "refuse",
-        message: `A rendelés nincs törölve: a levont összeg visszatérítése nem sikerült (${(error as Error)?.message ?? error}).${
+        message: `A rendelés nincs törölve: a levont összeg visszatérítése nem sikerült (${errorText(error)}).${
           refunded.length ? " Ami addig visszatérült, az visszatérült." : ""
         }${cardNote}`,
       }

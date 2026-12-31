@@ -1712,6 +1712,12 @@ export const hu = {
       "Közben új kosarat kezdtél. Az előző kosárhoz tartozó fizetésedet ellenőrizzük: ha a rendelés létrejött, e-mailben elküldjük. Ne rendeld meg újra.",
     otherCartStartedNoMail:
       "Közben új kosarat kezdtél. Az előző kosárhoz tartozó fizetésedet ellenőrizzük. Ne rendeld meg újra: ha kérdésed van, írj nekünk.",
+    elsewherePaymentFailed:
+      "A kártyás fizetés nem sikerült, a rendelést nem adtuk le. Ha másik böngészőben kezdted a rendelést, a kosarad ott vár: ott próbáld újra.",
+    elsewhereReleased:
+      "A rendelés nem jött létre, a kártyás zárolást visszavontuk. Ha másik böngészőben kezdted a rendelést, a kosarad ott vár: ott próbáld újra.",
+    elsewhereChecking:
+      "A fizetésedet ellenőrizzük. Ne rendeld meg újra: ha rövid időn belül nem kapsz visszaigazolást, írj nekünk.",
     errPaymentChanged:
       "A fizetés időközben megváltozott, ezért a rendelést nem adtuk le. Ellenőrizd a kosarat és a fizetési módot, majd nyomd meg a Megrendel gombot.",
     errOrderMadeNoPage:

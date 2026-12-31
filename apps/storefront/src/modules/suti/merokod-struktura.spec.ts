@@ -49,6 +49,12 @@ describe("a kibocsatok az oldalakon", () => {
     expect(forras).toMatch(/const penztarEsemeny = kosarEsemeny\(cart\.items\)/)
   })
 
+  it("the cart page says begin_checkout when its link to the checkout is pressed", () => {
+    expect(olvas("app/[countryCode]/(main)/cart/page.tsx")).toMatch(
+      /<MerokodPenztarIndulas\s+esemeny=\{kosarEsemeny\(cart\.items\)\}\s+kosar=\{cart\.id\}/,
+    )
+  })
+
   it("the confirmation page says the purchase of the order, and of its pair when there is one", () => {
     const forras = olvas(
       "app/[countryCode]/(main)/order/[id]/confirmed/page.tsx",

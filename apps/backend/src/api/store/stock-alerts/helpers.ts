@@ -9,6 +9,7 @@ import type StockAlertModuleService from "../../../modules/stock-alert/service"
 import type { StockAlertSignUpResult, StockAlertTokenResult } from "../../../modules/stock-alert/service"
 import { STOCK_ALERT_CONSENT, speciesOfTitle, stockAlertOn } from "../../../modules/stock-alert/subject"
 import { createRateLimiter, type RateLimiter } from "../newsletter-subscriptions/rate-limit"
+import { signUpRefusal } from "../newsletter-subscriptions/sign-up-gate"
 import type { StorePostStockAlertTokenType, StorePostStockAlertType } from "./validators"
 
 const TEN_MINUTES = 10 * 60 * 1000
@@ -34,7 +35,7 @@ type ProductRow = { id: string; title: string | null }
 
 /**
  * THE SIGN-UP ("Szólj, ha jön hasonló", V2.4; the newsletter's double opt-in). In order: the switch (off: 403,
- * `FORBIDDEN`, until the production deploy; the texts are approved, Balázs 2026-12-01), the limit (429), the product (published, or 404), what it waits for
+ * `FORBIDDEN`, until the production deploy; the texts are approved, Balázs 2026-12-01), the caller (403) and the limit (429, `sign-up-gate.ts`), the product (published, or 404), what it waits for
  * (`species`: the binomial at the head of the title, or 400 when the title names none; `product`: the product
  * itself), then the sign-up with the sentence the shop shows: a `pending` row and the confirmation mail, or nothing
  * for an address already confirmed for it. Every sign-up answers exactly the same, and the mail is not awaited, so
@@ -51,8 +52,9 @@ export const createStockAlertPost =
     if (!stockAlertOn(env)) throw new MedusaError(MedusaError.Types.FORBIDDEN, "The stock alert sign-up is off")
     const { product_id, arrival_id, kind, email } = req.validatedBody
     const language = req.validatedBody.locale ?? DEFAULT_NEWSLETTER_LANGUAGE
-    if (!(await limiters.perAddress.allow(email)) || !(await limiters.overall.allow("all"))) {
-      res.status(429).json({ message: "Too many sign-ups, try again later" })
+    const refusal = await signUpRefusal({ headers: req.headers, email, what: "stock-alert" }, limiters, env)
+    if (refusal) {
+      res.status(refusal.status).json({ message: refusal.message })
       return
     }
 
