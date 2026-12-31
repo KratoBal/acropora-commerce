@@ -60,6 +60,7 @@ import { AdminPutLivestockArrivals } from "./admin/livestock-arrivals/validators
 import { AdminPostOrderNotes } from "./admin/order-notes/validators";
 import { AdminPostFailedRefundNoteReopen, AdminPostFailedRefundNoteSettle } from "./admin/order-failed-refund-note/validators"
 import { AdminPostManualRefundSettle, AdminPostTransferRefund } from "./admin/order-manual-refund/validators"
+import { AdminDeleteCustomerAccount } from "./admin/customers/[id]/delete-account/validators";
 import { AdminGetLoyaltyParams, AdminPostLoyaltyAdjustment } from "./admin/loyalty/validators";
 import { StoreGetLoyaltyParams } from "./store/customers/me/loyalty/validators";
 import {
@@ -732,6 +733,12 @@ export default defineMiddlewares({
       matcher: "/store/customers/me/delete",
       method: "POST",
       middlewares: [validateAndTransformBody(StoreDeleteAccount)],
+    },
+    {
+      // an account deleted by the staff at the customer's request (card 73bc282f)
+      matcher: "/admin/customers/:id/delete-account",
+      method: "POST",
+      middlewares: [validateAndTransformBody(AdminDeleteCustomerAccount)],
     },
     {
       // the loyalty ledger (card dfb79916): a manual credit or debit from the OS, and the two reads

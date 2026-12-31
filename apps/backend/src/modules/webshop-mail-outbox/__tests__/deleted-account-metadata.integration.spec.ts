@@ -51,7 +51,8 @@ moduleIntegrationTestRunner<ICustomerModuleService>({
         },
         { email: "bela@example.hu", has_account: true, metadata: KEPT },
       ])
-      await knex().raw(`create table if not exists auth_identity (id text, app_metadata jsonb, deleted_at timestamptz)`)
+      await knex().raw(`create table if not exists auth_identity (id text, app_metadata jsonb, created_at timestamptz, deleted_at timestamptz)`)
+      await knex().raw(`create table if not exists provider_identity (id text, auth_identity_id text, provider text, entity_id text, deleted_at timestamptz)`)
       await knex().raw(
         `create table if not exists webshop_mail_outbox (id text, template text, facts jsonb, "to" text, resource_id text, sent_at timestamptz,
            discarded_at timestamptz, discarded_by text, next_attempt_at timestamptz, claimed_until timestamptz, updated_at timestamptz, deleted_at timestamptz)`
