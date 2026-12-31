@@ -28,6 +28,19 @@ describe("accountDeletionDeps.customer", () => {
   })
 })
 
+describe("accountDeletionDeps.loyaltyForfeit", () => {
+  it("the ledger names the customer, or the staff member who deleted the account", async () => {
+    const rows: unknown[] = []
+    const scope = { resolve: () => ({ addEntryChecked: async (row: unknown) => (rows.push(row), { status: "ok" }) }) }
+    await accountDeletionDeps(scope as never).loyaltyForfeit("cus_1", -5, "own")
+    await accountDeletionDeps(scope as never, { actor: "usr_7", reason: "asked" }).loyaltyForfeit("cus_1", -5, "own")
+    expect(rows).toEqual([
+      expect.objectContaining({ actor: "customer", reason: "own" }),
+      expect.objectContaining({ actor: "usr_7", reason: "asked" }),
+    ])
+  })
+})
+
 /**
  * THE METADATA IS REPLACED, NOT WRITTEN THROUGH THE MODULE (card 4beec2a3): Medusa merges it into the stored one, and every earlier key would
  * stay. On a real Postgres: `deleted-account-metadata.integration.spec.ts`. What must fail: the metadata handed to the module's update.
