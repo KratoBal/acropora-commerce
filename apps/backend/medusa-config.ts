@@ -29,6 +29,10 @@ module.exports = defineConfig({
       },
     },
     redisUrl: process.env.REDIS_URL,
+    // THE ADMIN STAYS SIGNED IN WHILE IT IS USED (Balázs, 2026-12-31). Medusa's default is a 10 hour cookie that no request renews,
+    // so the browser drops it whatever the server keeps. Rolling: every request with a session sends it again, for 30 days. A visitor
+    // without a session gets none, and a customer's sign-in still ends with its token (`refuse-stale-sign-in.ts`).
+    sessionOptions: { rolling: true, ttl: 30 * 24 * 60 * 60 * 1000 },
     workerMode:
       (process.env.MEDUSA_WORKER_MODE as
         | "shared"

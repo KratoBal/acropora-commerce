@@ -290,23 +290,67 @@ describe("one identity, a customer and staff at once", () => {
   })
 })
 
-describe("a session has an end of its own", () => {
+describe("a customer's session has an end of its own", () => {
+  // the session cookie is shared with the admin and lives 30 days (medusa-config): a customer's sign-in still ends at its 24 hours
   it("ends with the token it was made from, however often it is used", async () => {
-    expect((await ask("/admin/probe", { session: admin({ exp: now() - 1 }) })).status).toBe(401)
+    expect((await ask(ME, { session: customer({ iat: now() - 90_000, exp: now() - 3600 }) })).status).toBe(401)
     expect((await ask(ME, { session: customer({ exp: now() - 1 }) })).status).toBe(401)
+    expect((await ask("/store/probe", { session: customer({ exp: now() - 1 }) })).body).toEqual({ actor: null })
   })
 
   it("the stale one is taken out of the store, the live one stays", async () => {
-    await ask("/admin/probe", { session: admin({ exp: now() - 1 }) })
+    await ask(ME, { session: customer({ exp: now() - 1 }) })
     expect(sessions.get("1")).toEqual({})
-    await ask("/admin/probe", { session: admin() })
-    expect(sessions.get("1")?.auth_context).toMatchObject({ actor_id: "user_1" })
+    await ask(ME, { session: customer() })
+    expect(sessions.get("1")?.auth_context).toMatchObject({ actor_id: "cus_1" })
   })
 
   it("a stale session beside a live token: the token decides", async () => {
-    const both = { session: customer({ exp: now() - 1 }), token: customer() }
-    expect((await ask(ME, both)).status).toBe(200)
-    expect((await ask("/admin/probe", { session: admin({ exp: now() - 1 }), token: admin() })).status).toBe(401)
+    expect((await ask(ME, { session: customer({ exp: now() - 1 }), token: customer() })).status).toBe(200)
+  })
+})
+
+/** MI PIROSÍT: ha az admin 24 óránként újra belépne; vagy ha a gördülő süti a jelszócserét, a törlést vagy az elvett jogot is túlélné. */
+describe("an admin's session lives on while it is used", () => {
+  const old = () => admin({ iat: now() - 90_000, exp: now() - 3600 })
+
+  it("past its token's end it still opens the admin, and stays in the store", async () => {
+    expect(await ask("/admin/probe", { session: old() })).toEqual({ status: 200, body: { actor: "user_1" } })
+    expect(sessions.get("1")?.auth_context).toMatchObject({ actor_id: "user_1" })
+    // met twice on the request, read once
+    expect(reads).toBe(1)
+  })
+
+  it("an admin's token past its end opens nothing", async () => {
+    expect((await ask("/admin/probe", { token: old() })).status).toBe(401)
+  })
+
+  it.each([
+    ["the admin was removed", () => (identities = identities.filter(({ id }) => id !== "auth_a"))],
+    ["the identity lives on as a customer's", () => (identities[1].app_metadata = { customer_id: "cus_5" })],
+    ["the password changed", () => passwordChanged("auth_a", now())],
+  ])("401 and out of the store once %s", async (_why, change) => {
+    change()
+    expect((await ask("/admin/probe", { session: old() })).status).toBe(401)
+    expect(sessions.get("1")).toEqual({})
+  })
+
+  it("what the namespace read is rolling only when it is the session's own", async () => {
+    const run = async (auth_context: Record<string, unknown>, session?: Record<string, unknown>) => {
+      const req = { headers: {}, session: session ? { auth_context: session } : {}, baseUrl: "/admin", auth_context, scope: scope() }
+      const res = { status: jest.fn().mockReturnThis(), json: jest.fn() }
+      const next = jest.fn()
+      await refuseStaleSignIn(req as never, res as never, next)
+      return [res.status.mock.calls[0]?.[0] ?? null, next.mock.calls.length]
+    }
+    const session = old()
+    // a copy of the session's claims (2.25 hands one on)
+    expect(await run({ ...session }, session)).toEqual([null, 1])
+    // another sign-in's claims beside the session: a token's, strict
+    expect(await run(admin({ exp: now() - 1 }), session)).toEqual([401, 0])
+    // a customer's session makes nothing roll
+    const spent = customer({ exp: now() - 1 })
+    expect(await run({ ...spent }, spent)).toEqual([401, 0])
   })
 })
 

@@ -11,6 +11,9 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
  *   the password changed after it was made                  (`getCredentialsUpdatedAt`, the date Medusa itself uses)
  *   the session is older than the token it was made from    (a session's own cookie is renewed by every request)
  *
+ * NOT AN ADMIN'S SESSION (Balázs, 2026-12-31: no admin sign-in every 24 hours): it lives on while it is used, as before this
+ * guard's end. Everything else above ends it too, and an admin's token still ends when it says so.
+ *
  * OFF THE REQUEST, NOT A REFUSAL, on the store's routes: a route that needs a customer then answers 401 by itself, and one that does
  * not (the cart, the products) goes on as for a visitor. On an admin route the namespace's authentication has already let it through,
  * so that one is answered here.
@@ -26,9 +29,14 @@ type Request = MedusaRequest & { auth_context?: SignIn; session?: { auth_context
 const seconds = (date: Date | string) => Math.floor(new Date(date).getTime() / 1000)
 
 /** Whether this sign-in may still be used. One read of the identity, and none for a request without a sign-in. */
-export const signInStands = async (scope: MedusaRequest["scope"], signIn: SignIn, now: number = Date.now()): Promise<boolean> => {
+export const signInStands = async (
+  scope: MedusaRequest["scope"],
+  signIn: SignIn,
+  { rolling = false, now = Date.now() }: { rolling?: boolean; now?: number } = {}
+): Promise<boolean> => {
   if (!signIn.auth_identity_id) return true
-  if (typeof signIn.exp === "number" && signIn.exp * 1000 <= now) return false
+  // `rolling`: the sign-in does not end with the token it was made from
+  if (!rolling && typeof signIn.exp === "number" && signIn.exp * 1000 <= now) return false
   const auth = scope.resolve(Modules.AUTH) as unknown as {
     listAuthIdentities: (filter: { id: string }, config: { take: number; relations: string[] }) => Promise<Identity[]>
     getCredentialsUpdatedAt: (provider: string, identity: Provider) => Promise<Date | string | null | undefined>
@@ -62,20 +70,25 @@ export const refuseStaleSignIn = async (req: MedusaRequest, res: MedusaResponse,
   const request = req as Request
   // the same sign-in is met twice on a request (its token or session, and what the namespace read from it): judged once, by its claims
   const judged = new Map<string, Promise<boolean>>()
-  const stands = (signIn: SignIn) => {
-    const { auth_identity_id, auth_provider, actor_type, actor_id, iat, exp } = signIn
-    const key = JSON.stringify([auth_identity_id, auth_provider, actor_type, actor_id, iat, exp])
-    if (!judged.has(key)) judged.set(key, signInStands(req.scope, signIn))
+  const claims = ({ auth_identity_id, auth_provider, actor_type, actor_id, iat, exp }: SignIn) =>
+    JSON.stringify([auth_identity_id, auth_provider, actor_type, actor_id, iat, exp])
+  const stands = (signIn: SignIn, rolling: boolean = false) => {
+    const key = `${rolling} ${claims(signIn)}`
+    if (!judged.has(key)) judged.set(key, signInStands(req.scope, signIn, { rolling }))
     return judged.get(key)!
   }
 
   const session = request.session?.auth_context
-  if (session && !(await stands(session))) delete request.session!.auth_context
+  // an admin's session, by its claims: the namespace's authentication reads the session first and hands the same claims on
+  const rollingClaims = session?.actor_type === "user" ? claims(session) : null
+  if (session && !(await stands(session, rollingClaims !== null))) delete request.session!.auth_context
   const bearer = bearerOf(request)
   if (bearer && !(await stands(bearer))) delete req.headers.authorization
 
-  // the namespace's own authentication ran before this one: what it read is judged for itself, wherever it came from
-  if (!request.auth_context || (await stands(request.auth_context))) return next()
+  // the namespace's own authentication ran before this one: what it read is judged for itself. What it read from an admin's
+  // session is that session; what came with a token alone ends with the token
+  const read = request.auth_context
+  if (!read || (await stands(read, claims(read) === rollingClaims))) return next()
   delete request.auth_context
   if (req.baseUrl.toLowerCase().startsWith("/admin")) {
     res.status(401).json({ message: "Unauthorized" })
