@@ -482,7 +482,12 @@ const Shipping: React.FC<ShippingProps> = ({
       .filter((c): c is string => typeof c === "string")
     const kodok = ujraAlkalmazandoKodok(kosaron, megjegyzett)
     const eredmeny = await applyPromotions(kodok)
-    if (!eredmeny.ok || !eredmeny.elfogadva) return
+    // a re-apply that did not happen is said out loud: without it the discount is missing from the total with no word
+    if (!eredmeny.ok) {
+      setKuponUzenet(t(eredmeny.kod))
+      return
+    }
+    if (!eredmeny.elfogadva) return
     if (elesettKodok(megjegyzett, eredmeny.elfogadva).length > 0)
       setKuponUzenet(t("checkoutShipping.couponNotForMethod"))
   }

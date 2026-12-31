@@ -101,6 +101,29 @@ describe("a megjegyzett kupon a szállítási mód után", () => {
     expect(applyPromotions).toHaveBeenCalledTimes(1)
   })
 
+  it("ha az újraküldés nem történt meg, az okát kiírja: a kedvezmény nem marad ki szó nélkül", async () => {
+    for (const [kod, mondat] of [
+      [
+        "cartPage.discountTooMany",
+        "Túl sok próbálkozás. Próbáld újra néhány perc múlva.",
+      ],
+      [
+        "cartPage.discountUnavailable",
+        "A kedvezménykódot most nem tudjuk ellenőrizni. Próbáld meg újra.",
+      ],
+    ]) {
+      emlekez(["TESZT-FOX"])
+      setShippingMethod.mockResolvedValue({ ok: true })
+      applyPromotions.mockResolvedValue({ ok: false, kod })
+      rajzol()
+      fireEvent.click(screen.getAllByTestId("delivery-option-radio")[0])
+      expect(
+        (await screen.findByTestId("shipping-coupon-note")).textContent,
+      ).toBe(mondat)
+      cleanup()
+    }
+  })
+
   it("a kosáron lévő másik kódot is újraküldi, kétszer egyiket sem", async () => {
     emlekez(["TESZT-FOX", "tavasz"])
     setShippingMethod.mockResolvedValue({ ok: true })

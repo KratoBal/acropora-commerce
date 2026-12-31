@@ -143,42 +143,80 @@ describe("the other limits", () => {
     ...over,
   })
   const visitor = (key: string, address = "10.0.0.1") => ({ headers: { "x-acropora-visitor": key, "x-real-ip": address } })
-  const tries = async (request: () => object) => (await call(promotionAttempts, request() as never)).res.statusCode
 
-  it("a discount code is counted per cart, ten in ten minutes", async () => {
-    for (let i = 0; i < ATTEMPT_LIMITS.promotionsPerCart.max; i++) expect(await tries(() => code("cart_limit"))).not.toBe(429)
-    expect(await tries(() => code("cart_limit"))).toBe(429)
-    expect(await tries(() => code("cart_masik"))).not.toBe(429)
+  /** One request through the limit; when it passes, the route answers `answer`. */
+  const tries = async (request: object, answer: number | null = 400) => {
+    let finish = () => {}
+    const res = {
+      statusCode: 200,
+      once: (_event: string, handler: () => void) => {
+        finish = handler
+      },
+      status(status: number) {
+        this.statusCode = status
+        return this
+      },
+      json: () => {},
+    }
+    const next = jest.fn()
+    await promotionAttempts(request as never, res as never, next)
+    if (!next.mock.calls.length) return res.statusCode
+    if (answer !== null) {
+      res.statusCode = answer
+      finish()
+      await new Promise((done) => setImmediate(done))
+    }
+    return answer
+  }
+
+  it("a refused discount code is counted per cart, ten in ten minutes", async () => {
+    for (let i = 0; i < ATTEMPT_LIMITS.promotionsPerCart.max; i++) expect(await tries(code("cart_limit"))).toBe(400)
+    expect(await tries(code("cart_limit"))).toBe(429)
+    expect(await tries(code("cart_masik"))).toBe(400)
+  })
+
+  it("an accepted code does not stay counted, however often it is sent", async () => {
+    const who = visitor("9".repeat(32))
+    for (let i = 0; i < 60; i++) expect(await tries(code("cart_accepted", who), 200)).toBe(200)
+    expect(await tries(code("cart_accepted", who))).toBe(400)
+  })
+
+  it("a try is taken before the route answers, so tries sent at once cannot all pass", async () => {
+    for (let i = 0; i < ATTEMPT_LIMITS.promotionsPerCart.max; i++) expect(await tries(code("cart_pending"), null)).toBe(null)
+    expect(await tries(code("cart_pending"), null)).toBe(429)
   })
 
   it("a caller is counted over all their carts, and when a cart is created with a code", async () => {
     const who = visitor("a".repeat(32))
     for (let i = 0; i < ATTEMPT_LIMITS.promotionsPerCaller.max; i++) {
-      expect(await tries(() => code(i % 2 ? `cart_new_${i}` : undefined, who))).not.toBe(429)
+      expect(await tries(code(i % 2 ? `cart_new_${i}` : undefined, who))).toBe(400)
     }
-    expect(await tries(() => code(undefined, who))).toBe(429)
-    expect(await tries(() => code("cart_fresh", who))).toBe(429)
-    expect(await tries(() => code("cart_other_visitor", visitor("b".repeat(32))))).not.toBe(429)
+    expect(await tries(code(undefined, who))).toBe(429)
+    expect(await tries(code("cart_fresh", who))).toBe(429)
+    // the refusal by the caller's limit left the cart's own room untouched
+    for (let i = 0; i < ATTEMPT_LIMITS.promotionsPerCart.max; i++) {
+      expect(await tries(code("cart_fresh", visitor("b".repeat(32))))).toBe(400)
+    }
   })
 
   it("tries are also counted per source address", async () => {
     const from = (i: number) => visitor(i.toString(16).padStart(32, "c"), "10.9.9.9")
     for (let i = 0; i < ATTEMPT_LIMITS.promotionsPerSource.max; i++) {
-      expect(await tries(() => code(undefined, from(i)))).not.toBe(429)
+      expect(await tries(code(undefined, from(i)))).toBe(400)
     }
-    expect(await tries(() => code(undefined, from(9999)))).toBe(429)
+    expect(await tries(code(undefined, from(9999)))).toBe(429)
   })
 
   it("a request without a code is not a try, and one handed over twice is one", async () => {
     const who = visitor("d".repeat(32))
     for (let i = 0; i < 30; i++) {
-      expect(await tries(() => ({ ...code("cart_empty", who), body: { promo_codes: [] } }))).not.toBe(429)
-      expect(await tries(() => ({ ...code("cart_empty", who), body: { email: "a@b.hu" } }))).not.toBe(429)
+      expect(await tries({ ...code("cart_empty", who), body: { promo_codes: [] } })).toBe(400)
+      expect(await tries({ ...code("cart_empty", who), body: { email: "a@b.hu" } })).toBe(400)
     }
     for (let i = 0; i < ATTEMPT_LIMITS.promotionsPerCart.max; i++) {
       const request = code("cart_twice", who)
-      await call(promotionAttempts, request as never)
-      expect((await call(promotionAttempts, request as never)).res.statusCode).not.toBe(429)
+      await tries(request)
+      expect(await tries(request)).toBe(400)
     }
   })
 
