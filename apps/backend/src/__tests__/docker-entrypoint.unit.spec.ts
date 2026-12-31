@@ -33,6 +33,8 @@ type StepExitCodes = {
   links?: number
   /** `npx medusa exec ./src/scripts/verify-shipping-option-roles.js` */
   shippingIds?: number
+  /** `npx medusa exec ./src/scripts/replace-secret-keys.js` */
+  secretKeys?: number
 }
 
 type RunOptions = StepExitCodes & {
@@ -42,6 +44,8 @@ type RunOptions = StepExitCodes & {
   stepTimeout?: number
   /** Run with a PATH that has no `timeout` binary on it. */
   withoutTimeoutBinary?: boolean
+  /** SECRET_KEY_NEXT for the run; unset when omitted. */
+  nextKey?: string
   /** RUN_MIGRATIONS for the run; unset when omitted. */
   runMigrations?: string
   /**
@@ -82,6 +86,8 @@ function runEntrypoint({
   migrate = 0,
   links = 0,
   shippingIds = 0,
+  secretKeys = 0,
+  nextKey,
   hang,
   stepTimeout,
   withoutTimeoutBinary = false,
@@ -95,10 +101,13 @@ function runEntrypoint({
   elapsedMs: number
   privilegeLog: string
   startLog: string
+  /** The scripts given to `medusa exec`, in order. */
+  execs: string[]
 } {
   const dir = mkdtempSync(join(tmpdir(), "entrypoint-"))
   const marker = join(dir, "server-started")
   const migrateArgsFile = join(dir, "migrate-args")
+  const execLogFile = join(dir, "exec-log")
 
   writeFileSync(
     join(dir, "npx"),
@@ -106,7 +115,8 @@ function runEntrypoint({
       "#!/bin/sh",
       'case "$2" in',
       `  db:migrate) printf '%s' "$*" > ${migrateArgsFile}; ${hang === "migrate" ? "sleep 30; " : ""}exit ${migrate} ;;`,
-      '  exec) case "$3" in',
+      `  exec) echo "$3" >> ${execLogFile}; case "$3" in`,
+      `    *replace-secret-keys*) exit ${secretKeys} ;;`,
       `    *verify-links-in-sync*) ${hang === "links" ? "sleep 30; " : ""}exit ${links} ;;`,
       `    *) ${hang === "shippingIds" ? "sleep 30; " : ""}exit ${shippingIds} ;;`,
       "  esac ;;",
@@ -167,6 +177,10 @@ function runEntrypoint({
   if (stepTimeout !== undefined) {
     env.MEDUSA_STEP_TIMEOUT_SECONDS = String(stepTimeout)
   }
+  delete env.SECRET_KEY_NEXT
+  if (nextKey !== undefined) {
+    env.SECRET_KEY_NEXT = nextKey
+  }
   delete env.RUN_MIGRATIONS
   if (runMigrations !== undefined) {
     env.RUN_MIGRATIONS = runMigrations
@@ -219,6 +233,7 @@ function runEntrypoint({
     elapsedMs,
     privilegeLog,
     startLog,
+    execs: readFileSync(execLogFile, { encoding: "utf8", flag: "a+" }).split("\n").filter(Boolean),
   }
 }
 
@@ -313,6 +328,18 @@ describe("docker-entrypoint.sh", () => {
     expect(migrateArgs).toContain("db:migrate")
     expect(migrateArgs).toContain("--execute-safe-links")
     expect(migrateArgs).not.toContain("--execute-all-links")
+  })
+
+  /*
+    THE SECRET API KEYS. RED when: the step runs without being asked, or is skipped when it is; the server starts although the old keys could
+    not be ended.
+  */
+  it("replaces the secret keys only when asked, and does not start the server if it cannot", () => {
+    const step = "./src/scripts/replace-secret-keys.js"
+    expect(runEntrypoint().execs).not.toContain(step)
+    const done = runEntrypoint({ nextKey: "x" })
+    expect([done.execs.includes(step), done.serverStarted]).toEqual([true, true])
+    expect(runEntrypoint({ nextKey: "x", secretKeys: 1 }).serverStarted).toBe(false)
   })
 
   /*

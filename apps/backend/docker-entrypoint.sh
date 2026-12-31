@@ -157,6 +157,15 @@ fi
 echo "docker-entrypoint: verifying the link tables..."
 run_step npx medusa exec ./src/scripts/verify-links-in-sync.js
 
+# SECRET API KEYS REPLACED BEFORE ANYBODY CAN USE ONE. With the admin screen closed there is nowhere else to revoke a key, and in a stopped
+# shop a leaked one would live again from the moment of the start. SECRET_KEY_NEXT names the next key (its hash, never the key): the first
+# start that sees it ends every other secret key and enters this one, a later start changes nothing. If it cannot be done, the shop does not
+# open: whoever set it believes the old keys are dead.
+if [ -n "${SECRET_KEY_NEXT:-}" ]; then
+  echo "docker-entrypoint: replacing the secret API keys..."
+  run_step npx medusa exec ./src/scripts/replace-secret-keys.js
+fi
+
 # THE THIRD REFUSAL, AND IT IS HERE FOR THE SAME REASON AS THE OTHER TWO.
 #
 # The six shipping option ids are carried into every environment by hand. If one
