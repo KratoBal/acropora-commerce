@@ -137,6 +137,7 @@ export default async function Checkout(props: {
           cart={nevesKosar}
           vegyesStripe={vegyesStripe}
           mindigHalasztott={stripeKinalva}
+          kartyaMinimum={lehetosegek?.card_minimum_huf}
         >
           {uzenet ? (
             <div className="mx-auto max-w-[1440px] px-4 pt-8 small:px-16">
@@ -189,7 +190,11 @@ export default async function Checkout(props: {
       </h1>
       <PenztarUzenet fajta={uzenet} />
       <div className="grid grid-cols-1 gap-y-8 small:grid-cols-[minmax(0,1fr)_452px] small:items-start small:gap-x-[44px]">
-        <PaymentWrapper cart={nevesKosar} vegyesStripe={vegyesStripe}>
+        <PaymentWrapper
+          cart={nevesKosar}
+          vegyesStripe={vegyesStripe}
+          kartyaMinimum={lehetosegek?.card_minimum_huf}
+        >
           <CheckoutForm
             cart={nevesKosar}
             customer={customer}

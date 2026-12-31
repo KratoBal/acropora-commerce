@@ -77,6 +77,20 @@ describe("PaymentWrapper, vegyes kosár", () => {
     expect(elements.options).toMatchObject([{ amount: 1 }])
   })
 
+  // a háttér minimuma alatt a kártya nem választható; a mező ilyenkor sem kap a minimumnál kisebb összeget
+  it("a kártya minimuma alatt a Stripe a minimumot kapja", () => {
+    render(
+      <PaymentWrapper
+        cart={{ ...kosar, total: 100 }}
+        mindigHalasztott
+        kartyaMinimum={175}
+      >
+        <span>pénztár</span>
+      </PaymentWrapper>,
+    )
+    expect(elements.options).toMatchObject([{ amount: 17_500 }])
+  })
+
   it("az ajándékkártya levétele után a Stripe újra a teljes összeget kapja, a mező cseréje nélkül", () => {
     const wrapper = (total: number) => (
       <PaymentWrapper cart={{ ...kosar, total }} mindigHalasztott>
