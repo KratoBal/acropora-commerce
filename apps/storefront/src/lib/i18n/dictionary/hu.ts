@@ -1536,9 +1536,13 @@ export const hu = {
     modeGlsHomeHeavyWaitingText:
       "Kézbesítés a megadott címre · az érkezésről értesítünk",
     modeMplHome: "MPL házhozszállítás",
-    modeMplHomeText: "Kézbesítés a megadott címre",
+    modeMplHomeText: "Kézbesítés a megadott címre · 1–2 munkanap",
+    modeMplHomeWaitingText:
+      "Kézbesítés a megadott címre · az érkezésről értesítünk",
     modeMplPostapont: "MPL Postapont",
-    modeMplPostapontText: "Átvétel a választott Postaponton",
+    modeMplPostapontText: "Átvétel a választott Postaponton · 1–2 munkanap",
+    modeMplPostapontWaitingText:
+      "Átvétel a választott Postaponton · az érkezésről értesítünk",
     modeMplLocker: "MPL csomagautomata",
     modeMplLockerText: "Átvétel a választott MPL csomagautomatából",
     mplListHeading: "MPL átvételi pontok",

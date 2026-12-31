@@ -3502,8 +3502,14 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "checkoutShipping.modeMplHomeText",
     "group": "penztar",
-    "hu": "Kézbesítés a megadott címre",
-    "en": "Delivery to the address you gave"
+    "hu": "Kézbesítés a megadott címre · 1–2 munkanap",
+    "en": "Delivery to the address you gave · 1–2 working days"
+  },
+  {
+    "key": "checkoutShipping.modeMplHomeWaitingText",
+    "group": "penztar",
+    "hu": "Kézbesítés a megadott címre · az érkezésről értesítünk",
+    "en": "Delivery to the address you gave · we will let you know when it arrives"
   },
   {
     "key": "checkoutShipping.modeMplPostapont",
@@ -3514,8 +3520,14 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "checkoutShipping.modeMplPostapontText",
     "group": "penztar",
-    "hu": "Átvétel a választott Postaponton",
-    "en": "Pickup at the Postapont you choose"
+    "hu": "Átvétel a választott Postaponton · 1–2 munkanap",
+    "en": "Pickup at the Postapont you choose · 1–2 working days"
+  },
+  {
+    "key": "checkoutShipping.modeMplPostapontWaitingText",
+    "group": "penztar",
+    "hu": "Átvétel a választott Postaponton · az érkezésről értesítünk",
+    "en": "Pickup at the Postapont you choose · we will let you know when it arrives"
   },
   {
     "key": "checkoutShipping.modeMplLocker",

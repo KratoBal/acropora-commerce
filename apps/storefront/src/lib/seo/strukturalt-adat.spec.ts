@@ -484,7 +484,7 @@ describe("visszaküldési szabály (t12b)", () => {
 
 /*
   A SZALLITAS (S11, nautilus audit, acrobot 74973). MI PIROSIT: a termek sajat soraibol kitalalt vagy mas szam kerul a dijba; az ingyenes hatart eleroto ar
-  nem 0 dijat kap (vagy az alatta levo is); az MPL (nincs kiirt ideje) sort kap; az elo allat (csak boltban) szallitast kap; a tobbvaltozatos
+  nem 0 dijat kap (vagy az alatta levo is); a zart MPL csomagautomata (nincs kiirt ideje) sort kap; az elo allat (csak boltban) szallitast kap; a tobbvaltozatos
   termek valtozatai a SAJAT arukkal szamolnak; a szallitasi ido eltér a penztar szoveget (1–2 munkanap); a szallitas nelkuli (hibas) lekeres is
   shippingDetails-t ir.
 */
@@ -502,13 +502,13 @@ describe("szállítás (S11)", () => {
   const sorok = [
     { szerep: "GLS_NORMAL", dijHuf: 3500, ingyenTolHuf: 50000 },
     { szerep: "FOXPOST", dijHuf: 1150, ingyenTolHuf: 30000 },
-    { szerep: "MPL_HOME", dijHuf: 2000, ingyenTolHuf: null },
+    { szerep: "MPL_LOCKER", dijHuf: 2000, ingyenTolHuf: null },
   ]
   const reszletek = (t: Record<string, unknown>) =>
     (t.offers as { shippingDetails?: Record<string, unknown>[] })
       .shippingDetails
 
-  it("szolgáltatónként egy sor, a pénztár díjával; az MPL (nincs kiírt idő) kimarad", () => {
+  it("szolgáltatónként egy sor, a pénztár díjával; a zárt MPL automata (nincs kiírt idő) kimarad", () => {
     const r = reszletek(termekLd({ ...lap, szallitas: sorok }))!
     expect(r).toHaveLength(2)
     expect(r.map((x) => (x.shippingRate as { value: number }).value)).toEqual([
@@ -588,7 +588,7 @@ describe("szállítás (S11)", () => {
     ).toEqual([0, 0])
   })
 
-  it("a szállítási idő a pénztár kiírt szövegéhez kötött: 1–2 munkanap a Foxpostnál, a GLS-nél (pont és ház)", () => {
+  it("a szállítási idő a pénztár kiírt szövegéhez kötött: 1–2 munkanap a Foxpostnál, a GLS-nél (pont és ház), az MPL-nél (ház és Postapont)", () => {
     const szotar = readFileSync(
       join(__dirname, "../i18n/dictionary/hu.ts"),
       "utf8",
@@ -597,11 +597,19 @@ describe("szállítás (S11)", () => {
       "modeFoxpostText",
       "modeGlsPointText",
       "modeGlsHomeText",
+      "modeMplHomeText",
+      "modeMplPostapontText",
     ])
       expect(szotar).toMatch(new RegExp(`${kulcs}:[^\n]*1–2 munkanap`))
-    for (const szerep of ["GLS_NORMAL", "GLS_HEAVY", "FOXPOST"])
+    for (const szerep of [
+      "GLS_NORMAL",
+      "GLS_HEAVY",
+      "FOXPOST",
+      "MPL_HOME",
+      "MPL_POSTAPONT",
+    ])
       expect(SZALLITASI_IDO_NAP[szerep]).toEqual({ min: 1, max: 2 })
-    expect(SZALLITASI_IDO_NAP.MPL_HOME).toBeUndefined()
+    expect(SZALLITASI_IDO_NAP.MPL_LOCKER).toBeUndefined()
   })
 })
 

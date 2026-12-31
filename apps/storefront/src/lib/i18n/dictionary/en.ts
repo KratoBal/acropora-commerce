@@ -1497,9 +1497,13 @@ export const en: Dictionary = {
     modeGlsHomeHeavyWaitingText:
       "Delivery to the address you gave · we will let you know when it arrives",
     modeMplHome: "MPL home delivery",
-    modeMplHomeText: "Delivery to the address you gave",
+    modeMplHomeText: "Delivery to the address you gave · 1–2 working days",
+    modeMplHomeWaitingText:
+      "Delivery to the address you gave · we will let you know when it arrives",
     modeMplPostapont: "MPL Postapont pickup point",
-    modeMplPostapontText: "Pickup at the Postapont you choose",
+    modeMplPostapontText: "Pickup at the Postapont you choose · 1–2 working days",
+    modeMplPostapontWaitingText:
+      "Pickup at the Postapont you choose · we will let you know when it arrives",
     modeMplLocker: "MPL parcel locker",
     modeMplLockerText: "Pickup from the MPL parcel locker you choose",
     mplListHeading: "MPL pickup points",
