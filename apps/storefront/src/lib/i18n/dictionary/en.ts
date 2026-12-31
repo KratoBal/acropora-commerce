@@ -1501,7 +1501,8 @@ export const en: Dictionary = {
     modeMplHomeWaitingText:
       "Delivery to the address you gave · we will let you know when it arrives",
     modeMplPostapont: "MPL Postapont pickup point",
-    modeMplPostapontText: "Pickup at the Postapont you choose · 1–2 working days",
+    modeMplPostapontText:
+      "Pickup at the Postapont you choose · 1–2 working days",
     modeMplPostapontWaitingText:
       "Pickup at the Postapont you choose · we will let you know when it arrives",
     modeMplLocker: "MPL parcel locker",

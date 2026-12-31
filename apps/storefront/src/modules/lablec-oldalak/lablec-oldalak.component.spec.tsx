@@ -554,8 +554,8 @@ describe("a vegyes kosar bekezdese", () => {
 
 describe("az MPL a két lapon", () => {
   const sorok = [
-    { role: "MPL_HOME", amount_huf: 3500, free_from_huf: null },
-    { role: "MPL_POSTAPONT", amount_huf: 2500, free_from_huf: null },
+    { role: "MPL_HOME" as const, amount_huf: 3500, free_from_huf: null },
+    { role: "MPL_POSTAPONT" as const, amount_huf: 2500, free_from_huf: null },
   ]
 
   it("a Szállítás lap a bolt díjával írja ki a házhozszállítást és a Postapontot", () => {
