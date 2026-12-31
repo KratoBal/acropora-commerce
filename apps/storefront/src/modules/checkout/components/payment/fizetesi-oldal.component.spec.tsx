@@ -131,6 +131,49 @@ const oldal = () =>
     </StripeContext.Provider>,
   )
 
+/*
+  AZ AJÁNDÉKKÁRTYA MINDENT FEDEZ, majd a vevő leveszi. MI PIROSÍT: ha fedezetnél kártyamező vagy fizetési mód látszana;
+  ha a levétel után a fizetési mód vagy a Stripe mező nem jönne vissza.
+*/
+describe("a kártya levétele után újra van fizetendő", () => {
+  it("fedezetnél nincs kártyamező, levétel után a kártya újra választható és a mező visszajön", async () => {
+    const lapKosarral = (cart: HttpTypes.StoreCart) => (
+      <StripeContext.Provider value={true}>
+        <AszfProvider>
+          <Payment
+            cart={cart}
+            oldal
+            halasztott
+            availablePaymentMethods={[{ id: STRIPE }]}
+            engedelyezettModok={[{ id: STRIPE, role: "ONLINE_CARD" }]}
+          />
+          <div id={PENZTAR_CTA_HELY} />
+        </AszfProvider>
+      </StripeContext.Provider>
+    )
+    const fizetendo = {
+      ...kosar(),
+      payment_collection: { payment_sessions: [] },
+    } as unknown as HttpTypes.StoreCart
+    const { rerender } = render(
+      lapKosarral({
+        ...fizetendo,
+        total: 0,
+        credit_lines: [{ reference: "gift_card", amount: 45190, metadata: {} }],
+      } as unknown as HttpTypes.StoreCart),
+    )
+    expect(screen.queryByTestId("stripe-kartyamezo")).toBeNull()
+    expect(screen.queryByTestId(`fizetesi-mod-${STRIPE}`)).toBeNull()
+
+    rerender(lapKosarral(fizetendo))
+    await act(async () => {
+      fireEvent.click(screen.getByTestId(`fizetesi-mod-${STRIPE}`))
+    })
+
+    expect(screen.getByTestId("stripe-kartyamezo")).toBeInTheDocument()
+  })
+})
+
 /**
  * A FIGMA SZERINTI FIZETESI OLDAL (209:3 / 209:133). MI PIROSIT: ha a gomb nem
  * az osszesitobe kerul; ha az ASZF pipa nelkul leadhato a rendeles, vagy a
