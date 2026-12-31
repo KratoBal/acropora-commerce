@@ -577,6 +577,20 @@ describe("az MPL a két lapon", () => {
     expect(lap[2]).toMatch(/^Átvétel postán vagy MPL Postaponton.*2 500 Ft/)
   })
 
+  it("a kikapcsolt MPL mód a díjsora mellett sem látszik", () => {
+    render(
+      <SzallitasLap
+        cim="Szállítás"
+        adatok={{ ...SZALLITAS, sorok, modok: ["PICKUP", "MPL_POSTAPONT"] }}
+      />,
+    )
+    const lap = screen
+      .getAllByTestId("szallitasi-mod")
+      .map((li) => li.textContent?.replace(/\s/g, " "))
+    expect(lap).toHaveLength(2)
+    expect(lap.join("|")).not.toContain("MPL házhozszállítás")
+  })
+
   it("a Fizetés lap a szabálytábla szerinti módokat adja mellé: csak kártya, ha csak az van", () => {
     render(
       <FizetesLap
