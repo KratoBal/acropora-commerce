@@ -6,7 +6,7 @@ import {
   aszfElfogadasTorzs,
   regisztracioHiba,
 } from "@lib/util/aszf"
-import { localeOf } from "@lib/i18n/locale"
+import { LOCALES, localeOf } from "@lib/i18n/locale"
 import { authHibaKod, type AuthHibaKod } from "@lib/util/auth-hiba"
 import {
   alapertelmezettUrlapbol,
@@ -168,7 +168,12 @@ export async function changePassword(
     }>(`/store/customers/me/password`, {
       method: "POST",
       headers,
-      body: { current_password: String(jelenlegi), new_password: String(uj) },
+      body: {
+        current_password: String(jelenlegi),
+        new_password: String(uj),
+        // az ertesito level nyelve: a lape, amelyen a vevo all
+        locale: LOCALES.find((l) => l === formData.get("locale")),
+      },
     })
     // a csere minden korabbi belepest lezar, ezt is: a vevo az uj tokennel marad bent
     if (token) await setAuthToken(token)

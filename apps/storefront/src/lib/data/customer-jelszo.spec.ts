@@ -49,6 +49,14 @@ describe("a jelszó módosítása", () => {
     })
   })
 
+  it("a lap nyelvét is küldi; ismeretlen nyelvet nem", async () => {
+    for (const locale of ["en", "de"])
+      await changePassword(null, urlap({ ...JO, locale }))
+    expect(
+      sdk.client.fetch.mock.calls.map(([, opciok]) => opciok.body.locale),
+    ).toEqual(["en", undefined])
+  })
+
   it("a csere után az új tokennel marad bent; hibánál a régi marad", async () => {
     sdk.client.fetch.mockResolvedValueOnce({ success: true, token: "uj-token" })
     await changePassword(null, urlap(JO))

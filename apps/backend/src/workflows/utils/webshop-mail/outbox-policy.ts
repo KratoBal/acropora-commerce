@@ -49,3 +49,18 @@ export const isStuck = (row: OutboxRowState, now: Date): boolean =>
 
 /** Report a stuck mail once. */
 export const needsAlert = (row: OutboxRowState, now: Date): boolean => isStuck(row, now) && !row.alerted_at
+
+/** Medusa 2.23's reset token lifetime (a constant inside core-flows, not configurable); the mail names it. */
+export const PASSWORD_RESET_VALID_MINUTES = 15
+
+/** A link with less than this left is held back: the mail has to arrive and be opened too. */
+export const PASSWORD_RESET_MIN_LEFT_MINUTES = 3
+
+/**
+ * A RESET MAIL THAT WAITED TOO LONG (the OS or the mailbox did not take it, and the retry comes at 2, 6, 14, 29 minutes): its link is dead, or
+ * as good as dead, when the mail arrives. The outbox closes such a row instead of sending it (`runWebshopMailOutbox`). `created_at` is the
+ * token's own moment: the row is written when the request comes in.
+ */
+export const passwordResetLinkSpent = (row: { template: string; created_at: Date | string }, now: Date): boolean =>
+  row.template === "password-reset" &&
+  now.getTime() - new Date(row.created_at).getTime() > (PASSWORD_RESET_VALID_MINUTES - PASSWORD_RESET_MIN_LEFT_MINUTES) * 60_000

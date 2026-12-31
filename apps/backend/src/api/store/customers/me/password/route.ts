@@ -42,7 +42,7 @@ export const POST = async (
     return
   }
 
-  const { current_password, new_password } = req.validatedBody
+  const { current_password, new_password, locale } = req.validatedBody
   const auth = req.scope.resolve(Modules.AUTH)
 
   const [identity] = await auth.listProviderIdentities({
@@ -80,7 +80,7 @@ export const POST = async (
   }
 
   // THE NOTICE (card cdb171a9): not awaited, never throws; the password already stands
-  void notifyPasswordChanged(req.scope, { email: identity.entity_id, changed_at: Date.now() }).catch(() => undefined)
+  void notifyPasswordChanged(req.scope, { email: identity.entity_id, changed_at: Date.now(), language: locale }).catch(() => undefined)
 
   // the same sign-in, made now: the claims as they stood, only the dates are new
   const { iat: _iat, exp: _exp, ...claims } = req.auth_context as typeof req.auth_context & { iat?: number; exp?: number }

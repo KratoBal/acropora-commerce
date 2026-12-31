@@ -32,6 +32,14 @@ const bekuld = async () => {
  * nem latszik; ha egy jelszo a bekuldes utan a mezoben marad.
  */
 describe("a jelszó módosítása", () => {
+  it("a lap nyelvét is beküldi", async () => {
+    muveletek.changePassword.mockResolvedValueOnce({ state: "success" })
+    render(<JelszoUrlap />)
+    kitolt()
+    await bekuld()
+    expect(muveletek.changePassword.mock.lastCall?.[1].get("locale")).toBe("hu")
+  })
+
   it("három kötelező jelszómező, a böngésző jelszókezelőjének jelölve", () => {
     render(<JelszoUrlap />)
     expect(screen.getByRole("heading").textContent).toBe("Jelszó módosítása")
