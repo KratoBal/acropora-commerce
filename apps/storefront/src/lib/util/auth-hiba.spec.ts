@@ -75,6 +75,10 @@ describe("a belépési hiba kódja", () => {
     expect(authHibaKod(new Error("Identity with email already exists"))).toBe(
       "email_taken",
     )
+    // the refusal of a sign-up for an account made with Google (backend `api/unas-lazy-password.ts`)
+    expect(
+      authHibaKod(new Error("An account with this email already exists")),
+    ).toBe("email_taken")
     expect(authHibaKod(new Error("ECONNREFUSED"))).toBe("generic")
     expect(authHibaKod(undefined)).toBe("generic")
   })

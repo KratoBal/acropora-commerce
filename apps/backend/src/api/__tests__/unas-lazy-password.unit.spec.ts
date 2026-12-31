@@ -2,18 +2,19 @@ import { unasImportedResetFor, unasImportedSignUpFor, unasLazySignInFor } from "
 
 /*
   WHAT TURNS THIS RED: the sign-in middleware answering for the stock route, or stopping it when its own step fails; the address not
-  handed on lower-cased for an imported customer; a sign-up with an imported address not refused (409 with the sentence); the
+  handed on lower-cased for an imported customer; a sign-up with an imported address, or for an account without a password, not refused (409 with the sentence); the
   forgotten-password door not preparing the placeholder, or stopping the stock route on a failure. Everything is made up.
 */
 const res = () => {
   const r = { statusCode: 0, body: undefined as unknown, status: (c: number) => ((r.statusCode = c), r), json: (b: unknown) => ((r.body = b), r) }
   return r
 }
-const deps = (o: { imported?: boolean; fail?: boolean } = {}) => ({
+const deps = (o: { imported?: boolean; fail?: boolean; confirmed?: boolean } = {}) => ({
   importedCustomer: async () => {
     if (o.fail) throw new Error("db down")
     return o.imported === false ? null : { id: "cus_1", unas_username: "anna@example.test", blocked: false, metadata: {} }
   },
+  confirmedAccount: async () => (o.confirmed ? { id: "cus_9" } : null),
   passwordIdentity: async () => null,
   checkUnas: async () => true,
   createIdentity: jest.fn(async () => undefined),
@@ -51,6 +52,14 @@ describe("the three doors", () => {
     const next3 = jest.fn()
     await unasImportedSignUpFor(() => deps({ fail: true }) as never)(req({ email: "a@example.test" }), out3 as never, next3)
     expect([out3.statusCode, next3.mock.calls.length]).toEqual([503, 0])
+  })
+
+  it("sign-up: an account without a password gets 409 with the words the storefront knows; nothing is made", async () => {
+    const d = deps({ imported: false, confirmed: true })
+    const [out, next] = [res(), jest.fn()]
+    await unasImportedSignUpFor(() => d as never)(req({ email: "Anna@example.test" }), out as never, next)
+    expect([out.statusCode, (out.body as { message: string }).message, next.mock.calls.length]).toEqual([409, "An account with this email already exists", 0])
+    expect(d.createIdentity).not.toHaveBeenCalled()
   })
 
   it("sign-up: the old password is named only while the transfer is switched on", async () => {
