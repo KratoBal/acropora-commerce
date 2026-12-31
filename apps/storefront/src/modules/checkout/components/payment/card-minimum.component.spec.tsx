@@ -189,6 +189,31 @@ describe("less left to pay than a card can pay", () => {
     expect(screen.getByTestId("submit-payment-button")).toBeDisabled()
   })
 
+  // nothing is left to pay, so the smallest card payment is not the buyer's concern, whoever paid it
+  it.each(["gift_card", "loyalty_points"])(
+    "all of it paid by %s, a card chosen before: no sentence, and the order can go on",
+    async (reference) => {
+      const cart = {
+        ...cartLeft([
+          { id: "ps-1", provider_id: STRIPE, status: "pending", data: {} },
+        ]),
+        total: 0,
+        credit_lines: [{ reference, amount: 13490, metadata: {} }],
+      } as unknown as HttpTypes.StoreCart
+      page([CARD_MODE], 175, cart)
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("aszf-pipa"))
+      })
+
+      expect(screen.queryByTestId("card-below-minimum")).toBeNull()
+      expect(screen.queryByTestId("stripe-kartyamezo")).toBeNull()
+      expect(
+        screen.queryByTestId("submit-payment-button") ??
+          screen.getByTestId("submit-order-button"),
+      ).toBeEnabled()
+    },
+  )
+
   it("at or above the minimum the card works as before", async () => {
     page([CARD_MODE], null)
     await choose(STRIPE)

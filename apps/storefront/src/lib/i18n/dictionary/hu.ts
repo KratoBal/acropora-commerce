@@ -1618,6 +1618,10 @@ export const hu = {
     lead: "Válaszd ki a fizetési módot. A rendelési, számlázási és szállítási adataid már rögzítve vannak.",
     leadDigital:
       "Válaszd ki a fizetési módot. A rendelési és számlázási adataid már rögzítve vannak.",
+    leadCovered:
+      "Nincs mit fizetned. A rendelési, számlázási és szállítási adataid már rögzítve vannak.",
+    leadCoveredDigital:
+      "Nincs mit fizetned. A rendelési és számlázási adataid már rögzítve vannak.",
     cardMode: "Fizetési mód",
     cardOrderData: "Rendelési adatok",
     cardContact: "Kapcsolattartás",
@@ -1827,6 +1831,52 @@ export const hu = {
       "Az ajándékkártyát e-mailben küldjük el: azonnal, vagy a választott időpontban.",
     shopName: "Acropora üzlet",
     itemLine: "{title} · {quantity} db",
+  },
+  /** a hűségpont beváltása (Picasso, 2026-12-31): pénztár, kosár, fiók. Minden szám a bolt beállításából jön. */
+  loyaltyPoints: {
+    have: "{points} hűségpontod van",
+    canTake: "Most {amount}-ot vonhatsz le vele.",
+    canTakeAll: "Most {amount}-ot vonhatsz le vele, ez a teljes összeg.",
+    apply: "Beváltom",
+    fewer: "Kevesebbet váltok be",
+    howMany: "Hány pontot váltasz be?",
+    applyFewer: "Beváltás",
+    between: "{min} és {max} között.",
+    notBetween: "{min} és {max} közötti számot írj be.",
+    applied: "Hűségpont: - {amount}",
+    restNote:
+      "A fennmaradó összeghez a fizetési módot a pontok beváltása után válaszd ki.",
+    coversAll: "A pontjaid a teljes összeget fedezik, nincs mit fizetned.",
+    remove: "Hűségpont levétele a rendelésről",
+    noGiftCard:
+      "Ajándékkártyát a pont mellett nem tudsz beváltani. Ha azt használnád, előbb vedd le a pontot.",
+    underOrder: "{min}-os végösszegtől váltható be, még {missing} hiányzik.",
+    withGiftCard:
+      "Ajándékkártya mellett nem váltható be. Ha a pontot használnád, előbb vedd le a kártyát.",
+    mixedCart:
+      "Élő állat és szállítható áru együtt van a kosárban, ilyenkor a pont még nem váltható be. A pontjaid megmaradnak.",
+    underPoints: "{min} ponttól váltható be.",
+    unavailable:
+      "A hűségpontjaidat most nem tudjuk lekérni. Próbáld újra később.",
+    failed: "A pontjaidat most nem tudtuk beváltani. Próbáld újra.",
+    removeFailed: "A pontot most nem tudtuk levenni. Próbáld újra.",
+    signInAgain:
+      "Lejárt a belépésed. Lépj be újra, és próbáld meg még egyszer.",
+    refused:
+      "A hűségpontjaidat így nem tudjuk levonni, ezért a rendelést még nem adtuk le. Vedd le a pontot a rendelésről, és ha van elég pontod, váltsd be újra.",
+    accountTitle: "Hűségpontjaid",
+    accountPoints: "{points} pont",
+    accountRule:
+      "1 pont {value}-ot ér. A webshopban {minOrder}-os végösszegtől, legalább {min} ponttal válthatod be.",
+    accountEmpty: "A pontjaidat a bolt és a webshop közösen gyűjti.",
+    accountUnavailable:
+      "Az egyenleged most nem érhető el. Próbáld újra később.",
+    accountOffEmpty: "1 pont {value}-ot ér. Beváltani most még nem tudod.",
+    accountOff:
+      "1 pont {value}-ot ér. A pontjaidat most nem tudod beváltani, de megmaradnak.",
+    cart: "A pénztárban váltható be.",
+    cartFrom: "A pénztárban váltható be, {min}-os végösszegtől.",
+    signIn: "Belépve a hűségpontjaidat is beválthatod.",
   },
   guestOrder: {
     pageTitle: "Rendelés megtekintése",

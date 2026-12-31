@@ -1575,6 +1575,10 @@ export const en: Dictionary = {
     lead: "Choose how you pay. Your order, billing and shipping details are already saved.",
     leadDigital:
       "Choose how you pay. Your order and billing details are already saved.",
+    leadCovered:
+      "There is nothing to pay. Your order, billing and shipping details are already saved.",
+    leadCoveredDigital:
+      "There is nothing to pay. Your order and billing details are already saved.",
     cardMode: "Payment method",
     cardOrderData: "Order details",
     cardContact: "Contact",
@@ -1778,6 +1782,49 @@ export const en: Dictionary = {
       "We send the gift card by e-mail: right away, or at the time you chose.",
     shopName: "Acropora store",
     itemLine: "{title} · qty {quantity}",
+  },
+  loyaltyPoints: {
+    have: "You have {points} loyalty points",
+    canTake: "You can take {amount} off with them now.",
+    canTakeAll: "You can take {amount} off with them now, the whole total.",
+    apply: "Use them",
+    fewer: "Use fewer points",
+    howMany: "How many points do you want to use?",
+    applyFewer: "Use",
+    between: "Between {min} and {max}.",
+    notBetween: "Enter a number between {min} and {max}.",
+    applied: "Loyalty points: - {amount}",
+    restNote:
+      "Choose the payment method for the rest after you have used your points.",
+    coversAll:
+      "Your points cover the whole total, there is nothing left to pay.",
+    remove: "Take the loyalty points off the order",
+    noGiftCard:
+      "A gift card cannot be used together with points. To use one, take the points off first.",
+    underOrder: "Can be used from a total of {min}, {missing} more is needed.",
+    withGiftCard:
+      "Cannot be used together with a gift card. To use your points, take the card off first.",
+    mixedCart:
+      "Your cart holds a live animal and goods to be delivered; points cannot be used for such an order yet. You keep your points.",
+    underPoints: "Can be used from {min} points.",
+    unavailable: "We cannot look up your loyalty points now. Try again later.",
+    failed: "We could not use your points now. Try again.",
+    removeFailed: "We could not take the points off now. Try again.",
+    signInAgain: "Your sign-in has ended. Sign in again, then try once more.",
+    refused:
+      "We cannot use your loyalty points this way, so the order has not been placed yet. Take the points off the order, and if you have enough, use them again.",
+    accountTitle: "Your loyalty points",
+    accountPoints: "{points} points",
+    accountRule:
+      "1 point is worth {value}. You can use them in the online shop from a total of {minOrder}, with at least {min} points.",
+    accountEmpty: "You collect the same points in the shop and online.",
+    accountUnavailable: "Your balance is not available now. Try again later.",
+    accountOffEmpty: "1 point is worth {value}. You cannot use them yet.",
+    accountOff:
+      "1 point is worth {value}. You cannot use your points right now, but you keep them.",
+    cart: "Can be used in the checkout.",
+    cartFrom: "Can be used in the checkout, from a total of {min}.",
+    signIn: "Signed in, you can also use your loyalty points.",
   },
   guestOrder: {
     pageTitle: "View your order",

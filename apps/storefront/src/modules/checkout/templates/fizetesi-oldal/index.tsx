@@ -22,6 +22,8 @@ import Payment from "@modules/checkout/components/payment"
 import PenztarKartya from "@modules/checkout/components/penztar-kartya"
 import RendelesiAdatok from "@modules/checkout/components/rendelesi-adatok"
 import Rendelesed from "@modules/checkout/components/rendelesed"
+import { pontAllapot } from "@lib/data/husegpont"
+import { jovairassalFizetve, type PontAllapot } from "@lib/util/husegpont"
 import SzallitasiCsoportok from "@modules/checkout/components/szallitasi-csoportok"
 import { kosarTetelUjjlenyomat } from "@lib/util/kosar-tetelek"
 import SzallitasMegerositesVedo from "@modules/checkout/components/szallitas-megerosites-vedo"
@@ -59,7 +61,10 @@ export async function FizetesiOldalNezet({
   szemelyesAtvetel = false,
   telefonHianyzik = false,
   visszateresMegerositve,
+  pontok = null,
 }: {
+  /** what the shop says about the customer's loyalty points and this cart; null: no row */
+  pontok?: PontAllapot | "hiba" | null
   telefonHianyzik?: boolean
   visszateresMegerositve?: boolean
   cart: HttpTypes.StoreCart
@@ -110,9 +115,13 @@ export async function FizetesiOldalNezet({
         >
           {/* ajandekkartyanal nincs szallitasi adat (kartya 125456f5) */}
           {t(
-            digitalisKosar(cart)
-              ? "checkoutPayment.leadDigital"
-              : "checkoutPayment.lead",
+            jovairassalFizetve(cart)
+              ? digitalisKosar(cart)
+                ? "checkoutPayment.leadCoveredDigital"
+                : "checkoutPayment.leadCovered"
+              : digitalisKosar(cart)
+                ? "checkoutPayment.leadDigital"
+                : "checkoutPayment.lead",
           )}
         </p>
         <div className="mt-6 grid grid-cols-1 gap-6 small:mt-8 small:grid-cols-[1fr_400px] small:gap-8">
@@ -160,6 +169,7 @@ export async function FizetesiOldalNezet({
               cart={cart}
               t={t}
               a2={a2}
+              pontok={pontok}
               utanvetValaszthato={engedelyezettFizetesiModok(
                 paymentMethods ?? [],
                 lehetosegek?.allowed_payment_providers ?? [],
@@ -196,6 +206,7 @@ export default async function FizetesiOldal({
   /** the 3-D Secure return matches the cart's current card payment (`visszateresMegerositve`) */
   visszateresMegerositve?: boolean
 }) {
+  const pontok = await pontAllapot()
   const paymentMethods = await listCartPaymentMethods(cart.region?.id ?? "")
   const lehetosegek = await getCartPaymentOptions(cart.id)
   const osztaly = await retrieveCartShippingClass()
@@ -213,6 +224,7 @@ export default async function FizetesiOldal({
       paymentMethods={paymentMethods}
       lehetosegek={lehetosegek}
       osztaly={osztaly}
+      pontok={pontok}
       szemelyesAtvetel={szemelyesAtvetel}
       // a 3-D Secure return places the order on this page, with the money already held (the backend lets it through too): the
       // phone guard does not take the buyer away from it (barracuda, #1311)

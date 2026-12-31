@@ -6,6 +6,7 @@ import { notFound } from "next/navigation"
 import { retrieveCustomer } from "@lib/data/customer"
 import { STORE_NAME } from "@lib/store"
 import { MobilKijelentkezes } from "@modules/account/components/fiok-menu"
+import HusegpontokSzakasz from "@modules/account/components/husegpontok"
 import ProfilUrlap from "@modules/account/components/profil-urlap"
 import TorzskartyaSzakasz from "@modules/account/components/torzskartya"
 
@@ -31,6 +32,7 @@ export default async function Profile(props: Props) {
 
   return (
     <div className="flex flex-col gap-6">
+      <HusegpontokSzakasz countryCode={countryCode} />
       <TorzskartyaSzakasz countryCode={countryCode} />
       <ProfilUrlap customer={customer} />
       <MobilKijelentkezes />

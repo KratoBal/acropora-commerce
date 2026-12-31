@@ -109,6 +109,14 @@ const CartTotals: React.FC<CartTotalsProps> = ({
             </span>
           </div>
         )}
+        {!!o.points && (
+          <div className="flex items-center justify-between">
+            <span>{t("guestOrder.pointsLine")}</span>
+            <span data-testid="cart-points" data-value={o.points}>
+              - {penz(o.points)}
+            </span>
+          </div>
+        )}
         <div className="flex items-center justify-between">
           <span>{t("cartPage.vat")}</span>
           <span data-testid="cart-taxes" data-value={o.tax}>

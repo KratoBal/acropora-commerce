@@ -561,6 +561,16 @@ describe("a kártyával fizetett rendelés visszaigazolása", () => {
     )
   })
 
+  it("points that paid it all are named", () => {
+    expect(
+      fizetesCimke({
+        id: "o",
+        total: 0,
+        credit_lines: [{ reference: "loyalty_points", amount: 11500 }],
+      }),
+    ).toBe("Hűségpont")
+  })
+
   it("a részben kártyás rendelés a maradék módját nevezi meg", () => {
     expect(
       fizetesCimke({

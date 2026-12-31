@@ -11,7 +11,7 @@ import {
   stripeVisszarendezes,
 } from "@lib/data/stripe"
 import { useTranslate } from "@lib/i18n/use-translate"
-import { ajandekkartyavalFizetve } from "@lib/util/ajandekkartya"
+import { jovairassalFizetve } from "@lib/util/husegpont"
 import { szallitasKesz } from "@lib/util/ajandekkartya-vasarlas"
 import { elkeltKosarUt } from "@lib/util/elkelt-darab"
 import { hibaSzoveg } from "@lib/util/penztar-hiba"
@@ -68,7 +68,7 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
       esnenek, es a vevo nem tudna rendelni. Helyben merve a hatteren: egy nulla vegosszegu, kartyaval fedezett kosar
       fizetesi gyujtemeny nelkul is rendelesse valik.
     */
-    case ajandekkartyavalFizetve(cart):
+    case jovairassalFizetve(cart):
       return (
         <KozvetlenRendelesGomb notReady={notReady} data-testid={dataTestId} />
       )

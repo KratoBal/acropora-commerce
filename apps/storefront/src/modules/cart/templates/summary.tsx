@@ -15,6 +15,8 @@ import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import DiscountCode from "@modules/checkout/components/discount-code"
 import GiftCardCode from "@modules/checkout/components/gift-card-code"
+import LoyaltyPoints from "@modules/checkout/components/loyalty-points"
+import type { PontAllapot } from "@lib/util/husegpont"
 import { digitalisKosar } from "@lib/util/ajandekkartya-vasarlas"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { BTN_PRIMARY, KARTYA } from "@modules/common/megjelenes"
@@ -32,6 +34,8 @@ import SzallitasValaszto from "../components/szallitas-valaszto"
 import type { ValasztoSor } from "../components/szallitas-valaszto/sorok"
 
 type SummaryProps = {
+  /** what the shop says about the customer's loyalty points and this cart; null: no row */
+  pontok?: PontAllapot | "hiba" | null
   cart: HttpTypes.StoreCart
   /**
    * A SZALLITASI MOD VALASZTOJA (A v2, acrobot 73256 "(A)": CSAK elovalasztas, bolti iras nelkul): a sorok kesz szovegekkel (a bolt valaszabol, `szallitasValasztoSorok`). Hianyzik: az osszegzes a regi.
@@ -69,7 +73,7 @@ function getCheckoutStep(
  * kosár a saját kirajzolását adja, UGYANAZOKKAL a `data-testid` és `data-value`
  * jelölőkkel, hogy a mérések és a végpont-tesztek ne változzanak.
  */
-const Summary = ({ cart, szallitas }: SummaryProps) => {
+const Summary = ({ cart, szallitas, pontok = null }: SummaryProps) => {
   const { countryCode } = useParams() as { countryCode: string }
   const t = useTranslateFor(localeOf(countryCode))
   // a kosar tartalma: a vevo szallitasi valasztasa ehhez kotott (`kosar-tetelek`), egy torles vagy uj termek utan nem marad ervenyben
@@ -162,6 +166,7 @@ const Summary = ({ cart, szallitas }: SummaryProps) => {
       <div className="flex flex-col">
         <DiscountCode cart={cart} />
         <GiftCardCode cart={cart} osszeg={o.giftCard} bekeres={false} />
+        <LoyaltyPoints cart={cart} allapot={pontok} penztarban={false} />
       </div>
       <div className="flex flex-col gap-y-2 border-t border-tk-line pt-4 text-body text-tk-ink">
         <div className="flex items-center justify-between">
@@ -252,6 +257,18 @@ const Summary = ({ cart, szallitas }: SummaryProps) => {
               data-value={o.giftCard}
             >
               - {penz(o.giftCard)}
+            </span>
+          </div>
+        )}
+        {!!o.points && (
+          <div className="flex items-center justify-between">
+            <span>{t("guestOrder.pointsLine")}</span>
+            <span
+              className="font-num font-semibold"
+              data-testid="cart-points"
+              data-value={o.points}
+            >
+              - {penz(o.points)}
             </span>
           </div>
         )}

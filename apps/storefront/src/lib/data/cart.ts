@@ -33,6 +33,7 @@ import {
   ASZF_ROGZITES_HIBA,
   ASZF_ROGZITES_HIBA_KOD,
   arValtozottAzUzenetben,
+  jovairasElutasitva,
   fizetesHibaKod,
   fizetesHibaUzenet,
   MEGJEGYZES_MENTES_HIBA,
@@ -1209,7 +1210,11 @@ export async function placeOrder(
     // `redirect` zarja, amit a fizeto gombok mar atengednek (`unstable_rethrow`).
     // A KOSAR ARA KOZBEN MEGVALTOZOTT (ae3b5c4d): a hatter ujraarazta a kosarat; a gyorsitotarazott nezetet frissitjuk, hogy az uj osszeg lasson
     // a visszarendezes (vagy a kiserlete) utan a kosar mas, mint a lapon
-    if (arValtozottAzUzenetben(hiba) || visszarendezes)
+    if (
+      arValtozottAzUzenetben(hiba) ||
+      jovairasElutasitva(hiba) ||
+      visszarendezes
+    )
       updateTag(await getCacheTag("carts"))
     // the sentence also goes where a redrawn page finds it, the cart page included
     // too little stock, hold released: the sentence names the product (6f5b8911), here and on the redrawn page
