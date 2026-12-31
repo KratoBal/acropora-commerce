@@ -379,6 +379,25 @@ export const splitCompletionOperations = (
 
     refreshPrices: (cartId) => refreshCartPrices(cartPriceDeps(container), cartId),
 
+    cartTotal: async (cartId) => {
+      const query = container.resolve(ContainerRegistrationKeys.QUERY)
+      const { data } = await query.graph({
+        entity: "cart",
+        filters: { id: cartId },
+        fields: ["id", "total"],
+      })
+      const total = Number((data?.[0] as any)?.total)
+
+      if (!Number.isFinite(total)) {
+        throw new MedusaError(
+          MedusaError.Types.NOT_FOUND,
+          `No total for cart ${cartId}`
+        )
+      }
+
+      return total
+    },
+
     // Redis-backed on stage (medusa-config: locking-redis). A second call
     // waits up to a minute. The lock is renewed while the job runs
     // (locking-redis 2.24.2), so it runs out only when the process stops.
@@ -404,34 +423,15 @@ export const splitCompletionOperations = (
 }
 
 /**
- * The split's operations plus the three the shared card payment needs
- * (P4-3c): a cart's total, its payer, and a payment session started with
- * data only our server sets.
+ * The split's operations plus what the shared card payment needs (P4-3c): a
+ * payment session started with data only our server sets, and the
+ * cash-on-delivery fee taken off.
  */
 export const sharedPaymentOperations = (
   container: Container,
   config: { storePickupOptionId: string }
 ): SharedPaymentOperations => ({
   ...splitCompletionOperations(container, config),
-
-  cartTotal: async (cartId) => {
-    const query = container.resolve(ContainerRegistrationKeys.QUERY)
-    const { data } = await query.graph({
-      entity: "cart",
-      filters: { id: cartId },
-      fields: ["id", "total"],
-    })
-    const total = Number((data?.[0] as any)?.total)
-
-    if (!Number.isFinite(total)) {
-      throw new MedusaError(
-        MedusaError.Types.NOT_FOUND,
-        `No total for cart ${cartId}`
-      )
-    }
-
-    return total
-  },
 
   startPayment: async (cartId, providerId, data, factsKey) => {
     let raw = await loadRawCart(container, cartId)

@@ -264,7 +264,10 @@ describe("a fizetési oldal", () => {
       cartMock.mentsRendelesiNyelvet.mock.invocationCallOrder[0],
     ).toBeLessThan(cartMock.rogzitsAszfElfogadast.mock.invocationCallOrder[0])
     expect(stripeMock.confirmPayment).toHaveBeenCalledTimes(1)
-    expect(stripeData.inditsStripeKozosFizetest).toHaveBeenCalledWith("cart-1")
+    expect(stripeData.inditsStripeKozosFizetest).toHaveBeenCalledWith(
+      "cart-1",
+      45190,
+    )
     expect(
       cartMock.rogzitsAszfElfogadast.mock.invocationCallOrder[0],
     ).toBeLessThan(

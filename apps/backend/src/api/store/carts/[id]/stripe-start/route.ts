@@ -2,6 +2,7 @@ import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { MedusaError } from "@medusajs/framework/utils"
 
 import { refuseCreditOnMixedCart, refusePointsWithoutBalance } from "../../../../../workflows/utils/cart-credit-guard"
+import { seenTotalOf } from "../../../../../workflows/utils/cart-price-guard"
 import {
   onlineCardProviderIds,
   stripeMixedCartEnabled,
@@ -22,7 +23,8 @@ import { STRIPE_PROVIDER_ID } from "../../../../../workflows/utils/stripe-config
  * cart's session starts it, the pickup cart's session joins it); a cart that
  * is not split gets its own intent. The storefront then confirms the card on
  * the shipped cart's session. The provider, the amounts and the split are the
- * server's; the request carries nothing but the cart id.
+ * server's; the request carries the cart id and `seen_total`, the total the
+ * page showed: any other total, or none, starts nothing (`refuseUnseenTotal`).
  *
  * Stripe by name, and only when it is listed for the card role: not listed
  * means not configured. A mixed cart only with ACROPORA_STRIPE_MIXED_CART=true
@@ -64,6 +66,7 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
         : "",
       share: STRIPE_SHARE,
       allowSplit: stripeMixedCartEnabled(),
+      seenTotal: seenTotalOf(req.body),
     }
   )
 

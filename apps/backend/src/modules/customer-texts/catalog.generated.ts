@@ -4486,8 +4486,14 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "checkoutPayment.errPriceChanged",
     "group": "penztar",
-    "hu": "Közben megváltozott egy ár (például lejárt vagy elindult egy akció), ezért a kosarad frissült. Nézd át az új végösszeget, és add le újra a rendelést; a kártyádat nem terheltük.",
-    "en": "A price changed in the meantime (for example a sale ended or started), so your cart was updated. Check the new total and place the order again; your card was not charged."
+    "hu": "Közben megváltozott a kosarad végösszege (például egy másik lapon módosítottad, vagy lejárt egy akció), ezért a kosarad frissült. Nézd át az új végösszeget, és add le újra a rendelést; a kártyádat nem terheltük.",
+    "en": "The total of your cart changed in the meantime (for example you changed it on another page, or a sale ended), so your cart was updated. Check the new total and place the order again; your card was not charged."
+  },
+  {
+    "key": "checkoutPayment.errStalePage",
+    "group": "penztar",
+    "hu": "A rendelést most nem tudtuk elindítani. Frissítsd az oldalt, nézd át a végösszeget, és add le újra; a kártyádat nem terheltük.",
+    "en": "We could not start the order just now. Reload the page, check the total and place it again; your card was not charged."
   },
   {
     "key": "checkoutPayment.errSplitDiscount",

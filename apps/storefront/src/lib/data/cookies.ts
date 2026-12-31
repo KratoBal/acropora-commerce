@@ -237,6 +237,7 @@ export type PenztarUzenetFajta =
   | "masholNemSikerult"
   | "masholElengedve"
   | "masholEllenorzes"
+  | "arValtozott"
 
 /** In the place of the cart's id, for a browser that holds no cart. */
 export const NINCS_KOSAR = "nincs"
@@ -274,7 +275,8 @@ export const getPenztarUzenet = async (
       fajta === "masikKosarLevelNelkul" ||
       fajta === "masholNemSikerult" ||
       fajta === "masholElengedve" ||
-      fajta === "masholEllenorzes")
+      fajta === "masholEllenorzes" ||
+      fajta === "arValtozott")
     ? fajta
     : null
 }

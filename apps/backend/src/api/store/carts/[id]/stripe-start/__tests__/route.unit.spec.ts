@@ -33,13 +33,13 @@ import { POST } from "../route"
  * What must fail: a provider but Stripe, or Stripe when it is not listed; a
  * share but Stripe's used; the lock open without ACROPORA_STRIPE_MIXED_CART=true.
  */
-const call = async (env: Record<string, string>) => {
+const call = async (env: Record<string, string>, body: unknown = { seen_total: 21950 }) => {
   startCardPayment.mockClear()
   const saved = { ...process.env }
   Object.assign(process.env, { ACROPORA_SO_PICKUP: "so_bolt", ...env })
   const res = { json: jest.fn() }
   try {
-    await POST({ params: { id: "cart_1" }, body: {}, scope: {} } as never, res as never)
+    await POST({ params: { id: "cart_1" }, body, scope: {} } as never, res as never)
   } finally {
     process.env = saved
   }
@@ -51,10 +51,20 @@ describe("POST /store/carts/:id/stripe-start", () => {
     const { config, res } = await call({
       ACROPORA_PP_ONLINE_CARD: "pp_masik_kartya,pp_stripe_stripe",
     })
-    expect(config).toEqual({ providerId: "pp_stripe_stripe", share: STRIPE_SHARE, allowSplit: false })
+    expect(config).toEqual({ providerId: "pp_stripe_stripe", share: STRIPE_SHARE, allowSplit: false, seenTotal: 21950 })
     expect((sharedPaymentOperations.mock.calls[0] as unknown[])[1]).toEqual({ storePickupOptionId: "so_bolt" })
     expect(res.json).toHaveBeenCalledWith({ payment_url: null, total: 21950 })
   })
+
+  // card 6007ea6d: only a number is a total; anything else is a page that did not say, which starts no payment
+  it.each([[{}], [undefined], [{ seen_total: "21950" }], [{ seen_total: null }]])(
+    "a request that does not say the page's total: %j",
+    async (body) => {
+      expect((await call({ ACROPORA_PP_ONLINE_CARD: "pp_stripe_stripe" }, body ?? null)).config).toMatchObject({
+        seenTotal: null,
+      })
+    }
+  )
 
   it("the lock opens only with ACROPORA_STRIPE_MIXED_CART=true", async () => {
     const env = { ACROPORA_PP_ONLINE_CARD: "pp_stripe_stripe" }

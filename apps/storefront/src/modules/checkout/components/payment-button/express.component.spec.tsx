@@ -57,6 +57,7 @@ afterEach(() => {
 
 const kosar = {
   id: "cart-1",
+  total: 59980,
   shipping_address: { country_code: "hu" },
 } as unknown as HttpTypes.StoreCart
 
@@ -101,6 +102,19 @@ describe("ExpressFizetes, refused card start", () => {
       expect(stripe.confirmPayment).not.toHaveBeenCalled()
     },
   )
+
+  // 6007ea6d
+  it("the total on the page goes with the start; a call that never reaches the shop closes the sheet with a sentence", async () => {
+    inditas.mockRejectedValue(new Error("x"))
+    const { onHiba } = nyom()
+
+    await waitFor(() =>
+      expect(onHiba).toHaveBeenCalledWith("checkoutPayment.errStalePage"),
+    )
+    expect(inditas).toHaveBeenCalledWith("cart-1", 59980)
+    expect(paymentFailed).toHaveBeenCalledWith({ reason: "fail" })
+    expect(stripe.confirmPayment).not.toHaveBeenCalled()
+  })
 
   it("any other refusal: the sheet closes and the sentence shows, no redirect", async () => {
     inditas.mockResolvedValue({ ok: false, uzenet: "nincs elég" })

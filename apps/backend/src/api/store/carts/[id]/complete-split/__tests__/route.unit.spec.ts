@@ -29,7 +29,7 @@ import { POST } from "../route"
  * order of the orders (shipped first) or their numbers; a pending pickup cart
  * not reported.
  */
-const call = async (env: Record<string, string>) => {
+const call = async (env: Record<string, string>, body?: unknown) => {
   const saved = { ...process.env }
   Object.assign(process.env, env)
   const graph = jest.fn(async () => ({
@@ -43,6 +43,7 @@ const call = async (env: Record<string, string>) => {
     await POST(
       {
         params: { id: "cart_1" },
+        body,
         scope: { resolve: () => ({ graph }) },
       } as never,
       res as never
@@ -128,6 +129,7 @@ describe("POST /store/carts/:id/complete-split", () => {
     expect(completeSplitCart.mock.calls[0][2]).toEqual({
       payAtStoreProviderId: "pp_system_default",
       onlineCardProviderIds: ["pp_masik_kartya", "pp_stripe_stripe"],
+      seenTotal: null,
     })
     expect(body).toEqual({
       orders: [
@@ -136,6 +138,13 @@ describe("POST /store/carts/:id/complete-split", () => {
       ],
       pending_pickup_cart_id: null,
     })
+  })
+
+  // card 6007ea6d
+  it("passes the total the page showed", async () => {
+    completeSplitCart.mockResolvedValue({ order_ids: ["order_1"], pending_pickup_cart_id: null })
+    await call({ ACROPORA_SO_PICKUP: "so_bolti" }, { seen_total: 60430 })
+    expect(completeSplitCart.mock.calls[0][2]).toMatchObject({ seenTotal: 60430 })
   })
 
   it("reports a pickup cart still to finish", async () => {
@@ -156,6 +165,7 @@ describe("POST /store/carts/:id/complete-split", () => {
     expect(completeSplitCart.mock.calls[0][2]).toEqual({
       payAtStoreProviderId: "",
       onlineCardProviderIds: [],
+      seenTotal: null,
     })
   })
 

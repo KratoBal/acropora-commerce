@@ -1711,7 +1711,9 @@ export const en: Dictionary = {
     errPhoneMissing:
       "Courier and pickup point deliveries need a phone number. Go back to the Delivery step and add it.",
     errPriceChanged:
-      "A price changed in the meantime (for example a sale ended or started), so your cart was updated. Check the new total and place the order again; your card was not charged.",
+      "The total of your cart changed in the meantime (for example you changed it on another page, or a sale ended), so your cart was updated. Check the new total and place the order again; your card was not charged.",
+    errStalePage:
+      "We could not start the order just now. Reload the page, check the total and place it again; your card was not charged.",
     errSplitDiscount:
       "Because of the live animal your cart splits into two orders, and the discount cannot apply the same way. Order the live animal in a separate cart, or remove the coupon, and try again.",
     errLegalMissing:

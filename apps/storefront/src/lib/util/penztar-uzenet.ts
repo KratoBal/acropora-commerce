@@ -158,7 +158,11 @@ export const arValtozottAzUzenetben = (hiba: unknown): boolean =>
   )
 
 export const RENDELES_AR_VALTOZOTT =
-  "Közben megváltozott egy ár (például lejárt vagy elindult egy akció), ezért a kosarad frissült. Nézd át az új végösszeget, és add le újra a rendelést; a kártyádat nem terheltük."
+  "Közben megváltozott a kosarad végösszege (például egy másik lapon módosítottad, vagy lejárt egy akció), ezért a kosarad frissült. Nézd át az új végösszeget, és add le újra a rendelést; a kártyádat nem terheltük."
+
+/** The page is older than the shop behind it: the payment did not start, and only a reload helps. */
+export const LAP_ELAVULT =
+  "A rendelést most nem tudtuk elindítani. Frissítsd az oldalt, nézd át a végösszeget, és add le újra; a kártyádat nem terheltük."
 
 export const RENDELES_JOGI_HIANY =
   "A rendelést most nem tudjuk fogadni: az ÁSZF és az adatkezelési tájékoztató még nincs közzétéve."

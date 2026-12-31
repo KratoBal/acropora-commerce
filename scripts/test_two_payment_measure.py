@@ -89,7 +89,12 @@ class Fake:
             if json_body["megjelenitett_verzio"] in self.flags.get("aszf_ok", ("teszt-mod",)):
                 return self.reply(200, {})
             return self.reply(409, {"code": "aszf_version_mismatch", "message": "mismatch"})
+        if method == "GET" and path.endswith("?fields=id,total"):
+            return self.reply(200, {"cart": {"id": "cart_01", "total": 4000}})
         if method == "POST" and path.endswith("/stripe-start"):
+            # the shop starts no payment for a caller that does not say the total it showed
+            if json_body != {"seen_total": 4000}:
+                return self.reply(400, {"message": "cart_price_changed"})
             return self.reply(200, {"client_secret": HOLD_SECRET, "total": 4000})
         if method == "POST" and path.endswith("/complete-split"):
             self.stage = "held"

@@ -16,6 +16,7 @@ const MONDAT = {
   masholNemSikerult: "checkoutPayment.elsewherePaymentFailed",
   masholElengedve: "checkoutPayment.elsewhereReleased",
   masholEllenorzes: "checkoutPayment.elsewhereChecking",
+  arValtozott: "checkoutPayment.errPriceChanged",
 } as const
 
 /**

@@ -384,7 +384,8 @@ def step_hold(shop: Shop, aszf: tuple[str, ...]) -> str:
     require_backend_test_key(shop)
     region_id, hold, _edit = catalog(shop)
     cart_id = build_cart(shop, region_id, hold, aszf)
-    started = shop.store("POST", f"/store/carts/{cart_id}/stripe-start", "start the card payment").body
+    total = shop.store("GET", f"/store/carts/{cart_id}?fields=id,total", "read the cart's total").body["cart"]["total"]
+    started = shop.store("POST", f"/store/carts/{cart_id}/stripe-start", "start the card payment", {"seen_total": total}).body
     secret = started.get("client_secret")
     if not isinstance(secret, str):
         raise MeasureError("stripe-start gave no client secret")

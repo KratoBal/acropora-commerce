@@ -78,6 +78,7 @@ function manualisKosar(): HttpTypes.StoreCart {
   return {
     id: "cart-1",
     email: "proba@example.com",
+    total: 45190,
     shipping_address: { id: "addr-1", country_code: "hu" },
     billing_address: { id: "addr-2", country_code: "hu" },
     shipping_methods: [{ id: "sm-1" }],
@@ -114,7 +115,9 @@ describe("a rendelés gomb hibaüzenete", () => {
     gombotRajzol()
     fireEvent.click(screen.getByTestId("submit-order-button"))
     await waitFor(() => expect(placeOrder).toHaveBeenCalled())
-    expect(placeOrder).toHaveBeenCalledWith(undefined, "en-hu")
+    expect(placeOrder).toHaveBeenCalledWith(undefined, "en-hu", {
+      latottOsszeg: 45190,
+    })
   })
 
   it("siker esetén nem ír ki hibát", async () => {
