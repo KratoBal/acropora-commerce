@@ -238,6 +238,21 @@ describe("the ledger's read", () => {
     expect([...parts]).toEqual([["o_1", [{ kind: "gift_card", amount: 3000, done: true }]]])
   })
 
+  // card b5677bad: the points that went back when the order got cheaper are not told again at its call-off, and none left is no part
+  it("tells only the points that were still out, whatever a point was worth, once a version", () => {
+    const line = (id: string, amount: number, metadata: Record<string, unknown>) => ({ id, reference: "loyalty_points", reference_id: "c_1", amount, metadata })
+    const parts = (...back: ReturnType<typeof line>[]) =>
+      orderRefundParts(
+        { id: "o_1", status: "canceled", credit_lines: [line("a", 5000, { cart_id: "cart_1", points: 1000 }), ...back] },
+        null,
+        [],
+        new Set(["reverse:cart_1"])
+      )
+    expect(parts(line("b", -2000, { created_in_version: 2 }), line("c", -500, { created_in_version: 3 }))).toEqual([{ kind: "points", amount: 500, done: true }])
+    expect(parts(line("b", -2000, { created_in_version: 2 }), line("b2", -2000, { created_in_version: 2 }))).toEqual([{ kind: "points", amount: 600, done: true }])
+    expect(parts(line("b", -5000, { created_in_version: 2 }))).toBeUndefined()
+  })
+
   it("the points are told by their own ledger, once a cart; unreadable, only they are missing", async () => {
     const line = (id: string, cart: string, points: number) => ({
       id,

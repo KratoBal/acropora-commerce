@@ -27,6 +27,11 @@ export type LedgerTx = {
 
 export const redeemReference = (cartId: string) => `redeem:${cartId}`
 export const reverseReference = (cartId: string) => `reverse:${cartId}`
+/** What went back because the order got cheaper than its points: one row per order version that recorded it (card b5677bad). */
+export const surplusReference = (cartId: string, version: number) => `surplus:${cartId}:v${version}`
+/** The points of a cart's redemption already given back as a surplus. */
+const surplusOf = (rows: LoyaltyEntryRow[], cartId: string): number =>
+  sumPoints(rows.filter((row) => row.reference?.startsWith(`surplus:${cartId}:v`)))
 export const accrueReference = (orderId: string) => `accrue:${orderId}`
 export type BonusKind = "signup" | "newsletter"
 export const bonusReference = (kind: BonusKind, customerId: string) => `bonus:${kind}:${customerId}`
@@ -104,9 +109,9 @@ export async function voidRule(
 }
 
 /**
- * A CANCELLED ORDER GIVES ITS POINTS BACK: one positive row, all of what the cart's redemption took, once (the key is the
- * cart, so a repeated event stores nothing). `order_id` names the order in the history. A cart that was never redeemed
- * has nothing to give back.
+ * A CANCELLED ORDER GIVES ITS POINTS BACK: one positive row, what is still out of the cart's redemption (all of it, less what went
+ * back as a surplus, `surplusRule`), once (the key is the cart, so a repeated event stores nothing). `order_id` names the order in the
+ * history. A cart that was never redeemed has nothing to give back; when all of it went back already, no row is written.
  */
 export async function reverseRule(
   tx: LedgerTx,
@@ -121,8 +126,10 @@ export async function reverseRule(
     )
   const key = reverseReference(input.cart_id)
   const done = await tx.byReference(key)
-  const points = -redeemed.points
-  if (done) return { balance: sumPoints(await tx.rows(input.customer_id)), points, repeated: true }
+  if (done) return { balance: sumPoints(await tx.rows(input.customer_id)), points: done.points, repeated: true }
+  const rows = await tx.rows(input.customer_id)
+  const points = -redeemed.points - surplusOf(rows, input.cart_id)
+  if (points <= 0) return { balance: sumPoints(rows), points: 0, repeated: true }
   await tx.create({
     customer_id: input.customer_id,
     kind: "reversal",
@@ -133,6 +140,44 @@ export async function reverseRule(
     actor: "system",
   })
   return { balance: sumPoints(await tx.rows(input.customer_id)), points, repeated: false }
+}
+
+/**
+ * AN ORDER THAT GOT CHEAPER THAN ITS POINTS GIVES THE SURPLUS BACK (card b5677bad), once per order version that recorded it. Never
+ * more than what is still out of the redemption, and nothing once the order was cancelled (that gave the rest back).
+ */
+export async function surplusRule(
+  tx: LedgerTx,
+  input: { customer_id: string; cart_id: string; order_id: string; points: number; version: number },
+): Promise<{ balance: number; points: number; repeated: boolean }> {
+  wholePositive(input.points)
+  await tx.lock(input.customer_id)
+  const redeemed = await tx.byReference(redeemReference(input.cart_id))
+  if (!redeemed || redeemed.customer_id !== input.customer_id)
+    throw new MedusaError(
+      MedusaError.Types.NOT_ALLOWED,
+      "Erről a kosárról ennek a vevőnek nem volt beváltás, nincs mit visszaadni.",
+    )
+  const key = surplusReference(input.cart_id, input.version)
+  const earlier = await tx.byReference(key)
+  const rows = await tx.rows(input.customer_id)
+  if (earlier) return { balance: sumPoints(rows), points: earlier.points, repeated: true }
+  const out = (await tx.byReference(reverseReference(input.cart_id))) ? 0 : -redeemed.points - surplusOf(rows, input.cart_id)
+  if (input.points > out)
+    throw new MedusaError(
+      MedusaError.Types.NOT_ALLOWED,
+      `A visszaírás több pont lenne, mint ami a beváltásból még visszajár (${out}).`,
+    )
+  await tx.create({
+    customer_id: input.customer_id,
+    kind: "reversal",
+    points: input.points,
+    order_id: input.order_id,
+    reference: key,
+    reason: `A rendelés (${input.order_id}) kevesebbe kerül, mint a beváltott pontok: a többlet visszajár`,
+    actor: "system",
+  })
+  return { balance: sumPoints(rows) + input.points, points: input.points, repeated: false }
 }
 
 /**
