@@ -77,6 +77,21 @@ describe("PaymentWrapper, vegyes kosár", () => {
     expect(elements.options).toMatchObject([{ amount: 1 }])
   })
 
+  it("az ajándékkártya levétele után a Stripe újra a teljes összeget kapja, a mező cseréje nélkül", () => {
+    const wrapper = (total: number) => (
+      <PaymentWrapper cart={{ ...kosar, total }} mindigHalasztott>
+        <span>pénztár</span>
+      </PaymentWrapper>
+    )
+    const { rerender } = render(wrapper(0))
+    const before = screen.getByTestId("elements")
+
+    rerender(wrapper(13490))
+
+    expect(screen.getByTestId("elements")).toBe(before)
+    expect(elements.options.at(-1)).toMatchObject({ amount: 1_349_000 })
+  })
+
   it("nem vegyes kosár munkamenet nélkül: nincs kártyamező", () => {
     render(
       <PaymentWrapper cart={kosar}>
