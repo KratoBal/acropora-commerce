@@ -3,6 +3,8 @@ import { randomBytes } from "node:crypto"
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { Modules } from "@medusajs/framework/utils"
 
+import { throughAdminDoor } from "./admin-door"
+
 /**
  * THE PASSWORD DOORS UNDER `/auth` (card e619174d; barracuda's sheet 86190).
  *
@@ -25,16 +27,21 @@ const PASSWORD_PATHS = ["", "/register", "/reset-password", "/update"]
 
 type Guard = (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => unknown
 
-/** `DISABLE_MEDUSA_ADMIN` closes the admin screen (medusa-config.ts), and with it every admin door under `/auth`. */
+/** `DISABLE_MEDUSA_ADMIN` closes the admin screen (medusa-config.ts), and with it every admin door under `/auth`; so does a missing pass of `admin-door.ts`. */
 const adminScreenOff = (env: NodeJS.ProcessEnv) => env.DISABLE_MEDUSA_ADMIN === "true"
 
 /** Mounted without a method, so it sees every method and every sub-path of `/auth/:actor_type/:auth_provider`. */
 export const closePasswordDoors = (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => {
+  // asked first, on every request: it also takes the door's header off
+  const throughDoor = throughAdminDoor(req)
   // the preflight of a browser: it carries no body and checks nothing
   if (req.method === "OPTIONS") return next()
   const { actor_type, auth_provider } = req.params
   const closed =
     (actor_type === "user" && adminScreenOff(process.env)) ||
+    // `/auth/<provider>/user` is Medusa's own way of making an admin out of a sign-in; the shop does not use it
+    // compared as the router does: in any letter case
+    ([actor_type, auth_provider].some((part) => part.toLowerCase() === "user") && !throughDoor) ||
     (auth_provider === PASSWORD_PROVIDER &&
       (!PASSWORD_ACTORS.includes(actor_type) ||
         req.method !== "POST" ||
