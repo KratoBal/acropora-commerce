@@ -12,6 +12,7 @@ import StockAlertModuleService from "../../../../modules/stock-alert/service"
 import { STOCK_ALERT_CONSENT } from "../../../../modules/stock-alert/subject"
 import { createRateLimiter } from "../../newsletter-subscriptions/rate-limit"
 import { createStockAlertPost, createStockAlertTokenPost } from "../helpers"
+import { SIGN_UP_HEADER, signSignUp } from "../../newsletter-subscriptions/sign-up-gate"
 import { StorePostStockAlert, StorePostStockAlertToken } from "../validators"
 
 /*
@@ -151,9 +152,9 @@ const harness = () => {
       return this
     },
   })
-  const call = async (post: ReturnType<typeof createStockAlertPost>, over: Record<string, unknown> = {}) => {
+  const call = async (post: ReturnType<typeof createStockAlertPost>, over: Record<string, unknown> = {}, headers: Record<string, string> = {}) => {
     const res = reply()
-    await post({ scope, validatedBody: StorePostStockAlert.parse(body(over)) } as never, res as never)
+    await post({ headers, scope, validatedBody: StorePostStockAlert.parse(body(over)) } as never, res as never)
     return res
   }
   const callToken = async (post: ReturnType<typeof createStockAlertTokenPost>, token: string) => {
@@ -371,6 +372,16 @@ describe("POST /store/stock-alerts", () => {
     expect(h.query.graph).toHaveBeenCalledTimes(1)
     expect((await h.call(post, { email: "masik@pelda.hu" })).statusCode).toBe(200)
     expect((await h.call(post, { email: "harmadik@pelda.hu" })).statusCode).toBe(429)
+  })
+
+  it("SA-POST-SIGNED: with the shared secret only the storefront's signed call is taken", async () => {
+    const secret = "s".repeat(32)
+    const h = harness()
+    const post = createStockAlertPost(loose(), h.sendConfirm, { ...ON, STOREFRONT_REVALIDATE_SECRET: secret })
+    expect((await h.call(post)).statusCode).toBe(403)
+    expect(h.query.graph).not.toHaveBeenCalled()
+    expect((await h.call(post, {}, { [SIGN_UP_HEADER]: signSignUp(secret, Math.floor(Date.now() / 1000)) })).statusCode).toBe(200)
+    expect(h.rows).toHaveLength(1)
   })
 
   it("SA-POST-NOWAIT: the reply does not wait for the mail, and a mail that throws does not fail the sign-up", async () => {

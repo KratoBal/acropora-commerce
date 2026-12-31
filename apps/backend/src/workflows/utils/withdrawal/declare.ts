@@ -14,7 +14,10 @@ import { createWithdrawal } from "./withdrawal"
  * customer's route (the session) differ only in HOW the order is opened; what follows is the same, so it lives here and
  * both routes answer alike: the page reads one contract.
  *
- * The order is already proven to be the caller's. One called off before anything left the shop is a 410 (`order-dispatch.ts`). The name is cleaned here (an empty one is a 400), the items must be that
+ * The order is already proven to be the caller's. THE CASH ON DELIVERY FEE IS NOT PAID BACK ON A WITHDRAWAL (the owner,
+ * 2026-12-15), so its line is never recorded: a request that names goods too is taken without it (a declaration is a
+ * legal one and is not thrown away for that), a request of the fee alone is a 400.
+ * One called off before anything left the shop is a 410 (`order-dispatch.ts`). The name is cleaned here (an empty one is a 400), the items must be that
  * order's lines (a 400); a request whose every line is already withdrawn from is a 409 with the reference that stands and
  * the lines; a recorded declaration is a 201 with its id, the time of receipt and the order's list of declarations (left
  * out when it cannot be read; the declaration is recorded either way). A request that is only PARTLY taken records the
@@ -36,7 +39,15 @@ export const declareWithdrawal = async (
     res.status(410).json(CANCELLED_BEFORE_DISPATCH)
     return
   }
-  const result = await createWithdrawal(container, order, { customerName, itemIds: input.itemIds })
+  const itemIds = input.itemIds.filter((id) => !order.codFeeItemIds?.includes(id))
+  if (itemIds.length === 0 && input.itemIds.length > 0) {
+    res.status(400).json({
+      type: "invalid_items",
+      message: "Az utánvét kezelési díja elálláskor nem jár vissza, ezért nem választható tételként.",
+    })
+    return
+  }
+  const result = await createWithdrawal(container, order, { customerName, itemIds })
   if (result.status === "bad_items") {
     res
       .status(400)

@@ -8,6 +8,7 @@ import type OrderProblemReportModuleService from "../../../modules/order-problem
 import type { ProblemKind } from "../../../modules/order-problem-report/types"
 import { emailKey } from "../guest-order/lookup"
 import { MAX_PHOTOS, type PhotoType } from "./rules"
+import { isCashOnDeliveryFeeLineItem } from "../cod-fee-line-item"
 
 /**
  * THE PROBLEM REPORT'S FLOW (V1.2), the Medusa side. The rule that matters: a customer reaches an order's
@@ -20,6 +21,16 @@ export type AccessibleOrder = {
   /** what the acknowledgement mail needs: the number the customer knows and the order's own address */
   displayId: number | string
   email: string | null
+  /** the lines that are the cash on delivery fee, when the order has one: a withdrawal cannot name them */
+  codFeeItemIds?: string[]
+}
+
+/** `codFeeItemIds` of an opened order: absent when there is no fee line. */
+export const codFeeItemIdsOf = (
+  items: ({ id: string; metadata?: Record<string, unknown> | null } | null)[] | undefined,
+): Pick<AccessibleOrder, "codFeeItemIds"> => {
+  const ids = (items ?? []).flatMap((item) => (item && isCashOnDeliveryFeeLineItem(item) ? [item.id] : []))
+  return ids.length ? { codFeeItemIds: ids } : {}
 }
 
 /** The order the pair opens, with its line item ids, or null. The address is compared trimmed and lower case. */
@@ -33,16 +44,17 @@ export const accessibleOrder = async (
   const { data } = await query.graph({
     entity: "order",
     filters: { display_id: displayId } as Record<string, unknown>,
-    fields: ["id", "display_id", "email", "items.id"],
+    fields: ["id", "display_id", "email", "items.id", "items.metadata"],
   })
   const order = (data?.[0] ?? null) as {
     id: string
     display_id?: number | string
     email?: string | null
-    items?: ({ id: string } | null)[]
+    items?: ({ id: string; metadata?: Record<string, unknown> | null } | null)[]
   } | null
   if (!order || emailKey(order.email) !== emailKey(email)) return null
   return {
+    ...codFeeItemIdsOf(order.items),
     id: order.id,
     itemIds: (order.items ?? []).filter(Boolean).map((item) => item!.id),
     displayId: order.display_id ?? displayId,
@@ -73,12 +85,13 @@ export const storePhoto = async (
       url: string
     }>
   }
-  // the name is chosen here, never taken from the browser: 16 random bytes, the type from the bytes
+  // the name is chosen here, never taken from the browser: 16 random bytes, the type from the bytes. The OS and the acknowledgement mail open it by
+  // its address, so it is a "public" file of the file module; "private" is what only a signed-in member of staff may open (modules/shop-files)
   const created = await file.createFiles({
     filename: `${photoFolderOf(orderId)}/${randomBytes(16).toString("hex")}.${type.ext}`,
     mimeType: type.mime,
     content: bytes.toString("base64"),
-    access: "private",
+    access: "public",
   })
   const row = await service(container).createOrderProblemImages({
     order_id: orderId,

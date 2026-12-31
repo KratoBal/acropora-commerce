@@ -1,3 +1,5 @@
+import { BTN_COMPACT } from "@modules/common/megjelenes"
+
 /**
  * A YOUTUBE-BEAGYAZASOK HELYORZOVEL, KATTINTASRA TOLTODNEK (kartya dc8cabd2, acrobot 2026-11-19 02:19; Balazs dontese
  * 2026-11-18 21:30 UTC: a harmadik fel hozzajarulas nelkul nem toltodhet be).
@@ -64,8 +66,8 @@ export function helyorzoHtml(azonosito: string): string {
     `<div class="yt-helyorzo my-4 flex aspect-video w-full max-w-[720px] flex-col items-center justify-center gap-3 border p-4 text-center" ` +
     `style="border-color:var(--terv-keret);background:var(--terv-hatter)" data-yt-embed="${azonosito}">` +
     `<p class="txt-small max-w-[480px]">${HELYORZO_SZOVEG}</p>` +
-    `<button type="button" data-yt-betolt="${azonosito}" class="h-11 px-5 txt-small-plus uppercase tracking-wide border" ` +
-    `style="background:var(--terv-kiemel);color:var(--terv-kiemel-szoveg);border-color:var(--terv-kiemel)">${HELYORZO_GOMB}</button>` +
+    // the shop's own compact button: white on its orange is 4.55:1, the page's `--terv-kiemel` gave 3.27 (c3776934)
+    `<button type="button" data-yt-betolt="${azonosito}" class="${BTN_COMPACT}">${HELYORZO_GOMB}</button>` +
     `<a class="txt-small underline" href="https://www.youtube.com/watch?v=${azonosito}" target="_blank" rel="noopener noreferrer nofollow">${HELYORZO_LINK}</a>` +
     `</div>`
   )

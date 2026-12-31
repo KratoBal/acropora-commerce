@@ -2,6 +2,8 @@ import StripePaymentModule from "@medusajs/medusa/payment-stripe"
 import { BigNumber, MedusaError, PaymentActions } from "@medusajs/framework/utils"
 
 import {
+  REFUND_PAYMENT_KEY,
+  REFUND_RECORD_KEY,
   STRIPE_CAPTURE_PARTS_KEY,
   type StripeCaptureParts,
   capturedPartKey,
@@ -82,10 +84,6 @@ type CaptureRecords = {
 const major = (value: unknown): number => Number(new BigNumber(value as any).numeric)
 
 type StripeRefund = { amount: number; status?: string; metadata?: Record<string, string> | null }
-
-/** The refund's metadata: which Medusa payment it belongs to, and which Medusa refund it is. */
-const REFUND_PAYMENT_KEY = "acropora_payment"
-const REFUND_RECORD_KEY = "acropora_refund"
 
 const StripeProviderService = (
   StripePaymentModule as unknown as {

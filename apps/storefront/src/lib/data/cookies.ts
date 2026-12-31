@@ -215,6 +215,12 @@ export type PenztarUzenetFajta =
   | "visszakerult"
   | "masikKosar"
   | "masikKosarLevelNelkul"
+  | "masholNemSikerult"
+  | "masholElengedve"
+  | "masholEllenorzes"
+
+/** In the place of the cart's id, for a browser that holds no cart. */
+export const NINCS_KOSAR = "nincs"
 
 export const setPenztarUzenet = async (
   kosarId: string,
@@ -242,7 +248,10 @@ export const getPenztarUzenet = async (
       fajta === "leadva" ||
       fajta === "visszakerult" ||
       fajta === "masikKosar" ||
-      fajta === "masikKosarLevelNelkul")
+      fajta === "masikKosarLevelNelkul" ||
+      fajta === "masholNemSikerult" ||
+      fajta === "masholElengedve" ||
+      fajta === "masholEllenorzes")
     ? fajta
     : null
 }

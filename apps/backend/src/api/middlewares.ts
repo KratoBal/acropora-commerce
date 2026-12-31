@@ -58,6 +58,7 @@ import { StorePostNewsletterSubscription, StorePostNewsletterToken } from "./sto
 import { StorePostStockAlert, StorePostStockAlertToken } from "./store/stock-alerts/validators";
 import { AdminPutLivestockArrivals } from "./admin/livestock-arrivals/validators";
 import { AdminPostOrderNotes } from "./admin/order-notes/validators";
+import { AdminPostFailedRefundNoteReopen, AdminPostFailedRefundNoteSettle } from "./admin/order-failed-refund-note/validators"
 import { AdminPostManualRefundSettle, AdminPostTransferRefund } from "./admin/order-manual-refund/validators"
 import { AdminGetLoyaltyParams, AdminPostLoyaltyAdjustment } from "./admin/loyalty/validators";
 import { StoreGetLoyaltyParams } from "./store/customers/me/loyalty/validators";
@@ -87,6 +88,7 @@ import { refuseClientSessionData } from "./refuse-client-session-data";
 import { refuseClientCartMetadata } from "./refuse-client-cart-metadata";
 import { refuseStockCartComplete } from "./refuse-stock-cart-complete";
 import { refuseOrderTransfer, refuseStockReturn } from "./refuse-order-transfer";
+import { storePaymentCollection } from "./public-payment";
 import { storeCartMetadata } from "./store-cart-metadata";
 import { guardOrderRead } from "./order-read-guard";
 import { storeOrderMetadata } from "./store-order-metadata";
@@ -118,6 +120,7 @@ import { StorePostGuestProblemPhoto } from "./store/guest-orders/problem-photos/
 import { StorePostGuestWithdrawal } from "./store/guest-orders/withdrawal/validators";
 import { StorePostCustomerWithdrawal } from "./store/customers/me/orders/[order_id]/withdrawal/validators";
 import { requireLongPassword } from "./password-rules";
+import { refuseStaleSignIn } from "./refuse-stale-sign-in";
 import {
   atAdminDoor,
   atCustomerDoor,
@@ -149,6 +152,10 @@ import { paymentSessionUnderSplitLock } from "./payment-session-split-lock";
 
 export default defineMiddlewares({
   routes: [
+    // a sign-in that no longer stands is taken off the request before any route reads it (refuse-stale-sign-in.ts): no `method`, every path below
+    { matcher: "/admin", middlewares: [refuseStaleSignIn] },
+    { matcher: "/store", middlewares: [refuseStaleSignIn] },
+    { matcher: "/auth", middlewares: [refuseStaleSignIn] },
     {
       matcher: "/admin/shipping-attributes",
       method: "GET",
@@ -309,6 +316,8 @@ export default defineMiddlewares({
       matcher: "/store/carts",
       middlewares: [storeCartMetadata],
     },
+    // no `method`, for the same reason
+    { matcher: "/store/payment-collections", middlewares: [storePaymentCollection] },
     {
       // The ÁSZF record is the server's (aszf-record.ts); the stock cart and line writes
       // carry no metadata from the client (audit A4).
@@ -618,6 +627,17 @@ export default defineMiddlewares({
       matcher: "/admin/order-manual-refund/:order_id/settle",
       method: "POST",
       middlewares: [validateAndTransformBody(AdminPostManualRefundSettle)],
+    },
+    {
+      // a card refund the bank sent back, put right by a person, or that taken back (card a8daad20)
+      matcher: "/admin/order-failed-refund-note/:order_id/settle",
+      method: "POST",
+      middlewares: [validateAndTransformBody(AdminPostFailedRefundNoteSettle)],
+    },
+    {
+      matcher: "/admin/order-failed-refund-note/:order_id/reopen",
+      method: "POST",
+      middlewares: [validateAndTransformBody(AdminPostFailedRefundNoteReopen)],
     },
     {
       // the bank transfer of a canceled order sent back by hand (card 30372fb9)

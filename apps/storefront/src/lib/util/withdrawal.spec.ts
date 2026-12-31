@@ -62,6 +62,23 @@ describe("the lines a new declaration may name", () => {
     expect(withdrawableItems(order({ withdrawals: [] })).length).toBe(2)
   })
 
+  // a1d72bd4: the cash on delivery fee is not paid back on a withdrawal, so it is not a line to choose
+  it("does not offer the cash on delivery fee's line, and an order of the fee alone offers nothing", () => {
+    const fee = {
+      id: "item_fee",
+      title: "Utánvét kezelési díj",
+      quantity: 1,
+      total: 450,
+      cod_fee: true as const,
+    }
+    const withFee = order({ items: [...order().items, fee] })
+    expect(withdrawableItems(withFee).map((i) => i.id)).toEqual([
+      "item_1",
+      "item_2",
+    ])
+    expect(withdrawalOffer(order({ items: [fee] }))).toBe("none")
+  })
+
   it("leaves out the lines any declaration names, across declarations", () => {
     const o = order({
       withdrawals: [

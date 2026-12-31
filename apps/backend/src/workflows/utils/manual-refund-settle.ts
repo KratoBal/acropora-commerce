@@ -2,6 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
 import { GIVEN_BACK_METADATA_KEY } from "./cancel-on-unsuccessful-close"
+import { handSettledAmount } from "./hand-refund-mark"
 import { orderCancelOperations } from "./order-cancel-guard-operations"
 
 /**
@@ -47,14 +48,23 @@ export const decideSettle = (
   const amount = Number(current.captured_unrefunded)
   if (!Number.isFinite(amount) || !(amount > 0)) return { action: "no_mark" }
   if (typeof current.settled_at === "string" && current.settled_at) return { action: "already", mark: current }
+  // what the shop still shows as kept, less what a person sent back before the mark was opened again: the shop's figure never learns of that
+  const kept = typeof outstanding === "number" ? outstanding - handSettledAmount(current) : null
   // the shop itself shows the money back: nothing to settle by hand (a refund through the shop clears the notice on its own)
-  if (typeof outstanding === "number" && !(outstanding > 0)) return { action: "nothing_outstanding" }
+  if (kept !== null && !(kept > 0)) return { action: "nothing_outstanding" }
   const settledBy = cleanSettleText(input.settled_by, SETTLED_BY_MAX)
   if (!settledBy) return { action: "no_mark" }
   const note = cleanSettleText(input.note, SETTLED_NOTE_MAX)
   return {
     action: "settle",
-    mark: { ...current, settled_at: now.toISOString(), settled_by: settledBy, ...(note ? { settled_note: note } : {}) },
+    mark: {
+      ...current,
+      settled_at: now.toISOString(),
+      settled_by: settledBy,
+      ...(note ? { settled_note: note } : {}),
+      // part of what was asked for may have gone back through the shop since: a person sent the rest
+      ...(kept !== null && kept < amount ? { settled_amount: kept } : {}),
+    },
   }
 }
 

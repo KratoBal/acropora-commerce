@@ -19,13 +19,18 @@ export const declaredItemIds = (
     (order.withdrawals ?? []).flatMap((withdrawal) => withdrawal.item_ids),
   )
 
-/** The lines a NEW declaration may still name: the ones no declaration holds. */
-export const withdrawableItems = <T extends { id: string }>(order: {
+/**
+ * The lines a NEW declaration may still name: the ones no declaration holds, without the cash on delivery fee's line (the
+ * fee is not paid back on a withdrawal, the owner, 2026-12-15; the shop refuses it too).
+ */
+export const withdrawableItems = <
+  T extends { id: string; cod_fee?: true },
+>(order: {
   items: T[]
   withdrawals?: GuestWithdrawal[]
 }): T[] => {
   const taken = declaredItemIds(order)
-  return order.items.filter((item) => !taken.has(item.id))
+  return order.items.filter((item) => !item.cod_fee && !taken.has(item.id))
 }
 
 /**

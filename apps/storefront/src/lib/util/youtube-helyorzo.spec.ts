@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 
+import { BTN_COMPACT } from "@modules/common/megjelenes"
 import {
   betoltoIframeCim,
   helyorzoHtml,
@@ -55,6 +56,15 @@ describe("a helyorzo", () => {
     // a link vevoi navigacio (nem beagyazas), kiszallitva a hivatkozo nelkul
     expect(html).toContain('href="https://www.youtube.com/watch?v=xDhs3jEA6oA"')
     expect(html).toContain("noopener noreferrer nofollow")
+  })
+
+  it("a gomb a bolt kozos kompakt gombja: a fehér felirat a narancsan olvashato (c3776934)", () => {
+    const gomb = new DOMParser()
+      .parseFromString(helyorzoHtml("xDhs3jEA6oA"), "text/html")
+      .querySelector("button")!
+    expect(gomb.getAttribute("class")).toBe(BTN_COMPACT)
+    // a lap sajat szine nem irhatja felul
+    expect(gomb.getAttribute("style")).toBeNull()
   })
 
   it("a betoltes a nocookie cimre mutat, kattintasra indulo lejatszassal", () => {
