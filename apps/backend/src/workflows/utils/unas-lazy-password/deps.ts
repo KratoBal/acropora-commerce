@@ -70,13 +70,13 @@ export const lazyPasswordDeps = (scope: MedusaContainer, env: NodeJS.ProcessEnv 
       }
       return out
     },
-    confirmedAccount: async (emailLower) => {
+    ownAccount: async (emailLower) => {
       const [row, second] = (await customers.listCustomers(
         { email: emailLower, has_account: true },
         { select: ["id", "email", "metadata"], take: 2 }
       )) as unknown as { id: string; email: string; metadata: Record<string, unknown> | null }[]
       if (!row || second || typeof row.metadata?.unas_customer_id === "string") return null
-      return (await addressConfirmed(scope, row)) ? { id: row.id } : null
+      return { id: row.id, confirmed: await addressConfirmed(scope, row) }
     },
     passwordIdentity: async (entityId) => {
       const identity = await providerIdentityOf(entityId)
