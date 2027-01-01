@@ -14,13 +14,9 @@ import { GET } from "./route"
  * cimke; ha a valasz szoveget (nem csak kulcsot) adna.
  */
 describe("GET /api/health/lablec-szovegek", () => {
-  it("a Fizetés még nincs egyeztetve (a Szállítás igen): sample_texts_remain, a kulcsokkal", async () => {
+  it("a Fizetés és a Szállítás is egyeztetve van: ok, nulla, üres kulcslista", async () => {
     const torzs = await (await GET()).json()
-    expect(torzs).toMatchObject({
-      status: "sample_texts_remain",
-      count: 1,
-      keys: ["fizetes"],
-    })
+    expect(torzs).toMatchObject({ status: "ok", count: 0, keys: [] })
   })
 
   it("a szám a lapon látszó címkék forrásából jön", async () => {

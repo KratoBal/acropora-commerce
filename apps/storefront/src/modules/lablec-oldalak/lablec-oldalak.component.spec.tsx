@@ -442,11 +442,13 @@ describe("a Fizetés oldal", () => {
 })
 
 describe("a nem egyeztetett szövegek jelzője", () => {
-  it("a Fizetés oldal mintajelzőt visel, amíg a kapu listáján áll", () => {
-    render(<FizetesLap cim="Fizetés" adatok={null} />)
-    const jelzo = screen.getByTestId("minta-jelzo")
-    expect(jelzo.textContent).toContain("Minta adat")
-    expect(jelzo.textContent).toContain(lablecMinta("fizetes")!.mit)
+  // a customer must never see the label on the payment page (card 86ebd7ec)
+  it("a Fizetés oldal egyeztetve van: nincs jelzője, és nincs a kapu listáján", () => {
+    const { container } = render(<FizetesLap cim="Fizetés" adatok={null} />)
+    expect(screen.getByTestId("fizetes")).toBeDefined()
+    expect(container.querySelector('[data-testid="minta-jelzo"]')).toBeNull()
+    expect(container.textContent).not.toContain("Minta adat")
+    expect(lablecMinta("fizetes")).toBeUndefined()
   })
 
   // Balázs, 2026-10-28: a küszöbök szolgáltatónként, az árak egyeznek a lappal

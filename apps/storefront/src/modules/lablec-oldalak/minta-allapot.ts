@@ -27,13 +27,12 @@ export type LablecMinta = {
  * beallitasi soraiban egyeznek a lappal (acrobot merte 2026-10-28 11:1x:
  * GLS 3 500, nehez 4 500, Foxpost 1 150), a nehez aru sora marad. A Fizetes
  * oldal marad, amig a fizetesi modok es a felarak nincsenek egyeztetve.
+ *
+ * THE PAYMENT PAGE IS OFF THE LIST TOO (card 86ebd7ec): the page must not
+ * reach a customer with a "sample data" label. Its text needs Luca's approval,
+ * so this change is merged only after that.
  */
-export const LABLEC_MINTA_SZOVEGEK: readonly LablecMinta[] = [
-  {
-    kulcs: "fizetes",
-    mit: "szöveg-javaslat a mostani beállításokból: Luca vagy Balázs jóváhagyására vár",
-  },
-]
+export const LABLEC_MINTA_SZOVEGEK: readonly LablecMinta[] = []
 
 export const lablecMinta = (kulcs: LablecMinta["kulcs"]) =>
   LABLEC_MINTA_SZOVEGEK.find((m) => m.kulcs === kulcs)
