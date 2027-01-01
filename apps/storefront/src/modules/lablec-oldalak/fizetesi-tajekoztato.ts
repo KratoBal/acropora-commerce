@@ -128,7 +128,7 @@ export const FIZETESI_MODOK_LEIRAS: Record<
   kartya: {
     nev: "Bankkártya online",
     leiras:
-      "A rendelés leadásakor, a Stripe biztonságos fizetési oldalán. Elfogadott: Visa, Mastercard, Maestro, Apple Pay és Google Pay.",
+      "A rendelés leadásakor, a pénztárban, a Stripe biztonságos fizetési rendszerén keresztül. Elfogadott: Visa, Mastercard, Maestro, Apple Pay és Google Pay.",
   },
   uzlet: {
     nev: "Fizetés az üzletben",
