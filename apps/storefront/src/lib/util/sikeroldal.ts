@@ -1,6 +1,7 @@
 import { translator, type Key, type Translate } from "@lib/i18n/dictionary"
 import { foxpostPontTipus } from "./csomagpont"
 import { GLS_LOGO, glsNyitvatartas, glsTipusFelirat, glsTipusLogo } from "./gls"
+import { nyitvatartasNyelven } from "../ceg"
 import { isManual, isStripeLike } from "@lib/constants"
 import { SHOP_ADDRESS } from "@modules/cart/components/pickup-notice/pickup-notice"
 import { rendelesSzam } from "@lib/util/rendelesek"
@@ -346,16 +347,21 @@ export function teljesites(
 
 /**
  * A BOLTI ATVETEL "MI TORTENIK EZUTAN?" SORAI (acrobot 54187): az uzlet neve es cime, majd a fizetesi mod szerinti egy sor.
- * CSAK IGAZ ALLITAS: e-mailes igeret ("jelzunk", "kuldunk") nincs benne, amig a webshop-levelezes ki van kapcsolva, es nyitvatartas
- * sincs, mert az nem adatbol jon. Nem bolti teljesitesnek nincs ilyen sora (azt a csomag mondata viszi).
+ * CSAK IGAZ ALLITAS: e-mailes igeret ("jelzunk", "kuldunk") nincs benne, amig a webshop-levelezes ki van kapcsolva; a nyitvatartas
+ * a lablec forrasabol jon. Nem bolti teljesitesnek nincs ilyen sora (azt a csomag mondata viszi).
  */
 export function boltiLepesek(
   tj: Pick<Teljesites, "szallito" | "hely" | "cim" | "fizetesMod">,
   t: Translate = translator("hu"),
+  locale: "hu" | "en" = "hu",
 ): string[] {
   if (tj.szallito !== "bolt") return []
   const sorok = [
     t("orderConfirmed.pickupWhere", { name: tj.hely, address: tj.cim }),
+    // the hours the footer shows, from the same place (`ceg.ts`), in the buyer's language (Luca, 370f702d)
+    t("orderConfirmed.pickupHours", {
+      hours: nyitvatartasNyelven(locale).join(", "),
+    }),
   ]
   if (tj.fizetesMod === "bolti")
     sorok.push(t("orderConfirmed.pickupPayAtStore"))

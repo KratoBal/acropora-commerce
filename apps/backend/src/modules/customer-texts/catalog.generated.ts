@@ -4670,6 +4670,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Available for pick-up in the store. Payment at pick-up."
   },
   {
+    "key": "orderConfirmed.pickupHours",
+    "group": "rendeles-leadva",
+    "hu": "Nyitvatartás: {hours}.",
+    "en": "Opening hours: {hours}."
+  },
+  {
     "key": "orderConfirmed.pickupPartLabel",
     "group": "rendeles-leadva",
     "hu": "Bolti átvételes rész",

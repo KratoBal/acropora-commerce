@@ -1753,6 +1753,7 @@ export const en: Dictionary = {
       "We send the proforma invoice by e-mail, with an 8-day payment deadline. We pack your parcel once the payment has arrived; the tracking number appears when we have dispatched it.",
     pickupWhere: "Pick-up location: {name}, {address}.",
     pickupPayAtStore: "Available for pick-up in the store. Payment at pick-up.",
+    pickupHours: "Opening hours: {hours}.",
     pickupPartLabel: "Store pick-up part",
     pickupPreparingTitle: "Your store pick-up order is still being prepared",
     pickupPreparingText:

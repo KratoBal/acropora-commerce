@@ -38,8 +38,8 @@ export function kosarSorLent(
 
 /**
  * A PAGE'S OWN CONTROL UNDER THE FIGURE: the buttons of a row marked `data-sarok-szabad` (the home carousel's arrows, dots
- * and pause). The figure steps aside only while its box, its X or its drawing would lie over one of them. It is hidden with
- * `visibility`, so its box is still there to compare with.
+ * and pause), or a block of text marked `data-sarok-szoveg` (the order summary). The figure steps aside only while its box, its X or
+ * its drawing would lie over one of them. It is hidden with `visibility`, so its box is still there to compare with.
  */
 export function vezerloASarokban(doc: Document): boolean {
   const figura = Array.from(
@@ -47,21 +47,21 @@ export function vezerloASarokban(doc: Document): boolean {
   )
     .map((elem) => elem.getBoundingClientRect())
     .filter((r) => r.width > 0 && r.height > 0)
-  return Array.from(doc.querySelectorAll("[data-sarok-szabad] button")).some(
-    (gomb) => {
-      const g = gomb.getBoundingClientRect()
-      return (
-        g.width > 0 &&
-        figura.some(
-          (f) =>
-            g.left < f.right &&
-            g.right > f.left &&
-            g.top < f.bottom &&
-            g.bottom > f.top,
-        )
+  return Array.from(
+    doc.querySelectorAll("[data-sarok-szabad] button, [data-sarok-szoveg]"),
+  ).some((gomb) => {
+    const g = gomb.getBoundingClientRect()
+    return (
+      g.width > 0 &&
+      figura.some(
+        (f) =>
+          g.left < f.right &&
+          g.right > f.left &&
+          g.top < f.bottom &&
+          g.bottom > f.top,
       )
-    },
-  )
+    )
+  })
 }
 
 export type Also = { hely: number; felreall: boolean }
