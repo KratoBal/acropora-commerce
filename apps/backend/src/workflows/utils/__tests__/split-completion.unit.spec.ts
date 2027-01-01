@@ -1343,6 +1343,70 @@ describe("the total the page showed", () => {
     expect((await completeSplitCart("cart_1", shop.ops, { ...config, seenTotal: 21950 })).order_ids).toHaveLength(2)
   })
 
+  describe("a split left over from a placement whose lines could not go back either", () => {
+    /** The shipped half stands alone in the cart the page shows; the pickup half is on the linked cart. */
+    const leftOver = async () => {
+      const shop = vegyes()
+      shop.failOn.add("complete cart_1")
+      shop.failOn.add("addLines cart_1 v_korall")
+      await completeSplitCart("cart_1", shop.ops, { ...config, seenTotal: 21950 }).catch(() => undefined)
+      shop.failOn.clear()
+      shop.log.length = 0
+      expect(shop.carts.get("cart_1")!.items.map((l) => l.variant_id)).toEqual(["v_eszkoz"])
+      return shop
+    }
+    const whole = (shop: Shop) => [
+      shop.carts.get("cart_1")!.items.map((l) => l.variant_id).sort(),
+      shop.carts.get("cart_pickup_1")!.items.length,
+    ]
+
+    it("the page that shows one half gets the whole cart back, nothing is placed, and the next press places both", async () => {
+      const shop = await leftOver()
+      await expect(completeSplitCart("cart_1", shop.ops, { ...config, seenTotal: 4950 })).rejects.toThrow("pickup_lines_back")
+      expect(whole(shop)).toEqual([["v_eszkoz", "v_korall"], 0])
+      expect(shop.log.filter((entry) => entry.startsWith("complete"))).toEqual([])
+
+      await shop.ops.ensurePayment("cart_1", COD)
+      expect((await completeSplitCart("cart_1", shop.ops, { ...config, seenTotal: 21950 })).order_ids).toHaveLength(2)
+    })
+
+    it("a card start does the same, holds nothing, and starts for both on the next press", async () => {
+      const shop = await leftOver()
+      await expect(startCardPayment("cart_1", shop.ops, { ...CARD, seenTotal: 4950 })).rejects.toThrow(CART_PRICE_CHANGED_CODE)
+      expect(whole(shop)).toEqual([["v_eszkoz", "v_korall"], 0])
+      expect(shop.log.filter((entry) => entry.startsWith("startPayment"))).toEqual([])
+
+      expect((await startCardPayment("cart_1", shop.ops, { ...CARD, seenTotal: 21950 })).total).toBe(21950)
+    })
+
+    it("lines that cannot come back this time either place nothing, and the press after that is for the whole cart", async () => {
+      const shop = await leftOver()
+      shop.failOn.add("addLines cart_1 v_korall")
+      await expect(completeSplitCart("cart_1", shop.ops, { ...config, seenTotal: 4950 })).rejects.toThrow(CART_PRICE_CHANGED_CODE)
+      expect(shop.warnings).toEqual([expect.stringMatching(/cart_1 \(pickup cart cart_pickup_1\) could not be undone: addLines/)])
+      expect(shop.log.filter((entry) => entry.startsWith("complete"))).toEqual([])
+      shop.failOn.clear()
+      await expect(completeSplitCart("cart_1", shop.ops, { ...config, seenTotal: 4950 })).rejects.toThrow("pickup_lines_back")
+      expect(whole(shop)).toEqual([["v_eszkoz", "v_korall"], 0])
+    })
+
+    it("a pickup half that still carries a shared payment is left to its own way back", async () => {
+      const shop = await leftOver()
+      shop.carts.get("cart_pickup_1")!.shared_payment = true
+      await expect(startCardPayment("cart_1", shop.ops, { ...CARD, seenTotal: 4950 })).rejects.toThrow(CART_PRICE_CHANGED_CODE)
+      expect(whole(shop)).toEqual([["v_eszkoz"], 1])
+    })
+
+    it("the split of a live shared payment is not touched by a page with another total", async () => {
+      const shop = vegyes()
+      await startCardPayment("cart_1", shop.ops, { ...CARD, seenTotal: 21950 })
+      shop.log.length = 0
+      await expect(startCardPayment("cart_1", shop.ops, { ...CARD, seenTotal: 4950 })).rejects.toThrow(CART_PRICE_CHANGED_CODE)
+      expect(shop.carts.get("cart_pickup_1")!.items).toHaveLength(1)
+      expect(shop.log).toEqual(["dropCashOnDeliveryFee cart_1"])
+    })
+  })
+
   it("a confirmed card, and a call nobody pressed a button for, are placed without the comparison", async () => {
     const held = makeShop([cart("cart_1", [line("l1", "v_eszkoz")], { payment_provider_id: STRIPE })], {})
     expect((await completeSplitCart("cart_1", held.ops, { ...config, seenTotal: 1 })).order_ids).toHaveLength(1)
