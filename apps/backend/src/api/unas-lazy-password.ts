@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { lazyPasswordDeps } from "../workflows/utils/unas-lazy-password/deps"
 import {
+  accountWithoutPassword,
   importedSignUpRefusal,
   type LazyPasswordDeps,
   lazySignIn,
@@ -14,7 +15,7 @@ import {
 /**
  * THE THREE DOORS OF AN IMPORTED UNAS CUSTOMER (V1 K6, slice 2; the rules in workflows/utils/unas-lazy-password/lazy-password.ts):
  *   sign-in           after `signInAttempts`: the lazy transfer, then the stock sign-in (the address lower-cased for such a customer)
- *   sign-up           refused with a sentence for an imported customer's address
+ *   sign-up           refused with a sentence for an imported customer's address, and for an account that has no password
  *   forgotten password  a placeholder identity first, so the stock route has something to mail for
  * None of them answers for the stock route otherwise, and a failure of their own never stops the stock route: it answers as it would.
  * Nothing of the request is logged; a failure logs its kind only.
@@ -52,6 +53,11 @@ export const unasImportedSignUpFor =
     try {
       if (await signUpRefused(depsOf(req), body.email)) {
         res.status(409).json({ type: "conflict", message: importedSignUpRefusal(env) })
+        return
+      }
+      if (await accountWithoutPassword(depsOf(req), body.email)) {
+        // the storefront knows it by "email already exists" (auth-hiba.ts)
+        res.status(409).json({ type: "conflict", message: "An account with this email already exists" })
         return
       }
     } catch (error) {

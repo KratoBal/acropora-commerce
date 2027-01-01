@@ -2,6 +2,7 @@ import { Modules } from "@medusajs/framework/utils"
 
 import { isOwnerlessIdentity, lazyPasswordDeps } from "../deps"
 import {
+  accountWithoutPassword,
   type ImportedCustomer,
   type LazyPasswordDeps,
   lazySignIn,
@@ -20,12 +21,16 @@ import { OsUnasLoginUnavailable, checkUnasPassword, osUnasLoginConfig } from "..
 */
 const customer: ImportedCustomer = { id: "cus_1", unas_username: "anna@example.test", blocked: false, metadata: { unas_customer_id: "101" } }
 
-const fake = (o: { customer?: ImportedCustomer | null; identity?: { placeholder: boolean; ownerless?: boolean } | null; unas?: boolean | Error } = {}) => {
+const fake = (o: { customer?: ImportedCustomer | null; confirmed?: { id: string } | null; identity?: { placeholder: boolean; ownerless?: boolean } | null; unas?: boolean | Error } = {}) => {
   const calls: string[] = []
   const deps: LazyPasswordDeps = {
     importedCustomer: async (email) => {
       calls.push(`find ${email}`)
       return o.customer === undefined ? customer : o.customer
+    },
+    confirmedAccount: async (email) => {
+      calls.push(`confirmed ${email}`)
+      return o.confirmed ?? null
     },
     passwordIdentity: async (id) => {
       calls.push(`identity ${id}`)
@@ -117,7 +122,7 @@ describe("sign-up and forgotten password", () => {
     const create = f.calls.find((c) => c.startsWith("create "))!.split(" ")
     expect([create[1], create[2]!.length, create[3], create[4]]).toEqual(["anna@example.test", 43, "cus_1", "true"])
     expect(await preparePasswordReset(fake({ identity: { placeholder: false } }).deps, "anna@example.test")).toBe("has_identity")
-    expect(await preparePasswordReset(fake({ customer: null }).deps, "x@example.test")).toBe("not_imported")
+    expect(await preparePasswordReset(fake({ customer: null }).deps, "x@example.test")).toBe("not_known")
     expect(await preparePasswordReset(fake({ customer: { ...customer, blocked: true } }).deps, "anna@example.test")).toBe("blocked")
   })
 })
@@ -152,6 +157,28 @@ describe("whose an identity is", () => {
     [{ courier_id: "c_1" }, false],
   ])("%j: nobody's %s", (metadata, nobodys) => {
     expect(isOwnerlessIdentity(metadata, living)).toBe(nobodys)
+  })
+})
+
+describe("an account without a password", () => {
+  const google = { customer: null, confirmed: { id: "cus_9" } }
+  it("the letter's way opens for it, over nothing or over an identity nobody signs in with", async () => {
+    const f = fake(google)
+    expect(await preparePasswordReset(f.deps, "Anna@example.test")).toBe("placeholder_made")
+    expect(f.calls.at(-1)).toMatch(/^create anna@example.test \S{43} cus_9 true$/)
+    expect(await preparePasswordReset(fake({ ...google, identity: { placeholder: false, ownerless: true } }).deps, "anna@example.test")).toBe("placeholder_made")
+    expect(await preparePasswordReset(fake({ ...google, identity: { placeholder: false } }).deps, "anna@example.test")).toBe("has_identity")
+  })
+
+  it("a blocked imported customer is not taken for one", async () => {
+    expect(await preparePasswordReset(fake({ customer: { ...customer, blocked: true }, confirmed: { id: "cus_1" } }).deps, "anna@example.test")).toBe("blocked")
+  })
+
+  it("a sign-up is refused for it only while it has no password", async () => {
+    expect(await accountWithoutPassword(fake(google).deps, "ANNA@example.test")).toBe(true)
+    expect(await accountWithoutPassword(fake({ ...google, identity: { placeholder: false, ownerless: true } }).deps, "anna@example.test")).toBe(true)
+    expect(await accountWithoutPassword(fake({ ...google, identity: { placeholder: false } }).deps, "anna@example.test")).toBe(false)
+    expect(await accountWithoutPassword(fake({ customer: null }).deps, "uj@example.test")).toBe(false)
   })
 })
 

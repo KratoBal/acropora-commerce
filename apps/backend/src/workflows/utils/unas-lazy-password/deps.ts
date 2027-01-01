@@ -3,6 +3,7 @@ import { createHash } from "node:crypto"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { MedusaError, Modules } from "@medusajs/framework/utils"
 
+import { addressConfirmed } from "../customer-address/known-address"
 import type { ImportedCustomer, LazyPasswordDeps } from "./lazy-password"
 import { checkUnasPassword, osUnasLoginConfig } from "./os-check"
 
@@ -68,6 +69,14 @@ export const lazyPasswordDeps = (scope: MedusaContainer, env: NodeJS.ProcessEnv 
         metadata,
       }
       return out
+    },
+    confirmedAccount: async (emailLower) => {
+      const [row, second] = (await customers.listCustomers(
+        { email: emailLower, has_account: true },
+        { select: ["id", "email", "metadata"], take: 2 }
+      )) as unknown as { id: string; email: string; metadata: Record<string, unknown> | null }[]
+      if (!row || second || typeof row.metadata?.unas_customer_id === "string") return null
+      return (await addressConfirmed(scope, row)) ? { id: row.id } : null
     },
     passwordIdentity: async (entityId) => {
       const identity = await providerIdentityOf(entityId)

@@ -20,6 +20,9 @@ import { randomBytes } from "node:crypto"
  * AN IDENTITY WITH NOBODY BEHIND IT is neither a password nor a refusal. Deleting a customer on Medusa's own admin page can leave the password
  * identity and only untie it; loaded again, the customer would set a new password and still not get in. Such an identity is deleted and
  * the customer gets a NEW one, as at the first time. It is never tied to the customer: nothing that belonged to it may become the customer's.
+ *
+ * AN ACCOUNT WITHOUT A PASSWORD (made or tied by Google) gets one the same way, from the forgotten password's letter, once its owner has
+ * confirmed the address; and a sign-up with that address is refused at the start.
  */
 
 export type ImportedCustomer = {
@@ -32,6 +35,8 @@ export type ImportedCustomer = {
 export type LazyPasswordDeps = {
   /** The imported account with this (lowercase) address, or null. */
   importedCustomer(emailLower: string): Promise<ImportedCustomer | null>
+  /** An account of this address that was not imported and whose owner has confirmed the address (known-address.ts); else null. */
+  confirmedAccount(emailLower: string): Promise<{ id: string } | null>
   /**
    * The emailpass identity for this exact address: null, or whether it is STILL the forgotten-password placeholder (its password
    * hash unchanged since it was made: a new password the customer set through the reset mail ends that, see deps.ts). `ownerless`:
@@ -103,16 +108,28 @@ export const IMPORTED_SIGN_UP_REFUSAL_SWITCHED_OFF =
 export const signUpRefused = async (deps: Pick<LazyPasswordDeps, "importedCustomer">, email: string): Promise<boolean> =>
   !!(await deps.importedCustomer(email.trim().toLowerCase()))
 
-/** The forgotten password: a placeholder identity for an imported customer without one, so the stock reset has something to mail for. */
+/** A sign-up with the address of an account that has no password of its own; one that has is answered by the stock route. */
+export const accountWithoutPassword = async (
+  deps: Pick<LazyPasswordDeps, "confirmedAccount" | "passwordIdentity">,
+  email: string
+): Promise<boolean> => {
+  const lower = email.trim().toLowerCase()
+  if (!(await deps.confirmedAccount(lower))) return false
+  const identity = await deps.passwordIdentity(lower)
+  return !identity || identity.ownerless
+}
+
+/** The forgotten password: a placeholder identity for an imported or a confirmed customer without one, so the stock reset has something to mail for. */
 export const preparePasswordReset = async (
-  deps: Pick<LazyPasswordDeps, "importedCustomer" | "passwordIdentity" | "createIdentity" | "deleteIdentity">,
+  deps: Pick<LazyPasswordDeps, "importedCustomer" | "confirmedAccount" | "passwordIdentity" | "createIdentity" | "deleteIdentity">,
   identifier: string,
   random: () => string = () => randomBytes(32).toString("base64url")
-): Promise<"not_imported" | "blocked" | "has_identity" | "placeholder_made"> => {
+): Promise<"not_known" | "blocked" | "has_identity" | "placeholder_made"> => {
   const lower = identifier.trim().toLowerCase()
-  const customer = await deps.importedCustomer(lower)
-  if (!customer) return "not_imported"
-  if (customer.blocked) return "blocked"
+  const imported = await deps.importedCustomer(lower)
+  if (imported?.blocked) return "blocked"
+  const customer = imported ?? (await deps.confirmedAccount(lower))
+  if (!customer) return "not_known"
   const identity = await deps.passwordIdentity(lower)
   if (identity && !identity.ownerless) return "has_identity"
   if (identity) await deps.deleteIdentity(identity.id)

@@ -6,7 +6,7 @@ import { initModules, moduleIntegrationTestRunner } from "@medusajs/test-utils"
 
 import { signInStands } from "../../../api/refuse-stale-sign-in"
 import { lazyPasswordDeps } from "../../../workflows/utils/unas-lazy-password/deps"
-import { lazySignIn, preparePasswordReset } from "../../../workflows/utils/unas-lazy-password/lazy-password"
+import { accountWithoutPassword, lazySignIn, preparePasswordReset } from "../../../workflows/utils/unas-lazy-password/lazy-password"
 
 jest.setTimeout(180_000)
 
@@ -17,12 +17,12 @@ const CUSTOMER = moduleRoot("@medusajs/customer")
 const AUTH = moduleRoot("@medusajs/auth")
 
 /*
-  AN IMPORTED CUSTOMER'S FORGOTTEN PASSWORD, on a real Postgres with Medusa's own customer and auth modules.
+  THE FORGOTTEN PASSWORD OF AN IMPORTED CUSTOMER AND OF AN ACCOUNT WITHOUT A PASSWORD, on a real Postgres with Medusa's own customer and auth modules.
 
   WHAT TURNS IT RED: a customer deleted on Medusa's admin page and loaded again who sets a new password and still does not get in; a password set
   before that opens the account; anything of the old identity carried over; a request alone opens the account; two requests that leave two
   identities or none; an identity tied to anybody but the imported account of the very same address, or taken
-  from an admin or from a living customer.
+  from an admin or from a living customer; an account made with Google that cannot get a password, or gets one before its address is confirmed.
 */
 moduleIntegrationTestRunner<ICustomerModuleService>({
   moduleName: Modules.CUSTOMER,
@@ -164,6 +164,41 @@ moduleIntegrationTestRunner<ICustomerModuleService>({
         expect(await stored()).toEqual(before)
         expect(await opens(BEFORE)).toBe(owner.customer_id)
       }
+    })
+
+    describe("an account made with Google", () => {
+      const google = async (metadata: Record<string, unknown>) => {
+        const { id } = await load(EMAIL, { metadata })
+        await auth.createAuthIdentities({ provider_identities: [{ provider: "google", entity_id: "g-1" }], app_metadata: { customer_id: id } } as never)
+        return id
+      }
+      const CONFIRMED = { acropora_verified_email: EMAIL }
+
+      it("gets a password from the letter", async () => {
+        const id = await google(CONFIRMED)
+        expect(await accountWithoutPassword(deps(), EMAIL)).toBe(true)
+        expect(await preparePasswordReset(deps(), EMAIL)).toBe("placeholder_made")
+        await useLink(CHOSEN)
+        expect(await opens(CHOSEN)).toBe(id)
+        expect(await accountWithoutPassword(deps(), EMAIL)).toBe(false)
+      })
+
+      it("only the password set from the letter opens it", async () => {
+        const id = await google(CONFIRMED)
+        await auth.register("emailpass", { body: { email: EMAIL, password: BEFORE } } as never)
+        expect(await preparePasswordReset(deps(), EMAIL)).toBe("placeholder_made")
+        expect(await opens(BEFORE)).toBe(false)
+        await useLink(CHOSEN)
+        expect(await opens(CHOSEN)).toBe(id)
+      })
+
+      it.each([{}, { acropora_verified_email: "masik@example.test" }])("not while its address is not confirmed (%j)", async (metadata) => {
+        await google(metadata)
+        const before = await stored()
+        expect(await accountWithoutPassword(deps(), EMAIL)).toBe(false)
+        expect(await preparePasswordReset(deps(), EMAIL)).toBe("not_known")
+        expect(await stored()).toEqual(before)
+      })
     })
 
     it("the old shop's right password ties it too, a wrong one changes nothing", async () => {
