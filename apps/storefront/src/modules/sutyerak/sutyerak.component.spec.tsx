@@ -539,4 +539,27 @@ describe("the bottom of the screen", () => {
       ?.removeAttribute("data-sarok-szabad")
     expect(vezerloASarokban(document)).toBe(false)
   })
+
+  it("a block of text marked to stay readable moves the figure too (the order summary)", () => {
+    const teglalap = (el: Element, y: number) =>
+      (el.getBoundingClientRect = () =>
+        ({
+          left: 16,
+          right: 374,
+          top: y,
+          bottom: y + 120,
+          width: 358,
+          height: 120,
+        }) as DOMRect)
+    document.body.innerHTML =
+      '<dl id="osszesito" data-sarok-szoveg></dl><div class="sk-sarok"></div>'
+    const [lista, sarok] = ["#osszesito", ".sk-sarok"].map(
+      (q) => document.querySelector(q) as Element,
+    )
+    teglalap(sarok, 724)
+    teglalap(lista, 700)
+    expect(vezerloASarokban(document)).toBe(true)
+    teglalap(lista, 400)
+    expect(vezerloASarokban(document)).toBe(false)
+  })
 })

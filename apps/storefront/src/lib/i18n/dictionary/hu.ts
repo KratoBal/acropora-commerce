@@ -1801,6 +1801,7 @@ export const hu = {
       "A díjbekérőt e-mailben küldjük, 8 napos fizetési határidővel. A csomagot a befizetés beérkezése után állítjuk össze; a csomagszám akkor jelenik meg, amikor feladtuk.",
     pickupWhere: "Az átvétel helye: {name}, {address}.",
     pickupPayAtStore: "Az üzletben átvehető. Fizetés átvételkor.",
+    pickupHours: "Nyitvatartás: {hours}.",
     pickupPartLabel: "Bolti átvételes rész",
     pickupPreparingTitle: "A bolti átvételes rendelésed még készül",
     pickupPreparingText:

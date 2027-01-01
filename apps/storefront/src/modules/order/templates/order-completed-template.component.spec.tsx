@@ -147,6 +147,9 @@ describe("a bolti átvétel doboza a visszaigazoló oldalon", () => {
     expect(d?.textContent).toContain(
       "Az üzletben átvehető. Fizetés átvételkor.",
     )
+    expect(d?.textContent).toContain(
+      "Nyitvatartás: Kedd-Péntek 10-18, Szombat 10-14, Vasárnap-Hétfő Zárva.",
+    )
     expect(d?.textContent).not.toContain("követési")
   })
 
@@ -160,7 +163,8 @@ describe("a bolti átvétel doboza a visszaigazoló oldalon", () => {
 
   it("bankkártya: az üzlet, de fizetési sor nincs", async () => {
     const d = await doboz("pp_stripe_stripe")
-    expect(screen.getAllByTestId("bolti-lepes")).toHaveLength(1)
+    // the place and the hours, no payment line
+    expect(screen.getAllByTestId("bolti-lepes")).toHaveLength(2)
     expect(d?.textContent).not.toContain("Fizetés átvételkor")
     expect(d?.textContent).not.toContain("Díjbekérő")
   })

@@ -3,6 +3,7 @@ import type { PaymentRole } from "../payment-eligibility"
 import { type BuyerCompany, buyerCompanySentence } from "./buyer-company"
 import { escapeHtml, forint, htmlDocument, SHOP_NAME } from "./format"
 import { orderMoneyLines, paidByGiftCardAlone } from "./order-lines"
+import { PICKUP_PLACE_LINE } from "./pickup-place"
 
 /**
  * THE ORDER CONFIRMATION (acrobot 26284), written from the orders as Medusa
@@ -184,6 +185,7 @@ export const renderOrderPlacedMail = (
   } else if (orders.some(atStore)) {
     outro.push("A rendelésedet a boltban veszed át. Szólunk, amikor elkészült.")
   }
+  if (orders.some((order) => order.pickup || atStore(order))) outro.push(PICKUP_PLACE_LINE)
 
   // a company purchase names its company and tax number after the orders (card aba7120c); a private one adds nothing
   const companyLines = company ? [buyerCompanySentence(company)] : []

@@ -22,6 +22,7 @@ import {
   AdminTransitionOrderBusinessStatus,
 } from "../../../../api/admin/order-business-status/validators"
 import middlewares from "../../../../api/middlewares"
+import { PICKUP_PLACE_LINE } from "../pickup-place"
 
 /**
  * THE STATUS MAILS (Rendelések prompt, point 10). MI PIROSÍT: ha a Feldolgozásra vár a
@@ -328,7 +329,8 @@ describe("what a status mail says", () => {
 
   it("promises no day, no hours, no further mail", () => {
     for (const status of all) {
-      const { text } = renderStatusMail(status, rendeles())
+      // the shop's own opening hours stand in the pickup mail (370f702d): they are where to go, not a promise about the order
+      const text = renderStatusMail(status, rendeles()).text.replace(PICKUP_PLACE_LINE, "")
       expect(text).not.toMatch(/holnap|munkanap|napon belül|nyitva|nyitvatartás|értesítünk|órá(n|ig)/i)
     }
   })
@@ -342,6 +344,14 @@ describe("what a status mail says", () => {
     expect(due("ready_for_pickup", "ONLINE_CARD")).toBe(false)
     expect(due("closed", "COD")).toBe(false)
     expect(due("confirmed", "PAY_AT_STORE")).toBe(false)
+  })
+
+  it("the pickup mail says where to collect and when the shop is open, the others do not", () => {
+    for (const status of all) {
+      const { text } = renderStatusMail(status, rendeles())
+      expect(text.includes(PICKUP_PLACE_LINE)).toBe(status === "ready_for_pickup")
+    }
+    expect(PICKUP_PLACE_LINE).toContain("Nyitvatartás: Kedd-Péntek 10-18, Szombat 10-14, Vasárnap-Hétfő Zárva.")
   })
 
   it("the subjects", () => {
