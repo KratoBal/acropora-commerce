@@ -114,32 +114,74 @@ export function rangsorSql(
   return { kifejezes: reszek.join(" + "), ertekek };
 }
 
+/** The SKU of a live variant meets the condition. */
+function cikkszamSql(feltetel: Feltetel, ertekek: string[]): string {
+  // a SKU has no spaces and glues the quantity to letters ("AF22KG"): there it stays a plain substring
+  const valtozat = barmelyik(
+    "coalesce(v.sku, '')",
+    feltetel.map((i) =>
+      i.fajta === "meret" ? { fajta: "resz" as const, ertek: i.ertek } : i,
+    ),
+    ertekek,
+  );
+  return `EXISTS (
+        SELECT 1 FROM product_variant v
+        WHERE v.product_id = p.id
+          AND v.deleted_at IS NULL
+          AND ${valtozat}
+      )`;
+}
+
+/** One condition: the title, the subtitle, the description or a SKU meets it. */
+function feltetelSql(feltetel: Feltetel, ertekek: string[]): string {
+  const termek = TERMEK_OSZLOPOK.map((oszlop) =>
+    barmelyik(oszlop, feltetel, ertekek),
+  );
+  const valtozat = cikkszamSql(feltetel, ertekek);
+  return `(
+      ${termek.join("\n      OR ")}
+      OR ${valtozat}
+    )`;
+}
+
 export function sqlFeltetelek(terv: Feltetel[]): {
   feltetelek: string;
   ertekek: string[];
 } {
   const ertekek: string[] = [];
-  const reszek = terv.map((feltetel) => {
-    const termek = TERMEK_OSZLOPOK.map((oszlop) =>
-      barmelyik(oszlop, feltetel, ertekek),
-    );
-    // a SKU has no spaces and glues the quantity to letters ("AF22KG"): there it stays a plain substring
-    const valtozat = barmelyik(
-      "coalesce(v.sku, '')",
-      feltetel.map((i) =>
-        i.fajta === "meret" ? { fajta: "resz" as const, ertek: i.ertek } : i,
-      ),
-      ertekek,
-    );
-    return `(
-      ${termek.join("\n      OR ")}
-      OR EXISTS (
-        SELECT 1 FROM product_variant v
-        WHERE v.product_id = p.id
-          AND v.deleted_at IS NULL
-          AND ${valtozat}
-      )
-    )`;
-  });
+  const reszek = terv.map((feltetel) => feltetelSql(feltetel, ertekek));
   return { feltetelek: reszek.join(" AND "), ertekek };
+}
+
+/**
+ * THE QUERY OF MORE WORDS (d1170ac0): every published product meeting ANY condition, with a flag per condition (`k0`, ...) and one for
+ * its name or article number (`e0`, ...). Ordered by how many conditions it meets, then by the rank when asked, then the newest first:
+ * the products meeting all come first, in today's order. The `?` values go in the order they stand in the text.
+ */
+export function reszlegesSql(
+  terv: Feltetel[],
+  rangsor: { kifejezes: string; ertekek: string[] } | null,
+  limit: number,
+): { sql: string; ertekek: string[] } {
+  const ertekek: string[] = [];
+  const oszlopok = terv.map((feltetel, i) => {
+    const mind = feltetelSql(feltetel, ertekek);
+    const cim = barmelyik("p.title", feltetel, ertekek);
+    return `${mind} AS k${i}, (${cim} OR ${cikkszamSql(feltetel, ertekek)}) AS e${i}`;
+  });
+  if (rangsor) ertekek.push(...rangsor.ertekek);
+  const k = terv.map((_, i) => `k${i}`);
+  const sql = `
+    SELECT id, ${terv.map((_, i) => `k${i}, e${i}`).join(", ")}
+    FROM (
+      SELECT p.id, p.created_at, ${oszlopok.join(",\n        ")}${rangsor ? `,\n        (${rangsor.kifejezes}) AS pont` : ""}
+      FROM product p
+      WHERE p.deleted_at IS NULL
+        AND p.status = 'published'
+    ) t
+    WHERE ${k.join(" OR ")}
+    ORDER BY (${k.map((n) => `${n}::int`).join(" + ")}) DESC, ${rangsor ? "pont DESC, " : ""}created_at DESC, id DESC
+    LIMIT ${limit}
+  `;
+  return { sql, ertekek };
 }
