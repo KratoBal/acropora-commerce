@@ -96,11 +96,13 @@ export const en: Dictionary = {
     countFor: "{count} results for “{query}”",
     countForOne: "{count} result for “{query}”",
     onlyPartial: "No full match for “{query}”. {count} partial matches.",
-    alsoPartial: "And {count} partial matches.",
+    onlyPartialOne: "No full match for “{query}”. {count} partial match.",
+    alsoPartial: ", and {count} partial matches.",
+    alsoPartialOne: ", and {count} partial match.",
     partialTitle: "Partial matches",
     partialNote: "These do not match every word you searched for.",
     partialPriceSort:
-      "Sorting by price shows the full matches only. The {count} partial matches are in the relevance order.",
+      "Sorting by price shows the full matches only. The partial matches ({count}) are in the relevance order.",
     truncated:
       "More than {count} products match this search; the {count} newest are shown. Narrow the search if you do not find what you are looking for.",
     truncatedPriceSort:

@@ -1,11 +1,12 @@
-import { erosFeltetel, keresesiTerv, valogat, type Sor } from "../kereses-terv";
+import { erosFeltetel, keresesiTerv, MAX_HOSSZ, valogat, type Sor } from "../kereses-terv";
 import { GET } from "../route";
 
 /*
   PARTIAL RESULTS (d1170ac0, Luca: "Garlic XL, 68 gramm" found nothing). RED IF: a comma at a word's end or a hyphen loses the
   product; a short or long unit does not match the other writing; a short word, a quantity or a number alone brings partial results;
   a product met only in a description becomes a partial one; the page stays empty although a word is found; a partial result is
-  counted among the full ones.
+  counted among the full ones; a description is folded once per condition instead of once per product; a long text reaches the
+  pattern that trims the marks (it slows with the square of the run, and nothing else is served meanwhile).
 */
 const ertekek = (q: string) => keresesiTerv(q).map((f) => f.map((i) => i.ertek));
 const minta = (q: string) => {
@@ -21,6 +22,13 @@ describe("the words of a query", () => {
 
   it("a hyphenated word is also found spaced and joined", () => {
     expect(ertekek("Biofish-food")).toEqual([["biofish-food", "biofish food", "biofishfood"]]);
+  });
+
+  it("reads only the start of a long text, and fast", () => {
+    const kezdet = Date.now();
+    expect(ertekek(`a${".".repeat(15_000)}a`)).toEqual([["a"]]);
+    expect(Date.now() - kezdet).toBeLessThan(100);
+    expect(ertekek(`${"x".repeat(MAX_HOSSZ)} garlic`)).toHaveLength(1);
   });
 
   it.each([
@@ -68,8 +76,34 @@ describe("valogat", () => {
   it("when that would leave nothing, whatever any word finds is shown", () => {
     expect(valogat([sor("csak_xl", [false, true]), sor("leiras", [true, false], [false, false])], terv)).toEqual({
       teljes: [],
-      reszleges: ["csak_xl", "leiras"],
+      reszleges: ["leiras"],
     });
+  });
+});
+
+describe("the fallback and a tiny word", () => {
+  const sor = (id: string, mind: boolean[]): Sor => ({ id, mind, nev: [false, false] });
+
+  it("a word of one or two letters brings nothing there, unless every word is that short", () => {
+    expect(valogat([sor("csak_a", [true, false]), sor("szo", [false, true])], keresesiTerv("a sohol"))).toEqual({
+      teljes: [],
+      reszleges: ["szo"],
+    });
+    expect(valogat([sor("xl", [true, false])], keresesiTerv("xl dr"))).toEqual({ teljes: [], reszleges: ["xl"] });
+  });
+});
+
+describe("the query of more words", () => {
+  it("folds each text once, however many the conditions", async () => {
+    let sql = "";
+    const req = {
+      query: { q: "korall táp pumpa szűrő", rendezes: "relevancia" },
+      scope: { resolve: () => ({ raw: async (s: string) => ((sql = s), { rows: [] }) }) },
+    };
+    await GET(req as never, { json: () => undefined } as never);
+    // title, subtitle, description and SKU
+    expect(sql.match(/translate\(/g)).toHaveLength(4);
+    expect(sql.match(/AS MATERIALIZED/g)).toHaveLength(2);
   });
 });
 

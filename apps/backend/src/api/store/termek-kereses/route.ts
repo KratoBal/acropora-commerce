@@ -2,7 +2,7 @@ import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 
 import { rangsorSql, reszlegesSql, sqlFeltetelek } from "./kereses-sql";
-import { keresesiTerv, valogat } from "./kereses-terv";
+import { keresesiTerv, MAX_HOSSZ, valogat } from "./kereses-terv";
 
 /**
  * EKEZET-FUGGETLEN TERMEKKERESES -- CSAK AZONOSITOKAT AD VISSZA.
@@ -95,7 +95,7 @@ const FELSO_HATAR = 3000;
 
 export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
   const nyers = (req.query.q ?? "") as string | string[];
-  const kifejezes = Array.isArray(nyers) ? (nyers[0] ?? "") : nyers;
+  const kifejezes = (Array.isArray(nyers) ? (nyers[0] ?? "") : nyers).slice(0, MAX_HOSSZ);
   const terv = keresesiTerv(kifejezes);
 
   // URES KERESES URES VALASZ, es NEM "minden termek": a hivo maga dont arrol,
@@ -113,7 +113,7 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
     req.query.rendezes === "relevancia" ? rangsorSql(terv, kifejezes) : null;
 
   if (terv.length >= 2) {
-    const tobb = reszlegesSql(terv, rangsor, FELSO_HATAR + 1);
+    const tobb = reszlegesSql(terv, kifejezes, req.query.rendezes === "relevancia", FELSO_HATAR + 1);
     const valasz = await kapcsolat.raw(tobb.sql, tobb.ertekek);
     const nyersSorok: Array<Record<string, unknown>> = valasz?.rows ?? [];
     const { teljes, reszleges } = valogat(

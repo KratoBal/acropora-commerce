@@ -146,7 +146,7 @@ describe("részleges találatok", () => {
       "Részleges találatok",
     )
     expect(screen.getByTestId("kereses-talalatszam").textContent).toBe(
-      "2 találat erre: „led” És 3 részleges találat.",
+      "2 találat erre: „led”, és 3 részleges találat.",
     )
     // one list for the shop, the full ones first
     expect(adat.listProductsWithSort.mock.calls[0][0].queryParams.id).toEqual(
@@ -172,7 +172,7 @@ describe("részleges találatok", () => {
     ])
     expect(screen.queryByTestId("kereses-reszleges")).toBeNull()
     expect(screen.getByTestId("kereses-reszleges-ar").textContent).toContain(
-      "A 3 részleges találat",
+      "A részleges találatok (3)",
     )
     expect(screen.getAllByRole("combobox").length).toBeGreaterThan(0)
   })

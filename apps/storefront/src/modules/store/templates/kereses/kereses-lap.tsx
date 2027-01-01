@@ -342,16 +342,23 @@ export default async function KeresesLap({
           data-testid="kereses-talalatszam"
         >
           {talalat.count === 0
-            ? t("search.onlyPartial", {
-                count: reszleges.length,
-                query: kereses,
-              })
+            ? t(
+                reszleges.length === 1
+                  ? "search.onlyPartialOne"
+                  : "search.onlyPartial",
+                { count: reszleges.length, query: kereses },
+              )
             : t(
                 talalat.count === 1 ? "search.countForOne" : "search.countFor",
                 { count: talalat.count, query: kereses },
               )}
           {talalat.count > 0 && reszleges.length > 0
-            ? ` ${t("search.alsoPartial", { count: reszleges.length })}`
+            ? t(
+                reszleges.length === 1
+                  ? "search.alsoPartialOne"
+                  : "search.alsoPartial",
+                { count: reszleges.length },
+              )
             : null}
         </p>
         {/*

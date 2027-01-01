@@ -104,11 +104,14 @@ export const hu = {
     countForOne: "{count} találat erre: „{query}”",
     onlyPartial:
       "Nincs teljes találat erre: „{query}”. {count} részleges találat.",
-    alsoPartial: "És {count} részleges találat.",
+    onlyPartialOne:
+      "Nincs teljes találat erre: „{query}”. {count} részleges találat.",
+    alsoPartial: ", és {count} részleges találat.",
+    alsoPartialOne: ", és {count} részleges találat.",
     partialTitle: "Részleges találatok",
     partialNote: "Ezekre a keresett szavak közül nem mindegyik illik.",
     partialPriceSort:
-      "Ár szerinti rendezésnél csak a teljes találatok látszanak. A {count} részleges találat a relevancia szerinti sorrendben nézhető meg.",
+      "Ár szerinti rendezésnél csak a teljes találatok látszanak. A részleges találatok ({count}) a relevancia szerinti sorrendben nézhetők meg.",
     truncated:
       "Több mint {count} termék illik erre a keresésre, itt a {count} legújabb látszik. Pontosítsd a keresést, ha nem találod, amit keresel.",
     truncatedPriceSort:

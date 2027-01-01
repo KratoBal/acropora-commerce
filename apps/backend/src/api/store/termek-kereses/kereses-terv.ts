@@ -313,9 +313,12 @@ function egyedi(illesztesek: Illesztes[]): Illesztes[] {
  * A kirakat keresoje nyolc szonal tobbet ertelmesen nem kap; a tobbi elmarad.
  */
 export const MAX_SZO = 8;
+/** The longest query text read: the endpoint is public, and the pattern that trims the marks slows with the square of a long run. */
+export const MAX_HOSSZ = 200;
 
 export function keresesiTerv(kifejezes: string): Feltetel[] {
   const szavak = kifejezes
+    .slice(0, MAX_HOSSZ)
     .trim()
     .split(/\s+/)
     // a comma or a full stop at the end of a word is not part of it ("XL, 68 gramm"); inside a word it stays ("2,5", "RO/DI")
@@ -401,19 +404,28 @@ export type Sor = { id: string; mind: boolean[]; nev: boolean[] };
 /**
  * THE FULL RESULTS AND THE PARTIAL ONES, both in the order the rows came in. Partial: not every condition, but a strong one in the name
  * or the article number (a word met only in a description is not a result). When that leaves nothing at all, every product meeting any
- * condition is partial: the page is empty only if no word is found.
+ * condition is partial; a word of one or two letters does not count there (it is in nearly every product), unless there is no other.
  */
 export function valogat(sorok: readonly Sor[], terv: readonly Feltetel[]): { teljes: string[]; reszleges: string[] } {
   const eros = terv.map(erosFeltetel);
   const teljes: string[] = [];
   const reszleges: string[] = [];
-  const tobbi: string[] = [];
   for (const sor of sorok) {
     if (sor.mind.every(Boolean)) teljes.push(sor.id);
     else if (sor.nev.some((talal, i) => talal && eros[i])) reszleges.push(sor.id);
-    else tobbi.push(sor.id);
   }
-  return { teljes, reszleges: teljes.length || reszleges.length ? reszleges : tobbi };
+  return { teljes, reszleges: teljes.length || reszleges.length ? reszleges : tartalek(sorok, terv) };
+}
+
+/** A word of one or two letters, not a quantity and not an abbreviation or a group: "a", "dr", "xl". */
+const aproSzo = (feltetel: Feltetel): boolean =>
+  feltetel.length === 1 && feltetel[0]!.fajta === "resz" && feltetel[0]!.ertek.length <= 2;
+
+/** What is shown when nothing better is there: any product meeting a condition that is not a tiny word. */
+function tartalek(sorok: readonly Sor[], terv: readonly Feltetel[]): string[] {
+  const szamit = terv.map((feltetel) => !aproSzo(feltetel));
+  const mindegyik = !szamit.some(Boolean);
+  return sorok.filter((sor) => sor.mind.some((talal, i) => talal && (mindegyik || szamit[i]))).map((sor) => sor.id);
 }
 
 /** Egy rovidites Postgres-regexe: szohatar elotte es utana, a specialis jelek kiveve. */
