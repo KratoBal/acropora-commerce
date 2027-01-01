@@ -1539,7 +1539,7 @@ export const en: Dictionary = {
     glsToList: "Search in a list",
     foxpostLoading: "Loading the Foxpost map finder…",
     foxpostFrameTitle: "Foxpost map finder for pickup points",
-    foxpostToList: "The map does not load? Search in a list.",
+    foxpostToList: "Rather pick from a list?",
     listEmpty: "Search by postal code or city.",
     listNone: "We found no pickup point. Try a postal code.",
     listFailed: "Could not load the {provider} points.",
