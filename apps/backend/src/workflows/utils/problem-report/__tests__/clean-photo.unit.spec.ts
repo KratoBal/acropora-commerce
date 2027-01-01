@@ -1,6 +1,6 @@
 import sharp from "sharp"
 
-import { cleanPhoto } from "../clean-photo"
+import { cleanPhoto, MAX_PHOTO_SIDE } from "../clean-photo"
 
 /*
   RED IF: anything the camera wrote into the file survives; a turned photo is stored lying on its side; bytes that are no picture
@@ -35,6 +35,12 @@ describe("cleanPhoto", () => {
 
   it("bytes that only start like a picture are refused", async () => {
     expect(await cleanPhoto(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 1]), JPG)).toBeNull()
+  })
+
+  it("a long side is made smaller, the shape kept; a small picture is not enlarged", async () => {
+    const wide = await sharp({ create: { width: 5000, height: 10, channels: 3, background: "#00ff00" } }).png().toBuffer()
+    const after = await sharp((await cleanPhoto(wide, PNG)) as Buffer).metadata()
+    expect([after.width, after.height]).toEqual([MAX_PHOTO_SIDE, 8])
   })
 
   it("a picture over the pixel limit is refused", async () => {
