@@ -50,6 +50,7 @@ describe("a kosár összegei", () => {
       discount: 0,
       codFee: 0,
       giftCard: 0,
+      points: 0,
       tax: 0,
       total: 0,
     })
@@ -65,6 +66,18 @@ describe("a kosár összegei", () => {
       total: 6700,
     })
     expect([o.itemGross, o.giftCard, o.total]).toEqual([12700, 6000, 6700])
+  })
+
+  it("the points have their own amount, and the gift card keeps only its own", () => {
+    const o = kosarOsszegek({
+      currency_code: "huf",
+      item_subtotal: 10000,
+      item_tax_total: 2700,
+      credit_line_total: 5000,
+      credit_lines: [{ reference: "loyalty_points", amount: 5000 }],
+      total: 7700,
+    })
+    expect([o.points, o.giftCard, o.total]).toEqual([5000, 0, 7700])
   })
 })
 

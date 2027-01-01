@@ -1,13 +1,14 @@
-import { translator, type Translate } from "@lib/i18n/dictionary"
+import { translator, type Key, type Translate } from "@lib/i18n/dictionary"
 import { foxpostPontTipus } from "./csomagpont"
 import { GLS_LOGO, glsNyitvatartas, glsTipusFelirat, glsTipusLogo } from "./gls"
 import { isManual, isStripeLike } from "@lib/constants"
 import { SHOP_ADDRESS } from "@modules/cart/components/pickup-notice/pickup-notice"
 import { rendelesSzam } from "@lib/util/rendelesek"
 import {
-  ajandekkartyavalFizetve,
+  ajandekkartyaJovairas,
   type KosarJovairassal,
 } from "@lib/util/ajandekkartya"
+import { jovairasNeve, pontJovairas } from "@lib/util/husegpont"
 import { digitalisKosar } from "@lib/util/ajandekkartya-vasarlas"
 
 /**
@@ -137,9 +138,9 @@ export function fizetesCimke(
   t: Translate = translator("hu"),
 ): string {
   const p = szolgaltato(rendeles) ?? ""
-  // nincs szolgáltató, mert nem volt mit beszedni: a kártya fizette ki (nem "átvételkor")
-  if (!p && ajandekkartyavalFizetve(rendeles))
-    return t("checkoutPayment.giftCard")
+  // nincs szolgáltató, mert nem volt mit beszedni: az ajándékkártya vagy a pont fizette ki (nem "átvételkor")
+  const jovairas = p ? null : jovairasNeve(rendeles)
+  if (jovairas) return t(jovairas)
   if (isStripeLike(p)) return t("orderConfirmed.payCard")
   if (p === UTANVET) return t("orderConfirmed.payCod")
   if (p === ELORE_UTALAS) return t("checkoutPayment.modeTransfer")
@@ -383,6 +384,20 @@ export function cegAdatok(rendeles: Rendeles): {
   }
 }
 
+/** What a gift card or the points paid of the page's orders together; the total is already without it. Nothing paid so: no row. */
+const levonasok = (rendelesek: Rendeles[]) =>
+  (
+    [
+      ["checkoutPayment.giftCard", ajandekkartyaJovairas],
+      ["guestOrder.pointsLine", pontJovairas],
+    ] as [Key, typeof pontJovairas][]
+  )
+    .map(([cimke, jovairas]) => ({
+      cimke,
+      osszeg: rendelesek.reduce((s, r) => s + (jovairas(r)?.osszeg ?? 0), 0),
+    }))
+    .filter(({ osszeg }) => osszeg > 0)
+
 /**
  * A LAP: egy rendeles, vagy egy vegyes kosar ket rendelese (a kiszallitott
  * elol), az osszesitovel. `parBolti`: a par a bolti atveteles-e (a jelen
@@ -415,6 +430,7 @@ export function sikeroldal(
     fizetes: fizetesCimke(fo, t),
     ceg: cegAdatok(rendeles) ?? cegAdatok(fo),
     vegosszeg: sorrend.reduce((s, { r }) => s + Number(r.total ?? 0), 0),
+    levonasok: levonasok(sorrend.map(({ r }) => r)),
     rendelesekSzama: sorrend.length,
   }
 }

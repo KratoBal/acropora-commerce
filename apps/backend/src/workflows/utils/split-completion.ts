@@ -1,5 +1,7 @@
 import { MedusaError } from "@medusajs/framework/utils"
 
+import { CARD_MINIMUM_MESSAGE, isBelowCardMinimum } from "./card-minimum"
+import { refuseUnseenTotal } from "./cart-price-guard"
 import type { CodeUses } from "./split-code-uses"
 import { parseOrderLocale, STOREFRONT_LOCALE_KEY } from "./order-locale"
 import {
@@ -178,6 +180,8 @@ export type SplitOperations = {
    * line's price moved (a sale ended or started since the customer's last cart operation: `cart-price-guard.ts`).
    */
   refreshPrices(cartId: string): Promise<void>
+  /** The cart's total, as Medusa computes it now. */
+  cartTotal(cartId: string): Promise<number>
   linkOrders(parentOrderId: string, pickupOrderId: string): Promise<void>
   warn(message: string): void
   /**
@@ -341,6 +345,11 @@ export type SplitCompletionConfig = {
    * split (the PAID TOGETHER branch).
    */
   onlineCardProviderIds: readonly string[]
+  /**
+   * The total beside the button the customer pressed (`refuseUnseenTotal`). Left out where nobody pressed one (an
+   * `order.placed` subscriber, the 3-D Secure return): there is no page to compare with.
+   */
+  seenTotal?: number | null
 }
 
 /**
@@ -441,6 +450,14 @@ const completeSplitCartLocked = async (
 
   if (!cardConfirmed) {
     await ops.refreshPrices(cartId)
+
+    // both halves, when an earlier attempt left the cart split
+    if (typeof config.seenTotal === "number") {
+      refuseUnseenTotal(
+        config.seenTotal,
+        (await ops.cartTotal(cartId)) + (pickupCartId ? await ops.cartTotal(pickupCartId) : 0)
+      )
+    }
   }
 
   const splitIds = new Set(await ops.splitLineIds(cartId))
@@ -651,8 +668,6 @@ export const shippingProfileGaps = (
 
 
 export type SharedPaymentOperations = SplitOperations & {
-  /** The cart's total, as Medusa computes it now. */
-  cartTotal(cartId: string): Promise<number>
   /**
    * A new payment session with this data; the provider's facts it got, read
    * from the session data under `factsKey`; a session that carries no such
@@ -707,6 +722,8 @@ export type CardStartConfig = {
   share: CardShare
   /** `false`: a cart that would be split is refused (the Stripe lock). */
   allowSplit?: boolean
+  /** The total beside the button the customer pressed; null (the page did not say) starts no payment (`refuseUnseenTotal`). */
+  seenTotal: number | null
 }
 
 /**
@@ -771,6 +788,14 @@ const startCardPaymentLocked = async (
 
   await ops.dropCashOnDeliveryFee(cartId)
 
+  // UNDER THE CARD MINIMUM NO INTENT IS MADE (`card-minimum.ts`): asked before the lines move, so a refusal leaves the cart whole.
+  const due = (await ops.cartTotal(cartId)) + (pickupCartId ? await ops.cartTotal(pickupCartId) : 0)
+  // after the fee went, so a stopped customer is shown the total the card would pay; before the lines move
+  refuseUnseenTotal(config.seenTotal, due)
+  if (isBelowCardMinimum(due)) {
+    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, CARD_MINIMUM_MESSAGE)
+  }
+
   // NOT SPLIT: one intent for the cart itself.
   if (!pickupLines.length && !pickupCartId) {
     const total = await ops.cartTotal(cartId)
@@ -789,6 +814,8 @@ const startCardPaymentLocked = async (
   try {
     const shipped = await ops.cartTotal(cartId)
     const pickup = await ops.cartTotal(pickupId)
+    // the split itself must not change what is paid: the catch below puts the lines back
+    refuseUnseenTotal(config.seenTotal, shipped + pickup)
     const facts = await ops.startPayment(
       cartId,
       config.providerId,

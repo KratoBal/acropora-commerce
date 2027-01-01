@@ -24,6 +24,7 @@ import type { Translate } from "@lib/i18n/dictionary"
 import IngyenesSzallitasSav from "../components/ingyenes-szallitas-sav"
 import { szallitasValasztoSorok } from "../components/szallitas-valaszto/sorok"
 import { localeOf } from "@lib/i18n/locale"
+import type { PontAllapot } from "@lib/util/husegpont"
 
 const CartTemplate = ({
   cart,
@@ -34,8 +35,14 @@ const CartTemplate = ({
   foglalasok = null,
   szallitasiOpciok = null,
   szallitasiOsztaly = null,
+  pontok = null,
+  pontVendegnek = false,
   a2,
 }: {
+  /** what the shop says about the customer's loyalty points and this cart; null: no row */
+  pontok?: PontAllapot | "hiba" | null
+  /** a guest is told that the points can be used after signing in */
+  pontVendegnek?: boolean
   /**
    * THE A v2 LOOK OF THE CART (behind `ACROPORA_A2_AKTIV`; the page decides): the free-shipping bar over the items. `sorok` are the delivery lines of the cart's
    * shipping class and the goods total the BACKEND computes (`null`: no answer, no bar). Missing: the cart as before.
@@ -139,6 +146,7 @@ const CartTemplate = ({
                 tetelek={cart.items}
                 foglalasok={foglalasok}
                 countryCode={countryCode}
+                elkeltKezelok={elkeltKezelok}
               />
               <ItemsTemplate
                 cart={cart}
@@ -183,7 +191,12 @@ const CartTemplate = ({
                 kosar={cart}
                 countryCode={countryCode}
               />
-              {!customer && <SignInPrompt countryCode={countryCode} />}
+              {!customer && (
+                <SignInPrompt
+                  countryCode={countryCode}
+                  pontokkal={pontVendegnek}
+                />
+              )}
             </div>
             <div className="relative mt-8 small:mt-0">
               <div className="sticky top-12 flex flex-col gap-y-4">
@@ -210,6 +223,7 @@ const CartTemplate = ({
                 {cart && cart.region && (
                   <Summary
                     cart={cart}
+                    pontok={pontok}
                     szallitas={
                       valasztoSorok.length > 0
                         ? {

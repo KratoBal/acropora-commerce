@@ -6,6 +6,7 @@ const lepes = vi.hoisted(() => ({ ertek: "step=review&fizetes=stripe" }))
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(lepes.ertek),
   useParams: () => ({ countryCode: "hu" }),
+  useRouter: () => ({ push: vi.fn() }),
   unstable_rethrow: vi.fn(),
 }))
 // a vegyes kosar Stripe-utjanak szerver-muveletei (a `server-only` orzo miatt mock)

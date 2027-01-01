@@ -1,4 +1,3 @@
-import customerCreatedLoyaltyBonus, { config as bonusConfig } from "../../../../subscribers/customer-created-loyalty-bonus"
 import customerDataChangedMail, { config as changedConfig } from "../../../../subscribers/customer-data-changed-mail"
 import {
   MAIL_DATA_HASH_KEY,
@@ -9,14 +8,14 @@ import {
   notifyCustomerDeleted,
   notifyNewsletterUnsubscribed,
   notifyPasswordChanged,
+  notifyAddressConfirm,
 } from "../account-mails"
+import { verifyAddressToken } from "../../customer-address/address-token"
 
 const deliverShopMail = jest.fn()
 jest.mock("../deliver", () => ({ deliverShopMail: (...args: unknown[]) => deliverShopMail(...args) }))
 const eventEnabled = jest.fn()
 jest.mock("../events", () => ({ mailEventEnabledForTemplate: (...args: unknown[]) => eventEnabled(...args) }))
-const grantLoyaltyBonuses = jest.fn()
-jest.mock("../../loyalty/grant-bonuses", () => ({ grantLoyaltyBonuses: (...args: unknown[]) => grantLoyaltyBonuses(...args) }))
 
 /*
   WHAT TURNS THIS RED (card cdb171a9; Balázs's UNAS texts 1 and 10 and the password notice). A welcome mail to a guest checkout's record (no account); a welcome that
@@ -78,18 +77,27 @@ const account = (over: Record<string, unknown> = {}) => ({
     },
   ],
   ...over,
+  // the address is confirmed unless the test says otherwise
+  metadata: over.metadata === null ? null : { acropora_verified_email: "marta@example.hu", ...(over.metadata as object | undefined) },
 })
 
 const customers = { retrieveCustomer: jest.fn(), listCustomers: jest.fn(), updateCustomers: jest.fn(), listCustomerAddresses: jest.fn() }
 const warnings: string[] = []
+const SECRET = { value: "s".repeat(40) }
 const container = {
-  resolve: (key: string) => (key === "customer" ? customers : { warn: (message: string) => warnings.push(message) }),
+  resolve: (key: string) =>
+    key === "customer"
+      ? customers
+      : key === "auth"
+        ? { listProviderIdentities: async () => [] }
+        : key === "configModule"
+          ? { projectConfig: { http: { jwtSecret: SECRET.value } } }
+          : { warn: (message: string) => warnings.push(message) },
 } as never
 
 beforeEach(() => {
   deliverShopMail.mockReset().mockResolvedValue({ sent: true })
   eventEnabled.mockReset().mockResolvedValue(true)
-  grantLoyaltyBonuses.mockReset()
   customers.retrieveCustomer.mockReset().mockResolvedValue(account())
   customers.listCustomers.mockReset().mockResolvedValue([account()])
   customers.updateCustomers.mockReset().mockResolvedValue({})
@@ -170,6 +178,67 @@ describe("notifyCustomerRegistered", () => {
   })
 })
 
+/*
+  THE ADDRESS CONFIRMATION (task megerositett-cim). What must fail: anything the account's opener typed in the mail (it may reach somebody who never
+  heard of the shop); a link that is not this customer's or this address's; two askings under one key; a mail without a usable secret or page.
+*/
+describe("notifyAddressConfirm", () => {
+  it("carries the link with the signed token and its days, and NOTHING that was typed into the account", async () => {
+    expect(await notifyAddressConfirm(container, { customer_id: "cus_1", request: "sign-up" }, ON)).toEqual({ sent: true })
+    const mail = deliverShopMail.mock.calls[0][1]
+    expect(mail).toMatchObject({
+      to: "marta@example.hu",
+      template: "address-confirm",
+      idempotency_key: "address-confirm:cus_1:sign-up",
+      resource_id: "cus_1",
+      common: { customer_name: null, order_created_at: null, locale: "hu", order_view_url: null },
+    })
+    const { confirm_url, valid_days, ...rest } = mail.render.facts
+    expect([valid_days, rest]).toEqual([7, {}])
+    const url = new URL(confirm_url)
+    expect(url.origin + url.pathname).toBe("https://shop.example.test/hu/email-megerosites")
+    expect(verifyAddressToken(url.searchParams.get("token"), SECRET.value)).toEqual({ customerId: "cus_1", email: "marta@example.hu" })
+    for (const typed of ["Márta", "Kiss", "Minta", "123 4567"]) expect(JSON.stringify(mail)).not.toContain(typed)
+  })
+
+  it("no account, no usable secret, no storefront address: no mail", async () => {
+    customers.retrieveCustomer.mockResolvedValue(account({ has_account: false }))
+    expect(await notifyAddressConfirm(container, { customer_id: "cus_1", request: "a" }, ON)).toEqual({ sent: false, reason: "no_account" })
+    customers.retrieveCustomer.mockResolvedValue(account())
+    expect(await notifyAddressConfirm(container, { customer_id: "cus_1", request: "a" }, { ...ON, ACROPORA_STOREFRONT_URL: "" })).toEqual({
+      sent: false,
+      reason: "no_storefront_url",
+    })
+    SECRET.value = "supersecret"
+    expect(await notifyAddressConfirm(container, { customer_id: "cus_1", request: "a" }, ON)).toEqual({ sent: false, reason: "no_secret" })
+    SECRET.value = "s".repeat(40)
+    expect(deliverShopMail).not.toHaveBeenCalled()
+  })
+})
+
+describe("an address nobody has confirmed gets the confirmation mail and no other", () => {
+  it("a changed password: no notice", async () => {
+    customers.listCustomers.mockResolvedValue([account({ metadata: null })])
+    expect(await notifyPasswordChanged(container, { email: "marta@example.hu", changed_at: 1 }, ON)).toEqual({ sent: false, reason: "address_not_known" })
+    expect(deliverShopMail).not.toHaveBeenCalled()
+  })
+
+  it("changed data: no mail, and the baseline moves, so nothing old goes out after the confirmation", async () => {
+    customers.retrieveCustomer.mockResolvedValue(account({ metadata: { acropora_verified_email: "regi@example.hu", [MAIL_DATA_HASH_KEY]: "0000000000000000" } }))
+    expect(await notifyCustomerUpdated(container, { customer_id: "cus_1" }, ON)).toEqual({ sent: false, reason: "address_not_known" })
+    expect(deliverShopMail).not.toHaveBeenCalled()
+    expect(customers.updateCustomers).toHaveBeenCalledTimes(1)
+  })
+
+  it("a customer brought over from the old shop gets both", async () => {
+    const metadata = { acropora_verified_email: null, unas_identity: "imported", [MAIL_DATA_HASH_KEY]: "0000000000000000" }
+    customers.listCustomers.mockResolvedValue([account({ metadata })])
+    customers.retrieveCustomer.mockResolvedValue(account({ metadata }))
+    expect(await notifyPasswordChanged(container, { email: "marta@example.hu", changed_at: 1 }, ON)).toEqual({ sent: true })
+    expect(await notifyCustomerUpdated(container, { customer_id: "cus_1" }, ON)).toEqual({ sent: true })
+  })
+})
+
 describe("notifyPasswordChanged", () => {
   it("the account by its address, the forgot-password page in the facts, one key per change", async () => {
     expect(await notifyPasswordChanged(container, { email: "Marta@Example.hu", changed_at: 1766000000000 }, ON)).toEqual({ sent: true })
@@ -179,6 +248,17 @@ describe("notifyPasswordChanged", () => {
       idempotency_key: "password-changed:cus_1:1766000000000",
       render: { template: "password-changed", facts: { forgot_password_url: "https://shop.example.test/hu/elfelejtett-jelszo" } },
     })
+  })
+
+  it("speaks the language it is given, else the account's", async () => {
+    const env = { ...ON, ACROPORA_WEBSHOP_MAIL_ENGLISH: "on" }
+    const change = { email: "marta@example.hu", changed_at: 1 }
+    await notifyPasswordChanged(container, { ...change, language: "en" }, env)
+    await notifyPasswordChanged(container, change, env)
+    customers.listCustomers.mockResolvedValue([account({ metadata: { ...account().metadata, storefront_locale: "en" } })])
+    await notifyPasswordChanged(container, change, env)
+    await notifyPasswordChanged(container, { ...change, language: "hu" }, env)
+    expect(deliverShopMail.mock.calls.map((call) => call[1].common.locale)).toEqual(["en", "hu", "en", "hu"])
   })
 
   it("no account for the address, or no storefront address: no mail, never a link to nowhere", async () => {
@@ -311,47 +391,6 @@ describe("the data-change subscriber", () => {
     expect(customers.retrieveCustomer).not.toHaveBeenCalled()
     customers.retrieveCustomer.mockRejectedValue(new TypeError("db"))
     await expect(customerDataChangedMail({ event: { name: "acropora.customer.self-data-changed", data: { id: "cus_1" } }, container } as never)).resolves.toBeUndefined()
-  })
-})
-
-describe("the registration subscriber", () => {
-  const run = async (outcome: unknown) => {
-    grantLoyaltyBonuses.mockResolvedValue({ signup: outcome, newsletter: { status: "none_due" } })
-    const previous = { ...process.env }
-    Object.assign(process.env, ON)
-    try {
-      await customerCreatedLoyaltyBonus({ event: { data: { id: "cus_1" } }, container } as never)
-    } finally {
-      for (const key of Object.keys(ON)) {
-        if (previous[key] === undefined) delete process.env[key]
-        else process.env[key] = previous[key]
-      }
-    }
-  }
-
-  it("listens to customer.created", () => {
-    expect(bonusConfig.event).toBe("customer.created")
-  })
-
-  it("mails the points the sign-up bonus credited just now", async () => {
-    await run({ status: "credited", points: 500, repeated: false })
-    expect(deliverShopMail.mock.calls[0][1].render.facts.loyalty_points).toBe(500)
-  })
-
-  it.each([
-    ["a repeated credit", { status: "credited", points: 500, repeated: true }],
-    ["the accrual switched off", { status: "off" }],
-    ["nothing due", { status: "none_due" }],
-    ["a failed credit", { status: "failed", message: "x" }],
-  ])("%s: the mail goes without points", async (_name, outcome) => {
-    await run(outcome)
-    expect(deliverShopMail.mock.calls[0][1].render.facts.loyalty_points).toBeNull()
-  })
-
-  it("no id in the event: nothing at all", async () => {
-    await customerCreatedLoyaltyBonus({ event: { data: {} }, container } as never)
-    expect(grantLoyaltyBonuses).not.toHaveBeenCalled()
-    expect(deliverShopMail).not.toHaveBeenCalled()
   })
 })
 

@@ -76,7 +76,7 @@ export const maxPoints = (input: { beforeCredits: number; balance: number; setti
 /**
  * What a cart's points credit may be after the cart changed. The plan is the gift card's three answers, over WHOLE
  * points: keep, cap (the credit becomes the most the cart now takes, never more than it carried), remove (the cart no
- * longer qualifies: under the order minimum, or the share below the minimum points).
+ * longer qualifies: under the order minimum, the share below the minimum points, live animals beside parcels, or the redemption is off).
  */
 export function loyaltyCreditPlan(input: {
   totalWithCredits: number
@@ -85,6 +85,8 @@ export function loyaltyCreditPlan(input: {
   otherCredits?: number
   credits: CreditLineRow[]
   settings: LoyaltySettings
+  /** the cart became two orders: the points cannot pay it, so they come off */
+  mixed?: boolean
 }):
   | { action: "keep" }
   | { action: "cap"; points: number; line: CreditLineRow; removeIds: string[] }
@@ -95,7 +97,7 @@ export function loyaltyCreditPlan(input: {
   const first = input.credits[0]!
   const carried = pointsOfCredit(first)
   const room = maxPoints({ beforeCredits: before, balance: Number.MAX_SAFE_INTEGER, settings: input.settings })
-  if (carried < 1) return { action: "remove", removeIds: ids }
+  if (carried < 1 || !input.settings.enabled || input.mixed) return { action: "remove", removeIds: ids }
   const credited = input.credits.reduce((sum, line) => sum + amountOf(line.amount), 0)
   if (input.credits.length === 1 && carried <= room && credited <= before) return { action: "keep" }
   const points = Math.min(room, carried)
@@ -103,6 +105,14 @@ export function loyaltyCreditPlan(input: {
     ? { action: "cap", points, line: first, removeIds: ids }
     : { action: "remove", removeIds: ids }
 }
+
+/**
+ * THE POINTS ON THE CART CANNOT BE TAKEN AS THEY STAND: they come off, and can be put on again. The storefront finds the code in the
+ * message and says that, instead of sending the customer to look the cart over.
+ */
+export const LOYALTY_REFUSED_CODE = "loyalty_points_refused"
+export const loyaltyRefused = (message: string) => `${LOYALTY_REFUSED_CODE}: ${message}`
+export const LOYALTY_NO_BALANCE_MESSAGE = "Nincs elég hűségpontod ehhez a beváltáshoz."
 
 export const LOYALTY_OFF_MESSAGE = "A hűségpont-beváltás még nincs bekapcsolva."
 export const LOYALTY_LOGIN_MESSAGE = "A pontok beváltásához be kell jelentkezni."

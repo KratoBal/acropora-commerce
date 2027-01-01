@@ -1,5 +1,7 @@
 import { retrieveCustomer } from "@lib/data/customer"
+import { emailMegerositesreVar } from "@lib/data/email-megerosites"
 // TODO: Re-add Toaster component when needed
+import EmailMegerositesSav from "@modules/account/components/email-megerosites/sav"
 import AccountLayout from "@modules/account/templates/account-layout"
 import { Metadata } from "next"
 
@@ -26,9 +28,11 @@ export default async function AccountPageLayout({
     bejelentkezett vevonek szol.
   */
   if (!customer) return login
+  const megerositesreVar = await emailMegerositesreVar()
 
   return (
     <AccountLayout customer={customer}>
+      {megerositesreVar ? <EmailMegerositesSav /> : null}
       {dashboard}
       {/* TODO: Re-add Toaster component when needed */}
     </AccountLayout>

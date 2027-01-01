@@ -14,7 +14,12 @@ import { useParams } from "next/navigation"
 import React from "react"
 
 import { applyPromotions } from "@lib/data/cart"
-import { elesettKodok, kodElfelejt, kodMegjegyez } from "@lib/util/kupon-emlek"
+import {
+  elesettKodok,
+  emlekezettKodok,
+  kodElfelejt,
+  kodMegjegyez,
+} from "@lib/util/kupon-emlek"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import Trash from "@modules/common/icons/trash"
@@ -40,9 +45,27 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
   const t = useTranslateFor(localeOf(countryCode))
   const [isOpen, setIsOpen] = React.useState(false)
   const [errorMessage, setErrorMessage] = React.useState("")
-  const [pendingMessage, setPendingMessage] = React.useState("")
 
   const { promotions = [] } = cart
+  const kosaronKodok = promotions
+    .map((p) => p.code)
+    .filter((c): c is string => typeof c === "string")
+  /**
+   * A MEGJEGYZETT, DE A KOSARON NEM ALLO KOD (6eae0893): a "kodot megjegyeztuk" mondat NEM tarolt szoveg, hanem abbol
+   * kovetkezik, hogy van-e ilyen kod. Igy eltunik, amint a kod a kosarra kerul (a szallitasi mod valasztasa utan a penztar
+   * ujra megprobalja), es visszajon, ha a kovetkezo mod megint leveszi; ujratoltes utan is all.
+   */
+  const [megjegyzett, setMegjegyzett] = React.useState<string[]>([])
+  const kosaronKulcs = kosaronKodok.join("|")
+  React.useEffect(() => {
+    setMegjegyzett(emlekezettKodok(sessionTarolo(), cart.id))
+  }, [cart.id, kosaronKulcs])
+  const fuggoben = elesettKodok(megjegyzett, kosaronKodok)
+  /** A fuggoben allo kod elvetese: a kosaron nincs mit levenni, csak a megjegyzesbol kerul ki. */
+  const elvet = (code: string) => {
+    kodElfelejt(sessionTarolo(), cart.id, code)
+    setMegjegyzett(emlekezettKodok(sessionTarolo(), cart.id))
+  }
   /**
    * A LEVETEL IS ADHAT HIBAT, ES AZT IS KI KELL IRNI.
    *
@@ -52,9 +75,9 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
    */
   const removePromotionCode = async (code: string) => {
     setErrorMessage("")
-    setPendingMessage("")
     // a levett kódot a megjegyzés sem hozza vissza a szállítási mód váltásakor
     kodElfelejt(sessionTarolo(), cart.id, code)
+    setMegjegyzett(emlekezettKodok(sessionTarolo(), cart.id))
 
     const validPromotions = promotions.filter(
       (promotion) => promotion.code !== code,
@@ -88,7 +111,6 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
     let beirt = code.toString().trim()
     if (!beirt) return
 
-    setPendingMessage("")
     let eredmeny = await applyPromotions([...meglevok, beirt])
     // A webshop a kódot betűre pontosan keresi, az OS pedig nagybetűvel veszi fel: a kisbetűvel beírt jó kód "nem érvényes"
     // volt. Előbb a beírt alak megy (egy máshol, kisbetűvel felvett kód is működjön), csak az elutasítás után a nagybetűs.
@@ -106,11 +128,12 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
       // szállítási módra nem szóló, vagy a mód előtt beírt szállítási kupont) hiba nélkül eldobja. A kódot ilyenkor is
       // megjegyezzük, és a vevő ezt meg is tudja: a szállítási mód választása után a pénztár újra megpróbálja.
       kodMegjegyez(sessionTarolo(), cart.id, beirt)
+      // ha a kosar nem valtozott (a kod azonnal leesett), a fenti hatas nem fut le ujra: itt olvassuk
       if (
         eredmeny.elfogadva &&
         elesettKodok([beirt], eredmeny.elfogadva).length > 0
       )
-        setPendingMessage(t("cartPage.discountPending"))
+        setMegjegyzett(emlekezettKodok(sessionTarolo(), cart.id))
     }
 
     if (input) {
@@ -160,16 +183,26 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
                 error={errorMessage}
                 data-testid="discount-error-message"
               />
-              {pendingMessage && (
-                <p
-                  className="pt-2 text-small text-tk-muted"
-                  data-testid="discount-pending-message"
-                >
-                  {pendingMessage}
-                </p>
-              )}
             </>
           )}
+          {/* a nyitott mezon kivul: ujratoltes utan a mezo csukva all, a megjegyzett kodrol akkor is tudni kell */}
+          {fuggoben.map((code) => (
+            <p
+              key={code}
+              className="pt-2 text-small text-tk-muted"
+              data-testid="discount-pending-message"
+            >
+              {t("cartPage.discountPending", { code })}{" "}
+              <button
+                type="button"
+                className={`inline-flex min-h-[var(--touch)] items-center ${LINK}`}
+                onClick={() => elvet(code)}
+                data-testid="discount-pending-drop"
+              >
+                {t("cartPage.discountPendingDrop")}
+              </button>
+            </p>
+          ))}
         </form>
 
         {promotions.length > 0 && (

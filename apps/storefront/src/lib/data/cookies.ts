@@ -106,9 +106,27 @@ const biztositsCacheAzonositot = (
   )
 }
 
+/** Whose sign-in a token is. Read, not checked: it decides only about this browser's own cookies. */
+const kieABelepes = (token: string | undefined): string | null => {
+  try {
+    const { actor_id } = JSON.parse(
+      Buffer.from(token!.split(".")[1], "base64url").toString("utf8"),
+    )
+    return typeof actor_id === "string" && actor_id ? actor_id : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Keeps the sign-in. ANOTHER customer's over one that was never signed out (it ended by itself, see `retrieveCustomer`) starts with a cart
+ * of its own, as after a sign-out.
+ */
 export const setAuthToken = async (token: string) => {
   const cookies = await nextCookies()
   biztositsCacheAzonositot(cookies)
+  const elozo = kieABelepes(cookies.get("_medusa_jwt")?.value)
+  if (elozo && elozo !== kieABelepes(token)) await removeCartId()
   cookies.set("_medusa_jwt", token, {
     maxAge: 60 * 60 * 24 * 7,
     httpOnly: true,
@@ -140,10 +158,9 @@ export type PendingCustomer = {
   metadata?: Record<string, unknown>
 }
 
-// During the email verification flow the customer record isn't created until
-// the customer verifies their email and logs in. We temporarily persist the
-// extra signup fields in a cookie so they survive the customer leaving to open
-// their inbox, and read them back when creating the customer at login.
+// The customer record is created at the first login, not by the registration
+// itself. The extra signup fields wait in a cookie until then, so an
+// interrupted sign-up is finished by the next login.
 export const setPendingCustomer = async (customer: PendingCustomer) => {
   const cookies = await nextCookies()
   cookies.set("_medusa_pending_customer", JSON.stringify(customer), {
@@ -211,18 +228,29 @@ export const removeCartId = async () => {
 const PENZTAR_UZENET_SUTI = "_acropora_penztar_uzenet"
 export type PenztarUzenetFajta =
   | "elengedve"
+  | "elengedveKeves"
   | "sikertelen"
   | "leadva"
   | "visszakerult"
   | "masikKosar"
   | "masikKosarLevelNelkul"
+  | "masholNemSikerult"
+  | "masholElengedve"
+  | "masholEllenorzes"
+  | "arValtozott"
+
+/** In the place of the cart's id, for a browser that holds no cart. */
+export const NINCS_KOSAR = "nincs"
 
 export const setPenztarUzenet = async (
   kosarId: string,
   fajta: PenztarUzenetFajta,
+  /** the product named by the sentence (`elengedveKeves`); encoded, so it cannot hold the separator */
+  nev?: string,
 ) => {
   const cookies = await nextCookies()
-  cookies.set(PENZTAR_UZENET_SUTI, `${kosarId}:${fajta}`, {
+  const ertek = `${kosarId}:${fajta}${nev ? `:${encodeURIComponent(nev)}` : ""}`
+  cookies.set(PENZTAR_UZENET_SUTI, ertek, {
     maxAge: 60 * 10,
     httpOnly: true,
     sameSite: "lax",
@@ -239,13 +267,34 @@ export const getPenztarUzenet = async (
   )
   return kosar === kosarId &&
     (fajta === "elengedve" ||
+      fajta === "elengedveKeves" ||
       fajta === "sikertelen" ||
       fajta === "leadva" ||
       fajta === "visszakerult" ||
       fajta === "masikKosar" ||
-      fajta === "masikKosarLevelNelkul")
+      fajta === "masikKosarLevelNelkul" ||
+      fajta === "masholNemSikerult" ||
+      fajta === "masholElengedve" ||
+      fajta === "masholEllenorzes" ||
+      fajta === "arValtozott")
     ? fajta
     : null
+}
+
+/** The product name a message of this cart carries, or null: an unreadable value names nothing. */
+export const getPenztarUzenetNev = async (
+  kosarId: string,
+): Promise<string | null> => {
+  const cookies = await nextCookies()
+  const [kosar, , nev] = (cookies.get(PENZTAR_UZENET_SUTI)?.value ?? "").split(
+    ":",
+  )
+  if (kosar !== kosarId || !nev) return null
+  try {
+    return decodeURIComponent(nev)
+  } catch {
+    return null
+  }
 }
 
 // only when there is one: writing a cookie in an action redraws the page

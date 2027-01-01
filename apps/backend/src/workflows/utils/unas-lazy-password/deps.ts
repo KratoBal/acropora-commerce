@@ -3,6 +3,7 @@ import { createHash } from "node:crypto"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { MedusaError, Modules } from "@medusajs/framework/utils"
 
+import { addressConfirmed } from "../customer-address/known-address"
 import type { ImportedCustomer, LazyPasswordDeps } from "./lazy-password"
 import { checkUnasPassword, osUnasLoginConfig } from "./os-check"
 
@@ -28,6 +29,15 @@ export const isPlaceholderIdentity = (identity: ProviderIdentity): boolean => {
   const fingerprint = hashFingerprint(identity)
   return typeof mark === "string" && !!fingerprint && mark === fingerprint
 }
+
+/**
+ * Whether nobody signs in with an identity: it names no living customer (a deleted one is not `living`) and no other actor. Medusa writes the
+ * actor as `<type>_id`, so any other filled entry of that shape is an owner.
+ */
+export const isOwnerlessIdentity = (metadata: Record<string, unknown> | null | undefined, living: (customerId: string) => boolean): boolean =>
+  !Object.entries(metadata ?? {}).some(
+    ([key, value]) => key.endsWith("_id") && !!value && (key !== "customer_id" || (typeof value === "string" && living(value)))
+  )
 
 /**
  * The lazy transfer's reads and writes against the Medusa customer and auth modules, and the OS check. An imported customer is an
@@ -60,10 +70,22 @@ export const lazyPasswordDeps = (scope: MedusaContainer, env: NodeJS.ProcessEnv 
       }
       return out
     },
+    confirmedAccount: async (emailLower) => {
+      const [row, second] = (await customers.listCustomers(
+        { email: emailLower, has_account: true },
+        { select: ["id", "email", "metadata"], take: 2 }
+      )) as unknown as { id: string; email: string; metadata: Record<string, unknown> | null }[]
+      if (!row || second || typeof row.metadata?.unas_customer_id === "string") return null
+      return (await addressConfirmed(scope, row)) ? { id: row.id } : null
+    },
     passwordIdentity: async (entityId) => {
       const identity = await providerIdentityOf(entityId)
       if (!identity?.auth_identity) return null
-      return { placeholder: isPlaceholderIdentity(identity) }
+      const { id, app_metadata } = identity.auth_identity
+      const customerId = app_metadata?.customer_id
+      // a deleted customer is not listed
+      const customer = typeof customerId === "string" ? await customers.listCustomers({ id: customerId }, { select: ["id"], take: 1 }) : []
+      return { id, placeholder: isPlaceholderIdentity(identity), ownerless: isOwnerlessIdentity(app_metadata, () => customer.length > 0) }
     },
     checkUnas: (username, password) => checkUnasPassword(osUnasLoginConfig(env), username, password),
     createIdentity: async (entityId, password, customerId, placeholder) => {
@@ -81,7 +103,14 @@ export const lazyPasswordDeps = (scope: MedusaContainer, env: NodeJS.ProcessEnv 
       if (!result.success) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "the placeholder's password could not be replaced")
       const identity = await providerIdentityOf(entityId)
       if (!identity?.auth_identity) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "the placeholder identity is gone")
-      await auth.updateAuthIdentities({ id: identity.auth_identity.id, app_metadata: { customer_id: customerId } })
+      // the module MERGES what it is given: without the null the old mark would stay, and Medusa's deletion reads any other entry as another owner
+      await auth.updateAuthIdentities({
+        id: identity.auth_identity.id,
+        app_metadata: { customer_id: customerId, unas_placeholder: null },
+      })
+    },
+    deleteIdentity: async (id) => {
+      await auth.deleteAuthIdentities([id])
     },
     markTransferred: async (customer, at) => {
       await customers.updateCustomers(customer.id, {

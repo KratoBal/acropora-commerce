@@ -32,6 +32,7 @@ const open = { customer_id: "cus_1", total: 25_000, credit_line_total: 10_000 }
 
 beforeEach(() => {
   process.env.LOYALTY_REDEMPTION_ENABLED = "true"
+  process.env.LOYALTY_WEB_REDEMPTION = "true"
   delete process.env.LOYALTY_POINT_VALUE_HUF
   delete process.env.LOYALTY_MIN_ORDER_HUF
   delete process.env.LOYALTY_MIN_POINTS
@@ -39,6 +40,7 @@ beforeEach(() => {
 })
 afterAll(() => {
   delete process.env.LOYALTY_REDEMPTION_ENABLED
+  delete process.env.LOYALTY_WEB_REDEMPTION
 })
 
 describe("redeemCartLoyalty", () => {
@@ -59,16 +61,16 @@ describe("redeemCartLoyalty", () => {
     expect(redeemPoints).not.toHaveBeenCalled()
   })
 
-  it("refuses when the redemption was switched off after the credit was made", async () => {
-    process.env.LOYALTY_REDEMPTION_ENABLED = "false"
+  it.each(["LOYALTY_REDEMPTION_ENABLED", "LOYALTY_WEB_REDEMPTION"])("refuses when %s was switched off after the credit was made", async (name) => {
+    process.env[name] = "false"
     const { redeemPoints, container: c } = container(open)
-    await expect(redeemCartLoyalty({ id: "cart_1", credit_lines: [credit(10_000)] }, c)).rejects.toThrow(/nincs bekapcsolva/)
+    await expect(redeemCartLoyalty({ id: "cart_1", credit_lines: [credit(10_000)] }, c)).rejects.toThrow(/^loyalty_points_refused: .*nincs bekapcsolva/)
     expect(redeemPoints).not.toHaveBeenCalled()
   })
 
   it("refuses a credit that belongs to another customer than the cart's", async () => {
     const { redeemPoints, container: c } = container({ ...open, customer_id: "cus_other" })
-    await expect(redeemCartLoyalty({ id: "cart_1", credit_lines: [credit(10_000)] }, c)).rejects.toThrow(/nem ennek a kosárnak/)
+    await expect(redeemCartLoyalty({ id: "cart_1", credit_lines: [credit(10_000)] }, c)).rejects.toThrow(/^loyalty_points_refused: .*nem ennek a kosárnak/)
     expect(redeemPoints).not.toHaveBeenCalled()
   })
 
@@ -90,14 +92,14 @@ describe("redeemCartLoyalty", () => {
   it("refuses a cart under the order minimum, though the credit is there", async () => {
     // 20 000 before credits is under the 30 000 minimum
     const { redeemPoints, container: c } = container({ ...open, total: 10_000, credit_line_total: 10_000 })
-    await expect(redeemCartLoyalty({ id: "cart_1", credit_lines: [credit(10_000)] }, c)).rejects.toThrow(/fizethet pontból/)
+    await expect(redeemCartLoyalty({ id: "cart_1", credit_lines: [credit(10_000)] }, c)).rejects.toThrow(/^loyalty_points_refused: .*fizethet pontból/)
     expect(redeemPoints).not.toHaveBeenCalled()
   })
 
   it("refuses a share above the allowed percent", async () => {
     process.env.LOYALTY_MAX_PERCENT = "20"
     const { redeemPoints, container: c } = container(open)
-    await expect(redeemCartLoyalty({ id: "cart_1", credit_lines: [credit(10_000)] }, c)).rejects.toThrow(/fizethet pontból/)
+    await expect(redeemCartLoyalty({ id: "cart_1", credit_lines: [credit(10_000)] }, c)).rejects.toThrow(/^loyalty_points_refused: .*fizethet pontból/)
     expect(redeemPoints).not.toHaveBeenCalled()
   })
 
@@ -118,7 +120,7 @@ describe("redeemCartLoyalty", () => {
   it("refuses points and a gift card on one cart, before touching the ledger", async () => {
     const gift = { id: "cl_g", amount: 1_000, reference: "gift_card", reference_id: "gc", metadata: {} }
     const { redeemPoints, container: c } = container(open)
-    await expect(redeemCartLoyalty({ id: "cart_1", credit_lines: [credit(10_000), gift] }, c)).rejects.toThrow(/Ajándékkártyával együtt/)
+    await expect(redeemCartLoyalty({ id: "cart_1", credit_lines: [credit(10_000), gift] }, c)).rejects.toThrow(/^loyalty_points_refused: Ajándékkártyával együtt/)
     expect(redeemPoints).not.toHaveBeenCalled()
   })
 

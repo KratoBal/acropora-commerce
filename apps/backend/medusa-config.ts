@@ -10,6 +10,7 @@ import { testMailModules, webshopMailModules } from "./src/workflows/utils/websh
 import { STORE_RELATIONS_LIMIT } from "./src/api/store-relations-limit"
 import { logLegalGateMode } from "./src/workflows/utils/legal-documents"
 import { applyInputLimits } from "./src/input-limits"
+import { adminDoorProblem } from "./src/api/admin-door"
 
 // Input limits of Medusa's query parser, set before its API is loaded (src/input-limits.ts).
 applyInputLimits()
@@ -19,6 +20,8 @@ loadEnv(process.env.NODE_ENV || "development", process.cwd())
 // Says which legal gate mode is in force, and loudly why "test" was refused. It only logs: this file
 // is loaded by `medusa build` too, and a throw here would break the image build.
 logLegalGateMode()
+const doorProblem = adminDoorProblem(process.env)
+if (doorProblem) console.warn(doorProblem)
 
 module.exports = defineConfig({
   projectConfig: {
@@ -29,6 +32,10 @@ module.exports = defineConfig({
       },
     },
     redisUrl: process.env.REDIS_URL,
+    // THE ADMIN STAYS SIGNED IN WHILE IT IS USED (Balázs, 2026-12-31). Medusa's default is a 10 hour cookie that no request renews,
+    // so the browser drops it whatever the server keeps. Rolling: every request with a session sends it again, for 30 days. A visitor
+    // without a session gets none, and a customer's sign-in still ends with its token (`refuse-stale-sign-in.ts`).
+    sessionOptions: { rolling: true, ttl: 30 * 24 * 60 * 60 * 1000 },
     workerMode:
       (process.env.MEDUSA_WORKER_MODE as
         | "shared"
@@ -144,7 +151,8 @@ module.exports = defineConfig({
       options: {
         providers: [
           {
-            resolve: "@medusajs/medusa/file-local",
+            // the local provider, with the exports outside the served folder
+            resolve: "./src/modules/shop-files",
             id: "local",
             options: {
               backend_url: process.env.MEDUSA_FILE_BACKEND_URL,

@@ -23,7 +23,7 @@ import { whoIsAsking } from "./who-is-asking"
  * address, and a per-IP limit would be one limit for the whole shop. The key
  * is the thing under attack instead: the e-mail address for sign-in and
  * sign-up, the cart for a code. A direct caller guessing across many accounts
- * is held by the overall cap.
+ * is held by its own count (direct-caller-limits.ts).
  *
  * THE PRICE OF A PER-ACCOUNT LIMIT, stated: someone who keeps sending wrong
  * tries for an address can keep that address from signing in for the window.
@@ -35,8 +35,9 @@ import { whoIsAsking } from "./who-is-asking"
  * wrong sign-ins to invented addresses would stop EVERY customer from signing
  * in for the window, and could keep it up for almost nothing. So crossing the
  * ceiling writes one warning line per window and lets the request through;
- * the per-address limit still holds, and spraying across many addresses is
- * the proxy's job (an IP-based limit at Traefik, outside this repo).
+ * the per-address limit still holds, and one caller across many addresses is
+ * counted by caller: a visitor in the storefront, a direct caller here
+ * (direct-caller-limits.ts).
  *
  * A DISCOUNT CODE is counted three ways (card bfd9d55d): per cart, per caller (the customer, or the visitor the storefront
  * forwards), and per source address, on every route that takes a code: creating a cart, updating it and the promotions

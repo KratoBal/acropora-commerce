@@ -6,14 +6,20 @@
  * A FORRASOK, MODONKENT:
  *  - atvetel / fizetesi mod parositas: a `shipping_payment_rule` tabla MOSTANI sorai, a backendtol (`/store/shipping-lines` `payment_roles`, `loadShippingRolePayments`; barracuda 71866): az Admin valtoztatasa az oldalon is megjelenik, a lap
  *    nem tart szamon sajat listat. Kiindulo allapot (SHIPPING_PAYMENT_RULE_SEED): bolti atvetel = kartya, fizetes az uzletben, elore utalas (nincs utanvet); GLS, Foxpost, nehez aru = kartya, utanvet, elore utalas. Ami nincs a valaszban, azt az oldal nem allitja
- *    (nincs fizetesi-mod sor, nincs mod-leiras). Az MPL-modok meg nincsenek kinalva, azokat az oldal nem emliti.
+ *    (nincs fizetesi-mod sor, nincs mod-leiras). Az MPL csomagautomata zarva van, azt az oldal nem emliti.
  *  - bankkartya online: a Stripe (Balazs: "CSAK Stripe, a SimplePay kikerul", 2026-10-27, msg 1556600276499308556); az elfogadott kartyak a lablec fizetesi logoi (Google Pay, Apple Pay, Mastercard, Maestro, Visa).
  *  - fizetes az uzletben: a regi oldal szovege ("Keszpenzzel vagy bankkartyaval uzletunkben").
  *  - elore utalas: Balazs, 2026-10-06 16:31 UTC ("Elore utalas kell. Leadja a rendelest es mi kuldjuk neki gombbal a dijbekerot"), kartya bb3a6bd5.
  *  - utanvet: a regi oldal szovege a fizetesi helyekrol (GLS futar, GLS csomagpont, Foxpost automata); a GLS csomagpontnal a fizetes modja a valasztott pont szerint valtozik (acrobot 85097); a felar a `cash_on_delivery_fee_huf` beallitas.
  *  - vegyes kosar: a kosar sajat mondata (`cartPage.splitPayNone`, a ketto-rendeles tajekoztato).
  */
-export type AtvetelSzerep = "PICKUP" | "GLS_NORMAL" | "FOXPOST" | "GLS_HEAVY"
+export type AtvetelSzerep =
+  | "PICKUP"
+  | "GLS_NORMAL"
+  | "FOXPOST"
+  | "GLS_HEAVY"
+  | "MPL_HOME"
+  | "MPL_POSTAPONT"
 export type FizetesKulcs = "kartya" | "uzlet" | "utalas" | "utanvet"
 
 export type AtvetelFizetes = {
@@ -58,6 +64,15 @@ export const ATVETELI_MODOK: readonly AtvetelFizetes[] = [
   {
     szerep: "GLS_HEAVY",
     nev: "Nehéz áru GLS-szel (nagy súlyú termékek)",
+  },
+  // the payment methods come from the rule table, as for every row
+  {
+    szerep: "MPL_HOME",
+    nev: "MPL házhozszállítás",
+  },
+  {
+    szerep: "MPL_POSTAPONT",
+    nev: "Átvétel postán vagy MPL Postaponton",
   },
 ]
 

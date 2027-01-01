@@ -102,6 +102,31 @@ describe("a fizetési oldal kerete", () => {
     expect(screen.queryByText("Rendelési adatok")).toBeNull()
   })
 
+  it.each([
+    ["loyalty_points", 0, "Nincs mit fizetned."],
+    ["gift_card", 0, "Nincs mit fizetned."],
+    ["loyalty_points", 7500, "Válaszd ki a fizetési módot."],
+  ])(
+    "a bevezető mondat %s jóváírással, %d Ft fizetendővel",
+    async (reference, total, eleje) => {
+      const jovairt = {
+        ...(kosar as object),
+        total,
+        credit_lines: [{ id: "cl", amount: 12500, reference }],
+      } as never
+      render(
+        await szerverFa(
+          await FizetesiOldal({ cart: jovairt, countryCode: "hu" }),
+        ),
+      )
+      expect(
+        screen
+          .getByText(/már rögzítve vannak\.$/)
+          .textContent!.startsWith(eleje),
+      ).toBe(true)
+    },
+  )
+
   it("a két rendelés sávja a megrendelés gomb helye KÖZVETLEN FÖLÖTT áll", async () => {
     osztaly = { split_line_ids: ["elo"] }
     render(

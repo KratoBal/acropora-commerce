@@ -1,7 +1,14 @@
 import { readFileSync } from "fs"
 import { join } from "path"
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react"
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const applyPromotions = vi.fn()
@@ -292,5 +299,73 @@ describe("a kisbetűvel beírt kód", () => {
       expect(screen.getByTestId("discount-error-message")).toBeTruthy(),
     )
     expect(applyPromotions).toHaveBeenCalledTimes(1)
+  })
+})
+
+/**
+ * A "KODOT MEGJEGYEZTUK" MONDAT (6eae0893, az eles penztarban latva 2027-01-01): a szallitasi mod elott beirt szallitasi
+ * kuponnal helyes, de a pontvalasztas utan a kod a kosaron all, es a mondat mellette maradt. PIROSIT: ha a mondat a kosaron
+ * allo kod mellett latszik; ha a kod ujbol leesik es nem jon vissza; ha ujratoltes utan elvesz.
+ */
+describe("a megjegyzett, de most nem érvényesíthető kód mondata", () => {
+  const MONDAT = /^PROBAKOD: a kódot megjegyeztük/
+  const rajta = [{ id: "promo_1", code: "PROBAKOD" }]
+  const mondat = () => screen.queryByTestId("discount-pending-message")
+
+  const bekuld = async (view: ReturnType<typeof render>) => {
+    applyPromotions.mockResolvedValue({ ok: true, elfogadva: [] })
+    screen.getByTestId("add-discount-button").click()
+    const mezo = await screen.findByTestId("discount-input")
+    ;(mezo as HTMLInputElement).value = "PROBAKOD"
+    ;(mezo.closest("form") as HTMLFormElement).requestSubmit()
+    await waitFor(() => expect(mondat()?.textContent).toMatch(MONDAT))
+    return view
+  }
+
+  it("eltűnik, amint a kód a kosáron van, és visszajön, ha a kosárról újra lekerül", async () => {
+    const view = await bekuld(render(<DiscountCode cart={kosar()} />))
+
+    view.rerender(<DiscountCode cart={kosar(rajta)} />)
+    expect(mondat()).toBeNull()
+
+    view.rerender(<DiscountCode cart={kosar()} />)
+    await waitFor(() => expect(mondat()?.textContent).toMatch(MONDAT))
+  })
+
+  it("újratöltés után is áll, csukott mező mellett is", async () => {
+    const view = await bekuld(render(<DiscountCode cart={kosar()} />))
+    view.unmount()
+
+    render(<DiscountCode cart={kosar()} />)
+    await waitFor(() => expect(mondat()?.textContent).toMatch(MONDAT))
+    expect(screen.queryByTestId("discount-input")).toBeNull()
+  })
+
+  it("egy rossz második kódnál is az elsőt nevezi meg; az „Elvetem” után nincs mondat, és nem is jön vissza", async () => {
+    const view = await bekuld(render(<DiscountCode cart={kosar()} />))
+
+    applyPromotions.mockResolvedValue({
+      ok: false,
+      kod: "cartPage.discountInvalid",
+    })
+    const mezo = screen.getByTestId("discount-input") as HTMLInputElement
+    mezo.value = "ROSSZKOD"
+    ;(mezo.closest("form") as HTMLFormElement).requestSubmit()
+    await screen.findByText(/nem érvényes/)
+    expect(mondat()?.textContent).toMatch(MONDAT)
+    expect(mondat()?.textContent).not.toMatch(/ROSSZKOD/)
+
+    fireEvent.click(screen.getByTestId("discount-pending-drop"))
+    expect(mondat()).toBeNull()
+    view.unmount()
+    render(<DiscountCode cart={kosar()} />)
+    await act(async () => undefined)
+    expect(mondat()).toBeNull()
+  })
+
+  it("megjegyzett kód nélkül nincs mondat", async () => {
+    render(<DiscountCode cart={kosar()} />)
+    await act(async () => undefined)
+    expect(mondat()).toBeNull()
   })
 })

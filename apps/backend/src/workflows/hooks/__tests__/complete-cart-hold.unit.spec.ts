@@ -5,6 +5,7 @@
  */
 let completeValidate: undefined | ((...a: any[]) => any)
 
+jest.mock("../../utils/sold-lines-of-cart", () => ({ assertProductsInStock: async () => undefined }))
 jest.mock("@medusajs/medusa/core-flows", () => ({
   completeCartWorkflow: { hooks: { validate: (fn: any) => (completeValidate = fn) } },
 }))

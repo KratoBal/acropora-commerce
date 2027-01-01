@@ -175,6 +175,15 @@ describe("startLinkSession", () => {
   })
 })
 
+describe("a link for less than a card can pay", () => {
+  it("starts no payment, and says why with its own code", async () => {
+    const { ops, log } = opsFor(plainPair(linked({ amount: 100 })), { col_ship: collection("col_ship", 100) })
+    const error = await startLinkSession(tokenFor({ amount: 100 }), ops, SECRET, NOW).catch((caught) => caught)
+    expect([error.type, error.code]).toEqual([MedusaError.Types.CONFLICT, "payment_below_card_minimum"])
+    expect(log).toEqual([])
+  })
+})
+
 /**
  * EVERY CUSTOMER-FACING REFUSAL CARRIES A CODE (t-20261203-backend-4xx-kod): the storefront picks its dictionary sentence, in the
  * customer's language, by the code, and falls back to a plain "could not" line for one it does not know. What must fail: a refusal

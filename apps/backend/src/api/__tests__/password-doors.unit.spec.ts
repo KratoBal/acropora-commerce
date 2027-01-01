@@ -15,7 +15,9 @@ import { ApiLoader } from "@medusajs/framework/http"
 import { defineConfig } from "@medusajs/framework/utils"
 import express from "express"
 
+import { CUSTOMER_DOOR_HEADER, CUSTOMER_DOOR_LABEL, DIRECT_CALLER_LIMITS } from "../direct-caller-limits"
 import middlewares from "../middlewares"
+import { signStorefrontCall } from "../storefront-call"
 
 const SECRET = "s".repeat(40)
 const RIGHT = "the-right-password"
@@ -270,6 +272,59 @@ describe("the customer's door", () => {
   })
 })
 
+describe("the two doors", () => {
+  it("answer alike", async () => {
+    await addIdentity("csak-vevo@example.test", { customer_id: "cus_only" })
+    const wrong = await signIn("/auth/user/emailpass", "csak-vevo@example.test", "wrong-password")
+    expect(wrong.status).toBe(401)
+    expect(await signIn("/auth/user/emailpass", "csak-vevo@example.test", RIGHT)).toEqual(wrong)
+    expect((await signIn("/auth/customer/emailpass", "csak-vevo@example.test", RIGHT)).status).toBe(200)
+  })
+
+  it("an address on both sides signs in at both", async () => {
+    await addIdentity("ketto@example.test", { user_id: "user_two", customer_id: "cus_two" })
+    const answer = await signIn("/auth/user/emailpass", "ketto@example.test", RIGHT)
+    expect(answer.status).toBe(200)
+    expect(claimsOf(answer)).toMatchObject({ actor_type: "user", actor_id: "user_two" })
+  })
+})
+
+describe("a direct caller is counted by its own address", () => {
+  const signed = () => ({
+    [CUSTOMER_DOOR_HEADER]: signStorefrontCall(CUSTOMER_DOOR_LABEL, SECRET, Math.floor(Date.now() / 1000)),
+  })
+  const at = (url: string, email: string, headers: Record<string, string>, password = "wrong-password") =>
+    send("POST", url, url.endsWith("reset-password") ? { identifier: email } : { email, password }, headers).then((answer) => answer.status)
+
+  beforeAll(() => {
+    process.env.STOREFRONT_REVALIDATE_SECRET = SECRET
+  })
+  afterAll(() => {
+    delete process.env.STOREFRONT_REVALIDATE_SECRET
+  })
+
+  it("in one allowance, and a refused call takes none of the address's own tries", async () => {
+    const caller = { "x-real-ip": "198.51.100.30" }
+    const doors = ["/auth/customer/emailpass", "/auth/user/emailpass", "/auth/customer/emailpass/register", "/auth/customer/emailpass/reset-password"]
+    for (let i = 0; i < DIRECT_CALLER_LIMITS.short.max; i++) expect(await at(doors[i % 4]!, `sok-${i}@example.test`, caller)).not.toBe(429)
+    for (const door of [...doors, "/auth/user/emailpass/register"]) expect(await at(door, "utana@example.test", caller)).toBe(429)
+
+    await addIdentity("vedett@example.test", { customer_id: "cus_safe" })
+    for (let i = 0; i < 12; i++) expect(await at(doors[0]!, "vedett@example.test", caller)).toBe(429)
+    expect(await at(doors[0]!, "vedett@example.test", { "x-real-ip": "198.51.100.31" }, RIGHT)).toBe(200)
+    expect(await at(doors[0]!, "vedett@example.test", { ...caller, ...signed() }, RIGHT)).toBe(200)
+  })
+
+  it("a sign-in that succeeds is not counted", async () => {
+    const caller = { "x-real-ip": "198.51.100.40" }
+    for (let i = 0; i < DIRECT_CALLER_LIMITS.short.max + 5; i++) {
+      const [door, owner] = i % 2 ? ["user", { user_id: `user_${i}` }] : ["customer", { customer_id: `cus_${i}` }]
+      await addIdentity(`jo-${i}@example.test`, owner as Record<string, unknown>)
+      expect(await at(`/auth/${door}/emailpass`, `jo-${i}@example.test`, caller, RIGHT)).toBe(200)
+    }
+  })
+})
+
 describe("sign-up, reset and update are guarded on the same paths", () => {
   it.each([
     "/auth/customer/emailpass/register",
@@ -319,6 +374,43 @@ describe("sign-up, reset and update are guarded on the same paths", () => {
     const answer = await send("POST", `/auth/${actor}/%65mailpass/update`, { password: "rovid" }, { authorization: `Bearer ${token}` })
     expect(answer.status).toBe(400)
     expect(JSON.parse(answer.text).message).toContain("at least 10")
+  })
+})
+
+/*
+  ONE SPELLING OF AN ADDRESS. What must fail: a new password kept under the spelling it was typed in; a sign-in or a reset that misses it from another
+  spelling; an identity made earlier under a capital letter no longer signing in as it is typed.
+*/
+describe("one address, one spelling", () => {
+  it("a sign-up is kept in lower case, and any spelling signs in to it", async () => {
+    expect((await signIn("/auth/customer/emailpass/register", " Irasmod@Example.Test", RIGHT)).status).toBe(200)
+    expect([...identities.keys()].filter((key) => key.toLowerCase().includes("irasmod"))).toEqual(["irasmod@example.test"])
+    for (const typed of ["irasmod@example.test", "IRASMOD@example.test"]) expect((await signIn("/auth/customer/emailpass", typed, RIGHT)).status).toBe(200)
+    // a second sign-up under another spelling meets the first, and its other password makes no second one
+    expect((await signIn("/auth/customer/emailpass/register", "IRASMOD@example.test", "another-long-password")).status).toBe(401)
+    expect([...identities.keys()].filter((key) => key.toLowerCase().includes("irasmod"))).toHaveLength(1)
+  })
+
+  it("the admin's door keeps a sign-up in lower case too", async () => {
+    await signIn("/auth/user/emailpass/register", "Masik.Irasmod@Example.test", RIGHT)
+    expect(identities.has("masik.irasmod@example.test")).toBe(true)
+  })
+
+  it("one made earlier under a capital letter still signs in as it is typed", async () => {
+    await addIdentity("Regi@Example.test", { customer_id: "cus_regi" })
+    expect((await signIn("/auth/customer/emailpass", "Regi@Example.test", RIGHT)).status).toBe(200)
+  })
+})
+
+describe("Medusa's own address verification", () => {
+  it.each([
+    ["POST", "/auth/verification/request"],
+    ["POST", "/auth/verification/confirm"],
+    ["GET", "/auth/verification/request"],
+    ["POST", "/AUTH/Verification/request/"],
+  ])("%s %s is closed", async (method, url) => {
+    const answer = await send(method, url, { entity_id: ADMIN, code: "x" })
+    expect(answer).toEqual({ status: 404, text: JSON.stringify({ type: "not_found", message: "Not found" }) })
   })
 })
 

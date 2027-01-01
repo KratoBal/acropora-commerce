@@ -1,4 +1,5 @@
 import { type AttentionOperations, attentionOperations, computeAttention } from "../order-attention"
+import { CLOSED_LOOK_BACK_DAYS } from "../order-attention"
 import { ALERT_AFTER_MINUTES } from "../pickup-retry"
 
 /**
@@ -17,6 +18,7 @@ const ops = (parts: Partial<AttentionOperations>): AttentionOperations => ({
   stuckPickups: async () => [],
   orderOfCart: async () => null,
   closedWithLivePickup: async () => [],
+  failedRefunds: async () => [],
   ...parts,
 })
 
@@ -44,6 +46,43 @@ describe("the attention list", () => {
         parent_canceled: false,
       },
     ])
+  })
+
+  // card 909d3764. RED when: a live order's failed refund is seen by nobody, or without its amount, Stripe's id, or how it may be sent again
+  it("lists a live order's card refund the bank sent back, each one, until a person settles it: no day ends it (card a8daad20)", async () => {
+    const note = (refund: string, minutes: number, shared: boolean) => ({
+      refund_id: refund,
+      stripe_id: `re_${refund}`,
+      payment_id: "pay_1",
+      amount: 3000,
+      shared,
+      at: minutesAgo(minutes).toISOString(),
+    })
+    const items = await computeAttention(
+      ops({
+        failedRefunds: async () => [
+          { order_id: "order_1", display_id: 57, notes: [note("a", 5, false), note("b", 90, true), { ...note("old", CLOSED_LOOK_BACK_DAYS * 24 * 60 + 1, false), covered: true }, { ...note("done", 3, false), settled: { how: "transferred" as const, amount: 3000, at: "t", by: "Kati", reason: "r" } }] },
+        ],
+      }),
+      NOW
+    )
+    expect(items.map((item) => item.card_refund)).toEqual([
+      { amount: 3000, stripe_refund_id: "re_old", shared: false, refund_id: "old", covered: true },
+      { amount: 3000, stripe_refund_id: "re_b", shared: true, refund_id: "b", covered: undefined },
+      { amount: 3000, stripe_refund_id: "re_a", shared: false, refund_id: "a", covered: undefined },
+    ])
+    expect(items[2]).toEqual({
+      kind: "card_refund_sent_back",
+      order_id: "order_1",
+      display_id: 57,
+      parent_cart_id: null,
+      pickup_cart_id: null,
+      since: minutesAgo(5).toISOString(),
+      minutes: 5,
+      retry_stopped: null,
+      parent_canceled: false,
+      card_refund: { amount: 3000, stripe_refund_id: "re_a", shared: false, refund_id: "a", covered: undefined },
+    })
   })
 
   it("says that the shipped order of a listed entry is called off", async () => {
@@ -123,7 +162,7 @@ describe("the attention list", () => {
   })
 
   it("is a read: the operations offer no way to write", () => {
-    expect(Object.keys(ops({})).sort()).toEqual(["closedWithLivePickup", "orderOfCart", "stuckPickups"])
+    expect(Object.keys(ops({})).sort()).toEqual(["closedWithLivePickup", "failedRefunds", "orderOfCart", "stuckPickups"])
   })
 })
 

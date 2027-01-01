@@ -12,7 +12,9 @@ import {
   rejoinAndClearSharedSplit,
   chooseCardPayment,
   completeSplitCart,
-  startCardPayment,
+  startCardPayment as startCard,
+  type CardStartConfig,
+  type SharedPaymentOperations,
   pickupCartMetadata,
   sessionStartFacts,
 } from "../split-completion"
@@ -257,6 +259,19 @@ const config = {
   onlineCardProviderIds: [STRIPE],
 }
 const CARD = { providerId: STRIPE, share: STRIPE_SHARE }
+
+/** The whole cart's total, both halves when it is split: what an up to date page shows beside the button. */
+const pageTotal = async (cartId: string, ops: SharedPaymentOperations) => {
+  const linked = (await ops.loadCart(cartId))?.metadata?.[PICKUP_CART_METADATA_KEY] as string | undefined
+  return (await ops.cartTotal(cartId)) + (linked ? await ops.cartTotal(linked) : 0)
+}
+
+/** The card start of a customer whose page is up to date, unless the test says what the page showed. */
+const startCardPayment = async (
+  cartId: string,
+  ops: SharedPaymentOperations,
+  config: Omit<CardStartConfig, "seenTotal"> & { seenTotal?: number | null }
+) => startCard(cartId, ops, { seenTotal: await pageTotal(cartId, ops), ...config })
 
 const vegyes = () =>
   makeShop(
@@ -680,6 +695,16 @@ describe("starting one card payment for a mixed cart", () => {
       startCardPayment("cart_1", shop.ops, { ...CARD, allowSplit: false })
     ).rejects.toThrow("does not pay a cart with pickup-only items yet")
     expect(shop.log).toEqual([])
+    expect(shop.carts.get("cart_1")!.items).toHaveLength(2)
+  })
+
+  // a gift card can leave less than a card can pay: no intent, and the cart is not split (card 653aa9cd)
+  it("under the card minimum nothing moves and no payment starts", async () => {
+    const shop = vegyes()
+    shop.ops.cartTotal = async () => 100
+
+    await expect(startCardPayment("cart_1", shop.ops, CARD)).rejects.toThrow("175 Ft alatt")
+    expect(shop.log.filter((step) => !step.startsWith("dropCashOnDeliveryFee"))).toEqual([])
     expect(shop.carts.get("cart_1")!.items).toHaveLength(2)
   })
 
@@ -1254,6 +1279,76 @@ describe("the prices at the moment of placing", () => {
     expect(started.client_secret).toBeTruthy()
     expect(shop.repriced).toEqual(["cart_1"])
     expect(shop.log.findIndex((entry) => entry.startsWith("startPayment"))).toBeGreaterThanOrEqual(0)
+  })
+})
+
+/**
+ * THE CUSTOMER PAYS WHAT THE PAGE SHOWED (card 6007ea6d; measured 2026-12-31: a page showing 59 980 Ft held 89 970 Ft, because the cart
+ * had changed on another device). What must fail: a payment started, a line moved or an order made for another total than the page's; a
+ * page that does not say its total let through to the card; a page showing the right total refused.
+ */
+describe("the total the page showed", () => {
+  const plain = () => makeShop([cart("cart_1", [line("l1", "v_eszkoz")])], {})
+
+  it.each([
+    ["less than the cart costs now", 4000],
+    ["more than the cart costs now", 9900],
+    ["not said at all", null],
+  ])("the card is not touched when the page's total is %s", async (_name, seenTotal) => {
+    const shop = plain()
+    await expect(startCardPayment("cart_1", shop.ops, { ...CARD, seenTotal })).rejects.toThrow(CART_PRICE_CHANGED_CODE)
+    expect(shop.log).toEqual(["dropCashOnDeliveryFee cart_1"])
+  })
+
+  it("a mixed cart is stopped before it is split, and starts for both halves together", async () => {
+    const shop = vegyes()
+    await expect(startCardPayment("cart_1", shop.ops, { ...CARD, seenTotal: 4950 })).rejects.toThrow(CART_PRICE_CHANGED_CODE)
+    expect(shop.carts.size).toBe(1)
+    expect(shop.log).toEqual(["dropCashOnDeliveryFee cart_1"])
+
+    expect((await startCardPayment("cart_1", shop.ops, { ...CARD, seenTotal: 21950 })).total).toBe(21950)
+    // again, now that it is split: the page still shows the whole cart
+    expect((await startCardPayment("cart_1", shop.ops, { ...CARD, seenTotal: 21950 })).total).toBe(21950)
+  })
+
+  it("a split that changes what is paid starts nothing, and the lines go back", async () => {
+    const shop = vegyes()
+    const real = shop.ops.cartTotal
+    shop.ops.cartTotal = async (id) => (await real(id)) + (shop.carts.size > 1 && id === "cart_1" ? 3500 : 0)
+
+    await expect(startCardPayment("cart_1", shop.ops, { ...CARD, seenTotal: 21950 })).rejects.toThrow(CART_PRICE_CHANGED_CODE)
+    expect(shop.log.filter((entry) => entry.startsWith("startPayment"))).toEqual([])
+    expect(shop.carts.get("cart_1")!.items.map((l) => l.variant_id).sort()).toEqual(["v_eszkoz", "v_korall"])
+  })
+
+  it("an order without a card is not made for another total either, and is made for the right one", async () => {
+    const shop = plain()
+    await expect(completeSplitCart("cart_1", shop.ops, { ...config, seenTotal: 4000 })).rejects.toThrow(CART_PRICE_CHANGED_CODE)
+    expect(shop.log).toEqual([])
+
+    expect((await completeSplitCart("cart_1", shop.ops, { ...config, seenTotal: 4950 })).order_ids).toHaveLength(1)
+  })
+
+  it("a mixed cart without a card is compared whole, before it is split and after", async () => {
+    const shop = vegyes()
+    await expect(completeSplitCart("cart_1", shop.ops, { ...config, seenTotal: 4950 })).rejects.toThrow(CART_PRICE_CHANGED_CODE)
+    expect(shop.carts.size).toBe(1)
+
+    // the lines cannot come back: the cart stays split, and the next press is for both halves
+    shop.failOn.add("complete cart_1")
+    shop.failOn.add("addLines cart_1 v_korall")
+    await completeSplitCart("cart_1", shop.ops, { ...config, seenTotal: 21950 }).catch(() => undefined)
+    shop.failOn.clear()
+    expect(shop.carts.get("cart_pickup_1")!.items).toHaveLength(1)
+    expect((await completeSplitCart("cart_1", shop.ops, { ...config, seenTotal: 21950 })).order_ids).toHaveLength(2)
+  })
+
+  it("a confirmed card, and a call nobody pressed a button for, are placed without the comparison", async () => {
+    const held = makeShop([cart("cart_1", [line("l1", "v_eszkoz")], { payment_provider_id: STRIPE })], {})
+    expect((await completeSplitCart("cart_1", held.ops, { ...config, seenTotal: 1 })).order_ids).toHaveLength(1)
+
+    const nobody = plain()
+    expect((await completeSplitCart("cart_1", nobody.ops, config)).order_ids).toHaveLength(1)
   })
 })
 

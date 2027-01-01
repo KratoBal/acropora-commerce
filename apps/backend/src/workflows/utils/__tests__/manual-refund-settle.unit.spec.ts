@@ -6,6 +6,7 @@ import { POST } from "../../../api/admin/order-manual-refund/[order_id]/settle/r
 import { AdminPostManualRefundSettle } from "../../../api/admin/order-manual-refund/validators"
 import middlewares from "../../../api/middlewares"
 import { GIVEN_BACK_METADATA_KEY } from "../cancel-on-unsuccessful-close"
+import { handSettledAmount } from "../hand-refund-mark"
 import {
   SETTLED_BY_MAX,
   SETTLED_NOTE_MAX,
@@ -39,6 +40,28 @@ describe("decideSettle", () => {
       action: "settle",
       mark: { ...mark(), settled_at: NOW.toISOString(), settled_by: "Kiss Anna", settled_note: "Stripe irányítópult, re_123" },
     })
+  })
+
+  it("part of the amount went back through the shop since: the settlement carries what a person sent", () => {
+    expect(decideSettle(meta(), 700, input, NOW)).toMatchObject({ mark: { captured_unrefunded: 40700, settled_amount: 700 } })
+    expect((decideSettle(meta(), 50000, input, NOW) as { mark: object }).mark).not.toHaveProperty("settled_amount")
+  })
+
+  /*
+    barracuda 85562, on an order closed without a cancel: 10000 taken, 2000 sent back by the shop, 8000 by hand; the 2000 fails, and the mark is
+    opened again. RED when: the shop's figure, which never learns of the 8000, keeps asking after the 2000 went back from the shop.
+  */
+  it("an opened mark: what a person sent before is not money still kept", () => {
+    const opened = { captured_unrefunded: 2000, settled_before: [{ amount: 8000, settled_at: "t" }], failed_refunds: ["ref_1"] }
+    // nothing went back since: the whole 2000 is a person's
+    const whole = decideSettle(meta(opened), 10000, input, NOW) as { mark: Record<string, unknown> }
+    expect(handSettledAmount(whole.mark)).toBe(10000)
+    // 500 went back from the shop
+    const rest = decideSettle(meta(opened), 9500, input, NOW) as { mark: Record<string, unknown> }
+    expect(rest.mark.settled_amount).toBe(1500)
+    expect(handSettledAmount(rest.mark)).toBe(9500)
+    // all of it did
+    expect(decideSettle(meta(opened), 8000, input, NOW)).toEqual({ action: "nothing_outstanding" })
   })
 
   it("an order without the mark, or with a zero or broken amount, has nothing to settle", () => {

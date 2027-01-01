@@ -7,11 +7,16 @@ import { dobozBe, mutasdADobozt } from "./doboz"
 
 const MONDAT = {
   elengedve: "checkoutPayment.errNotPlacedReleased",
+  elengedveKeves: "checkoutPayment.errNotEnoughStockReleased",
   sikertelen: "checkoutPayment.errNotPlacedHoldKept",
   leadva: "checkoutPayment.errOrderMadeNoPage",
   visszakerult: "checkoutPayment.pickupLinesBack",
   masikKosar: "checkoutPayment.otherCartStarted",
   masikKosarLevelNelkul: "checkoutPayment.otherCartStartedNoMail",
+  masholNemSikerult: "checkoutPayment.elsewherePaymentFailed",
+  masholElengedve: "checkoutPayment.elsewhereReleased",
+  masholEllenorzes: "checkoutPayment.elsewhereChecking",
+  arValtozott: "checkoutPayment.errPriceChanged",
 } as const
 
 /**
@@ -21,12 +26,21 @@ const MONDAT = {
  */
 export default function PenztarUzenet({
   fajta,
+  nev,
 }: {
   fajta: PenztarUzenetFajta | null
+  /** the product of `elengedveKeves`; without it that message says the release only */
+  nev?: string | null
 }) {
   const t = useTranslate()
   const elem = useRef<HTMLParagraphElement>(null)
-  const mondat = fajta ? t(MONDAT[fajta]) : null
+  const mondat = !fajta
+    ? null
+    : fajta !== "elengedveKeves"
+      ? t(MONDAT[fajta])
+      : nev
+        ? t(MONDAT[fajta], { title: nev })
+        : t(MONDAT.elengedve)
   useEffect(() => {
     if (!mondat || !elem.current) return
     mutasdADobozt(elem.current)

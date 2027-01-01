@@ -3,10 +3,16 @@
 import { sdk } from "@lib/config"
 import type { Key } from "@lib/i18n/dictionary"
 import {
+  type ElkeltDarab,
+  elkeltDarabokAzUzenetbol,
+} from "@lib/util/elkelt-darab"
+import {
   arValtozottAzUzenetben,
+  jovairasElutasitva,
   fizetesUzenet,
   fizetesUzenetKod,
   hibaAllapota,
+  LAP_ELAVULT,
   rendelesHibaKod,
   rendelesHibaParameterek,
   rendelesHibaUzenet,
@@ -66,20 +72,41 @@ export async function valasszKartyatVegyesKosarra(cartId: string): Promise<
  * NINCS `revalidateTag` ITT: a kártya megerősítése még ugyanabban a
  * kezelőben jön, és egy újrarajzolt pénztár a kártyamezőt is újra csatolná.
  * A leadás (`placeOrder`) vagy a visszarendezés frissít utána.
+ *
+ * AZ ELKELT EGYEDI DARAB (`elkelt`): a gomb a kosárra viszi a vevőt, ahol a
+ * darab neve és a „Kiveszem” gomb áll, mint a leadásnál. Értékkel tér vissza,
+ * nem átirányít: az express gombnak a tárca lapját is le kell zárnia.
  */
-export async function inditsStripeKozosFizetest(cartId: string): Promise<
+export async function inditsStripeKozosFizetest(
+  cartId: string,
+  /** The total beside the pressed button: the shop holds nothing at another one (6007ea6d). */
+  latottOsszeg: number,
+): Promise<
   | { ok: true; titok: string }
   | {
       ok: false
       uzenet: string
       kod?: Key
       parameterek?: Record<string, string>
+      elkelt?: ElkeltDarab[]
     }
 > {
+  // a page left open since an earlier release does not send it: the new page does
+  if (typeof latottOsszeg !== "number") {
+    return {
+      ok: false,
+      uzenet: LAP_ELAVULT,
+      kod: "checkoutPayment.errStalePage",
+    }
+  }
   try {
     const valasz = await sdk.client.fetch<{ client_secret?: string | null }>(
       `/store/carts/${cartId}/stripe-start`,
-      { method: "POST", headers: { ...(await getAuthHeaders()) } },
+      {
+        method: "POST",
+        body: { seen_total: latottOsszeg },
+        headers: { ...(await getAuthHeaders()) },
+      },
     )
 
     if (!valasz?.client_secret) {
@@ -98,12 +125,23 @@ export async function inditsStripeKozosFizetest(cartId: string): Promise<
       hiba instanceof Error ? hiba.message : String(hiba),
     )
     // A KOSAR ARA KOZBEN MEGVALTOZOTT (ae3b5c4d): a hatter ujraarazta a kosarat, a gyorsitotarazott nezet a regi osszeget mutatna
-    if (arValtozottAzUzenetben(hiba)) updateTag(await getCacheTag("carts"))
+    if (arValtozottAzUzenetben(hiba)) {
+      // a page drawn from half of a split cart (back from the bank) would show half the total for ever: made whole first
+      await stripeVisszarendezesHivas(cartId)
+      // the redrawn checkout may be back at the delivery step, where the button that said it is gone
+      await setPenztarUzenet(cartId, "arValtozott")
+    }
+    if (arValtozottAzUzenetben(hiba) || jovairasElutasitva(hiba))
+      updateTag(await getCacheTag("carts"))
+    const elkeltek = elkeltDarabokAzUzenetbol(
+      hiba instanceof Error ? hiba.message : String(hiba),
+    )
     return {
       ok: false,
       uzenet: rendelesHibaUzenet(hiba),
       kod: rendelesHibaKod(hiba),
       parameterek: rendelesHibaParameterek(hiba),
+      ...(elkeltek ? { elkelt: elkeltek } : {}),
     }
   }
 }

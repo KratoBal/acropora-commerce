@@ -91,4 +91,15 @@ export const SZALLITASI_MODOK: readonly SzallitasiMod[] = [
       " találsz.",
     ],
   },
+  // MPL (Balázs, 2026-12-31): a nevek; az árat a lap itt is a bolt beállításából veszi. A csomagautomata zárva van, nincs sora.
+  {
+    mod: "MPL_HOME",
+    szerep: "MPL_HOME",
+    nev: "MPL házhozszállítás",
+  },
+  {
+    mod: "MPL_POSTAPONT",
+    szerep: "MPL_POSTAPONT",
+    nev: "Átvétel postán vagy MPL Postaponton",
+  },
 ]

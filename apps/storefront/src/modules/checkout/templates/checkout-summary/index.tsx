@@ -8,6 +8,9 @@ import SplitNotice from "@modules/cart/components/pickup-notice/split-notice"
 import ItemsPreviewTemplate from "@modules/cart/templates/preview"
 import DiscountCode from "@modules/checkout/components/discount-code"
 import GiftCardCode from "@modules/checkout/components/gift-card-code"
+import LoyaltyPoints from "@modules/checkout/components/loyalty-points"
+import { pontAllapot } from "@lib/data/husegpont"
+import type { PontAllapot } from "@lib/util/husegpont"
 import CartTotals from "@modules/common/components/cart-totals"
 import { digitalisKosar } from "@lib/util/ajandekkartya-vasarlas"
 import { KARTYA } from "@modules/common/megjelenes"
@@ -27,7 +30,10 @@ export async function CheckoutSummaryView({
   countryCode,
   szallitasiOsztaly,
   savMutat = true,
+  pontok = null,
 }: {
+  /** what the shop says about the customer's loyalty points and this cart; null: no row */
+  pontok?: PontAllapot | "hiba" | null
   cart: HttpTypes.StoreCart
   /** the first path segment: `hu` (Hungarian) or `en-hu` (English) */
   countryCode: string
@@ -60,6 +66,7 @@ export async function CheckoutSummaryView({
         <ItemsPreviewTemplate cart={cart} />
         <DiscountCode cart={cart} />
         <GiftCardCode cart={cart} />
+        <LoyaltyPoints cart={cart} allapot={pontok} />
         <CartTotals
           totals={cart}
           szallitasKesobb={a2 && (cart.shipping_methods?.length ?? 0) === 0}
@@ -94,13 +101,17 @@ export default async function CheckoutSummary({
   savMutat?: boolean
 }) {
   // P4-2: a két rendelés sávja a leadásnál is látszik (Balázs, 2026-09-29).
-  const szallitasiOsztaly = await retrieveCartShippingClass()
+  const [szallitasiOsztaly, pontok] = await Promise.all([
+    retrieveCartShippingClass(),
+    pontAllapot(),
+  ])
   return (
     <CheckoutSummaryView
       cart={cart}
       countryCode={countryCode}
       szallitasiOsztaly={szallitasiOsztaly}
       savMutat={savMutat}
+      pontok={pontok}
     />
   )
 }

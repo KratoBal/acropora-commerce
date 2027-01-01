@@ -8,7 +8,7 @@ import {
   MedusaService,
 } from "@medusajs/framework/utils"
 
-import { accrueRule, bonusRule, redeemRule, reverseRule, transferRule, voidRule, type LedgerTx } from "../../workflows/utils/loyalty/ledger-rules"
+import { accrueRule, bonusRule, redeemRule, reverseRule, surplusRule, transferRule, voidRule, type LedgerTx } from "../../workflows/utils/loyalty/ledger-rules"
 import { sumPoints } from "./balance"
 import LoyaltyEntry from "./models/loyalty-entry"
 import type { LoyaltyKind } from "./types"
@@ -139,6 +139,22 @@ class LoyaltyModuleService extends MedusaService({ LoyaltyEntry }) {
     @MedusaContext() sharedContext: Context = {},
   ) {
     return await reverseRule(this.txOf(sharedContext), input)
+  }
+
+  @InjectManager()
+  async returnPointsSurplus(
+    input: { customer_id: string; cart_id: string; order_id: string; points: number; version: number },
+    @MedusaContext() sharedContext: Context = {},
+  ) {
+    return await this.returnPointsSurplus_(input, sharedContext)
+  }
+
+  @InjectTransactionManager()
+  protected async returnPointsSurplus_(
+    input: { customer_id: string; cart_id: string; order_id: string; points: number; version: number },
+    @MedusaContext() sharedContext: Context = {},
+  ) {
+    return await surplusRule(this.txOf(sharedContext), input)
   }
 
   @InjectManager()

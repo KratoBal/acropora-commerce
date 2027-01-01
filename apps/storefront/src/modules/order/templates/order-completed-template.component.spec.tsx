@@ -508,3 +508,50 @@ describe("a vegyes kosár, ha mindkét rész az üzletben vehető át", () => {
     )
   })
 })
+
+/*
+  THE DEDUCTION'S ROW (Picasso, 2026-12-31): paid in part with points or a gift card, the customer sees what it took off, above the total.
+  RED IF: the row is missing or stands after the total; it names the wrong means; an order without one gets a row.
+*/
+describe("a levonás sora az összesítőben", () => {
+  const sorok = async (credit_lines: unknown[]) => {
+    render(
+      await OrderCompletedTemplate({
+        order: {
+          ...(rendeles({ name: "GLS", amount: 0, data: {} }) as object),
+          credit_lines,
+        } as never,
+        countryCode: "hu",
+      } as never),
+    )
+    return Array.from(
+      screen.getByTestId("rendeles-osszesito").querySelectorAll("dl > *"),
+      (e) => e.textContent!.replace(/\u00a0/g, " "),
+    )
+  }
+
+  it.each([
+    ["loyalty_points", "Hűségpont-5 000 Ft"],
+    ["gift_card", "Ajándékkártya-5 000 Ft"],
+  ])("%s: a végösszeg fölött áll", async (reference, sor) => {
+    const l = await sorok([{ id: "cl", amount: 5000, reference }])
+    expect(l).toContain(sor)
+    expect(l.indexOf(sor)).toBe(
+      l.findIndex((s) => s.startsWith("Végösszeg")) - 1,
+    )
+  })
+
+  it("visszaírt pontnál a ténylegesen fizetett rész áll ott, teljes visszaírásnál semmi", async () => {
+    const vissza = (amount: number) => [
+      { id: "a", amount: 5000, reference: "loyalty_points" },
+      { id: "b", amount, reference: "loyalty_points" },
+    ]
+    expect(await sorok(vissza(-2000))).toContain("Hűségpont-3 000 Ft")
+    cleanup()
+    expect((await sorok(vissza(-5000))).join()).not.toContain("Hűségpont")
+  })
+
+  it("levonás nélkül nincs sor", async () => {
+    expect((await sorok([])).join()).not.toMatch(/Hűségpont|Ajándékkártya/)
+  })
+})

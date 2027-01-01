@@ -5,9 +5,9 @@
 import { isStripeLike, paymentInfoMap } from "@lib/constants"
 import {
   ajandekkartyaJovairas,
-  ajandekkartyavalFizetve,
   type KosarJovairassal,
 } from "@lib/util/ajandekkartya"
+import { jovairasNeve, pontJovairas } from "@lib/util/husegpont"
 import { translator, type Translate } from "@lib/i18n/dictionary"
 import { DEFAULT_LOCALE, type Locale } from "@lib/i18n/locale"
 
@@ -74,8 +74,8 @@ export function fizetesiMod(
   if (szolgaltato === "pp_acropora_cod") return t("checkoutPayment.modeCod")
   if (szolgaltato === "pp_acropora_transfer")
     return t("checkoutPayment.modeTransfer")
-  if (!szolgaltato && ajandekkartyavalFizetve(rendeles))
-    return t("checkoutPayment.giftCard")
+  const jovairas = szolgaltato ? null : jovairasNeve(rendeles)
+  if (jovairas) return t(jovairas)
   return paymentInfoMap[szolgaltato]?.title ?? ""
 }
 
@@ -111,12 +111,16 @@ export function osszesitoSorok(
   }))
   // a kártya fizetőeszköz, a végösszeg már nélküle áll: a sora nélkül a tételek nem adják ki a végösszeget
   const kartya = ajandekkartyaJovairas(rendeles)
+  const pont = pontJovairas(rendeles)
   return [
     { cimke: t("account.orderDetails.sumProducts"), osszeg: termekek },
     ...dijak,
     ...szallitas,
     ...(kartya?.osszeg
       ? [{ cimke: t("cartPage.giftCard"), osszeg: -kartya.osszeg }]
+      : []),
+    ...(pont
+      ? [{ cimke: t("guestOrder.pointsLine"), osszeg: -pont.osszeg }]
       : []),
   ]
 }

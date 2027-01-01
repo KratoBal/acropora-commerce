@@ -22,7 +22,9 @@ vi.mock("@stripe/react-stripe-js", () => ({
   useStripe: () => stripe,
   useElements: () => elements,
 }))
+const router = vi.hoisted(() => ({ push: vi.fn() }))
 vi.mock("next/navigation", () => ({
+  useRouter: () => router,
   useParams: () => ({ countryCode: oldal.szegmens }),
   unstable_rethrow: () => {},
 }))
@@ -65,6 +67,7 @@ afterEach(() => {
 
 const kosar = {
   id: "cart-1",
+  total: 59980,
   email: "vevo@example.test",
   shipping_address: { id: "a1", country_code: "hu" },
   billing_address: {
@@ -98,8 +101,10 @@ describe("StripeKozosGomb", () => {
     })
     lead()
     await waitFor(() => expect(placeOrder).toHaveBeenCalled())
+    expect(inditsStripeKozosFizetest).toHaveBeenCalledWith("cart-1", 59980)
     expect(placeOrder).toHaveBeenCalledWith(undefined, "en-hu", {
       megerositettKartya: true,
+      latottOsszeg: 59980,
     })
   })
 
@@ -127,6 +132,27 @@ describe("StripeKozosGomb", () => {
     })
   })
 
+  // 6f5b8911: a `stripe-start` a zárolás előtt jelzi az elkelt egyedi darabot; a vevő a kosárra kerül a darabbal
+  it.each([
+    ["hu", "/hu/cart?elkelt=egyedi-korall"],
+    ["en-hu", "/en-hu/cart?elkelt=egyedi-korall"],
+  ])(
+    "elkelt egyedi darabnál a kosárra visz a darabbal, megerősítés nincs (%s oldal)",
+    async (szegmens, ut) => {
+      oldal.szegmens = szegmens
+      elements.submit.mockImplementation(async () => ({}))
+      vi.mocked(inditsStripeKozosFizetest).mockResolvedValueOnce({
+        ok: false,
+        uzenet: "x",
+        elkelt: [{ title: "Egyedi korall", handle: "egyedi-korall" }],
+      })
+      lead()
+      await waitFor(() => expect(router.push).toHaveBeenCalledWith(ut))
+      expect(stripe.confirmPayment).not.toHaveBeenCalled()
+      expect(screen.queryByTestId("stripe-payment-error-message")).toBeNull()
+    },
+  )
+
   it("elutasított kártya: a kosár visszarendeződik, a hiba látszik, leadás nincs", async () => {
     elements.submit.mockResolvedValue({})
     stripe.confirmPayment.mockResolvedValue({
@@ -151,6 +177,24 @@ describe("StripeKozosGomb", () => {
     expect(await screen.findByText("Hiányzó kártyaszám.")).toBeInTheDocument()
     expect(inditsStripeKozosFizetest).not.toHaveBeenCalled()
     expect(stripe.confirmPayment).not.toHaveBeenCalled()
+  })
+
+  // egy régi kiadás nyitva maradt lapja: a szerver-művelet hívása maga dob
+  it("ha az indítás el sem ér a boltig, mondat jön, és a gomb újra nyomható", async () => {
+    elements.submit.mockResolvedValue({})
+    vi.mocked(inditsStripeKozosFizetest).mockRejectedValueOnce(new Error("x"))
+    lead()
+    expect(await screen.findByText(/Frissítsd az oldalt/)).toBeInTheDocument()
+    expect(screen.getByTestId("submit")).toBeEnabled()
+    expect(stripe.confirmPayment).not.toHaveBeenCalled()
+  })
+
+  it("ha a hiba a kártya megerősítése után jön, nem mondja, hogy a kártyát nem terheltük", async () => {
+    elements.submit.mockResolvedValue({})
+    stripe.confirmPayment.mockRejectedValueOnce(new Error("x"))
+    lead()
+    await screen.findByTestId("stripe-payment-error-message")
+    expect(screen.queryByText(/nem terheltük/)).toBeNull()
   })
 
   it("ha az indítás nem sikerül, kártyát sem erősít meg", async () => {

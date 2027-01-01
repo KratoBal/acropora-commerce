@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import {
   createCartCreditLinesWorkflow,
   deleteCartCreditLinesWorkflow,
+  refreshCartItemsWorkflow,
   refreshPaymentCollectionForCartWorkflow,
 } from "@medusajs/medusa/core-flows"
 
@@ -20,8 +21,9 @@ import {
   loyaltyUnderMinimumMessage,
   maxPoints,
   pointsOfCredit,
+  type LoyaltySettings,
 } from "../../../../../workflows/utils/loyalty/loyalty-credit"
-import { loadLoyaltySettings } from "../../../../../workflows/utils/loyalty/loyalty-settings"
+import { loadWebLoyaltySettings } from "../../../../../workflows/utils/loyalty/loyalty-settings"
 import { resolveCartShippingClass } from "../../../../../workflows/utils/resolve-cart-shipping-class"
 import type { StorePostCartLoyaltyPointsType } from "./validators"
 import {
@@ -60,19 +62,40 @@ async function loadCart(scope: AuthenticatedMedusaRequest["scope"], id: string):
   return (data[0] as CartRow | undefined) ?? null
 }
 
-/** What the customer sees: the applied points and amount, the cart's total, and the limits the cart is measured against. */
+/**
+ * WHY THE POINTS CANNOT BE USED ON THIS CART NOW, or null. The same conditions the POST refuses with, so the checkout can say it instead of
+ * offering a button that fails. When more than one holds, the one the customer can do the least about comes first.
+ */
+export type LoyaltyBlocked = "gift_card_purchase" | "min_points" | "mixed_cart" | "gift_card" | "min_order"
+async function blockedBy(
+  scope: AuthenticatedMedusaRequest["scope"],
+  cart: CartRow,
+  { before, balance, settings }: { before: number; balance: number; settings: LoyaltySettings },
+): Promise<LoyaltyBlocked | null> {
+  if (cartHasGiftCardPurchase(cart.items)) return "gift_card_purchase"
+  if (balance < settings.minPoints) return "min_points"
+  if ((await resolveCartShippingClass(cart, scope)).split_line_ids.length) return "mixed_cart"
+  if (giftCardCredits(cart.credit_lines).length) return "gift_card"
+  // the last one also covers a share of the total that rounds below the minimum points
+  return maxPoints({ beforeCredits: before, balance, settings }) < 1 ? "min_order" : null
+}
+
+/** What the customer sees: the applied points and amount, the cart's total, the limits the cart is measured against, and what stands in the way. */
 async function answer(scope: AuthenticatedMedusaRequest["scope"], cart: CartRow, customerId: string) {
-  const settings = (await loadLoyaltySettings(scope)).settings
+  const settings = (await loadWebLoyaltySettings(scope)).settings
   const credit = loyaltyCredits(cart.credit_lines)[0]
   const balance = await scope.resolve<LoyaltyModuleService>(LOYALTY_MODULE).balanceOf(customerId)
   const before = amountOf(cart.total) + amountOf(cart.credit_line_total)
+  const blocked = await blockedBy(scope, cart, { before, balance, settings })
   return {
     loyalty: {
       enabled: settings.enabled,
       applied_points: credit ? pointsOfCredit(credit) : 0,
       applied_amount: credit ? amountOf(credit.amount) : 0,
       balance,
-      max_points: maxPoints({ beforeCredits: before, balance, settings }),
+      max_points: blocked ? 0 : maxPoints({ beforeCredits: before, balance, settings }),
+      blocked,
+      missing_to_min_order: Math.max(0, settings.minOrder - before),
       min_points: settings.minPoints,
       min_order: settings.minOrder,
       point_value: settings.value,
@@ -81,11 +104,24 @@ async function answer(scope: AuthenticatedMedusaRequest["scope"], cart: CartRow,
   }
 }
 
+/**
+ * THE PAYMENT COLLECTION FIRST, THEN THE WHOLE CART, as on the gift card's route (card 0a1b0ee6): the first drops a cash on delivery session
+ * whose amount no longer fits, and the cart's own hook then takes off its fee. The other way round, or with the first alone, the fee stays,
+ * the points pay it, and the first placing stops because the total moved.
+ */
+async function refreshCart(scope: AuthenticatedMedusaRequest["scope"], cartId: string) {
+  await refreshPaymentCollectionForCartWorkflow(scope).run({ input: { cart_id: cartId } })
+  await refreshCartItemsWorkflow(scope).run({ input: { cart_id: cartId } })
+}
+
 type Refusal = { status: number; body: { code: string; message: string } }
 
-/** The checks every verb shares: the switch, the customer, the cart is theirs and still open. */
-async function guard(req: AuthenticatedMedusaRequest): Promise<{ cart: CartRow; customerId: string } | Refusal> {
-  if (!(await loadLoyaltySettings(req.scope)).settings.enabled) return { status: 409, body: { code: "loyalty_off", message: LOYALTY_OFF_MESSAGE } }
+/** The checks every verb shares: the switch (not when the points only come OFF), the customer, the cart is theirs and still open. */
+async function guard(
+  req: AuthenticatedMedusaRequest,
+  { takingOff = false } = {},
+): Promise<{ cart: CartRow; customerId: string } | Refusal> {
+  if (!takingOff && !(await loadWebLoyaltySettings(req.scope)).settings.enabled) return { status: 409, body: { code: "loyalty_off", message: LOYALTY_OFF_MESSAGE } }
   const customerId = req.auth_context?.actor_id
   if (!customerId) return { status: 401, body: { code: "unauthorized", message: LOYALTY_LOGIN_MESSAGE } }
   const cart = await loadCart(req.scope, req.params.id)
@@ -129,7 +165,7 @@ export const POST = async (req: AuthenticatedMedusaRequest<StorePostCartLoyaltyP
     return
   }
   const { cart, customerId } = g
-  const settings = (await loadLoyaltySettings(req.scope)).settings
+  const settings = (await loadWebLoyaltySettings(req.scope)).settings
 
   // fc2b3d19: a gift card is bought by card only, never with points
   if (cartHasGiftCardPurchase(cart.items)) {
@@ -179,12 +215,13 @@ export const POST = async (req: AuthenticatedMedusaRequest<StorePostCartLoyaltyP
       },
     ],
   })
-  await refreshPaymentCollectionForCartWorkflow(req.scope).run({ input: { cart_id: cart.id } })
+  await refreshCart(req.scope, cart.id)
   res.json(await answer(req.scope, (await loadCart(req.scope, cart.id))!, customerId))
 }
 
 /**
- * DELETE /store/carts/:id/loyalty-points: takes the points off the cart; nothing was taken from the ledger yet.
+ * DELETE /store/carts/:id/loyalty-points: takes the points off the cart; nothing was taken from the ledger yet. It works while the
+ * redemption is off too: the completion refuses such a cart, so the customer must be able to get out of it.
  *
  * IT DOES NOT GIVE BACK A REDEMPTION, on purpose, for the gift card's reason (barracuda, #818 v3): `completed_at` is
  * still empty while a completion runs, so a DELETE in the middle of one would void a redemption whose order is still
@@ -192,13 +229,13 @@ export const POST = async (req: AuthenticatedMedusaRequest<StorePostCartLoyaltyP
  * redemption stays, keyed by the cart, for a reconciliation by hand.
  */
 export const DELETE = async (req: AuthenticatedMedusaRequest, res: MedusaResponse) => {
-  const g = await guard(req)
+  const g = await guard(req, { takingOff: true })
   if (refusal(g)) {
     res.status(g.status).json(g.body)
     return
   }
   const ids = loyaltyCredits(g.cart.credit_lines).map((line) => line.id)
   if (ids.length) await deleteCartCreditLinesWorkflow(req.scope).run({ input: { id: ids } })
-  await refreshPaymentCollectionForCartWorkflow(req.scope).run({ input: { cart_id: g.cart.id } })
+  await refreshCart(req.scope, g.cart.id)
   res.json(await answer(req.scope, (await loadCart(req.scope, g.cart.id))!, g.customerId))
 }

@@ -113,8 +113,8 @@ export const renderGiftCardCodeMail = (facts: GiftCardCodeFacts): MailContent =>
   const where = english
     ? `At checkout in the ${address}webshop enter the code, and the card's balance comes off the price of the order.`
     : facts.shop_url
-      ? `A ${facts.shop_url} webshopban a kosárban vagy a pénztárban add meg a kódot, és a kártya egyenlegét levonjuk a rendelés árából.`
-      : "A webshopban a kosárban vagy a pénztárban add meg a kódot, és a kártya egyenlegét levonjuk a rendelés árából."
+      ? `A ${facts.shop_url} webshopban a pénztárban add meg a kódot, és a kártya egyenlegét levonjuk a rendelés árából.`
+      : "A webshopban a pénztárban add meg a kódot, és a kártya egyenlegét levonjuk a rendelés árából."
   const head = [
     english
       ? `A gift card worth ${forint(facts.amount)}${from ? `, from: ${from}` : ""}.`

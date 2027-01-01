@@ -7,7 +7,7 @@ import {
 
 import { AdminPostPickupSkip } from "./admin/order-attention/pickup-skip/validators";
 import {
-  refuseCustomerAszfRecord,
+  allowClientCustomerMetadata,
   refuseCustomerMetadataUpdate,
 } from "./refuse-client-customer-metadata";
 import {
@@ -58,7 +58,9 @@ import { StorePostNewsletterSubscription, StorePostNewsletterToken } from "./sto
 import { StorePostStockAlert, StorePostStockAlertToken } from "./store/stock-alerts/validators";
 import { AdminPutLivestockArrivals } from "./admin/livestock-arrivals/validators";
 import { AdminPostOrderNotes } from "./admin/order-notes/validators";
+import { AdminPostFailedRefundNoteReopen, AdminPostFailedRefundNoteSettle } from "./admin/order-failed-refund-note/validators"
 import { AdminPostManualRefundSettle, AdminPostTransferRefund } from "./admin/order-manual-refund/validators"
+import { AdminDeleteCustomerAccount } from "./admin/customers/[id]/delete-account/validators";
 import { AdminGetLoyaltyParams, AdminPostLoyaltyAdjustment } from "./admin/loyalty/validators";
 import { StoreGetLoyaltyParams } from "./store/customers/me/loyalty/validators";
 import {
@@ -78,6 +80,7 @@ import {
 import { StoreOrderPaymentEmptyBody } from "./store/order-payment/validators";
 import { StoreChangePassword } from "./store/customers/me/password/validators";
 import { StoreDeleteAccount } from "./store/customers/me/delete/validators";
+import { StorePostAddressConfirm } from "./store/customers/me/address-confirmation/validators";
 import { StoreGetFoxpostPickupPointsParams } from "./store/foxpost/pickup-points/validators";
 import { StoreGetGlsPickupPointsParams } from "./store/gls/pickup-points/validators";
 import { StoreGetMplPickupPointsParams } from "./store/mpl/pickup-points/validators";
@@ -86,6 +89,7 @@ import { refuseClientSessionData } from "./refuse-client-session-data";
 import { refuseClientCartMetadata } from "./refuse-client-cart-metadata";
 import { refuseStockCartComplete } from "./refuse-stock-cart-complete";
 import { refuseOrderTransfer, refuseStockReturn } from "./refuse-order-transfer";
+import { storePaymentCollection } from "./public-payment";
 import { storeCartMetadata } from "./store-cart-metadata";
 import { guardOrderRead } from "./order-read-guard";
 import { storeOrderMetadata } from "./store-order-metadata";
@@ -109,6 +113,7 @@ import {
   signInAttempts,
   signUpAttempts,
 } from "./attempt-limits";
+import { limitDirectCaller, limitDirectSignIn } from "./direct-caller-limits";
 import { unasImportedReset, unasImportedSignUp, unasLazySignIn } from "./unas-lazy-password";
 import { StorePostGuestOrderLookup } from "./store/guest-orders/lookup/validators";
 import { StorePostGuestInvoice } from "./store/guest-orders/invoice/validators";
@@ -117,7 +122,18 @@ import { StorePostGuestProblemPhoto } from "./store/guest-orders/problem-photos/
 import { StorePostGuestWithdrawal } from "./store/guest-orders/withdrawal/validators";
 import { StorePostCustomerWithdrawal } from "./store/customers/me/orders/[order_id]/withdrawal/validators";
 import { requireLongPassword } from "./password-rules";
-import { atAdminDoor, atCustomerDoor, atEitherDoor, closePasswordDoors, hideAdminPassword } from "./password-doors";
+import { adminBehindDoor, closedBehindDoor } from "./admin-door";
+import { refuseStaleSignIn } from "./refuse-stale-sign-in";
+import {
+  atAdminDoor,
+  atCustomerDoor,
+  atEitherDoor,
+  closePasswordDoors,
+  closeVerificationDoors,
+  hideAdminPassword,
+  hideCustomerPassword,
+  oneSpellingOfAddress,
+} from "./password-doors";
 import { StorePostAszfElfogadas } from "./store/carts/[id]/aszf-elfogadas/validators";
 import { StorePostGoogleLoginComplete, StorePostGoogleLoginConfirm } from "./store/google-login/validators";
 import { StorePostCartGiftCard } from "./store/carts/[id]/gift-card/validators"
@@ -134,12 +150,22 @@ import {
   aszfBeforeCardStart,
   aszfBeforePlaceOrder,
 } from "./require-aszf-acceptance";
+import { cardMinimumBeforeSession } from "./require-card-minimum"
 import { phoneBeforeCardSession, phoneBeforeCardStart, phoneBeforePlaceOrder } from "./require-delivery-phone";
 import { giftCardSaleBeforeCardStart, giftCardSaleBeforeSession } from "./refuse-gift-card-sale";
 import { paymentSessionUnderSplitLock } from "./payment-session-split-lock";
 
 export default defineMiddlewares({
   routes: [
+    // the admin only through its own address (admin-door.ts); before anything reads the sign-in
+    { matcher: "/admin", middlewares: [adminBehindDoor] },
+    { matcher: "/cloud", middlewares: [closedBehindDoor] },
+    // Medusa's roles: an admin sign-in's too, and off in this shop today
+    { matcher: "/rbac", middlewares: [closedBehindDoor] },
+    // a sign-in that no longer stands is taken off the request before any route reads it (refuse-stale-sign-in.ts): no `method`, every path below
+    { matcher: "/admin", middlewares: [refuseStaleSignIn] },
+    { matcher: "/store", middlewares: [refuseStaleSignIn] },
+    { matcher: "/auth", middlewares: [refuseStaleSignIn] },
     {
       matcher: "/admin/shipping-attributes",
       method: "GET",
@@ -300,6 +326,8 @@ export default defineMiddlewares({
       matcher: "/store/carts",
       middlewares: [storeCartMetadata],
     },
+    // no `method`, for the same reason
+    { matcher: "/store/payment-collections", middlewares: [storePaymentCollection] },
     {
       // The ÁSZF record is the server's (aszf-record.ts); the stock cart and line writes
       // carry no metadata from the client (audit A4).
@@ -316,8 +344,14 @@ export default defineMiddlewares({
     {
       // the signed-in customer's points on their own cart (card dfb79916): the customer is the session's, never the body's
       matcher: "/store/carts/:id/loyalty-points",
-      method: ["GET", "DELETE"],
+      method: "DELETE",
       middlewares: [authenticate("customer", ["session", "bearer"])],
+    },
+    {
+      // a guest reaches the route only to be told "switched off" (409) or "sign in" (401): the cart page names the points to a guest on the latter
+      matcher: "/store/carts/:id/loyalty-points",
+      method: "GET",
+      middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true })],
     },
     {
       matcher: "/store/carts/:id/loyalty-points",
@@ -357,7 +391,7 @@ export default defineMiddlewares({
     {
       matcher: "/store/customers",
       method: "POST",
-      middlewares: [refuseCustomerAszfRecord],
+      middlewares: [allowClientCustomerMetadata],
     },
     {
       matcher: "/store/customers/me",
@@ -380,31 +414,36 @@ export default defineMiddlewares({
     // THE PASSWORD DOORS (card e619174d; password-doors.ts). Bound to the SAME parameterised paths as Medusa's routes: a guard on
     // the written path missed an encoded letter, a GET with a body and an invented actor, all of which reached the password check.
     { matcher: "/auth/:actor_type/:auth_provider", middlewares: [closePasswordDoors] },
+    { matcher: "/auth/verification", middlewares: [closeVerificationDoors] },
     {
       // Attempt limits (audit P1/8; attempt-limits.ts), counted per address. The sign-in is the stock route. The admin's is
       // counted too (card 4e13af79): DISABLE_MEDUSA_ADMIN was not set when it was found open to any number of tries.
       matcher: "/auth/:actor_type/:auth_provider",
       method: "POST",
       middlewares: [
+        // a caller that is not the storefront, counted by its own address BEFORE the per-address limit: a refused one uses up nobody's tries
+        atEitherDoor(limitDirectSignIn),
         atCustomerDoor(signInAttempts),
+        atCustomerDoor(oneSpellingOfAddress("email")),
         // the lazy UNAS password transfer (V1 K6) runs UNDER the attempt limit: a failed old-password check is a counted try
         atCustomerDoor(unasLazySignIn),
         atCustomerDoor(hideAdminPassword),
         atAdminDoor(adminSignInAttempts),
+        atAdminDoor(hideCustomerPassword),
       ],
     },
     {
       // A reset REQUEST mails a link on every try (cards 4e13af79 and 7bfca4eb).
       matcher: "/auth/:actor_type/:auth_provider/reset-password",
       method: "POST",
-      middlewares: [atAdminDoor(adminResetAttempts), atCustomerDoor(customerResetAttempts), atCustomerDoor(unasImportedReset)],
+      middlewares: [atCustomerDoor(limitDirectCaller), atAdminDoor(adminResetAttempts), atCustomerDoor(customerResetAttempts), atCustomerDoor(oneSpellingOfAddress("identifier")), atCustomerDoor(unasImportedReset)],
     },
     {
       // Both doors: the identity is one per address whatever the actor, so a sign-up at the admin's door (the invite's acceptance
       // uses it) holds a customer's address just as the customer's does (password-rules.ts for the length).
       matcher: "/auth/:actor_type/:auth_provider/register",
       method: "POST",
-      middlewares: [atEitherDoor(signUpAttempts), atEitherDoor(requireLongPassword), atEitherDoor(unasImportedSignUp)],
+      middlewares: [atEitherDoor(limitDirectCaller), atEitherDoor(signUpAttempts), atEitherDoor(requireLongPassword), atEitherDoor(oneSpellingOfAddress("email", { signUp: true })), atEitherDoor(unasImportedSignUp)],
     },
     {
       matcher: "/auth/:actor_type/:auth_provider/update",
@@ -610,6 +649,17 @@ export default defineMiddlewares({
       middlewares: [validateAndTransformBody(AdminPostManualRefundSettle)],
     },
     {
+      // a card refund the bank sent back, put right by a person, or that taken back (card a8daad20)
+      matcher: "/admin/order-failed-refund-note/:order_id/settle",
+      method: "POST",
+      middlewares: [validateAndTransformBody(AdminPostFailedRefundNoteSettle)],
+    },
+    {
+      matcher: "/admin/order-failed-refund-note/:order_id/reopen",
+      method: "POST",
+      middlewares: [validateAndTransformBody(AdminPostFailedRefundNoteReopen)],
+    },
+    {
       // the bank transfer of a canceled order sent back by hand (card 30372fb9)
       matcher: "/admin/order-manual-refund/:order_id/transfer",
       method: "POST",
@@ -691,10 +741,22 @@ export default defineMiddlewares({
       middlewares: [validateAndTransformBody(StoreChangePassword)],
     },
     {
+      // the mailed link that confirms the account's address (task megerositett-cim); the stock /store/customers/me* middleware requires the session
+      matcher: "/store/customers/me/address-confirmation/confirm",
+      method: "POST",
+      middlewares: [validateAndTransformBody(StorePostAddressConfirm)],
+    },
+    {
       // the customer's own account deletion (Balázs's mail text 4, 2026-12-17)
       matcher: "/store/customers/me/delete",
       method: "POST",
       middlewares: [validateAndTransformBody(StoreDeleteAccount)],
+    },
+    {
+      // an account deleted by the staff at the customer's request (card 73bc282f)
+      matcher: "/admin/customers/:id/delete-account",
+      method: "POST",
+      middlewares: [validateAndTransformBody(AdminDeleteCustomerAccount)],
     },
     {
       // the loyalty ledger (card dfb79916): a manual credit or debit from the OS, and the two reads
@@ -756,7 +818,7 @@ export default defineMiddlewares({
     {
       matcher: "/store/payment-collections/:id/payment-sessions",
       method: "POST",
-      middlewares: [refuseClientSessionData, giftCardSaleBeforeSession, aszfBeforeCardSession, phoneBeforeCardSession, paymentSessionUnderSplitLock],
+      middlewares: [refuseClientSessionData, giftCardSaleBeforeSession, aszfBeforeCardSession, phoneBeforeCardSession, cardMinimumBeforeSession, paymentSessionUnderSplitLock],
     },
     {
       matcher: "/store/shipping-class",

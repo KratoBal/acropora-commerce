@@ -26,6 +26,8 @@ const fakes = (
     os?: "sent" | "skipped" | "failed"
     /** the auth deletion throws this many times first */
     authFailures?: number
+    ownerless?: string[]
+    live?: boolean
   } = {}
 ) => {
   const log: string[] = []
@@ -41,6 +43,8 @@ const fakes = (
           addresses: [{ id: "addr_1" }, { id: "addr_2" }],
         }
       : over.customer
+  // what the auth module keeps: an update MERGES app_metadata into the stored one (mikro-orm assign, mergeObjectProperties)
+  const stored = new Map((over.identities ?? []).map((identity) => [identity.id, { ...identity.app_metadata }]))
   const deps: AccountDeletionDeps = {
     customer: async (id) => {
       log.push(`read ${id}`)
@@ -51,7 +55,8 @@ const fakes = (
       return over.identities ?? [{ id: "authid_pw", app_metadata: { customer_id: "cus_1" } }]
     },
     updateAuthIdentity: async (id, meta) => {
-      log.push(`untie ${id} ${JSON.stringify(meta)}`)
+      stored.set(id, { ...stored.get(id), ...meta })
+      log.push(`untie ${id}`)
     },
     deleteAuthIdentities: async (ids) => {
       if (authFailures > 0) {
@@ -74,7 +79,16 @@ const fakes = (
     },
     anonymize: async (id, data) => {
       log.push(`anonymize ${id} ${JSON.stringify(data)}`)
-      if (row) row = { ...row, email: data.email, first_name: null, last_name: null }
+      if (row) row = { ...row, email: data.email, first_name: null, last_name: null, metadata: data.metadata }
+    },
+    anonymizeDeleted: async (id, data) => {
+      log.push(`anonymize-deleted ${id} ${data.email} ${data.metadata.account_deleted_at}`)
+      if (row) row = { ...row, email: data.email, first_name: null, last_name: null, metadata: data.metadata, addresses: [] }
+    },
+    liveAccountAt: async () => over.live ?? false,
+    ownerlessAuthIdentitiesOf: async (email) => {
+      log.push(`ownerless ${email}`)
+      return over.ownerless ?? []
     },
     softDelete: async (id) => {
       log.push(`soft-delete ${id}`)
@@ -92,7 +106,7 @@ const fakes = (
       return 2
     },
   }
-  return { deps, log }
+  return { deps, log, stored }
 }
 
 describe("deleteCustomerAccount", () => {
@@ -116,11 +130,14 @@ describe("deleteCustomerAccount", () => {
       "scrub-mails cus_1",
       "identities cus_1",
       "delete-auth authid_pw",
+      "ownerless anna@example.hu",
       "os cus_1",
       "os-marked cus_1 2026-12-17T15:10:00.000Z",
     ])
     // the mail's address and name were read BEFORE the row was emptied
     expect(result).toEqual({
+      repeated: false,
+      liveAccount: false,
       email: "anna@example.hu",
       first_name: "Anna",
       last_name: "Kiss",
@@ -144,7 +161,7 @@ describe("deleteCustomerAccount", () => {
   })
 
   it("deletes every sign-in of the customer (password and Google), and only unties one an admin also signs in with", async () => {
-    const { deps, log } = fakes({
+    const { deps, log, stored } = fakes({
       identities: [
         { id: "authid_pw", app_metadata: { customer_id: "cus_1" } },
         { id: "authid_google", app_metadata: { customer_id: "cus_1" } },
@@ -152,7 +169,8 @@ describe("deleteCustomerAccount", () => {
       ],
     })
     const result = await deleteCustomerAccount("cus_1", deps, NOW)
-    expect(log).toContain('untie authid_admin {"user_id":"user_9"}')
+    expect(log).toContain("untie authid_admin")
+    expect(stored.get("authid_admin")).toEqual({ customer_id: null, user_id: "user_9" })
     expect(log).toContain("delete-auth authid_pw,authid_google")
     expect(log.some((line) => line.startsWith("delete-auth") && line.includes("authid_admin"))).toBe(false)
     expect(result.authIdentitiesDeleted).toBe(2)
@@ -197,6 +215,48 @@ describe("deleteCustomerAccount", () => {
     expect(log).toContain("os cus_1")
     // the address is gone by then: the repeat mails nothing
     expect(second).toMatchObject({ email: null, first_name: null, last_name: null, authIdentitiesDeleted: 1 })
+  })
+
+  it("an account nobody has signed in to is deleted, and a sign-in under its address that belongs to nobody goes with it", async () => {
+    const { deps, log } = fakes({ identities: [], ownerless: ["authid_half"] })
+    const result = await deleteCustomerAccount("cus_1", deps, NOW)
+    expect(log).toContain("soft-delete cus_1")
+    expect(log.filter((line) => line.startsWith("delete-auth"))).toEqual(["delete-auth authid_half"])
+    expect(result).toMatchObject({ repeated: false, email: "anna@example.hu", authIdentitiesDeleted: 1 })
+  })
+
+  const placeholder = "torolt-cus_1@torolt.invalid"
+  const marks = { account_deleted_at: "2026-12-16T08:00:00.000Z", os_notified: false }
+  const named = { id: "cus_1", first_name: "Anna", last_name: "Kiss", addresses: [{ id: "addr_1" }] }
+
+  it("a row soft-deleted for another reason, its name and address still on it, is anonymized and its customer told", async () => {
+    const { deps, log } = fakes({ customer: { ...named, deleted: true, email: "anna@example.hu", metadata: { unas_customer_id: "1" } } })
+    const result = await deleteCustomerAccount("cus_1", deps, NOW)
+    expect(log).toContain(`anonymize-deleted cus_1 ${placeholder} 2026-12-17T15:10:00.000Z`)
+    expect(log.some((line) => /^(anonymize |delete-addresses|soft-delete)/.test(line))).toBe(false)
+    expect(result).toMatchObject({ repeated: false, email: "anna@example.hu", first_name: "Anna" })
+  })
+
+  it("the mark alone does not make a row empty: one that still has its address is anonymized", async () => {
+    const { deps, log } = fakes({ customer: { ...named, deleted: true, email: "anna@example.hu", metadata: marks } })
+    await deleteCustomerAccount("cus_1", deps, NOW)
+    expect(log).toContain(`anonymize-deleted cus_1 ${placeholder} 2026-12-17T15:10:00.000Z`)
+  })
+
+  it.each([
+    ["the row anonymized, not soft-deleted", { deleted: false, email: placeholder, metadata: marks }, ["soft-delete cus_1"]],
+    [
+      "stopped between the address and the metadata",
+      { deleted: false, email: placeholder, metadata: { unas_customer_id: "1" } },
+      [expect.stringMatching(/^anonymize cus_1 /), "soft-delete cus_1"],
+    ],
+    ["finished", { deleted: true, email: placeholder, metadata: marks }, []],
+  ])("a repeat writes only what is left: %s", async (_name, state, writes) => {
+    const { deps, log } = fakes({ customer: { ...named, addresses: [], ...state } })
+    const result = await deleteCustomerAccount("cus_1", deps, NOW)
+    expect(log.filter((line) => /^(anonymize|soft-delete)/.test(line))).toEqual(writes)
+    expect(log).toContain("delete-auth authid_pw")
+    expect(result).toMatchObject({ repeated: true, email: null, first_name: null })
   })
 
   it("an unknown customer is a not-found and nothing is touched", async () => {

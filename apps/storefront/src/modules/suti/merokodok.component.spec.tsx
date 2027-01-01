@@ -18,6 +18,8 @@ import {
   type MerokodEsemeny,
 } from "@lib/util/merokod-esemenyek"
 
+import { ujDokumentumKell } from "@lib/util/kulso-szkript"
+
 import Merokodok from "./merokodok"
 
 /**
@@ -89,6 +91,7 @@ afterEach(() => {
   scriptSpy.mockRestore()
   torolMindent()
   delete (window as { fbq?: unknown }).fbq
+  delete (window as { __acrKulsoSzkript?: unknown }).__acrKulsoSzkript
 })
 
 const esemenyek = (nev: string) => gtag.mock.calls.filter((h) => h[0] === nev)
@@ -117,6 +120,56 @@ describe("amig nincs azonosito vagy dontes: semmi", () => {
     render(<Merokodok {...JO} />)
     expect(scriptek).toEqual([])
     expect(gtag).not.toHaveBeenCalled()
+  })
+})
+
+describe("zart lapon (penztar, fiok, jelszo, levelbol nyilo lap) semmi", () => {
+  it.each([
+    "/hu/checkout",
+    "/hu/account",
+    "/hu/uj-jelszo",
+    "/hu/elfelejtett-jelszo",
+    "/hu/rendeles-fizetese/titkos-token-123",
+    "/hu/hirlevel/megerosites",
+  ])("%s: teljes hozzajarulassal sincs betoltes es hivas", (lap) => {
+    dontes(true, true)
+    utvonal = lap
+    render(<Merokodok {...JO} />)
+    expect(scriptek).toEqual([])
+    expect(gtag).not.toHaveBeenCalled()
+    expect((window as { fbq?: unknown }).fbq).toBeUndefined()
+    expect(ujDokumentumKell("/hu/checkout")).toBe(false)
+  })
+
+  it("nyitott lapra lepve toltodik be, es a dokumentumrol ettol tudni, hogy fut benne", () => {
+    dontes(true, true)
+    utvonal = "/hu/checkout"
+    const { rerender } = render(<Merokodok {...JO} />)
+    utvonal = "/hu/order/order_1/confirmed"
+    rerender(<Merokodok {...JO} />)
+    expect(scriptek).toHaveLength(2)
+    expect(ujDokumentumKell("/hu/checkout")).toBe(true)
+  })
+
+  it.each([
+    [true, false],
+    [false, true],
+  ])("statisztika %s, marketing %s: egy eszkoz is jelzi", (s, m) => {
+    dontes(s, m)
+    utvonal = "/hu/store"
+    render(<Merokodok {...JO} ads={null} />)
+    expect(scriptek).toHaveLength(1)
+    expect(ujDokumentumKell("/hu/checkout")).toBe(true)
+  })
+
+  it("a mar betoltott eszkoz a zart laprol nem kap oldalmegtekintest", () => {
+    dontes(true, false)
+    utvonal = "/hu/store"
+    const { rerender } = render(<Merokodok {...JO} />)
+    expect(esemenyek("event")).toHaveLength(1)
+    utvonal = "/hu/checkout"
+    rerender(<Merokodok {...JO} />)
+    expect(esemenyek("event")).toHaveLength(1)
   })
 })
 
@@ -244,7 +297,7 @@ describe("az oldalmegtekintes", () => {
   it("a rendeles lapjarol nincs esemeny, es a mero script cime altalanos: a token nem jut el hozza", () => {
     dontes(true, true)
     ;(window as { fbq?: unknown }).fbq = fbq
-    utvonal = "/hu/rendeles-fizetese/titkos-token-123"
+    utvonal = "/hu/order/titkos-token-123/confirmed"
     render(<Merokodok {...JO} />)
     expect(esemenyek("event")).toEqual([])
     expect(fbq).not.toHaveBeenCalledWith("track", "PageView")
@@ -284,9 +337,9 @@ describe("az oldalmegtekintes", () => {
 
   it("a rendeles lapjan a mero script nem kapja az igazi cimet, es az esemeny sem viszi", () => {
     // a bongeszo cime az igazi (benne a token): a komponens ezt SEM adhatja at
-    window.history.pushState({}, "", "/hu/rendeles-fizetese/titkos-token-123")
+    window.history.pushState({}, "", "/hu/order/titkos-token-123/confirmed")
     dontes(true, false)
-    utvonal = "/hu/rendeles-fizetese/titkos-token-123"
+    utvonal = "/hu/order/titkos-token-123/confirmed"
     render(<Merokodok {...JO} />)
     expect(JSON.stringify(gtag.mock.calls)).not.toContain("titkos-token-123")
     expect(JSON.stringify(gtag.mock.calls)).toContain("/hu/rendeles")
@@ -326,10 +379,10 @@ describe("amit a merofelek maguk olvasnak: a valodi cim es a referrer", () => {
     fbq.mock.calls.filter((h) => h[0] === "track" && h[1] === "PageView")
 
   it("a Meta pixel nem kap esemenyt tokenes lekerdezesu lapon, a GA4 viszont igen (utvonal-alapon)", () => {
-    window.history.pushState({}, "", "/hu/jelszo-visszaallitas?token=titok-77")
+    window.history.pushState({}, "", "/hu/store?token=titok-77")
     ;(window as { fbq?: unknown }).fbq = fbq
     dontes(true, true)
-    utvonal = "/hu/jelszo-visszaallitas"
+    utvonal = "/hu/store"
     render(<Merokodok {...JO} />)
     expect(pixelNezetek()).toHaveLength(0)
     expect(esemenyek("event").length).toBeGreaterThan(0)

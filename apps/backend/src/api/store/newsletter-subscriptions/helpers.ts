@@ -13,6 +13,7 @@ import type { NewsletterSignUpResult, NewsletterTokenResult } from "../../../mod
 import type { HomepageNewsletter } from "../../../modules/homepage-content/service"
 import { resolveHomepageContentService } from "../../admin/homepage-content/helpers"
 import { createRateLimiter, type RateLimiter } from "./rate-limit"
+import { signUpRefusal } from "./sign-up-gate"
 import type { StorePostNewsletterSubscriptionType, StorePostNewsletterTokenType } from "./validators"
 
 const TEN_MINUTES = 10 * 60 * 1000
@@ -25,7 +26,8 @@ const TEN_MINUTES = 10 * 60 * 1000
  * admit the storefront's origin, measured 2026-10-27), so every sign-up
  * arrives from the storefront server's address, and a per-IP limit here would
  * be one limit for the whole shop. The storefront limits per visitor (the
- * proxy's `x-real-ip`); a direct caller is held by the overall cap.
+ * proxy's `x-real-ip`) and signs its call; no other caller is taken, and the
+ * hundred is then a line in the log, not a refusal (`sign-up-gate.ts`).
  */
 export const defaultLimiters = () => ({
   perAddress: createRateLimiter({ name: "newsletter-per-address", max: 3, windowMs: TEN_MINUTES }),
@@ -41,7 +43,7 @@ export type SendNewsletterConfirm = (
 ) => Promise<unknown>
 
 /**
- * THE SIGN-UP (double opt-in, card d707cf5f). In order: the limit (429), the
+ * THE SIGN-UP (double opt-in, card d707cf5f). In order: the caller (403) and the limit (429, `sign-up-gate.ts`), the
  * row's switch (a row the OS turned off takes no sign-ups: 403, `FORBIDDEN`;
  * Medusa answers `NOT_ALLOWED` with 400), then the sign-up with the consent the
  * shop shows today: a `pending` row and the confirmation mail, or nothing for an
@@ -60,8 +62,9 @@ export const createNewsletterPost =
   ) => {
     const { name, email } = req.validatedBody
     const language = req.validatedBody.locale ?? DEFAULT_NEWSLETTER_LANGUAGE
-    if (!(await limiters.perAddress.allow(email)) || !(await limiters.overall.allow("all"))) {
-      res.status(429).json({ message: "Too many sign-ups, try again later" })
+    const refusal = await signUpRefusal({ headers: req.headers, email, what: "newsletter" }, limiters)
+    if (refusal) {
+      res.status(refusal.status).json({ message: refusal.message })
       return
     }
 

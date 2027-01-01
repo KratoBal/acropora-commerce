@@ -16,6 +16,7 @@ describe("a nem indexelheto lapok", () => {
     ["penztar", "(checkout)/checkout/page.tsx"],
     ["fiok (layout, minden alatta levo lapra)", "(main)/account/layout.tsx"],
     ["rendeles-lapok (layout)", "(main)/order/layout.tsx"],
+    ["a cim megerositese (tokenes cim)", "email-megerosites/page.tsx"],
   ])("%s: robots index false, follow false", (_nev, fajl) => {
     const forras = app(fajl)
     expect(forras).toMatch(

@@ -63,6 +63,26 @@ describe("a kosár foglalás-sorai", () => {
     ])
   })
 
+  it("az „elkelt” dobozban megnevezett darabnál nem áll tartás-sor, a többinél marad (48a20b3c)", async () => {
+    render(
+      await szerverFa(
+        <FoglalasSorok
+          tetelek={[
+            { variant_id: "v1", title: "Acropora A", product_handle: "a" },
+            { variant_id: "v2", title: "Acropora B", product_handle: "b" },
+          ]}
+          foglalasok={valasz}
+          countryCode="hu"
+          elkeltKezelok={["b"]}
+          most={MOST}
+        />,
+      ),
+    )
+    expect(
+      screen.getAllByTestId("cart-hold-line").map((li) => li.textContent),
+    ).toEqual(["Acropora A: ezt a darabot 17:30-ig neked tartjuk."])
+  })
+
   it("válasz nélkül nincs semmi", async () => {
     const { container } = render(
       await szerverFa(

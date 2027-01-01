@@ -7,6 +7,7 @@ import {
   stripeVisszarendezes,
 } from "@lib/data/stripe"
 import { useTranslate } from "@lib/i18n/use-translate"
+import { elkeltKosarUt } from "@lib/util/elkelt-darab"
 import { hibaSzoveg } from "@lib/util/penztar-hiba"
 import { type StripeAllapot, stripeHibaFajta } from "@lib/util/stripe-allapot"
 import { HttpTypes } from "@medusajs/types"
@@ -20,7 +21,7 @@ import type {
   StripeExpressCheckoutElementOptions,
   StripeExpressCheckoutElementReadyEvent,
 } from "@stripe/stripe-js"
-import { unstable_rethrow, useParams } from "next/navigation"
+import { unstable_rethrow, useParams, useRouter } from "next/navigation"
 import { useRef, useState } from "react"
 
 import { visszateresiCim } from "./index"
@@ -85,6 +86,7 @@ export default function ExpressFizetes({
   const stripe = useStripe()
   const elements = useElements()
   const { countryCode } = useParams()
+  const router = useRouter()
   const [lathato, setLathato] = useState(false)
   const fut = useRef(false)
 
@@ -101,6 +103,7 @@ export default function ExpressFizetes({
     try {
       const eredmeny = await placeOrder(undefined, String(countryCode), {
         megerositettKartya: true,
+        latottOsszeg: cart.total ?? 0,
       })
       if (!eredmeny.ok) {
         onHiba(hibaSzoveg(t, eredmeny))
@@ -121,6 +124,7 @@ export default function ExpressFizetes({
     fut.current = true
     onHiba(null)
     onAllapot("feldolgozas")
+    let kartyahozErt = false
     try {
       if (await marLeadva()) {
         esemeny.paymentFailed({ reason: "fail" })
@@ -143,9 +147,22 @@ export default function ExpressFizetes({
           onAllapot("alap")
           return
         }
-        const inditas = await inditsStripeKozosFizetest(cart.id)
+        const inditas = await inditsStripeKozosFizetest(
+          cart.id,
+          cart.total ?? 0,
+        )
         if (!inditas.ok) {
           esemeny.paymentFailed({ reason: "fail" })
+          if (inditas.elkelt) {
+            router.push(
+              elkeltKosarUt(
+                inditas.elkelt,
+                cart.shipping_address?.country_code?.toLowerCase(),
+                String(countryCode),
+              ),
+            )
+            return
+          }
           onHiba(hibaSzoveg(t, inditas))
           onAllapot("alap")
           return
@@ -153,6 +170,7 @@ export default function ExpressFizetes({
         titok = inditas.titok
       }
 
+      kartyahozErt = true
       const { error, paymentIntent } = await stripe.confirmPayment({
         elements,
         ...(titok ? { clientSecret: titok } : {}),
@@ -176,6 +194,17 @@ export default function ExpressFizetes({
       )
       if (error && stripeHibaFajta(error) === "egyeb")
         onHiba(error.message ?? null)
+    } catch (hiba) {
+      unstable_rethrow(hiba)
+      if (!kartyahozErt) esemeny.paymentFailed({ reason: "fail" })
+      onHiba(
+        t(
+          kartyahozErt
+            ? "checkoutPayment.errPaymentFailed"
+            : "checkoutPayment.errStalePage",
+        ),
+      )
+      onAllapot("alap")
     } finally {
       fut.current = false
     }

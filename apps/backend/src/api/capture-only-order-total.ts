@@ -6,6 +6,7 @@ import type {
 
 import { guardAdminCapture } from "../workflows/utils/admin-capture-guard"
 import { adminCaptureOperations } from "../workflows/utils/admin-capture-guard-operations"
+import { errorText } from "../workflows/utils/error-text"
 
 /**
  * An admin capture of a card payment takes the order's current total; a
@@ -41,9 +42,7 @@ export const captureOnlyOrderTotal = async (
   } catch (error) {
     res.status(400).json({
       type: "not_allowed",
-      message: `A levonás nem történt meg, mert a rendelés összegét nem sikerült ellenőrizni: ${
-        (error as Error)?.message ?? error
-      }`,
+      message: `A levonás nem történt meg, mert a rendelés összegét nem sikerült ellenőrizni: ${errorText(error)}`,
     })
     return
   }

@@ -2,6 +2,7 @@ import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { localeOf } from "@lib/i18n/locale"
 import { retrieveCart, retrieveCartShippingClass } from "@lib/data/cart"
 import { retrieveCustomer } from "@lib/data/customer"
+import { pontAllapot, pontVendegnek } from "@lib/data/husegpont"
 import { kosarFoglalasai } from "@lib/data/kosar-foglalas"
 import {
   retrieveFoxpostOption,
@@ -12,9 +13,15 @@ import { listCartShippingOptionsFresh } from "@lib/data/fulfillment"
 import { kosarSzallitasiSorok } from "@lib/data/product-shipping"
 import { a2Aktiv } from "@lib/util/a2-kapcsolo"
 import { ELKELT_PARAM, elkeltKezelok } from "@lib/util/elkelt-darab"
-import { getPenztarUzenet } from "@lib/data/cookies"
+import {
+  getPenztarUzenet,
+  getPenztarUzenetNev,
+  NINCS_KOSAR,
+} from "@lib/data/cookies"
 import PenztarUzenet from "@modules/checkout/components/penztar-uzenet"
 import CartTemplate from "@modules/cart/templates"
+import { MerokodPenztarIndulas } from "@modules/suti/merokod-kibocsatok"
+import { kosarEsemeny } from "@lib/util/merokod-tetelek"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
@@ -109,15 +116,33 @@ export default async function Cart(props: {
         }
       : undefined
 
-  // a refused placement that sent the buyer back here still says what happened to the card
-  const uzenet = cart?.id ? await getPenztarUzenet(cart.id) : null
+  // a refused placement that sent the buyer back here still says what happened to the card, in a browser without a cart too
+  const uzenet = await getPenztarUzenet(cart?.id ?? NINCS_KOSAR)
+  const uzenetNev =
+    uzenet === "elengedveKeves"
+      ? await getPenztarUzenetNev(cart?.id ?? NINCS_KOSAR)
+      : null
+
+  // the points: the signed-in customer's own line in the summary, or one sentence for a guest
+  const [pontok, vendegnek] = cart?.items?.length
+    ? await Promise.all([
+        customer ? pontAllapot() : null,
+        customer ? false : pontVendegnek(),
+      ])
+    : [null, false]
 
   return (
     <>
+      {cart?.id ? (
+        <MerokodPenztarIndulas
+          esemeny={kosarEsemeny(cart.items)}
+          kosar={cart.id}
+        />
+      ) : null}
       {uzenet ? (
         <div className="bg-tk-bg font-text">
           <div className="mx-auto max-w-[1440px] px-4 pt-8 small:px-16 [&>p]:mb-0">
-            <PenztarUzenet fajta={uzenet} />
+            <PenztarUzenet fajta={uzenet} nev={uzenetNev} />
           </div>
         </div>
       ) : null}
@@ -128,6 +153,8 @@ export default async function Cart(props: {
         cart={cart}
         customer={customer}
         shippingClass={shippingClass}
+        pontok={pontok}
+        pontVendegnek={vendegnek}
         countryCode={countryCode}
         elkeltKezelok={elkelt}
         foglalasok={foglalasok}

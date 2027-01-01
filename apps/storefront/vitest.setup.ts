@@ -15,3 +15,15 @@ import { vi } from "vitest"
 vi.mock("@lib/data/vevoi-szovegek", () => ({
   vevoiSzovegek: vi.fn(async () => ({})),
 }))
+
+/**
+ * THE LOYALTY POINTS IN THE TESTS: nobody is signed in, so no page asks the shop for them (the module reaches the `server-only` cookies, which
+ * jsdom does not load). Its own spec turns this off with `vi.unmock`; the points block's spec gives its own stand-in.
+ */
+vi.mock("@lib/data/husegpont", () => ({
+  pontAllapot: vi.fn(async () => null),
+  pontVendegnek: vi.fn(async () => false),
+  pontEgyenleg: vi.fn(async () => null),
+  pontBevalt: vi.fn(),
+  pontLevesz: vi.fn(),
+}))

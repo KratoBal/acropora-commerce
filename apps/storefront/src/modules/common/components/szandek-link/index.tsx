@@ -3,6 +3,9 @@
 import Link, { useLinkStatus } from "next/link"
 import React, { useEffect, useRef, useState } from "react"
 
+import { ujDokumentumKell } from "@lib/util/kulso-szkript"
+import { teljesNavigacio } from "@lib/util/teljes-navigacio"
+
 import { navigacioKezdodik } from "../navigacios-jelzo/allapot"
 
 /**
@@ -66,6 +69,18 @@ const SzandekLink = ({
         // the click asks for the page itself; the pending request would ask for it a second time
         megse()
         onClick?.(e)
+        // a page no outside script may run on opens in a new document when one already runs in this one (`kulso-szkript.ts`)
+        const { href, target } = e.currentTarget
+        if (
+          !e.defaultPrevented &&
+          e.button === 0 &&
+          !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) &&
+          (!target || target === "_self") &&
+          ujDokumentumKell(new URL(href, window.location.href).pathname)
+        ) {
+          e.preventDefault()
+          teljesNavigacio(href)
+        }
       }}
       onMouseLeave={(e) => {
         megse()

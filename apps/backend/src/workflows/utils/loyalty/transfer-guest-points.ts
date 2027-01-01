@@ -2,6 +2,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
 import { LOYALTY_MODULE } from "../../../modules/loyalty"
 import type LoyaltyModuleService from "../../../modules/loyalty/service"
+import { addressKnown } from "../customer-address/known-address"
 import { errorText } from "../error-text"
 
 type Container = { resolve: <T = unknown>(key: string) => T }
@@ -17,6 +18,8 @@ export type GuestTransfer = { guest_id: string; points: number; repeated: boolea
 
 export type GuestTransferOutcome =
   | { status: "no_account" }
+  /** the account exists, its address is not confirmed yet: nothing moves until it is */
+  | { status: "address_not_known" }
   | { status: "no_guest" }
   | { status: "moved"; transfers: GuestTransfer[] }
   | { status: "failed"; message: string }
@@ -24,7 +27,8 @@ export type GuestTransferOutcome =
 /**
  * A REGISTRATION TAKES OVER THE GUEST RECORDS OF ITS ADDRESS (card e295215d, acrobot 64905). Balázs wants the store and the webshop
  * balance to be ONE; the store's points sit on a guest customer the OS made for the loyalty card, and Medusa makes a NEW customer
- * at registration. So at registration every guest with the same address (in its original and lower-case form: Medusa's filter is an
+ * at registration. So ONCE THE ACCOUNT'S ADDRESS IS CONFIRMED (`settleAddress`; asked again here, so no caller can go around it)
+ * every guest with the same address (in its original and lower-case form: Medusa's filter is an
  * exact match) hands its balance over (`transferPoints`, repeatable, a repeat moves nothing twice), and a guest the OS
  * made or that has points gets `merged_into` on its metadata FIRST: from then on a credit sent to the guest goes to this customer
  * (`adjustLoyalty`), and the OS relinks the card on it.
@@ -51,10 +55,11 @@ export async function transferGuestPoints(container: Container, customerId: stri
 
   let guests: CustomerRow[]
   try {
-    const customer = await customers.retrieveCustomer(customerId, { select: ["id", "email", "has_account"] })
+    const customer = await customers.retrieveCustomer(customerId, { select: ["id", "email", "has_account", "metadata"] })
     if (customer.has_account !== true) return { status: "no_account" }
     const email = customer.email?.trim()
     if (!email) return { status: "no_guest" }
+    if (!(await addressKnown(container, customer))) return { status: "address_not_known" }
     guests = await customers.listCustomers(
       { email: [...new Set([email, email.toLowerCase()])], has_account: false },
       { take: 20, select: ["id", "email", "has_account", "metadata"] },

@@ -13,7 +13,6 @@ const KOR = [
   "guest-order/components/guest-order-view.tsx",
   "guest-order/components/guest-order-form.tsx",
   "guest-order/components/guest-invoice.tsx",
-  "account/components/verify-account/index.tsx",
   "account/components/rendeles-elallas/index.tsx",
   "account/components/address-card/edit-address-modal.tsx",
   "account/components/address-card/add-address.tsx",

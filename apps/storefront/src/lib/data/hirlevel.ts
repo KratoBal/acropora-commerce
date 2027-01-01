@@ -6,6 +6,7 @@ import { headers } from "next/headers"
 import { sdk } from "@lib/config"
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { LOCALES } from "@lib/i18n/locale"
+import { feliratkozasFejlec } from "@lib/util/feliratkozas-fejlec"
 import {
   hirlevelFeliratkozas,
   type HirlevelAllapot,
@@ -45,6 +46,7 @@ export async function hirlevelFeliratkozasAkcio(
       kuld: (torzs) =>
         sdk.client.fetch("/store/newsletter-subscriptions", {
           method: "POST",
+          headers: feliratkozasFejlec(),
           body: torzs,
           cache: "no-store",
         }),

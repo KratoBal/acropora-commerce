@@ -1,3 +1,5 @@
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { StepResponse } from "@medusajs/framework/workflows-sdk"
 import {
   addToCartWorkflow,
   updateLineItemInCartWorkflow,
@@ -5,6 +7,11 @@ import {
 
 import { holdOnAdd } from "../utils/cart-hold"
 import { assertGiftCardAddAllowed } from "../utils/gift-card-purchase-guards"
+import {
+  releaseOmnibusReferences,
+  restoreOmnibusReferences,
+  type OmnibusSnapshotUpdate,
+} from "../utils/omnibus-line-snapshot"
 import { assertOrderMaximum } from "../utils/order-maximum"
 
 /**
@@ -13,29 +20,40 @@ import { assertOrderMaximum } from "../utils/order-maximum"
  * workflows; a hook refuses before anything is written. A workflow hook takes
  * one handler, and neither of these had one.
  */
-addToCartWorkflow.hooks.validate(async ({ input, cart }, { container }) => {
-  // fc2b3d19: a gift card is bought in its own cart; the hook takes one handler, so the rule lives here too
-  await assertGiftCardAddAllowed(cart.id, (input.items ?? []) as never, container)
-  const added = (input.items ?? []).flatMap((item: any) =>
-    item?.variant_id
-      ? [
-          {
-            kind: "add" as const,
-            variant_id: item.variant_id as string,
-            quantity: Number(item.quantity),
-          },
-        ]
-      : []
-  )
-  await assertOrderMaximum(container, cart.id, added)
-  // V2.3 (card 52024fc0): a unique piece is held for this cart, or refused when
-  // another cart holds it. After the maximum, so a refused line makes no hold.
-  await holdOnAdd(
-    container,
-    cart.id,
-    added.map((change) => change.variant_id)
-  )
-})
+addToCartWorkflow.hooks.validate(
+  async ({ input, cart }, { container }) => {
+    // fc2b3d19: a gift card is bought in its own cart; the hook takes one handler, so the rule lives here too
+    await assertGiftCardAddAllowed(cart.id, (input.items ?? []) as never, container)
+    const added = (input.items ?? []).flatMap((item: any) =>
+      item?.variant_id
+        ? [
+            {
+              kind: "add" as const,
+              variant_id: item.variant_id as string,
+              quantity: Number(item.quantity),
+            },
+          ]
+        : []
+    )
+    await assertOrderMaximum(container, cart.id, added)
+    const variantIds = added.map((change) => change.variant_id)
+    // V2.3 (card 52024fc0): a unique piece is held for this cart, or refused when
+    // another cart holds it. After the maximum, so a refused line makes no hold.
+    await holdOnAdd(container, cart.id, variantIds)
+    // 1451a856: last, after every refusal: the added variants' lines can take the new item (see the function)
+    const released = await releaseOmnibusReferences(
+      cart.id,
+      variantIds,
+      container,
+      container.resolve(ContainerRegistrationKeys.LOGGER)
+    )
+    return new StepResponse(undefined, released)
+  },
+  // a later step of the add failed: the lines get their reference back
+  async (released: OmnibusSnapshotUpdate[] | undefined, { container }) => {
+    await restoreOmnibusReferences(released, container)
+  }
+)
 
 updateLineItemInCartWorkflow.hooks.validate(
   async ({ input, cart }, { container }) => {

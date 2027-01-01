@@ -44,13 +44,6 @@ const Login = ({
       mobilLeiras={t("account.auth.login.mobileDescription")}
       data-testid="login-page"
     >
-      {/*
-        NEM ALLITJUK, HOGY LEVELET KULDTUNK (Balazs, 2026-10-05): a commerce
-        hatter vevoi levelet nem kuld. Ez az ag ma el sem erheto, mert a
-        `medusa-config.ts`-ben nincs `authVerificationsPerActor`, tehat a Medusa
-        nem ker e-mail-ellenorzest. Ha valaki bekapcsolja, amig a level nem
-        megy ki, a regisztracio NEM fejezheto be: ez a szoveg ezt mondja meg.
-      */}
       {googleUzenet ? (
         <p
           className="border border-acr-line bg-acr-mist p-3 text-[13px] leading-[19px] text-acr-ink"
@@ -60,16 +53,6 @@ const Login = ({
           {googleUzenet}
         </p>
       ) : null}
-      {message?.state === "verification_required" && (
-        <p
-          className="border border-acr-line bg-acr-mist p-3 text-[13px] leading-[19px] text-acr-ink"
-          data-testid="login-verification-message"
-        >
-          {t("account.auth.login.verificationStart")}{" "}
-          <strong>{message.email}</strong>.{" "}
-          {t("account.auth.login.verificationEnd")}
-        </p>
-      )}
       <form className="flex flex-col gap-[14px]" action={formAction}>
         <AuthMezo
           cimke={t("account.auth.login.email")}

@@ -11,6 +11,7 @@ const o = (over: Partial<KosarOsszegek> = {}): KosarOsszegek => ({
   discount: 0,
   codFee: 0,
   giftCard: 0,
+  points: 0,
   tax: 4251,
   total: 23500,
   ...over,

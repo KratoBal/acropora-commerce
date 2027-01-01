@@ -26,6 +26,8 @@ export type LinkOsszegzes = {
   state: LinkAllapot
   amount: number
   currency_code: string
+  /** Csak a nyitott linknél: ennyit bankkártyával nem lehet fizetni. */
+  card_below_minimum?: boolean
   expires_at: string
   paid_at: string | null
   orders: LinkRendeles[]
@@ -70,6 +72,7 @@ const LINK_KODOK: Record<string, Key> = {
   payment_in_progress: "guestOrder.payLink.refusal.inProgress",
   payment_not_confirmed: "guestOrder.payLink.refusal.notConfirmed",
   payment_link_not_found: "guestOrder.payLink.refusal.notFound",
+  payment_below_card_minimum: "guestOrder.payLink.belowMinimum",
 }
 
 /** A próbálkozás-korlát (B56): a háttér 429-e kód nélkül jön (`{ type: "too_many_requests" }`), ezért az ÁLLAPOT dönt, nem a kód. */

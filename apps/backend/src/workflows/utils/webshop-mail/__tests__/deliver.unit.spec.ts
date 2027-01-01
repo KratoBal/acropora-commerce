@@ -425,6 +425,25 @@ describe("runWebshopMailOutbox", () => {
     expect(w.notifications.map((n) => n.idempotency_key)).toEqual([on.idempotency_key])
   })
 
+  it("a reset link that would arrive dead is closed and said in the log, not sent; a younger one and any other mail go", async () => {
+    const w = world()
+    const now = Date.now()
+    const due = { failure_kind: "transient", next_attempt_at: new Date(now - 1000) }
+    const old = w.row({ ...due, template: "password-reset", created_at: new Date(now - 12.1 * 60_000) })
+    const young = w.row({ ...due, template: "password-reset", created_at: new Date(now - 11.9 * 60_000) })
+    const other = w.row({ ...due, template: "order-placed", created_at: new Date(now - 30 * 60_000) })
+    osAnswers(200, { subject: "S", html: "<p>H</p>", text: "T" })
+    const result = await runWebshopMailOutbox(w.container, { ...OS, ACROPORA_PASSWORD_RESET_MAIL: "on" })
+    expect(result.sent).toBe(2)
+    expect(w.notifications.map((n) => n.idempotency_key).sort()).toEqual([young.idempotency_key, other.idempotency_key].sort())
+    const closed = w.rows.find((row) => row.id === old.id) as Row & { discarded_by?: string | null }
+    expect([closed.sent_at, closed.discarded_by]).toEqual([null, "link_expired"])
+    const line = w.warnings.filter((message) => message.includes("NOT sent"))
+    expect(line).toHaveLength(1)
+    expect(line[0]).toContain(old.id)
+    expect(line[0]).not.toMatch(/@|token/)
+  })
+
   it("reports a stuck mail once, in the log, with the OS's words", async () => {
     const w = world()
     w.row({
@@ -564,6 +583,20 @@ describe("the retry (POST /admin/webshop-mail/outbox/:id/retry)", () => {
       next_attempt_at: now,
       alerted_at: null,
     })
+  })
+
+  it("a password letter whose link has expired is not put back, and the colleague is told why; a fresh one is", async () => {
+    const w = world()
+    w.row({ template: "password-reset", failure_kind: "permanent", created_at: new Date(Date.now() - 20 * 60_000) })
+    w.row({ template: "password-reset", failure_kind: "permanent", created_at: new Date(Date.now() - 60_000) })
+    const before = JSON.stringify(w.rows[0])
+    const res = { status: jest.fn(), json: jest.fn() }
+    res.status.mockReturnValue(res)
+    await retryRoute({ scope: w.container, params: { id: "wmout_1" } } as never, res as never)
+    expect(res.status).toHaveBeenCalledWith(409)
+    expect(res.json).toHaveBeenCalledWith({ message: expect.stringContaining("már lejárt") })
+    expect(JSON.stringify(w.rows[0])).toBe(before)
+    expect(await requeueWebshopMail(w.container, "wmout_2")).toMatchObject({ status: "requeued" })
   })
 
   it("answers 404 and 409 with a Hungarian message, and 200 with the row", async () => {

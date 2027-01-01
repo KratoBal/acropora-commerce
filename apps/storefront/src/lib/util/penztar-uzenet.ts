@@ -1,7 +1,7 @@
 import type { Key } from "@lib/i18n/dictionary"
 import { KARTYA_NEM_VEHETO_KOD } from "./ajandekkartya-vasarlas"
 import { hibaAllapota, SAJAT_KEDVEZMENY_KUPON_KOD } from "./kedvezmeny-uzenet"
-import { FOGLALT_KOD, foglaltNevek } from "./kosar-foglalas"
+import { FOGLALT_KOD, foglaltNevek, nevekKodUtan } from "./kosar-foglalas"
 
 /**
  * MIT MONDUNK A VEVONEK, HA A PENZTAR EGYIK LEPESE NEM MENT AT.
@@ -158,7 +158,11 @@ export const arValtozottAzUzenetben = (hiba: unknown): boolean =>
   )
 
 export const RENDELES_AR_VALTOZOTT =
-  "Közben megváltozott egy ár (például lejárt vagy elindult egy akció), ezért a kosarad frissült. Nézd át az új végösszeget, és add le újra a rendelést; a kártyádat nem terheltük."
+  "Közben megváltozott a kosarad végösszege (például egy másik lapon módosítottad, vagy lejárt egy akció), ezért a kosarad frissült. Nézd át az új végösszeget, és add le újra a rendelést; a kártyádat nem terheltük."
+
+/** The page is older than the shop behind it: the payment did not start, and only a reload helps. */
+export const LAP_ELAVULT =
+  "A rendelést most nem tudtuk elindítani. Frissítsd az oldalt, nézd át a végösszeget, és add le újra; a kártyádat nem terheltük."
 
 export const RENDELES_JOGI_HIANY =
   "A rendelést most nem tudjuk fogadni: az ÁSZF és az adatkezelési tájékoztató még nincs közzétéve."
@@ -171,8 +175,58 @@ export const RENDELES_JOGI_HIANY =
 export const RENDELES_DARAB_FOGLALT =
   "Ez a darab most egy másik vevő kosarában van, ezért nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot."
 
+/**
+ * NINCS ENNYI RAKTARON (kartya 1451a856): a leadas keszlethianya, a termek nevevel; a hatter a termek sorait osszeadva nez.
+ * A kod a hatter `sold-lines.ts` fajljaban all (`NOT_ENOUGH_CODE`), a ketto egyezeset a `penztar-uzenet.spec.ts` rogziti.
+ */
+export const KESZLET_KEVES_KOD = "not_enough_stock"
+
+export const RENDELES_KESZLET_KEVES =
+  "{title}: ebből nincs ennyi raktáron. Csökkentsd a darabszámot a kosárban (ha két sorban szerepel, töröld a fölösleget), és add le újra a rendelést."
+
+const kevesNevek = (szoveg: string): string | null =>
+  nevekKodUtan(szoveg, KESZLET_KEVES_KOD)?.join(", ") ?? null
+
+/** A keves keszlet miatt elutasitott termekek neve a hibabol, ha ez az ok: a feloldott zarolas utani mondathoz (6f5b8911). */
+export const kevesTermekHibabol = (hiba: unknown): string | null =>
+  kevesNevek(hiba instanceof Error ? hiba.message : String(hiba ?? ""))
+
 /** Regi kosarban maradt ajandekkartya, amikor kartya nem veheto (7d973b2c): a hatter a zarolas elott allitja meg. */
 export const RENDELES_KARTYA_NEM_VEHETO = "Ajándékkártya most nem vásárolható."
+
+/**
+ * A CREDIT ON THE CART STOPPED THE PLACING, before anything was charged or held: a gift card or loyalty points on a cart that became two
+ * orders, or points that cannot be taken as they stand (spent from another cart since, or switched off). The codes are the shop's
+ * (`cart-credit-guard.ts`, `loyalty-credit.ts`); `penztar-uzenet.spec.ts` holds the two sides together. "Look the cart over" would send
+ * the customer the wrong way: the way out is to take the credit off.
+ */
+export const JOVAIRAS_ELUTASITVA: readonly (readonly [string, Key, string])[] =
+  [
+    [
+      "loyalty_mixed_cart",
+      "loyaltyPoints.mixedCart",
+      "Élő állat és szállítható áru együtt van a kosárban, ilyenkor a pont még nem váltható be. A pontjaid megmaradnak.",
+    ],
+    [
+      "gift_card_mixed_cart",
+      "cartPage.giftCardMixedCart",
+      "Az ajándékkártya élő állatot és szállítható árut együtt tartalmazó rendelésnél egyelőre nem használható.",
+    ],
+    [
+      "loyalty_points_refused",
+      "loyaltyPoints.refused",
+      "A hűségpontjaidat így nem tudjuk levonni, ezért a rendelést még nem adtuk le. Vedd le a pontot a rendelésről, és ha van elég pontod, váltsd be újra.",
+    ],
+  ]
+
+const jovairasElutasitas = (hiba: unknown) => {
+  const szoveg = hiba instanceof Error ? hiba.message : String(hiba ?? "")
+  return JOVAIRAS_ELUTASITVA.find(([kod]) => szoveg.includes(`${kod}:`))
+}
+
+/** The page shows a credit the shop no longer accepts: it has to be read again. */
+export const jovairasElutasitva = (hiba: unknown): boolean =>
+  !!jovairasElutasitas(hiba)
 
 /**
  * A leadas hibajanak mondata: a bontas kedvezmeny-kodjara a sajat mondata
@@ -181,6 +235,8 @@ export const RENDELES_KARTYA_NEM_VEHETO = "Ajándékkártya most nem vásárolha
  */
 export function rendelesHibaUzenet(hiba: unknown): string {
   const szoveg = hiba instanceof Error ? hiba.message : String(hiba ?? "")
+  const jovairas = jovairasElutasitas(hiba)
+  if (jovairas) return jovairas[2]
   if (szoveg.includes(JOGI_DOKUMENTUM_HIANY_KOD)) return RENDELES_JOGI_HIANY
   if (szoveg.includes(`${TELEFON_HIANY_KOD}:`)) return RENDELES_TELEFON_HIANY
   // a belépés előtt felvett kupon a lezáráson akad meg (20713f62): ugyanaz a mondat, mint a kódmezőnél
@@ -190,6 +246,8 @@ export function rendelesHibaUzenet(hiba: unknown): string {
     return RENDELES_KARTYA_NEM_VEHETO
   if (szoveg.includes(`${FOGLALT_KOD}:`)) return RENDELES_DARAB_FOGLALT
   if (szoveg.includes(`${AR_VALTOZOTT_KOD}:`)) return RENDELES_AR_VALTOZOTT
+  const keves = kevesNevek(szoveg)
+  if (keves) return RENDELES_KESZLET_KEVES.replace("{title}", () => keves)
   return szoveg.includes(BONTAS_KEDVEZMENY_KOD)
     ? RENDELES_KEDVEZMENY_BONTAS
     : rendelesUzenet(hibaAllapota(hiba))
@@ -206,6 +264,8 @@ export function fizetesHibaUzenet(hiba: unknown): string {
 
 export function rendelesHibaKod(hiba: unknown): Key {
   const szoveg = hiba instanceof Error ? hiba.message : String(hiba ?? "")
+  const jovairas = jovairasElutasitas(hiba)
+  if (jovairas) return jovairas[1]
   if (szoveg.includes(JOGI_DOKUMENTUM_HIANY_KOD))
     return "checkoutPayment.errLegalMissing"
   if (szoveg.includes(`${TELEFON_HIANY_KOD}:`))
@@ -220,20 +280,24 @@ export function rendelesHibaKod(hiba: unknown): Key {
       : "checkoutPayment.errPieceHeld"
   if (szoveg.includes(`${AR_VALTOZOTT_KOD}:`))
     return "checkoutPayment.errPriceChanged"
+  if (kevesNevek(szoveg)) return "checkoutPayment.errNotEnoughStock"
   return szoveg.includes(BONTAS_KEDVEZMENY_KOD)
     ? "checkoutPayment.errSplitDiscount"
     : rendelesUzenetKod(hibaAllapota(hiba))
 }
 
 /**
- * A MONDAT HELYORZOI A LEADAS HIBAJAHOZ: ma csak a foglalt darab (darabok) neve (`{title}`), a `errPieceHeldNamed` kulcshoz. Mas hibanal `undefined`.
+ * A MONDAT HELYORZOI A LEADAS HIBAJAHOZ: a foglalt darab (darabok) vagy a keves keszletu termek(ek) neve (`{title}`), az
+ * `errPieceHeldNamed` es az `errNotEnoughStock` kulcshoz. Mas hibanal `undefined`.
  */
 export function rendelesHibaParameterek(
   hiba: unknown,
 ): { title: string } | undefined {
   const szoveg = hiba instanceof Error ? hiba.message : String(hiba ?? "")
   const nevek = szoveg.includes(`${FOGLALT_KOD}:`) ? foglaltNevek(szoveg) : null
-  return nevek ? { title: nevek.join(", ") } : undefined
+  if (nevek) return { title: nevek.join(", ") }
+  const keves = kevesNevek(szoveg)
+  return keves ? { title: keves } : undefined
 }
 
 export function fizetesHibaKod(hiba: unknown): Key {

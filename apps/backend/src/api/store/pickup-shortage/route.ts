@@ -2,6 +2,7 @@ import type { MedusaResponse, MedusaStoreRequest } from "@medusajs/framework/htt
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { pickupShortLinesOfCart } from "../../../workflows/utils/pickup-shortage-of-cart"
+import { errorText } from "../../../workflows/utils/error-text"
 
 /**
  * GET /store/pickup-shortage?cart_id=…&location_id=… (V2.5 slice B, card ffa5d8c6): the cart lines that have no stock at the
@@ -16,7 +17,7 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
     try {
       req.scope
         .resolve(ContainerRegistrationKeys.LOGGER)
-        .warn(`Pickup shortage lookup failed: ${(error as Error)?.message ?? error}`)
+        .warn(`Pickup shortage lookup failed: ${errorText(error)}`)
     } catch {
       // no logger: nothing to write
     }

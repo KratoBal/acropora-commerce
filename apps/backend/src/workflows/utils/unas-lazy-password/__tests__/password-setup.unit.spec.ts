@@ -17,6 +17,7 @@ const identity = (over: Partial<SetupIdentity>): SetupIdentity => ({
   entity_id: "nobody@example.test",
   customer_id: null,
   placeholder: false,
+  ownerless: false,
   ...over,
 })
 const b64 = (v: unknown) => Buffer.from(JSON.stringify(v)).toString("base64")
@@ -46,6 +47,11 @@ describe("planPasswordSetup", () => {
       [identity({ entity_id: "vevo1@example.test", customer_id: "cus_1", placeholder: true })],
       new Map()
     )
+    expect(plan.counts).toMatchObject({ eligible: 1, has_login: 0 })
+  })
+
+  it("an identity nobody signs in with is not getting in", () => {
+    const plan = planPasswordSetup([account(1)], [identity({ entity_id: "vevo1@example.test", ownerless: true })], new Map())
     expect(plan.counts).toMatchObject({ eligible: 1, has_login: 0 })
   })
 

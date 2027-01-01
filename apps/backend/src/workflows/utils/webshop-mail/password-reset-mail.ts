@@ -3,6 +3,7 @@ import { createHash } from "node:crypto"
 import type { Logger, MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
+import { WEBSHOP_MAIL_OUTBOX_MODULE } from "../../../modules/webshop-mail-outbox"
 import { parseOrderLocale } from "../order-locale"
 import { mailEventEnabledForTemplate } from "./events"
 import { mailName, type MailName } from "./facts"
@@ -10,6 +11,7 @@ import { deliverShopMail } from "./deliver"
 import { storefrontPageUrl } from "./order-view-url"
 import { webshopMailEnglish, webshopMailRenderer } from "./os-mail-render"
 import type { MailRenderFacts } from "./outbox-delivery"
+import { PASSWORD_RESET_VALID_MINUTES } from "./outbox-policy"
 import type { MailToSend } from "./prepare"
 import { operationsOrSkip } from "./send"
 
@@ -29,8 +31,27 @@ import { operationsOrSkip } from "./send"
  */
 export const PASSWORD_RESET_MAIL_ENV = "ACROPORA_PASSWORD_RESET_MAIL"
 export const PASSWORD_RESET_PATH = "uj-jelszo"
-/** Medusa 2.23's reset token lifetime (a constant inside core-flows, not configurable); the mail names it. */
-export const PASSWORD_RESET_VALID_MINUTES = 15
+
+/**
+ * THE LANGUAGE OF THE CUSTOMER'S LAST RESET REQUEST, from its mail's row: the notice after a finished reset speaks the same (the event that
+ * brings it carries no language, and an account brought over from the old shop has none of its own). Null without a row; never throws.
+ */
+export const lastPasswordResetLanguage = async (container: MedusaContainer, customerId: string): Promise<string | null> => {
+  try {
+    const [row] = await container
+      .resolve<{
+        listWebshopMailOutboxes(
+          filters: Record<string, unknown>,
+          config: Record<string, unknown>
+        ): Promise<{ facts?: { locale?: unknown } | null }[]>
+      }>(WEBSHOP_MAIL_OUTBOX_MODULE)
+      .listWebshopMailOutboxes({ template: "password-reset", resource_id: customerId }, { order: { created_at: "DESC" }, take: 1 })
+    const locale = row?.facts?.locale
+    return typeof locale === "string" ? locale : null
+  } catch {
+    return null
+  }
+}
 
 export const passwordResetMailOn = (env: NodeJS.ProcessEnv = process.env): boolean =>
   env[PASSWORD_RESET_MAIL_ENV]?.trim() === "on"

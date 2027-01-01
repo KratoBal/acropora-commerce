@@ -19,6 +19,8 @@ type PaymentWrapperProps = {
    * ad titkot a mezonek: a megerosites az uj titokkal megy.
    */
   mindigHalasztott?: boolean
+  /** A kártya minimuma forintban, a háttértől (`/store/payment-options`). */
+  kartyaMinimum?: number
   children: React.ReactNode
 }
 
@@ -46,6 +48,7 @@ const PaymentWrapper: React.FC<PaymentWrapperProps> = ({
   cart,
   vegyesStripe,
   mindigHalasztott,
+  kartyaMinimum,
   children,
 }) => {
   const paymentSession = cart.payment_collection?.payment_sessions?.find(
@@ -57,6 +60,11 @@ const PaymentWrapper: React.FC<PaymentWrapperProps> = ({
       <StripeHalasztott
         osszeg={stripeEgyseg(Number(cart.total ?? 0), cart.currency_code)}
         penznem={cart.currency_code}
+        legkisebb={
+          kartyaMinimum
+            ? stripeEgyseg(kartyaMinimum, cart.currency_code)
+            : undefined
+        }
         stripePromise={stripePromise}
       >
         {children}
@@ -92,6 +100,11 @@ const PaymentWrapper: React.FC<PaymentWrapperProps> = ({
       <StripeHalasztott
         osszeg={stripeEgyseg(Number(cart.total ?? 0), cart.currency_code)}
         penznem={cart.currency_code}
+        legkisebb={
+          kartyaMinimum
+            ? stripeEgyseg(kartyaMinimum, cart.currency_code)
+            : undefined
+        }
         stripePromise={stripePromise}
       >
         {children}

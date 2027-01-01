@@ -1,6 +1,7 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { MedusaError } from "@medusajs/framework/utils"
 
+import { isBelowCardMinimum } from "../../../../workflows/utils/card-minimum"
 import { requirePaymentLinkConfig } from "../../../../workflows/utils/order-payment/link-config"
 import { payByLinkOperations } from "../../../../workflows/utils/order-payment/operations"
 import { resolvePaymentLink } from "../../../../workflows/utils/order-payment/pay-by-link"
@@ -50,6 +51,8 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
     state: resolved.state,
     amount: resolved.payload.amount,
     currency_code: "huf",
+    // a card cannot pay this little: the page says so instead of showing the card field
+    ...(resolved.state === "open" && isBelowCardMinimum(resolved.payload.amount) ? { card_below_minimum: true } : {}),
     expires_at: new Date(resolved.payload.expires_at).toISOString(),
     paid_at: resolved.state === "paid" ? resolved.stored?.paid_at ?? null : null,
     orders,

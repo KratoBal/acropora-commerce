@@ -7,34 +7,11 @@ import {
 } from "../../../../../workflows/utils/payment-providers"
 import { completeSplitCart } from "../../../../../workflows/utils/split-completion"
 import { splitCompletionOperations } from "../../../../../workflows/utils/split-completion-operations"
-import { isInsufficientInventory, soldMessage } from "../../../../../workflows/utils/sold-lines"
-import { soldUniqueLinesOfCart } from "../../../../../workflows/utils/sold-lines-of-cart"
+import { isInsufficientInventory, soldMessage, notEnoughMessage } from "../../../../../workflows/utils/sold-lines"
+import { shortageOfCart } from "../../../../../workflows/utils/sold-lines-of-cart"
 import { resolveShippingOptionRoleBindings } from "../../../../../workflows/utils/shipping-option-roles"
-import {
-  GIFT_CARD_MIXED_CART_MESSAGE,
-  giftCardCredits,
-  type CreditLineRow,
-} from "../../../../../workflows/utils/gift-card-credit"
-import { resolveCartShippingClass } from "../../../../../workflows/utils/resolve-cart-shipping-class"
-
-/** A cart that would split in two and carries a gift card (card 495c0007; acrobot 56682: not in this version). */
-async function mixedCartWithGiftCard(scope: MedusaRequest["scope"], cartId: string): Promise<boolean> {
-  const query = scope.resolve(ContainerRegistrationKeys.QUERY)
-  const { data } = await query.graph({
-    entity: "cart",
-    fields: ["id", "credit_lines.*", "items.id", "items.variant_id", "items.requires_shipping"],
-    filters: { id: cartId },
-  })
-  const cart = data[0] as
-    | {
-        credit_lines?: CreditLineRow[] | null
-        items?: { id?: string | null; variant_id?: string | null; requires_shipping?: boolean | null }[] | null
-      }
-    | undefined
-  if (!cart || !giftCardCredits(cart.credit_lines).length) return false
-  const { split_line_ids } = await resolveCartShippingClass(cart, scope)
-  return split_line_ids.length > 0
-}
+import { seenTotalOf } from "../../../../../workflows/utils/cart-price-guard"
+import { refuseCreditOnMixedCart } from "../../../../../workflows/utils/cart-credit-guard"
 
 /**
  * POST /store/carts/:id/complete-split
@@ -51,6 +28,9 @@ async function mixedCartWithGiftCard(scope: MedusaRequest["scope"], cartId: stri
  *
  * `payment_intent` in the body (the 3-D Secure return, which places without a
  * press): placed only if that is still the cart's card payment.
+ *
+ * `seen_total` in the body (a pressed button): the total the page showed. A cart
+ * that costs something else by now is not placed (`refuseUnseenTotal`).
  */
 export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
   const cartId = req.params.id
@@ -67,10 +47,8 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
     )
   }
 
-  // a gift card does not pay a mixed cart in this first version (acrobot 56682): the store route refuses the code on
-  // one, and this refuses a cart that became mixed after the code was applied
-  if (await mixedCartWithGiftCard(req.scope, cartId))
-    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, GIFT_CARD_MIXED_CART_MESSAGE)
+  // neither a gift card nor points pay a mixed cart (acrobot 56682): also when it became mixed after they were put on it
+  await refuseCreditOnMixedCart(req.scope, cartId)
 
   let result: Awaited<ReturnType<typeof completeSplitCart>>
   try {
@@ -83,16 +61,19 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
         payAtStoreProviderId:
           process.env[PAYMENT_ROLE_PROVIDER_ENV.PAY_AT_STORE]?.trim() ?? "",
         onlineCardProviderIds: onlineCardProviderIds(),
+        seenTotal: seenTotalOf(req.body),
       },
       typeof paymentIntent === "string" && paymentIntent ? { paymentIntent } : undefined
     )
   } catch (error) {
-    // A unique piece sold while it was in the cart (V2.5): name it, so the storefront can say so. Any other failure goes on
-    // unchanged, and so does a shortage that is not on a unique piece.
+    // A shortage is named, so the storefront can say so: a unique piece sold while it was in the cart (V2.5), else the
+    // products there is not enough of (card 1451a856). Any other failure goes on unchanged.
     if (isInsufficientInventory(error)) {
-      const sold = await soldUniqueLinesOfCart(req.scope, cartId)
+      const { sold, short } = await shortageOfCart(req.scope, cartId)
       if (sold.length > 0)
         throw new MedusaError(MedusaError.Types.NOT_ALLOWED, soldMessage(sold))
+      if (short.length > 0)
+        throw new MedusaError(MedusaError.Types.NOT_ALLOWED, notEnoughMessage(short))
     }
     throw error
   }

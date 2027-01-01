@@ -10,8 +10,14 @@ import { markOsNotifiedRow } from "./os-notify-retry"
 
 type Logger = { warn(message: string): void; info(message: string): void }
 
+/** Who the points' ledger names, and why; the customer's own button by default. */
+export type DeletionBy = { actor: string; reason: string }
+
+/** A sign-in without an owner is left alone for an hour: a sign-up under way has none for a moment. */
+export const OWNERLESS_AFTER_MS = 60 * 60 * 1000
+
 /** The real services behind `deleteCustomerAccount` (the logic itself is tested over fakes). */
-export const accountDeletionDeps = (scope: MedusaContainer): AccountDeletionDeps => {
+export const accountDeletionDeps = (scope: MedusaContainer, by?: DeletionBy): AccountDeletionDeps => {
   const customers = scope.resolve(Modules.CUSTOMER)
   const auth = scope.resolve(Modules.AUTH)
   const loyalty = scope.resolve(LOYALTY_MODULE) as {
@@ -61,14 +67,27 @@ export const accountDeletionDeps = (scope: MedusaContainer): AccountDeletionDeps
     deleteAuthIdentities: async (ids) => {
       await auth.deleteAuthIdentities(ids)
     },
+    liveAccountAt: async (email) =>
+      !!(
+        await pg.raw(`SELECT id FROM customer WHERE deleted_at IS NULL AND has_account AND lower(email) = lower(?) LIMIT 1`, [email])
+      ).rows?.length,
+    ownerlessAuthIdentitiesOf: async (email) =>
+      (
+        await pg.raw(
+          `SELECT DISTINCT a.id FROM auth_identity a JOIN provider_identity p ON p.auth_identity_id = a.id
+            WHERE a.deleted_at IS NULL AND p.deleted_at IS NULL AND p.provider = 'emailpass' AND lower(p.entity_id) = lower(?)
+              AND a.app_metadata->>'customer_id' IS NULL AND a.app_metadata->>'user_id' IS NULL AND a.created_at < ?`,
+          [email, new Date(Date.now() - OWNERLESS_AFTER_MS)]
+        )
+      ).rows?.map((row) => row.id) ?? [],
     loyaltyBalance: (customerId) => loyalty.balanceOf(customerId),
     loyaltyForfeit: async (customerId, points, reason) => {
       const outcome = await loyalty.addEntryChecked({
         customer_id: customerId,
         kind: "adjustment",
         points,
-        reason,
-        actor: "customer",
+        reason: by?.reason ?? reason,
+        actor: by?.actor ?? "customer",
       })
       // the balance moved between the read and the debit (a checkout in another tab): the debit is refused, never overdrawn; the next try reads again
       if (outcome.status !== "ok")
@@ -83,6 +102,14 @@ export const accountDeletionDeps = (scope: MedusaContainer): AccountDeletionDeps
       await customers.updateCustomers(customerId, row)
       // Medusa merges a written metadata into the stored one key by key, so every earlier key would stay: the whole value is replaced instead
       await pg.raw(`UPDATE customer SET metadata = ?::jsonb WHERE id = ?`, [JSON.stringify(metadata), customerId])
+    },
+    // raw SQL: the module reaches no soft-deleted row, and its addresses went (softly) with it
+    anonymizeDeleted: async (customerId, { metadata, ...row }) => {
+      await pg.raw(`DELETE FROM customer_address WHERE customer_id = ?`, [customerId])
+      await pg.raw(
+        `UPDATE customer SET email = ?, first_name = ?, last_name = ?, phone = ?, company_name = ?, metadata = ?::jsonb, updated_at = now() WHERE id = ?`,
+        [row.email, row.first_name, row.last_name, row.phone, row.company_name, JSON.stringify(metadata), customerId]
+      )
     },
     softDelete: async (customerId) => {
       await customers.softDeleteCustomers([customerId])

@@ -9,9 +9,9 @@ jest.mock("../../../../../../workflows/utils/split-completion-operations", () =>
     (splitCompletionOperations as any)(...args),
 }))
 
-const soldUniqueLinesOfCart = jest.fn()
+const shortageOfCart = jest.fn()
 jest.mock("../../../../../../workflows/utils/sold-lines-of-cart", () => ({
-  soldUniqueLinesOfCart: (...args: unknown[]) => soldUniqueLinesOfCart(...args),
+  shortageOfCart: (...args: unknown[]) => shortageOfCart(...args),
 }))
 
 const resolveCartShippingClass = jest.fn(async () => ({ split_line_ids: [] as string[] }))
@@ -29,7 +29,7 @@ import { POST } from "../route"
  * order of the orders (shipped first) or their numbers; a pending pickup cart
  * not reported.
  */
-const call = async (env: Record<string, string>) => {
+const call = async (env: Record<string, string>, body?: unknown) => {
   const saved = { ...process.env }
   Object.assign(process.env, env)
   const graph = jest.fn(async () => ({
@@ -43,6 +43,7 @@ const call = async (env: Record<string, string>) => {
     await POST(
       {
         params: { id: "cart_1" },
+        body,
         scope: { resolve: () => ({ graph }) },
       } as never,
       res as never
@@ -54,7 +55,7 @@ const call = async (env: Record<string, string>) => {
 }
 
 beforeEach(() => {
-  soldUniqueLinesOfCart.mockReset()
+  shortageOfCart.mockReset()
   completeSplitCart.mockReset()
   splitCompletionOperations.mockClear()
 })
@@ -85,7 +86,14 @@ describe("POST /store/carts/:id/complete-split", () => {
       resolveCartShippingClass.mockResolvedValueOnce({ split_line_ids: ["item_live"] })
       const error = await withCart([giftCard])
       expect(error).toBeInstanceOf(MedusaError)
-      expect(error!.message).toMatch(/ajándékkártya .* egyelőre nem használható/)
+      expect(error!.message).toMatch(/^gift_card_mixed_cart: .*ajándékkártya .* egyelőre nem használható/)
+      expect(completeSplitCart).not.toHaveBeenCalled()
+    })
+
+    it("and so are points", async () => {
+      resolveCartShippingClass.mockResolvedValueOnce({ split_line_ids: ["item_live"] })
+      const error = await withCart([{ ...giftCard, reference: "loyalty_points", reference_id: "cus_1" }])
+      expect(error!.message).toMatch(/^loyalty_mixed_cart: /)
       expect(completeSplitCart).not.toHaveBeenCalled()
     })
 
@@ -94,7 +102,7 @@ describe("POST /store/carts/:id/complete-split", () => {
       resolveCartShippingClass.mockClear()
       // mixed, but no gift card: the class is not even asked
       resolveCartShippingClass.mockResolvedValue({ split_line_ids: ["item_live"] })
-      expect((await withCart([{ ...giftCard, reference: "loyalty" }]))!.message).toBe("reached the split")
+      expect((await withCart([{ ...giftCard, reference: "something_else" }]))!.message).toBe("reached the split")
       expect(resolveCartShippingClass).not.toHaveBeenCalled()
       // a gift card, not mixed
       resolveCartShippingClass.mockResolvedValue({ split_line_ids: [] })
@@ -121,6 +129,7 @@ describe("POST /store/carts/:id/complete-split", () => {
     expect(completeSplitCart.mock.calls[0][2]).toEqual({
       payAtStoreProviderId: "pp_system_default",
       onlineCardProviderIds: ["pp_masik_kartya", "pp_stripe_stripe"],
+      seenTotal: null,
     })
     expect(body).toEqual({
       orders: [
@@ -129,6 +138,13 @@ describe("POST /store/carts/:id/complete-split", () => {
       ],
       pending_pickup_cart_id: null,
     })
+  })
+
+  // card 6007ea6d
+  it("passes the total the page showed", async () => {
+    completeSplitCart.mockResolvedValue({ order_ids: ["order_1"], pending_pickup_cart_id: null })
+    await call({ ACROPORA_SO_PICKUP: "so_bolti" }, { seen_total: 60430 })
+    expect(completeSplitCart.mock.calls[0][2]).toMatchObject({ seenTotal: 60430 })
   })
 
   it("reports a pickup cart still to finish", async () => {
@@ -149,6 +165,7 @@ describe("POST /store/carts/:id/complete-split", () => {
     expect(completeSplitCart.mock.calls[0][2]).toEqual({
       payAtStoreProviderId: "",
       onlineCardProviderIds: [],
+      seenTotal: null,
     })
   })
 
@@ -173,17 +190,25 @@ describe("POST /store/carts/:id/complete-split", () => {
 
     it("names the sold unique pieces in the error's message, after the code", async () => {
       completeSplitCart.mockRejectedValue(shortage())
-      soldUniqueLinesOfCart.mockResolvedValue([{ title: "WYSIWYG Acropora", handle: "wysiwyg-acropora" }])
+      shortageOfCart.mockResolvedValue({ sold: [{ title: "WYSIWYG Acropora", handle: "wysiwyg-acropora" }], short: [] })
       const error = await attempt()
       expect(error).toBeInstanceOf(MedusaError)
       expect(error!.message).toBe('unique_piece_sold:[{"title":"WYSIWYG Acropora","handle":"wysiwyg-acropora"}]')
-      expect(soldUniqueLinesOfCart.mock.calls[0]![1]).toBe("cart_1")
+      expect(shortageOfCart.mock.calls[0]![1]).toBe("cart_1")
     })
 
-    it("a shortage on no unique piece goes on unchanged (the generic sentence stays)", async () => {
+    it("names the products there is not enough of, when no unique piece is the shortage", async () => {
+      completeSplitCart.mockRejectedValue(shortage())
+      shortageOfCart.mockResolvedValue({ sold: [], short: [{ title: "Korallsó 20 kg" }] })
+      const error = await attempt()
+      expect(error).toBeInstanceOf(MedusaError)
+      expect(error!.message).toBe('not_enough_stock:[{"title":"Korallsó 20 kg"}]')
+    })
+
+    it("a shortage that cannot be named goes on unchanged (the generic sentence stays)", async () => {
       const original = shortage()
       completeSplitCart.mockRejectedValue(original)
-      soldUniqueLinesOfCart.mockResolvedValue([])
+      shortageOfCart.mockResolvedValue({ sold: [], short: [] })
       expect(await attempt()).toBe(original)
     })
 
@@ -191,7 +216,7 @@ describe("POST /store/carts/:id/complete-split", () => {
       const other = new Error("boom")
       completeSplitCart.mockRejectedValue(other)
       expect(await attempt()).toBe(other)
-      expect(soldUniqueLinesOfCart).not.toHaveBeenCalled()
+      expect(shortageOfCart).not.toHaveBeenCalled()
     })
   })
 })

@@ -111,8 +111,9 @@ describe("a kosárban álló, de meg nem erősített szállítási mód", () => 
     await act(async () => undefined)
     expect(kijelolt()).toHaveLength(0)
     expect(gomb().disabled).toBe(true)
+    // why it asks again is said (48a20b3c): the method is in the cart, this tab has not confirmed it
     expect(screen.getByTestId("shipping-valassz-uzenet").textContent).toBe(
-      "A továbblépéshez válassz szállítási módot.",
+      "Válaszd ki újra a szállítási módot. Ezt új böngészőlapon és a kosár módosítása után kérjük.",
     )
     // the closed-step summary does not show it either
     cleanup()
@@ -212,5 +213,31 @@ describe("a kosárban álló, de meg nem erősített szállítási mód", () => 
     await act(async () => undefined)
     expect(kijelolt()).toHaveLength(0)
     expect(gomb().disabled).toBe(true)
+  })
+})
+
+describe("why the step asks for the choice again (48a20b3c)", () => {
+  const lista = [mod("so_gls", "GLS házhoz")]
+  const lap = (cart: HttpTypes.StoreCart) => (
+    <Shipping cart={cart} availableShippingMethods={lista} />
+  )
+  it("no method in the cart yet: the plain sentence", async () => {
+    render(lap(kosar(null)))
+    expect(
+      (await screen.findByTestId("shipping-valassz-uzenet")).textContent,
+    ).toBe("A továbblépéshez válassz szállítási módot.")
+  })
+
+  it("confirmed in this tab: neither sentence", async () => {
+    mentMegerositest(
+      window.sessionStorage,
+      "cart_1",
+      "so_gls",
+      kosarTetelUjjlenyomat([]),
+    )
+    render(lap(kosar("so_gls")))
+    await waitFor(() =>
+      expect(screen.queryByTestId("shipping-valassz-uzenet")).toBeNull(),
+    )
   })
 })

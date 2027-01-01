@@ -73,7 +73,10 @@ export function utanvetDijNelkul(
  */
 export function nemMegyNullaAla(o: KosarOsszegek): KosarOsszegek {
   if (o.total >= 0) return o
-  return { ...o, giftCard: Math.max(0, o.giftCard + o.total), total: 0 }
+  // a card and the points never stand on one cart: what is too much comes off the one that is there
+  const giftCard = Math.max(0, o.giftCard + o.total)
+  const points = Math.max(0, o.points + Math.min(0, o.giftCard + o.total))
+  return { ...o, giftCard, points, total: 0 }
 }
 
 /**

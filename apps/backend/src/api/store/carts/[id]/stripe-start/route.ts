@@ -1,6 +1,8 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { MedusaError } from "@medusajs/framework/utils"
 
+import { refuseCreditOnMixedCart, refusePointsWithoutBalance } from "../../../../../workflows/utils/cart-credit-guard"
+import { seenTotalOf } from "../../../../../workflows/utils/cart-price-guard"
 import {
   onlineCardProviderIds,
   stripeMixedCartEnabled,
@@ -8,6 +10,8 @@ import {
 import { resolveShippingOptionRoleBindings } from "../../../../../workflows/utils/shipping-option-roles"
 import { STRIPE_SHARE, startCardPayment } from "../../../../../workflows/utils/split-completion"
 import { sharedPaymentOperations } from "../../../../../workflows/utils/split-completion-operations"
+import { notEnoughMessage, soldMessage } from "../../../../../workflows/utils/sold-lines"
+import { shortageOfCart } from "../../../../../workflows/utils/sold-lines-of-cart"
 import { STRIPE_PROVIDER_ID } from "../../../../../workflows/utils/stripe-config"
 
 /**
@@ -19,11 +23,15 @@ import { STRIPE_PROVIDER_ID } from "../../../../../workflows/utils/stripe-config
  * cart's session starts it, the pickup cart's session joins it); a cart that
  * is not split gets its own intent. The storefront then confirms the card on
  * the shipped cart's session. The provider, the amounts and the split are the
- * server's; the request carries nothing but the cart id.
+ * server's; the request carries the cart id and `seen_total`, the total the
+ * page showed: any other total, or none, starts nothing (`refuseUnseenTotal`).
  *
  * Stripe by name, and only when it is listed for the card role: not listed
  * means not configured. A mixed cart only with ACROPORA_STRIPE_MIXED_CART=true
  * (the lock, `stripeMixedCartEnabled`).
+ *
+ * The stock is asked first, so a cart that cannot be placed is refused by name before any intent or hold exists (card
+ * 6f5b8911). A read that fails answers nothing and the start goes on: the completion checks again.
  */
 export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
   const storePickup = resolveShippingOptionRoleBindings().find(
@@ -37,6 +45,18 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
     )
   }
 
+  const { sold, short } = await shortageOfCart(req.scope, req.params.id)
+  if (sold.length || short.length) {
+    throw new MedusaError(
+      MedusaError.Types.NOT_ALLOWED,
+      sold.length ? soldMessage(sold) : notEnoughMessage(short)
+    )
+  }
+
+  // both before the split and before the card is held
+  await refuseCreditOnMixedCart(req.scope, req.params.id)
+  await refusePointsWithoutBalance(req.scope, req.params.id)
+
   const started = await startCardPayment(
     req.params.id,
     sharedPaymentOperations(req.scope, { storePickupOptionId: storePickup.id }),
@@ -46,6 +66,7 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
         : "",
       share: STRIPE_SHARE,
       allowSplit: stripeMixedCartEnabled(),
+      seenTotal: seenTotalOf(req.body),
     }
   )
 
