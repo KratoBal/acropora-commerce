@@ -1,8 +1,8 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 
-import { rangsorSql, sqlFeltetelek } from "./kereses-sql";
-import { keresesiTerv } from "./kereses-terv";
+import { rangsorSql, reszlegesSql, sqlFeltetelek } from "./kereses-sql";
+import { keresesiTerv, MAX_HOSSZ, valogat } from "./kereses-terv";
 
 /**
  * EKEZET-FUGGETLEN TERMEKKERESES -- CSAK AZONOSITOKAT AD VISSZA.
@@ -45,7 +45,8 @@ import { keresesiTerv } from "./kereses-terv";
  * DE ha kihagynank, a mai viselkedes romlana: a `q=DMBS1KG` kereses ma
  * megtalalja a termeket a cikkszamabol (merve 2026-09-08).
  *
- * A szavakat ES-sel kotjuk, ahogy a mag is: `q=kek lampa` mind a kettot keresi.
+ * A szavakat ES-sel kotjuk, ahogy a mag is: `q=kek lampa` mind a kettot keresi. A TOBB SZAVAS KERESES (d1170ac0) a `reszleges`
+ * listaban a csak reszben illeszkedoket is adja, a teljesek (`ids`, `count`) utan mutatando sorrendben; egy szonal nincs ilyen.
  *
  * SZINONIMAK, ROVIDITESEK, TOALAK (V4.1, 2026-11-04): a szavakbol egy terv lesz
  * (`kereses-terv.ts`): egy csoport-tag a csoport barmelyik tagjara illeszkedik
@@ -94,7 +95,7 @@ const FELSO_HATAR = 3000;
 
 export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
   const nyers = (req.query.q ?? "") as string | string[];
-  const kifejezes = Array.isArray(nyers) ? (nyers[0] ?? "") : nyers;
+  const kifejezes = (Array.isArray(nyers) ? (nyers[0] ?? "") : nyers).slice(0, MAX_HOSSZ);
   const terv = keresesiTerv(kifejezes);
 
   // URES KERESES URES VALASZ, es NEM "minden termek": a hivo maga dont arrol,
@@ -110,6 +111,28 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
   // `rendezes=relevancia`: a talalatok rangsorolva (a cimben talalt kerdes elol), egyenlo pontnal a mai sorrend; nelkule valtozatlanul `created_at` szerint
   const rangsor =
     req.query.rendezes === "relevancia" ? rangsorSql(terv, kifejezes) : null;
+
+  if (terv.length >= 2) {
+    const tobb = reszlegesSql(terv, kifejezes, req.query.rendezes === "relevancia", FELSO_HATAR + 1);
+    const valasz = await kapcsolat.raw(tobb.sql, tobb.ertekek);
+    const nyersSorok: Array<Record<string, unknown>> = valasz?.rows ?? [];
+    const { teljes, reszleges } = valogat(
+      nyersSorok.map((sor) => ({
+        id: String(sor.id),
+        mind: terv.map((_, i) => sor[`k${i}`] === true),
+        nev: terv.map((_, i) => sor[`e${i}`] === true),
+      })),
+      terv,
+    );
+    const ids = teljes.slice(0, FELSO_HATAR);
+    res.json({
+      ids,
+      count: ids.length,
+      csonkolt: teljes.length > FELSO_HATAR,
+      reszleges: reszleges.slice(0, FELSO_HATAR - ids.length),
+    });
+    return;
+  }
 
   const sql = `
     SELECT p.id

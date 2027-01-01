@@ -86,12 +86,15 @@ export const ROVIDITESEK: ReadonlySet<string> = new Set(
  * number with a unit is ONE condition: the pair, with or without a space, on word boundaries. "mg" and "m" are left out: they
  * are also magnesium and a size.
  */
+// the catalogue writes the unit short or long ("68g", "68 gramm"), so each pattern takes both (Luca, d1170ac0)
+const KILO = "k(g|ilo(gramm)?)";
+const MILLI = "m(l|illiliter)";
 const EGYSEGEK: Readonly<Record<string, string>> = {
-  kg: "kg",
-  kilo: "kg",
-  kilos: "kg",
-  kilogramm: "kg",
-  kilogrammos: "kg",
+  kg: KILO,
+  kilo: KILO,
+  kilos: KILO,
+  kilogramm: KILO,
+  kilogrammos: KILO,
   gramm: "g(r|ramm)?",
   grammos: "g(r|ramm)?",
   g: "g(r|ramm)?",
@@ -101,7 +104,9 @@ const EGYSEGEK: Readonly<Record<string, string>> = {
   literes: "l(iter(es)?)?",
   literhez: "l(iter(es)?)?",
   literre: "l(iter(es)?)?",
-  ml: "ml",
+  ml: MILLI,
+  milliliter: MILLI,
+  milliliteres: MILLI,
   cl: "cl",
   cm: "cm",
   centi: "cm",
@@ -308,11 +313,16 @@ function egyedi(illesztesek: Illesztes[]): Illesztes[] {
  * A kirakat keresoje nyolc szonal tobbet ertelmesen nem kap; a tobbi elmarad.
  */
 export const MAX_SZO = 8;
+/** The longest query text read: the endpoint is public, and the pattern that trims the marks slows with the square of a long run. */
+export const MAX_HOSSZ = 200;
 
 export function keresesiTerv(kifejezes: string): Feltetel[] {
   const szavak = kifejezes
+    .slice(0, MAX_HOSSZ)
     .trim()
     .split(/\s+/)
+    // a comma or a full stop at the end of a word is not part of it ("XL, 68 gramm"); inside a word it stays ("2,5", "RO/DI")
+    .map((szo) => szo.replace(IRASJEL_A_SZELEN, ""))
     .filter(Boolean)
     .slice(0, MAX_SZO);
   const feltetelek: Feltetel[] = [];
@@ -362,10 +372,60 @@ export function keresesiTerv(kifejezes: string): Feltetel[] {
       continue;
     }
     const szo = hajtogat(szavak[i]!);
-    felvesz([{ fajta: "resz", ertek: toalak(szo) }]);
+    // "Biofish-food" also finds "Biofish Food" and "Biofishfood": a hyphen or a slash between letters is a way of writing
+    const alakok = /\p{L}[-/]\p{L}/u.test(szo) ? [szo, szo.replace(/[-/]/g, " "), szo.replace(/[-/]/g, "")] : [szo];
+    felvesz(egyedi(alakok.map((alak) => ({ fajta: "resz" as const, ertek: toalak(alak) }))));
     i += 1;
   }
   return feltetelek;
+}
+
+/* the marks that may stand at either end of a typed word */
+const IRASJEL_A_SZELEN = /^[.,;:!?…"'“”„‘’()[\]{}\-–—]+|[.,;:!?…"'“”„‘’()[\]{}\-–—]+$/g;
+
+/* words that stand in almost any product text */
+const TOLTELEK: ReadonlySet<string> = new Set(["vagy", "mint", "alatt", "felett", "nelkul", "hogy", "illetve"]);
+
+/**
+ * MAY THIS CONDITION ALONE BRING A PARTIAL RESULT (d1170ac0)? Not a quantity ("100 ml" is on hundreds of products), not a short word
+ * ("dr", "xl"), not a bare number and not a filler word; a synonym group or an abbreviation may. A weak word still counts in the order
+ * of the results.
+ */
+export function erosFeltetel(feltetel: Feltetel): boolean {
+  if (feltetel.some((i) => i.fajta === "meret")) return false;
+  if (feltetel.length > 1 || feltetel[0]?.fajta === "szo") return true;
+  const ertek = feltetel[0]?.ertek ?? "";
+  return ertek.length >= 4 && /[a-z]/.test(ertek) && !TOLTELEK.has(ertek);
+}
+
+/** One product of a query of more words: which conditions it meets (`mind`), and which of them in its name or article number (`nev`). */
+export type Sor = { id: string; mind: boolean[]; nev: boolean[] };
+
+/**
+ * THE FULL RESULTS AND THE PARTIAL ONES, both in the order the rows came in. Partial: not every condition, but a strong one in the name
+ * or the article number (a word met only in a description is not a result). When that leaves nothing at all, every product meeting any
+ * condition is partial; a word of one or two letters does not count there (it is in nearly every product), unless there is no other.
+ */
+export function valogat(sorok: readonly Sor[], terv: readonly Feltetel[]): { teljes: string[]; reszleges: string[] } {
+  const eros = terv.map(erosFeltetel);
+  const teljes: string[] = [];
+  const reszleges: string[] = [];
+  for (const sor of sorok) {
+    if (sor.mind.every(Boolean)) teljes.push(sor.id);
+    else if (sor.nev.some((talal, i) => talal && eros[i])) reszleges.push(sor.id);
+  }
+  return { teljes, reszleges: teljes.length || reszleges.length ? reszleges : tartalek(sorok, terv) };
+}
+
+/** A word of one or two letters, not a quantity and not an abbreviation or a group: "a", "dr", "xl". */
+const aproSzo = (feltetel: Feltetel): boolean =>
+  feltetel.length === 1 && feltetel[0]!.fajta === "resz" && feltetel[0]!.ertek.length <= 2;
+
+/** What is shown when nothing better is there: any product meeting a condition that is not a tiny word. */
+function tartalek(sorok: readonly Sor[], terv: readonly Feltetel[]): string[] {
+  const szamit = terv.map((feltetel) => !aproSzo(feltetel));
+  const mindegyik = !szamit.some(Boolean);
+  return sorok.filter((sor) => sor.mind.some((talal, i) => talal && (mindegyik || szamit[i]))).map((sor) => sor.id);
 }
 
 /** Egy rovidites Postgres-regexe: szohatar elotte es utana, a specialis jelek kiveve. */

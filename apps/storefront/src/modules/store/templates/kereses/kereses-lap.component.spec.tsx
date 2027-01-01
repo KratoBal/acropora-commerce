@@ -109,6 +109,85 @@ afterEach(() => {
   nav.countryCode = "hu"
 })
 
+/*
+  PARTIAL MATCHES (d1170ac0). RED IF: they are not apart from the full ones, or not named; a page with only partial ones says
+  "nothing found"; the count mixes the two; a price order mixes them in, or leaves the buyer without the sorter to go back.
+*/
+describe("részleges találatok", () => {
+  const reszleges = (full: number, partial: number) => {
+    const ids = IDS.slice(0, full)
+    const resz = IDS.slice(full, full + partial)
+    kereses.keresesTalalatok.mockResolvedValue({
+      ids,
+      count: full,
+      csonkolt: false,
+      reszleges: resz,
+    })
+    adat.listProductsWithSort.mockImplementation(async ({ queryParams }) => {
+      const kert = queryParams.id as string[]
+      return {
+        response: {
+          products: termekek(150).filter((p) => kert.includes(p.id)),
+          count: kert.length,
+        },
+        nextPage: null,
+      }
+    })
+  }
+  const kartyak = (testid: string) =>
+    within(screen.getByTestId(testid)).getAllByRole("listitem")
+
+  it("a teljesek után külön cím alatt állnak, a számlálás külön mondja", async () => {
+    reszleges(2, 3)
+    await lap()
+    expect(kartyak("products-list")).toHaveLength(2)
+    expect(kartyak("kereses-reszleges")).toHaveLength(3)
+    expect(screen.getByTestId("kereses-reszleges-blokk").textContent).toContain(
+      "Részleges találatok",
+    )
+    expect(screen.getByTestId("kereses-talalatszam").textContent).toBe(
+      "2 találat erre: „led”, és 3 részleges találat.",
+    )
+    // one list for the shop, the full ones first
+    expect(adat.listProductsWithSort.mock.calls[0][0].queryParams.id).toEqual(
+      IDS.slice(0, 5),
+    )
+  })
+
+  it("csak részleges találatnál nem a nincs-találat lap áll", async () => {
+    reszleges(0, 2)
+    await lap()
+    expect(screen.queryByTestId("products-list")).toBeNull()
+    expect(kartyak("kereses-reszleges")).toHaveLength(2)
+    expect(screen.getByTestId("kereses-talalatszam").textContent).toBe(
+      "Nincs teljes találat erre: „led”. 2 részleges találat.",
+    )
+  })
+
+  it("ár szerint csak a teljesek látszanak, kimondva, a rendező marad", async () => {
+    reszleges(1, 3)
+    await lap({ sortBy: "price_asc" })
+    expect(adat.listProductsWithSort.mock.calls[0][0].queryParams.id).toEqual([
+      "p0",
+    ])
+    expect(screen.queryByTestId("kereses-reszleges")).toBeNull()
+    expect(screen.getByTestId("kereses-reszleges-ar").textContent).toContain(
+      "A részleges találatok (3)",
+    )
+    expect(screen.getAllByRole("combobox").length).toBeGreaterThan(0)
+  })
+
+  it("ár szerint, teljes találat nélkül, a részlegesek rendeződnek", async () => {
+    reszleges(0, 3)
+    await lap({ sortBy: "price_asc" })
+    expect(adat.listProductsWithSort.mock.calls[0][0].queryParams.id).toEqual(
+      IDS.slice(0, 3),
+    )
+    expect(screen.queryByTestId("kereses-reszleges-ar")).toBeNull()
+    expect(kartyak("kereses-reszleges")).toHaveLength(3)
+  })
+})
+
 /**
  * A KERESESI TALALATOK LAPJA (152:88). MI PIROSIT: ha a fej nem a keresest
  * mutatja; ha a csonkolas sora hianyzik vagy kitalalt szammal all; ha a fulek

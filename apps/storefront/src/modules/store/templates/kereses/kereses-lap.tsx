@@ -108,14 +108,19 @@ export default async function KeresesLap({
   const szel = a2 ? "small:px-16" : "small:px-[56px]"
   // rendezes nelkul a talalati sorrend a rangsor (relevancia); a vevo valasztotta rendezes a mai: legujabb vagy ar
   const talalat = await keresesTalalatok(kereses, { relevancia: !sortBy })
+  // the products meeting only some of the words, after the full matches (d1170ac0)
+  const reszleges = talalat.reszleges ?? []
   // NULLA TALALAT: sajat lap (253:57), tippekkel es kategoriakkal (P2, 4b).
-  if (talalat.count === 0)
+  if (talalat.count === 0 && reszleges.length === 0)
     return NincsTalalatLap({
       kereses,
       countryCode,
       elerhetetlen: talalat.elerhetetlen === true,
     })
-  const adatok = await talalatAdatok(talalat.ids, countryCode)
+  const adatok = await talalatAdatok(
+    [...talalat.ids, ...reszleges],
+    countryCode,
+  )
   const gyokerek = gyokerSorok(adatok)
   // A Márka lista a kivalasztott gyoker talalataibol szamol, a markatol fuggetlenul.
   const markaLista = talalatMarkai(
@@ -128,8 +133,14 @@ export default async function KeresesLap({
     halmazzal a lekerdezes a TELJES katalogust adhatna vissza. Ilyenkor el sem
     inditjuk. A szurt nezet ugyanigy: a szurokkel egyutt ures lista nem mehet ki.
   */
+  const teljesSzurt = szurtAzonositok(talalat.ids, adatok, { gyoker, markak })
+  const reszSzurt = szurtAzonositok(reszleges, adatok, { gyoker, markak })
+  // a price order would mix the two: it shows the full matches, and the partial ones only when there is no full one
+  const arSzerint = sortBy === "price_asc" || sortBy === "price_desc"
+  const arMiattKimaradt =
+    arSzerint && teljesSzurt.length > 0 && reszSzurt.length > 0
   const szuro = keresesSzuro(
-    szurtAzonositok(talalat.ids, adatok, { gyoker, markak }),
+    arMiattKimaradt ? teljesSzurt : [...teljesSzurt, ...reszSzurt],
   )
 
   const lista = !szuro.nullaTalalat
@@ -155,7 +166,12 @@ export default async function KeresesLap({
       }).catch(() => [])
     : []
   const products = lista?.response.products ?? []
+  const reszlegesIdk = new Set(reszleges)
+  const teljesLapon = products.filter((p) => !reszlegesIdk.has(p.id))
+  const reszLapon = products.filter((p) => reszlegesIdk.has(p.id))
   const count = lista?.response.count ?? 0
+  // the sorter stays when the price order left the partial ones out, or there is no way back
+  const rendezheto = count > 1 || arMiattKimaradt
   const eddig = Math.min(page * TALALAT_LAP, count)
   const elso = count === 0 ? 0 : (page - 1) * TALALAT_LAP + 1
   const cim = (valtozas: {
@@ -171,6 +187,32 @@ export default async function KeresesLap({
       sortBy,
       page: valtozas.page,
     })
+
+  /** The product grid; the very first card of the page is loaded eagerly. */
+  const racs = (termekek: typeof products, testid: string) => (
+    <ul
+      className={
+        a2
+          ? A2_RACS
+          : "grid grid-cols-2 gap-[14px] small:gap-x-5 small:gap-y-[26px] medium:grid-cols-3"
+      }
+      data-testid={testid}
+    >
+      {termekek.map((product) => (
+        <li key={product.id}>
+          {/* the category page's own card: a live animal gets the live-animal card (no quick add to cart); both compact, two columns */}
+          <ListaKartya
+            product={product}
+            eloAllat={vilagaTermeknek(product, katalogus) === "sotet"}
+            elso={product === products[0]}
+            t={t}
+            a2={a2}
+            tomorMuszaki
+          />
+        </li>
+      ))}
+    </ul>
+  )
 
   const aktivSzurok = (gyoker ? 1 : 0) + markak.length
   /** A szuro tartalma: asztalon az oszlopban, mobilon a "Szűrők" panelben. */
@@ -299,10 +341,25 @@ export default async function KeresesLap({
           }
           data-testid="kereses-talalatszam"
         >
-          {t(talalat.count === 1 ? "search.countForOne" : "search.countFor", {
-            count: talalat.count,
-            query: kereses,
-          })}
+          {talalat.count === 0
+            ? t(
+                reszleges.length === 1
+                  ? "search.onlyPartialOne"
+                  : "search.onlyPartial",
+                { count: reszleges.length, query: kereses },
+              )
+            : t(
+                talalat.count === 1 ? "search.countForOne" : "search.countFor",
+                { count: talalat.count, query: kereses },
+              )}
+          {talalat.count > 0 && reszleges.length > 0
+            ? t(
+                reszleges.length === 1
+                  ? "search.alsoPartialOne"
+                  : "search.alsoPartial",
+                { count: reszleges.length },
+              )
+            : null}
         </p>
         {/*
           A CSONKOLAS KIMONDVA (a #379 atvetele): a vegpont legfeljebb 3000
@@ -411,7 +468,7 @@ export default async function KeresesLap({
               {szuroTorzs(false)}
             </div>
           </details>
-          {count > 1 ? (
+          {rendezheto ? (
             <div
               // the old look shrinks the sorter to its bar; the A v2 sorter keeps its own height, border and type
               className={`min-w-0 flex-1 [&_select]:w-full ${a2 ? "" : "[&_label]:h-[42px] [&_label]:border-acr-line [&_select]:text-[12.5px]"}`}
@@ -456,7 +513,7 @@ export default async function KeresesLap({
                   { count },
                 )}
               </span>
-              {count > 1 ? (
+              {rendezheto ? (
                 <div className="hidden small:block">
                   <CommerceRendezes
                     sortBy={sortBy ?? "relevance"}
@@ -467,6 +524,14 @@ export default async function KeresesLap({
               ) : null}
             </div>
           </div>
+          {arMiattKimaradt ? (
+            <p
+              className="mb-3 text-[14px] leading-[22px] text-acr-slate"
+              data-testid="kereses-reszleges-ar"
+            >
+              {t("search.partialPriceSort", { count: reszSzurt.length })}
+            </p>
+          ) : null}
           {products.length === 0 ? (
             <p
               className="text-[14px] text-acr-slate"
@@ -474,30 +539,28 @@ export default async function KeresesLap({
             >
               {t("search.filteredEmpty")}
             </p>
-          ) : (
-            <ul
-              className={
-                a2
-                  ? A2_RACS
-                  : "grid grid-cols-2 gap-[14px] small:gap-x-5 small:gap-y-[26px] medium:grid-cols-3"
-              }
-              data-testid="products-list"
+          ) : null}
+          {teljesLapon.length > 0 ? racs(teljesLapon, "products-list") : null}
+          {reszLapon.length > 0 ? (
+            <div
+              className={teljesLapon.length > 0 ? "mt-[26px]" : undefined}
+              data-testid="kereses-reszleges-blokk"
             >
-              {products.map((product, i) => (
-                <li key={product.id}>
-                  {/* the category page's own card: a live animal gets the live-animal card (no quick add to cart); both compact, two columns */}
-                  <ListaKartya
-                    product={product}
-                    eloAllat={vilagaTermeknek(product, katalogus) === "sotet"}
-                    elso={i === 0}
-                    t={t}
-                    a2={a2}
-                    tomorMuszaki
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
+              <h3
+                className={
+                  a2
+                    ? "text-h3 text-tk-ink"
+                    : "text-[18px] font-semibold leading-[23px] text-acr-ink"
+                }
+              >
+                {t("search.partialTitle")}
+              </h3>
+              <p className="mb-3 mt-1 text-[14px] leading-[22px] text-acr-slate">
+                {t("search.partialNote")}
+              </p>
+              {racs(reszLapon, "kereses-reszleges")}
+            </div>
+          ) : null}
           {count > 0 ? (
             <div className="mt-[26px] flex flex-col items-center gap-[10px]">
               <p
