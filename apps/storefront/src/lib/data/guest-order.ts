@@ -4,6 +4,8 @@ import { megosztottKorlat } from "@lib/data/megosztott-korlat"
 import { headers } from "next/headers"
 
 import { sdk } from "@lib/config"
+import { vendegOsszesEngedelyezett } from "@lib/data/vendeg-osszes"
+import { vevoiAjtoFejlec } from "@lib/util/vevoi-ajto-fejlec"
 import { hibaAllapota } from "@lib/util/kedvezmeny-uzenet"
 import {
   lookupKindOfStatus,
@@ -29,13 +31,18 @@ export async function lookupGuestOrder(input: {
   email: string
 }): Promise<GuestOrderLookupResult> {
   // a latogato korlatja a bolt elott: a bolt parankenti keretet egyetlen latogato ne tudja elhasznalni
-  if (!(await engedelyezett(korlat, latogatoKulcs(await headers()))))
+  const fejlec = await headers()
+  if (
+    !(await engedelyezett(korlat, latogatoKulcs(fejlec))) ||
+    !(await vendegOsszesEngedelyezett(fejlec))
+  )
     return { ok: false, kind: lookupKindOfStatus(429) }
   try {
     const answer = await sdk.client.fetch<{ orders?: GuestOrder[] }>(
       "/store/guest-orders/lookup",
       {
         method: "POST",
+        headers: vevoiAjtoFejlec(),
         body: {
           order_number: input.orderNumber.trim(),
           email: input.email.trim(),

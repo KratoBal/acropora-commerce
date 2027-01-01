@@ -120,8 +120,14 @@ export const ATTEMPT_LIMITS = {
    */
   guestWithdrawalPerAddress: { max: 30, windowMs: 15 * MINUTES },
   guestWithdrawalPerOrderNumber: { max: 40, windowMs: 15 * MINUTES },
-  guestInvoicePerAddress: { max: 30, windowMs: 15 * MINUTES },
-  guestInvoicePerOrderNumber: { max: 40, windowMs: 15 * MINUTES },
+  /** The invoice download has a tighter allowance than the other guest routes. */
+  guestInvoicePerAddress: { max: 10, windowMs: 15 * MINUTES },
+  guestInvoicePerOrderNumber: { max: 15, windowMs: 15 * MINUTES },
+  /**
+   * ALL THE GUEST ORDER ROUTES TOGETHER, per e-mail address, next to each route's own count. Every call counts. One filing
+   * with five photos is six calls, so thirty leaves a customer plenty.
+   */
+  guestRoutesPerAddress: { max: 30, windowMs: 15 * MINUTES },
   /**
    * The payment link (`/store/order-payment/:token`, B56, 2026-12-06), counted per ORDER of a token this server signed (see
    * `paymentLinkKeyOf`). The page reads the summary (`read`), starts the Stripe session (`session`) and completes the payment
@@ -290,6 +296,12 @@ export const orderNumberKeyOf = (body: unknown): string | null => {
   const key = value.trim().replace(/^#/, "")
   return /^\d{1,10}$/.test(key) ? String(Number(key)) : null
 }
+
+/** One count for the guest order routes together; each route has it after its own two. */
+export const guestRoutesAddressAttempts = limitAttempts({
+  perKey: limiter("guestRoutesPerAddress"),
+  keyOf: (req) => addressKeyOf(req.body),
+})
 
 export const guestOrderAddressAttempts = limitAttempts({
   perKey: limiter("guestOrderPerAddress"),

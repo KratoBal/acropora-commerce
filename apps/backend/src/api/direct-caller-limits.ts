@@ -80,5 +80,12 @@ const shared: Limits = {
   day: createRateLimiter({ name: "directCallerDay", ...DIRECT_CALLER_LIMITS.day }),
 }
 
+// the guest order routes have an allowance of their own: a customer's page must not use up their sign-in tries
+const guest: Limits = {
+  short: createRateLimiter({ name: "directGuestShort", ...DIRECT_CALLER_LIMITS.short }),
+  day: createRateLimiter({ name: "directGuestDay", ...DIRECT_CALLER_LIMITS.day }),
+}
+
+export const limitDirectGuest = limitDirectCallers(guest, { givesBack: false })
 export const limitDirectSignIn = limitDirectCallers(shared, { givesBack: true })
 export const limitDirectCaller = limitDirectCallers(shared, { givesBack: false })

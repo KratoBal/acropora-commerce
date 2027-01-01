@@ -290,7 +290,7 @@ describe("the declaration's body and registration", () => {
     const entry = (middlewares.routes ?? []).find((r) => r.matcher === "/store/guest-orders/withdrawal") as any
     expect(entry).toBeDefined()
     expect(entry.methods).toEqual(["POST"])
-    expect(entry.middlewares).toHaveLength(3)
+    expect(entry.middlewares).toHaveLength(5)
     expect(entry.middlewares[0]).toBe(guestWithdrawalAddressAttempts)
     expect(entry.middlewares[1]).toBe(guestWithdrawalNumberAttempts)
   })

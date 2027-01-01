@@ -72,7 +72,8 @@ describe("submitWithdrawal (guest)", () => {
       customer_name: "Kiss Anna",
       item_ids: ["item_1"],
     })
-    expect(options.headers).toBeUndefined()
+    // no session of anybody travels with a guest request
+    expect(options.headers).not.toHaveProperty("authorization")
   })
 
   it("refuses the request over the limit with too_many WITHOUT asking the shop; another visitor is not affected", async () => {

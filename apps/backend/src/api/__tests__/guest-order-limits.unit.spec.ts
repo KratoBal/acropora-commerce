@@ -5,7 +5,10 @@ import {
   guestOrderNumberAttempts,
   guestProblemAddressAttempts,
   guestProblemNumberAttempts,
+  guestRoutesAddressAttempts,
 } from "../attempt-limits"
+import { limitDirectGuest } from "../direct-caller-limits"
+import middlewares from "../middlewares"
 
 const call = async (mw: (...a: never[]) => unknown, body: Record<string, unknown>) => {
   const res = {
@@ -104,5 +107,44 @@ describe("the problem report limits", () => {
     expect(
       (await call(guestProblemNumberAttempts, { email: "uj@example.hu", order_number: "4043" })).next,
     ).toHaveBeenCalledTimes(1)
+  })
+})
+
+/*
+  THE COUNTS THAT STAND OVER ALL THE GUEST ORDER ROUTES. MI PIROSIT: ha egy vendeg-utvonal kimarad a kozos szamlalobol vagy a
+  kozvetlen hivok keretebol; ha a kozos szamlalo nem telik meg; ha a szamla utja nem szukebb a tobbinel.
+*/
+describe("the guest order routes together", () => {
+  it("every guest order route counts in the shared e-mail count and counts unsigned callers, before validating", () => {
+    const guest = (middlewares.routes ?? []).filter((r) => String(r.matcher).startsWith("/store/guest-orders/"))
+    expect(guest.map((r) => String(r.matcher)).sort()).toEqual([
+      "/store/guest-orders/invoice",
+      "/store/guest-orders/lookup",
+      "/store/guest-orders/problem",
+      "/store/guest-orders/problem-photos",
+      "/store/guest-orders/withdrawal",
+    ])
+    for (const route of guest) {
+      const list = route.middlewares ?? []
+      expect(list.indexOf(guestRoutesAddressAttempts)).toBe(2)
+      expect(list.indexOf(limitDirectGuest)).toBe(3)
+      expect(list).toHaveLength(5)
+    }
+  })
+
+  it("refuses the same address once the shared count is full, whatever the order number", async () => {
+    for (let i = 0; i < ATTEMPT_LIMITS.guestRoutesPerAddress.max; i++)
+      expect(
+        (await call(guestRoutesAddressAttempts, { email: "kozos@example.hu", order_number: String(5000 + i) })).next,
+      ).toHaveBeenCalledTimes(1)
+    const refused = await call(guestRoutesAddressAttempts, { email: " KOZOS@example.hu", order_number: "1" })
+    expect(refused.res.statusCode).toBe(429)
+    expect(refused.res.sent).toEqual(TOO_MANY_ATTEMPTS)
+  })
+
+  it("the invoice link is counted tighter than the other routes", () => {
+    expect(ATTEMPT_LIMITS.guestInvoicePerAddress.max).toBeLessThan(ATTEMPT_LIMITS.guestProblemPerAddress.max)
+    expect(ATTEMPT_LIMITS.guestInvoicePerAddress.max).toBeLessThan(ATTEMPT_LIMITS.guestRoutesPerAddress.max)
+    expect(ATTEMPT_LIMITS.guestInvoicePerOrderNumber.max).toBeLessThan(ATTEMPT_LIMITS.guestProblemPerOrderNumber.max)
   })
 })
