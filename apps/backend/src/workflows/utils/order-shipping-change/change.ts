@@ -2,7 +2,7 @@ import type { ShippingPricingSettings } from "../../../modules/commerce-settings
 import type { OrderBusinessStatus } from "../../../modules/order-business-status/types"
 import type { ShippingClass } from "../compute-shipping-class"
 import type { PaymentRole } from "../payment-eligibility"
-import { SPLITTABLE_STATUSES } from "../order-split/plan"
+import { orderStateBlock } from "../order-state-block"
 import type { ShippingRolePayments } from "../shipping-payment-rules"
 import { buildShippingOptionRoleMap } from "../shipping-option-roles"
 import { type CourierOption, courierOptions } from "./options"
@@ -94,9 +94,8 @@ export type ChangeOperations = {
 }
 
 export const changeBlock = (order: ChangeOrder, env: NodeJS.ProcessEnv = process.env): ChangeBlock | null => {
-  if (order.status === "canceled") return "canceled"
-  if ((order.fulfillments ?? []).some((f) => f && !f.canceled_at)) return "fulfilled"
-  if (!order.business_status || !SPLITTABLE_STATUSES.includes(order.business_status)) return "status"
+  const state = orderStateBlock(order)
+  if (state) return state
   if (order.paid) return "paid"
   const role = order.method?.shipping_option_id ? buildShippingOptionRoleMap(env).get(order.method.shipping_option_id) : undefined
   if (!role || role === "PICKUP") return "not_courier"
