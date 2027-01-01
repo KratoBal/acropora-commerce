@@ -644,13 +644,21 @@ export const movePickupLinesBack = async (
  * the shipped half only, while both halves are due: the customer would be stopped at every press, with the same sentence. So a total that
  * does not match is the moment to try again: the lines come back, nothing is placed or held, and the page shows the whole cart.
  *
- * A shared payment is left alone: its split belongs to it (`rejoinAndClearSharedSplit`). True when something came back.
+ * A shared payment is left alone: its split belongs to it (`rejoinAndClearSharedSplit`). True when they came back; a failure is logged, and the next press tries again.
  */
 const leftOverLinesBack = async (ops: SplitOperations, cart: SplitCart, pickupCartId: string | null): Promise<boolean> => {
   if (!pickupCartId || cart.shared_payment) return false
   const pickup = await mustLoad(ops, pickupCartId)
   if (pickup.completed_at || pickup.shared_payment || !pickup.items.length) return false
-  await movePickupLinesBack(ops, cart.id, pickupCartId)
+  try {
+    await movePickupLinesBack(ops, cart.id, pickupCartId)
+  } catch (error) {
+    // said here only: the customer keeps the answer about the total, and the page redraws
+    ops.warn(
+      `The left-over split of ${cart.id} (pickup cart ${pickupCartId}) could not be undone: ${errorText(error)}`
+    )
+    return false
+  }
   return true
 }
 

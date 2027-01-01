@@ -1382,11 +1382,19 @@ describe("the total the page showed", () => {
     it("lines that cannot come back this time either place nothing, and the press after that is for the whole cart", async () => {
       const shop = await leftOver()
       shop.failOn.add("addLines cart_1 v_korall")
-      await expect(completeSplitCart("cart_1", shop.ops, { ...config, seenTotal: 4950 })).rejects.toThrow("addLines")
+      await expect(completeSplitCart("cart_1", shop.ops, { ...config, seenTotal: 4950 })).rejects.toThrow(CART_PRICE_CHANGED_CODE)
+      expect(shop.warnings).toEqual([expect.stringMatching(/cart_1 \(pickup cart cart_pickup_1\) could not be undone: addLines/)])
       expect(shop.log.filter((entry) => entry.startsWith("complete"))).toEqual([])
       shop.failOn.clear()
       await expect(completeSplitCart("cart_1", shop.ops, { ...config, seenTotal: 4950 })).rejects.toThrow("pickup_lines_back")
       expect(whole(shop)).toEqual([["v_eszkoz", "v_korall"], 0])
+    })
+
+    it("a pickup half that still carries a shared payment is left to its own way back", async () => {
+      const shop = await leftOver()
+      shop.carts.get("cart_pickup_1")!.shared_payment = true
+      await expect(startCardPayment("cart_1", shop.ops, { ...CARD, seenTotal: 4950 })).rejects.toThrow(CART_PRICE_CHANGED_CODE)
+      expect(whole(shop)).toEqual([["v_eszkoz"], 1])
     })
 
     it("the split of a live shared payment is not touched by a page with another total", async () => {
