@@ -43,6 +43,21 @@ describe("applyPromotions: a látogató kulcsa", () => {
     expect(kuldott["x-acropora-visitor"]).toMatch(/^[a-f0-9]{32}$/)
     expect(JSON.stringify(kuldott)).not.toContain("203.0.113.7")
   })
+
+  it("egy IPv6 /64 két címe ugyanazt a lenyomatot küldi, egy másik /64 mást", async () => {
+    const lenyomat = async (ip: string) => {
+      fejlec.ip = ip
+      sdk.store.cart.update.mockResolvedValueOnce({ cart: { promotions: [] } })
+      await applyPromotions(["A"])
+      const hivas = sdk.store.cart.update.mock.calls.at(-1)!
+      return (hivas[3] as Record<string, string>)["x-acropora-visitor"]
+    }
+
+    const elso = await lenyomat("2001:db8:1:2::1")
+    expect(elso).toMatch(/^[a-f0-9]{32}$/)
+    expect(await lenyomat("2001:db8:1:2:aaaa:bbbb:cccc:dddd")).toBe(elso)
+    expect(await lenyomat("2001:db8:1:3::1")).not.toBe(elso)
+  })
 })
 
 /**

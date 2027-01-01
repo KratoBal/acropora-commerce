@@ -22,6 +22,7 @@ import {
   kosarbaElutasitasMondat,
   LATOGATO_FOGLALAS_KORLAT,
 } from "@lib/util/kosar-foglalas"
+import { latogatoCimKulcs } from "@lib/util/latogato-cim"
 import { latogatoLenyomat } from "@lib/util/latogato-lenyomat"
 import { engedelyezett, latogatoKulcs } from "@lib/util/vendeg-korlat"
 import {
@@ -595,8 +596,9 @@ export async function applyPromotions(
   }
 
   // the shop counts code tries per caller; without the visitor's key every guest is the storefront server (card bfd9d55d)
+  // the sign-in forms' key: an IPv6 caller is its /64, so rotating addresses inside one stays one caller
   const latogato = await keresFejlecek()
-    .then(latogatoKulcs)
+    .then((fejlecek) => latogatoCimKulcs(fejlecek.get("x-real-ip")))
     .catch(() => null)
   const headers = {
     ...(await getAuthHeaders()),

@@ -43,7 +43,7 @@ import { whoIsAsking } from "./who-is-asking"
  * forwards), and per source address, on every route that takes a code: creating a cart, updating it and the promotions
  * route. WITHOUT A VISITOR KEY there is no caller of its own (it would be the source), so only the cart and the source count.
  * The source limit is the one shared count that does refuse, unlike the ceilings above: only refused codes stay in it, and it
- * is what holds a caller who invents visitor keys. ONLY A REFUSED TRY STAYS COUNTED: the try is taken before the route runs (so tries sent at
+ * is the outer bound. ONLY A REFUSED TRY STAYS COUNTED: the try is taken before the route runs (so tries sent at
  * once cannot all pass) and given back when the shop accepts the request. The storefront sends codes the shop already knows
  * again (another code removed, the shipping method changed), and those must not use up anyone's room.
  *
