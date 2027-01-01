@@ -21,16 +21,16 @@ import { OsUnasLoginUnavailable, checkUnasPassword, osUnasLoginConfig } from "..
 */
 const customer: ImportedCustomer = { id: "cus_1", unas_username: "anna@example.test", blocked: false, metadata: { unas_customer_id: "101" } }
 
-const fake = (o: { customer?: ImportedCustomer | null; confirmed?: { id: string } | null; identity?: { placeholder: boolean; ownerless?: boolean } | null; unas?: boolean | Error } = {}) => {
+const fake = (o: { customer?: ImportedCustomer | null; own?: { id: string; confirmed: boolean } | null; identity?: { placeholder: boolean; ownerless?: boolean } | null; unas?: boolean | Error } = {}) => {
   const calls: string[] = []
   const deps: LazyPasswordDeps = {
     importedCustomer: async (email) => {
       calls.push(`find ${email}`)
       return o.customer === undefined ? customer : o.customer
     },
-    confirmedAccount: async (email) => {
-      calls.push(`confirmed ${email}`)
-      return o.confirmed ?? null
+    ownAccount: async (email) => {
+      calls.push(`own ${email}`)
+      return o.own ?? null
     },
     passwordIdentity: async (id) => {
       calls.push(`identity ${id}`)
@@ -161,7 +161,7 @@ describe("whose an identity is", () => {
 })
 
 describe("an account without a password", () => {
-  const google = { customer: null, confirmed: { id: "cus_9" } }
+  const google = { customer: null, own: { id: "cus_9", confirmed: true } }
   it("the letter's way opens for it, over nothing or over an identity nobody signs in with", async () => {
     const f = fake(google)
     expect(await preparePasswordReset(f.deps, "Anna@example.test")).toBe("placeholder_made")
@@ -171,7 +171,7 @@ describe("an account without a password", () => {
   })
 
   it("a blocked imported customer is not taken for one", async () => {
-    expect(await preparePasswordReset(fake({ customer: { ...customer, blocked: true }, confirmed: { id: "cus_1" } }).deps, "anna@example.test")).toBe("blocked")
+    expect(await preparePasswordReset(fake({ customer: { ...customer, blocked: true }, own: { id: "cus_1", confirmed: true } }).deps, "anna@example.test")).toBe("blocked")
   })
 
   it("a sign-up is refused for it only while it has no password", async () => {
@@ -179,6 +179,13 @@ describe("an account without a password", () => {
     expect(await accountWithoutPassword(fake({ ...google, identity: { placeholder: false, ownerless: true } }).deps, "anna@example.test")).toBe(true)
     expect(await accountWithoutPassword(fake({ ...google, identity: { placeholder: false } }).deps, "anna@example.test")).toBe(false)
     expect(await accountWithoutPassword(fake({ customer: null }).deps, "uj@example.test")).toBe(false)
+  })
+
+  it("before its address is confirmed the sign-up is refused all the same, and the letter's way stays closed", async () => {
+    const f = fake({ customer: null, own: { id: "cus_9", confirmed: false } })
+    expect(await accountWithoutPassword(f.deps, "anna@example.test")).toBe(true)
+    expect(await preparePasswordReset(f.deps, "anna@example.test")).toBe("not_known")
+    expect(f.calls.filter((call) => !/^(own|find|identity) /.test(call))).toEqual([])
   })
 })
 

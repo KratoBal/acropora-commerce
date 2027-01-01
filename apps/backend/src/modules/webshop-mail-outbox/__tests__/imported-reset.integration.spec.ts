@@ -192,10 +192,10 @@ moduleIntegrationTestRunner<ICustomerModuleService>({
         expect(await opens(CHOSEN)).toBe(id)
       })
 
-      it.each([{}, { acropora_verified_email: "masik@example.test" }])("not while its address is not confirmed (%j)", async (metadata) => {
+      it.each([{}, { acropora_verified_email: "masik@example.test" }])("not while its address is not confirmed; a sign-up with it is refused all the same (%j)", async (metadata) => {
         await google(metadata)
         const before = await stored()
-        expect(await accountWithoutPassword(deps(), EMAIL)).toBe(false)
+        expect(await accountWithoutPassword(deps(), EMAIL)).toBe(true)
         expect(await preparePasswordReset(deps(), EMAIL)).toBe("not_known")
         expect(await stored()).toEqual(before)
       })
