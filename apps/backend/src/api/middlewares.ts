@@ -51,6 +51,7 @@ import {
 } from "./admin/order-business-status/validators";
 import { AdminClearShippingTracking, AdminOrderShippingNotice } from "./admin/order-shipping-notice/validators";
 import { AdminPostOrderSplit } from "./admin/order-split/validators";
+import { AdminPostOrderCustomLine } from "./admin/orders/[id]/custom-lines/validators";
 import { AdminPostOrderStockSettlement } from "./admin/order-stock-settlement/validators";
 import { StorePostCartNotes } from "./store/cart-notes/validators";
 import { StorePostCartLocale } from "./store/cart-locale/validators";
@@ -717,6 +718,12 @@ export default defineMiddlewares({
       matcher: "/admin/order-stock-settlement/:order_id/restore",
       method: "POST",
       middlewares: [validateAndTransformBody(AdminPostOrderStockSettlement)],
+    },
+    {
+      // a line with its own name and price on a placed order, from the OS (card 551c792e)
+      matcher: "/admin/orders/:id/custom-lines",
+      method: "POST",
+      middlewares: [validateAndTransformBody(AdminPostOrderCustomLine)],
     },
     {
       // a placed order's shipping method changed from the OS (card 0a14f739, C/2)

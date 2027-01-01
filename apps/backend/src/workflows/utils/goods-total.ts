@@ -3,7 +3,7 @@ import { MathBN, MedusaError } from "@medusajs/framework/utils"
 
 export const ACROPORA_LINE_ITEM_KIND_METADATA_KEY =
   "acropora_line_item_kind" as const
-export const ACROPORA_LINE_ITEM_KINDS = ["goods", "fee"] as const
+export const ACROPORA_LINE_ITEM_KINDS = ["goods", "fee", "custom"] as const
 export type AcroporaLineItemKind = (typeof ACROPORA_LINE_ITEM_KINDS)[number]
 
 export type GoodsTotalLineItem = {
