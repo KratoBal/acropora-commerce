@@ -2938,8 +2938,14 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "cartPage.discountPending",
     "group": "penztar",
-    "hu": "A kódot megjegyeztük, de a kosáron most nem érvényesíthető. Ha szállításra szóló kupon, a szállítási mód kiválasztása után újra megpróbáljuk.",
-    "en": "We kept the code, but it cannot be applied to the cart right now. If it is a shipping coupon, we try again once you choose the shipping method."
+    "hu": "{code}: a kódot megjegyeztük, de a kosáron most nem érvényesíthető. Ha szállításra szóló kupon, a szállítási mód kiválasztása után újra megpróbáljuk.",
+    "en": "{code}: we kept the code, but it cannot be applied to the cart right now. If it is a shipping coupon, we try again once you choose the shipping method."
+  },
+  {
+    "key": "cartPage.discountPendingDrop",
+    "group": "penztar",
+    "hu": "Elvetem",
+    "en": "Discard"
   },
   {
     "key": "cartPage.giftCardAdd",

@@ -1351,7 +1351,8 @@ export const hu = {
     discountApply: "Alkalmazás",
     discountApplied: "Alkalmazott kedvezmények:",
     discountPending:
-      "A kódot megjegyeztük, de a kosáron most nem érvényesíthető. Ha szállításra szóló kupon, a szállítási mód kiválasztása után újra megpróbáljuk.",
+      "{code}: a kódot megjegyeztük, de a kosáron most nem érvényesíthető. Ha szállításra szóló kupon, a szállítási mód kiválasztása után újra megpróbáljuk.",
+    discountPendingDrop: "Elvetem",
     giftCardAdd: "Ajándékkártya beváltása",
     giftCardAtCheckout: "Ajándékkártyádat a pénztárban írhatod be.",
     giftCardApply: "Beváltás",

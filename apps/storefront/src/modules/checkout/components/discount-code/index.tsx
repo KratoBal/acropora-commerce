@@ -60,7 +60,12 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
   React.useEffect(() => {
     setMegjegyzett(emlekezettKodok(sessionTarolo(), cart.id))
   }, [cart.id, kosaronKulcs])
-  const fuggoben = elesettKodok(megjegyzett, kosaronKodok).length > 0
+  const fuggoben = elesettKodok(megjegyzett, kosaronKodok)
+  /** A fuggoben allo kod elvetese: a kosaron nincs mit levenni, csak a megjegyzesbol kerul ki. */
+  const elvet = (code: string) => {
+    kodElfelejt(sessionTarolo(), cart.id, code)
+    setMegjegyzett(emlekezettKodok(sessionTarolo(), cart.id))
+  }
   /**
    * A LEVETEL IS ADHAT HIBAT, ES AZT IS KI KELL IRNI.
    *
@@ -181,14 +186,23 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
             </>
           )}
           {/* a nyitott mezon kivul: ujratoltes utan a mezo csukva all, a megjegyzett kodrol akkor is tudni kell */}
-          {fuggoben && (
+          {fuggoben.map((code) => (
             <p
+              key={code}
               className="pt-2 text-small text-tk-muted"
               data-testid="discount-pending-message"
             >
-              {t("cartPage.discountPending")}
+              {t("cartPage.discountPending", { code })}{" "}
+              <button
+                type="button"
+                className={`inline-flex min-h-[var(--touch)] items-center ${LINK}`}
+                onClick={() => elvet(code)}
+                data-testid="discount-pending-drop"
+              >
+                {t("cartPage.discountPendingDrop")}
+              </button>
             </p>
-          )}
+          ))}
         </form>
 
         {promotions.length > 0 && (

@@ -1,7 +1,14 @@
 import { readFileSync } from "fs"
 import { join } from "path"
 
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react"
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const applyPromotions = vi.fn()
@@ -301,7 +308,7 @@ describe("a kisbetűvel beírt kód", () => {
  * allo kod mellett latszik; ha a kod ujbol leesik es nem jon vissza; ha ujratoltes utan elvesz.
  */
 describe("a megjegyzett, de most nem érvényesíthető kód mondata", () => {
-  const MONDAT = /A kódot megjegyeztük/
+  const MONDAT = /^PROBAKOD: a kódot megjegyeztük/
   const rajta = [{ id: "promo_1", code: "PROBAKOD" }]
   const mondat = () => screen.queryByTestId("discount-pending-message")
 
@@ -332,6 +339,28 @@ describe("a megjegyzett, de most nem érvényesíthető kód mondata", () => {
     render(<DiscountCode cart={kosar()} />)
     await waitFor(() => expect(mondat()?.textContent).toMatch(MONDAT))
     expect(screen.queryByTestId("discount-input")).toBeNull()
+  })
+
+  it("egy rossz második kódnál is az elsőt nevezi meg; az „Elvetem” után nincs mondat, és nem is jön vissza", async () => {
+    const view = await bekuld(render(<DiscountCode cart={kosar()} />))
+
+    applyPromotions.mockResolvedValue({
+      ok: false,
+      kod: "cartPage.discountInvalid",
+    })
+    const mezo = screen.getByTestId("discount-input") as HTMLInputElement
+    mezo.value = "ROSSZKOD"
+    ;(mezo.closest("form") as HTMLFormElement).requestSubmit()
+    await screen.findByText(/nem érvényes/)
+    expect(mondat()?.textContent).toMatch(MONDAT)
+    expect(mondat()?.textContent).not.toMatch(/ROSSZKOD/)
+
+    fireEvent.click(screen.getByTestId("discount-pending-drop"))
+    expect(mondat()).toBeNull()
+    view.unmount()
+    render(<DiscountCode cart={kosar()} />)
+    await act(async () => undefined)
+    expect(mondat()).toBeNull()
   })
 
   it("megjegyzett kód nélkül nincs mondat", async () => {
