@@ -24,10 +24,13 @@ export const UJ_JELSZO_UT = "/auth/customer/emailpass/update"
  * torzs `SyntaxError`, vagyis egy SIKERES kerest hibanak latott (merve a teszt kirakaton 2026-11-24: az oldal "Nem sikerult"-et mondott,
  * mikozben a bolt elfogadta a kerest). A fejlec az `accept`-et felulirja, a valaszt nyersen kapjuk, es csak az allapota szamit.
  */
-export const jelszoKeresBeallitas = (torzs: unknown) => ({
+export const jelszoKeresBeallitas = (
+  torzs: unknown,
+  alairas: Record<string, string> = {},
+) => ({
   method: "POST" as const,
   body: torzs as Record<string, unknown>,
-  headers: { accept: "*/*" },
+  headers: { accept: "*/*", ...alairas },
   cache: "no-store" as const,
 })
 
@@ -42,7 +45,7 @@ export type JelszoKeresAllapot =
   | { state: "error"; error: AuthHibaKod; ertekek: { email: string } }
 
 export async function jelszoVisszaallitasKeres(
-  urlap: { email: string; ip: string; nyelv?: Locale },
+  urlap: { email: string; kulcs: string | null; nyelv?: Locale },
   fuggoseg: {
     korlat: SebessegKorlat
     kuld: (torzs: {
@@ -55,8 +58,8 @@ export async function jelszoVisszaallitasKeres(
   const ertekek = { email: urlap.email.trim() }
   if (!email || email.length > 254 || !EMAIL.test(email))
     return { state: "error", error: "email_invalid", ertekek }
-  // latogatonkent (IP) ot kerest tiz percenkent, ebben a kirakat-folyamatban; a bolt cimenkent is korlatoz (harom 15 percenkent)
-  if (!(await fuggoseg.korlat.allow(urlap.ip)))
+  // latogatonkent (`BELEPESI_KORLAT.jelszokeres`; kulcs nelkul nem szamol); a bolt cimenkent is korlatoz (harom 15 percenkent)
+  if (urlap.kulcs !== null && !(await fuggoseg.korlat.allow(urlap.kulcs)))
     return { state: "error", error: "too_many_attempts", ertekek }
   try {
     await fuggoseg.kuld({

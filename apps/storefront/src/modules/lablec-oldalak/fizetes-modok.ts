@@ -17,7 +17,7 @@ const opcioKinalva = (adatok: FizetesAdatok | null, opcio: string): boolean =>
 
 /**
  * A MOD CSAK AKKOR LATSZIK, HA A BOLT TENYLEG KINALJA (V1 K1 technikai fele, 2026-12-21, acrobot 77235). A szallitasi modok NEVEI es a leirasok jovahagyott szoveg, ezek begepelve
- * allnak (a kapu: csak jovahagyott nevu mod kerulhet a vevo ele; az MPL addig nem, amig nincs neve es valos ara). De a mod LETEZESET a bolt dönti el: egy mod akkor latszik, ha a
+ * allnak (a kapu: csak jovahagyott nevu mod kerulhet a vevo ele; az MPL csomagautomata ezert nem, amig zarva van). De a mod LETEZESET a bolt dönti el: egy mod akkor latszik, ha a
  * szerepe szerepel az osztaly `/store/shipping-lines` soraiban (a nehez aru a nehez, a tobbi a normal osztalyeban). Igy ha az Admin kikapcsol egy szallitast (pl. a Foxpostot), a
  * Fizetes oldal sem igeri a regit. A bolti atvetel mindig latszik (nincs ara, nincs sora); ha egy osztaly valasza hianyzik (`null`), az o modjai a mai szerint, nev szerint maradnak.
  */

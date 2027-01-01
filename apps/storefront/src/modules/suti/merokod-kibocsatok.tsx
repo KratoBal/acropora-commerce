@@ -6,6 +6,7 @@ import {
   merokodEsemeny,
   type MerokodEsemeny,
 } from "@lib/util/merokod-esemenyek"
+import { lapSzegmens } from "@lib/util/rum"
 
 /**
  * THE PAGES' SIDE OF THE E-COMMERCE EVENTS (card dc8cabd2 continued; acrobot 71656): three tiny client components that SAY what the page shows. They send nothing:
@@ -34,6 +35,24 @@ export function MerokodTermekNezet({
 
 const PENZTAR_KULCS = "acr-merokod-penztar"
 
+function penztarKezdete(esemeny: MerokodEsemeny | null, kosar: string): void {
+  if (!esemeny || !kosar) return
+  try {
+    const regi = JSON.parse(
+      window.sessionStorage.getItem(PENZTAR_KULCS) ?? "[]",
+    )
+    const lista: string[] = Array.isArray(regi) ? regi : []
+    if (lista.includes(kosar)) return
+    window.sessionStorage.setItem(
+      PENZTAR_KULCS,
+      JSON.stringify([...lista, kosar].slice(-20)),
+    )
+  } catch {
+    // no session storage: one event per mount is still the most the page can do
+  }
+  merokodEsemeny(esemeny)
+}
+
 /** begin_checkout: once per cart and browser session (the steps of the checkout are one beginning, and a return to the page is not another). */
 export function MerokodPenztar({
   esemeny,
@@ -43,24 +62,35 @@ export function MerokodPenztar({
   kosar: string
 }) {
   useEffect(() => {
-    if (!esemeny || !kosar) return
-    let lista: string[] = []
-    try {
-      const regi = JSON.parse(
-        window.sessionStorage.getItem(PENZTAR_KULCS) ?? "[]",
-      )
-      lista = Array.isArray(regi) ? regi : []
-      if (lista.includes(kosar)) return
-      window.sessionStorage.setItem(
-        PENZTAR_KULCS,
-        JSON.stringify([...lista, kosar].slice(-20)),
-      )
-    } catch {
-      // no session storage: one event per mount is still the most the page can do
-    }
-    merokodEsemeny(esemeny)
+    penztarKezdete(esemeny, kosar)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kosar])
+  return null
+}
+
+/**
+ * begin_checkout ON THE CART PAGE, when the buyer presses the link to the checkout: no measuring script runs on the checkout itself
+ * (`lib/util/kulso-szkript.ts`), so what the checkout says waits for the confirmation page. The capture phase runs before the link leaves the page.
+ */
+export function MerokodPenztarIndulas({
+  esemeny,
+  kosar,
+}: {
+  esemeny: MerokodEsemeny | null
+  kosar: string
+}) {
+  useEffect(() => {
+    const figyel = (e: MouseEvent) => {
+      const link =
+        e.target instanceof Element
+          ? e.target.closest<HTMLAnchorElement>("a[href]")
+          : null
+      if (link && lapSzegmens(link.pathname) === "checkout")
+        penztarKezdete(esemeny, kosar)
+    }
+    document.addEventListener("click", figyel, true)
+    return () => document.removeEventListener("click", figyel, true)
+  }, [esemeny, kosar])
   return null
 }
 

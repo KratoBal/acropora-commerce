@@ -210,6 +210,27 @@ describe("elbukott leadás a kártya megerősítése után", () => {
     expect(nav.redirect).not.toHaveBeenCalled()
   })
 
+  // 6f5b8911: too little stock is named after the release too, on the button and on the redrawn page
+  it("kevés készlet a feloldás után: a mondat megnevezi a terméket, a lap is megkapja", async () => {
+    vilag({
+      bontas: [new Error('not_enough_stock:[{"title":"Reef só 5 kg"}]')],
+    })
+
+    const eredmeny = await placeOrder("cart_1", "hu", kozos)
+
+    expect(eredmeny).toMatchObject({
+      ok: false,
+      kod: "checkoutPayment.errNotEnoughStockReleased",
+      parameterek: { title: "Reef só 5 kg" },
+    })
+    expect((eredmeny as { uzenet: string }).uzenet).toContain("Reef só 5 kg")
+    expect(sutik.set).toHaveBeenCalledWith(
+      "cart_1",
+      "elengedveKeves",
+      "Reef só 5 kg",
+    )
+  })
+
   // b3ac8a37: `completed_at` read without the cart's lock is also set while a completion that then fails is running
   it("a zár nélkül lezártnak látszó kosár nem elég: a háttér zár alatti válasza dönt", async () => {
     vilag({ bontas: [new Error("nem")], lezart: true })
@@ -370,6 +391,20 @@ describe("leadás gombnyomás nélkül", () => {
     const [elso, masodik] = hivas("/complete-split")
     expect(elso![1]).toMatchObject({ body: { payment_intent: "pi_1" } })
     expect(masodik![1]).not.toHaveProperty("body")
+  })
+
+  // 6007ea6d
+  it("a gomb melletti végösszeg a kéréssel megy; eltérésnél a lap teteje is megmondja, miért állt meg", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    sutik.set.mockClear()
+    valaszok(new Error("cart_price_changed: the page showed 59980"))
+    expect(
+      await placeOrder("cart_1", "hu", { latottOsszeg: 59980 }),
+    ).toMatchObject({ ok: false, kod: "checkoutPayment.errPriceChanged" })
+    expect(hivas("/complete-split").at(-1)![1]).toMatchObject({
+      body: { seen_total: 59980 },
+    })
+    expect(sutik.set).toHaveBeenCalledWith("cart_1", "arValtozott")
   })
 
   it("`payment_changed`: semmit nem old fel, és megmondja, miért nem adta le", async () => {

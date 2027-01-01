@@ -63,6 +63,28 @@ export const priceChangedError = (lineIds: readonly string[], total?: { before: 
   )
 
 /**
+ * THE CUSTOMER PAYS WHAT THE PAGE SHOWED (card 6007ea6d, measured on the test shop 2026-12-31). The refresh below compares the cart with
+ * itself, so it says nothing about a page drawn before the cart changed on another device or in another tab: a page showing 59 980 Ft
+ * held 89 970 Ft. The page therefore sends the total beside the button, and anything else stops here, before a split or a hold.
+ *
+ * `null` is a page that did not say what it showed: it is stopped too. Half a forint is not visible on the page and is not a difference.
+ */
+export const refuseUnseenTotal = (seen: number | null, now: number): void => {
+  if (seen !== null && Math.abs(seen - now) < 0.5) return
+
+  throw new MedusaError(
+    MedusaError.Types.NOT_ALLOWED,
+    `${CART_PRICE_CHANGED_CODE}: the page showed ${seen ?? "no total"}, the cart costs ${now}; nothing was placed or charged`
+  )
+}
+
+/** The `seen_total` of a request body: a finite number, or null. */
+export const seenTotalOf = (body: unknown): number | null => {
+  const value = (body as { seen_total?: unknown } | null | undefined)?.seen_total
+  return typeof value === "number" && Number.isFinite(value) ? value : null
+}
+
+/**
  * Re-prices the cart and stops when a price moved. Reads, refreshes, reads again, so the comparison is between what the customer's
  * cart held and what Medusa's pricing says now. A completed cart is left alone (a repeated placement finds its order).
  */

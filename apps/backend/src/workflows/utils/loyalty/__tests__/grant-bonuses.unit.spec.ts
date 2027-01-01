@@ -17,7 +17,7 @@ const ON = [{ key: "loyalty_accrual_enabled", value: "1" }]
 
 const make = (opts: {
   rows?: { key: string; value: unknown }[]
-  customer?: { id: string; email?: string | null; has_account?: boolean | null } | Error
+  customer?: { id: string; email?: string | null; has_account?: boolean | null; metadata?: Record<string, unknown> | null } | Error
   subscribers?: { email: string; status: string }[]
   grant?: jest.Mock
   byEmail?: { id: string }[]
@@ -33,7 +33,9 @@ const make = (opts: {
         return {
           retrieveCustomer: async () => {
             if (opts.customer instanceof Error) throw opts.customer
-            return opts.customer ?? { id: "cus_1", email: "Vevo@Example.hu", has_account: true }
+            const customer = opts.customer ?? { id: "cus_1", email: "Vevo@Example.hu", has_account: true }
+            // the address is confirmed unless the test says otherwise
+            return { metadata: { acropora_verified_email: customer.email?.toLowerCase() }, ...customer }
           },
           listCustomers: async () => opts.byEmail ?? [],
         }
@@ -42,6 +44,7 @@ const make = (opts: {
           listNewsletterSubscribers: async (f: { email: string; status: string }) =>
             subscribers.filter((s) => s.email === f.email && s.status === f.status),
         }
+      if (key === Modules.AUTH) return { listProviderIdentities: async () => [] }
       if (key === LOYALTY_MODULE) return { grantBonus: grant }
       throw new Error(`unknown ${key}`)
     },
@@ -50,6 +53,18 @@ const make = (opts: {
 }
 
 describe("grantLoyaltyBonuses", () => {
+  it("an account whose address nobody has confirmed gets neither bonus, from either caller; an imported one is known (task megerositett-cim)", async () => {
+    const subscribers = [{ email: "vevo@example.hu", status: "confirmed" }]
+    const customer = { id: "cus_1", email: "vevo@example.hu", has_account: true, metadata: { acropora_verified_email: "regi@example.hu" } }
+    const m = make({ rows: ON, customer, subscribers, byEmail: [{ id: "cus_1" }] })
+    const waiting = { signup: { status: "address_not_known" }, newsletter: { status: "address_not_known" } }
+    expect(await grantLoyaltyBonuses(m.container as never, "cus_1")).toEqual(waiting)
+    expect(await grantNewsletterBonusForEmail(m.container as never, "vevo@example.hu")).toEqual(waiting)
+    expect(m.grant).not.toHaveBeenCalled()
+    const old = make({ rows: ON, customer: { ...customer, metadata: { unas_identity: "verified" } as never }, subscribers, byEmail: [{ id: "cus_1" }] })
+    expect((await grantNewsletterBonusForEmail(old.container as never, "vevo@example.hu"))?.newsletter.status).toBe("credited")
+  })
+
   it("a registration credits the sign-up bonus (500 by default), once, naming the kind", async () => {
     const { container, grant } = make({ rows: ON })
     const outcome = await grantLoyaltyBonuses(container as never, "cus_1")

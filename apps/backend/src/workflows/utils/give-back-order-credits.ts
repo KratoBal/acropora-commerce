@@ -37,7 +37,10 @@ export async function giveBackLoyaltyPoints(
     fields: ["id", "credit_lines.*"],
     filters: { id: orderId },
   })
-  const credits = loyaltyCredits((data[0] as { credit_lines?: CreditLineRow[] | null } | undefined)?.credit_lines)
+  // the redemption only: a negative line records a surplus that already went back (card b5677bad)
+  const credits = loyaltyCredits((data[0] as { credit_lines?: CreditLineRow[] | null } | undefined)?.credit_lines).filter(
+    (line) => amountOf(line.amount) > 0
+  )
   if (!credits.length) return 0
 
   const loyalty = container.resolve<LoyaltyModuleService>(LOYALTY_MODULE)

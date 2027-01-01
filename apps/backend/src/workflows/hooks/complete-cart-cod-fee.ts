@@ -6,6 +6,7 @@ import { guardAszf } from "../utils/aszf-guard"
 import { DELIVERY_PHONE_MISSING_MESSAGE, refusesDeliveryPhone } from "../utils/delivery-phone"
 import { assertCartNotMixed } from "../utils/assert-cart-not-mixed"
 import { assertPaymentAllowedForCart } from "../utils/assert-payment-allowed"
+import { assertProductsInStock } from "../utils/sold-lines-of-cart"
 import { assertCartPointsFitLocker } from "../utils/locker-rule"
 import { assertCardShare } from "../utils/assert-card-share"
 import { assertNoForeignHold } from "../utils/cart-hold"
@@ -64,6 +65,8 @@ completeCartWorkflow.hooks.validate(async ({ cart }, { container }) => {
   // A workflow hook takes one handler, so the P4-2 check lives here too: a
   // mixed cart is completed as two orders, never as one.
   await assertCartNotMixed(cart, container)
+  // 1451a856: two lines of one product must not add up to more than the stock (Medusa checks line by line)
+  await assertProductsInStock(container, cart.id)
   // fc2b3d19: a gift-card cart holds nothing else and is paid by card only (no gift card, no points)
   await assertGiftCardCartPlaceable(cart.id, container)
   // a coupon put on before the customer logged in reaches the cart without a code change: the own discount stops it here (20713f62)

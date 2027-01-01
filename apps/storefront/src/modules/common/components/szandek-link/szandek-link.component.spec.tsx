@@ -16,6 +16,14 @@ vi.mock("next/link", async () => {
   }
 })
 
+const { teljesNavigacio } = vi.hoisted(() => ({ teljesNavigacio: vi.fn() }))
+vi.mock("@lib/util/teljes-navigacio", () => ({
+  teljesNavigacio,
+  ujratolt: vi.fn(),
+}))
+
+import { kulsoSzkriptBetoltve } from "@lib/util/kulso-szkript"
+
 import NavigaciosJelzo from "../navigacios-jelzo"
 import SzandekLink, { SZANDEK_KESLELTETES_MS } from "./index"
 
@@ -121,5 +129,52 @@ describe("SzandekLink", () => {
     // the link leaves the page with the old content, without a last `pending: false`
     rerender(<NavigaciosJelzo />)
     expect(screen.queryByTestId("navigacios-jelzo")).toBeNull()
+  })
+})
+
+/**
+ * A LINK TO A PAGE NO OUTSIDE SCRIPT MAY RUN ON (the checkout, the account). WHAT TURNS IT RED: the page opened in the same document while such a script runs
+ * in it; a full load when none runs or the page is open to it; the caller's own refusal, a new tab or a modified click taken over.
+ */
+describe("a closed page from a document with an outside script", () => {
+  const kattint = (href: string, props = {}, esemeny = {}) => {
+    cleanup()
+    render(
+      <SzandekLink href={href} {...props}>
+        x
+      </SzandekLink>,
+    )
+    return fireEvent.click(link(), { button: 0, ...esemeny })
+  }
+  beforeEach(() => teljesNavigacio.mockReset())
+  afterEach(() => {
+    delete (window as { __acrKulsoSzkript?: unknown }).__acrKulsoSzkript
+  })
+
+  it("no outside script here: the link stays the router's", () => {
+    expect(kattint("/hu/checkout#x")).toBe(true)
+    expect(teljesNavigacio).not.toHaveBeenCalled()
+  })
+
+  it("one runs here: the checkout opens in a new document, a product does not", () => {
+    kulsoSzkriptBetoltve("merokod")
+    expect(kattint("/hu/checkout?step=address")).toBe(false)
+    expect(teljesNavigacio.mock.calls).toEqual([
+      [`${window.location.origin}/hu/checkout?step=address`],
+    ])
+    kattint("/hu/termek/x#y")
+    expect(teljesNavigacio).toHaveBeenCalledTimes(1)
+  })
+
+  it("the caller's refusal, a new tab and a modified click are left alone", () => {
+    kulsoSzkriptBetoltve("merokod")
+    kattint("/hu/checkout", {
+      onClick: (e: React.MouseEvent) => e.preventDefault(),
+    })
+    kattint("/hu/checkout", { target: "_blank" })
+    kattint("/hu/checkout", {}, { ctrlKey: true })
+    kattint("/hu/checkout", {}, { metaKey: true })
+    kattint("/hu/checkout", {}, { button: 1 })
+    expect(teljesNavigacio).not.toHaveBeenCalled()
   })
 })

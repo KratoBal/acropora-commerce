@@ -3,6 +3,9 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { translator } from "@lib/i18n/dictionary"
 
+vi.mock("next/navigation", () => ({
+  useParams: () => ({ countryCode: "hu" }),
+}))
 vi.mock("@modules/checkout/components/discount-code", () => ({
   default: () => null,
 }))
@@ -326,6 +329,20 @@ describe("a végösszeg alatti mondat", () => {
     cleanup()
     render(<Rendelesed cart={kosarNyolcezer} t={t} />)
     expect(screen.queryByTestId("vegosszeg-tajekoztato")).toBeNull()
+  })
+
+  it("covered by loyalty points: no note, and the points have their own row", () => {
+    const fedezett = {
+      ...(kosar([sor("a", 8000, 1, null)], 0) as object),
+      credit_line_total: 8000,
+      credit_lines: [{ reference: "loyalty_points", amount: 8000 }],
+    } as never
+    render(<Rendelesed cart={fedezett} t={t} utanvetValaszthato />)
+    expect(screen.queryByTestId("vegosszeg-tajekoztato")).toBeNull()
+    expect(screen.getByTestId("rendelesed-pont").textContent).toContain(
+      "Hűségpont",
+    )
+    expect(screen.getByTestId("pont-bevaltva")).toBeTruthy()
   })
 
   it("teljes kártyás fedezetnél nincs, akkor sem, ha az utánvét kínálva van", () => {

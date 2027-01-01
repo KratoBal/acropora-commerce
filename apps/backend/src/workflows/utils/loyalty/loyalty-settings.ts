@@ -145,3 +145,20 @@ export async function loadLoyaltySettings(
   }
   return resolveLoyaltySettings(rows, env, readFailed)
 }
+
+/** The web shop's own gate for paying with points: open only on the exact text `true`; missing or anything else is closed. */
+export const webRedemptionOpen = (env: Record<string, string | undefined> = process.env): boolean =>
+  env.LOYALTY_WEB_REDEMPTION?.trim().toLowerCase() === "true"
+
+/**
+ * THE SETTINGS FOR A CART OF THE WEB SHOP (t-20261231-pontbevaltas-kirakat). The stored redemption switch is the TILL's as well (the OS
+ * reads it over the admin route), so switching it on for the till must not open the points for web orders. `enabled` here needs both;
+ * the admin route and the accrual go on reading `loadLoyaltySettings`.
+ */
+export async function loadWebLoyaltySettings(
+  container: Container,
+  env: Record<string, string | undefined> = process.env,
+): Promise<ResolvedLoyaltySettings> {
+  const resolved = await loadLoyaltySettings(container, env)
+  return { ...resolved, settings: { ...resolved.settings, enabled: resolved.settings.enabled && webRedemptionOpen(env) } }
+}

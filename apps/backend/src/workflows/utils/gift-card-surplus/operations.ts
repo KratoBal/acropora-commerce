@@ -4,6 +4,8 @@ import { createOrderCreditLinesWorkflow } from "@medusajs/medusa/core-flows"
 
 import { GIFT_CARD_MODULE } from "../../../modules/gift-card"
 import type GiftCardModuleService from "../../../modules/gift-card/service"
+import { LOYALTY_MODULE } from "../../../modules/loyalty"
+import type LoyaltyModuleService from "../../../modules/loyalty/service"
 import { ORDER_BUSINESS_STATUS_MODULE } from "../../../modules/order-business-status"
 import { deliverShopMail } from "../webshop-mail/deliver"
 import { giftCardSurplusMail } from "../webshop-mail/gift-card-surplus-mail"
@@ -38,6 +40,7 @@ export const surplusOperations = (container: MedusaContainer): SurplusOperations
       await createOrderCreditLinesWorkflow(container).run({ input: { id: orderId, credit_lines: lines } as never })
     },
     refundCard: (input) => container.resolve<GiftCardModuleService>(GIFT_CARD_MODULE).refundGiftCard(input),
+    refundPoints: (input) => container.resolve<LoyaltyModuleService>(LOYALTY_MODULE).returnPointsSurplus(input),
     setFailures: async (orderId, failures) => {
       const orders = container.resolve(Modules.ORDER) as {
         updateOrders(data: { id: string; metadata: Record<string, unknown> }[]): Promise<unknown>

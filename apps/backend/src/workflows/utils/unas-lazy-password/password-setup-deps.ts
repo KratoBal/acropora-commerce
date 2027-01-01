@@ -1,7 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { MedusaError, Modules } from "@medusajs/framework/utils"
 
-import { isPlaceholderIdentity, type ProviderIdentity } from "./deps"
+import { isOwnerlessIdentity, isPlaceholderIdentity, type ProviderIdentity } from "./deps"
 import type { SetupAccount, SetupIdentity } from "./password-setup"
 
 /** The module lists return 15 rows unless a page is asked for. */
@@ -36,6 +36,7 @@ export const readSetupWorld = async (
         { relations: ["auth_identity"], take: PAGE, skip, order: { id: "ASC" } }
       )) as unknown as (ProviderIdentity & { provider: string; entity_id: string })[]
   )
+  const living = new Set(accounts.map((account) => account.id))
   return {
     accounts,
     identities: identities.map((i) => {
@@ -48,6 +49,7 @@ export const readSetupWorld = async (
         entity_id: i.entity_id,
         customer_id: typeof customerId === "string" ? customerId : null,
         placeholder: isPlaceholderIdentity(i),
+        ownerless: isOwnerlessIdentity(i.auth_identity.app_metadata, (id) => living.has(id)),
       }
     }),
   }

@@ -53,10 +53,11 @@ const kosarNyers = (modok: unknown[] = []) =>
     currency_code: "huf",
   }) as unknown as HttpTypes.StoreCart
 
-const rajzol = (k = kosar()) =>
+const rajzol = (k = kosar(), rendelesre = false) =>
   render(
     <Shipping
       cart={k}
+      rendelesre={rendelesre}
       availableShippingMethods={[
         mod("so-mpl-haz", "MPL házhozszállítás"),
         mod("so-mpl-pp", "MPL Postapont"),
@@ -77,21 +78,35 @@ const kosar = (...a: Parameters<typeof kosarNyers>) =>
 
 /**
  * AZ MPL A SZÁLLÍTÁSI LÉPÉSBEN (0588e52b). MI PIROSIT:
- * - a sorok nem a szótár MPL-nevét és leírását mutatják, vagy szállítási időt ígérnek, amit senki nem mért;
+ * - a sorok nem a szótár MPL-nevét és leírását mutatják; a házhoz és a Postapont nem a kimondott 1–2 munkanapot írja, vagy a zárt
+ *   automata sora időt ígér, amit senki nem mondott ki;
  * - a Postapont vagy az automata nem nyit választót, vagy a házhozszállítás nyit;
  * - a keresés nem a mód azonosítójával megy (a fajtát a háttér a módból dönti el);
  * - a módra a böngésző adata megy az azonosító helyett;
  * - a kosárban álló pont nem látszik.
  */
 describe("az MPL a szállítási lépésben", () => {
-  it("a sorok az MPL saját nevével és leírásával állnak, szállítási idő nélkül", () => {
+  it("a sorok az MPL saját nevével és leírásával állnak; idő a háznál és a Postapontnál", () => {
     rajzol()
     const sorok = screen.getAllByTestId("delivery-option-radio")
     expect(sorok[0].textContent).toContain("MPL házhozszállítás")
     expect(sorok[0].textContent).toContain("Kézbesítés a megadott címre")
     expect(sorok[1].textContent).toContain("Átvétel a választott Postaponton")
     expect(sorok[2].textContent).toContain("MPL csomagautomata")
-    for (const sor of sorok) expect(sor.textContent).not.toMatch(/munkanap/)
+    for (const sor of sorok.slice(0, 2))
+      expect(sor.textContent).toContain("1–2 munkanap")
+    expect(sorok[2].textContent).not.toMatch(/munkanap/)
+  })
+
+  // barracuda, 614870b9: rendelésre jövő tétel mellett egyik sor sem ígér napot, az érkezésről értesítést ír
+  it("rendelésre jövő tételnél a ház és a Postapont sora nem ígér napot", () => {
+    rajzol(kosar(), true)
+    for (const sor of screen
+      .getAllByTestId("delivery-option-radio")
+      .slice(0, 2)) {
+      expect(sor.textContent).not.toMatch(/munkanap/)
+      expect(sor.textContent).toContain("az érkezésről értesítünk")
+    }
   })
 
   it("a Postapont és az automata választót nyit, a házhozszállítás nem", () => {

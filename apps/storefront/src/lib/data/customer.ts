@@ -6,7 +6,7 @@ import {
   aszfElfogadasTorzs,
   regisztracioHiba,
 } from "@lib/util/aszf"
-import { localeOf } from "@lib/i18n/locale"
+import { LOCALES, localeOf } from "@lib/i18n/locale"
 import { authHibaKod, type AuthHibaKod } from "@lib/util/auth-hiba"
 import {
   alapertelmezettUrlapbol,
@@ -20,6 +20,7 @@ import {
   szamlazasiHiba,
   type SzamlazasiTipus,
 } from "@lib/util/szamlazas"
+import { hibaAllapota } from "@lib/util/kedvezmeny-uzenet"
 import medusaError from "@lib/util/medusa-error"
 import {
   fiokTorlesHibaKod,
@@ -29,9 +30,11 @@ import { HttpTypes } from "@medusajs/types"
 import { FetchError } from "@medusajs/js-sdk"
 import { updateTag } from "next/cache"
 import { redirect } from "next/navigation"
+import { cache } from "react"
+import { belepesiProba, type BelepesiProba } from "./belepesi-korlat"
+import { identitasLetrehoz, jelszoBelepes } from "./vevoi-ajto"
 import {
   getAuthHeaders,
-  getCacheOptions,
   getCacheTag,
   getCartId,
   getPendingCustomer,
@@ -48,54 +51,35 @@ export type CustomerAuthState =
   // refill after React 19 resets it following the action.
   // `error` is a CODE (`AuthHibaKod`): the component translates it (`authHibaFelirat`).
   | { state: "error"; error: AuthHibaKod; ertekek?: Record<string, string> }
-  | { state: "verification_required"; email: string }
   // `aszfRogzitesHianyzik`: the sign-in went through, but the server could not
   // record the ÁSZF acceptance yet; the pending cookie stays and the next
   // sign-in records it again.
   | { state: "success"; aszfRogzitesHianyzik?: boolean }
   | null
 
-// Requests a verification email for the given customer. The request must be
-// authenticated with a token tied to the auth identity (the token returned by
-// register or by a login that requires verification).
-async function requestVerificationEmail(email: string, token: string) {
-  await sdk.auth.verification.request(
-    {
-      entity_id: email,
-      entity_type: "email",
-    },
-    {
-      authorization: `Bearer ${token}`,
-    },
-  )
-}
-
-export const retrieveCustomer =
-  async (): Promise<HttpTypes.StoreCustomer | null> => {
-    const authHeaders = await getAuthHeaders()
-
-    if (!authHeaders) return null
-
-    const headers = {
-      ...authHeaders,
-    }
-
-    const next = {
-      ...(await getCacheOptions("customers")),
-    }
-
-    return await sdk.client
+/** One read for a whole render: the account's frame and its page ask for the same customer. */
+const sajatVevo = cache(
+  async (authorization: string): Promise<HttpTypes.StoreCustomer | null> =>
+    sdk.client
       .fetch<{ customer: HttpTypes.StoreCustomer }>(`/store/customers/me`, {
         method: "GET",
-        query: {
-          fields: "*orders",
-        },
-        headers,
-        next,
-        cache: "force-cache",
+        query: { fields: "*orders" },
+        headers: { authorization },
+        cache: "no-store",
       })
       .then(({ customer }) => customer)
-      .catch(() => null)
+      .catch(() => null),
+)
+
+/**
+ * THE SIGNED-IN CUSTOMER, read anew for every page. A sign-in can end somewhere else (a password change or a reset on another device, a
+ * deleted account): an answer kept from before would show the account as open while every other read of it is refused, and the reader
+ * could not even reach the sign-in. Without a sign-in nothing is asked.
+ */
+export const retrieveCustomer =
+  async (): Promise<HttpTypes.StoreCustomer | null> => {
+    const headers = await getAuthHeaders()
+    return "authorization" in headers ? sajatVevo(headers.authorization) : null
   }
 
 export const updateCustomer = async (body: HttpTypes.StoreUpdateCustomer) => {
@@ -178,14 +162,21 @@ export async function changePassword(
   }
 
   try {
-    await sdk.client.fetch<{ success: boolean }>(
-      `/store/customers/me/password`,
-      {
-        method: "POST",
-        headers,
-        body: { current_password: String(jelenlegi), new_password: String(uj) },
+    const { token } = await sdk.client.fetch<{
+      success: boolean
+      token?: string
+    }>(`/store/customers/me/password`, {
+      method: "POST",
+      headers,
+      body: {
+        current_password: String(jelenlegi),
+        new_password: String(uj),
+        // az ertesito level nyelve: a lape, amelyen a vevo all
+        locale: LOCALES.find((l) => l === formData.get("locale")),
       },
-    )
+    })
+    // a csere minden korabbi belepest lezar, ezt is: a vevo az uj tokennel marad bent
+    if (token) await setAuthToken(token)
   } catch (error) {
     const uzenet = error instanceof Error ? error.message : String(error ?? "")
     return {
@@ -332,8 +323,8 @@ async function regisztral(formData: FormData): Promise<CustomerAuthState> {
     last_name: formData.get("last_name") as string,
     phone: (formData.get("phone") as string | null) ?? undefined,
     // THE ACCEPTANCE RECORD IS THE SERVER'S (audit A4, customer twin): the
-    // form only remembers that the box was ticked (it survives email
-    // verification in the pending-customer cookie); the server writes the
+    // form only remembers that the box was ticked (in the pending-customer
+    // cookie, until the customer exists); the server writes the
     // record once the customer record exists (`rogzitsRegisztraciosAszfet`).
     aszf: true,
     // the form carries the page's own segment (`en-hu`); Hungarian is the absence of the field
@@ -342,11 +333,11 @@ async function regisztral(formData: FormData): Promise<CustomerAuthState> {
       : {}),
   }
 
+  const proba = await belepesiProba("regisztracio")
+  if (!proba.szabad) return { state: "error", error: "sign_in_limit" }
+
   try {
-    await sdk.auth.register("customer", "emailpass", {
-      email: customerForm.email,
-      password,
-    })
+    await identitasLetrehoz(customerForm.email, password)
   } catch (error) {
     const fetchError = error as FetchError
     // An existing identity (for example, an admin user with the same email) is
@@ -356,18 +347,16 @@ async function regisztral(formData: FormData): Promise<CustomerAuthState> {
       fetchError.statusText !== "Unauthorized" ||
       fetchError.message !== "Identity with email already exists"
     ) {
+      // no password was tried here: the sign-ins of the others behind this address keep their allowance
+      await proba.visszaad()
       return { state: "error", error: authHibaKod(error) }
     }
   }
 
-  // Persist the extra signup fields. The customer record is created during
-  // login, which is deferred until after email verification when the backend
-  // requires it.
+  // Persist the extra signup fields: the customer record is created during login.
   await setPendingCustomer(customerForm)
 
-  // Continue by logging in. The login response tells us whether the backend
-  // requires email verification — we don't need a storefront-side flag.
-  return completeLogin(customerForm.email, password)
+  return completeLogin(customerForm.email, password, proba)
 }
 
 export async function login(
@@ -377,7 +366,10 @@ export async function login(
   const email = formData.get("email") as string
   const password = formData.get("password") as string
 
-  const eredmeny = await completeLogin(email, password)
+  const proba = await belepesiProba("belepes")
+  const eredmeny: CustomerAuthState = proba.szabad
+    ? await completeLogin(email, password, proba)
+    : { state: "error", error: "sign_in_limit" }
   // The email is sent back so the form refills after the reset; the password
   // is not.
   return eredmeny?.state === "error"
@@ -409,20 +401,29 @@ async function rogzitsRegisztraciosAszfet(token: string): Promise<boolean> {
   }
 }
 
-// Logs the customer in and reconciles the customer record. The behavior is
-// driven entirely by the backend's login response, so it works whether or not
-// email verification is enabled.
+// Logs the customer in and reconciles the customer record. Registering is one
+// step: the account lives at once, only what is built on owning the address
+// waits for the mailed link (email-megerosites.ts).
 async function completeLogin(
   email: string,
   password: string,
+  proba: BelepesiProba,
 ): Promise<CustomerAuthState> {
-  let result: Awaited<ReturnType<typeof sdk.auth.login>>
+  let result: Awaited<ReturnType<typeof jelszoBelepes>>
 
   try {
-    result = await sdk.auth.login("customer", "emailpass", { email, password })
+    result = await jelszoBelepes(email, password)
   } catch (error) {
-    return { state: "error", error: authHibaKod(error) }
+    // only a sign-in the shop refused stays counted: a shop that did not answer is not the visitor's try
+    const status = hibaAllapota(error)
+    if (status === undefined || status >= 500) await proba.visszaad()
+    const code = authHibaKod(error)
+    return {
+      state: "error",
+      error: code === "too_many_attempts" ? "sign_in_limit" : code,
+    }
   }
+  await proba.visszaad()
 
   // A `location` is returned by third-party auth providers, which this flow
   // doesn't support.
@@ -431,21 +432,6 @@ async function completeLogin(
       state: "error",
       error: "generic",
     }
-  }
-
-  // The backend requires email verification and the customer hasn't verified
-  // yet. Send the verification email and ask them to check their inbox.
-  if (
-    typeof result === "object" &&
-    "verification_required" in result &&
-    result.verification_required
-  ) {
-    try {
-      await requestVerificationEmail(email, result.token)
-    } catch {
-      // Ignore: the customer can resend from the verification page.
-    }
-    return { state: "verification_required", email }
   }
 
   if (typeof result !== "string") {
@@ -457,8 +443,8 @@ async function completeLogin(
 
   let token = result
 
-  // The token may not be tied to a customer record yet — right after
-  // registration, or after verifying a brand-new account. Ask the backend:
+  // The token may not be tied to a customer record yet, right after
+  // registration. Ask the backend:
   // `/store/customers/me` rejects tokens without a registered actor, so a
   // failed retrieve means we still need to create the customer, then log in
   // again to obtain a customer-bound token.
@@ -489,10 +475,7 @@ async function completeLogin(
         { authorization: `Bearer ${token}` },
       )
 
-      token = (await sdk.auth.login("customer", "emailpass", {
-        email,
-        password,
-      })) as string
+      token = (await jelszoBelepes(email, password)) as string
     } catch (error) {
       return { state: "error", error: authHibaKod(error) }
     }
@@ -538,21 +521,6 @@ async function completeLogin(
   return aszfRogzitesHianyzik
     ? { state: "success", aszfRogzitesHianyzik: true }
     : { state: "success" }
-}
-
-// Confirms a customer's email using the token from the verification link.
-//
-// The confirm route doesn't require authentication, so this works even when the
-// customer opens the link on a different device than the one they signed up on.
-export async function confirmEmailVerification(
-  token: string,
-): Promise<{ success: boolean; error?: string }> {
-  try {
-    await sdk.auth.verification.confirm({ code: token })
-    return { success: true }
-  } catch (error) {
-    return { success: false, error: String(error) }
-  }
 }
 
 /**

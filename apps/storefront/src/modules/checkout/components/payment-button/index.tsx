@@ -11,13 +11,14 @@ import {
   stripeVisszarendezes,
 } from "@lib/data/stripe"
 import { useTranslate } from "@lib/i18n/use-translate"
-import { ajandekkartyavalFizetve } from "@lib/util/ajandekkartya"
+import { jovairassalFizetve } from "@lib/util/husegpont"
 import { szallitasKesz } from "@lib/util/ajandekkartya-vasarlas"
+import { elkeltKosarUt } from "@lib/util/elkelt-darab"
 import { hibaSzoveg } from "@lib/util/penztar-hiba"
 import { HttpTypes } from "@medusajs/types"
 import { A2Button as Button } from "@modules/common/components/a2-button"
 import { useElements, useStripe } from "@stripe/react-stripe-js"
-import { unstable_rethrow, useParams } from "next/navigation"
+import { unstable_rethrow, useParams, useRouter } from "next/navigation"
 import React, { useRef, useState } from "react"
 import {
   type StripeAllapot,
@@ -67,9 +68,13 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
       esnenek, es a vevo nem tudna rendelni. Helyben merve a hatteren: egy nulla vegosszegu, kartyaval fedezett kosar
       fizetesi gyujtemeny nelkul is rendelesse valik.
     */
-    case ajandekkartyavalFizetve(cart):
+    case jovairassalFizetve(cart):
       return (
-        <KozvetlenRendelesGomb notReady={notReady} data-testid={dataTestId} />
+        <KozvetlenRendelesGomb
+          notReady={notReady}
+          osszeg={cart.total ?? 0}
+          data-testid={dataTestId}
+        />
       )
     case !!stripeKozos:
       return (
@@ -89,7 +94,11 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
       )
     case isManual(paymentSession?.provider_id):
       return (
-        <KozvetlenRendelesGomb notReady={notReady} data-testid={dataTestId} />
+        <KozvetlenRendelesGomb
+          notReady={notReady}
+          osszeg={cart.total ?? 0}
+          data-testid={dataTestId}
+        />
       )
     /*
       UTANVET: ugyanaz a gomb, mint a bolti fizetesnel -- nincs mit beszedni a
@@ -100,7 +109,11 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
     */
     case fizetesiSzerep === "COD" && !!paymentSession:
       return (
-        <KozvetlenRendelesGomb notReady={notReady} data-testid={dataTestId} />
+        <KozvetlenRendelesGomb
+          notReady={notReady}
+          osszeg={cart.total ?? 0}
+          data-testid={dataTestId}
+        />
       )
     /*
       ELORE UTALAS (bb3a6bd5): a penztarban nincs mit fizetni, a rendeles
@@ -109,7 +122,11 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
     */
     case fizetesiSzerep === "BANK_TRANSFER" && !!paymentSession:
       return (
-        <KozvetlenRendelesGomb notReady={notReady} data-testid={dataTestId} />
+        <KozvetlenRendelesGomb
+          notReady={notReady}
+          osszeg={cart.total ?? 0}
+          data-testid={dataTestId}
+        />
       )
     default:
       return <Button disabled>{t("checkoutPayment.chooseMode")}</Button>
@@ -231,11 +248,13 @@ export const StripeKozosGomb = ({
   const stripe = useStripe()
   const elements = useElements()
   const { countryCode } = useParams()
+  const router = useRouter()
 
   const lead = async () => {
     try {
       const eredmeny = await placeOrder(undefined, String(countryCode), {
         megerositettKartya: true,
+        latottOsszeg: cart.total ?? 0,
       })
       if (!eredmeny.ok) {
         setErrorMessage(hibaSzoveg(t, eredmeny))
@@ -278,6 +297,7 @@ export const StripeKozosGomb = ({
     setErrorMessage(null)
     jelez("feldolgozas")
     mezoZarolasa(elements, true)
+    let kartyahozErt = false
 
     try {
       // egy korabbi nyomas mar leadta (a valasz elveszett): nem indul uj fizetes
@@ -301,13 +321,24 @@ export const StripeKozosGomb = ({
         return
       }
 
-      const inditas = await inditsStripeKozosFizetest(cart.id)
+      const inditas = await inditsStripeKozosFizetest(cart.id, cart.total ?? 0)
       if (!inditas.ok) {
+        if (inditas.elkelt) {
+          router.push(
+            elkeltKosarUt(
+              inditas.elkelt,
+              cart.shipping_address?.country_code?.toLowerCase(),
+              String(countryCode),
+            ),
+          )
+          return
+        }
         setErrorMessage(hibaSzoveg(t, inditas))
         jelez("alap")
         return
       }
 
+      kartyahozErt = true
       const { error, paymentIntent } = await stripe.confirmPayment({
         elements,
         clientSecret: inditas.titok,
@@ -352,6 +383,17 @@ export const StripeKozosGomb = ({
       await jelentKartyaElutasitast(cart.id)
       await stripeVisszarendezes(cart.id)
       elutasitva()
+    } catch (hiba) {
+      // a page older than the shop behind it cannot call it: said, instead of a button that works forever
+      unstable_rethrow(hiba)
+      setErrorMessage(
+        t(
+          kartyahozErt
+            ? "checkoutPayment.errPaymentFailed"
+            : "checkoutPayment.errStalePage",
+        ),
+      )
+      jelez("alap")
     } finally {
       futRef.current = false
       mezoZarolasa(elements, false)
@@ -430,6 +472,7 @@ export const StripePaymentButton = ({
     try {
       const eredmeny = await placeOrder(undefined, String(countryCode), {
         megerositettKartya: true,
+        latottOsszeg: cart.total ?? 0,
       })
 
       if (!eredmeny.ok) {
@@ -463,6 +506,7 @@ export const StripePaymentButton = ({
     setErrorMessage(null)
     jelez("feldolgozas")
     mezoZarolasa(elements, true)
+    let kartyahozErt = false
 
     try {
       // egy korabbi nyomas mar leadta (a valasz elveszett): nem indul uj fizetes
@@ -475,6 +519,7 @@ export const StripePaymentButton = ({
           return
         }
       }
+      kartyahozErt = true
       const { error, paymentIntent } = await stripe.confirmPayment({
         elements,
         confirmParams: {
@@ -519,6 +564,17 @@ export const StripePaymentButton = ({
       }
 
       jelez("alap")
+    } catch (hiba) {
+      // a page older than the shop behind it cannot call it: said, instead of a button that works forever
+      unstable_rethrow(hiba)
+      setErrorMessage(
+        t(
+          kartyahozErt
+            ? "checkoutPayment.errPaymentFailed"
+            : "checkoutPayment.errStalePage",
+        ),
+      )
+      jelez("alap")
     } finally {
       futRef.current = false
       mezoZarolasa(elements, false)
@@ -553,7 +609,14 @@ export const StripePaymentButton = ({
   )
 }
 
-const KozvetlenRendelesGomb = ({ notReady }: { notReady: boolean }) => {
+const KozvetlenRendelesGomb = ({
+  notReady,
+  osszeg,
+}: {
+  notReady: boolean
+  /** The total the page shows beside this button. */
+  osszeg: number
+}) => {
   const t = useTranslate()
   const { countryCode } = useParams()
   const [submitting, setSubmitting] = useState(false)
@@ -572,7 +635,9 @@ const KozvetlenRendelesGomb = ({ notReady }: { notReady: boolean }) => {
   */
   const onPaymentCompleted = async () => {
     try {
-      const eredmeny = await placeOrder(undefined, String(countryCode))
+      const eredmeny = await placeOrder(undefined, String(countryCode), {
+        latottOsszeg: osszeg,
+      })
 
       if (!eredmeny.ok) {
         setErrorMessage(hibaSzoveg(t, eredmeny))

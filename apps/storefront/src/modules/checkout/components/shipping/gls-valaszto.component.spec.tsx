@@ -6,9 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 const setShippingMethod = vi.fn()
 const searchFoxpostPickupPoints = vi.fn()
 const searchGlsPickupPoints = vi.fn()
+const utvonal = vi.hoisted(() => ({ countryCode: "hu" }))
 
 vi.mock("next/navigation", () => ({
-  useParams: () => ({ countryCode: "hu" }),
+  useParams: () => ({ countryCode: utvonal.countryCode }),
   usePathname: () => "/hu/checkout",
   useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams("step=delivery"),
@@ -148,6 +149,20 @@ describe("a GLS a szállítási lépésben", () => {
     expect(keresoElem().getAttribute("language")).toBe("hu")
     expect(keresoElem().getAttribute("filter-saturation")).toBe("1,2")
     expect(keresoElem().getAttribute("filter-type")).toBeNull()
+  })
+
+  // 6aabc8e8: the finder is GLS's own element and draws its texts in the language it is given
+  it("angol lapon a kereső angolul nyílik", () => {
+    utvonal.countryCode = "en-hu"
+    try {
+      setShippingMethod.mockResolvedValue({ ok: true })
+      rajzol()
+      fireEvent.click(radio(1))
+      expect(keresoElem().getAttribute("language")).toBe("en")
+      expect(keresoElem().getAttribute("country")).toBe("hu")
+    } finally {
+      utvonal.countryCode = "hu"
+    }
   })
 
   it("a nehézáru keresője csak ParcelShopot kínál", () => {

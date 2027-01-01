@@ -53,7 +53,9 @@ describe("the gift card mails", () => {
     expect(mail.subject).toBe("Az ajándékkártyád")
     expect(mail.text).toContain("5 000 Ft értékű ajándékkártya.")
     expect(mail.text).not.toContain("tőle")
-    expect(mail.text).toContain("A webshopban a kosárban vagy a pénztárban")
+    expect(mail.text).toContain("A webshopban a pénztárban add meg a kódot")
+    // the cart page does not take the code
+    expect(mail.text).not.toContain("kosár")
   })
 
   it("the buyer's confirmation: for whom and when, in the shop's clock", () => {

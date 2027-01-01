@@ -1,7 +1,6 @@
 "use server"
 
-import { megosztottKorlat } from "@lib/data/megosztott-korlat"
-import { headers } from "next/headers"
+import { jelszokeresKorlat, latogatoKulcsa } from "@lib/data/belepesi-korlat"
 
 import { sdk } from "@lib/config"
 import { LOCALES } from "@lib/i18n/locale"
@@ -14,32 +13,29 @@ import {
   type JelszoKeresAllapot,
   type UjJelszoAllapot,
 } from "@lib/util/jelszo-visszaallitas"
-
-/** Latogatonkent (IP) ot kerest tiz percenkent, ebben a kirakat-folyamatban (a bolt cimenkent is korlatoz). */
-const korlat = megosztottKorlat("jelszo-visszaallitas", {
-  max: 5,
-  ablakMs: 10 * 60 * 1000,
-})
+import { vevoiAjtoFejlec } from "@lib/util/vevoi-ajto-fejlec"
 
 /**
- * AZ ELFELEJTETT JELSZO URLAPJA (kartya 7bfca4eb). A latogato cime a Traefik `x-real-ip` fejlece (azt a proxy irja felul, a
- * latogato nem allithatja); ha nincs (helyi futas), egy kozos kulcs all. A valasz altalanos: nem mondja meg, van-e fiok.
+ * AZ ELFELEJTETT JELSZO URLAPJA (kartya 7bfca4eb). A latogatonkenti keret a `belepesi-korlat.ts`-ben all (a bolt cimenkent is
+ * korlatoz); ha a latogato cime nem ismert, a kirakat nem szamol. A valasz altalanos: nem mondja meg, van-e fiok.
  */
 export async function jelszoVisszaallitasAkcio(
   _elozo: unknown,
   formData: FormData,
 ): Promise<JelszoKeresAllapot | null> {
-  const ip = (await headers()).get("x-real-ip")?.trim() || "ismeretlen"
   return jelszoVisszaallitasKeres(
     {
       email: String(formData.get("email") ?? ""),
-      ip,
+      kulcs: await latogatoKulcsa(),
       nyelv: LOCALES.find((l) => l === formData.get("locale")),
     },
     {
-      korlat,
+      korlat: jelszokeresKorlat,
       kuld: (torzs) =>
-        sdk.client.fetch(JELSZO_KERES_UT, jelszoKeresBeallitas(torzs)),
+        sdk.client.fetch(
+          JELSZO_KERES_UT,
+          jelszoKeresBeallitas(torzs, vevoiAjtoFejlec()),
+        ),
     },
   )
 }

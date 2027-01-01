@@ -1,4 +1,5 @@
-import { amountOf, giftCardCredits, GIFT_CARD_CREDIT_REFERENCE, type CreditLineRow } from "../gift-card-credit"
+import { amountOf, giftCardCredits, type CreditLineRow } from "../gift-card-credit"
+import { LOYALTY_CREDIT_REFERENCE, loyaltyCredits, pointsOfCredit } from "../loyalty/loyalty-credit"
 import { errorText } from "../error-text"
 
 /**
@@ -21,6 +22,10 @@ import { errorText } from "../error-text"
  *
  * A cancelled or unsuccessfully closed order is left alone: its cancellation gives the whole share back
  * (`giveBackGiftCardShare`, which takes what the ledger still holds).
+ *
+ * THE SAME FOR LOYALTY POINTS (card b5677bad): a negative `loyalty_points` line, then the customer's ledger, in WHOLE points at what a
+ * point was worth in this order (its own line's amount over its points, not today's setting). No mail about them. A card and points are
+ * never on one order. The names below say "card" for both payers.
  */
 export type SurplusOrder = {
   id: string
@@ -35,6 +40,8 @@ export type SurplusOrder = {
 /** Money this run put back on a card, with the ledger key it went under. */
 export type SurplusWriteBack = { card: string; amount: number; key: string }
 
+export type PointsBack = { customer_id: string; cart_id: string; order_id: string; points: number; version: number }
+
 export type SurplusOperations = {
   load: (orderId: string) => Promise<SurplusOrder | null>
   businessStatus: (orderId: string) => Promise<string | null>
@@ -45,6 +52,7 @@ export type SurplusOperations = {
     reference: string
     key: string
   }) => Promise<{ repeated: boolean }>
+  refundPoints: (input: PointsBack) => Promise<{ repeated: boolean }>
   /** Writes this one key of the order's metadata and no other: the order module merges it in. */
   setFailures: (orderId: string, failures: number) => Promise<void>
   /** One run per order at a time: two runs side by side would both see the surplus and write it back twice. */
@@ -61,7 +69,18 @@ export const SURPLUS_FAILURES_KEY = "gift_card_surplus_failures"
 export const surplusFailuresOf = (order: Pick<SurplusOrder, "metadata">): number =>
   Number(order.metadata?.[SURPLUS_FAILURES_KEY] ?? 0) || 0
 
-/** What each card gets back now: the order's negative total, out of what the cards still pay on it. Whole forints. */
+/** The lines something can go back from: the gift card's and the points'. */
+const creditsOf = (order: SurplusOrder) => [...giftCardCredits(order.credit_lines), ...loyaltyCredits(order.credit_lines)]
+
+/** What one point paid in this order. No line that says it: no point moves (a guess would make or lose the customer's points). */
+const pointWorthOf = (order: SurplusOrder, customerId: string): number => {
+  const line = loyaltyCredits(order.credit_lines).find((one) => one.reference_id === customerId && pointsOfCredit(one) > 0)
+  const worth = line ? amountOf(line.amount) / pointsOfCredit(line) : 0
+  if (!(worth > 0)) throw new Error(`the order's credit lines do not say what the points of customer ${customerId} were worth`)
+  return worth
+}
+
+/** What each card gets back now: the order's negative total, out of what the cards still pay on it. Whole forints, whole points. */
 export function surplusLinesOf(order: SurplusOrder): { reference: string; reference_id: string; amount: number }[] {
   if (order.total === null || order.total === undefined) return []
   const total = amountOf(order.total)
@@ -69,16 +88,22 @@ export function surplusLinesOf(order: SurplusOrder): { reference: string; refere
   // never more than the order owes: a fraction stays, it is not rounded up (the dust of the float aside)
   let surplus = Math.floor(-total + 1e-6)
 
-  const paid = new Map<string, number>()
-  for (const line of giftCardCredits(order.credit_lines)) {
-    if (!line.reference_id) continue
-    paid.set(line.reference_id, (paid.get(line.reference_id) ?? 0) + amountOf(line.amount))
+  const paid = new Map<string, { reference: string; reference_id: string; still: number }>()
+  for (const line of creditsOf(order)) {
+    if (!line.reference || !line.reference_id) continue
+    const key = `${line.reference}:${line.reference_id}`
+    const { still = 0 } = paid.get(key) ?? {}
+    paid.set(key, { reference: line.reference, reference_id: line.reference_id, still: still + amountOf(line.amount) })
   }
   const lines: { reference: string; reference_id: string; amount: number }[] = []
-  for (const [card, still] of paid) {
-    const back = Math.min(surplus, Math.floor(still))
+  for (const { still, ...payer } of paid.values()) {
+    let back = Math.min(surplus, Math.floor(still))
+    if (back >= 1 && payer.reference === LOYALTY_CREDIT_REFERENCE) {
+      const worth = pointWorthOf(order, payer.reference_id)
+      back = Math.floor(back / worth + 1e-6) * worth
+    }
     if (back < 1) continue
-    lines.push({ reference: GIFT_CARD_CREDIT_REFERENCE, reference_id: card, amount: -back })
+    lines.push({ ...payer, amount: -back })
     surplus -= back
   }
   return lines
@@ -102,11 +127,34 @@ export function writtenBackLinesOf(order: SurplusOrder): { version: number; card
     })
 }
 
+/** The same of the points: the points each negative line gave back, by the customer and the cart they were redeemed for. */
+export function writtenBackPointsOf(order: SurplusOrder): PointsBack[] {
+  const lines = loyaltyCredits(order.credit_lines)
+  return lines
+    .filter((line) => amountOf(line.amount) < 0 && !!line.reference_id)
+    .map((line) => {
+      const customer = line.reference_id!
+      const cartId = lines.find((other) => other.reference_id === customer && typeof other.metadata?.cart_id === "string")?.metadata?.cart_id
+      if (typeof cartId !== "string") throw new Error(`the order's credit lines do not name the cart of customer ${customer}'s points`)
+      const version = Number(line.metadata?.created_in_version)
+      // no fallback key, as above
+      if (!Number.isInteger(version) || version < 1)
+        throw new Error(`the written-back points of customer ${customer} do not name the order version that made them`)
+      return {
+        customer_id: customer,
+        cart_id: cartId,
+        order_id: order.id,
+        points: Math.round(-amountOf(line.amount) / pointWorthOf(order, customer)),
+        version,
+      }
+    })
+}
+
 /** The orders the sweep looks at: a card's credit, and either a surplus or a write-back whose ledger half may be missing. */
 export const needsSurplusRun = (order: SurplusOrder): boolean => {
-  const lines = giftCardCredits(order.credit_lines)
+  const lines = creditsOf(order)
   if (!lines.length) return false
-  return surplusLinesOf(order).length > 0 || lines.some((line) => amountOf(line.amount) < 0)
+  return Math.round(amountOf(order.total)) < 0 || lines.some((line) => amountOf(line.amount) < 0)
 }
 
 export type SurplusOutcome = "nothing" | "done" | "cancelled" | "failed"
@@ -147,6 +195,10 @@ export async function returnGiftCardSurplus(orderId: string, ops: SurplusOperati
             ops.log.info(`Order ${orderId}: ${back.amount} of the surplus is back on gift card ${back.card}.`)
           }
         }
+        for (const back of writtenBackPointsOf(order)) {
+          const { repeated } = await ops.refundPoints(back)
+          if (!repeated) ops.log.info(`Order ${orderId}: ${back.points} points of the surplus are back at customer ${back.customer_id}.`)
+        }
         if (surplusFailuresOf(order)) await ops.setFailures(orderId, 0)
         return "done"
       })
@@ -156,8 +208,8 @@ export async function returnGiftCardSurplus(orderId: string, ops: SurplusOperati
       const reason = errorText(error)
       ops.log.error(
         failures >= SURPLUS_MAX_FAILURES
-          ? `Order ${orderId}: the gift card surplus could not be written back ${failures} times (${reason}). The sweep does NOT try again: put it back by hand.`
-          : `Order ${orderId}: the gift card surplus could not be written back (${reason}); it is tried again.`
+          ? `Order ${orderId}: the surplus of its gift card or points could not be written back ${failures} times (${reason}). The sweep does NOT try again: put it back by hand.`
+          : `Order ${orderId}: the surplus of its gift card or points could not be written back (${reason}); it is tried again.`
       )
       if (failed) await ops.setFailures(orderId, failures).catch(() => undefined)
       return "failed"

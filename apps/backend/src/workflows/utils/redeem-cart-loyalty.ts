@@ -7,10 +7,11 @@ import {
   LOYALTY_OFF_MESSAGE,
   LOYALTY_WITH_GIFT_CARD_MESSAGE,
   loyaltyCredits,
+  loyaltyRefused,
   maxPoints,
   pointsOfCredit,
 } from "./loyalty/loyalty-credit"
-import { loadLoyaltySettings } from "./loyalty/loyalty-settings"
+import { loadWebLoyaltySettings } from "./loyalty/loyalty-settings"
 
 type Container = { resolve: <T = unknown>(key: string) => T }
 
@@ -43,9 +44,9 @@ export async function redeemCartLoyalty(
   if (credits.length > 1)
     throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Egy rendeléshez egyszer váltható be hűségpont.")
   if (giftCardCredits(cart.credit_lines).length)
-    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, LOYALTY_WITH_GIFT_CARD_MESSAGE)
-  const settings = (await loadLoyaltySettings(container)).settings
-  if (!settings.enabled) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, LOYALTY_OFF_MESSAGE)
+    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, loyaltyRefused(LOYALTY_WITH_GIFT_CARD_MESSAGE))
+  const settings = (await loadWebLoyaltySettings(container)).settings
+  if (!settings.enabled) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, loyaltyRefused(LOYALTY_OFF_MESSAGE))
 
   const line = credits[0]!
   const points = pointsOfCredit(line)
@@ -54,18 +55,18 @@ export async function redeemCartLoyalty(
   if (amountOf(line.amount) !== points * settings.value)
     throw new MedusaError(
       MedusaError.Types.NOT_ALLOWED,
-      "A hűségpont-jóváírás összege nem egyezik a pontszámmal. Vedd le, és váltsd be újra.",
+      loyaltyRefused("A hűségpont-jóváírás összege nem egyezik a pontszámmal. Vedd le, és váltsd be újra."),
     )
 
   const now = await cartNow(cart.id, container)
   // AN ALREADY COMPLETED CART TAKES NOTHING: its order exists, and its redemption is the one that stands.
   if (now.completed) return null
   if (now.customerId !== line.reference_id)
-    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "A hűségpont nem ennek a kosárnak a vevőjéé.")
+    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, loyaltyRefused("A hűségpont nem ennek a kosárnak a vevőjéé."))
   if (maxPoints({ beforeCredits: now.beforeCredits, balance: Number.MAX_SAFE_INTEGER, settings }) < points)
     throw new MedusaError(
       MedusaError.Types.NOT_ALLOWED,
-      "A hűségpont-jóváírás több, mint amit a rendelés fizethet pontból. Vedd le, és váltsd be újra.",
+      loyaltyRefused("A hűségpont-jóváírás több, mint amit a rendelés fizethet pontból. Vedd le, és váltsd be újra."),
     )
   const result = await container
     .resolve<LoyaltyModuleService>(LOYALTY_MODULE)

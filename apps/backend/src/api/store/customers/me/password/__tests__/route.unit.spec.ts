@@ -1,4 +1,5 @@
-import { MedusaError, Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
+import { getAuthContextFromJwtToken } from "@medusajs/framework/http"
 
 import middlewares from "../../../../../middlewares"
 import { POST } from "../route"
@@ -19,6 +20,8 @@ beforeEach(() => notifyPasswordChanged.mockReset().mockResolvedValue({ sent: tru
  * successful check for another identity writes nothing.
  */
 
+const SECRET = "s".repeat(40)
+
 type Identity = { authId: string; email: string; password: string }
 
 const IDENTITIES: Identity[] = [
@@ -26,6 +29,7 @@ const IDENTITIES: Identity[] = [
   { authId: "authid_b", email: "b@example.hu", password: "regi-b" },
   // the notice tests' own account: the attempt limit counts per account, and the older tests spend A's and B's tries
   { authId: "authid_c", email: "c@example.hu", password: "regi-c" },
+  { authId: "authid_d", email: "d@example.hu", password: "regi-d" },
 ]
 
 function request(
@@ -69,12 +73,14 @@ function request(
   }
   const req = {
     auth_context: authIdentityId
-      ? { actor_id: "cus_x", auth_identity_id: authIdentityId }
+      ? { actor_id: "cus_x", actor_type: "customer", auth_identity_id: authIdentityId, auth_provider: "emailpass", iat: 1000, exp: 2000 }
       : undefined,
     validatedBody: body,
     scope: {
       resolve: (key: string) => {
         if (key === Modules.AUTH) return auth
+        if (key === ContainerRegistrationKeys.CONFIG_MODULE)
+          return { projectConfig: { http: { jwtSecret: SECRET, jwtExpiresIn: "1d" } } }
         throw new Error(`unexpected resolve ${key}`)
       },
     },
@@ -104,7 +110,7 @@ describe("POST /store/customers/me/password", () => {
       new_password: "uj-jelszo",
     })
     expect(error).toBeNull()
-    expect(res.body).toEqual({ success: true })
+    expect(res.body).toEqual({ success: true, token: expect.any(String) })
     expect(checked).toEqual([
       { provider: "emailpass", email: "a@example.hu", password: "regi-a" },
     ])
@@ -114,6 +120,18 @@ describe("POST /store/customers/me/password", () => {
         data: { entity_id: "a@example.hu", password: "uj-jelszo" },
       },
     ])
+  })
+
+  it("answers with the same sign-in made now: the old one ends with the change (refuse-stale-sign-in.ts)", async () => {
+    const before = Math.floor(Date.now() / 1000)
+    const { res } = await run("authid_d", { current_password: "regi-d", new_password: "uj-jelszo" })
+    const claims = getAuthContextFromJwtToken(`Bearer ${(res.body as { token: string }).token}`, SECRET, ["bearer"], ["customer"]) as never as {
+      iat: number
+      exp: number
+    }
+    expect(claims).toMatchObject({ actor_id: "cus_x", actor_type: "customer", auth_identity_id: "authid_d", auth_provider: "emailpass" })
+    expect(claims.iat).toBeGreaterThanOrEqual(before)
+    expect(claims.exp - claims.iat).toBe(24 * 60 * 60)
   })
 
   it("a change mails the notice to the SESSION's identity (card cdb171a9); a refused or failed change mails nothing", async () => {
@@ -126,11 +144,18 @@ describe("POST /store/customers/me/password", () => {
     expect(notifyPasswordChanged).not.toHaveBeenCalled()
   })
 
+  it("the notice speaks the language of the page", async () => {
+    await run("authid_c", { current_password: "regi-c", new_password: "uj-jelszo", locale: "en" })
+    expect(notifyPasswordChanged.mock.calls[0][1]).toMatchObject({ language: "en" })
+    const body = { current_password: "regi-c", new_password: "uj-jelszo-12" }
+    expect([undefined, "hu", "en", "de"].map((locale) => StoreChangePassword.safeParse({ ...body, locale }).success)).toEqual([true, true, true, false])
+  })
+
   it("a notice that rejects does not fail the change", async () => {
     notifyPasswordChanged.mockRejectedValue(new Error("down"))
     const { res, error } = await run("authid_c", { current_password: "regi-c", new_password: "uj-jelszo" })
     expect(error).toBeNull()
-    expect(res.body).toEqual({ success: true })
+    expect(res.body).toEqual({ success: true, token: expect.any(String) })
   })
 
   it("B's session changes B's password, not the first identity found", async () => {

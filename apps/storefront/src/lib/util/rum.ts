@@ -48,20 +48,30 @@ export interface RumTorzs {
 export const RUM_MAX_BAJT = 512
 
 /**
- * Az oldal tipusa az utvonalbol. Az elso szegmens az orszagkod (`/hu/...`);
- * a belso `_p`, `_v`, `_szurt` elotag a lapozott, valtozatos es szurt alak,
- * ugyanaz a tipus.
+ * A lap neve az utvonalban (`/hu/termek/x` -> `termek`), a kezdolapon `undefined`. Az elso szegmens az orszagkod;
+ * a belso `_p`, `_v`, `_szurt` elotag a lapozott, valtozatos es szurt alak, ugyanaz a lap.
  */
-export function rumLaptipus(utvonal: string): RumLaptipus {
-  const reszek = utvonal.split("?")[0]!.split("/").filter(Boolean)
+export function lapSzegmens(utvonal: string): string | undefined {
+  const reszek = utvonal
+    .split("?")[0]!
+    .split("#")[0]!
+    .split("/")
+    .filter(Boolean)
   let i = 1 // az orszagkod utan
   while (reszek[i] && /^(_p|_v|_szurt|%5F(p|v|szurt))$/i.test(reszek[i]!)) {
     // `_p/<lap>` es `_v/<valtozat>` egy erteket is visz
     i += /^(_szurt|%5Fszurt)$/i.test(reszek[i]!) ? 1 : 2
   }
-  switch (reszek[i]) {
+  return reszek[i]
+}
+
+/** Az oldal tipusa az utvonalbol. */
+export function rumLaptipus(utvonal: string): RumLaptipus {
+  switch (lapSzegmens(utvonal)) {
     case undefined:
-      return reszek.length <= 1 ? "kezdolap" : "egyeb"
+      return utvonal.split("?")[0]!.split("/").filter(Boolean).length <= 1
+        ? "kezdolap"
+        : "egyeb"
     case "termek":
       return "termek"
     case "categories":

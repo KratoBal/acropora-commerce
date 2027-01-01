@@ -209,6 +209,8 @@ const Shipping: React.FC<ShippingProps> = ({
   const kosarModOpcio =
     cart.shipping_methods?.at(-1)?.shipping_option_id || null
   const [shippingMethodId, setShippingMethodId] = useState<string | null>(null)
+  // a kosarban all mod, de ebben a lapban nincs ra megerosites: a lepes megmondja, miert ker ujra valasztast (48a20b3c)
+  const [ujraKell, setUjraKell] = useState(false)
   const tetelUjjlenyomat = kosarTetelUjjlenyomat(cart.items)
 
   const searchParams = useSearchParams()
@@ -228,6 +230,7 @@ const Shipping: React.FC<ShippingProps> = ({
       // nincs tarolo: nincs megerosites
     }
     setShippingMethodId((elozo) => elozo ?? megerositett)
+    setUjraKell(!!kosarModOpcio && !megerositett)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cart.id, kosarModOpcio])
 
@@ -311,7 +314,9 @@ const Shipping: React.FC<ShippingProps> = ({
     if (elozoUjjlenyomat.current === tetelUjjlenyomat) return
     elozoUjjlenyomat.current = tetelUjjlenyomat
     setShippingMethodId(null)
+    setUjraKell(!!kosarModOpcio)
     setShowPickupOptions(PICKUP_OPTION_OFF)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tetelUjjlenyomat])
 
   const handleEdit = () => {
@@ -482,7 +487,12 @@ const Shipping: React.FC<ShippingProps> = ({
       .filter((c): c is string => typeof c === "string")
     const kodok = ujraAlkalmazandoKodok(kosaron, megjegyzett)
     const eredmeny = await applyPromotions(kodok)
-    if (!eredmeny.ok || !eredmeny.elfogadva) return
+    // a re-apply that did not happen is said out loud: without it the discount is missing from the total with no word
+    if (!eredmeny.ok) {
+      setKuponUzenet(t(eredmeny.kod))
+      return
+    }
+    if (!eredmeny.elfogadva) return
     if (elesettKodok(megjegyzett, eredmeny.elfogadva).length > 0)
       setKuponUzenet(t("checkoutShipping.couponNotForMethod"))
   }
@@ -629,11 +639,12 @@ const Shipping: React.FC<ShippingProps> = ({
         ...szallitasiSor(
           mplPont.kind === "locker" ? "mplAutomata" : "mplPostapont",
           t,
+          rendelesre,
         ),
         logo: null,
       }
     if (mplHomeOptions.some((o) => o.option_id === optionId))
-      return { ...szallitasiSor("mplHaz", t), logo: null }
+      return { ...szallitasiSor("mplHaz", t, rendelesre), logo: null }
     return null
   }
 
@@ -1099,7 +1110,11 @@ const Shipping: React.FC<ShippingProps> = ({
                 role="status"
                 data-testid="shipping-valassz-uzenet"
               >
-                {t("checkoutShipping.chooseFirst")}
+                {t(
+                  ujraKell
+                    ? "checkoutShipping.chooseAgain"
+                    : "checkoutShipping.chooseFirst",
+                )}
               </p>
             ) : aktivPontMod && !kosarPont ? (
               <p

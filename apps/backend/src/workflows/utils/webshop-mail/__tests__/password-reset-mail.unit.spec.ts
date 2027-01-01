@@ -3,7 +3,8 @@ jest.mock("../deliver", () => ({
   deliverShopMail: (...args: unknown[]) => deliverShopMail(...args),
 }))
 
-import { notifyPasswordReset, PASSWORD_RESET_VALID_MINUTES } from "../password-reset-mail"
+import { PASSWORD_RESET_VALID_MINUTES } from "../outbox-policy"
+import { notifyPasswordReset } from "../password-reset-mail"
 
 /*
   WHAT TURNS THIS RED (card 7bfca4eb). A mail sent without its own switch (the text is not approved yet), with the mail switch or the

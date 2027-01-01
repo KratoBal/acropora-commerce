@@ -1,16 +1,15 @@
-import Script from "next/script"
-
 import {
   FOGYASZTOBARAT_ID,
   FOGYASZTOBARAT_WIDGET_SRC,
   fogyasztobaratBekapcsolva,
 } from "@lib/util/fogyasztobarat"
 
+import WidgetSzkript from "./widget-szkript"
+
 /**
- * A FOGYASZTOBARAT WIDGETJE, MINDEN OLDALON (a gyokér layoutban). A bolt
- * eredeti beagyazasa egy `id="fbarat"` es `data-id` attributumu szkriptet szur
- * be; ez ugyanazt a ket attributumot adja, `next/script`-tel, a lap
- * interaktivva valasa utan (`afterInteractive`), hogy a betoltest ne lassitsa.
+ * A FOGYASZTOBARAT WIDGETJE, a gyoker layoutban, a bolt nyitott lapjain (`lib/util/kulso-szkript.ts`: a penztaron, a fiokban, a belepon es a
+ * levelbol nyilo lapokon nem). A szkriptet a kliens-oldali `widget-szkript.tsx` teszi be; a beallitas itt marad, a szerveren, hogy a jogi
+ * szoveg tisztitoja ne keruljon minden lap csomagjaba.
  */
 export default function FogyasztobaratWidget({
   bekapcsolva = fogyasztobaratBekapcsolva(),
@@ -20,11 +19,9 @@ export default function FogyasztobaratWidget({
   // KIKAPCSOLVA SEMMI: se szkript, se hivas (acrobot 26244)
   if (!bekapcsolva) return null
   return (
-    <Script
-      id="fbarat"
+    <WidgetSzkript
       src={FOGYASZTOBARAT_WIDGET_SRC}
-      data-id={FOGYASZTOBARAT_ID}
-      strategy="afterInteractive"
+      azonosito={FOGYASZTOBARAT_ID}
     />
   )
 }

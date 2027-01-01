@@ -77,9 +77,10 @@ export function rendelesiAdatok(kosar: Kosar, locale: Locale = "hu") {
   }
 }
 
+/** A no-break space before the number: the 2 of "× 2" must not stand alone in the next line. */
 export const tetelSor = (tetel: Tetel) => {
   const cim = tetel.product_title ?? tetel.title ?? ""
-  return (tetel.quantity ?? 1) > 1 ? `${cim} × ${tetel.quantity}` : cim
+  return (tetel.quantity ?? 1) > 1 ? `${cim} ×\u00a0${tetel.quantity}` : cim
 }
 
 export type SzallitasiCsoport = {

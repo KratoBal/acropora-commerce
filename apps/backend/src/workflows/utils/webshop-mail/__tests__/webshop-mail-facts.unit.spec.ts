@@ -110,6 +110,14 @@ const samples: { [T in keyof WebshopMailFactsOf]: WebshopMailFactsOf[T] } = {
     confirm_url: "https://shop.example.test/hu/auth/google/megerosites?token=x",
     valid_minutes: 30,
   },
+  "address-confirm": {
+    customer_name: null,
+    order_created_at: null,
+    locale: "hu",
+    order_view_url: null,
+    confirm_url: "https://shop.example.test/hu/email-megerosites?token=x",
+    valid_days: 7,
+  },
   "google-linked": {
     customer_name: "Kiss Anna",
     order_created_at: null,
@@ -249,6 +257,10 @@ const CONTRACT: Record<string, Record<string, string[]>> = {
   "google-link-confirm": {
     "": ["confirm_url", "customer_name", "locale", "order_created_at", "order_view_url", "valid_minutes"],
   },
+  // the account's address confirmation: the link and its days, and the common keys (no name: null)
+  "address-confirm": {
+    "": ["confirm_url", "customer_name", "locale", "order_created_at", "order_view_url", "valid_days"],
+  },
   // the notice of the tie: whether a never-verified password was removed, and the page where a new one is set
   "google-linked": {
     "": ["customer_name", "locale", "order_created_at", "order_view_url", "password_removed", "password_url"],
@@ -281,8 +293,8 @@ const CONTRACT: Record<string, Record<string, string[]>> = {
 const ORDER_KEYS = ["display_id", "email", "id", "items", "payment", "shipping", "total"]
 
 describe("the webshop mail facts", () => {
-  it("thirty templates (the twentieth: the old shop's closing, V1 K6; the twenty-first: the payment succeeded; the twenty-second and third: the Készletezés alatt and Sikertelenül lezárt status mails; the twenty-fourth to seventh: the account's mails; the twenty-eighth: the account deleted; the twenty-ninth: the card refused, card cdb171a9; the thirtieth: the password setup), version 1", () => {
-    expect(WEBSHOP_MAIL_TEMPLATES).toHaveLength(30)
+  it("thirty-one templates (the twentieth: the old shop's closing, V1 K6; the twenty-first: the payment succeeded; the twenty-second and third: the Készletezés alatt and Sikertelenül lezárt status mails; the twenty-fourth to seventh: the account's mails; the twenty-eighth: the account deleted; the twenty-ninth: the card refused, card cdb171a9; the thirtieth: the password setup; the thirty-first: the address confirmation), version 1", () => {
+    expect(WEBSHOP_MAIL_TEMPLATES).toHaveLength(31)
     expect(WEBSHOP_MAIL_FACTS_VERSION).toBe(1)
     expect(Object.keys(samples).sort()).toEqual([...WEBSHOP_MAIL_TEMPLATES].sort())
     expect(isWebshopMailTemplate("order-shipped")).toBe(true)

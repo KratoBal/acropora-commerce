@@ -1,3 +1,5 @@
+import type { KosarJovairassal } from "./ajandekkartya"
+import { pontJovairas } from "./husegpont"
 import { dijSor } from "./rendeles-reszletek"
 
 /**
@@ -14,7 +16,8 @@ import { dijSor } from "./rendeles-reszletek"
  *   nem a szállítás sorát viszi le (card 2cc0fb18, mérve a teszt boltban 2026-12-12: "Szállítás 905,38, Kedvezmény 906" olvasható
  *   volt "1 150 és -1 150" helyett),
  * - az áfa INFORMÁCIÓS sor ("ebből"), nem összeadandó tétel,
- * - az ajándékkártya (kosár-jóváírás, `credit_line_total`) fizetőeszköz: külön sor, a `total` már nélküle áll,
+ * - az ajándékkártya (kosár-jóváírás, `credit_line_total`) fizetőeszköz: külön sor, a `total` már nélküle áll; a hűségpont ugyanilyen
+ *   jóváírás, saját sorral (`points`), és a kettő együtt a `credit_line_total`,
  * - a fizetendő mindig a `total`,
  * - az utánvét kezelési díja NEM tétel a vevő szemében (Balázs, 2026-12-14, 0a1b0ee6): az adatban tétel-sor (a számla
  *   saját díjsora miatt), de a részösszegből kijön, és külön sorban áll (`codFee`), ugyanúgy, mint a rendelés-részleteken
@@ -40,6 +43,8 @@ export type KosarOsszegekBemenet = {
   original_shipping_subtotal?: number | null
   discount_subtotal?: number | null
   credit_line_total?: number | null
+  /** a jóváírás sorai: ezekből látszik, mennyi a pont; nélkülük az egész az ajándékkártyáé */
+  credit_lines?: KosarJovairassal["credit_lines"]
   /** a tételek: a díj-sor (`dijSor`) bruttó összege kijön a részösszegből; nélkülük a díj a részösszegben marad */
   items?:
     | { metadata?: Record<string, unknown> | null; total?: number | null }[]
@@ -60,6 +65,8 @@ export type KosarOsszegek = {
   codFee: number
   /** az ajándékkártyával fizetett rész, 0 ha nincs */
   giftCard: number
+  /** a hűségponttal fizetett rész, 0 ha nincs */
+  points: number
   /** az áfa összege, 0 ha nincs */
   tax: number
   /** a fizetendő */
@@ -111,6 +118,7 @@ export function kosarOsszegek(totals: KosarOsszegekBemenet): KosarOsszegek {
       .filter((item) => dijSor(item))
       .reduce((sum, item) => sum + (item.total ?? 0), 0),
   )
+  const points = pontJovairas(totals)?.osszeg ?? 0
   return {
     currencyCode: totals.currency_code,
     itemGross: tiszta(tetelekBrutto(totals) - codFee),
@@ -125,7 +133,8 @@ export function kosarOsszegek(totals: KosarOsszegekBemenet): KosarOsszegek {
           : (totals.discount_subtotal ?? 0) - shippingDiscountNet,
       ),
     ),
-    giftCard: totals.credit_line_total ?? 0,
+    giftCard: tiszta((totals.credit_line_total ?? 0) - points),
+    points,
     tax: totals.tax_total ?? 0,
     total: totals.total ?? 0,
   }

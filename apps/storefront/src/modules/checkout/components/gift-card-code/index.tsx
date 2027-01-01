@@ -12,6 +12,7 @@ import {
   ajandekkartyaJovairas,
   type KosarJovairassal,
 } from "@lib/util/ajandekkartya"
+import { pontJovairas } from "@lib/util/husegpont"
 import { convertToLocale } from "@lib/util/money"
 import Trash from "@modules/common/icons/trash"
 import ErrorMessage from "../error-message"
@@ -27,12 +28,16 @@ const GiftCardCode: React.FC<{
   cart: KosarJovairassal & { currency_code: string }
   /** a lapon számolt jóváírás, ha a lap mást ír ki, mint a kosár (a kosár lap a még nem választott szállítást nem számolja) */
   osszeg?: number
-}> = ({ cart, osszeg }) => {
+  /** a kosar lapjan a kodot nem kerjuk be, csak megmondjuk, hol irhato be: azon a lapon a bolton kivuli szkriptek is futnak (`kulso-szkript.ts`) */
+  bekeres?: boolean
+}> = ({ cart, osszeg, bekeres = true }) => {
   const { countryCode } = useParams() as { countryCode: string }
   const t = useTranslateFor(localeOf(countryCode))
   const [isOpen, setIsOpen] = React.useState(false)
   const [errorMessage, setErrorMessage] = React.useState("")
   const jovairas = ajandekkartyaJovairas(cart)
+  // a card and the points do not go together: the customer reads it here, not from a refusal
+  const pontMellett = !jovairas && !!pontJovairas(cart)
 
   const bevalt = async (formData: FormData) => {
     setErrorMessage("")
@@ -69,7 +74,8 @@ const GiftCardCode: React.FC<{
           </Text>
           <button
             type="button"
-            className="flex items-center"
+            // the whole touch area takes the click, the icon stays at the card's edge
+            className="-mr-[15px] flex size-11 items-center justify-center"
             onClick={() => void levesz()}
             data-testid="remove-gift-card-button"
           >
@@ -87,7 +93,23 @@ const GiftCardCode: React.FC<{
           {t("cartPage.giftCardRestNote")}
         </Text>
       ) : null}
-      {jovairas ? null : (
+      {pontMellett ? (
+        <p
+          className="py-2 text-small text-tk-muted"
+          data-testid="gift-card-with-points"
+        >
+          {t("loyaltyPoints.noGiftCard")}
+        </p>
+      ) : null}
+      {jovairas || pontMellett || bekeres ? null : (
+        <Text
+          className="flex min-h-[var(--touch)] items-center text-body text-tk-ink"
+          data-testid="gift-card-at-checkout"
+        >
+          {t("cartPage.giftCardAtCheckout")}
+        </Text>
+      )}
+      {jovairas || pontMellett || !bekeres ? null : (
         <form action={(a) => bevalt(a)} className="w-full mb-0">
           <Label className="flex gap-x-1 my-0 items-center">
             <button

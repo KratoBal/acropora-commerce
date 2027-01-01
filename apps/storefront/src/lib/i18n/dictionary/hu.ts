@@ -260,10 +260,6 @@ export const hu = {
         title: "Belépés",
         description: "Lépj be a rendeléseidhez, címeidhez és számláidhoz.",
         mobileDescription: "Lépj be a rendeléseidhez és számláidhoz.",
-        verificationStart:
-          "A belépés előtt ellenőrizni kell ezt az e-mail-címet:",
-        verificationEnd:
-          "Az ellenőrző levél küldése még nincs bekötve, ezért kérjük, vedd fel velünk a kapcsolatot.",
         email: "E-mail",
         emailTitle: "Adj meg érvényes e-mail-címet.",
         password: "Jelszó",
@@ -348,16 +344,27 @@ export const hu = {
         failed:
           "A Google-belépés most nem sikerült. Próbáld újra, vagy lépj be jelszóval.",
       },
-      verify: {
-        title: "E-mail-cím ellenőrzése",
-        verifying: "Az e-mail-cím ellenőrzése folyamatban…",
-        success: "Az e-mail-címed ellenőrizve. Most már beléphetsz a fiókodba.",
-        failure:
-          "Ez az ellenőrző link érvénytelen vagy lejárt. Jelentkezz be, és kérj új ellenőrző levelet.",
-        signIn: "Belépés",
-        metaTitle: "E-mail-cím megerősítése",
-        metaDescription:
-          "Erősítsd meg az e-mail-címedet a regisztráció befejezéséhez.",
+      // the mailed link that confirms the account's address, and the account's band until then
+      address: {
+        title: "E-mail-cím megerősítése",
+        question: "Erősítsd meg, hogy ez az e-mail-cím a tiéd.",
+        button: "Megerősítem",
+        signIn:
+          "Előbb lépj be a fiókodba, utána megerősítheted az e-mail-címed.",
+        signInButton: "Belépés",
+        done: "Köszönjük, megerősítettük az e-mail-címed. Ha jár neked pont, a fiókodban látod.",
+        invalid:
+          "Ez a link nem érvényes, lejárt, vagy másik fiókhoz tartozik. A fiókodban új levelet kérhetsz.",
+        failed:
+          "Most nem sikerült megerősíteni. Próbáld újra egy kicsit később.",
+        toAccount: "Ugrás a fiókomhoz",
+        band: "Erősítsd meg az e-mail-címed a levelünkben kapott linkkel. Utána írjuk jóvá a pontjaidat. Ha nincs meg a levél, itt kérheted.",
+        resend: "Kérem a levelet",
+        sent: "Hamarosan megkapod a levelet. Nézd meg a levélszemét mappát is.",
+        already: "Az e-mail-címed már meg van erősítve.",
+        tooMany: "Ma már több levelet nem tudunk küldeni erre a címre.",
+        sendFailed:
+          "Most nem sikerült elküldeni a levelet. Próbáld újra egy kicsit később.",
       },
       loginMetaDescription: "Lépj be a(z) {store} fiókodba.",
     },
@@ -443,6 +450,8 @@ export const hu = {
     error: {
       invalidCredentials: "Hibás e-mail-cím vagy jelszó.",
       tooManyAttempts: "Túl sok próbálkozás. Próbáld újra pár perc múlva.",
+      signInLimit:
+        "Túl sok próbálkozás. Később újra beléphetsz. Ha nem emlékszel a jelszavadra, az „Elfelejtett jelszó” oldalon addig is beállíthatsz újat.",
       passwordShort: "A jelszó legalább {min} karakter legyen.",
       emailTaken: "Ezzel az e-mail-címmel már van fiók. Jelentkezz be.",
       generic: "Nem sikerült, próbáld újra. Ha újra előjön, írj nekünk.",
@@ -1342,8 +1351,10 @@ export const hu = {
     discountApply: "Alkalmazás",
     discountApplied: "Alkalmazott kedvezmények:",
     discountPending:
-      "A kódot megjegyeztük, de a kosáron most nem érvényesíthető. Ha szállításra szóló kupon, a szállítási mód kiválasztása után újra megpróbáljuk.",
+      "{code}: a kódot megjegyeztük, de a kosáron most nem érvényesíthető. Ha szállításra szóló kupon, a szállítási mód kiválasztása után újra megpróbáljuk.",
+    discountPendingDrop: "Elvetem",
     giftCardAdd: "Ajándékkártya beváltása",
+    giftCardAtCheckout: "Ajándékkártyádat a pénztárban írhatod be.",
     giftCardApply: "Beváltás",
     giftCard: "Ajándékkártya",
     giftCardRemove: "Ajándékkártya levétele a rendelésről",
@@ -1354,6 +1365,7 @@ export const hu = {
       "Ez a kedvezménykód nem érvényes. A régi webáruházunk kódjai itt nem használhatók.",
     discountUnavailable:
       "A kedvezménykódot most nem tudjuk ellenőrizni. Próbáld meg újra.",
+    discountTooMany: "Túl sok próbálkozás. Próbáld újra néhány perc múlva.",
     discountOwnCouponBlocked:
       "Ezt a kupont nem tudod felhasználni, mert saját kedvezményed van.",
     giftCardInvalid:
@@ -1494,6 +1506,8 @@ export const hu = {
     free: "Ingyenes",
     toPayment: "Tovább a fizetéshez",
     chooseFirst: "A továbblépéshez válassz szállítási módot.",
+    chooseAgain:
+      "Válaszd ki újra a szállítási módot. Ezt új böngészőlapon és a kosár módosítása után kérjük.",
     choosePointFirst: "A továbblépéshez válaszd ki az átvételi pontot.",
     phoneHint: "A futár ezen a számon ér el.",
     phoneFirst: "A továbblépéshez add meg a telefonszámodat.",
@@ -1526,9 +1540,13 @@ export const hu = {
     modeGlsHomeHeavyWaitingText:
       "Kézbesítés a megadott címre · az érkezésről értesítünk",
     modeMplHome: "MPL házhozszállítás",
-    modeMplHomeText: "Kézbesítés a megadott címre",
+    modeMplHomeText: "Kézbesítés a megadott címre · 1–2 munkanap",
+    modeMplHomeWaitingText:
+      "Kézbesítés a megadott címre · az érkezésről értesítünk",
     modeMplPostapont: "MPL Postapont",
-    modeMplPostapontText: "Átvétel a választott Postaponton",
+    modeMplPostapontText: "Átvétel a választott Postaponton · 1–2 munkanap",
+    modeMplPostapontWaitingText:
+      "Átvétel a választott Postaponton · az érkezésről értesítünk",
     modeMplLocker: "MPL csomagautomata",
     modeMplLockerText: "Átvétel a választott MPL csomagautomatából",
     mplListHeading: "MPL átvételi pontok",
@@ -1604,6 +1622,10 @@ export const hu = {
     lead: "Válaszd ki a fizetési módot. A rendelési, számlázási és szállítási adataid már rögzítve vannak.",
     leadDigital:
       "Válaszd ki a fizetési módot. A rendelési és számlázási adataid már rögzítve vannak.",
+    leadCovered:
+      "Nincs mit fizetned. A rendelési, számlázási és szállítási adataid már rögzítve vannak.",
+    leadCoveredDigital:
+      "Nincs mit fizetned. A rendelési és számlázási adataid már rögzítve vannak.",
     cardMode: "Fizetési mód",
     cardOrderData: "Rendelési adatok",
     cardContact: "Kapcsolattartás",
@@ -1643,6 +1665,10 @@ export const hu = {
     codNeutral: "Fizetés átvételkor.",
     modeTransfer: "Előre utalás",
     modeTransferText: "Díjbekérő e-mailben, 8 napos fizetési határidővel",
+    cardBelowMinimumOtherMethod:
+      "Bankkártyával {amount} alatt nem lehet fizetni. Válassz másik fizetési módot.",
+    cardBelowMinimumNoMethod:
+      "Bankkártyával {amount} alatt nem lehet fizetni. Válassz másik szállítási módot, vagy tegyél még valamit a kosárba.",
     cardWallets: "Kártya · Apple Pay · Google Pay",
     codSurcharge: "+{amount}",
     codGiftCardPartial:
@@ -1711,6 +1737,12 @@ export const hu = {
       "Közben új kosarat kezdtél. Az előző kosárhoz tartozó fizetésedet ellenőrizzük: ha a rendelés létrejött, e-mailben elküldjük. Ne rendeld meg újra.",
     otherCartStartedNoMail:
       "Közben új kosarat kezdtél. Az előző kosárhoz tartozó fizetésedet ellenőrizzük. Ne rendeld meg újra: ha kérdésed van, írj nekünk.",
+    elsewherePaymentFailed:
+      "A kártyás fizetés nem sikerült, a rendelést nem adtuk le. Ha másik böngészőben kezdted a rendelést, a kosarad ott vár: ott próbáld újra.",
+    elsewhereReleased:
+      "A rendelés nem jött létre, a kártyás zárolást visszavontuk. Ha másik böngészőben kezdted a rendelést, a kosarad ott vár: ott próbáld újra.",
+    elsewhereChecking:
+      "A fizetésedet ellenőrizzük. Ne rendeld meg újra: ha rövid időn belül nem kapsz visszaigazolást, írj nekünk.",
     errPaymentChanged:
       "A fizetés időközben megváltozott, ezért a rendelést nem adtuk le. Ellenőrizd a kosarat és a fizetési módot, majd nyomd meg a Megrendel gombot.",
     errOrderMadeNoPage:
@@ -1722,12 +1754,18 @@ export const hu = {
     // ugyanez a darab nevével (több egyedi darabnál látszik, melyikről van szó); a név a bolt hibaüzenetéből jön
     errPieceHeldNamed:
       "{title}: ez a darab most egy másik vevő kosarában van, ezért nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot.",
+    errNotEnoughStockReleased:
+      "A rendelés nem jött létre, a kártyás zárolást visszavontuk. {title}: ebből nincs ennyi raktáron. Csökkentsd a darabszámot a kosárban (ha két sorban szerepel, töröld a fölösleget), és add le újra a rendelést.",
+    errNotEnoughStock:
+      "{title}: ebből nincs ennyi raktáron. Csökkentsd a darabszámot a kosárban (ha két sorban szerepel, töröld a fölösleget), és add le újra a rendelést.",
     errPersonalDiscountCoupon:
       "Ezt a kupont nem tudod felhasználni, mert saját kedvezményed van. Vedd le a kupont a kosárból, és próbáld újra.",
     errPhoneMissing:
       "A futáros és csomagpontos szállításhoz telefonszám kell. Menj vissza a Szállítás lépéshez, és add meg.",
     errPriceChanged:
-      "Közben megváltozott egy ár (például lejárt vagy elindult egy akció), ezért a kosarad frissült. Nézd át az új végösszeget, és add le újra a rendelést; a kártyádat nem terheltük.",
+      "Közben megváltozott a kosarad végösszege (például egy másik lapon módosítottad, vagy lejárt egy akció), ezért a kosarad frissült. Nézd át az új végösszeget, és add le újra a rendelést; a kártyádat nem terheltük.",
+    errStalePage:
+      "A rendelést most nem tudtuk elindítani. Frissítsd az oldalt, nézd át a végösszeget, és add le újra; a kártyádat nem terheltük.",
     errSplitDiscount:
       "Az élő állat miatt a kosarad két rendelésre bomlik, és így a kedvezmény nem érvényesíthető ugyanúgy. Add le az élő állatot külön kosárban, vagy távolítsd el a kupont, és próbáld újra.",
     errLegalMissing:
@@ -1799,6 +1837,52 @@ export const hu = {
       "Az ajándékkártyát e-mailben küldjük el: azonnal, vagy a választott időpontban.",
     shopName: "Acropora üzlet",
     itemLine: "{title} · {quantity} db",
+  },
+  /** a hűségpont beváltása (Picasso, 2026-12-31): pénztár, kosár, fiók. Minden szám a bolt beállításából jön. */
+  loyaltyPoints: {
+    have: "{points} hűségpontod van",
+    canTake: "Most {amount}-ot vonhatsz le vele.",
+    canTakeAll: "Most {amount}-ot vonhatsz le vele, ez a teljes összeg.",
+    apply: "Beváltom",
+    fewer: "Kevesebbet váltok be",
+    howMany: "Hány pontot váltasz be?",
+    applyFewer: "Beváltás",
+    between: "{min} és {max} között.",
+    notBetween: "{min} és {max} közötti számot írj be.",
+    applied: "Hűségpont: - {amount}",
+    restNote:
+      "A fennmaradó összeghez a fizetési módot a pontok beváltása után válaszd ki.",
+    coversAll: "A pontjaid a teljes összeget fedezik, nincs mit fizetned.",
+    remove: "Hűségpont levétele a rendelésről",
+    noGiftCard:
+      "Ajándékkártyát a pont mellett nem tudsz beváltani. Ha azt használnád, előbb vedd le a pontot.",
+    underOrder: "{min}-os végösszegtől váltható be, még {missing} hiányzik.",
+    withGiftCard:
+      "Ajándékkártya mellett nem váltható be. Ha a pontot használnád, előbb vedd le a kártyát.",
+    mixedCart:
+      "Élő állat és szállítható áru együtt van a kosárban, ilyenkor a pont még nem váltható be. A pontjaid megmaradnak.",
+    underPoints: "{min} ponttól váltható be.",
+    unavailable:
+      "A hűségpontjaidat most nem tudjuk lekérni. Próbáld újra később.",
+    failed: "A pontjaidat most nem tudtuk beváltani. Próbáld újra.",
+    removeFailed: "A pontot most nem tudtuk levenni. Próbáld újra.",
+    signInAgain:
+      "Lejárt a belépésed. Lépj be újra, és próbáld meg még egyszer.",
+    refused:
+      "A hűségpontjaidat így nem tudjuk levonni, ezért a rendelést még nem adtuk le. Vedd le a pontot a rendelésről, és ha van elég pontod, váltsd be újra.",
+    accountTitle: "Hűségpontjaid",
+    accountPoints: "{points} pont",
+    accountRule:
+      "1 pont {value}-ot ér. A webshopban {minOrder}-os végösszegtől, legalább {min} ponttal válthatod be.",
+    accountEmpty: "A pontjaidat a bolt és a webshop közösen gyűjti.",
+    accountUnavailable:
+      "Az egyenleged most nem érhető el. Próbáld újra később.",
+    accountOffEmpty: "1 pont {value}-ot ér. Beváltani most még nem tudod.",
+    accountOff:
+      "1 pont {value}-ot ér. A pontjaidat most nem tudod beváltani, de megmaradnak.",
+    cart: "A pénztárban váltható be.",
+    cartFrom: "A pénztárban váltható be, {min}-os végösszegtől.",
+    signIn: "Belépve a hűségpontjaidat is beválthatod.",
   },
   guestOrder: {
     pageTitle: "Rendelés megtekintése",
@@ -2049,6 +2133,8 @@ export const hu = {
         "A kártyás fizetés nem sikerült. Próbáld újra, vagy próbálj másik kártyát.",
       cardUnavailable:
         "A kártyás fizetés most nem érhető el. Írj nekünk, és segítünk.",
+      belowMinimum:
+        "Ilyen kis összeget bankkártyával nem lehet kifizetni. Írj nekünk a webshop@acropora.hu címre, és segítünk.",
       payButton: "Fizetés: {amount}",
     },
     withdrawal: {

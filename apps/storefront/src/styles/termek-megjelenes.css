@@ -216,7 +216,10 @@
 }
 
 /* ---- leiras: a ful cime szekciocim-szerep, a torzs 15/1,6 ---- */
-[data-lap="termek"] [data-testid="product-description-tabs"] button {
+/* a tab title, not a button of the description itself (the video placeholder's: c3776934) */
+[data-lap="termek"]
+  [data-testid="product-description-tabs"]
+  button:not([data-yt-betolt]) {
   font-size: var(--fs-h2);
   line-height: var(--lh-h2);
   font-weight: var(--fw-h2);

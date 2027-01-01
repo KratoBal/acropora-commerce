@@ -36,6 +36,30 @@ describe("storeCartMetadata", () => {
     expect(answered(null)).toBeNull()
   })
 
+  // task bolt-valasz-szukites
+  it("the cart's customer is its number and its address, whatever else was asked for", () => {
+    const customer = {
+      id: "cus_1",
+      email: "a@b.hu",
+      first_name: "Anna",
+      last_name: "Teszt",
+      phone: "+36 1",
+      company_name: "X",
+      has_account: true,
+      metadata: { acropora_customer_number: "7" },
+      addresses: [{ address_1: "Utca 1." }],
+      groups: [{ id: "g" }],
+      field_of_tomorrow: "x",
+    }
+    const own = { id: "cus_1", email: "a@b.hu" }
+    expect(answered({ cart: { id: "c", total: 5, customer } })).toEqual({ cart: { id: "c", total: 5, customer: own } })
+    expect(answered({ id: "li", deleted: true, parent: { id: "c", customer } })).toMatchObject({ parent: { customer: own } })
+    // the order a finished cart becomes: its customer the same way, its own metadata is not this list's
+    expect(answered({ type: "order", order: { id: "o", customer, metadata } })).toEqual({ type: "order", order: { id: "o", customer: own, metadata } })
+    expect(answered({ type: "cart", cart: { id: "c", customer }, error: { message: "x" } })).toMatchObject({ cart: { customer: own }, error: { message: "x" } })
+    expect(answered({ cart: { id: "c", customer: null } })).toEqual({ cart: { id: "c", customer: null } })
+  })
+
   it("stands on every cart route: a prefix matcher with no method", () => {
     const route = middlewares.routes?.find((entry) => entry.matcher === "/store/carts" && !(entry as any).method && !(entry as any).methods)
     expect(route?.middlewares).toEqual([storeCartMetadata])

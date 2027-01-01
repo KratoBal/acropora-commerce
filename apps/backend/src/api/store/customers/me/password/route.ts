@@ -1,5 +1,5 @@
 import { MedusaResponse, MedusaStoreRequest } from "@medusajs/framework/http"
-import { MedusaError, Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, MedusaError, Modules, generateJwtToken } from "@medusajs/framework/utils"
 
 import { TOO_MANY_ATTEMPTS, passwordChangeAttempts } from "../../../../attempt-limits"
 import { notifyPasswordChanged } from "../../../../../workflows/utils/webshop-mail/account-mails"
@@ -20,9 +20,11 @@ const PROVIDER = "emailpass"
  * provider identity is looked up from the session's auth identity, not from a
  * submitted email, so a customer can only change their own password.
  *
- * Known limit (see the PR): existing sessions stay valid after the change
- * (JWTs are not revoked). The attempts are limited (attempt-limits.ts) and the
- * new password needs ten characters (password-rules.ts).
+ * The change ends every sign-in made before it, this one included
+ * (refuse-stale-sign-in.ts), so the answer carries a fresh `token` for the
+ * customer who has just proven the password. The attempts are limited
+ * (attempt-limits.ts) and the new password needs ten characters
+ * (password-rules.ts).
  */
 export const POST = async (
   req: MedusaStoreRequest<StoreChangePasswordType>,
@@ -40,7 +42,7 @@ export const POST = async (
     return
   }
 
-  const { current_password, new_password } = req.validatedBody
+  const { current_password, new_password, locale } = req.validatedBody
   const auth = req.scope.resolve(Modules.AUTH)
 
   const [identity] = await auth.listProviderIdentities({
@@ -78,6 +80,15 @@ export const POST = async (
   }
 
   // THE NOTICE (card cdb171a9): not awaited, never throws; the password already stands
-  void notifyPasswordChanged(req.scope, { email: identity.entity_id, changed_at: Date.now() }).catch(() => undefined)
-  res.json({ success: true })
+  void notifyPasswordChanged(req.scope, { email: identity.entity_id, changed_at: Date.now(), language: locale }).catch(() => undefined)
+
+  // the same sign-in, made now: the claims as they stood, only the dates are new
+  const { iat: _iat, exp: _exp, ...claims } = req.auth_context as typeof req.auth_context & { iat?: number; exp?: number }
+  const { http } = req.scope.resolve(ContainerRegistrationKeys.CONFIG_MODULE).projectConfig
+  const token = generateJwtToken(claims, {
+    secret: http.jwtSecret,
+    expiresIn: http.jwtExpiresIn,
+    jwtOptions: http.jwtOptions,
+  })
+  res.json({ success: true, token })
 }

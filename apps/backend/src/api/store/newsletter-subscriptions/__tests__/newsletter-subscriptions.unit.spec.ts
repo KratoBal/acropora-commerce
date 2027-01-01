@@ -22,6 +22,7 @@ import {
 import NewsletterModuleService from "../../../../modules/newsletter/service"
 import { AdminPutHomepageContent } from "../../../admin/homepage-content/validators"
 import { createNewsletterPost, createNewsletterTokenPost } from "../helpers"
+import { SIGN_UP_HEADER, signSignUp } from "../sign-up-gate"
 import { POST as footerPost } from "../route"
 import { createRateLimiter } from "../rate-limit"
 import { StorePostNewsletterSubscription, StorePostNewsletterToken } from "../validators"
@@ -198,11 +199,12 @@ const harness = (newsletter: unknown) => {
   const call = async (
     post: ReturnType<typeof createNewsletterPost>,
     over: Record<string, unknown> = {},
-    ip = "203.0.113.5"
+    ip = "203.0.113.5",
+    headers: Record<string, string> = {}
   ) => {
     const parsed = StorePostNewsletterSubscription.parse(body(over))
     const res = reply()
-    await post({ ip, scope, validatedBody: parsed } as never, res as never)
+    await post({ ip, headers, scope, validatedBody: parsed } as never, res as never)
     return res
   }
   const callToken = async (post: ReturnType<typeof createNewsletterTokenPost>, token: string) => {
@@ -327,6 +329,27 @@ describe("POST /store/newsletter-subscriptions", () => {
     await h.call(post, { email: "a@pelda.hu" })
     await h.call(post, { email: "b@pelda.hu" })
     expect((await h.call(post, { email: "c@pelda.hu" })).statusCode).toBe(429)
+  })
+
+  it("NL-POST-SIGNED: with the shared secret only the storefront's signed call is taken, and then the overall count closes nothing", async () => {
+    const before = process.env.STOREFRONT_REVALIDATE_SECRET
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined)
+    process.env.STOREFRONT_REVALIDATE_SECRET = "s".repeat(32)
+    try {
+      const h = harness(undefined)
+      const post = createNewsletterPost({ perAddress: loose().perAddress, overall: createRateLimiter({ max: 1, windowMs: 60_000 }) }, h.sendConfirm)
+      expect((await h.call(post, { email: "a@pelda.hu" })).statusCode).toBe(403)
+      expect(h.rows).toHaveLength(0)
+      expect(h.sendConfirm).not.toHaveBeenCalled()
+      const headers = { [SIGN_UP_HEADER]: signSignUp("s".repeat(32), Math.floor(Date.now() / 1000)) }
+      for (const email of ["a@pelda.hu", "b@pelda.hu", "c@pelda.hu"])
+        expect((await h.call(post, { email }, "203.0.113.5", headers)).statusCode).toBe(200)
+      expect(h.rows).toHaveLength(3)
+    } finally {
+      warn.mockRestore()
+      if (before === undefined) delete process.env.STOREFRONT_REVALIDATE_SECRET
+      else process.env.STOREFRONT_REVALIDATE_SECRET = before
+    }
   })
 })
 

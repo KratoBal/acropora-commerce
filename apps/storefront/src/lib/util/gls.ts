@@ -176,7 +176,7 @@ export type SzallitasiSorFajta =
 
 const SZALLITASI_SOR_KULCS: Record<
   Exclude<SzallitasiSorFajta, "foxpost">,
-  // `varo`: rendelesre jovo tetel mellett (nincs napszam); az MPL-leirasok eleve nem igernek napot
+  // `varo`: rendelesre jovo tetel mellett (nincs napszam); a zart MPL csomagautomata leirasa eleve nem iger napot
   { nev: Key; leiras: Key; varo?: Key }
 > = {
   glsPont: {
@@ -203,10 +203,12 @@ const SZALLITASI_SOR_KULCS: Record<
   mplHaz: {
     nev: "checkoutShipping.modeMplHome",
     leiras: "checkoutShipping.modeMplHomeText",
+    varo: "checkoutShipping.modeMplHomeWaitingText",
   },
   mplPostapont: {
     nev: "checkoutShipping.modeMplPostapont",
     leiras: "checkoutShipping.modeMplPostapontText",
+    varo: "checkoutShipping.modeMplPostapontWaitingText",
   },
   mplAutomata: {
     nev: "checkoutShipping.modeMplLocker",

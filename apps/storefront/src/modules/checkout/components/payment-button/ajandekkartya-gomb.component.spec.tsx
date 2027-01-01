@@ -58,6 +58,18 @@ describe("a rendelés leadása, ha az ajándékkártya mindent fizet", () => {
     expect(gomb.disabled).toBe(false)
   })
 
+  it("zero total covered by loyalty points: the order can be placed too", () => {
+    render(
+      <PaymentButton
+        cart={kosar(0, [{ amount: 31140, reference: "loyalty_points" }])}
+        data-testid="submit-order-button"
+      />,
+    )
+    const gomb = screen.getByTestId("submit-order-button") as HTMLButtonElement
+    expect(gomb.textContent).toContain(MEGRENDEL_GOMB_FELIRAT)
+    expect(gomb.disabled).toBe(false)
+  })
+
   it("részleges fedezés munkamenet nélkül: fizetési módot kell választani", () => {
     render(
       <PaymentButton

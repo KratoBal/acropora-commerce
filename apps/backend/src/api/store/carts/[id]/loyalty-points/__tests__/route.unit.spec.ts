@@ -1,10 +1,12 @@
 const created: any[] = []
 const deleted: any[] = []
 const refreshed: any[] = []
+const onRefresh = { payment: () => {}, cart: () => {} }
 jest.mock("@medusajs/medusa/core-flows", () => ({
   createCartCreditLinesWorkflow: () => ({ run: async ({ input }: any) => void created.push(...input) }),
   deleteCartCreditLinesWorkflow: () => ({ run: async ({ input }: any) => void deleted.push(...input.id) }),
-  refreshPaymentCollectionForCartWorkflow: () => ({ run: async ({ input }: any) => void refreshed.push(input.cart_id) }),
+  refreshPaymentCollectionForCartWorkflow: () => ({ run: async ({ input }: any) => (refreshed.push(`payment:${input.cart_id}`), onRefresh.payment()) }),
+  refreshCartItemsWorkflow: () => ({ run: async ({ input }: any) => (refreshed.push(`cart:${input.cart_id}`), onRefresh.cart()) }),
 }))
 const shipping = { split_line_ids: [] as string[] }
 jest.mock("../../../../../../workflows/utils/resolve-cart-shipping-class", () => ({
@@ -62,11 +64,14 @@ beforeEach(() => {
   deleted.length = 0
   refreshed.length = 0
   shipping.split_line_ids = []
+  onRefresh.payment = onRefresh.cart = () => {}
   process.env.LOYALTY_REDEMPTION_ENABLED = "true"
+  process.env.LOYALTY_WEB_REDEMPTION = "true"
   for (const k of ["LOYALTY_POINT_VALUE_HUF", "LOYALTY_MIN_ORDER_HUF", "LOYALTY_MIN_POINTS", "LOYALTY_MAX_PERCENT"]) delete process.env[k]
 })
 afterAll(() => {
   delete process.env.LOYALTY_REDEMPTION_ENABLED
+  delete process.env.LOYALTY_WEB_REDEMPTION
 })
 
 describe("POST /store/carts/:id/loyalty-points", () => {
@@ -76,7 +81,7 @@ describe("POST /store/carts/:id/loyalty-points", () => {
     expect(created).toEqual([
       { cart_id: "cart_1", amount: 20_000, reference: "loyalty_points", reference_id: "cus_1", metadata: { points: 20_000, cart_id: "cart_1" } },
     ])
-    expect(refreshed).toEqual(["cart_1"])
+    expect(refreshed).toEqual(["payment:cart_1", "cart:cart_1"])
     expect(res.body.loyalty).toMatchObject({ enabled: true, balance: 20_000, min_points: 100, min_order: 30_000, point_value: 1 })
   })
 
@@ -124,6 +129,16 @@ describe("POST /store/carts/:id/loyalty-points", () => {
     expect(res.statusCode).toBe(409)
     expect(res.body.code).toBe("loyalty_off")
     expect(created).toEqual([])
+  })
+
+  // the switch is the till's too: a web cart needs its own, and only the exact word opens it
+  it.each([undefined, "", "false", "1", "igen", "tru"])("is off for the web while LOYALTY_WEB_REDEMPTION is %p, whatever the stored switch says", async (value) => {
+    if (value === undefined) delete process.env.LOYALTY_WEB_REDEMPTION
+    else process.env.LOYALTY_WEB_REDEMPTION = value
+    const res = await run(POST, { settingRows: [{ key: "loyalty_redemption_enabled", value: "1" }] })
+    expect([res.statusCode, res.body.code]).toEqual([409, "loyalty_off"])
+    expect(created).toEqual([])
+    expect((await run(GET)).statusCode).toBe(409)
   })
 
   // THE SETTINGS ARE THE ADMIN'S (card dfb79916; Balázs 2026-11-24): a stored row beats the environment
@@ -213,12 +228,44 @@ describe("POST /store/carts/:id/loyalty-points", () => {
   })
 })
 
+/*
+  CASH ON DELIVERY CHOSEN FIRST, THEN THE POINTS. The payment refresh drops the session, and the cart's own hook takes the fee off only when no such
+  session is left (`refresh-cart-items-cod-fee.ts`). What must fail: one refresh alone, or the two the other way round: the fee stays in the total
+  the customer sees, and the placing stops because it moves then.
+*/
+describe("the cash on delivery fee of a cart the points pay", () => {
+  const withFee = (over: Record<string, unknown> = {}) => {
+    const cart = cartRow({ total: 51_500, ...over })
+    let session = true
+    onRefresh.payment = () => void (session = false)
+    onRefresh.cart = () => {
+      if (!session) cart.total = (cart.total as number) - 1_500
+    }
+    return cart
+  }
+  it("is off the total in the answer to the redemption", async () => {
+    const res = await run(POST, { cart: withFee(), balance: 80_000 })
+    expect([res.statusCode, res.body.total]).toEqual([200, 50_000])
+  })
+  it("and in the answer to the taking off", async () => {
+    const res = await run(DELETE, { cart: withFee({ credit_lines: [points(5_000)] }) })
+    expect([res.statusCode, res.body.total]).toEqual([200, 50_000])
+  })
+})
+
 describe("DELETE /store/carts/:id/loyalty-points", () => {
   it("takes the points credit off and refreshes the payment", async () => {
     const res = await run(DELETE, { cart: cartRow({ credit_lines: [points(5_000), gift] }) })
     expect(res.statusCode).toBe(200)
     expect(deleted).toEqual(["cl_p"])
-    expect(refreshed).toEqual(["cart_1"])
+    expect(refreshed).toEqual(["payment:cart_1", "cart:cart_1"])
+  })
+
+  it.each(["LOYALTY_WEB_REDEMPTION", "LOYALTY_REDEMPTION_ENABLED"])("works while %s is off: the completion refuses such a cart", async (name) => {
+    process.env[name] = "false"
+    const res = await run(DELETE, { cart: cartRow({ credit_lines: [points(5_000)] }) })
+    expect(res.statusCode).toBe(200)
+    expect(deleted).toEqual(["cl_p"])
   })
 
   it("is the customer's own cart only", async () => {
@@ -232,6 +279,41 @@ describe("GET /store/carts/:id/loyalty-points", () => {
   it("tells the checkout what the points can do for this cart", async () => {
     const res = await run(GET, { cart: cartRow({ credit_lines: [points(5_000)], total: 45_000, credit_line_total: 5_000 }), balance: 12_000 })
     expect(res.body.loyalty).toMatchObject({ applied_points: 5_000, applied_amount: 5_000, balance: 12_000, max_points: 12_000 })
+  })
+
+  it("tells a guest to sign in while the points can be used, and nothing about the cart", async () => {
+    const res = await run(GET, { actor: null })
+    expect([res.statusCode, res.body.code, res.body.loyalty]).toEqual([401, "unauthorized", undefined])
+  })
+
+  it("says nothing stands in the way of a cart that can take them", async () => {
+    const res = await run(GET)
+    expect(res.body.loyalty).toMatchObject({ blocked: null, max_points: 20_000, missing_to_min_order: 0 })
+  })
+
+  it("says why they cannot be used, and offers no points then", async () => {
+    const at = async (opts: Parameters<typeof run>[1]) => (await run(GET, opts)).body.loyalty
+    expect(await at({ balance: 99 })).toMatchObject({ blocked: "min_points", max_points: 0 })
+    expect(await at({ cart: cartRow({ total: 27_600 }) })).toMatchObject({ blocked: "min_order", max_points: 0, missing_to_min_order: 2_400 })
+    expect(await at({ cart: cartRow({ credit_lines: [gift] }) })).toMatchObject({ blocked: "gift_card", max_points: 0 })
+    expect(await at({ cart: cartRow({ items: [{ id: "li_g", metadata: { acropora_line_item_kind: "gift_card" } }] }) })).toMatchObject({ blocked: "gift_card_purchase", max_points: 0 })
+    shipping.split_line_ids = ["item_1"]
+    expect(await at({})).toMatchObject({ blocked: "mixed_cart", max_points: 0 })
+  })
+
+  it("measures the missing amount from what the cart pays before any credit", async () => {
+    const res = await run(GET, { cart: cartRow({ total: 27_100, credit_line_total: 500, credit_lines: [gift] }) })
+    expect(res.body.loyalty.missing_to_min_order).toBe(2_400)
+  })
+
+  it("names one reason when several hold: too few points, the mixed cart, the gift card, the order minimum", async () => {
+    const poor = cartRow({ total: 1_000, credit_lines: [gift] })
+    shipping.split_line_ids = ["item_1"]
+    expect((await run(GET, { cart: poor, balance: 99 })).body.loyalty.blocked).toBe("min_points")
+    expect((await run(GET, { cart: poor })).body.loyalty.blocked).toBe("mixed_cart")
+    shipping.split_line_ids = []
+    expect((await run(GET, { cart: poor })).body.loyalty.blocked).toBe("gift_card")
+    expect((await run(GET, { cart: cartRow({ total: 1_000 }) })).body.loyalty.blocked).toBe("min_order")
   })
 
   it("answers 409 'off' when the switch is off, before looking at anything else", async () => {

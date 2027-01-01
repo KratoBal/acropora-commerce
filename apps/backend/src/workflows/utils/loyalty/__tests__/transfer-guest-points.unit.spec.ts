@@ -1,7 +1,6 @@
 import { Modules } from "@medusajs/framework/utils"
 
 import { LOYALTY_MODULE } from "../../../../modules/loyalty"
-import customerCreatedLoyaltyTransfer, { config } from "../../../../subscribers/customer-created-loyalty-transfer"
 import { MERGED_INTO_METADATA_KEY, transferGuestPoints } from "../transfer-guest-points"
 
 /*
@@ -10,12 +9,12 @@ import { MERGED_INTO_METADATA_KEY, transferGuestPoints } from "../transfer-guest
   the customer itself treated as its own guest; the OS's guest or a guest with points not getting `merged_into` (the OS relinks on it),
   or a guest without points and without the OS key getting it; a ledger failure throwing out of the registration instead of being
   logged with what to move by hand; the points moved before the mark (a credit between the two would stay on the guest); a guest
-  merged into ANOTHER customer taken over; the subscriber not listening to customer.created.
+  merged into ANOTHER customer taken over; ANYTHING moved to an account whose address nobody has confirmed (task megerositett-cim).
 */
 type Guest = { id: string; email: string; has_account: boolean; metadata?: Record<string, unknown> | null }
 
 const make = (opts: {
-  customer?: { id: string; email?: string | null; has_account?: boolean | null }
+  customer?: { id: string; email?: string | null; has_account?: boolean | null; metadata?: Record<string, unknown> | null }
   guests?: Guest[]
   transfer?: jest.Mock
   /** the guests' balances before the transfer: cus_guest has points, the others none */
@@ -41,10 +40,11 @@ const make = (opts: {
       if (key === "logger") return logger
       if (key === Modules.CUSTOMER)
         return {
-          retrieveCustomer: async () => opts.customer ?? { id: "cus_reg", email: " Vevo@Example.hu ", has_account: true },
+          retrieveCustomer: async () => ({ metadata: { acropora_verified_email: "vevo@example.hu" }, ...(opts.customer ?? { id: "cus_reg", email: " Vevo@Example.hu ", has_account: true }) }),
           listCustomers,
           updateCustomers,
         }
+      if (key === Modules.AUTH) return { listProviderIdentities: async () => [] }
       if (key === LOYALTY_MODULE) return { transferPoints: transfer, balanceOf }
       throw new Error(`unknown ${key}`)
     },
@@ -129,17 +129,21 @@ describe("transferGuestPoints", () => {
   })
 })
 
-describe("customerCreatedLoyaltyTransfer", () => {
-  it("listens to customer.created and moves the guest's points", async () => {
-    expect(config.event).toBe("customer.created")
-    const m = make({ guests: [guest("cus_guest")] })
-    await customerCreatedLoyaltyTransfer({ event: { data: { id: "cus_reg" } }, container: m.container } as never)
-    expect(m.transfer).toHaveBeenCalledTimes(1)
+describe("an account whose address nobody has confirmed", () => {
+  const customer = (metadata: Record<string, unknown> | null) => ({ id: "cus_reg", email: "vevo@example.hu", has_account: true, metadata })
+
+  it.each([
+    ["no mark", null],
+    ["a mark for another address", { acropora_verified_email: "regi@example.hu" }],
+  ])("%s: no guest is even looked for, nothing is marked or moved", async (_name, metadata) => {
+    const m = make({ customer: customer(metadata), guests: [guest("cus_guest")] })
+    expect(await transferGuestPoints(m.container, "cus_reg")).toEqual({ status: "address_not_known" })
+    expect(m.listCustomers).not.toHaveBeenCalled()
+    expect(m.calls).toEqual([])
   })
 
-  it("an event without a customer id does nothing", async () => {
-    const m = make({ guests: [guest("cus_guest")] })
-    await customerCreatedLoyaltyTransfer({ event: { data: {} }, container: m.container } as never)
-    expect(m.transfer).not.toHaveBeenCalled()
+  it("a customer brought over from the old shop needs no mark", async () => {
+    const m = make({ customer: customer({ unas_identity: "imported" }), guests: [guest("cus_guest")] })
+    expect((await transferGuestPoints(m.container, "cus_reg")).status).toBe("moved")
   })
 })

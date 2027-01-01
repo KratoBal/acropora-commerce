@@ -25,7 +25,7 @@ import { STORE_NAME } from "@lib/store"
  *
  * A SZALLITAS (`shippingDetails`, nautilus audit S11, acrobot 74973, 2026-12-16): a termeklap SAJAT szallitasi soraibol (`productShipping`: a penztar
  * ugyanazon fuggvenyei, szolgaltatonkent dij es ingyenes hatar), semmi nem kitalalt. Egy sor egy `OfferShippingDetails`: egy dij, HU cel,
- * a szallitasi ido a penztarban kiirt "1–2 munkanap" (GLS, GLS nehez, Foxpost; az MPL-nek nincs kiirt ideje, ezert nem kap sort: a Google
+ * a szallitasi ido a penztarban kiirt "1–2 munkanap" (GLS, GLS nehez, Foxpost, MPL haz es Postapont; a zart csomagautomata nem kap sort: a Google
  * a `deliveryTime`-ot kéri, es nem talalunk ki). A DIJ EGY EGYETLEN TERMEKBOL ALLO KOSARRA SZOL: ha a termek ara eleri az ingyenes hatart, a dij 0.
  * A bolt tobbtetelű kosarra mas ingyenes-hatart szamit, azt a strukturalt adat nem tudja (a `shippingConditions` nem resze a Google merchant-listing
  * leirasanak). ELO ALLATRA nincs szallitas (csak az uzletben adjuk at), tehat nincs sor sem. UTANRENDELESRE (nincs keszlet, de rendelheto) sincs sor:
@@ -70,14 +70,17 @@ export type SzallitasSor = {
 }
 
 /**
- * A penztarban kiirt szallitasi ido szerepenkent (a "1–2 munkanap" a `checkoutShipping.mode*Text` szotar-szovegekbol: Foxpost, GLS pont, GLS haz). Az
- * MPL-nek nincs kiirt ideje: nincs bejegyzes, tehat nincs sor (nem talalunk ki idot). A spec a szotar szovegehez kotve ellenorzi.
+ * A penztarban kiirt szallitasi ido szerepenkent (a "1–2 munkanap" a `checkoutShipping.mode*Text` szotar-szovegekbol: Foxpost, GLS pont, GLS haz,
+ * MPL haz es Postapont). Az MPL csomagautomatanak nincs kiirt ideje (zarva van): nincs bejegyzes, tehat nincs sor (nem talalunk ki idot). A spec a
+ * szotar szovegehez kotve ellenorzi.
  */
 export const SZALLITASI_IDO_NAP: Record<string, { min: number; max: number }> =
   {
     GLS_NORMAL: { min: 1, max: 2 },
     GLS_HEAVY: { min: 1, max: 2 },
     FOXPOST: { min: 1, max: 2 },
+    MPL_HOME: { min: 1, max: 2 },
+    MPL_POSTAPONT: { min: 1, max: 2 },
   }
 
 /**

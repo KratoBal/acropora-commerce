@@ -335,5 +335,7 @@ describe("az ajándékkártya és az utánvét szövegei", () => {
     expect(
       screen.getAllByTestId("ajandekkartya-teljes-fedezet")[0]!.textContent,
     ).toContain("átvételkor nincs mit fizetned")
+    // the card's own title says it; a second small one under it was a repetition
+    expect(screen.queryByText("Fizetési mód")).toBeNull()
   })
 })

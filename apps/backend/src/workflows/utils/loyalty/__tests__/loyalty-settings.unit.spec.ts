@@ -1,4 +1,4 @@
-import { loadLoyaltySettings, resolveLoyaltySettings } from "../loyalty-settings"
+import { loadLoyaltySettings, loadWebLoyaltySettings, resolveLoyaltySettings } from "../loyalty-settings"
 
 /*
   WHAT TURNS THIS RED (card dfb79916; Balázs 2026-11-24: every number and switch settable from the admin, the old shop's values the
@@ -120,5 +120,20 @@ describe("loadLoyaltySettings", () => {
     expect(settings).toEqual({ ...DEFAULTS, enabled: false, minPoints: 250 })
     expect(sources.enabled).toBe("read_failed")
     expect(sources.minPoints).toBe("env")
+  })
+})
+
+describe("loadWebLoyaltySettings", () => {
+  const on = { resolve: () => ({ listCommerceSettings: async () => [{ key: "loyalty_redemption_enabled", value: "1" }] }) } as never
+
+  it("the stored switch stays on for the till while the web is closed", async () => {
+    expect((await loadLoyaltySettings(on, {})).settings.enabled).toBe(true)
+    expect((await loadWebLoyaltySettings(on, {})).settings.enabled).toBe(false)
+  })
+
+  it("the web gate alone opens nothing", async () => {
+    const off = { resolve: () => ({ listCommerceSettings: async () => [] }) } as never
+    expect((await loadWebLoyaltySettings(off, { LOYALTY_WEB_REDEMPTION: "true" })).settings.enabled).toBe(false)
+    expect((await loadWebLoyaltySettings(on, { LOYALTY_WEB_REDEMPTION: "true" })).settings).toEqual({ ...DEFAULTS, enabled: true })
   })
 })

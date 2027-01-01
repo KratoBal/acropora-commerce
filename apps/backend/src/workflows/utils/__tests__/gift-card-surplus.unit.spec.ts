@@ -25,6 +25,7 @@ const world = (over: Partial<SurplusOrder> = {}, fail: { line?: boolean; refund?
   const order: SurplusOrder = { id: "order_1", status: "pending", metadata: {}, credit_lines: [card("cl_1", 12000)], ...over }
   const goods = 11500
   const calls: string[] = []
+  const pointKeys = new Set<string>()
   const refunds = new Map<string, number>()
   const errors: string[] = []
   const mails: { card: string; amount: number; key: string }[] = []
@@ -45,7 +46,10 @@ const world = (over: Partial<SurplusOrder> = {}, fail: { line?: boolean; refund?
       if (fail.line) throw new Error("another order change is active")
       for (const line of lines) {
         calls.push(`line ${line.reference_id} ${line.amount}`)
-        order.credit_lines!.push(card(`cl_back_${order.credit_lines!.length}`, line.amount, line.reference_id, version + 1))
+        order.credit_lines!.push({
+          ...card(`cl_back_${order.credit_lines!.length}`, line.amount, line.reference_id, version + 1),
+          reference: line.reference,
+        })
       }
       newVersion()
       order.total = goods - sum()
@@ -58,6 +62,17 @@ const world = (over: Partial<SurplusOrder> = {}, fail: { line?: boolean; refund?
       if (refunds.has(input.key)) return { repeated: true }
       calls.push(`refund ${input.gift_card_id} ${input.amount} ${input.reference} ${input.key}`)
       refunds.set(input.key, input.amount)
+      return { repeated: false }
+    },
+    refundPoints: async (input) => {
+      if (refundFailures > 0) {
+        refundFailures -= 1
+        throw new Error("the ledger is away")
+      }
+      const key = `${input.cart_id}:v${input.version}`
+      if (pointKeys.has(key)) return { repeated: true }
+      pointKeys.add(key)
+      calls.push(`points ${input.customer_id} ${input.points} ${input.order_id} ${key}`)
       return { repeated: false }
     },
     setFailures: async (_orderId, failures) => {
@@ -212,5 +227,64 @@ describe("surplusLinesOf", () => {
       { reference: "gift_card", reference_id: "gc_1", amount: -500 },
       { reference: "gift_card", reference_id: "gc_2", amount: -200 },
     ])
+  })
+})
+
+// card b5677bad: the same for the customer's points (the test shop's #345: 8 000 Ft of goods left, 16 500 points on it, total -8 500)
+describe("returnGiftCardSurplus, loyalty points", () => {
+  const points = (amount: number, metadata: Record<string, unknown> | null, id = "cl_1") => ({
+    id,
+    amount,
+    reference: "loyalty_points",
+    reference_id: "cus_1",
+    metadata,
+  })
+  const order345 = () => ({ credit_lines: [points(16500, { points: 16500, cart_id: "cart_1" })] })
+  const wanted = ["line cus_1 -5000", "points cus_1 5000 order_1 cart_1:v2"]
+
+  it("puts the line on the order first, then the points in the ledger, once, however often the lines are copied", async () => {
+    const { order, ops, calls, mails, newVersion } = world(order345())
+    expect(order.total).toBe(-5000)
+    for (let run = 0; run < 3; run++) {
+      expect(await returnGiftCardSurplus("order_1", ops)).toBe("done")
+      newVersion()
+    }
+    expect(calls).toEqual(wanted)
+    expect(order.total).toBe(0)
+    expect(mails).toEqual([])
+  })
+
+  it("finishes the ledger half of a run that stopped after the line", async () => {
+    const { ops, calls, order } = world(order345(), { refund: 1 })
+    expect(await returnGiftCardSurplus("order_1", ops)).toBe("failed")
+    expect(needsSurplusRun(order)).toBe(true)
+    expect(await returnGiftCardSurplus("order_1", ops)).toBe("done")
+    expect(calls).toEqual(wanted)
+  })
+
+  it("counts whole points at what one was worth in THIS order, and leaves the rest of the forints", async () => {
+    const { ops, calls, order } = world({ credit_lines: [points(15000, { points: 3000, cart_id: "cart_1" })], total: -3502 })
+    order.total = -3502
+    expect(surplusLinesOf(order)).toEqual([{ reference: "loyalty_points", reference_id: "cus_1", amount: -3500 }])
+    await returnGiftCardSurplus("order_1", ops)
+    expect(calls).toEqual(["line cus_1 -3500", "points cus_1 700 order_1 cart_1:v2"])
+  })
+
+  it.each([
+    ["a line that does not say its points", points(16500, { cart_id: "cart_1" })],
+    ["a line that does not say its cart", points(16500, { points: 16500 })],
+  ])("moves no points on %s, says so, and does not stop the sweep", async (_name, line) => {
+    const { ops, calls, errors, order } = world({ credit_lines: [line] })
+    expect(needsSurplusRun(order)).toBe(true)
+    expect(await returnGiftCardSurplus("order_1", ops)).toBe("failed")
+    expect(calls.filter((call) => call.startsWith("points"))).toEqual([])
+    expect(errors).toHaveLength(1)
+  })
+
+  it("moves no points for a written-back line that does not name its order version (no fallback key)", async () => {
+    const { ops, calls, errors } = world({ credit_lines: [...order345().credit_lines, points(-5000, {}, "cl_2")], total: 0 })
+    expect(await returnGiftCardSurplus("order_1", ops)).toBe("failed")
+    expect(calls).toEqual([])
+    expect(errors).toHaveLength(1)
   })
 })

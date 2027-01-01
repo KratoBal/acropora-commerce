@@ -249,20 +249,16 @@ export const en: Dictionary = {
         title: "Sign in",
         description: "Sign in to see your orders, addresses and invoices.",
         mobileDescription: "Sign in to see your orders and invoices.",
-        verificationStart:
-          "This e-mail address has to be verified before you can sign in:",
-        verificationEnd:
-          "The verification e-mail is not set up yet, so please contact us.",
         email: "Email",
         emailTitle: "Enter a valid e-mail address.",
         password: "Password",
         submit: "Sign in",
         noAccount: "Do not have an account yet?",
         toRegister: "Register",
-        forgot: "Forgot your password?",
+        forgot: "Forgot password?",
       },
       forgot: {
-        title: "Forgot your password",
+        title: "Forgot password",
         description:
           "Enter your e-mail address. If there is an account with this address, we will send you a link where you can set a new password.",
         mobileDescription:
@@ -284,7 +280,7 @@ export const en: Dictionary = {
         done: "Your new password is saved. You can sign in with it now.",
         toLogin: "Sign in",
         noLink:
-          'This link is not valid. Ask for a new one on the "Forgot your password" page.',
+          'This link is not valid. Ask for a new one on the "Forgot password" page.',
         askNew: "Ask for a new link",
       },
       register: {
@@ -337,15 +333,27 @@ export const en: Dictionary = {
         failed:
           "Google sign-in did not work just now. Try again, or sign in with your password.",
       },
-      verify: {
-        title: "Verifying your e-mail address",
-        verifying: "Verifying your e-mail address...",
-        success: "Your e-mail address is verified. You can sign in now.",
-        failure:
-          "This verification link is invalid or has expired. Sign in to ask for a new verification e-mail.",
-        signIn: "Sign in",
-        metaTitle: "Confirm your e-mail address",
-        metaDescription: "Confirm your e-mail address to finish registering.",
+      // the mailed link that confirms the account's address, and the account's band until then
+      address: {
+        title: "Confirm your e-mail address",
+        question: "Confirm that this e-mail address is yours.",
+        button: "Confirm",
+        signIn:
+          "Sign in to your account first, then you can confirm your e-mail address.",
+        signInButton: "Sign in",
+        done: "Thank you, your e-mail address is confirmed. Any points you are due are in your account.",
+        invalid:
+          "This link is not valid, has expired, or belongs to another account. You can ask for a new e-mail in your account.",
+        failed:
+          "We could not confirm it just now. Please try again a little later.",
+        toAccount: "Go to my account",
+        band: "Confirm your e-mail address with the link in our e-mail. We credit your points after that. If you do not have the e-mail, ask for it here.",
+        resend: "Send me the e-mail",
+        sent: "The e-mail will reach you shortly. Please check your spam folder too.",
+        already: "Your e-mail address is already confirmed.",
+        tooMany: "We cannot send more e-mails to this address today.",
+        sendFailed:
+          "We could not send the e-mail just now. Please try again a little later.",
       },
       loginMetaDescription: "Sign in to your {store} account.",
     },
@@ -431,16 +439,18 @@ export const en: Dictionary = {
     error: {
       invalidCredentials: "Wrong e-mail address or password.",
       tooManyAttempts: "Too many attempts. Try again in a few minutes.",
+      signInLimit:
+        'Too many attempts. You can sign in again later. If you do not remember your password, you can set a new one on the "Forgot password" page in the meantime.',
       passwordShort: "The password must be at least {min} characters long.",
       emailTaken:
         "There is already an account with this e-mail address. Sign in.",
       emailInvalid: "Enter a valid e-mail address.",
       importedAccount:
-        'You already have an account with this address from our old shop. Sign in with your old password, or ask for a new one with the "Forgot your password" link.',
+        'You already have an account with this address from our old shop. Sign in with your old password, or ask for a new one with the "Forgot password" link.',
       importedAccountReset:
-        'You already have an account with this address from our old shop. Ask for a new password on the "Forgot your password" page.',
+        'You already have an account with this address from our old shop. Ask for a new password on the "Forgot password" page.',
       resetLinkInvalid:
-        'This link is no longer valid (it has expired or was already used). Ask for a new one on the "Forgot your password" page.',
+        'This link is no longer valid (it has expired or was already used). Ask for a new one on the "Forgot password" page.',
       resetFieldsRequired: "You have to fill in both password fields.",
       generic:
         "That did not work, try again. If it happens again, write to us.",
@@ -1300,8 +1310,10 @@ export const en: Dictionary = {
     discountApply: "Apply",
     discountApplied: "Applied discounts:",
     discountPending:
-      "We kept the code, but it cannot be applied to the cart right now. If it is a shipping coupon, we try again once you choose the shipping method.",
+      "{code}: we kept the code, but it cannot be applied to the cart right now. If it is a shipping coupon, we try again once you choose the shipping method.",
+    discountPendingDrop: "Discard",
     giftCardAdd: "Redeem a gift card",
+    giftCardAtCheckout: "You can enter your gift card at the checkout.",
     giftCardApply: "Redeem",
     giftCard: "Gift card",
     giftCardRemove: "Remove the gift card from the order",
@@ -1312,6 +1324,7 @@ export const en: Dictionary = {
       "This discount code is not valid. Codes from our previous webshop cannot be used here.",
     discountUnavailable:
       "We cannot check the discount code right now. Please try again.",
+    discountTooMany: "Too many tries. Please try again in a few minutes.",
     discountOwnCouponBlocked:
       "You cannot use this coupon because you already have your own discount.",
     giftCardInvalid:
@@ -1453,6 +1466,8 @@ export const en: Dictionary = {
     free: "Free",
     toPayment: "Continue to payment",
     chooseFirst: "Choose a delivery method to continue.",
+    chooseAgain:
+      "Choose your delivery method again. We ask for this in a new browser tab and after the cart changes.",
     choosePointFirst: "Choose a pickup point to continue.",
     phoneHint: "The courier will reach you on this number.",
     phoneFirst: "Add your phone number to continue.",
@@ -1486,9 +1501,14 @@ export const en: Dictionary = {
     modeGlsHomeHeavyWaitingText:
       "Delivery to the address you gave · we will let you know when it arrives",
     modeMplHome: "MPL home delivery",
-    modeMplHomeText: "Delivery to the address you gave",
+    modeMplHomeText: "Delivery to the address you gave · 1–2 working days",
+    modeMplHomeWaitingText:
+      "Delivery to the address you gave · we will let you know when it arrives",
     modeMplPostapont: "MPL Postapont pickup point",
-    modeMplPostapontText: "Pickup at the Postapont you choose",
+    modeMplPostapontText:
+      "Pickup at the Postapont you choose · 1–2 working days",
+    modeMplPostapontWaitingText:
+      "Pickup at the Postapont you choose · we will let you know when it arrives",
     modeMplLocker: "MPL parcel locker",
     modeMplLockerText: "Pickup from the MPL parcel locker you choose",
     mplListHeading: "MPL pickup points",
@@ -1559,6 +1579,10 @@ export const en: Dictionary = {
     lead: "Choose how you pay. Your order, billing and shipping details are already saved.",
     leadDigital:
       "Choose how you pay. Your order and billing details are already saved.",
+    leadCovered:
+      "There is nothing to pay. Your order, billing and shipping details are already saved.",
+    leadCoveredDigital:
+      "There is nothing to pay. Your order and billing details are already saved.",
     cardMode: "Payment method",
     cardOrderData: "Order details",
     cardContact: "Contact",
@@ -1594,6 +1618,10 @@ export const en: Dictionary = {
     codNeutral: "Pay on delivery.",
     modeTransfer: "Bank transfer in advance",
     modeTransferText: "Proforma invoice by email, payable within 8 days",
+    cardBelowMinimumOtherMethod:
+      "A card cannot pay less than {amount}. Choose another payment method.",
+    cardBelowMinimumNoMethod:
+      "A card cannot pay less than {amount}. Choose another delivery method, or add something to your cart.",
     cardWallets: "Card · Apple Pay · Google Pay",
     codSurcharge: "+{amount} fee",
     codGiftCardPartial:
@@ -1662,6 +1690,12 @@ export const en: Dictionary = {
       "You have started a new cart in the meantime. We are checking the payment of the previous one: if the order was placed, we will send it by e-mail. Please do not order it again.",
     otherCartStartedNoMail:
       "You have started a new cart in the meantime. We are checking the payment of the previous one. Please do not order it again: write to us if you have a question.",
+    elsewherePaymentFailed:
+      "The card payment did not go through, and your order was not placed. If you started the order in another browser, your cart is waiting there: please try again in that one.",
+    elsewhereReleased:
+      "The order was not placed and the card hold was cancelled. If you started the order in another browser, your cart is waiting there: please try again in that one.",
+    elsewhereChecking:
+      "We are checking your payment. Please do not order again: if you do not get a confirmation shortly, write to us.",
     errPaymentChanged:
       "The payment has changed in the meantime, so your order was not placed. Check your cart and the payment method, then press the order button.",
     errOrderMadeNoPage:
@@ -1672,12 +1706,18 @@ export const en: Dictionary = {
       "Another cart is holding this piece right now, so you cannot order it yet. Try again later or choose a similar piece.",
     errPieceHeldNamed:
       "{title}: another cart is holding this piece right now, so you cannot order it yet. Try again later or choose a similar piece.",
+    errNotEnoughStockReleased:
+      "The order was not placed and the hold on your card has been released. {title}: there is not enough of this in stock. Lower the quantity in your cart (if it is listed twice, remove the extra line), then place the order again.",
+    errNotEnoughStock:
+      "{title}: there is not enough of this in stock. Lower the quantity in your cart (if it is listed twice, remove the extra line), then place the order again.",
     errPersonalDiscountCoupon:
       "You cannot use this coupon, because you have your own discount. Remove the coupon from the cart and try again.",
     errPhoneMissing:
       "Courier and pickup point deliveries need a phone number. Go back to the Delivery step and add it.",
     errPriceChanged:
-      "A price changed in the meantime (for example a sale ended or started), so your cart was updated. Check the new total and place the order again; your card was not charged.",
+      "The total of your cart changed in the meantime (for example you changed it on another page, or a sale ended), so your cart was updated. Check the new total and place the order again; your card was not charged.",
+    errStalePage:
+      "We could not start the order just now. Reload the page, check the total and place it again; your card was not charged.",
     errSplitDiscount:
       "Because of the live animal your cart splits into two orders, and the discount cannot apply the same way. Order the live animal in a separate cart, or remove the coupon, and try again.",
     errLegalMissing:
@@ -1748,6 +1788,49 @@ export const en: Dictionary = {
       "We send the gift card by e-mail: right away, or at the time you chose.",
     shopName: "Acropora store",
     itemLine: "{title} · qty {quantity}",
+  },
+  loyaltyPoints: {
+    have: "You have {points} loyalty points",
+    canTake: "You can take {amount} off with them now.",
+    canTakeAll: "You can take {amount} off with them now, the whole total.",
+    apply: "Use them",
+    fewer: "Use fewer points",
+    howMany: "How many points do you want to use?",
+    applyFewer: "Use",
+    between: "Between {min} and {max}.",
+    notBetween: "Enter a number between {min} and {max}.",
+    applied: "Loyalty points: - {amount}",
+    restNote:
+      "Choose the payment method for the rest after you have used your points.",
+    coversAll:
+      "Your points cover the whole total, there is nothing left to pay.",
+    remove: "Take the loyalty points off the order",
+    noGiftCard:
+      "A gift card cannot be used together with points. To use one, take the points off first.",
+    underOrder: "Can be used from a total of {min}, {missing} more is needed.",
+    withGiftCard:
+      "Cannot be used together with a gift card. To use your points, take the card off first.",
+    mixedCart:
+      "Your cart holds a live animal and goods to be delivered; points cannot be used for such an order yet. You keep your points.",
+    underPoints: "Can be used from {min} points.",
+    unavailable: "We cannot look up your loyalty points now. Try again later.",
+    failed: "We could not use your points now. Try again.",
+    removeFailed: "We could not take the points off now. Try again.",
+    signInAgain: "Your sign-in has ended. Sign in again, then try once more.",
+    refused:
+      "We cannot use your loyalty points this way, so the order has not been placed yet. Take the points off the order, and if you have enough, use them again.",
+    accountTitle: "Your loyalty points",
+    accountPoints: "{points} points",
+    accountRule:
+      "1 point is worth {value}. You can use them in the online shop from a total of {minOrder}, with at least {min} points.",
+    accountEmpty: "You collect the same points in the shop and online.",
+    accountUnavailable: "Your balance is not available now. Try again later.",
+    accountOffEmpty: "1 point is worth {value}. You cannot use them yet.",
+    accountOff:
+      "1 point is worth {value}. You cannot use your points right now, but you keep them.",
+    cart: "Can be used in the checkout.",
+    cartFrom: "Can be used in the checkout, from a total of {min}.",
+    signIn: "Signed in, you can also use your loyalty points.",
   },
   guestOrder: {
     pageTitle: "View your order",
@@ -1991,6 +2074,8 @@ export const en: Dictionary = {
         "The card payment did not go through. Try again, or try another card.",
       cardUnavailable:
         "Card payment is not available right now. Write to us and we will help.",
+      belowMinimum:
+        "This amount is too small to be paid by card. Write to us at webshop@acropora.hu and we will help.",
       payButton: "Pay: {amount}",
     },
     withdrawal: {

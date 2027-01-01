@@ -12,9 +12,9 @@ import { useTar, useTelefon } from "./hasznalat"
 import { IkonKisX } from "./ikonok"
 import { Rajz } from "./rajz"
 
-/** The pages that are forms: sign-in, registration, the account, the password and address-verification pages, and the gift card purchase (the big figure covered its message field and amounts). */
+/** The pages that are forms: sign-in, registration, the account, the password pages, and the gift card purchase (the big figure covered its message field and amounts). */
 const URLAP_LAP =
-  /^\/[^/]+\/(account|ajandekkartya|elfelejtett-jelszo|uj-jelszo|verify-account)(\/|$)/
+  /^\/[^/]+\/(account|ajandekkartya|elfelejtett-jelszo|uj-jelszo)(\/|$)/
 
 /**
  * The closed figure in the bottom right corner: it sits still; a tap opens the window, the X hides it. ON A PHONE'S FORM PAGE it

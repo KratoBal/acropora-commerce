@@ -8,9 +8,9 @@
  *    ("a fiókodhoz Google belépés kapcsolódott"). Google's `email_verified` proves a CURRENT mailbox only for those; for any other domain it means the address was verified ONCE (a former employee, the new owner of a lapsed domain), and the
  *    Medusa provider keeps neither the `hd` claim nor anything else to tell more (barracuda 71906, as on the ReefClub in October). So for any other address NOTHING is tied and nothing removed: a confirmation link goes to the address
  *    itself (`confirmation_sent`), and the tie, with the removal below, happens when the link is opened (`confirmGoogleLink`);
- *  - a password identity of that customer which was NEVER VERIFIED (there is no verification record with `verified_at`) is REMOVED in the same step (pre-registration: someone else may have registered the owner's address with a
- *    password of their own; the real owner now holds the account, the squatter's password is gone, and a new one comes from the password reset). A VERIFIED password identity stays. Today the shop does NOT verify
- *    registration emails (no `authVerificationsPerActor`), so every password identity falls on the removing side; the day verification is switched on, the rule switches by itself, because it reads the records;
+ *  - the password identity of a customer whose address was NEVER CONFIRMED by its owner (`addressConfirmed`) is REMOVED in the same step (pre-registration: someone else may have registered the owner's address with a
+ *    password of their own; the real owner now holds the account, the squatter's password is gone, and a new one comes from the password reset). With a CONFIRMED address the password stays. The tie itself confirms the address
+ *    (`confirmAddress`), so what waited for it (the store points, the bonuses, the welcome mail) comes with it;
  *  - no customer with this email: a new account is made ONLY when the caller says so (`create: true`: the visitor ticked the ÁSZF on the registration page; the sign-in page never creates one), else `no_account`.
  *    A guest record is tied like an account (acrobot 71908: gmail at once, any other domain after the link), so its orders and its loyalty points are the account's from then on.
  *
@@ -81,12 +81,12 @@ export type GoogleLoginDeps = {
     id: string
     app_metadata: Record<string, unknown>
   }) => Promise<unknown>
-  /** The password provider identities for this email, each with its auth identity. */
-  listPasswordIdentities: (
-    email: string
-  ) => Promise<{ id: string; entity_id: string; auth_identity: AuthIdentity | null }[]>
-  /** Is there a verification record with `verified_at` for this auth identity and entity (the stock auth module's own record). */
-  isVerified: (authIdentityId: string, entityId: string) => Promise<boolean>
+  /** The auth identities tied to this customer that sign in with a password, whatever spelling of the address they stand under. */
+  listPasswordIdentitiesOf: (customerId: string) => Promise<Pick<AuthIdentity, "id" | "app_metadata">[]>
+  /** Has the owner of the account's address confirmed it (the one rule of the shop, known-address.ts). */
+  isAddressConfirmed: (customer: Customer) => Promise<boolean>
+  /** The address is confirmed by this sign-in; `takesOver`: what an unconfirmed account's opener typed into it is removed (settle-address.ts). */
+  confirmAddress: (customerId: string, options: { takesOver: boolean }) => Promise<unknown>
   deleteAuthIdentities: (ids: string[]) => Promise<unknown>
   listCustomersByEmail: (email: string) => Promise<Customer[]>
   /** A guest record becomes an account (`has_account`). */
@@ -98,6 +98,8 @@ export type GoogleLoginDeps = {
     last_name?: string
     /** the storefront's language of the registration: the account's later mails are written in it */
     locale: GoogleLoginLocale
+    /** Google is the authority over this address (gmail): the account starts with its address confirmed */
+    address_confirmed: boolean
   }) => Promise<{ id: string }>
   /** The mail with the confirmation link to the address; `true` when it was handed over for sending, `false` when it could not be (never throws). */
   sendLinkConfirmation: (input: {
@@ -200,6 +202,7 @@ export const completeGoogleLogin = async (
       first_name: text(input.names?.first_name) ?? text(claims.given_name),
       last_name: text(input.names?.last_name) ?? text(claims.family_name),
       locale,
+      address_confirmed: isGoogleAuthority(email),
     })
     return { status: "created", customer_id: created.id, password_removed: false }
   }
@@ -220,35 +223,36 @@ export const completeGoogleLogin = async (
     }
   }
 
-  return tieToAccount(deps, identity, customer, email, locale)
+  return tieToAccount(deps, identity, customer, locale)
 }
 
-/** The tie, the removal of the customer's never-verified password identities, and the notice: the one place all of it happens. */
+/**
+ * The tie, the removal of the customer's never-verified password identities, and the notice: the one place all of it happens.
+ *
+ * THE TIE COMES LAST of the writes: it is what makes the next sign-in answer `already`, so a run that stops before it is simply done again
+ * by the next sign-in, while one that stopped after it would not. The passwords are found BY THE CUSTOMER, not by the address.
+ */
 const tieToAccount = async (
   deps: GoogleLoginDeps,
   identity: AuthIdentity,
   customer: Customer,
-  email: string,
   locale: GoogleLoginLocale
 ): Promise<GoogleLoginResult> => {
+  // asked before the mark below is written: it is about whoever set the password
+  const toRemove = (await deps.isAddressConfirmed(customer))
+    ? []
+    : (await deps.listPasswordIdentitiesOf(customer.id)).filter(
+        // an identity that also signs in an admin is not the customer's to remove
+        (own) => own.id !== identity.id && !text(own.app_metadata?.user_id)
+      )
+  if (toRemove.length) await deps.deleteAuthIdentities(toRemove.map(({ id }) => id))
+  if (!customer.has_account) await deps.markHasAccount(customer.id)
+  // the address is its owner's: the mark, and what waited for it (settle-address.ts)
+  await deps.confirmAddress(customer.id, { takesOver: customer.has_account === true })
   await deps.updateAuthIdentity({
     id: identity.id,
     app_metadata: { ...(identity.app_metadata ?? {}), customer_id: customer.id },
   })
-  if (!customer.has_account) await deps.markHasAccount(customer.id)
-
-  // the customer's own password identities that were never verified: removed
-  const passwords = await deps.listPasswordIdentities(email)
-  const toRemove: string[] = []
-  for (const pw of passwords) {
-    const ai = pw.auth_identity
-    if (!ai || ai.id === identity.id) continue
-    if (ai.app_metadata?.customer_id !== customer.id) continue
-    if (text(ai.app_metadata?.user_id)) continue
-    if (await deps.isVerified(ai.id, pw.entity_id)) continue
-    toRemove.push(ai.id)
-  }
-  if (toRemove.length) await deps.deleteAuthIdentities(toRemove)
 
   await deps.notifyLinked({
     authIdentityId: identity.id,
@@ -287,7 +291,7 @@ export const confirmGoogleLink = async (
   if (!customer) {
     throw new GoogleLoginError("no_account", "The account of the token no longer exists.")
   }
-  return tieToAccount(deps, identity, customer, email, locale)
+  return tieToAccount(deps, identity, customer, locale)
 }
 
 export class GoogleLoginError extends Error {

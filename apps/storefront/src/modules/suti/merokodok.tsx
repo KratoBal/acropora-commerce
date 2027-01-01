@@ -25,6 +25,10 @@ import {
   type MerokodEsemeny,
 } from "@lib/util/merokod-esemenyek"
 import {
+  kulsoSzkriptBetoltve,
+  kulsoSzkriptMehet,
+} from "@lib/util/kulso-szkript"
+import {
   consentJelek,
   olvasDontes,
   SUTI_DONTES_ESEMENY,
@@ -240,6 +244,14 @@ export default function Merokodok(props: {
     const ablak = window as Ablak
     const mit = mitToltsunk(dontes, azon)
     const a = allapot.current
+    const sajatOrigin = window.location.origin
+    const lapvaltas = () => {
+      if (a.lapok.jelenlegi === pathname) return
+      a.lapok.elozo = a.lapok.jelenlegi
+        ? sajatOrigin + lathatoUtvonal(a.lapok.jelenlegi)
+        : latszoReferrer(document.referrer, sajatOrigin)
+      a.lapok.jelenlegi = pathname
+    }
 
     // --- visszavonas: a betoltott eszkoz tobbet nem kap esemenyt (a sutik torlese a valtozas-figyelon ment)
     if (a.ga4 && !mit.ga4) {
@@ -255,11 +267,21 @@ export default function Merokodok(props: {
       a.utolso.meta = ""
     }
 
+    /*
+      ZART LAP (penztar, fiok, jelszo, levelbol nyilo lap: `lib/util/kulso-szkript.ts`): se betoltes, se oldalmegtekintes. Az elozo lap latszo cime
+      azert tovabbmegy, a kovetkezo nyitott lapnak kell.
+    */
+    if (!kulsoSzkriptMehet(pathname, "merokod")) {
+      lapvaltas()
+      return
+    }
+
     // --- Google (GA4 es Ads: egyetlen gtag.js)
     const gtagCim = gtagScriptCim(mit)
     if (gtagCim && ablak.gtag) {
       if (!a.gtagJs) {
         scriptBetoltese(GTAG_SCRIPT_ID, gtagCim)
+        kulsoSzkriptBetoltve("merokod")
         ablak.gtag("js", new Date())
         a.gtagJs = true
       }
@@ -280,6 +302,7 @@ export default function Merokodok(props: {
     if (mit.meta && !a.meta) {
       fbqAlap(ablak)
       scriptBetoltese(META_SCRIPT_ID, META_SCRIPT_CIM)
+      kulsoSzkriptBetoltve("merokod")
       // az automatikus esemenyek (kattintas, oldal-metaadat) az URL-t olvasnak: kikapcsolva, csak a sajat esemenyeink mennek
       // visszavonas utan ujra megadva: a pixel consent-je ujra enged (elso betolteskor ez nem hat)
       ablak.fbq?.("consent", "grant")
@@ -292,13 +315,7 @@ export default function Merokodok(props: {
     }
 
     // --- a latszo elozo lap: lapvaltasonkent egyszer, a merokod betoltesetol fuggetlenul (a hozzajarulas kesobb is johet)
-    const sajatOrigin = window.location.origin
-    if (a.lapok.jelenlegi !== pathname) {
-      a.lapok.elozo = a.lapok.jelenlegi
-        ? sajatOrigin + lathatoUtvonal(a.lapok.jelenlegi)
-        : latszoReferrer(document.referrer, sajatOrigin)
-      a.lapok.jelenlegi = pathname
-    }
+    lapvaltas()
 
     // --- oldalmegtekintes (egyszer lapvaltasonkent), csak ahol van mit mondani
     if (a.ga4 || a.ads || a.meta) {

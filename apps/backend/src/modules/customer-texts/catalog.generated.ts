@@ -122,18 +122,6 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Sign in to see your orders and invoices."
   },
   {
-    "key": "account.auth.login.verificationStart",
-    "group": "fiok",
-    "hu": "A belépés előtt ellenőrizni kell ezt az e-mail-címet:",
-    "en": "This e-mail address has to be verified before you can sign in:"
-  },
-  {
-    "key": "account.auth.login.verificationEnd",
-    "group": "fiok",
-    "hu": "Az ellenőrző levél küldése még nincs bekötve, ezért kérjük, vedd fel velünk a kapcsolatot.",
-    "en": "The verification e-mail is not set up yet, so please contact us."
-  },
-  {
     "key": "account.auth.login.email",
     "group": "fiok",
     "hu": "E-mail",
@@ -173,13 +161,13 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "key": "account.auth.login.forgot",
     "group": "fiok",
     "hu": "Elfelejtett jelszó?",
-    "en": "Forgot your password?"
+    "en": "Forgot password?"
   },
   {
     "key": "account.auth.forgot.title",
     "group": "fiok",
     "hu": "Elfelejtett jelszó",
-    "en": "Forgot your password"
+    "en": "Forgot password"
   },
   {
     "key": "account.auth.forgot.description",
@@ -275,7 +263,7 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "key": "account.auth.reset.noLink",
     "group": "fiok",
     "hu": "Ez a link nem érvényes. Kérj újat az „Elfelejtett jelszó” oldalon.",
-    "en": "This link is not valid. Ask for a new one on the \"Forgot your password\" page."
+    "en": "This link is not valid. Ask for a new one on the \"Forgot password\" page."
   },
   {
     "key": "account.auth.reset.askNew",
@@ -494,46 +482,94 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Google sign-in did not work just now. Try again, or sign in with your password."
   },
   {
-    "key": "account.auth.verify.title",
-    "group": "fiok",
-    "hu": "E-mail-cím ellenőrzése",
-    "en": "Verifying your e-mail address"
-  },
-  {
-    "key": "account.auth.verify.verifying",
-    "group": "fiok",
-    "hu": "Az e-mail-cím ellenőrzése folyamatban…",
-    "en": "Verifying your e-mail address..."
-  },
-  {
-    "key": "account.auth.verify.success",
-    "group": "fiok",
-    "hu": "Az e-mail-címed ellenőrizve. Most már beléphetsz a fiókodba.",
-    "en": "Your e-mail address is verified. You can sign in now."
-  },
-  {
-    "key": "account.auth.verify.failure",
-    "group": "fiok",
-    "hu": "Ez az ellenőrző link érvénytelen vagy lejárt. Jelentkezz be, és kérj új ellenőrző levelet.",
-    "en": "This verification link is invalid or has expired. Sign in to ask for a new verification e-mail."
-  },
-  {
-    "key": "account.auth.verify.signIn",
-    "group": "fiok",
-    "hu": "Belépés",
-    "en": "Sign in"
-  },
-  {
-    "key": "account.auth.verify.metaTitle",
+    "key": "account.auth.address.title",
     "group": "fiok",
     "hu": "E-mail-cím megerősítése",
     "en": "Confirm your e-mail address"
   },
   {
-    "key": "account.auth.verify.metaDescription",
+    "key": "account.auth.address.question",
     "group": "fiok",
-    "hu": "Erősítsd meg az e-mail-címedet a regisztráció befejezéséhez.",
-    "en": "Confirm your e-mail address to finish registering."
+    "hu": "Erősítsd meg, hogy ez az e-mail-cím a tiéd.",
+    "en": "Confirm that this e-mail address is yours."
+  },
+  {
+    "key": "account.auth.address.button",
+    "group": "fiok",
+    "hu": "Megerősítem",
+    "en": "Confirm"
+  },
+  {
+    "key": "account.auth.address.signIn",
+    "group": "fiok",
+    "hu": "Előbb lépj be a fiókodba, utána megerősítheted az e-mail-címed.",
+    "en": "Sign in to your account first, then you can confirm your e-mail address."
+  },
+  {
+    "key": "account.auth.address.signInButton",
+    "group": "fiok",
+    "hu": "Belépés",
+    "en": "Sign in"
+  },
+  {
+    "key": "account.auth.address.done",
+    "group": "fiok",
+    "hu": "Köszönjük, megerősítettük az e-mail-címed. Ha jár neked pont, a fiókodban látod.",
+    "en": "Thank you, your e-mail address is confirmed. Any points you are due are in your account."
+  },
+  {
+    "key": "account.auth.address.invalid",
+    "group": "fiok",
+    "hu": "Ez a link nem érvényes, lejárt, vagy másik fiókhoz tartozik. A fiókodban új levelet kérhetsz.",
+    "en": "This link is not valid, has expired, or belongs to another account. You can ask for a new e-mail in your account."
+  },
+  {
+    "key": "account.auth.address.failed",
+    "group": "fiok",
+    "hu": "Most nem sikerült megerősíteni. Próbáld újra egy kicsit később.",
+    "en": "We could not confirm it just now. Please try again a little later."
+  },
+  {
+    "key": "account.auth.address.toAccount",
+    "group": "fiok",
+    "hu": "Ugrás a fiókomhoz",
+    "en": "Go to my account"
+  },
+  {
+    "key": "account.auth.address.band",
+    "group": "fiok",
+    "hu": "Erősítsd meg az e-mail-címed a levelünkben kapott linkkel. Utána írjuk jóvá a pontjaidat. Ha nincs meg a levél, itt kérheted.",
+    "en": "Confirm your e-mail address with the link in our e-mail. We credit your points after that. If you do not have the e-mail, ask for it here."
+  },
+  {
+    "key": "account.auth.address.resend",
+    "group": "fiok",
+    "hu": "Kérem a levelet",
+    "en": "Send me the e-mail"
+  },
+  {
+    "key": "account.auth.address.sent",
+    "group": "fiok",
+    "hu": "Hamarosan megkapod a levelet. Nézd meg a levélszemét mappát is.",
+    "en": "The e-mail will reach you shortly. Please check your spam folder too."
+  },
+  {
+    "key": "account.auth.address.already",
+    "group": "fiok",
+    "hu": "Az e-mail-címed már meg van erősítve.",
+    "en": "Your e-mail address is already confirmed."
+  },
+  {
+    "key": "account.auth.address.tooMany",
+    "group": "fiok",
+    "hu": "Ma már több levelet nem tudunk küldeni erre a címre.",
+    "en": "We cannot send more e-mails to this address today."
+  },
+  {
+    "key": "account.auth.address.sendFailed",
+    "group": "fiok",
+    "hu": "Most nem sikerült elküldeni a levelet. Próbáld újra egy kicsit később.",
+    "en": "We could not send the e-mail just now. Please try again a little later."
   },
   {
     "key": "account.auth.loginMetaDescription",
@@ -968,6 +1004,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Too many attempts. Try again in a few minutes."
   },
   {
+    "key": "account.error.signInLimit",
+    "group": "fiok",
+    "hu": "Túl sok próbálkozás. Később újra beléphetsz. Ha nem emlékszel a jelszavadra, az „Elfelejtett jelszó” oldalon addig is beállíthatsz újat.",
+    "en": "Too many attempts. You can sign in again later. If you do not remember your password, you can set a new one on the \"Forgot password\" page in the meantime."
+  },
+  {
     "key": "account.error.passwordShort",
     "group": "fiok",
     "hu": "A jelszó legalább {min} karakter legyen.",
@@ -995,19 +1037,19 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "key": "account.error.importedAccount",
     "group": "fiok",
     "hu": "Ezzel a címmel már van fiókod a régi webáruházunkból. Lépj be a régi jelszavaddal, vagy kérj új jelszót az „Elfelejtett jelszó” linkkel.",
-    "en": "You already have an account with this address from our old shop. Sign in with your old password, or ask for a new one with the \"Forgot your password\" link."
+    "en": "You already have an account with this address from our old shop. Sign in with your old password, or ask for a new one with the \"Forgot password\" link."
   },
   {
     "key": "account.error.importedAccountReset",
     "group": "fiok",
     "hu": "Ezzel a címmel már van fiókod a régi webáruházunkból. Kérj új jelszót az „Elfelejtett jelszó” oldalon.",
-    "en": "You already have an account with this address from our old shop. Ask for a new password on the \"Forgot your password\" page."
+    "en": "You already have an account with this address from our old shop. Ask for a new password on the \"Forgot password\" page."
   },
   {
     "key": "account.error.resetLinkInvalid",
     "group": "fiok",
     "hu": "Ez a link már nem érvényes (lejárt, vagy már felhasználták). Kérj újat az „Elfelejtett jelszó” oldalon.",
-    "en": "This link is no longer valid (it has expired or was already used). Ask for a new one on the \"Forgot your password\" page."
+    "en": "This link is no longer valid (it has expired or was already used). Ask for a new one on the \"Forgot password\" page."
   },
   {
     "key": "account.error.resetFieldsRequired",
@@ -2896,14 +2938,26 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "cartPage.discountPending",
     "group": "penztar",
-    "hu": "A kódot megjegyeztük, de a kosáron most nem érvényesíthető. Ha szállításra szóló kupon, a szállítási mód kiválasztása után újra megpróbáljuk.",
-    "en": "We kept the code, but it cannot be applied to the cart right now. If it is a shipping coupon, we try again once you choose the shipping method."
+    "hu": "{code}: a kódot megjegyeztük, de a kosáron most nem érvényesíthető. Ha szállításra szóló kupon, a szállítási mód kiválasztása után újra megpróbáljuk.",
+    "en": "{code}: we kept the code, but it cannot be applied to the cart right now. If it is a shipping coupon, we try again once you choose the shipping method."
+  },
+  {
+    "key": "cartPage.discountPendingDrop",
+    "group": "penztar",
+    "hu": "Elvetem",
+    "en": "Discard"
   },
   {
     "key": "cartPage.giftCardAdd",
     "group": "penztar",
     "hu": "Ajándékkártya beváltása",
     "en": "Redeem a gift card"
+  },
+  {
+    "key": "cartPage.giftCardAtCheckout",
+    "group": "penztar",
+    "hu": "Ajándékkártyádat a pénztárban írhatod be.",
+    "en": "You can enter your gift card at the checkout."
   },
   {
     "key": "cartPage.giftCardApply",
@@ -2946,6 +3000,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "penztar",
     "hu": "A kedvezménykódot most nem tudjuk ellenőrizni. Próbáld meg újra.",
     "en": "We cannot check the discount code right now. Please try again."
+  },
+  {
+    "key": "cartPage.discountTooMany",
+    "group": "penztar",
+    "hu": "Túl sok próbálkozás. Próbáld újra néhány perc múlva.",
+    "en": "Too many tries. Please try again in a few minutes."
   },
   {
     "key": "cartPage.discountOwnCouponBlocked",
@@ -3302,6 +3362,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Choose a delivery method to continue."
   },
   {
+    "key": "checkoutShipping.chooseAgain",
+    "group": "penztar",
+    "hu": "Válaszd ki újra a szállítási módot. Ezt új böngészőlapon és a kosár módosítása után kérjük.",
+    "en": "Choose your delivery method again. We ask for this in a new browser tab and after the cart changes."
+  },
+  {
     "key": "checkoutShipping.choosePointFirst",
     "group": "penztar",
     "hu": "A továbblépéshez válaszd ki az átvételi pontot.",
@@ -3454,8 +3520,14 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "checkoutShipping.modeMplHomeText",
     "group": "penztar",
-    "hu": "Kézbesítés a megadott címre",
-    "en": "Delivery to the address you gave"
+    "hu": "Kézbesítés a megadott címre · 1–2 munkanap",
+    "en": "Delivery to the address you gave · 1–2 working days"
+  },
+  {
+    "key": "checkoutShipping.modeMplHomeWaitingText",
+    "group": "penztar",
+    "hu": "Kézbesítés a megadott címre · az érkezésről értesítünk",
+    "en": "Delivery to the address you gave · we will let you know when it arrives"
   },
   {
     "key": "checkoutShipping.modeMplPostapont",
@@ -3466,8 +3538,14 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "checkoutShipping.modeMplPostapontText",
     "group": "penztar",
-    "hu": "Átvétel a választott Postaponton",
-    "en": "Pickup at the Postapont you choose"
+    "hu": "Átvétel a választott Postaponton · 1–2 munkanap",
+    "en": "Pickup at the Postapont you choose · 1–2 working days"
+  },
+  {
+    "key": "checkoutShipping.modeMplPostapontWaitingText",
+    "group": "penztar",
+    "hu": "Átvétel a választott Postaponton · az érkezésről értesítünk",
+    "en": "Pickup at the Postapont you choose · we will let you know when it arrives"
   },
   {
     "key": "checkoutShipping.modeMplLocker",
@@ -3830,6 +3908,18 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Choose how you pay. Your order and billing details are already saved."
   },
   {
+    "key": "checkoutPayment.leadCovered",
+    "group": "penztar",
+    "hu": "Nincs mit fizetned. A rendelési, számlázási és szállítási adataid már rögzítve vannak.",
+    "en": "There is nothing to pay. Your order, billing and shipping details are already saved."
+  },
+  {
+    "key": "checkoutPayment.leadCoveredDigital",
+    "group": "penztar",
+    "hu": "Nincs mit fizetned. A rendelési és számlázási adataid már rögzítve vannak.",
+    "en": "There is nothing to pay. Your order and billing details are already saved."
+  },
+  {
     "key": "checkoutPayment.cardMode",
     "group": "penztar",
     "hu": "Fizetési mód",
@@ -4032,6 +4122,18 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "penztar",
     "hu": "Díjbekérő e-mailben, 8 napos fizetési határidővel",
     "en": "Proforma invoice by email, payable within 8 days"
+  },
+  {
+    "key": "checkoutPayment.cardBelowMinimumOtherMethod",
+    "group": "penztar",
+    "hu": "Bankkártyával {amount} alatt nem lehet fizetni. Válassz másik fizetési módot.",
+    "en": "A card cannot pay less than {amount}. Choose another payment method."
+  },
+  {
+    "key": "checkoutPayment.cardBelowMinimumNoMethod",
+    "group": "penztar",
+    "hu": "Bankkártyával {amount} alatt nem lehet fizetni. Válassz másik szállítási módot, vagy tegyél még valamit a kosárba.",
+    "en": "A card cannot pay less than {amount}. Choose another delivery method, or add something to your cart."
   },
   {
     "key": "checkoutPayment.cardWallets",
@@ -4328,6 +4430,24 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "You have started a new cart in the meantime. We are checking the payment of the previous one. Please do not order it again: write to us if you have a question."
   },
   {
+    "key": "checkoutPayment.elsewherePaymentFailed",
+    "group": "penztar",
+    "hu": "A kártyás fizetés nem sikerült, a rendelést nem adtuk le. Ha másik böngészőben kezdted a rendelést, a kosarad ott vár: ott próbáld újra.",
+    "en": "The card payment did not go through, and your order was not placed. If you started the order in another browser, your cart is waiting there: please try again in that one."
+  },
+  {
+    "key": "checkoutPayment.elsewhereReleased",
+    "group": "penztar",
+    "hu": "A rendelés nem jött létre, a kártyás zárolást visszavontuk. Ha másik böngészőben kezdted a rendelést, a kosarad ott vár: ott próbáld újra.",
+    "en": "The order was not placed and the card hold was cancelled. If you started the order in another browser, your cart is waiting there: please try again in that one."
+  },
+  {
+    "key": "checkoutPayment.elsewhereChecking",
+    "group": "penztar",
+    "hu": "A fizetésedet ellenőrizzük. Ne rendeld meg újra: ha rövid időn belül nem kapsz visszaigazolást, írj nekünk.",
+    "en": "We are checking your payment. Please do not order again: if you do not get a confirmation shortly, write to us."
+  },
+  {
     "key": "checkoutPayment.errPaymentChanged",
     "group": "penztar",
     "hu": "A fizetés időközben megváltozott, ezért a rendelést nem adtuk le. Ellenőrizd a kosarat és a fizetési módot, majd nyomd meg a Megrendel gombot.",
@@ -4358,6 +4478,18 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "{title}: another cart is holding this piece right now, so you cannot order it yet. Try again later or choose a similar piece."
   },
   {
+    "key": "checkoutPayment.errNotEnoughStockReleased",
+    "group": "penztar",
+    "hu": "A rendelés nem jött létre, a kártyás zárolást visszavontuk. {title}: ebből nincs ennyi raktáron. Csökkentsd a darabszámot a kosárban (ha két sorban szerepel, töröld a fölösleget), és add le újra a rendelést.",
+    "en": "The order was not placed and the hold on your card has been released. {title}: there is not enough of this in stock. Lower the quantity in your cart (if it is listed twice, remove the extra line), then place the order again."
+  },
+  {
+    "key": "checkoutPayment.errNotEnoughStock",
+    "group": "penztar",
+    "hu": "{title}: ebből nincs ennyi raktáron. Csökkentsd a darabszámot a kosárban (ha két sorban szerepel, töröld a fölösleget), és add le újra a rendelést.",
+    "en": "{title}: there is not enough of this in stock. Lower the quantity in your cart (if it is listed twice, remove the extra line), then place the order again."
+  },
+  {
     "key": "checkoutPayment.errPersonalDiscountCoupon",
     "group": "penztar",
     "hu": "Ezt a kupont nem tudod felhasználni, mert saját kedvezményed van. Vedd le a kupont a kosárból, és próbáld újra.",
@@ -4372,8 +4504,14 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "checkoutPayment.errPriceChanged",
     "group": "penztar",
-    "hu": "Közben megváltozott egy ár (például lejárt vagy elindult egy akció), ezért a kosarad frissült. Nézd át az új végösszeget, és add le újra a rendelést; a kártyádat nem terheltük.",
-    "en": "A price changed in the meantime (for example a sale ended or started), so your cart was updated. Check the new total and place the order again; your card was not charged."
+    "hu": "Közben megváltozott a kosarad végösszege (például egy másik lapon módosítottad, vagy lejárt egy akció), ezért a kosarad frissült. Nézd át az új végösszeget, és add le újra a rendelést; a kártyádat nem terheltük.",
+    "en": "The total of your cart changed in the meantime (for example you changed it on another page, or a sale ended), so your cart was updated. Check the new total and place the order again; your card was not charged."
+  },
+  {
+    "key": "checkoutPayment.errStalePage",
+    "group": "penztar",
+    "hu": "A rendelést most nem tudtuk elindítani. Frissítsd az oldalt, nézd át a végösszeget, és add le újra; a kártyádat nem terheltük.",
+    "en": "We could not start the order just now. Reload the page, check the total and place it again; your card was not charged."
   },
   {
     "key": "checkoutPayment.errSplitDiscount",
@@ -5646,6 +5784,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "rendeles-allapota",
     "hu": "A kártyás fizetés most nem érhető el. Írj nekünk, és segítünk.",
     "en": "Card payment is not available right now. Write to us and we will help."
+  },
+  {
+    "key": "guestOrder.payLink.belowMinimum",
+    "group": "rendeles-allapota",
+    "hu": "Ilyen kis összeget bankkártyával nem lehet kifizetni. Írj nekünk a webshop@acropora.hu címre, és segítünk.",
+    "en": "This amount is too small to be paid by card. Write to us at webshop@acropora.hu and we will help."
   },
   {
     "key": "guestOrder.payLink.payButton",

@@ -3,10 +3,8 @@ import { useA2 } from "@modules/common/a2-context"
 import { KARTYA, LINK } from "@modules/common/megjelenes"
 import { RadioGroup } from "@headlessui/react"
 import { isStripeLike, paymentInfoMap } from "@lib/constants"
-import {
-  ajandekkartyaJovairas,
-  ajandekkartyavalFizetve,
-} from "@lib/util/ajandekkartya"
+import { ajandekkartyaJovairas } from "@lib/util/ajandekkartya"
+import { jovairasNeve, jovairassalFizetve } from "@lib/util/husegpont"
 import { szallitasKesz } from "@lib/util/ajandekkartya-vasarlas"
 import {
   type EngedelyezettFizetesiMod,
@@ -67,6 +65,33 @@ const SOR = "text-[14px] leading-[22px] text-acr-ink"
 // A v2: mondatkezdo cimke szerep, halvany (nem ritkitott nagybetu)
 const KICSI_CIM_A2 = "mb-1 font-text text-label text-tk-muted"
 
+/** Nothing is left to pay (Picasso, 2026-12-31): what covers it, and the sentence. The card's own title already says "payment method". */
+function JovairasFizet({
+  nev,
+}: {
+  nev: NonNullable<ReturnType<typeof jovairasNeve>>
+}) {
+  const t = useTranslate()
+  return (
+    <div className="flex flex-col">
+      <p
+        className={`${SOR} font-semibold`}
+        data-testid="payment-method-summary"
+      >
+        {t(nev)}
+      </p>
+      {/* korall's text (0a1b0ee6): with the card paying all, nothing is paid on delivery */}
+      <p className={SOR} data-testid="ajandekkartya-teljes-fedezet">
+        {t(
+          nev === "checkoutPayment.giftCard"
+            ? "checkoutPayment.giftCardCoversAll"
+            : "loyaltyPoints.coversAll",
+        )}
+      </p>
+    </div>
+  )
+}
+
 /** `ellenorzes` and `payment_intent` leave the address, so neither a reload nor the next step carries them. */
 function cimTisztitasa() {
   const cim = new URL(window.location.href)
@@ -81,6 +106,7 @@ const Payment = ({
   availablePaymentMethods,
   engedelyezettModok,
   utanvetDijAjanlat = null,
+  cardMinimum = null,
   vegyes = false,
   oldal = false,
   halasztott = false,
@@ -113,6 +139,8 @@ const Payment = ({
    * irjuk ("+450 Ft"), mert a dij nem kosar-tetel (Balazs, 2026-12-14, 0a1b0ee6). 0 vagy null: nincs felirat.
    */
   utanvetDijAjanlat?: number | null
+  /** Set only when what is left to pay is under what a card can pay: the card cannot be chosen then (card 653aa9cd). */
+  cardMinimum?: number | null
   /** A lap tar nelkuli olvasasa szerint a 3DS visszateres a kosar mostani kartyas fizetesehez tartozik. */
   visszateresMegerositve?: boolean
 }) => {
@@ -324,7 +352,10 @@ const Payment = ({
   function stripeKozosE(mod: string) {
     return (vegyes || halasztott) && isStripeLike(mod)
   }
-  const stripeKozosValasztva = stripeKozosE(selectedPaymentMethod)
+  // a gift card or points that pay everything leave no payment step at all, so the rule is about what is left
+  const cardBlocked = !jovairassalFizetve(cart) && cardMinimum != null
+  const stripeKozosValasztva =
+    !cardBlocked && stripeKozosE(selectedPaymentMethod)
 
   /**
    * A CIMKE A SZEREPBOL JON, NEM AZ AZONOSITOBOL.
@@ -348,10 +379,11 @@ const Payment = ({
     ),
   }
 
-  // a kártya mindent fizet: nincs fizetési lépés (495c0007; a starter `gift_cards` mezője a Medusa 2-ben nincs)
-  const paidByGiftcard = ajandekkartyavalFizetve(cart)
+  // az ajándékkártya vagy a pont mindent fizet: nincs fizetési lépés (495c0007; a starter `gift_cards` mezője a Medusa 2-ben nincs)
+  const creditName = jovairasNeve(cart)
+  const paidByCredit = !!creditName
 
-  const paymentReady = (activeSession && szallitasKesz(cart)) || paidByGiftcard
+  const paymentReady = (activeSession && szallitasKesz(cart)) || paidByCredit
 
   /**
    * Az ellenorzes lepesenek cime. A `fizetes` jelzes minden mas modnal LE KELL
@@ -397,12 +429,12 @@ const Payment = ({
       // a kártya mindent fizet: nincs választott mód és nincs munkamenet, amit nyitni lehetne (a teszten 2026-12-25-én a gomb
       // üres `provider_id`-vel indított, és a vevő nem tudott tovább lépni)
       const shouldInputPaymentDetails =
-        !paidByGiftcard && isStripeLike(selectedPaymentMethod) && !activeSession
+        !paidByCredit && isStripeLike(selectedPaymentMethod) && !activeSession
 
       const checkActiveSession =
         activeSession?.provider_id === selectedPaymentMethod
 
-      if (!paidByGiftcard && !checkActiveSession) {
+      if (!paidByCredit && !checkActiveSession) {
         /*
           A HIBA A MUVELET VALASZABOL JON, NEM A KIVETELBOL. Produkcioban a
           Next a szerver-muveletbol DOBOTT hiba uzenetet lecsereli egy
@@ -499,7 +531,8 @@ const Payment = ({
       }),
     },
   )
-  const stripeValasztva = isStripeLike(selectedPaymentMethod) && !paidByGiftcard
+  const stripeValasztva =
+    isStripeLike(selectedPaymentMethod) && !paidByCredit && !cardBlocked
   /*
     A GOMB A STRIPE KORNYEZETEBEN ELHET CSAK (`useStripe`). A nem bontott
     kosarnal a munkamenet a valasztas UTAN keszul el, es a burok csak akkor
@@ -608,7 +641,7 @@ const Payment = ({
             </Button>
           )}
           {stripeAllapot !== "ellenorzes" &&
-            !paidByGiftcard &&
+            !paidByCredit &&
             megjelenitheto.length > 0 && (
               <>
                 <RadioGroup
@@ -620,7 +653,10 @@ const Payment = ({
                       {isStripeLike(paymentMethod.id) ? (
                         <StripePaymentContainer
                           paymentProviderId={paymentMethod.id}
-                          selectedPaymentOptionId={selectedPaymentMethod}
+                          selectedPaymentOptionId={
+                            cardBlocked ? "" : selectedPaymentMethod
+                          }
+                          disabled={cardBlocked}
                           paymentInfoMap={cimkek}
                           setError={setError}
                           setPaymentComplete={setPaymentComplete}
@@ -668,6 +704,25 @@ const Payment = ({
                     </div>
                   ))}
                 </RadioGroup>
+                {cardBlocked &&
+                  megjelenitheto.some((mod) => isStripeLike(mod.id)) && (
+                    <p
+                      className={clx(SOR, "mt-1")}
+                      data-testid="card-below-minimum"
+                    >
+                      {t(
+                        megjelenitheto.some((mod) => !isStripeLike(mod.id))
+                          ? "checkoutPayment.cardBelowMinimumOtherMethod"
+                          : "checkoutPayment.cardBelowMinimumNoMethod",
+                        {
+                          amount: convertToLocale({
+                            amount: cardMinimum!,
+                            currency_code: cart.currency_code,
+                          }),
+                        },
+                      )}
+                    </p>
+                  )}
                 {/* a card covering part of the cart covers the cash-on-delivery fee too, up to its balance (#1046; korall's text, 0a1b0ee6) */}
                 {!!ajandekkartyaJovairas(cart) &&
                   megjelenitheto.some((mod) => mod.role === "COD") && (
@@ -689,26 +744,13 @@ const Payment = ({
             allapot valodi lehet (STRIPE_API_KEY nelkul a bankkartyas szerephez
             nincs szolgaltato), tehat nem elmeleti ag.
           */}
-          {!paidByGiftcard && megjelenitheto.length === 0 && (
+          {!paidByCredit && megjelenitheto.length === 0 && (
             <p className={SOR} data-testid="nincs-fizetesi-mod">
               {t("checkoutPayment.noMode")}
             </p>
           )}
 
-          {paidByGiftcard && (
-            <div className="flex flex-col">
-              <p className={a2 ? KICSI_CIM_A2 : KICSI_CIM}>
-                {t("checkoutPayment.summaryMode")}
-              </p>
-              <p className={SOR} data-testid="payment-method-summary">
-                {t("checkoutPayment.giftCard")}
-              </p>
-              {/* korall's text (0a1b0ee6): with the card paying all, nothing is paid on delivery */}
-              <p className={SOR} data-testid="ajandekkartya-teljes-fedezet">
-                {t("checkoutPayment.giftCardCoversAll")}
-              </p>
-            </div>
-          )}
+          {creditName && <JovairasFizet nev={creditName} />}
 
           {/*
             A DIJ CSAK AKKOR JELENIK MEG, HA A VEGPONT NEM NULLAT ADOTT.
@@ -867,10 +909,11 @@ const Payment = ({
                       aria-disabled={aszfAkadaly || undefined}
                       disabled={
                         (nemElfogadva && !aszfAkadaly) ||
-                        (!paidByGiftcard &&
+                        (!paidByCredit &&
                           isStripeLike(selectedPaymentMethod) &&
                           !paymentComplete) ||
-                        (!selectedPaymentMethod && !paidByGiftcard)
+                        (cardBlocked && isStripeLike(selectedPaymentMethod)) ||
+                        (!selectedPaymentMethod && !paidByCredit)
                       }
                       data-testid="submit-payment-button"
                     >
@@ -902,19 +945,8 @@ const Payment = ({
                 </p>
               </div>
             </div>
-          ) : paidByGiftcard ? (
-            <div className="flex flex-col">
-              <p className={a2 ? KICSI_CIM_A2 : KICSI_CIM}>
-                {t("checkoutPayment.summaryMode")}
-              </p>
-              <p className={SOR} data-testid="payment-method-summary">
-                {t("checkoutPayment.giftCard")}
-              </p>
-              {/* korall's text (0a1b0ee6): with the card paying all, nothing is paid on delivery */}
-              <p className={SOR} data-testid="ajandekkartya-teljes-fedezet">
-                {t("checkoutPayment.giftCardCoversAll")}
-              </p>
-            </div>
+          ) : creditName ? (
+            <JovairasFizet nev={creditName} />
           ) : null}
         </div>
       </div>

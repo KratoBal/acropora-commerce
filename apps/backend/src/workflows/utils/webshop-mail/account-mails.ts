@@ -3,6 +3,9 @@ import { createHash } from "node:crypto"
 import type { Logger, MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
+import { ADDRESS_TOKEN_DAYS, signAddressToken } from "../customer-address/address-token"
+import { addressKnown } from "../customer-address/known-address"
+import { usableLinkSecret } from "../google-login/link-token"
 import { parseOrderLocale, STOREFRONT_LOCALE_KEY, type OrderLocale } from "../order-locale"
 import { deliverShopMail } from "./deliver"
 import { mailEventEnabledForTemplate } from "./events"
@@ -25,7 +28,7 @@ import { operationsOrSkip } from "./send"
  */
 export type AccountMailResult =
   | { sent: true }
-  | { sent: false; reason: "switch_off" | "mail_off" | "os_renderer_off" | "no_storefront_url" | "no_account" | "queued" | "failed" }
+  | { sent: false; reason: "switch_off" | "mail_off" | "os_renderer_off" | "no_storefront_url" | "no_account" | "address_not_known" | "no_secret" | "queued" | "failed" }
 
 type CustomerRow = {
   id: string
@@ -142,7 +145,7 @@ type Prepared = { locale: OrderLocale; page: (path: string) => string | null }
 const sendAccountMail = async (
   container: MedusaContainer,
   input: {
-    template: "customer-registered" | "customer-updated" | "password-changed" | "newsletter-unsubscribed" | "customer-deleted"
+    template: "customer-registered" | "customer-updated" | "password-changed" | "newsletter-unsubscribed" | "customer-deleted" | "address-confirm"
     to: string
     name: MailName
     language?: string | null
@@ -222,6 +225,53 @@ export const notifyCustomerRegistered = async (
   }
 }
 
+/** The storefront's page of the address confirmation (the signed token in the query). */
+export const ADDRESS_CONFIRM_PAGE = "email-megerosites"
+
+/**
+ * THE ADDRESS CONFIRMATION (task megerositett-cim): the one mail an account gets before its address is confirmed. IT MAY REACH SOMEBODY WHO
+ * NEVER HEARD OF THE SHOP, so it holds the link, its lifetime, and nothing that was typed into the sign-up: no name, no data (the OS's facts
+ * parser drops a name too). `request` makes the key: each asking is its own mail. How often it may be asked is the caller's question
+ * (`request-confirmation.ts`). NO SWITCH OF ITS OWN: without it an account can never get its points.
+ */
+export const notifyAddressConfirm = async (
+  container: MedusaContainer,
+  input: { customer_id: string; request: string },
+  env: NodeJS.ProcessEnv = process.env
+): Promise<AccountMailResult> => {
+  try {
+    const account = await loadAccount(container, input.customer_id)
+    if (!account) return { sent: false, reason: "no_account" }
+    const secret = shopSecret(container)
+    if (!usableLinkSecret(secret)) return { sent: false, reason: "no_secret" }
+    const email = account.email!.trim()
+    const token = signAddressToken({ customerId: account.id, email: email.toLowerCase() }, secret)
+    return await sendAccountMail(
+      container,
+      {
+        template: "address-confirm",
+        to: email,
+        name: null,
+        language: languageOf(account),
+        resourceId: account.id,
+        idempotencyKey: `address-confirm:${account.id}:${input.request}`,
+        facts: ({ page }) => {
+          const url = page(ADDRESS_CONFIRM_PAGE)
+          return url ? { confirm_url: `${url}?token=${encodeURIComponent(token)}`, valid_days: ADDRESS_TOKEN_DAYS } : null
+        },
+      },
+      env
+    )
+  } catch (error) {
+    warnFailed(container, "address confirmation", input.customer_id, error)
+    return { sent: false, reason: "failed" }
+  }
+}
+
+const shopSecret = (container: MedusaContainer): string =>
+  (container.resolve(ContainerRegistrationKeys.CONFIG_MODULE) as { projectConfig: { http: { jwtSecret?: string } } }).projectConfig.http
+    .jwtSecret ?? ""
+
 export const FORGOT_PASSWORD_PAGE = "elfelejtett-jelszo"
 
 /**
@@ -230,19 +280,22 @@ export const FORGOT_PASSWORD_PAGE = "elfelejtett-jelszo"
  */
 export const notifyPasswordChanged = async (
   container: MedusaContainer,
-  input: { email: string; changed_at: number },
+  /** `language`: the one the change was asked for in; without it the account's own */
+  input: { email: string; changed_at: number; language?: string | null },
   env: NodeJS.ProcessEnv = process.env
 ): Promise<AccountMailResult> => {
   try {
     const account = await loadAccountByEmail(container, input.email)
     if (!account) return { sent: false, reason: "no_account" }
+    // an address nobody confirmed gets the confirmation mail and nothing else (a finished reset has confirmed it by now)
+    if (!(await addressKnown(container, account))) return { sent: false, reason: "address_not_known" }
     return await sendAccountMail(
       container,
       {
         template: "password-changed",
         to: account.email!.trim(),
         name: (locale) => nameOf(account, locale),
-        language: languageOf(account),
+        language: input.language || languageOf(account),
         resourceId: account.id,
         idempotencyKey: `password-changed:${account.id}:${input.changed_at}`,
         facts: ({ page }) => {
@@ -360,6 +413,11 @@ export const notifyCustomerUpdated = async (
     if (typeof stored !== "string") {
       await storeMailDataHash(container, account.id, hash)
       return { sent: false, reason: "baseline" }
+    }
+    // nobody has confirmed that the address belongs to the account's holder: what they type must not be mailed to it; the baseline still moves
+    if (!(await addressKnown(container, account))) {
+      await storeMailDataHash(container, account.id, hash)
+      return { sent: false, reason: "address_not_known" }
     }
     const result = await sendAccountMail(
       container,

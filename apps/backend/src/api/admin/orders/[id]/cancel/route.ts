@@ -7,6 +7,7 @@ import { prepareOrderCancel } from "../../../../../workflows/utils/order-cancel-
 import { moneyAfterCancelOperations, orderCancelOperations } from "../../../../../workflows/utils/order-cancel-guard-operations"
 import { orderPaymentLock } from "../../../../../workflows/utils/order-payment/lock"
 import { answerRefusal } from "../../../../refusal"
+import { errorText } from "../../../../../workflows/utils/error-text"
 
 /**
  * THE ADMIN'S OWN CANCEL. This file stands in for Medusa's route of the same path (the loader lets the later one win), so everything
@@ -29,7 +30,7 @@ export const POST = async (req: AuthenticatedMedusaRequest, res: MedusaResponse)
       try {
         prepared = await prepareOrderCancel(orderId, orderCancelOperations(req.scope, actorId))
       } catch (error) {
-        return { message: `A rendelés nincs törölve: ${(error as Error)?.message ?? error}` }
+        return { message: `A rendelés nincs törölve: ${errorText(error)}` }
       }
       if (prepared.action === "refuse") return { message: prepared.message }
 

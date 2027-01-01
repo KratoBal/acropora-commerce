@@ -205,3 +205,69 @@ export const snapshotOmnibusReferences = async (
     )
   }
 }
+
+type CartLineStore = CartLines & {
+  listLineItems(
+    filters: { cart_id: string; variant_id: string[] },
+    config: { select: string[] }
+  ): Promise<{ id: string; metadata?: Metadata }[]>
+}
+
+/**
+ * ONE PRODUCT, ONE LINE, ALSO DURING A SALE (card 1451a856). Medusa merges an added item into a line only when their metadata
+ * match, and a new item never carries the reference, so during a sale every add opened a new line (and the stock was checked for
+ * that line alone). Before an add the reference comes off the lines of the added variants; the refresh at the end of the same add
+ * writes it again, with the price, on the merged line. Called from the add-to-cart hook: inside the cart's lock, before Medusa
+ * looks for the line to merge into. Returns what it took off, so a failed add puts it back. NEVER THROWS: a failure here leaves
+ * the old behaviour (a second line), and must not stop the buyer from adding the item.
+ */
+export const releaseOmnibusReferences = async (
+  cartId: string,
+  variantIds: string[],
+  container: Container,
+  logger: Pick<Logger, "error">
+): Promise<OmnibusSnapshotUpdate[]> => {
+  if (variantIds.length === 0) {
+    return []
+  }
+
+  try {
+    const cart = container.resolve<CartLineStore>(Modules.CART)
+    const lines = await cart.listLineItems(
+      { cart_id: cartId, variant_id: variantIds },
+      { select: ["id", "metadata"] }
+    )
+    const held = lines.filter((line) => textOf(line.metadata))
+
+    if (held.length === 0) {
+      return []
+    }
+
+    await cart.updateLineItems(
+      held.map((line) => ({ id: line.id, metadata: { [OMNIBUS_LINE_KEY]: "" } }))
+    )
+
+    return held.map((line) => ({
+      id: line.id,
+      metadata: { [OMNIBUS_LINE_KEY]: textOf(line.metadata) as string },
+    }))
+  } catch (error) {
+    logger.error(
+      `Cart ${cartId}: could not release the Omnibus reference before an add. ${
+        errorText(error)
+      }`
+    )
+    return []
+  }
+}
+
+export const restoreOmnibusReferences = async (
+  released: OmnibusSnapshotUpdate[] | undefined,
+  container: Container
+): Promise<void> => {
+  if (!released?.length) {
+    return
+  }
+
+  await container.resolve<CartLines>(Modules.CART).updateLineItems(released)
+}

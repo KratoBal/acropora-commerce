@@ -52,6 +52,9 @@ export type KosarFizetesiLehetosegek = {
   cash_on_delivery_fee: number
   /** Az utánvét díja, ha a vevő azt választaná (0, ha nincs felkínálva; null, ha a beállítás nem olvasható): a fizetési mód mellé írjuk (0a1b0ee6). */
   cash_on_delivery_fee_offer?: number | null
+  /** The smallest amount a card can pay, and whether this cart is under it (the backend's rule, `card-minimum.ts`). */
+  card_minimum_huf?: number
+  card_below_minimum?: boolean
 }
 
 /**

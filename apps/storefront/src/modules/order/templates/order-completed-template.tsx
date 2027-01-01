@@ -196,6 +196,10 @@ export default async function OrderCompletedTemplate({
                   ertek={lap.ceg.adoszam}
                 />
               ) : null}
+              {/* what the gift card or the points paid (Picasso, 2026-12-31): the total below is already without it */}
+              {lap.levonasok.map(({ cimke, osszeg }) => (
+                <Sor key={cimke} cimke={t(cimke)} ertek={penz(-osszeg)} />
+              ))}
               <Sor
                 cimke={t("orderConfirmed.total")}
                 ertek={penz(lap.vegosszeg)}

@@ -1,7 +1,8 @@
 import { Modules } from "@medusajs/framework/utils"
 
-import { lazyPasswordDeps } from "../deps"
+import { isOwnerlessIdentity, lazyPasswordDeps } from "../deps"
 import {
+  accountWithoutPassword,
   type ImportedCustomer,
   type LazyPasswordDeps,
   lazySignIn,
@@ -15,20 +16,25 @@ import { OsUnasLoginUnavailable, checkUnasPassword, osUnasLoginConfig } from "..
   for a blocked one, or over an existing real password; the TYPED username sent to the UNAS instead of the stored one; a password
   saved on a "no" or on an OS failure; the address not lower-cased for an imported customer (the stock lookup is exact); a sign-up
   allowed for an imported address; no placeholder for the forgotten password; a placeholder still taken as one after the customer set
-  a new password through the reset mail; a non-https OS address; an OS answer other than a boolean taken as one. Everything is made up.
+  a new password through the reset mail; an identity nobody signs in with taken for a password, or an admin's or a living customer's for nobody's;
+  a non-https OS address; an OS answer other than a boolean taken as one. Everything is made up.
 */
 const customer: ImportedCustomer = { id: "cus_1", unas_username: "anna@example.test", blocked: false, metadata: { unas_customer_id: "101" } }
 
-const fake = (o: { customer?: ImportedCustomer | null; identity?: { placeholder: boolean } | null; unas?: boolean | Error } = {}) => {
+const fake = (o: { customer?: ImportedCustomer | null; own?: { id: string; confirmed: boolean } | null; identity?: { placeholder: boolean; ownerless?: boolean } | null; unas?: boolean | Error } = {}) => {
   const calls: string[] = []
   const deps: LazyPasswordDeps = {
     importedCustomer: async (email) => {
       calls.push(`find ${email}`)
       return o.customer === undefined ? customer : o.customer
     },
+    ownAccount: async (email) => {
+      calls.push(`own ${email}`)
+      return o.own ?? null
+    },
     passwordIdentity: async (id) => {
       calls.push(`identity ${id}`)
-      return o.identity ?? null
+      return o.identity ? { id: "ai_old", ownerless: false, ...o.identity } : null
     },
     checkUnas: async (user, password) => {
       calls.push(`check ${user} ${password}`)
@@ -40,6 +46,9 @@ const fake = (o: { customer?: ImportedCustomer | null; identity?: { placeholder:
     },
     replacePlaceholder: async (id, password, cid) => {
       calls.push(`replace ${id} ${password} ${cid}`)
+    },
+    deleteIdentity: async (id) => {
+      calls.push(`delete ${id}`)
     },
     markTransferred: async (c) => {
       calls.push(`mark ${c.id}`)
@@ -90,6 +99,15 @@ describe("lazySignIn", () => {
     expect((await lazySignIn(f.deps, { email: "anna@example.test", password: "regi" }, true)).outcome).toBe("transferred")
     expect(f.calls.filter((c) => /^(create|replace)/.test(c))).toEqual(["replace anna@example.test regi cus_1"])
   })
+
+  it("an identity nobody signs in with is no password: after the right old one it goes and a new one is made, a wrong one leaves it", async () => {
+    const f = fake({ identity: { placeholder: false, ownerless: true } })
+    expect((await lazySignIn(f.deps, { email: "anna@example.test", password: "regi" }, true)).outcome).toBe("transferred")
+    expect(f.calls.slice(-3)).toEqual(["delete ai_old", "create anna@example.test regi cus_1 false", "mark cus_1"])
+    const wrong = fake({ identity: { placeholder: false, ownerless: true }, unas: false })
+    expect((await lazySignIn(wrong.deps, { email: "anna@example.test", password: "x" }, true)).outcome).toBe("invalid")
+    expect(wrong.calls.filter((c) => /^(create|replace|delete)/.test(c))).toEqual([])
+  })
 })
 
 describe("sign-up and forgotten password", () => {
@@ -104,8 +122,70 @@ describe("sign-up and forgotten password", () => {
     const create = f.calls.find((c) => c.startsWith("create "))!.split(" ")
     expect([create[1], create[2]!.length, create[3], create[4]]).toEqual(["anna@example.test", 43, "cus_1", "true"])
     expect(await preparePasswordReset(fake({ identity: { placeholder: false } }).deps, "anna@example.test")).toBe("has_identity")
-    expect(await preparePasswordReset(fake({ customer: null }).deps, "x@example.test")).toBe("not_imported")
+    expect(await preparePasswordReset(fake({ customer: null }).deps, "x@example.test")).toBe("not_known")
     expect(await preparePasswordReset(fake({ customer: { ...customer, blocked: true } }).deps, "anna@example.test")).toBe("blocked")
+  })
+})
+
+describe("forgotten password over an identity nobody signs in with", () => {
+  it.each([true, false])("it goes and the customer's own placeholder is made (placeholder before: %s)", async (placeholder) => {
+    const f = fake({ identity: { placeholder, ownerless: true } })
+    expect(await preparePasswordReset(f.deps, "Anna@Example.test")).toBe("placeholder_made")
+    expect(f.calls.at(-2)).toBe("delete ai_old")
+    expect(f.calls.at(-1)).toMatch(/^create anna@example.test \S{43} cus_1 true$/)
+  })
+
+  it("not for a blocked customer or one that was not imported", async () => {
+    for (const other of [{ ...customer, blocked: true }, null]) {
+      const f = fake({ customer: other, identity: { placeholder: false, ownerless: true } })
+      await preparePasswordReset(f.deps, "anna@example.test")
+      expect(f.calls.filter((c) => /^(create|replace|delete)/.test(c))).toEqual([])
+    }
+  })
+})
+
+describe("whose an identity is", () => {
+  const living = (id: string) => id === "cus_1"
+  it.each([
+    [null, true],
+    [{}, true],
+    [{ customer_id: null, unas_placeholder: "f" }, true],
+    [{ customer_id: "cus_deleted" }, true],
+    [{ customer_id: "cus_1" }, false],
+    [{ customer_id: null, user_id: "user_1" }, false],
+    [{ customer_id: "cus_deleted", user_id: "user_1" }, false],
+    [{ courier_id: "c_1" }, false],
+  ])("%j: nobody's %s", (metadata, nobodys) => {
+    expect(isOwnerlessIdentity(metadata, living)).toBe(nobodys)
+  })
+})
+
+describe("an account without a password", () => {
+  const google = { customer: null, own: { id: "cus_9", confirmed: true } }
+  it("the letter's way opens for it, over nothing or over an identity nobody signs in with", async () => {
+    const f = fake(google)
+    expect(await preparePasswordReset(f.deps, "Anna@example.test")).toBe("placeholder_made")
+    expect(f.calls.at(-1)).toMatch(/^create anna@example.test \S{43} cus_9 true$/)
+    expect(await preparePasswordReset(fake({ ...google, identity: { placeholder: false, ownerless: true } }).deps, "anna@example.test")).toBe("placeholder_made")
+    expect(await preparePasswordReset(fake({ ...google, identity: { placeholder: false } }).deps, "anna@example.test")).toBe("has_identity")
+  })
+
+  it("a blocked imported customer is not taken for one", async () => {
+    expect(await preparePasswordReset(fake({ customer: { ...customer, blocked: true }, own: { id: "cus_1", confirmed: true } }).deps, "anna@example.test")).toBe("blocked")
+  })
+
+  it("a sign-up is refused for it only while it has no password", async () => {
+    expect(await accountWithoutPassword(fake(google).deps, "ANNA@example.test")).toBe(true)
+    expect(await accountWithoutPassword(fake({ ...google, identity: { placeholder: false, ownerless: true } }).deps, "anna@example.test")).toBe(true)
+    expect(await accountWithoutPassword(fake({ ...google, identity: { placeholder: false } }).deps, "anna@example.test")).toBe(false)
+    expect(await accountWithoutPassword(fake({ customer: null }).deps, "uj@example.test")).toBe(false)
+  })
+
+  it("before its address is confirmed the sign-up is refused all the same, and the letter's way stays closed", async () => {
+    const f = fake({ customer: null, own: { id: "cus_9", confirmed: false } })
+    expect(await accountWithoutPassword(f.deps, "anna@example.test")).toBe(true)
+    expect(await preparePasswordReset(f.deps, "anna@example.test")).toBe("not_known")
+    expect(f.calls.filter((call) => !/^(own|find|identity) /.test(call))).toEqual([])
   })
 })
 
@@ -140,6 +220,8 @@ describe("deps: the placeholder's mark is its own hash's fingerprint", () => {
   it("is a placeholder while the hash is the one it was made with, and no longer after the customer set a new password", async () => {
     let providerMetadata: Record<string, unknown> = {}
     let appMetadata: Record<string, unknown> | null = null
+    let living = ["cus_1"]
+    const customers = { listCustomers: async ({ id }: { id: string }) => living.filter((one) => one === id) }
     const auth = {
       register: async (_p: string, data: { body: { password: string } }) => {
         providerMetadata = { password: `scrypt(${data.body.password})` }
@@ -147,25 +229,30 @@ describe("deps: the placeholder's mark is its own hash's fingerprint", () => {
       },
       listProviderIdentities: async () => [{ provider_metadata: providerMetadata, auth_identity: { id: "ai_1", app_metadata: appMetadata } }],
       updateAuthIdentities: async (data: { app_metadata: Record<string, unknown> }) => {
-        appMetadata = data.app_metadata
+        // as the module does: what is not named stays
+        appMetadata = { ...appMetadata, ...data.app_metadata }
       },
       updateProvider: async (_p: string, data: { password: string }) => {
         providerMetadata = { password: `scrypt(${data.password})` }
         return { success: true }
       },
     }
-    const scope = { resolve: (k: string) => (k === Modules.AUTH ? auth : {}) } as never
+    const scope = { resolve: (k: string) => (k === Modules.AUTH ? auth : customers) } as never
     const deps = lazyPasswordDeps(scope, {})
     await deps.createIdentity("anna@example.test", "random-placeholder", "cus_1", true)
     expect(appMetadata).toMatchObject({ customer_id: "cus_1", unas_placeholder: expect.stringMatching(/^[0-9a-f]{64}$/) })
-    expect(await deps.passwordIdentity("anna@example.test")).toEqual({ placeholder: true })
+    expect(await deps.passwordIdentity("anna@example.test")).toEqual({ id: "ai_1", placeholder: true, ownerless: false })
     // the reset mail's stock route sets a new password: the hash changes, app_metadata does not
     providerMetadata = { password: "scrypt(uj-sajat-jelszo)" }
-    expect(await deps.passwordIdentity("anna@example.test")).toEqual({ placeholder: false })
+    expect(await deps.passwordIdentity("anna@example.test")).toEqual({ id: "ai_1", placeholder: false, ownerless: false })
     // a right old password over a still-valid placeholder replaces it and drops the mark
     providerMetadata = { password: "scrypt(random-placeholder)" }
     await deps.replacePlaceholder("anna@example.test", "regi", "cus_1")
-    expect(appMetadata).toEqual({ customer_id: "cus_1" })
-    expect(await deps.passwordIdentity("anna@example.test")).toEqual({ placeholder: false })
+    expect(appMetadata).toEqual({ customer_id: "cus_1", unas_placeholder: null })
+    expect(await deps.passwordIdentity("anna@example.test")).toEqual({ id: "ai_1", placeholder: false, ownerless: false })
+
+    // its customer is deleted
+    living = []
+    expect(await deps.passwordIdentity("anna@example.test")).toEqual({ id: "ai_1", placeholder: false, ownerless: true })
   })
 })

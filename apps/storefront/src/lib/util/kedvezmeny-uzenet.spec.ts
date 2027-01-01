@@ -4,6 +4,7 @@ import {
   hibaAllapota,
   kedvezmenyHibaUzenet,
   kedvezmenyUzenet,
+  KOD_TUL_SOKSZOR,
   KOD_NEM_ERVENYES,
   MOST_NEM_ELLENORIZHETO,
   SAJAT_KEDVEZMENY_MELLETT_NINCS_KUPON,
@@ -54,6 +55,12 @@ describe("a kedvezménykód üzenete az állapotkódból következik", () => {
   })
 
   /** A HATÁROK, mert egy `>` és egy `>=` között itt egy egész válasz van. */
+  it("a 429 nem a kódot mondja rossznak: a bolt korlátja szólt", () => {
+    expect(kedvezmenyUzenet(429)).toBe(KOD_TUL_SOKSZOR)
+    expect(hu(KOD_TUL_SOKSZOR)).not.toBe(hu(KOD_NEM_ERVENYES))
+    expect(en(KOD_TUL_SOKSZOR)).not.toBe(en(KOD_NEM_ERVENYES))
+  })
+
   it("a határok a 400 és a 499 között húzódnak", () => {
     expect(kedvezmenyUzenet(399)).toBe(MOST_NEM_ELLENORIZHETO)
     expect(kedvezmenyUzenet(400)).toBe(KOD_NEM_ERVENYES)

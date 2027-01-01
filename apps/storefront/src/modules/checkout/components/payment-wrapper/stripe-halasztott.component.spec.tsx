@@ -62,6 +62,50 @@ describe("PaymentWrapper, vegyes kosár", () => {
     ])
   })
 
+  /*
+    A kártya mindent fedez: a végösszeg nulla. MI PIROSÍT: ha a Stripe nullát kap, mert arra dob („amount must be greater
+    than 0”), és a pénztár helyén hibalap áll (teszt bolt, 2026-12-31). A mező a helyén marad: a pénztár elemei
+    Elements-környezetben hívják a Stripe-ot.
+  */
+  it("nulla végösszegnél sem ad nullát a Stripe-nak", () => {
+    render(
+      <PaymentWrapper cart={{ ...kosar, total: 0 }} mindigHalasztott>
+        <span>pénztár</span>
+      </PaymentWrapper>,
+    )
+    expect(screen.getByTestId("elements")).toHaveTextContent("pénztár")
+    expect(elements.options).toMatchObject([{ amount: 1 }])
+  })
+
+  // a háttér minimuma alatt a kártya nem választható; a mező ilyenkor sem kap a minimumnál kisebb összeget
+  it("a kártya minimuma alatt a Stripe a minimumot kapja", () => {
+    render(
+      <PaymentWrapper
+        cart={{ ...kosar, total: 100 }}
+        mindigHalasztott
+        kartyaMinimum={175}
+      >
+        <span>pénztár</span>
+      </PaymentWrapper>,
+    )
+    expect(elements.options).toMatchObject([{ amount: 17_500 }])
+  })
+
+  it("az ajándékkártya levétele után a Stripe újra a teljes összeget kapja, a mező cseréje nélkül", () => {
+    const wrapper = (total: number) => (
+      <PaymentWrapper cart={{ ...kosar, total }} mindigHalasztott>
+        <span>pénztár</span>
+      </PaymentWrapper>
+    )
+    const { rerender } = render(wrapper(0))
+    const before = screen.getByTestId("elements")
+
+    rerender(wrapper(13490))
+
+    expect(screen.getByTestId("elements")).toBe(before)
+    expect(elements.options.at(-1)).toMatchObject({ amount: 1_349_000 })
+  })
+
   it("nem vegyes kosár munkamenet nélkül: nincs kártyamező", () => {
     render(
       <PaymentWrapper cart={kosar}>

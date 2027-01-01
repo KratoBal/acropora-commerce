@@ -88,6 +88,9 @@ export const WEBSHOP_MAIL_TEMPLATES = [
   "customer-deleted",
   // the twenty-ninth (card cdb171a9, Balázs's UNAS text 8): the card was refused at the checkout; no order exists, the link goes back to the cart
   "payment-failed",
+  // the thirtieth (task megerositett-cim): the link that confirms an account's address; it carries no name. An older OS answers 422 and the
+  // mail waits in the outbox until the OS knows the template.
+  "address-confirm",
 ] as const
 export type WebshopMailTemplate = (typeof WEBSHOP_MAIL_TEMPLATES)[number]
 
@@ -319,6 +322,14 @@ export type WebshopMailFactsOf = {
   "google-linked": CommonFacts & {
     password_removed: boolean
     password_url: string
+  }
+  /**
+   * The account's address confirmation (task megerositett-cim): the storefront's page with the signed token, and how many days it lives.
+   * `customer_name` is null (the mail may reach somebody who asked for nothing); `order_created_at` and `order_view_url` are null.
+   */
+  "address-confirm": CommonFacts & {
+    confirm_url: string
+    valid_days: number
   }
 }
 

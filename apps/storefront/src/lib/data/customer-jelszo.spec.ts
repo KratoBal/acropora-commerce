@@ -6,10 +6,12 @@ vi.mock("./cookies", () => ({
   getAuthHeaders: vi.fn(async () => ({ authorization: "Bearer x" })),
   getCacheTag: vi.fn(async () => "customers"),
   getCacheOptions: vi.fn(async () => ({})),
+  setAuthToken: vi.fn(async () => {}),
 }))
 vi.mock("next/cache", () => ({ updateTag: vi.fn() }))
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
 
+import { setAuthToken } from "./cookies"
 import { changePassword } from "./customer"
 
 const urlap = (mezok: Record<string, string>) => {
@@ -45,6 +47,24 @@ describe("a jelszó módosítása", () => {
       headers: { authorization: "Bearer x" },
       body: { current_password: "regi-jelszo", new_password: "uj-jelszo-12" },
     })
+  })
+
+  it("a lap nyelvét is küldi; ismeretlen nyelvet nem", async () => {
+    for (const locale of ["en", "de"])
+      await changePassword(null, urlap({ ...JO, locale }))
+    expect(
+      sdk.client.fetch.mock.calls.map(([, opciok]) => opciok.body.locale),
+    ).toEqual(["en", undefined])
+  })
+
+  it("a csere után az új tokennel marad bent; hibánál a régi marad", async () => {
+    sdk.client.fetch.mockResolvedValueOnce({ success: true, token: "uj-token" })
+    await changePassword(null, urlap(JO))
+    expect(setAuthToken).toHaveBeenCalledExactlyOnceWith("uj-token")
+    vi.mocked(setAuthToken).mockClear()
+    sdk.client.fetch.mockRejectedValueOnce(new Error("x"))
+    await changePassword(null, urlap(JO))
+    expect(setAuthToken).not.toHaveBeenCalled()
   })
 
   it("üres mezővel nem fordul a szerverhez", async () => {
