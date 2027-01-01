@@ -8,7 +8,8 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { paymentLinkConfig } from "../workflows/utils/order-payment/link-config"
 import { verifyPaymentLink } from "../workflows/utils/order-payment/link-token"
-import { createRateLimiter, type RateLimiter } from "./store/newsletter-subscriptions/rate-limit"
+import { createRateLimiter, type RateLimiter, type Take } from "./store/newsletter-subscriptions/rate-limit"
+import { whoIsAsking } from "./who-is-asking"
 
 /**
  * ATTEMPT LIMITS ON THE CUSTOMER SIDE (audit P1/8, 04-biztonsag.md B8). The
@@ -38,8 +39,13 @@ import { createRateLimiter, type RateLimiter } from "./store/newsletter-subscrip
  * counted by caller: a visitor in the storefront, a direct caller here
  * (direct-caller-limits.ts).
  *
- * THE CART LIMIT catches an accidental repeat, not targeted guessing: anyone
- * can open a new cart, and each new cart brings ten new tries.
+ * A DISCOUNT CODE is counted three ways (card bfd9d55d): per cart, per caller (the customer, or the visitor the storefront
+ * forwards), and per source address, on every route that takes a code: creating a cart, updating it and the promotions
+ * route. WITHOUT A VISITOR KEY there is no caller of its own (it would be the source), so only the cart and the source count.
+ * The source limit is the one shared count that does refuse, unlike the ceilings above: only refused codes stay in it, and it
+ * is the outer bound. ONLY A REFUSED TRY STAYS COUNTED: the try is taken before the route runs (so tries sent at
+ * once cannot all pass) and given back when the shop accepts the request. The storefront sends codes the shop already knows
+ * again (another code removed, the shipping method changed), and those must not use up anyone's room.
  *
  * A SUCCESSFUL sign-in counts as a try too (the count is taken before the
  * route answers), so a customer signing in from many devices in quick
@@ -81,8 +87,12 @@ export const ATTEMPT_LIMITS = {
   /** Sign-up: five per address in fifteen minutes. */
   signUpPerAddress: { max: 5, windowMs: 15 * MINUTES },
   signUpOverall: { max: 100, windowMs: 10 * MINUTES },
-  /** A discount code on a cart: ten tries in ten minutes. */
+  /** A discount code on a cart: ten refused tries in ten minutes. */
   promotionsPerCart: { max: 10, windowMs: 10 * MINUTES },
+  /** ...by one customer or visitor, over all their carts. */
+  promotionsPerCaller: { max: 20, windowMs: 10 * MINUTES },
+  /** ...from one source address. */
+  promotionsPerSource: { max: 1000, windowMs: 10 * MINUTES },
   /**
    * The card-refused report (`/store/carts/:id/payment-failed`, card cdb171a9): every report can cost a Stripe read and a mail, so five per CART in
    * fifteen minutes (a customer who tries three cards fits; the mail itself goes once per Stripe-recorded attempt anyway).
@@ -219,10 +229,51 @@ export const signUpAttempts = limitAttempts({
   keyOf: (req) => addressKeyOf(req.body),
 })
 
-export const promotionAttempts = limitAttempts({
-  perKey: limiter("promotionsPerCart"),
-  keyOf: (req) => (typeof req.params?.id === "string" && req.params.id ? req.params.id : null),
-})
+const promotionLimits = {
+  cart: limiter("promotionsPerCart"),
+  caller: limiter("promotionsPerCaller"),
+  source: limiter("promotionsPerSource"),
+}
+
+const counted = new WeakSet<object>()
+
+/**
+ * A try is a request that names at least one code; removing the last one is not. Refused at the first limit that is full, and
+ * what the other limits had taken for it is given back, so one caller past their own does not spend the source's.
+ */
+export const promotionAttempts = async (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => {
+  const codes = (req.body as { promo_codes?: unknown } | undefined)?.promo_codes
+  // a request the router hands over twice (a shorter path matched too) is one try
+  if (!Array.isArray(codes) || codes.length === 0 || counted.has(req)) {
+    next()
+    return
+  }
+  counted.add(req)
+  const { caller, source } = whoIsAsking(req as Parameters<typeof whoIsAsking>[0])
+  const cart = typeof req.params?.id === "string" && req.params.id ? req.params.id : null
+  const counts = [
+    [promotionLimits.cart, cart],
+    // the same as the source when no visitor key came: then one shared key would count every guest together
+    [promotionLimits.caller, caller === source ? null : caller],
+    [promotionLimits.source, source],
+  ] as const
+  const taken: Take[] = []
+  const giveBack = () => Promise.all(taken.map((take) => take.giveBack()))
+  for (const [limit, key] of counts) {
+    if (key === null) continue
+    const take = await limit.take(key)
+    if (!take.allowed) {
+      await giveBack()
+      res.status(429).json(TOO_MANY_ATTEMPTS)
+      return
+    }
+    taken.push(take)
+  }
+  res.once("finish", () => {
+    if (res.statusCode < 400) void giveBack()
+  })
+  next()
+}
 
 export const paymentFailedAttempts = limitAttempts({
   perKey: limiter("paymentFailedPerCart"),

@@ -1365,6 +1365,7 @@ export const hu = {
       "Ez a kedvezménykód nem érvényes. A régi webáruházunk kódjai itt nem használhatók.",
     discountUnavailable:
       "A kedvezménykódot most nem tudjuk ellenőrizni. Próbáld meg újra.",
+    discountTooMany: "Túl sok próbálkozás. Próbáld újra néhány perc múlva.",
     discountOwnCouponBlocked:
       "Ezt a kupont nem tudod felhasználni, mert saját kedvezményed van.",
     giftCardInvalid:

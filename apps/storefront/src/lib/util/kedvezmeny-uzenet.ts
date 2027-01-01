@@ -33,6 +33,9 @@ export const KOD_NEM_ERVENYES: Key = "cartPage.discountInvalid"
 
 export const MOST_NEM_ELLENORIZHETO: Key = "cartPage.discountUnavailable"
 
+/** The shop's limit on code tries (429): saying "not valid" would be untrue. */
+export const KOD_TUL_SOKSZOR: Key = "cartPage.discountTooMany"
+
 /**
  * A HIBA ALLAPOTKODJA, HA VAN.
  *
@@ -50,6 +53,7 @@ export function hibaAllapota(hiba: unknown): number | undefined {
 
 /** A vevonek szant mondat szotar-kulcsa, az allapotkodbol (a hivo forditja, az OS feluliirasaval: kartya 7bfca4eb). */
 export function kedvezmenyUzenet(allapot: number | undefined): Key {
+  if (allapot === 429) return KOD_TUL_SOKSZOR
   return allapot !== undefined && allapot >= 400 && allapot < 500
     ? KOD_NEM_ERVENYES
     : MOST_NEM_ELLENORIZHETO

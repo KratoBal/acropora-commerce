@@ -3002,6 +3002,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "We cannot check the discount code right now. Please try again."
   },
   {
+    "key": "cartPage.discountTooMany",
+    "group": "penztar",
+    "hu": "Túl sok próbálkozás. Próbáld újra néhány perc múlva.",
+    "en": "Too many tries. Please try again in a few minutes."
+  },
+  {
     "key": "cartPage.discountOwnCouponBlocked",
     "group": "penztar",
     "hu": "Ezt a kupont nem tudod felhasználni, mert saját kedvezményed van.",

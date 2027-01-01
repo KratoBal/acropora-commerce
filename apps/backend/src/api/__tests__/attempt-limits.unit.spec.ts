@@ -136,12 +136,95 @@ describe("the sign-in limit", () => {
 })
 
 describe("the other limits", () => {
-  it("a discount code is counted per cart, ten in ten minutes", async () => {
-    for (let i = 0; i < ATTEMPT_LIMITS.promotionsPerCart.max; i++) {
-      expect((await call(promotionAttempts, { params: { id: "cart_limit" }, body: {} })).next).toHaveBeenCalledTimes(1)
+  const code = (cart: string | undefined, over: object = {}) => ({
+    params: cart ? { id: cart } : {},
+    body: { promo_codes: ["KOD"] },
+    headers: {},
+    ...over,
+  })
+  const visitor = (key: string, address = "10.0.0.1") => ({ headers: { "x-acropora-visitor": key, "x-real-ip": address } })
+
+  /** One request through the limit; when it passes, the route answers `answer`. */
+  const tries = async (request: object, answer: number | null = 400) => {
+    let finish = () => {}
+    const res = {
+      statusCode: 200,
+      once: (_event: string, handler: () => void) => {
+        finish = handler
+      },
+      status(status: number) {
+        this.statusCode = status
+        return this
+      },
+      json: () => {},
     }
-    expect((await call(promotionAttempts, { params: { id: "cart_limit" }, body: {} })).res.statusCode).toBe(429)
-    expect((await call(promotionAttempts, { params: { id: "cart_masik" }, body: {} })).next).toHaveBeenCalledTimes(1)
+    const next = jest.fn()
+    await promotionAttempts(request as never, res as never, next)
+    if (!next.mock.calls.length) return res.statusCode
+    if (answer !== null) {
+      res.statusCode = answer
+      finish()
+      await new Promise((done) => setImmediate(done))
+    }
+    return answer
+  }
+
+  it("a refused discount code is counted per cart, ten in ten minutes", async () => {
+    for (let i = 0; i < ATTEMPT_LIMITS.promotionsPerCart.max; i++) expect(await tries(code("cart_limit"))).toBe(400)
+    expect(await tries(code("cart_limit"))).toBe(429)
+    expect(await tries(code("cart_masik"))).toBe(400)
+  })
+
+  it("an accepted code does not stay counted, however often it is sent", async () => {
+    const who = visitor("9".repeat(32))
+    for (let i = 0; i < 60; i++) expect(await tries(code("cart_accepted", who), 200)).toBe(200)
+    expect(await tries(code("cart_accepted", who))).toBe(400)
+  })
+
+  it("a try is taken before the route answers, so tries sent at once cannot all pass", async () => {
+    for (let i = 0; i < ATTEMPT_LIMITS.promotionsPerCart.max; i++) expect(await tries(code("cart_pending"), null)).toBe(null)
+    expect(await tries(code("cart_pending"), null)).toBe(429)
+  })
+
+  it("a caller is counted over all their carts, and when a cart is created with a code", async () => {
+    const who = visitor("a".repeat(32))
+    for (let i = 0; i < ATTEMPT_LIMITS.promotionsPerCaller.max; i++) {
+      expect(await tries(code(i % 2 ? `cart_new_${i}` : undefined, who))).toBe(400)
+    }
+    expect(await tries(code(undefined, who))).toBe(429)
+    expect(await tries(code("cart_fresh", who))).toBe(429)
+    // the refusal by the caller's limit left the cart's own room untouched
+    for (let i = 0; i < ATTEMPT_LIMITS.promotionsPerCart.max; i++) {
+      expect(await tries(code("cart_fresh", visitor("b".repeat(32))))).toBe(400)
+    }
+  })
+
+  it("without a visitor key the guests of one address share no caller limit", async () => {
+    const bare = { headers: { "x-real-ip": "10.7.7.7" } }
+    for (let i = 0; i <= ATTEMPT_LIMITS.promotionsPerCaller.max; i++) {
+      expect(await tries(code(`cart_bare_${i}`, bare))).toBe(400)
+    }
+  })
+
+  it("tries are also counted per source address", async () => {
+    const from = (i: number) => visitor(i.toString(16).padStart(32, "c"), "10.9.9.9")
+    for (let i = 0; i < ATTEMPT_LIMITS.promotionsPerSource.max; i++) {
+      expect(await tries(code(undefined, from(i)))).toBe(400)
+    }
+    expect(await tries(code(undefined, from(9999)))).toBe(429)
+  })
+
+  it("a request without a code is not a try, and one handed over twice is one", async () => {
+    const who = visitor("d".repeat(32))
+    for (let i = 0; i < 30; i++) {
+      expect(await tries({ ...code("cart_empty", who), body: { promo_codes: [] } })).toBe(400)
+      expect(await tries({ ...code("cart_empty", who), body: { email: "a@b.hu" } })).toBe(400)
+    }
+    for (let i = 0; i < ATTEMPT_LIMITS.promotionsPerCart.max; i++) {
+      const request = code("cart_twice", who)
+      await tries(request)
+      expect(await tries(request)).toBe(400)
+    }
   })
 
   it("the password change is counted per account, five in fifteen minutes", async () => {
@@ -206,11 +289,15 @@ describe("the admin reset request limit (card 4e13af79)", () => {
 
 // The limits under `/auth` are wired to parameterised paths, and tested through Medusa's own router: password-doors.unit.spec.ts.
 describe("the wiring", () => {
-  it.each([["/store/carts/:id/promotions", promotionAttempts]] as const)("guards POST %s", async (matcher, guard) => {
-    const route = middlewares.routes?.find(
-      (r) => r.matcher === matcher && ((r as { methods?: string[] }).methods ?? []).includes("POST")
-    )
-    expect(route?.middlewares).toContain(guard)
+  it.each([
+    ["/store/carts", promotionAttempts],
+    ["/store/carts/:id", promotionAttempts],
+    ["/store/carts/:id/promotions", promotionAttempts],
+  ] as const)("guards POST %s", async (matcher, guard) => {
+    const guards = (middlewares.routes ?? [])
+      .filter((r) => r.matcher === matcher && ((r as { methods?: string[] }).methods ?? []).includes("POST"))
+      .flatMap((r) => r.middlewares ?? [])
+    expect(guards).toContain(guard)
   })
 })
 
