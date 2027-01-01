@@ -17,7 +17,21 @@ import {
  * kizarna, a bolt sajat, parankenti keretei pedig igy is allnak.
  */
 export const KERESES_KORLAT = { max: 20, ablakMs: 10 * 60 * 1000 } as const
-export const SZAMLA_KORLAT = { max: 20, ablakMs: 10 * 60 * 1000 } as const
+/** A szamla-letoltes kerete szukebb, mint a keresese. */
+export const SZAMLA_KORLAT = { max: 10, ablakMs: 10 * 60 * 1000 } as const
+
+/**
+ * A VENDEG-UTAK EGYUTT, LATOGATONKENT: kozos keret az utankentiek mellett. Minden hivas szamit. Egy bejelentes ot keppel hat
+ * hivas, tehat egy vevonek bo.
+ */
+export const VENDEG_OSSZES_KORLAT = {
+  max: 60,
+  ablakMs: 10 * 60 * 1000,
+} as const
+export const VENDEG_OSSZES_NAP = {
+  max: 200,
+  ablakMs: 24 * 60 * 60 * 1000,
+} as const
 
 /**
  * A PROBLEMA-BEJELENTES ES A KEPFELTOLTES KERETE (V1.2): a bejelentes ritka, es egy bejelentes legfeljebb ot kepet visz, ezert a

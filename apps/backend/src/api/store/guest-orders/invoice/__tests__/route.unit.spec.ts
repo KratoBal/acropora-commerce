@@ -71,7 +71,7 @@ describe("POST /store/guest-orders/invoice", () => {
     expect(entry).toBeDefined()
     const list = entry?.middlewares ?? []
     expect(list.slice(0, 2)).toEqual([guestInvoiceAddressAttempts, guestInvoiceNumberAttempts])
-    expect(list).toHaveLength(3)
+    expect(list).toHaveLength(5)
   })
 
   it("the validator is strict and checks the pair's shape", () => {
