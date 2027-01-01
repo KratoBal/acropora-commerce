@@ -68,23 +68,33 @@ describe("GET /store/termek-kereses, a rendezes", () => {
     return { sql, ertekek };
   };
 
-  it("alapbol marad a mai sorrend: created_at, rangsor nelkul", async () => {
-    const { sql } = await hivas({ q: "red sea" });
+  it("egy szonal marad a mai sorrend: created_at, rangsor nelkul", async () => {
+    const { sql } = await hivas({ q: "sea" });
     expect(sql).toMatch(/ORDER BY p\.created_at DESC, p\.id DESC/);
     expect(sql).not.toContain("CASE WHEN");
   });
 
-  it("rendezes=relevancia: a pontszam elol, egyenlo pontnal created_at; a ? es az ertekek szama egyezik", async () => {
-    const { sql, ertekek } = await hivas({
-      q: "red sea",
-      rendezes: "relevancia",
-    });
-    expect(sql).toMatch(
-      /ORDER BY \(CASE WHEN .*\) DESC, p\.created_at DESC, p\.id DESC/s,
-    );
+  it("tobb szonal elol a tobb feltetelt teljesitok, utanuk a mai sorrend", async () => {
+    const { sql, ertekek } = await hivas({ q: "red sea" });
+    expect(sql).toMatch(/ORDER BY \(k0::int \+ k1::int\) DESC, created_at DESC, id DESC/);
+    expect(sql).not.toContain("CASE WHEN");
+    expect(kerdojelek(sql)).toBe(ertekek.length);
+  });
+
+  it("rendezes=relevancia egy szonal: a pontszam elol, egyenlo pontnal created_at; a ? es az ertekek szama egyezik", async () => {
+    const { sql, ertekek } = await hivas({ q: "sea", rendezes: "relevancia" });
+    expect(sql).toMatch(/ORDER BY \(CASE WHEN .*\) DESC, p\.created_at DESC, p\.id DESC/s);
     expect(kerdojelek(sql)).toBe(ertekek.length);
     // az ertekek sorrendje: eloszor a WHERE, utana a rangsor
     expect(ertekek[ertekek.length - 1]).toMatch(/%/);
+  });
+
+  it("rendezes=relevancia tobb szonal: a teljesek kozt a pontszam dont; a rangsor ertekei a sor vegen", async () => {
+    const { sql, ertekek } = await hivas({ q: "red sea", rendezes: "relevancia" });
+    expect(sql).toMatch(/AS pont/);
+    expect(sql).toMatch(/ORDER BY \(k0::int \+ k1::int\) DESC, pont DESC, created_at DESC, id DESC/);
+    expect(kerdojelek(sql)).toBe(ertekek.length);
+    expect(ertekek.slice(-rang("red sea").ertekek.length)).toEqual(rang("red sea").ertekek);
   });
 
   it("ismeretlen rendezes-ertek a mai sorrendet adja", async () => {

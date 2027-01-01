@@ -209,6 +209,26 @@ describe("a Foxpost átvételi pont választó a szállítási lépésben", () =
     })
   })
 
+  // 358621db: on a laptop the search field of the map was cut off, because the frame's height followed the window
+  it("a lista a térkép fölött és alatt is kérhető, a keret magassága pedig nem az ablaké", () => {
+    rajzol()
+    fireEvent.click(screen.getAllByTestId("delivery-option-radio")[1])
+    const keret = screen.getByTestId("foxpost-kereso-keret")
+    const fent = screen.getByTestId("foxpost-kereso-lista")
+    const lent = screen.getByTestId("foxpost-kereso-lista-alul")
+    expect(fent.textContent).toBe("Inkább listából választanál?")
+    expect(
+      fent.compareDocumentPosition(keret) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(
+      keret.compareDocumentPosition(lent) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(keret.className).not.toContain("vh")
+    expect(keret.className).toContain("h-[640px]")
+    fireEvent.click(lent)
+    expect(screen.getByTestId("csomagpont-valaszto")).toBeTruthy()
+  })
+
   it("ha a kereső nem tölt be időben, magától a lista jön", async () => {
     vi.useFakeTimers()
     try {

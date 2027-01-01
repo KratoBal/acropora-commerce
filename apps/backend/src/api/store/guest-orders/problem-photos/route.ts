@@ -1,5 +1,6 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 
+import { cleanPhoto } from "../../../../workflows/utils/problem-report/clean-photo"
 import { CANCELLED_BEFORE_DISPATCH, cancelledBeforeDispatchOf } from "../../../../workflows/utils/order-dispatch"
 import { accessibleOrder, storePhotoWithinCap, unattachedPhotoCount } from "../../../../workflows/utils/problem-report/report"
 import { decodePhoto, MAX_PHOTOS } from "../../../../workflows/utils/problem-report/rules"
@@ -13,7 +14,7 @@ const UNSENT_CAP = MAX_PHOTOS * 2
  *
  * One photo for a problem report (V1.2). The same pair as the guest lookup opens the order (every miss is ONE
  * 404, "Nem találtuk a rendelést."); the photo is read from its bytes (JPEG or PNG, at most 5 MB, nothing else),
- * named by the server, stored in the shop's file module and recorded for THIS order. Answers its id: the report
+ * written again as a clean picture (no metadata), named by the server, stored in the shop's file module and recorded for THIS order. Answers its id: the report
  * names the ids it takes. An order may hold at most twice the report's photo limit of unsent uploads (an
  * abandoned form leaves files; a later job removes them).
  */
@@ -40,8 +41,14 @@ export const POST = async (req: MedusaRequest<StorePostGuestProblemPhotoType>, r
     res.status(400).json({ type: "invalid_photo", reason: photo.reason })
     return
   }
+  // only the picture is stored, never the file as it arrived
+  const picture = await cleanPhoto(photo.bytes, photo.type)
+  if (!picture) {
+    res.status(400).json({ type: "invalid_photo", reason: "not_an_image" })
+    return
+  }
   // the early count above is only a quick answer; the cap itself is kept after the store, so racing uploads cannot pass it
-  const stored = await storePhotoWithinCap(req.scope, order.id, photo.bytes, photo.type, UNSENT_CAP)
+  const stored = await storePhotoWithinCap(req.scope, order.id, picture, photo.type, UNSENT_CAP)
   if (!stored) {
     tooMany()
     return
