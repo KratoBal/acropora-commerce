@@ -33,7 +33,16 @@ const lebegesNincs = () =>
   typeof window.matchMedia === "function" &&
   window.matchMedia("(hover: none)").matches
 
-export function KezdolapMenu({ pontok }: { pontok: MenuPont[] }) {
+/** Another header's own look for the row: with it the points take these classes and no inline colours. */
+export type MenuMegjelenes = { pont: string; nyitott: string }
+
+export function KezdolapMenu({
+  pontok,
+  megjelenes,
+}: {
+  pontok: MenuPont[]
+  megjelenes?: MenuMegjelenes
+}) {
   const [nyitott, setNyitott] = useState<number | null>(null)
   const gyoker = useRef<HTMLDivElement>(null)
   // mikor nyitotta ki a LEBEGES a panelt: az erintes a koppintaskor egy
@@ -65,12 +74,22 @@ export function KezdolapMenu({ pontok }: { pontok: MenuPont[] }) {
         }
       }}
     >
-      <ul className="flex items-stretch gap-[26px] text-[15px] font-medium whitespace-nowrap">
+      <ul
+        className={
+          "flex items-stretch whitespace-nowrap " +
+          (megjelenes ? "gap-1" : "gap-[26px] text-[15px] font-medium")
+        }
+      >
         {pontok.map((pont, i) => {
           const nyilik = pont.oszlopok.length > 0
           const aktiv = nyitott === i
-          const kozos =
-            "flex h-full items-center gap-[6px] border-b-2 transition-colors motion-reduce:transition-none"
+          const kozos = megjelenes
+            ? `${megjelenes.pont} gap-[6px] ${aktiv ? megjelenes.nyitott : ""}`
+            : "flex h-full items-center gap-[6px] border-b-2 transition-colors motion-reduce:transition-none"
+          const szin = (vonal: string) =>
+            megjelenes
+              ? undefined
+              : { color: "var(--kl-szoveg)", borderColor: vonal }
           return (
             <li
               key={i}
@@ -102,10 +121,7 @@ export function KezdolapMenu({ pontok }: { pontok: MenuPont[] }) {
                     setNyitott(aktiv ? null : i)
                   }}
                   className={kozos}
-                  style={{
-                    color: "var(--kl-szoveg)",
-                    borderColor: aktiv ? "var(--kl-navy)" : "transparent",
-                  }}
+                  style={szin(aktiv ? "var(--kl-navy)" : "transparent")}
                   data-testid={`kl-menu-gomb-${i}`}
                 >
                   {pont.felirat}
@@ -130,10 +146,7 @@ export function KezdolapMenu({ pontok }: { pontok: MenuPont[] }) {
                 <LocalizedClientLink
                   href={pont.href ?? "/"}
                   className={kozos}
-                  style={{
-                    color: "var(--kl-szoveg)",
-                    borderColor: "transparent",
-                  }}
+                  style={szin("transparent")}
                   data-testid={`kl-menu-link-${i}`}
                 >
                   {pont.felirat}
@@ -152,8 +165,13 @@ export function KezdolapMenu({ pontok }: { pontok: MenuPont[] }) {
             data-testid={`kl-panel-${i}`}
             role="region"
             aria-label={pont.felirat}
+            // a followed link leaves the header mounted: the panel closes itself
+            onClick={(e) => {
+              if ((e.target as Element).closest("a")) setNyitott(null)
+            }}
             className={
-              "absolute inset-x-0 top-full border-y shadow-[0_24px_40px_-24px_rgba(13,26,40,0.25)] transition-[opacity,transform] duration-200 motion-reduce:transition-none " +
+              // one pixel up, over the row's border, so the pointer never leaves the menu on its way down
+              "absolute inset-x-0 top-full -mt-px max-h-[70vh] overflow-y-auto border-y shadow-[0_24px_40px_-24px_rgba(13,26,40,0.25)] transition-[opacity,transform] duration-200 motion-reduce:transition-none " +
               (nyitott === i
                 ? "visible translate-y-0 opacity-100"
                 : "invisible -translate-y-1.5 opacity-0")
@@ -163,7 +181,12 @@ export function KezdolapMenu({ pontok }: { pontok: MenuPont[] }) {
               borderColor: "var(--kl-keret)",
             }}
           >
-            <div className="mx-auto grid w-full max-w-[1440px] gap-10 px-4 py-9 small:px-16 small:grid-cols-[minmax(0,1fr)_320px]">
+            <div
+              className={
+                "mx-auto grid w-full max-w-[1440px] gap-10 px-4 py-9 small:px-16" +
+                (pont.kartya ? " small:grid-cols-[minmax(0,1fr)_320px]" : "")
+              }
+            >
               <div>
                 <div className="grid grid-cols-2 gap-x-8 gap-y-8 small:grid-cols-5">
                   {pont.oszlopok.map((oszlop, j) => (
