@@ -453,10 +453,15 @@ const completeSplitCartLocked = async (
 
     // both halves, when an earlier attempt left the cart split
     if (typeof config.seenTotal === "number") {
-      refuseUnseenTotal(
-        config.seenTotal,
-        (await ops.cartTotal(cartId)) + (pickupCartId ? await ops.cartTotal(pickupCartId) : 0)
-      )
+      const due = (await ops.cartTotal(cartId)) + (pickupCartId ? await ops.cartTotal(pickupCartId) : 0)
+      try {
+        refuseUnseenTotal(config.seenTotal, due)
+      } catch (error) {
+        if (await leftOverLinesBack(ops, cart, pickupCartId)) {
+          throw new MedusaError(MedusaError.Types.NOT_ALLOWED, PICKUP_LINES_CAME_BACK)
+        }
+        throw error
+      }
     }
   }
 
@@ -635,6 +640,21 @@ export const movePickupLinesBack = async (
 }
 
 /**
+ * A SPLIT LEFT OVER FROM A PLACEMENT THAT FAILED, AND WHOSE LINES COULD NOT GO BACK EITHER (card ba79dbbe). The page, once refreshed, shows
+ * the shipped half only, while both halves are due: the customer would be stopped at every press, with the same sentence. So a total that
+ * does not match is the moment to try again: the lines come back, nothing is placed or held, and the page shows the whole cart.
+ *
+ * A shared payment is left alone: its split belongs to it (`rejoinAndClearSharedSplit`). True when something came back.
+ */
+const leftOverLinesBack = async (ops: SplitOperations, cart: SplitCart, pickupCartId: string | null): Promise<boolean> => {
+  if (!pickupCartId || cart.shared_payment) return false
+  const pickup = await mustLoad(ops, pickupCartId)
+  if (pickup.completed_at || pickup.shared_payment || !pickup.items.length) return false
+  await movePickupLinesBack(ops, cart.id, pickupCartId)
+  return true
+}
+
+/**
  * The products whose shipping profile is not the store pickup's, from the
  * variant rows of the pickup lines. A variant without a product row, or a
  * product without a profile, is a gap too: Medusa would refuse it the same way.
@@ -791,7 +811,12 @@ const startCardPaymentLocked = async (
   // UNDER THE CARD MINIMUM NO INTENT IS MADE (`card-minimum.ts`): asked before the lines move, so a refusal leaves the cart whole.
   const due = (await ops.cartTotal(cartId)) + (pickupCartId ? await ops.cartTotal(pickupCartId) : 0)
   // after the fee went, so a stopped customer is shown the total the card would pay; before the lines move
-  refuseUnseenTotal(config.seenTotal, due)
+  try {
+    refuseUnseenTotal(config.seenTotal, due)
+  } catch (error) {
+    await leftOverLinesBack(ops, cart, pickupCartId)
+    throw error
+  }
   if (isBelowCardMinimum(due)) {
     throw new MedusaError(MedusaError.Types.NOT_ALLOWED, CARD_MINIMUM_MESSAGE)
   }
