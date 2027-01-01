@@ -10,7 +10,8 @@ export type HianyzoLepes = "address" | "delivery" | "payment"
  *
  * Measured on the test shop (2027-01-02): a cart put together by a colleague (`/kosar-link`) has a delivery address and no billing one.
  * The cart's button skipped the address step because of the delivery address, and the order button stood grey at the end without a word.
- * The billing address is the customer's to confirm, so such a cart goes through the address step.
+ * The billing address is the customer's to confirm, so such a cart goes through the address step. (A fresh cart looks the same: Medusa
+ * gives it a delivery address with nothing but the country. The address step is the right place for that one too.)
  */
 export const hianyzoLepes = (
   cart: HttpTypes.StoreCart,

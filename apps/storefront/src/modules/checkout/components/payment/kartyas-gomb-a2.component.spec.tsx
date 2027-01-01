@@ -114,7 +114,11 @@ const kosar = () =>
     },
   }) as unknown as HttpTypes.StoreCart
 
-const oldal = (a2: boolean, over: Record<string, unknown> = {}) =>
+const oldal = (
+  a2: boolean,
+  over: Record<string, unknown> = {},
+  modok = [STRIPE],
+) =>
   render(
     <A2Provider ertek={a2}>
       <StripeContext.Provider value={true}>
@@ -123,8 +127,11 @@ const oldal = (a2: boolean, over: Record<string, unknown> = {}) =>
             cart={{ ...kosar(), ...over } as HttpTypes.StoreCart}
             oldal
             halasztott
-            availablePaymentMethods={[{ id: STRIPE }]}
-            engedelyezettModok={[{ id: STRIPE, role: "ONLINE_CARD" }]}
+            availablePaymentMethods={modok.map((id) => ({ id }))}
+            engedelyezettModok={modok.map((id) => ({
+              id,
+              role: "ONLINE_CARD",
+            }))}
           />
           <AszfNegyzet />
           <div id={PENZTAR_CTA_HELY} data-testid="cta-hely" />
@@ -167,8 +174,20 @@ describe("a kártyás leadó gomb pipa nélkül", () => {
         expect.stringContaining(`/checkout?step=${lepes}`),
       )
       expect(screen.queryByTestId("submit-order-button")).toBeNull()
+      // not in the phone's fixed bar beside the total
+      expect(screen.queryByTestId("stripe-cta-sav")).toBeNull()
+      expect(screen.queryByTestId("submit-payment-button")).toBeNull()
     },
   )
+
+  it("no delivery method, so no payment method is offered either: only the missing step is said", async () => {
+    oldal(true, { shipping_methods: [] }, [])
+    expect(await screen.findByTestId("hianyzo-lepes-gomb")).toHaveAttribute(
+      "href",
+      expect.stringContaining("/checkout?step=delivery"),
+    )
+    expect(screen.queryByTestId("nincs-fizetesi-mod")).toBeNull()
+  })
 
   it("with the switch: the shared orange button, aria-disabled, a click scrolls to the box, focuses it and says what to do, and starts no payment; ticking clears it", async () => {
     oldal(true)

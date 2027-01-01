@@ -50,4 +50,15 @@ describe("a kosár lekérése", () => {
       "+shipping_methods.data",
     )
   })
+
+  it("asked for as it stands now, it is read past the cache, and only then", async () => {
+    await retrieveCart("cart_1", undefined, { now: true })
+    await retrieveCart("cart_1")
+    const [now, kept] = sdk.client.fetch.mock.calls.map(
+      (call) => (call as unknown as [string, { cache: string }])[1],
+    )
+    expect(now.cache).toBe("no-store")
+    expect(now).not.toHaveProperty("next")
+    expect(kept.cache).toBe("force-cache")
+  })
 })
