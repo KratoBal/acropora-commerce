@@ -1581,7 +1581,7 @@ export const hu = {
     glsToList: "Keresés listában",
     foxpostLoading: "A Foxpost térképes kereső betöltése…",
     foxpostFrameTitle: "Foxpost térképes átvételipont-kereső",
-    foxpostToList: "Nem töltődik be a térkép? Keress listában.",
+    foxpostToList: "Inkább listából választanál?",
     listEmpty: "Keress irányítószámra vagy városra.",
     listNone: "Nem találtunk átvételi pontot. Próbáld irányítószámmal.",
     listFailed: "Nem sikerült betölteni a {provider} pontokat.",

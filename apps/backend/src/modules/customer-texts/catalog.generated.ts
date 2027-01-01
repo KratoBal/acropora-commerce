@@ -3700,8 +3700,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "checkoutShipping.foxpostToList",
     "group": "penztar",
-    "hu": "Nem töltődik be a térkép? Keress listában.",
-    "en": "The map does not load? Search in a list."
+    "hu": "Inkább listából választanál?",
+    "en": "Rather pick from a list?"
   },
   {
     "key": "checkoutShipping.listEmpty",
