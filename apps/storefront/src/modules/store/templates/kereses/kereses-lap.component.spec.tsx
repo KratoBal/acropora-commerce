@@ -142,16 +142,16 @@ describe("részleges találatok", () => {
     await lap()
     expect(kartyak("products-list")).toHaveLength(2)
     expect(kartyak("kereses-reszleges")).toHaveLength(3)
-    expect(
-      screen.getByTestId("kereses-reszleges-blokk").textContent,
-    ).toContain("Részleges találatok")
+    expect(screen.getByTestId("kereses-reszleges-blokk").textContent).toContain(
+      "Részleges találatok",
+    )
     expect(screen.getByTestId("kereses-talalatszam").textContent).toBe(
       "2 találat erre: „led” És 3 részleges találat.",
     )
     // one list for the shop, the full ones first
-    expect(
-      adat.listProductsWithSort.mock.calls[0][0].queryParams.id,
-    ).toEqual(IDS.slice(0, 5))
+    expect(adat.listProductsWithSort.mock.calls[0][0].queryParams.id).toEqual(
+      IDS.slice(0, 5),
+    )
   })
 
   it("csak részleges találatnál nem a nincs-találat lap áll", async () => {
@@ -167,9 +167,9 @@ describe("részleges találatok", () => {
   it("ár szerint csak a teljesek látszanak, kimondva, a rendező marad", async () => {
     reszleges(1, 3)
     await lap({ sortBy: "price_asc" })
-    expect(
-      adat.listProductsWithSort.mock.calls[0][0].queryParams.id,
-    ).toEqual(["p0"])
+    expect(adat.listProductsWithSort.mock.calls[0][0].queryParams.id).toEqual([
+      "p0",
+    ])
     expect(screen.queryByTestId("kereses-reszleges")).toBeNull()
     expect(screen.getByTestId("kereses-reszleges-ar").textContent).toContain(
       "A 3 részleges találat",
@@ -180,9 +180,9 @@ describe("részleges találatok", () => {
   it("ár szerint, teljes találat nélkül, a részlegesek rendeződnek", async () => {
     reszleges(0, 3)
     await lap({ sortBy: "price_asc" })
-    expect(
-      adat.listProductsWithSort.mock.calls[0][0].queryParams.id,
-    ).toEqual(IDS.slice(0, 3))
+    expect(adat.listProductsWithSort.mock.calls[0][0].queryParams.id).toEqual(
+      IDS.slice(0, 3),
+    )
     expect(screen.queryByTestId("kereses-reszleges-ar")).toBeNull()
     expect(kartyak("kereses-reszleges")).toHaveLength(3)
   })
