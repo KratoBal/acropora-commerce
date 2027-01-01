@@ -170,4 +170,32 @@ describe("a kezdőlap lenyíló menüje", () => {
     expect(link.getAttribute("href")).toBe("/hu/store")
     expect(screen.queryByTestId("kl-osszes-1")).toBeNull()
   })
+
+  it("a followed link in the panel closes it (the header stays mounted on navigation)", () => {
+    render(<KezdolapMenu pontok={PONTOK} />)
+    fireEvent.click(screen.getByTestId("kl-menu-gomb-0"))
+    expect(nyitva()).toBe(true)
+    fireEvent.click(screen.getByRole("link", { name: "SPS korallok" }))
+    expect(nyitva()).toBe(false)
+  })
+
+  it("with another header's look the points take its classes, and no card means no card column", () => {
+    render(
+      <KezdolapMenu
+        pontok={[{ ...PONTOK[0]!, kartya: null }, PONTOK[1]!]}
+        megjelenes={{ pont: "sajat-pont", nyitott: "sajat-nyitott" }}
+      />,
+    )
+    const gomb = screen.getByTestId("kl-menu-gomb-0")
+    expect(gomb.className).toContain("sajat-pont")
+    expect(gomb.className).not.toContain("sajat-nyitott")
+    expect(gomb.getAttribute("style")).toBeNull()
+    fireEvent.click(gomb)
+    expect(gomb.className).toContain("sajat-nyitott")
+    expect(screen.getByTestId("kl-menu-link-1").className).toContain(
+      "sajat-pont",
+    )
+    expect(screen.queryByTestId("kl-kartya-0")).toBeNull()
+    expect(panel().innerHTML).not.toContain("minmax(0,1fr)_320px")
+  })
 })

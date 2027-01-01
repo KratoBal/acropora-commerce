@@ -7,6 +7,7 @@ import { listNonEmptyRootCategories } from "@lib/data/categories"
 import { getRegion } from "@lib/data/regions"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { InfoSav } from "@modules/kezdolap/fejlec/info-sav"
+import { KezdolapMenu } from "@modules/kezdolap/fejlec/menu"
 import { menuPontok, pontCel } from "@modules/kezdolap/fejlec/menu-adat"
 import type { Szovegek } from "@modules/kezdolap/szovegek"
 import CartButton from "@modules/layout/components/cart-button"
@@ -22,8 +23,10 @@ const MENUPONT =
 /**
  * AZ A V2 NYITOOLDAL FEJLECE (card e9517f61; a mockup: `irany-A-v2`): a felso info-sav (a kezdolap sajat, szerkesztheto savja), a fo sor (logo, nagy kereso, Fiok, Kosar), alatta a
  * kek menusor. A menupontok a kezdolap menujenek adatabol jonnek (`menuPontok`: a valodi kategoriak, a szerkesztheto feliratok), tehat nincs kitalalt pont: a mockup "Ujrarendeles", "Akciok" es
- * "Segits valasztani" pontjainak ma nincs cel-oldala, ezert nem allnak ki (egy halott link rosszabb a hianyzonal). A `Termekeink` gomb a teljes katalogushoz visz; a lenyilo panel ebben a
- * korben nincs, a pontok a kategoria-lapokra mutatnak.
+ * "Segits valasztani" pontjainak ma nincs cel-oldala, ezert nem allnak ki (egy halott link rosszabb a hianyzonal). A `Termekeink` gomb a teljes katalogushoz visz.
+ *
+ * ASZTALIN A PONTOK LENYILNAK (Balazs, 2027-01-01, card af645b2b: "tegyetek vissza hogy lassuk"; ez felulirja a 2026-12-14-i "nem kell lenyilnia" dontest): az oktoberi terv panelje
+ * (`KezdolapMenu`), a sor kulseje valtozatlan. Telefonon a sor linkjei maradnak (ott a hamburger a menu). A minta-szoveges kartya nem all ki: a vevo nem lathat "Minta adat" cimket.
  *
  * Csak az uj, nem indexelt nyitooldalon all (`(uj-kezdolap)`), amig Balazs vagy Luca szava a `/`-t at nem kapcsolja.
  */
@@ -42,6 +45,9 @@ export default async function UjFejlec({
   const locale = localeOf(countryCode)
   const t = translator(locale)
   const kereso = s.szoveg("fejlec.kereso")
+  const asztaliPontok = pontok.map((pont) =>
+    pont.kartya?.minta ? { ...pont, kartya: null } : pont,
+  )
   // a telefonos panel ugyanazokat a pontokat es celokat kapja, mint a kategoria-sor (sima adat a kliens-komponensnek)
   const telefonPontok: TelefonMenuPont[] = pontok.map((pont) => ({
     felirat: pont.felirat,
@@ -161,7 +167,7 @@ export default async function UjFejlec({
           fokusz BEFELE rajzolodik (`overflow-x: auto` levagna a kulso kontúrt, barracuda 4. pont); az aktualis/ralepett pont alatt narancs csik csuszik be.
         */}
         <nav
-          className="border-b border-tk-line bg-tk-surface text-tk-ink"
+          className="relative border-b border-tk-line bg-tk-surface text-tk-ink"
           aria-label={t("header.mainMenu")}
           data-testid="uj-menusor"
         >
@@ -177,11 +183,20 @@ export default async function UjFejlec({
               <LocalizedClientLink
                 key={pont.felirat}
                 href={pontCel(pont)}
-                className={MENUPONT}
+                className={`${MENUPONT} small:hidden`}
               >
                 {pont.felirat}
               </LocalizedClientLink>
             ))}
+            <div
+              className="hidden shrink-0 self-stretch small:flex"
+              data-testid="uj-lenyilo-menu"
+            >
+              <KezdolapMenu
+                pontok={asztaliPontok}
+                megjelenes={{ pont: MENUPONT, nyitott: "after:scale-x-100" }}
+              />
+            </div>
           </div>
         </nav>
       </header>
