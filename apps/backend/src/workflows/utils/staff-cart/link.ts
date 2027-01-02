@@ -1,7 +1,7 @@
 import { MedusaError } from "@medusajs/framework/utils"
 
 import { isUsablePhone } from "../delivery-phone"
-import { LINK_DAYS } from "../order-payment/payment-link"
+import { linkExpiresAt } from "../order-payment/payment-link"
 import { openStaffLink, sealStaffLink, staffLinkHash } from "./token"
 
 /**
@@ -16,7 +16,7 @@ import { openStaffLink, sealStaffLink, staffLinkHash } from "./token"
  *   open   the postcode or the phone number the colleague took; then, and only
  *          then, the cart id, which the storefront keeps in its cart cookie.
  *
- * The link lives as long as a payment link (`LINK_DAYS`), and ends sooner when
+ * The link lives as long as a payment link (`linkExpiresAt`), and ends sooner when
  * the order is placed, a new link is sent, or ten wrong answers were given.
  */
 export const STAFF_CART_METADATA_KEY = "acropora_staff_cart"
@@ -25,7 +25,6 @@ export const STAFF_LINK_METADATA_KEY = "acropora_staff_link"
 /** Wrong postcode or phone answers a link survives; the attempt limit alone would leave a postcode guessable over six days. */
 export const STAFF_LINK_MAX_WRONG = 10
 
-const DAY_MS = 24 * 60 * 60 * 1000
 
 export type StaffLinkRecord = {
   /** SHA-256 of the token: the token itself is only in the customer's mail. */
@@ -176,7 +175,7 @@ export const changeStaffCartContact = async (
 
 /** A new link: its record replaces the earlier one's, so the earlier link stops opening. */
 export const newStaffLink = (cartId: string, sentBy: string, secret: string, now: Date): PreparedStaffLink => {
-  const expiresAt = new Date(now.getTime() + LINK_DAYS * DAY_MS)
+  const expiresAt = linkExpiresAt(now)
   const token = sealStaffLink({ cart_id: cartId, expires_at: expiresAt.getTime() }, secret)
   return {
     token,

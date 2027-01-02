@@ -1,3 +1,4 @@
+import { linkExpiresAt } from "../../order-payment/payment-link"
 import { MedusaError } from "@medusajs/framework/utils"
 
 import {
@@ -137,12 +138,12 @@ describe("viewing the link", () => {
     await expect(viewStaffLink(newer.token, ops, SECRET, now)).resolves.toBeDefined()
   })
 
-  it("lives six days", async () => {
+  it("lives to the end of the sixth day", async () => {
     const { token, ops } = world()
-    const at = (ms: number) => () => new Date(NOW.getTime() + ms)
-    const sixDays = 6 * 24 * 60 * 60 * 1000
-    await expect(viewStaffLink(token, ops, SECRET, at(sixDays))).resolves.toBeDefined()
-    expect(await codeOf(viewStaffLink(token, ops, SECRET, at(sixDays + 1)))).toBe(STAFF_LINK_CODES.expired)
+    const end = linkExpiresAt(NOW).getTime()
+    const at = (ms: number) => () => new Date(ms)
+    await expect(viewStaffLink(token, ops, SECRET, at(end))).resolves.toBeDefined()
+    expect(await codeOf(viewStaffLink(token, ops, SECRET, at(end + 1)))).toBe(STAFF_LINK_CODES.expired)
   })
 
   it("finds nothing for a forged token, and for a cart that is not a colleague's", async () => {

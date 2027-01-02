@@ -75,7 +75,7 @@ describe("sending the link", () => {
     const { deps, ops, written, mails, locked } = world()
     const answer = await sendStaffCartLink(cart, "os_user_1", ops, deps)
 
-    expect(answer).toEqual({ sent: true, expires_at: "2027-01-08T10:00:00.000Z", message: null })
+    expect(answer).toEqual({ sent: true, expires_at: "2027-01-08T22:59:59.999Z", message: null })
     expect(locked).toEqual([cart.id])
     const [mail] = mails
     expect(mail.to).toBe("Teszt.Vevo@example.com")
@@ -87,7 +87,7 @@ describe("sending the link", () => {
         key: STAFF_LINK_METADATA_KEY,
         value: {
           hash: staffLinkHash(token),
-          expires_at: "2027-01-08T10:00:00.000Z",
+          expires_at: "2027-01-08T22:59:59.999Z",
           sent_at: NOW.toISOString(),
           sent_by: "os_user_1",
           wrong: 0,
@@ -118,6 +118,14 @@ describe("sending the link", () => {
     await sendStaffCartLink({ ...cart, items: [line] }, "os_user_1", ops, deps)
     expect(mails[0].content.text).toContain("1 x Kitalált só:")
     expect(mails[0].content.text).not.toContain("(Kitalált só)")
+  })
+
+  it("names a link in the plain text and a button in the HTML mail", async () => {
+    const { deps, ops, mails } = world()
+    await sendStaffCartLink(cart, "os_user_1", ops, deps)
+    expect(mails[0].content.text).toContain("A lenti linken megnyithatod")
+    expect(mails[0].content.html).toContain("A lenti gombbal megnyithatod")
+    expect(mails[0].content.text).toContain("2027. január 8. végéig")
   })
 
   it.each([
