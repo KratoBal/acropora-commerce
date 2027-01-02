@@ -17,6 +17,8 @@ import { errorText } from "./error-text"
  *     amount asked for, no record changed (acrobot 85514): a live order's money goes on moving (a new refund, a capture, a call-off), and a
  *     mark on it opened two ways of paying the customer twice (barracuda 85511). Called off later, the next round marks it, and the mark says
  *     that this was told before: the money may have gone back by bank transfer since;
+ *   - a refund STILL WAITING at Stripe (card 2525e000), on any order: it is listed on the order for as long as it waits (`PENDING_REFUNDS_KEY`).
+ *     The shop's own record calls it done the moment Stripe took the request, and the customer has nothing yet;
  *   - a failed refund that money sent back by hand COVERS UP (`hidden` below), on a live or a called-off order: a note with `covered: true`,
  *     no amount asked for. The shop cannot tell whether that money made this failure good; a person looks in Stripe (card a8daad20);
  *   - more money, and no such refund: an error line for a person, nothing is written (acrobot 85488: the difference can have another cause);
@@ -30,11 +32,31 @@ import { errorText } from "./error-text"
 export const FAILED_REFUND_NOTES_KEY = "card_refunds_sent_back"
 
 /**
+ * On an order's metadata: the card refunds Stripe has taken but not sent yet. Mostly because its balance does not cover them: topping the
+ * balance up sends them. MONEY MUST NOT GO BY HAND MEANWHILE: a card refund can be stopped only in its first half hour or so, and the
+ * customer would have it twice (barracuda 89847). Nobody settles this list; the daily round empties it when the refund went or failed.
+ */
+export const PENDING_REFUNDS_KEY = "card_refunds_pending"
+
+export type PendingRefund = {
+  /** The key of the entry: a refund started in Stripe's dashboard has no record of the shop. */
+  stripe_id: string
+  refund_id: string | null
+  payment_id: string
+  amount: number
+  shared: boolean
+  /** When it was started, by Stripe. */
+  since: string
+  /** Stripe's own word for why it waits (`insufficient_funds`), when the answer has one. */
+  reason?: string
+}
+
+/**
  * How far back a refund is asked about. Stripe: a bank that cannot take a refund sends it back within "up to 30 days"
  * (docs.stripe.com/refunds, read 2026-12-29). A refund that first waits for money on an empty Stripe balance fails later than that (about 45
  * days by our own note, not re-read in the documentation), and an empty balance is a real case for a shop that has just opened: hence 90.
  * WHAT IS LOST BEYOND IT: a refund failing later than this is not noticed here, the order goes on reading as refunded; Stripe's own e-mail to
- * the account and its balance are then the only sign. A failure NOTED on a live order is looked at for as long as the note is there.
+ * the account and its balance are then the only sign. A failure NOTED on a live order is looked at for as long as the note is there, a refund listed as waiting for as long as it is listed.
  */
 export const FAILED_REFUND_LOOK_BACK_DAYS = 90
 
@@ -55,6 +77,8 @@ export type RefundedPayment = {
   refunds: ShopRefund[]
   /** The refunds of this payment that are noted on its order as failed. */
   noted: string[]
+  /** The refunds AT STRIPE that are listed on its order as waiting. */
+  waiting?: string[]
   /** The refunds AT STRIPE whose failure is on the order's mark and off the shop's records: their story is over. */
   writtenOff?: string[]
   /** The refunds AT STRIPE that are looked for first when several could be the missing one: `lookedForFirst`. */
@@ -118,6 +142,7 @@ export type FailedRefundOrder = {
   refunds: { id: string; amount: number }[]
   mark: unknown
   notes: FailedRefundNote[]
+  pending?: PendingRefund[]
 }
 
 export type StripeRefundFacts = {
@@ -125,6 +150,9 @@ export type StripeRefundFacts = {
   amount: number
   /** `failed` or `canceled` at Stripe: this money did not go. */
   failed: boolean
+  /** Taken by Stripe, not sent yet. */
+  pending?: boolean
+  reason?: string
   createdAt: number
   /** On a mixed cart's refund: the Medusa payment and the Medusa refund it belongs to. */
   payment: string | null
@@ -233,6 +261,36 @@ export const findFailedRefunds = (payment: RefundedPayment, stripe: StripeRefund
   return { failed, unexplained: more > NOTHING ? Math.round(more * 100) / 100 : 0, hidden }
 }
 
+/**
+ * This payment's refunds that wait at Stripe. On a mixed cart's intent only those that name the payment: one started in the dashboard names
+ * nobody, and is not put on either order (`nameless`, only logged: whoever started it there sees it there).
+ */
+export const findPendingRefunds = (payment: RefundedPayment, stripe: StripeRefundView): { pending: PendingRefund[]; nameless: StripeRefundFacts[] } => {
+  const waiting = stripe.refunds.filter((refund) => refund.pending && !refund.failed)
+  return {
+    pending: waiting
+      .filter((refund) => !payment.shared || refund.payment === payment.id)
+      .map((refund) => ({
+        stripe_id: refund.id,
+        refund_id: refund.record ?? payment.told?.[refund.id] ?? null,
+        payment_id: payment.id,
+        amount: refund.amount,
+        shared: payment.shared,
+        since: new Date(refund.createdAt).toISOString(),
+        ...(refund.reason ? { reason: refund.reason } : {}),
+      })),
+    nameless: payment.shared ? waiting.filter((refund) => !refund.payment) : [],
+  }
+}
+
+/** The order's list with this payment's part as Stripe has it now; the same array when nothing changed. */
+export const withPendingRefunds = (listed: readonly PendingRefund[], paymentId: string, now: readonly PendingRefund[]): readonly PendingRefund[] => {
+  const mine = listed.filter((row) => row.payment_id === paymentId)
+  const key = (row: PendingRefund) => `${row.stripe_id} ${row.amount} ${row.reason ?? ""}`
+  const same = mine.length === now.length && now.every((row) => mine.some((old) => key(old) === key(row)))
+  return same ? listed : [...listed.filter((row) => row.payment_id !== paymentId), ...now]
+}
+
 const listOf = (mark: unknown): string[] => {
   const listed = (mark as { failed_refunds?: unknown } | null | undefined)?.failed_refunds
   return Array.isArray(listed) ? listed : []
@@ -297,14 +355,14 @@ export const markWithFailedRefund = (order: FailedRefundOrder, refund: FailedRef
 }
 
 export type FailedRefundOperations = {
-  /** The card payments with a refund made since then, and those with a failure noted on their order. */
+  /** The card payments with a refund made since then, and those with a failure noted or a refund listed as waiting on their order. */
   refundedSince(since: Date): Promise<RefundedPayment[]>
   load(paymentId: string): Promise<RefundedPayment | null>
   atStripe(payment: RefundedPayment): Promise<StripeRefundView>
   underPaymentLock<T>(orderId: string, job: () => Promise<T>): Promise<T>
   loadOrder(orderId: string): Promise<FailedRefundOrder | null>
   /** Writes the given ones on the order, in one write. */
-  writeOrder(orderId: string, data: { mark?: HandRefundMark; notes?: FailedRefundNote[] }): Promise<void>
+  writeOrder(orderId: string, data: { mark?: HandRefundMark; notes?: FailedRefundNote[]; pending?: readonly PendingRefund[] }): Promise<void>
   /** The shop's refund record stops counting; can be repeated after a half-done one. */
   writeOff(payment: RefundedPayment, refund: FailedRefund): Promise<void>
   logError(message: string): void
@@ -322,6 +380,8 @@ export type FailedRefundReport = {
   noted: FailedRefundRow[]
   /** Newly noted as covered up by money sent back by hand, the order live or called off. */
   covered: FailedRefundRow[]
+  /** Newly listed as waiting at Stripe. */
+  pending: FailedRefundRow[]
   /** Stripe has more money than the shop knows of, and no failed refund explains it. */
   unexplained: FailedRefundRow[]
   /** Found, but the shop could not write it; the next round tries again. */
@@ -329,17 +389,43 @@ export type FailedRefundReport = {
 }
 
 /** What a finding puts on its order, in writes the next round can finish. `write: false` tells the same without any of them. */
-const putOnOrder = async (ops: FailedRefundOperations, payment: RefundedPayment, found: FailedRefundFinding, write: boolean, now: Date) => {
-  const done = { marked: [] as FailedRefund[], noted: [] as FailedRefund[], covered: [] as FailedRefund[], twice: [] as FailedRefundNote[] }
+const putOnOrder = async (
+  ops: FailedRefundOperations,
+  payment: RefundedPayment,
+  found: FailedRefundFinding,
+  waiting: PendingRefund[],
+  write: boolean,
+  now: Date
+) => {
+  const done = {
+    marked: [] as FailedRefund[],
+    noted: [] as FailedRefund[],
+    covered: [] as FailedRefund[],
+    twice: [] as FailedRefundNote[],
+    pending: [] as PendingRefund[],
+  }
   const order = await ops.loadOrder(payment.orderId)
   if (!order) return done
+
+  const listed = order.pending ?? []
+  const pending = withPendingRefunds(listed, payment.id, waiting)
+  done.pending = waiting.filter((refund) => !listed.some((row) => row.stripe_id === refund.stripe_id))
+  /*
+    WITH THE FIRST WRITE, whichever it is: a refund that failed since must not stand on the order as waiting ("do not send it by hand") and as
+    failed ("send it by hand") at once, and a round cut in half would leave it so.
+  */
+  let listWritten = pending === listed
+  const put = async (data: { mark?: HandRefundMark; notes?: FailedRefundNote[] }) => {
+    if (!data.mark && !data.notes && listWritten) return
+    await ops.writeOrder(payment.orderId, { ...data, ...(listWritten ? {} : { pending }) })
+    listWritten = true
+  }
 
   for (const refund of found.failed) {
     const others = order.notes.filter((note) => note.refund_id !== refund.refundId)
     if (order.calledOff) {
       const mark = markWithFailedRefund(order, refund, now)
-      if (write && (mark || others.length < order.notes.length))
-        await ops.writeOrder(payment.orderId, { ...(mark ? { mark } : {}), ...(others.length < order.notes.length ? { notes: others } : {}) })
+      if (write) await put({ ...(mark ? { mark } : {}), ...(others.length < order.notes.length ? { notes: others } : {}) })
       if (write) await ops.writeOff(payment, refund)
       order.mark = mark ?? order.mark
       order.notes = others
@@ -381,7 +467,7 @@ const putOnOrder = async (ops: FailedRefundOperations, payment: RefundedPayment,
   })
   const notes = [...rest, ...standing]
   const same = notes.length === order.notes.length && notes.every((row) => order.notes.includes(row))
-  if (write && !same) await ops.writeOrder(payment.orderId, { notes })
+  if (write) await put(same ? {} : { notes })
   return done
 }
 
@@ -424,7 +510,12 @@ export const checkFailedRefunds = async (
   { write, now = new Date() }: { write: boolean; now?: Date }
 ): Promise<FailedRefundReport> => {
   const payments = await ops.refundedSince(new Date(now.getTime() - FAILED_REFUND_LOOK_BACK_DAYS * 24 * 60 * 60 * 1000))
-  const report: FailedRefundReport = { payments: payments.length, unseen: [], marked: [], noted: [], covered: [], unexplained: [], notWritten: [] }
+  const report: FailedRefundReport = { payments: payments.length, unseen: [], marked: [], noted: [], covered: [], pending: [], unexplained: [], notWritten: [] }
+  const look = async (payment: RefundedPayment) => {
+    const view = await ops.atStripe(payment)
+    return { found: findFailedRefunds(payment, view), ...findPendingRefunds(payment, view) }
+  }
+  const namelessTold = new Set<string>()
 
   let silent = 0
   for (const payment of payments) {
@@ -433,8 +524,18 @@ export const checkFailedRefunds = async (
       continue
     }
     let found: FailedRefundFinding
+    let pending: PendingRefund[]
     try {
-      found = findFailedRefunds(payment, await ops.atStripe(payment))
+      const seen = await look(payment)
+      ;({ found, pending } = seen)
+      for (const refund of seen.nameless) {
+        // both orders of a mixed cart ask about the same intent
+        if (namelessTold.has(refund.id)) continue
+        namelessTold.add(refund.id)
+        ops.logError(
+          `Payment ${payment.intentId}: a refund of ${refund.amount} started at Stripe (${refund.id}) has not gone out yet, and it does not say which order of the mixed cart it belongs to`
+        )
+      }
       silent = 0
     } catch (error) {
       silent += 1
@@ -444,16 +545,17 @@ export const checkFailedRefunds = async (
     }
 
     const row = (amount: number) => ({ orderId: payment.orderId, paymentId: payment.id, amount })
-    if (found.failed.length || found.hidden.length || payment.noted.length) {
+    if (found.failed.length || found.hidden.length || payment.noted.length || pending.length || payment.waiting?.length) {
       try {
         // read again inside the lock, the payment and the order both: a refund, a call-off or a hand settlement may have run since
-        const { marked, noted, covered, twice } = write
+        const { marked, noted, covered, twice, pending: newlyPending } = write
           ? await ops.underPaymentLock(payment.orderId, async () => {
               const fresh = await ops.load(payment.id)
-              if (!fresh) return { marked: [], noted: [], covered: [], twice: [] }
-              return putOnOrder(ops, fresh, findFailedRefunds(fresh, await ops.atStripe(fresh)), true, now)
+              if (!fresh) return { marked: [], noted: [], covered: [], twice: [], pending: [] }
+              const seen = await look(fresh)
+              return putOnOrder(ops, fresh, seen.found, seen.pending, true, now)
             })
-          : await putOnOrder(ops, payment, found, false, now)
+          : await putOnOrder(ops, payment, found, pending, false, now)
         const names = (refunds: FailedRefund[]) => refunds.map((refund) => refund.stripeId).join(", ")
         if (marked.length) {
           report.marked.push(row(total(marked)))
@@ -476,13 +578,22 @@ export const checkFailedRefunds = async (
               `Order ${payment.orderId}: the bank sent a refund back (${names(covered)}), and money sent back by hand covers it up; the shop cannot tell what that was for. It is noted for the OS: look in Stripe whether the customer has it`
             )
         }
+        if (newlyPending.length) {
+          report.pending.push(row(total(newlyPending)))
+          if (write)
+            ops.logError(
+              `Order ${payment.orderId}: a refund of ${total(newlyPending)} has not gone out at Stripe yet (${newlyPending.map((refund) => refund.stripe_id).join(", ")}); its balance probably does not cover it. Top the balance up; do NOT send the money by hand, the customer would have it twice`
+            )
+        }
         if (write && twice.length)
           ops.logError(
             `Order ${payment.orderId}: a person settled a refund the bank had sent back (${twice.map((note) => note.stripe_id).join(", ")}), and Stripe shows the money gone back too; if it also went by bank transfer, the customer has it twice`
           )
       } catch (error) {
         report.notWritten.push(row(total(found.failed)))
-        ops.logError(`Order ${payment.orderId}: a failed refund of ${total(found.failed)} could not be written on it (${errorText(error)}); the next round tries again`)
+        ops.logError(
+          `Order ${payment.orderId}: what Stripe says of its refunds (failed: ${total(found.failed)}, waiting: ${total(pending)}) could not be written on it (${errorText(error)}); the next round tries again`
+        )
       }
     }
 
@@ -498,6 +609,6 @@ export const checkFailedRefunds = async (
 
 /** The round in one line; `null` when there is nothing to say. */
 export const failedRefundSummary = (report: FailedRefundReport): string | null =>
-  report.unseen.length || report.marked.length || report.noted.length || report.covered.length || report.unexplained.length || report.notWritten.length
-    ? `Failed refunds: ${report.payments} refunded card payments, NOT SEEN at Stripe ${report.unseen.length}, marked ${report.marked.length}, noted on a live order ${report.noted.length}, noted as covered up ${report.covered.length}, unexplained difference ${report.unexplained.length}, could not be written ${report.notWritten.length}`
+  report.unseen.length || report.marked.length || report.noted.length || report.covered.length || report.pending.length || report.unexplained.length || report.notWritten.length
+    ? `Failed refunds: ${report.payments} refunded card payments, NOT SEEN at Stripe ${report.unseen.length}, marked ${report.marked.length}, noted on a live order ${report.noted.length}, noted as covered up ${report.covered.length}, waiting at Stripe ${report.pending.length}, unexplained difference ${report.unexplained.length}, could not be written ${report.notWritten.length}`
     : null

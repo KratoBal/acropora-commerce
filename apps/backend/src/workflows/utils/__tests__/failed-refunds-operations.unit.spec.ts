@@ -49,7 +49,7 @@ describe("Stripe's answer", () => {
       taken: 33490,
       released: 0,
       refunded: 0,
-      refunds: [{ id: "re_a", amount: 33490, failed: true, createdAt: 1798535774000, payment: null, record: null }],
+      refunds: [{ id: "re_a", amount: 33490, failed: true, pending: false, createdAt: 1798535774000, payment: null, record: null }],
     })
   })
 
@@ -64,6 +64,20 @@ describe("Stripe's answer", () => {
     const body = structuredClone(FAILED_1051)
     body.latest_charge.refunds.data[0].status = "canceled"
     expect(stripeRefundView(body, "pay_1", false).refunds[0].failed).toBe(true)
+  })
+
+  // RED when: a waiting refund is read as one that went; Stripe's word for the reason is lost, or made up
+  it("a refund that waits is told apart from one that went or failed, with the reason if there is one", () => {
+    const facts = (over: object) => {
+      const body = structuredClone(FAILED_1051)
+      Object.assign(body.latest_charge.refunds.data[0], over)
+      return stripeRefundView(body, "pay_1", false).refunds[0]
+    }
+    expect(facts({ status: "pending", pending_reason: "insufficient_funds" })).toMatchObject({ failed: false, pending: true, reason: "insufficient_funds" })
+    expect(facts({ status: "requires_action" })).toMatchObject({ failed: false, pending: true })
+    expect(facts({ status: "pending" })).not.toHaveProperty("reason")
+    expect(facts({ status: "succeeded" })).toMatchObject({ failed: false, pending: false })
+    expect(facts({})).toMatchObject({ failed: true, pending: false })
   })
 
   it("on a mixed cart's intent: this payment's own part, and the names on the refund", () => {
@@ -87,6 +101,7 @@ describe("Stripe's answer", () => {
 describe("the shop's side", () => {
   const steps: any[] = []
   const NOTE = { refund_id: "ref_1", stripe_id: "re_1", payment_id: "pay_1", amount: 3000, shared: false, at: "2026-12-29T03:50:00.000Z" }
+  const WAITS = { stripe_id: "re_w", refund_id: null, payment_id: "pay_1", amount: 100, shared: false, since: "2026-12-28T10:00:00.000Z" }
   const rows: Record<string, any[]> = {
     refund: [{ id: "ref_1", payment_id: "pay_1" }, { id: "ref_2", payment_id: "pay_1" }],
     payment: [
@@ -101,12 +116,12 @@ describe("the shop's side", () => {
         ],
       },
     ],
-    payment_collection: [{ id: "col_1", order: { id: "order_1", metadata: { card_refunds_sent_back: [NOTE], [GIVEN_BACK_METADATA_KEY]: { captured_unrefunded: 700, settled_at: "t", failed_at_stripe: { ref_gone: "re_gone", ref_2: "re_half" } } } }, payments: [{ refunds: [{ id: "ref_1", amount: 3000 }, { id: "ref_2", amount: 500 }] }] }],
+    payment_collection: [{ id: "col_1", order: { id: "order_1", metadata: { card_refunds_sent_back: [NOTE], card_refunds_pending: [WAITS, { ...WAITS, stripe_id: "re_else", payment_id: "pay_2" }], [GIVEN_BACK_METADATA_KEY]: { captured_unrefunded: 700, settled_at: "t", failed_at_stripe: { ref_gone: "re_gone", ref_2: "re_half" } } } }, payments: [{ refunds: [{ id: "ref_1", amount: 3000 }, { id: "ref_2", amount: 500 }] }] }],
     order: [
       {
         id: "order_1",
         status: "pending",
-        metadata: { other: "stays", card_refunds_sent_back: [NOTE], [GIVEN_BACK_METADATA_KEY]: { captured_unrefunded: 1 } },
+        metadata: { other: "stays", card_refunds_sent_back: [NOTE], card_refunds_pending: [WAITS], [GIVEN_BACK_METADATA_KEY]: { captured_unrefunded: 1 } },
         payment_collections: [
           { payments: [{ captures: [{ amount: 5000 }], refunds: [{ id: "ref_1", amount: 3000 }] }] },
           { payments: [{ captures: [{ amount: 200 }], refunds: [] }] },
@@ -122,7 +137,9 @@ describe("the shop's side", () => {
         [ContainerRegistrationKeys.PG_CONNECTION]: {
           raw: async (sql: string, bindings: unknown[]) => {
             asked.push({ sql, bindings })
-            return { rows: [{ id: "order_9", display_id: "7", metadata: { card_refunds_sent_back: [{ ...NOTE, payment_id: "pay_9" }] } }] }
+            const old = { card_refunds_sent_back: [{ ...NOTE, payment_id: "pay_9" }], card_refunds_pending: [{ ...WAITS, payment_id: "pay_8" }] }
+            const key = bindings[0] as keyof typeof old
+            return { rows: [{ id: "order_9", display_id: "7", metadata: { [key]: old[key] } }] }
           },
         },
         [ORDER_BUSINESS_STATUS_MODULE]: { listOrderBusinessStatusModels: async () => (business ? [{ status: business }] : []) },
@@ -168,6 +185,7 @@ describe("the shop's side", () => {
           { id: "ref_2", amount: 500, createdAt: Date.parse("2026-12-29T11:00:00Z") },
         ],
         noted: ["ref_1"],
+        waiting: ["re_w"],
         writtenOff: ["re_gone"],
         first: ["re_gone", "re_half"],
         told: { re_1: "ref_1", re_gone: "ref_gone", re_half: "ref_2" },
@@ -175,8 +193,8 @@ describe("the shop's side", () => {
       },
     ])
     expect(asked[0].filters).toEqual({ created_at: { $gte: since } })
-    // the noted failure of another order too, however old its refund is
-    expect(asked[2].filters).toEqual({ id: ["pay_1", "pay_9"], provider_id: "pp_stripe_stripe" })
+    // the noted failure and the waiting refund of another order too, however old its refund is
+    expect(asked[3].filters).toEqual({ id: ["pay_1", "pay_9", "pay_8"], provider_id: "pp_stripe_stripe" })
   })
 
   it("reads the order as it stands: all of its money, its mark and notes, and whether it was called off", async () => {
@@ -187,6 +205,7 @@ describe("the shop's side", () => {
       refunds: [{ id: "ref_1", amount: 3000 }],
       mark: { captured_unrefunded: 1 },
       notes: [NOTE],
+      pending: [WAITS],
     })
     business = "closed_unsuccessfully"
     expect((await read())!.calledOff).toBe(true)
@@ -200,9 +219,11 @@ describe("the shop's side", () => {
     const { writeOrder } = failedRefundOperations(container)
     await writeOrder("order_1", { mark: { captured_unrefunded: 3000 } })
     await writeOrder("order_1", { notes: [] })
+    await writeOrder("order_1", { pending: [] })
     expect(steps).toEqual([
       ["order", [{ id: "order_1", metadata: { [GIVEN_BACK_METADATA_KEY]: { captured_unrefunded: 3000 } } }]],
       ["order", [{ id: "order_1", metadata: { card_refunds_sent_back: [] } }]],
+      ["order", [{ id: "order_1", metadata: { card_refunds_pending: [] } }]],
     ])
   })
 

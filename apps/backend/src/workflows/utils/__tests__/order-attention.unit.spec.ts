@@ -1,5 +1,5 @@
 import { type AttentionOperations, attentionOperations, computeAttention } from "../order-attention"
-import { CLOSED_LOOK_BACK_DAYS } from "../order-attention"
+import { CLOSED_LOOK_BACK_DAYS, PENDING_REFUND_ALERT_AFTER_MINUTES } from "../order-attention"
 import { ALERT_AFTER_MINUTES } from "../pickup-retry"
 
 /**
@@ -19,6 +19,7 @@ const ops = (parts: Partial<AttentionOperations>): AttentionOperations => ({
   orderOfCart: async () => null,
   closedWithLivePickup: async () => [],
   failedRefunds: async () => [],
+  pendingRefunds: async () => [],
   ...parts,
 })
 
@@ -83,6 +84,38 @@ describe("the attention list", () => {
       parent_canceled: false,
       card_refund: { amount: 3000, stripe_refund_id: "re_a", shared: false, refund_id: "a", covered: undefined },
     })
+  })
+
+  // card 2525e000, acrobot 89849. RED when: a refund that waits is listed on its first day, or not on its second; or without what the OS says of it
+  it("lists a card refund that waits at Stripe from its second day on", async () => {
+    const refund = (id: string, minutes: number) => ({
+      stripe_id: id,
+      refund_id: null,
+      payment_id: "pay_1",
+      amount: 3000,
+      shared: false,
+      since: minutesAgo(minutes).toISOString(),
+      reason: "insufficient_funds",
+    })
+    expect(PENDING_REFUND_ALERT_AFTER_MINUTES).toBe(1440)
+    const items = await computeAttention(
+      ops({ pendingRefunds: async () => [{ order_id: "order_1", display_id: 57, pending: [refund("re_new", 1439), refund("re_old", 1440)] }] }),
+      NOW
+    )
+    expect(items).toEqual([
+      {
+        kind: "card_refund_pending",
+        order_id: "order_1",
+        display_id: 57,
+        parent_cart_id: null,
+        pickup_cart_id: null,
+        since: minutesAgo(1440).toISOString(),
+        minutes: 1440,
+        retry_stopped: null,
+        parent_canceled: false,
+        pending_refund: { amount: 3000, stripe_refund_id: "re_old", shared: false, refund_id: null, reason: "insufficient_funds" },
+      },
+    ])
   })
 
   it("says that the shipped order of a listed entry is called off", async () => {
@@ -162,7 +195,7 @@ describe("the attention list", () => {
   })
 
   it("is a read: the operations offer no way to write", () => {
-    expect(Object.keys(ops({})).sort()).toEqual(["closedWithLivePickup", "failedRefunds", "orderOfCart", "stuckPickups"])
+    expect(Object.keys(ops({})).sort()).toEqual(["closedWithLivePickup", "failedRefunds", "orderOfCart", "pendingRefunds", "stuckPickups"])
   })
 })
 

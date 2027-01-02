@@ -11,10 +11,12 @@ import {
   lookedForFirst,
   toldPairs,
   writtenOffAtStripe,
+  findPendingRefunds,
   type FailedRefund,
   type FailedRefundNote,
   type FailedRefundOperations,
   type FailedRefundOrder,
+  type PendingRefund,
   type RefundedPayment,
   type StripeRefundFacts,
   type StripeRefundView,
@@ -286,6 +288,7 @@ describe("the round", () => {
     const payments = new Map((over.payments ?? [payment()]).map((row) => [row.id, structuredClone(row)]))
     const marks: Record<string, any> = {}
     const notes: Record<string, any[]> = {}
+    const pending: Record<string, PendingRefund[]> = {}
     const order = { live: !!over.live }
     const steps: string[] = []
     const errors: string[] = []
@@ -304,6 +307,7 @@ describe("the round", () => {
       told: toldPairs(marks[row.orderId], notes[row.orderId] ?? []),
       handSettled: row.handSettled + handSettledAmount(marks[row.orderId]),
       noted: (notes[row.orderId] ?? []).filter((note) => note.payment_id === row.id).map((note) => note.refund_id),
+      waiting: (pending[row.orderId] ?? []).filter((one) => one.payment_id === row.id).map((one) => one.stripe_id),
     })
     const ops: FailedRefundOperations = {
       refundedSince: async (from) => {
@@ -333,12 +337,14 @@ describe("the round", () => {
           refunds,
           mark: marks[orderId],
           notes: notes[orderId] ?? [],
+          pending: pending[orderId] ?? [],
         })
       },
       writeOrder: async (orderId, data) => {
         if (data.mark) stop("mark")
         if (data.mark) marks[orderId] = data.mark
         if (data.notes) notes[orderId] = data.notes
+        if (data.pending) pending[orderId] = [...data.pending]
         steps.push(Object.keys(data).join("+"))
       },
       writeOff: async (row, failed) => {
@@ -350,7 +356,7 @@ describe("the round", () => {
       },
       logError: (message) => void errors.push(message),
     }
-    return { ops, marks, notes, order, steps, errors, asked, payments, since: () => since }
+    return { ops, marks, notes, pending, order, steps, errors, asked, payments, since: () => since }
   }
 
   it("marks the order, then writes the record off, under the order's payment lock; the next round has nothing to do", async () => {
@@ -373,6 +379,86 @@ describe("the round", () => {
     w.marks.order_1.settled_at = "t"
     await checkFailedRefunds(w.ops, { write: true })
     expect(w.marks.order_1.settled_at).toBe("t")
+  })
+
+  /*
+    A REFUND STILL WAITING AT STRIPE (card 2525e000). RED when: nobody is told that the customer has nothing yet; the sign stays after the money
+    went; one that failed stands on the order as waiting too ("do not send it by hand") beside the mark that asks for it by hand; an order is
+    written every night for nothing; the other order of a mixed cart is given a refund that is not known to be its own.
+  */
+  describe("a refund that waits at Stripe", () => {
+    const waits = (over: Partial<StripeRefundFacts> = {}) => refund({ failed: false, pending: true, ...over })
+    const WAITING = { stripe_id: "re_1", refund_id: null, payment_id: "pay_1", amount: 33490, shared: false, since: new Date(1000).toISOString() }
+    const waitingWorld = (live: boolean) => {
+      const views: Record<string, StripeRefundView | null> = { pay_1: stripe({ refunded: 33490, refunds: [waits({ reason: "insufficient_funds" })] }) }
+      return { ...world({ views, live }), views }
+    }
+
+    it.each([true, false])("is listed on its order once, and taken off when it went (live order: %s)", async (live) => {
+      const w = waitingWorld(live)
+      const report = await checkFailedRefunds(w.ops, { write: true })
+      expect(w.pending.order_1).toEqual([{ ...WAITING, reason: "insufficient_funds" }])
+      expect(w.steps).toEqual(["lock order_1", "pending", "unlock"])
+      expect(report).toMatchObject({ pending: [{ orderId: "order_1", paymentId: "pay_1", amount: 33490 }], marked: [], noted: [] })
+      expect(failedRefundSummary(report)).toContain("waiting at Stripe 1")
+      expect(w.errors.join()).toContain("do NOT send the money by hand")
+
+      const next = await checkFailedRefunds(w.ops, { write: true })
+      expect(next.pending).toEqual([])
+      expect(w.errors).toHaveLength(1)
+      expect(w.steps.filter((step) => step === "pending")).toHaveLength(1)
+
+      w.views.pay_1 = null
+      await checkFailedRefunds(w.ops, { write: true })
+      expect(w.pending.order_1).toHaveLength(1)
+
+      w.views.pay_1 = stripe({ refunded: 33490, refunds: [refund({ failed: false })] })
+      await checkFailedRefunds(w.ops, { write: true })
+      expect(w.pending.order_1).toEqual([])
+    })
+
+    it.each([true, false])("failed since: the sign goes in the same write that says so (live order: %s)", async (live) => {
+      const w = waitingWorld(live)
+      await checkFailedRefunds(w.ops, { write: true })
+      w.steps.length = 0
+      w.views.pay_1 = stripe()
+      await checkFailedRefunds(w.ops, { write: true })
+      expect(w.pending.order_1).toEqual([])
+      expect(w.steps).toEqual(live ? ["lock order_1", "notes+pending", "unlock"] : ["lock order_1", "mark+pending", "writeOff", "unlock"])
+    })
+
+    it("read-only: says it, writes nothing", async () => {
+      const w = waitingWorld(true)
+      expect((await checkFailedRefunds(w.ops, { write: false })).pending).toHaveLength(1)
+      expect([w.steps, w.errors, w.pending]).toEqual([[], [], {}])
+    })
+
+    it("leaves the sign of the order's other payment alone", async () => {
+      const w = waitingWorld(true)
+      const other = { ...WAITING, stripe_id: "re_other", payment_id: "pay_other" }
+      w.pending.order_1 = [other]
+      await checkFailedRefunds(w.ops, { write: true })
+      expect(w.pending.order_1).toEqual([other, { ...WAITING, reason: "insufficient_funds" }])
+    })
+
+    it("on a mixed cart: each order its own, and one that names nobody on neither, only logged, once", async () => {
+      const rows = [1, 2].map((n) => payment({ id: `pay_${n}`, orderId: `order_${n}`, shared: true, outstanding: 1000, refunds: [] }))
+      const view = stripe({
+        taken: 1000,
+        refunded: 700,
+        refunds: [waits({ id: "re_own", amount: 400, payment: "pay_1", record: "ref_9" }), waits({ id: "re_nobody", amount: 300 })],
+      })
+      const w = world({ payments: rows, views: { pay_1: view, pay_2: view }, live: true })
+      await checkFailedRefunds(w.ops, { write: true })
+      expect(w.pending).toEqual({ order_1: [{ ...WAITING, stripe_id: "re_own", refund_id: "ref_9", amount: 400, shared: true }] })
+      expect(w.errors.filter((line) => line.includes("re_nobody"))).toHaveLength(1)
+      expect(w.errors.find((line) => line.includes("re_nobody"))).toContain("pi_1")
+    })
+
+    it("one that failed is not waiting, and the record told before is kept", () => {
+      const facts = stripe({ refunds: [waits({ failed: true }), waits({ id: "re_2" })] })
+      expect(findPendingRefunds(payment({ told: { re_2: "ref_2" } }), facts).pending).toEqual([{ ...WAITING, stripe_id: "re_2", refund_id: "ref_2" }])
+    })
   })
 
   it("read-only: says what it would mark, writes nothing, takes no lock", async () => {

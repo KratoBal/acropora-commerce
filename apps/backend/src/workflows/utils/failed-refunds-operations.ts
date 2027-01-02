@@ -8,6 +8,7 @@ import { isCalledOff } from "./called-off"
 import { GIVEN_BACK_METADATA_KEY } from "./cancel-on-unsuccessful-close"
 import {
   FAILED_REFUND_NOTES_KEY,
+  PENDING_REFUNDS_KEY,
   lookedForFirst,
   toldPairs,
   reopenNote,
@@ -17,6 +18,7 @@ import {
   type FailedRefundOperations,
   type RefundedPayment,
   type NoteRef,
+  type PendingRefund,
   type SettleNoteInput,
   type StripeRefundView,
 } from "./failed-refunds"
@@ -48,6 +50,9 @@ export const stripeRefundView = (body: any, paymentId: string, shared: boolean):
       id: String(refund.id),
       amount: unit(refund.amount),
       failed: refund.status === "failed" || refund.status === "canceled",
+      // `requires_action`: the customer has something to do first; the money did not go either
+      pending: refund.status === "pending" || refund.status === "requires_action",
+      ...(typeof refund.pending_reason === "string" ? { reason: refund.pending_reason } : {}),
       createdAt: Number(refund.created) * 1000,
       payment: refund.metadata?.[REFUND_PAYMENT_KEY] ?? null,
       record: refund.metadata?.[REFUND_RECORD_KEY] ?? null,
@@ -66,16 +71,31 @@ type RefundRecords = {
 export const failedRefundNotesOf = (metadata: Record<string, unknown> | null | undefined): FailedRefundNote[] =>
   Array.isArray(metadata?.[FAILED_REFUND_NOTES_KEY]) ? (metadata[FAILED_REFUND_NOTES_KEY] as FailedRefundNote[]) : []
 
+/** The refunds listed on an order's metadata as waiting at Stripe. */
+export const pendingRefundsOf = (metadata: Record<string, unknown> | null | undefined): PendingRefund[] =>
+  Array.isArray(metadata?.[PENDING_REFUNDS_KEY]) ? (metadata[PENDING_REFUNDS_KEY] as PendingRefund[]) : []
+
 type Sql = { raw(sql: string, bindings: unknown[]): Promise<{ rows: any[] }> }
 
-/** The orders with a failure noted, whatever their age. */
-export const ordersWithFailedRefundNotes = async (container: MedusaContainer) => {
+const ordersWithList = async (container: MedusaContainer, key: string) => {
   const { rows } = await (container.resolve(ContainerRegistrationKeys.PG_CONNECTION) as unknown as Sql).raw(
     `SELECT id, display_id, metadata FROM "order" WHERE deleted_at IS NULL AND jsonb_typeof(metadata->?) = 'array' AND metadata->? <> '[]'::jsonb`,
-    [FAILED_REFUND_NOTES_KEY, FAILED_REFUND_NOTES_KEY]
+    [key, key]
   )
-  return rows.map((row) => ({ order_id: String(row.id), display_id: row.display_id == null ? null : Number(row.display_id), notes: failedRefundNotesOf(row.metadata) }))
+  return rows.map((row) => ({
+    order_id: String(row.id),
+    display_id: row.display_id == null ? null : Number(row.display_id),
+    metadata: row.metadata as Record<string, unknown>,
+  }))
 }
+
+/** The orders with a failure noted, whatever their age. */
+export const ordersWithFailedRefundNotes = async (container: MedusaContainer) =>
+  (await ordersWithList(container, FAILED_REFUND_NOTES_KEY)).map(({ metadata, ...order }) => ({ ...order, notes: failedRefundNotesOf(metadata) }))
+
+/** The orders with a refund listed as waiting at Stripe, whatever their age. */
+export const ordersWithPendingRefunds = async (container: MedusaContainer) =>
+  (await ordersWithList(container, PENDING_REFUNDS_KEY)).map(({ metadata, ...order }) => ({ ...order, pending: pendingRefundsOf(metadata) }))
 
 /** The Medusa side of `checkFailedRefunds`. */
 export const failedRefundOperations = (container: MedusaContainer): FailedRefundOperations => {
@@ -114,6 +134,9 @@ export const failedRefundOperations = (container: MedusaContainer): FailedRefund
             .filter(Boolean)
             .map((refund: any) => ({ id: refund.id, amount: Number(refund.amount), createdAt: new Date(refund.created_at).getTime() })),
           noted: notes.filter((note) => note.payment_id === payment.id).map((note) => note.refund_id),
+          waiting: pendingRefundsOf(order?.metadata)
+            .filter((row) => row.payment_id === payment.id)
+            .map((row) => row.stripe_id),
           writtenOff: writtenOffAtStripe(mark, (payment.refunds ?? []).filter(Boolean)),
           first: lookedForFirst(mark, notes),
           told: toldPairs(mark, notes),
@@ -127,7 +150,9 @@ export const failedRefundOperations = (container: MedusaContainer): FailedRefund
     refundedSince: async (since) => {
       const { data } = await query.graph({ entity: "refund", filters: { created_at: { $gte: since } } as any, fields: ["id", "payment_id"] })
       const noted = (await ordersWithFailedRefundNotes(container)).flatMap((order) => order.notes.map((note) => note.payment_id))
-      return paymentsOf([...new Set([...data.map((refund: any) => refund.payment_id as string), ...noted])])
+      // one listed as waiting too, however old: nobody else takes it off the order (barracuda 89847)
+      const waiting = (await ordersWithPendingRefunds(container)).flatMap((order) => order.pending.map((row) => row.payment_id))
+      return paymentsOf([...new Set([...data.map((refund: any) => refund.payment_id as string), ...noted, ...waiting])])
     },
 
     load: async (paymentId) => (await paymentsOf([paymentId]))[0] ?? null,
@@ -169,12 +194,17 @@ export const failedRefundOperations = (container: MedusaContainer): FailedRefund
         ),
         mark: order.metadata?.[GIVEN_BACK_METADATA_KEY],
         notes: failedRefundNotesOf(order.metadata),
+        pending: pendingRefundsOf(order.metadata),
       }
     },
 
     // only these keys go in: the order module merges them with the others
-    writeOrder: async (orderId, { mark, notes }) => {
-      const metadata = { ...(mark ? { [GIVEN_BACK_METADATA_KEY]: mark } : {}), ...(notes ? { [FAILED_REFUND_NOTES_KEY]: notes } : {}) }
+    writeOrder: async (orderId, { mark, notes, pending }) => {
+      const metadata = {
+        ...(mark ? { [GIVEN_BACK_METADATA_KEY]: mark } : {}),
+        ...(notes ? { [FAILED_REFUND_NOTES_KEY]: notes } : {}),
+        ...(pending ? { [PENDING_REFUNDS_KEY]: pending } : {}),
+      }
       await container.resolve(Modules.ORDER).updateOrders([{ id: orderId, metadata }])
     },
 
