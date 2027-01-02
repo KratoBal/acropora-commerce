@@ -1699,7 +1699,13 @@ export const hu = {
     paymentLabel: "Fizetés",
     cardShort: "Bankkártya",
     toReview: "Tovább az ellenőrzéshez",
-    chooseMode: "Válassz fizetési módot",
+    needAddress:
+      "A megrendeléshez még add meg a címedet és a számlázási adatodat.",
+    needAddressLink: "Címek megadása",
+    needDelivery: "A megrendeléshez még válassz szállítási módot.",
+    needDeliveryLink: "Szállítási mód választása",
+    needPayment: "A megrendeléshez még válassz fizetési módot.",
+    needPaymentLink: "Fizetési mód választása",
     aszfMissing:
       "A rendelés leadásához fogadd el az ÁSZF-et és az adatkezelési tájékoztatót.",
     aszfPrompt: "Az ellenőrzéshez fogadd el a feltételeket a jelölőnégyzettel.",

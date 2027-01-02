@@ -114,13 +114,13 @@ const kosar = () =>
     },
   }) as unknown as HttpTypes.StoreCart
 
-const oldal = (a2: boolean) =>
+const oldal = (a2: boolean, over: Record<string, unknown> = {}) =>
   render(
     <A2Provider ertek={a2}>
       <StripeContext.Provider value={true}>
         <AszfProvider>
           <Payment
-            cart={kosar()}
+            cart={{ ...kosar(), ...over } as HttpTypes.StoreCart}
             oldal
             halasztott
             availablePaymentMethods={[{ id: STRIPE }]}
@@ -154,6 +154,21 @@ describe("a kártyás leadó gomb pipa nélkül", () => {
     expect(screen.getByTestId("aszf-hianyzik")).toBeInTheDocument()
     expect(screen.queryByTestId("aszf-jelzes")).toBeNull()
   })
+
+  it.each([
+    ["address", { billing_address: null }],
+    ["delivery", { shipping_methods: [] }],
+  ])(
+    "a step still owed (%s): no order button, the page says what is missing and leads there",
+    async (lepes, over) => {
+      oldal(true, over)
+      expect(await screen.findByTestId("hianyzo-lepes-gomb")).toHaveAttribute(
+        "href",
+        expect.stringContaining(`/checkout?step=${lepes}`),
+      )
+      expect(screen.queryByTestId("submit-order-button")).toBeNull()
+    },
+  )
 
   it("with the switch: the shared orange button, aria-disabled, a click scrolls to the box, focuses it and says what to do, and starts no payment; ticking clears it", async () => {
     oldal(true)

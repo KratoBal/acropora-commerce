@@ -97,11 +97,15 @@ export function penztarUrlapKosar<C extends HttpTypes.StoreCart | null>(
   const szallitasi = cimek.find((a) => a.is_default_shipping)
   const szamlazasi = cimek.find((a) => a.is_default_billing)
   if (!szallitasi && !szamlazasi) return kosar
+  // a delivery address without a billing one was agreed on the phone with a colleague (`/kosar-link`): the saved one does not take its place
+  const kollegaCime =
+    !!kosar.shipping_address?.address_1 && !kosar.billing_address
   return {
     ...kosar,
-    shipping_address: szallitasi
-      ? kosarCimkent(szallitasi, kosar.shipping_address)
-      : kosar.shipping_address,
+    shipping_address:
+      szallitasi && !kollegaCime
+        ? kosarCimkent(szallitasi, kosar.shipping_address)
+        : kosar.shipping_address,
     billing_address: szamlazasi
       ? kosarCimkent(szamlazasi, kosar.billing_address)
       : kosar.billing_address,
