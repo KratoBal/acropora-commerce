@@ -2063,7 +2063,7 @@ export const en: Dictionary = {
       expiredText: "Write to us at webshop@acropora.hu and we will help.",
       supersededTitle: "This payment link is no longer valid",
       supersededText:
-        "A newer payment link was made for your order. If you cannot find it, write to us at webshop@acropora.hu.",
+        "If you have a newer payment link, use that one; with any question write to us at webshop@acropora.hu.",
       failed:
         "The payment did not go through right now. Please try again in a few minutes.",
       // sentences picked by the code of the shop's 4xx answers (t-20261203-backend-4xx-kod)
@@ -2071,7 +2071,7 @@ export const en: Dictionary = {
         paid: "You have already paid for this order, thank you!",
         expired: "This payment link has expired. Write to us and we will help.",
         superseded:
-          "This payment link is no longer valid: a newer payment link was made for your order. If you cannot find it, write to us at webshop@acropora.hu.",
+          "This payment link is no longer valid. If you have a newer payment link, use that one; with any question write to us at webshop@acropora.hu.",
         inProgress:
           "Your payment is already in progress. Refresh the page in a few seconds.",
         notConfirmed:
