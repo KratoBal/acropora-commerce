@@ -23,6 +23,7 @@ export const orderMoneyLines = (order: LoadedOrder | MailOrder): string[] => {
     ...(order.discount ? [`Kedvezmény: -${forint(order.discount)}`] : []),
     ...(order.gift_card ? [`Ajándékkártya: -${forint(order.gift_card)}`] : []),
     ...(order.points_credit ? [`Hűségpont: -${forint(order.points_credit)}`] : []),
+    ...(order.refunded ? [`Visszatérítve: -${forint(order.refunded)}`] : []),
   ]
 }
 
