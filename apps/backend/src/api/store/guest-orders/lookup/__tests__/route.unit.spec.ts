@@ -72,7 +72,7 @@ describe("the route's registration", () => {
     const entry = (middlewares.routes ?? []).find((r) => r.matcher === "/store/guest-orders/lookup")
     expect(entry).toBeDefined()
     const list = entry?.middlewares ?? []
-    expect(list).toHaveLength(5)
+    expect(list).toHaveLength(6)
     expect(list[0]).toBe(guestOrderAddressAttempts)
     expect(list[1]).toBe(guestOrderNumberAttempts)
   })

@@ -135,7 +135,7 @@ describe("the photo route's body and registration", () => {
     const entry = (middlewares.routes ?? []).find((r) => r.matcher === "/store/guest-orders/problem-photos") as any
     expect(entry).toBeDefined()
     expect(entry.bodyParser).toEqual({ sizeLimit: "8mb" })
-    expect(entry.middlewares).toHaveLength(5)
+    expect(entry.middlewares).toHaveLength(6)
     expect(entry.middlewares[0]).toBe(guestProblemAddressAttempts)
     expect(entry.middlewares[1]).toBe(guestProblemNumberAttempts)
   })
