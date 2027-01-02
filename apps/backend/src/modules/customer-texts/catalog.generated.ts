@@ -4226,9 +4226,39 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Continue to review"
   },
   {
-    "key": "checkoutPayment.chooseMode",
+    "key": "checkoutPayment.needAddress",
     "group": "penztar",
-    "hu": "Válassz fizetési módot",
+    "hu": "A megrendeléshez még add meg a címedet és a számlázási adatodat.",
+    "en": "To place your order, please add your address and billing details."
+  },
+  {
+    "key": "checkoutPayment.needAddressLink",
+    "group": "penztar",
+    "hu": "Címek megadása",
+    "en": "Add addresses"
+  },
+  {
+    "key": "checkoutPayment.needDelivery",
+    "group": "penztar",
+    "hu": "A megrendeléshez még válassz szállítási módot.",
+    "en": "To place your order, please choose a delivery method."
+  },
+  {
+    "key": "checkoutPayment.needDeliveryLink",
+    "group": "penztar",
+    "hu": "Szállítási mód választása",
+    "en": "Choose a delivery method"
+  },
+  {
+    "key": "checkoutPayment.needPayment",
+    "group": "penztar",
+    "hu": "A megrendeléshez még válassz fizetési módot.",
+    "en": "To place your order, please choose a payment method."
+  },
+  {
+    "key": "checkoutPayment.needPaymentLink",
+    "group": "penztar",
+    "hu": "Fizetési mód választása",
     "en": "Choose a payment method"
   },
   {

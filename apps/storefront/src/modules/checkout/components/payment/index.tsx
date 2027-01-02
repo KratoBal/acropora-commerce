@@ -6,6 +6,8 @@ import { isStripeLike, paymentInfoMap } from "@lib/constants"
 import { ajandekkartyaJovairas } from "@lib/util/ajandekkartya"
 import { jovairasNeve, jovairassalFizetve } from "@lib/util/husegpont"
 import { szallitasKesz } from "@lib/util/ajandekkartya-vasarlas"
+import { hianyzoLepes } from "@lib/util/penztar-hianyzo-lepes"
+import HianyzoLepes from "@modules/checkout/components/hianyzo-lepes"
 import {
   type EngedelyezettFizetesiMod,
   engedelyezettFizetesiModok,
@@ -539,11 +541,9 @@ const Payment = ({
     adja az Elements-et; addig egy letiltott helyorzo all a helyen.
   */
   const stripeKesz = useContext(StripeContext)
-  const nemKesz =
-    !cart.shipping_address ||
-    !cart.billing_address ||
-    !cart.email ||
-    !szallitasKesz(cart)
+  // a hiányzó fizetés itt nem hiány: ez a lap a fizetés lépése
+  const hianyzik = hianyzoLepes(cart)
+  const elobbKell = hianyzik === "payment" ? null : hianyzik
 
   /*
     A CSELEKVO GOMB BLOKKJA. Oldal-modban az osszesitobe kerul, a valasztott
@@ -837,7 +837,9 @@ const Payment = ({
                           oldal ? "small:w-full" : "small:flex-none",
                         )}
                       >
-                        {!stripeKesz ? (
+                        {elobbKell ? (
+                          <HianyzoLepes lepes={elobbKell} />
+                        ) : !stripeKesz ? (
                           <Button
                             size="large"
                             disabled
@@ -850,7 +852,7 @@ const Payment = ({
                           <StripeKozosGomb
                             cart={cart}
                             elotte={aszfRogzites}
-                            notReady={nemKesz || (nemElfogadva && !aszfAkadaly)}
+                            notReady={nemElfogadva && !aszfAkadaly}
                             aszfAkadaly={aszfAkadaly}
                             onAszfAkadaly={aszfraUgrik}
                             data-testid="submit-order-button"
@@ -863,9 +865,7 @@ const Payment = ({
                             cart={cart}
                             elotte={aszfRogzites}
                             notReady={
-                              nemKesz ||
-                              !activeSession ||
-                              (nemElfogadva && !aszfAkadaly)
+                              !activeSession || (nemElfogadva && !aszfAkadaly)
                             }
                             aszfAkadaly={aszfAkadaly}
                             onAszfAkadaly={aszfraUgrik}

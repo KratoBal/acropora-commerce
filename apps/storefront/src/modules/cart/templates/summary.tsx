@@ -57,7 +57,12 @@ function getCheckoutStep(
   cart: HttpTypes.StoreCart,
   megerositett: string | null,
 ) {
-  if (!cart?.shipping_address?.address_1 || !cart.email) {
+  // no billing address: a colleague's cart (`/kosar-link`); the customer confirms it in the address step
+  if (
+    !cart?.shipping_address?.address_1 ||
+    !cart.billing_address ||
+    !cart.email
+  ) {
     return "address"
   }
   // a gift-card cart has no delivery step (card 125456f5)

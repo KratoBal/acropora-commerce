@@ -25,6 +25,7 @@ import StepIndicator from "@modules/cart/components/step-indicator"
 import PaymentWrapper from "@modules/checkout/components/payment-wrapper"
 import CheckoutForm from "@modules/checkout/templates/checkout-form"
 import { vanMentettAlapCim } from "@lib/util/penztar-cim-elovalasztas"
+import { cimLepesreVisz } from "@lib/util/penztar-hianyzo-lepes"
 import CimLepesVedo from "@modules/checkout/components/cim-lepes-vedo"
 import SzallitasMegerositesVedo from "@modules/checkout/components/szallitas-megerosites-vedo"
 import { kosarTetelUjjlenyomat } from "@lib/util/kosar-tetelek"
@@ -95,6 +96,9 @@ export default async function Checkout(props: {
   // A KET AGAT EGYUTT KEZELJUK, mert a vevo szamara ugyanaz: nincs mit fizetni.
   if (!cart || (cart.items?.length ?? 0) === 0) {
     redirect(`/${countryCode}/cart`)
+  }
+  if (cimLepesreVisz(step, cart)) {
+    redirect(`/${countryCode}/checkout?step=address`)
   }
 
   // the delivery method in the page's language (card acf45cd3): the summaries print the cart's own, Hungarian, name

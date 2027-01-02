@@ -1650,7 +1650,13 @@ export const en: Dictionary = {
     paymentLabel: "Payment",
     cardShort: "Card",
     toReview: "Continue to review",
-    chooseMode: "Choose a payment method",
+    needAddress:
+      "To place your order, please add your address and billing details.",
+    needAddressLink: "Add addresses",
+    needDelivery: "To place your order, please choose a delivery method.",
+    needDeliveryLink: "Choose a delivery method",
+    needPayment: "To place your order, please choose a payment method.",
+    needPaymentLink: "Choose a payment method",
     aszfMissing:
       "To place the order, accept the Terms and Conditions and the Privacy Notice.",
     aszfPrompt: "To continue, tick the box to accept the terms.",
