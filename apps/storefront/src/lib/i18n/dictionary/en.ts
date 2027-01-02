@@ -2134,4 +2134,48 @@ export const en: Dictionary = {
       liveAnimal: "[TO BE FILLED IN: legal text for live animals]",
     },
   },
+  // the page a telephone order's link opens (`/kosar-link`)
+  phoneCart: {
+    pageTitle: "Your cart",
+    eyebrow: "ORDER BY PHONE",
+    title: "We have put your cart together",
+    intro:
+      "Check the items, then enter what is asked below. You place the order yourself at checkout.",
+    loading: "Loading…",
+    itemsTotal: "Items total",
+    shippingNote: "You will see the delivery fee at checkout.",
+    validUntil: "The link is valid until the end of {date}.",
+    answerLabel: "Postcode or phone number",
+    answerLabelPostcode: "Delivery postcode",
+    answerLabelPhone: "Phone number",
+    empty:
+      "This cart is empty right now. Write to us and we will help: " +
+      CEG.email +
+      ".",
+    replaceQuestion:
+      "You already have another cart in this browser. If you continue, this cart takes its place.",
+    replace: "Replace it",
+    keep: "Keep my current cart",
+    submit: "Continue to the cart",
+    submitting: "Checking…",
+    mismatch: "This does not match. Enter what you gave us on the phone.",
+    held: "This one-of-a-kind item is in another cart right now: {names}. You cannot order it while it is there.",
+    heldUnnamed:
+      "A one-of-a-kind item of yours is in another cart right now. You cannot order it while it is there.",
+    completed: "You have already placed this order, thank you!",
+    superseded:
+      "This link is no longer valid. If you have received a newer one, use that.",
+    expired:
+      "This link has expired. Write to us and we will help: " + CEG.email + ".",
+    locked:
+      "There were too many wrong answers, so this link is closed. Write to us: " +
+      CEG.email +
+      ".",
+    notFound:
+      "This link cannot be found. Open the link from our mail again, or write to us: " +
+      CEG.email +
+      ".",
+    tooMany: "Too many tries. Try again in a few minutes.",
+    failed: "That did not work just now. Try again in a few minutes.",
+  },
 }

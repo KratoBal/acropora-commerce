@@ -5976,5 +5976,167 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "elallas",
     "hu": "Azonosító: {id}",
     "en": "Reference: {id}"
+  },
+  {
+    "key": "phoneCart.pageTitle",
+    "group": "penztar",
+    "hu": "A kosarad",
+    "en": "Your cart"
+  },
+  {
+    "key": "phoneCart.eyebrow",
+    "group": "penztar",
+    "hu": "TELEFONOS RENDELÉS",
+    "en": "ORDER BY PHONE"
+  },
+  {
+    "key": "phoneCart.title",
+    "group": "penztar",
+    "hu": "Összeállítottuk a kosaradat",
+    "en": "We have put your cart together"
+  },
+  {
+    "key": "phoneCart.intro",
+    "group": "penztar",
+    "hu": "Nézd át a tételeket, majd add meg a kért adatot. A rendelést a pénztárban te adod le.",
+    "en": "Check the items, then enter what is asked below. You place the order yourself at checkout."
+  },
+  {
+    "key": "phoneCart.loading",
+    "group": "penztar",
+    "hu": "Betöltés…",
+    "en": "Loading…"
+  },
+  {
+    "key": "phoneCart.itemsTotal",
+    "group": "penztar",
+    "hu": "Tételek összesen",
+    "en": "Items total"
+  },
+  {
+    "key": "phoneCart.shippingNote",
+    "group": "penztar",
+    "hu": "A szállítási díjat a pénztárban látod.",
+    "en": "You will see the delivery fee at checkout."
+  },
+  {
+    "key": "phoneCart.validUntil",
+    "group": "penztar",
+    "hu": "A link {date} végéig érvényes.",
+    "en": "The link is valid until the end of {date}."
+  },
+  {
+    "key": "phoneCart.answerLabel",
+    "group": "penztar",
+    "hu": "Irányítószám vagy telefonszám",
+    "en": "Postcode or phone number"
+  },
+  {
+    "key": "phoneCart.answerLabelPostcode",
+    "group": "penztar",
+    "hu": "Szállítási irányítószám",
+    "en": "Delivery postcode"
+  },
+  {
+    "key": "phoneCart.answerLabelPhone",
+    "group": "penztar",
+    "hu": "Telefonszám",
+    "en": "Phone number"
+  },
+  {
+    "key": "phoneCart.empty",
+    "group": "penztar",
+    "hu": "Ez a kosár most üres. Írj nekünk, és segítünk: webshop@acropora.hu.",
+    "en": "This cart is empty right now. Write to us and we will help: webshop@acropora.hu."
+  },
+  {
+    "key": "phoneCart.replaceQuestion",
+    "group": "penztar",
+    "hu": "Ebben a böngészőben már van egy másik kosarad. Ha folytatod, azt ez a kosár váltja fel.",
+    "en": "You already have another cart in this browser. If you continue, this cart takes its place."
+  },
+  {
+    "key": "phoneCart.replace",
+    "group": "penztar",
+    "hu": "Lecserélem erre",
+    "en": "Replace it"
+  },
+  {
+    "key": "phoneCart.keep",
+    "group": "penztar",
+    "hu": "Megtartom a mostanit",
+    "en": "Keep my current cart"
+  },
+  {
+    "key": "phoneCart.submit",
+    "group": "penztar",
+    "hu": "Tovább a kosárhoz",
+    "en": "Continue to the cart"
+  },
+  {
+    "key": "phoneCart.submitting",
+    "group": "penztar",
+    "hu": "Ellenőrzés…",
+    "en": "Checking…"
+  },
+  {
+    "key": "phoneCart.mismatch",
+    "group": "penztar",
+    "hu": "A megadott adat nem egyezik. Azt add meg, amit a telefonban mondtál.",
+    "en": "This does not match. Enter what you gave us on the phone."
+  },
+  {
+    "key": "phoneCart.held",
+    "group": "penztar",
+    "hu": "Ez az egyedi darab most más kosarában van: {names}. Amíg ott van, nem tudod megrendelni.",
+    "en": "This one-of-a-kind item is in another cart right now: {names}. You cannot order it while it is there."
+  },
+  {
+    "key": "phoneCart.heldUnnamed",
+    "group": "penztar",
+    "hu": "A kosaradban lévő egyik egyedi darab most más kosarában van. Amíg ott van, nem tudod megrendelni.",
+    "en": "A one-of-a-kind item of yours is in another cart right now. You cannot order it while it is there."
+  },
+  {
+    "key": "phoneCart.completed",
+    "group": "penztar",
+    "hu": "Ezt a rendelést már leadtad, köszönjük!",
+    "en": "You have already placed this order, thank you!"
+  },
+  {
+    "key": "phoneCart.superseded",
+    "group": "penztar",
+    "hu": "Ez a link már nem érvényes. Ha kaptál újabbat, azt használd.",
+    "en": "This link is no longer valid. If you have received a newer one, use that."
+  },
+  {
+    "key": "phoneCart.expired",
+    "group": "penztar",
+    "hu": "Ez a link lejárt. Írj nekünk, és segítünk: webshop@acropora.hu.",
+    "en": "This link has expired. Write to us and we will help: webshop@acropora.hu."
+  },
+  {
+    "key": "phoneCart.locked",
+    "group": "penztar",
+    "hu": "Túl sok hibás próbálkozás volt, ezért ez a link lezárult. Írj nekünk: webshop@acropora.hu.",
+    "en": "There were too many wrong answers, so this link is closed. Write to us: webshop@acropora.hu."
+  },
+  {
+    "key": "phoneCart.notFound",
+    "group": "penztar",
+    "hu": "Ez a link nem található. Nyisd meg újra a levélben kapott linket, vagy írj nekünk: webshop@acropora.hu.",
+    "en": "This link cannot be found. Open the link from our mail again, or write to us: webshop@acropora.hu."
+  },
+  {
+    "key": "phoneCart.tooMany",
+    "group": "penztar",
+    "hu": "Túl sok próbálkozás volt. Próbáld újra néhány perc múlva.",
+    "en": "Too many tries. Try again in a few minutes."
+  },
+  {
+    "key": "phoneCart.failed",
+    "group": "penztar",
+    "hu": "Most nem sikerült. Próbáld újra néhány perc múlva.",
+    "en": "That did not work just now. Try again in a few minutes."
   }
 ]

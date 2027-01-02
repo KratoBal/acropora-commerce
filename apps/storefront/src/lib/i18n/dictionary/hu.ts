@@ -2196,4 +2196,44 @@ export const hu = {
       liveAnimal: "[KITÖLTENDŐ: jogi szöveg élő állatra]",
     },
   },
+  // the page a telephone order's link opens (`/kosar-link`)
+  phoneCart: {
+    pageTitle: "A kosarad",
+    eyebrow: "TELEFONOS RENDELÉS",
+    title: "Összeállítottuk a kosaradat",
+    intro:
+      "Nézd át a tételeket, majd add meg a kért adatot. A rendelést a pénztárban te adod le.",
+    loading: "Betöltés…",
+    itemsTotal: "Tételek összesen",
+    shippingNote: "A szállítási díjat a pénztárban látod.",
+    validUntil: "A link {date} végéig érvényes.",
+    answerLabel: "Irányítószám vagy telefonszám",
+    answerLabelPostcode: "Szállítási irányítószám",
+    answerLabelPhone: "Telefonszám",
+    empty: "Ez a kosár most üres. Írj nekünk, és segítünk: " + CEG.email + ".",
+    replaceQuestion:
+      "Ebben a böngészőben már van egy másik kosarad. Ha folytatod, azt ez a kosár váltja fel.",
+    replace: "Lecserélem erre",
+    keep: "Megtartom a mostanit",
+    submit: "Tovább a kosárhoz",
+    submitting: "Ellenőrzés…",
+    mismatch:
+      "A megadott adat nem egyezik. Azt add meg, amit a telefonban mondtál.",
+    held: "Ez az egyedi darab most más kosarában van: {names}. Amíg ott van, nem tudod megrendelni.",
+    heldUnnamed:
+      "A kosaradban lévő egyik egyedi darab most más kosarában van. Amíg ott van, nem tudod megrendelni.",
+    completed: "Ezt a rendelést már leadtad, köszönjük!",
+    superseded: "Ez a link már nem érvényes. Ha kaptál újabbat, azt használd.",
+    expired: "Ez a link lejárt. Írj nekünk, és segítünk: " + CEG.email + ".",
+    locked:
+      "Túl sok hibás próbálkozás volt, ezért ez a link lezárult. Írj nekünk: " +
+      CEG.email +
+      ".",
+    notFound:
+      "Ez a link nem található. Nyisd meg újra a levélben kapott linket, vagy írj nekünk: " +
+      CEG.email +
+      ".",
+    tooMany: "Túl sok próbálkozás volt. Próbáld újra néhány perc múlva.",
+    failed: "Most nem sikerült. Próbáld újra néhány perc múlva.",
+  },
 } as const
