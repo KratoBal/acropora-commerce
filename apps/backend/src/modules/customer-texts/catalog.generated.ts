@@ -5996,6 +5996,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "We have put your cart together"
   },
   {
+    "key": "phoneCart.closedTitle",
+    "group": "penztar",
+    "hu": "Telefonos rendelés",
+    "en": "Telephone order"
+  },
+  {
     "key": "phoneCart.intro",
     "group": "penztar",
     "hu": "Nézd át a tételeket, majd add meg a kért adatot. A rendelést a pénztárban te adod le.",

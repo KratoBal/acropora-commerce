@@ -226,6 +226,10 @@ describe("telefonos kosár lapja", () => {
     await lap()
     expect(screen.getByTestId("kosar-link-lezart").textContent).toContain(resz)
     expect(screen.queryByTestId("kosar-link-mezo")).toBeNull()
+    // lezárt linknél a cím nem ígér kosarat
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "Telefonos rendelés",
+    )
   })
 
   it("töredék nélkül nincs hívás", async () => {

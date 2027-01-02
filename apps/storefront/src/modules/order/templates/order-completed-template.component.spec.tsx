@@ -200,12 +200,17 @@ describe("a vendég bejárata a rendelés-visszaigazoló oldalon", () => {
     total: 1490,
     data: {},
   }
-  const oldal = async (extra: { vendeg?: boolean; countryCode?: string }) =>
+  const oldal = async (extra: {
+    vendeg?: boolean
+    masFiok?: boolean
+    countryCode?: string
+  }) =>
     render(
       await OrderCompletedTemplate({
         order: rendeles(fogyasztoi),
         countryCode: extra.countryCode ?? "hu",
         vendeg: extra.vendeg,
+        masFiok: extra.masFiok,
       }),
     )
 
@@ -224,6 +229,12 @@ describe("a vendég bejárata a rendelés-visszaigazoló oldalon", () => {
     )
     cleanup()
     await oldal({})
+    expect(screen.queryByTestId("rendeles-megtekintese-link")).toBeNull()
+  })
+
+  it("más fiókkal belépve nincs gomb a rendelésekhez: az a lista nem tartalmazza", async () => {
+    await oldal({ vendeg: false, masFiok: true })
+    expect(screen.queryByTestId("rendeleseim")).toBeNull()
     expect(screen.queryByTestId("rendeles-megtekintese-link")).toBeNull()
   })
 

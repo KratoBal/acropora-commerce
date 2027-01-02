@@ -31,12 +31,20 @@ describe("a cart that is already an order", () => {
     await waitFor(() => expect(hivas.kosarMarLeadva).toHaveBeenCalledWith("hu"))
     expect(hivas.kosarMarLeadva).toHaveBeenCalledTimes(1)
     expect(szoveg()).toContain("már leadtuk")
+    expect(screen.queryByTestId("leadott-kosar-rendeles")).toBeNull()
   })
 
   it("says that the order may exist when the way on fails", async () => {
     hivas.kosarMarLeadva.mockRejectedValue(new Error("gone"))
     render(<LeadottKosar />)
     await waitFor(() => expect(szoveg()).toContain("frissítsd az oldalt"))
+    // a sikertelen továbbvitelnél van kiút: a rendelés megkeresése és levél
+    expect(
+      screen.getByTestId("leadott-kosar-rendeles").getAttribute("href"),
+    ).toContain("/rendeles-megtekintese")
+    expect(
+      screen.getByTestId("leadott-kosar-level").getAttribute("href"),
+    ).toMatch(/^mailto:/)
     expect(szoveg()).not.toContain("rendeléseid között")
   })
 })

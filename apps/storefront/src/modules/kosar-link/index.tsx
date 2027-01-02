@@ -94,6 +94,8 @@ export default function KosarLink({ countryCode }: { countryCode: string }) {
   }
 
   const lezart = hiba !== null && KOSAR_LINK_LEZART.has(hiba)
+  // nincs mit mutatni (lejárt, visszavont, már leadott link): a cím ilyenkor nem ígér kosarat
+  const zarva = hiba !== null && (lezart || !nezet)
   const nevek = foglalt ? foglaltNevek(foglalt) : null
 
   return (
@@ -103,15 +105,17 @@ export default function KosarLink({ countryCode }: { countryCode: string }) {
     >
       <div className="flex w-full max-w-[640px] flex-col gap-y-6">
         <header className="flex flex-col gap-y-2">
-          <p className="text-[11px] font-bold tracking-[0.08em] text-acr-heritage">
-            {t("phoneCart.eyebrow")}
-          </p>
+          {!zarva && (
+            <p className="text-[11px] font-bold tracking-[0.08em] text-acr-heritage">
+              {t("phoneCart.eyebrow")}
+            </p>
+          )}
           <h1 className="text-[26px] font-semibold text-acr-ink">
-            {t("phoneCart.title")}
+            {t(zarva ? "phoneCart.closedTitle" : "phoneCart.title")}
           </h1>
         </header>
 
-        {hiba && (lezart || !nezet) ? (
+        {zarva ? (
           <p className="text-acr-ink" data-testid="kosar-link-lezart">
             {t(hiba)}
           </p>

@@ -2139,6 +2139,7 @@ export const en: Dictionary = {
     pageTitle: "Your cart",
     eyebrow: "ORDER BY PHONE",
     title: "We have put your cart together",
+    closedTitle: "Telephone order",
     intro:
       "Check the items, then enter what is asked below. You place the order yourself at checkout.",
     loading: "Loading…",
