@@ -128,7 +128,7 @@ describe("az A v2 fejlec", () => {
       forras.match(/data-testid="uj-menusor"[\s\S]*?<\/nav>/)?.[0] ?? ""
     expect(menusor.length).toBeGreaterThan(100)
     expect(forras).toMatch(
-      /className="border-b border-tk-line bg-tk-surface text-tk-ink"/,
+      /className="relative border-b border-tk-line bg-tk-surface text-tk-ink"/,
     )
     expect(menusor).not.toMatch(
       /uppercase|tracking-|bg-a2-ocean|bg-a2-orange|bg-tk-accent/,
@@ -144,5 +144,20 @@ describe("az A v2 fejlec", () => {
       )?.[0] ?? ""
     expect(forras).not.toMatch(/h-full w-12 shrink-0[^"]*bg-a2-orange/)
     expect(kereso.length).toBeGreaterThan(0)
+  })
+
+  it("the dropdown is the desktop row's, the phone keeps plain links, and no sample card reaches the buyer", () => {
+    expect(forras).toMatch(/className=\{`\$\{MENUPONT\} small:hidden`\}/)
+    expect(forras).toMatch(
+      /className="hidden shrink-0 self-stretch small:flex"\s+data-testid="uj-lenyilo-menu"/,
+    )
+    expect(forras).toMatch(/<KezdolapMenu\s+pontok=\{asztaliPontok\}/)
+    expect(forras).toContain(
+      "pont.kartya?.minta ? { ...pont, kartya: null } : pont",
+    )
+    // the panel hangs from the row's bar, outside its sideways scrolling box
+    expect(forras).toContain(
+      'className="relative border-b border-tk-line bg-tk-surface text-tk-ink"',
+    )
   })
 })

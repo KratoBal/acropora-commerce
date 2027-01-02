@@ -454,17 +454,26 @@ describe("a bolti átvétel következő lépése", () => {
       ? [{ payments: [{ provider_id: provider }] }]
       : [],
   })
-  const sorok = (provider: string | null, t = translator("hu")) =>
+  const sorok = (
+    provider: string | null,
+    t = translator("hu"),
+    locale: "hu" | "en" = "hu",
+  ) =>
     boltiLepesek(
       sikeroldal(boltiProvider(provider), null, false, t).teljesitesek[0],
       t,
+      locale,
     )
   const HELY =
     "Az átvétel helye: Acropora üzlet, 1106 Budapest, Pesti Gábor utca 35."
+  // the footer's hours, closed days included: a buyer must not set out on a Monday (370f702d)
+  const NYITVA =
+    "Nyitvatartás: Kedd-Péntek 10-18, Szombat 10-14, Vasárnap-Hétfő Zárva."
 
   it("átvételkori fizetés: az üzlet, és hogy átvehető és fizetés átvételkor", () => {
     expect(sorok("pp_system_default")).toEqual([
       HELY,
+      NYITVA,
       "Az üzletben átvehető. Fizetés átvételkor.",
     ])
   })
@@ -472,14 +481,15 @@ describe("a bolti átvétel következő lépése", () => {
   it("előre utalás: az üzlet és a fizetési lépés saját mondata", () => {
     expect(sorok("pp_acropora_transfer")).toEqual([
       HELY,
+      NYITVA,
       "Díjbekérő e-mailben, 8 napos fizetési határidővel.",
     ])
   })
 
   it("kártya, utánvét vagy ismeretlen szolgáltató: csak az üzlet, fizetési sor nélkül", () => {
-    expect(sorok("pp_stripe_stripe")).toEqual([HELY])
-    expect(sorok("pp_acropora_cod")).toEqual([HELY])
-    expect(sorok(null)).toEqual([HELY])
+    expect(sorok("pp_stripe_stripe")).toEqual([HELY, NYITVA])
+    expect(sorok("pp_acropora_cod")).toEqual([HELY, NYITVA])
+    expect(sorok(null)).toEqual([HELY, NYITVA])
   })
 
   it("nem bolti teljesítésnek nincs bolti sora", () => {
@@ -487,10 +497,11 @@ describe("a bolti átvétel következő lépése", () => {
     expect(boltiLepesek(lap.teljesitesek[0])).toEqual([])
   })
 
-  it("az angol oldalon angol a két sor, és a magyar mondat nem szivárog át", () => {
+  it("az angol oldalon angol a három sor, és a magyar mondat nem szivárog át", () => {
     const en = translator("en")
-    expect(sorok("pp_system_default", en)).toEqual([
+    expect(sorok("pp_system_default", en, "en")).toEqual([
       "Pick-up location: Acropora store, 1106 Budapest, Pesti Gábor utca 35.",
+      "Opening hours: Tue-Fri 10-18, Sat 10-14, Sun-Mon Closed.",
       "Available for pick-up in the store. Payment at pick-up.",
     ])
   })

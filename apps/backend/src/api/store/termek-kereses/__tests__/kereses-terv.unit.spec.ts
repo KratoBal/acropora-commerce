@@ -288,9 +288,10 @@ describe("a quantity with its unit", () => {
 
   // a public endpoint: a long run of digits is a plain word, never part of the pattern
   it("does not build a pattern out of a very long number", () => {
-    const hosszu = `${"9".repeat(900)}kg`;
+    // 150 digits: far over the pattern's own cap, and under the length the plan reads (MAX_HOSSZ)
+    const hosszu = `${"9".repeat(150)}kg`;
     expect(keresesiTerv(hosszu)[0]![0]!.fajta).toBe("resz");
-    expect(keresesiTerv(`${"9".repeat(900)} kg`).map((f) => f[0]!.fajta)).toEqual([
+    expect(keresesiTerv(`${"9".repeat(150)} kg`).map((f) => f[0]!.fajta)).toEqual([
       "resz",
       "resz",
     ]);

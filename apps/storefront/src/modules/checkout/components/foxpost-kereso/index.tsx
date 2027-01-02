@@ -16,6 +16,13 @@ export const FOXPOST_KERESO_ORIGIN = "https://cdn.foxpost.hu"
 /** Ennyi ido utan, ha a kereso nem toltott be, a lista jon helyette. */
 export const FOXPOST_KERESO_IDOKORLAT_MS = 15_000
 
+/*
+  THE FRAME IS A FIXED HEIGHT, NOT A SHARE OF THE WINDOW (358621db, Luca on a laptop: the search field was cut off). The Foxpost app
+  sizes its bottom sheet to the frame, and the search field fits only above about 615 px (measured on the app itself, 2027-01-01).
+  A window lower than the frame scrolls to it; a frame lower than that cuts the field off.
+*/
+export const FOXPOST_KERET_MAGASSAG = "h-[640px] small:h-[680px]"
+
 /**
  * A HIVATALOS FOXPOST KERESO (PRIMARY). A Foxpost sajat alkalmazasa, nem
  * rajzoljuk ujra: mi csak a keretet adjuk, a betoltest, es a valasztott pont
@@ -61,8 +68,21 @@ export default function FoxpostKereso({
     return () => window.clearTimeout(ora)
   }, [idokorlatMs, onTartalek])
 
+  // above the map and below it: the list is a choice of its own, not only the way out of a map that did not load
+  const listaGomb = (testid: string) => (
+    <button
+      type="button"
+      onClick={() => onTartalek("kezi")}
+      className="self-start text-[13px] text-acr-heritage underline underline-offset-2"
+      data-testid={testid}
+    >
+      {t("checkoutShipping.foxpostToList")}
+    </button>
+  )
+
   return (
     <div className="flex flex-col gap-2" data-testid="foxpost-kereso">
+      {listaGomb("foxpost-kereso-lista")}
       <div className="relative w-full overflow-hidden border border-acr-line bg-acr-white">
         {!betoltve && (
           <p
@@ -82,18 +102,11 @@ export default function FoxpostKereso({
             betoltveRef.current = true
             setBetoltve(true)
           }}
-          className="block h-[75vh] max-h-[640px] min-h-[480px] w-full border-0"
+          className={`block ${FOXPOST_KERET_MAGASSAG} w-full border-0`}
           data-testid="foxpost-kereso-keret"
         />
       </div>
-      <button
-        type="button"
-        onClick={() => onTartalek("kezi")}
-        className="self-start text-[13px] text-acr-heritage underline underline-offset-2"
-        data-testid="foxpost-kereso-lista"
-      >
-        {t("checkoutShipping.foxpostToList")}
-      </button>
+      {listaGomb("foxpost-kereso-lista-alul")}
     </div>
   )
 }

@@ -32,6 +32,8 @@ export type KeresesTalalat = {
   count: number
   /** Igaz, ha a lista a felso hatarnal el lett vagva. */
   csonkolt: boolean
+  /** Tobb szavas keresesnel a csak reszben illeszkedok, a teljesek utan mutatando sorrendben (d1170ac0); egy szonal nincs. */
+  reszleges?: string[]
   /**
    * A kereso vegpont nem valaszolt (V3, 2026-12-17: a teszt-backend telepiteskor ~40 masodpercig 503-at ad). A talalat ilyenkor is ures
    * (nem a teljes katalogus), de a lap NEM mondhatja, hogy nincs ilyen termek: azt mondja, hogy a kereses most nem erheto el.

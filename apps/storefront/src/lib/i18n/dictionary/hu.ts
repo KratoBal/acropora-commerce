@@ -102,6 +102,16 @@ export const hu = {
     searchLabel: "Keresés",
     countFor: "{count} találat erre: „{query}”",
     countForOne: "{count} találat erre: „{query}”",
+    onlyPartial:
+      "Nincs teljes találat erre: „{query}”. {count} részleges találat.",
+    onlyPartialOne:
+      "Nincs teljes találat erre: „{query}”. {count} részleges találat.",
+    alsoPartial: ", és {count} részleges találat.",
+    alsoPartialOne: ", és {count} részleges találat.",
+    partialTitle: "Részleges találatok",
+    partialNote: "Ezekre a keresett szavak közül nem mindegyik illik.",
+    partialPriceSort:
+      "Ár szerinti rendezésnél csak a teljes találatok látszanak. A részleges találatok ({count}) a relevancia szerinti sorrendben nézhetők meg.",
     truncated:
       "Több mint {count} termék illik erre a keresésre, itt a {count} legújabb látszik. Pontosítsd a keresést, ha nem találod, amit keresel.",
     truncatedPriceSort:
@@ -1581,7 +1591,7 @@ export const hu = {
     glsToList: "Keresés listában",
     foxpostLoading: "A Foxpost térképes kereső betöltése…",
     foxpostFrameTitle: "Foxpost térképes átvételipont-kereső",
-    foxpostToList: "Nem töltődik be a térkép? Keress listában.",
+    foxpostToList: "Inkább listából választanál?",
     listEmpty: "Keress irányítószámra vagy városra.",
     listNone: "Nem találtunk átvételi pontot. Próbáld irányítószámmal.",
     listFailed: "Nem sikerült betölteni a {provider} pontokat.",
@@ -1801,6 +1811,7 @@ export const hu = {
       "A díjbekérőt e-mailben küldjük, 8 napos fizetési határidővel. A csomagot a befizetés beérkezése után állítjuk össze; a csomagszám akkor jelenik meg, amikor feladtuk.",
     pickupWhere: "Az átvétel helye: {name}, {address}.",
     pickupPayAtStore: "Az üzletben átvehető. Fizetés átvételkor.",
+    pickupHours: "Nyitvatartás: {hours}.",
     pickupPartLabel: "Bolti átvételes rész",
     pickupPreparingTitle: "A bolti átvételes rendelésed még készül",
     pickupPreparingText:

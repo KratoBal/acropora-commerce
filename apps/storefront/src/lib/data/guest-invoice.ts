@@ -4,6 +4,8 @@ import { megosztottKorlat } from "@lib/data/megosztott-korlat"
 import { headers } from "next/headers"
 
 import { sdk } from "@lib/config"
+import { vendegOsszesEngedelyezett } from "@lib/data/vendeg-osszes"
+import { vevoiAjtoFejlec } from "@lib/util/vevoi-ajto-fejlec"
 import { hibaAllapota } from "@lib/util/kedvezmeny-uzenet"
 import type {
   GuestInvoiceDocument,
@@ -27,13 +29,18 @@ export async function requestGuestInvoice(input: {
   orderNumber: string
   email: string
 }): Promise<GuestInvoiceResult> {
-  if (!(await engedelyezett(korlat, latogatoKulcs(await headers()))))
+  const fejlec = await headers()
+  if (
+    !(await engedelyezett(korlat, latogatoKulcs(fejlec))) ||
+    !(await vendegOsszesEngedelyezett(fejlec))
+  )
     return { ok: false }
   try {
     const answer = await sdk.client.fetch<{
       documents?: GuestInvoiceDocument[]
     }>("/store/guest-orders/invoice", {
       method: "POST",
+      headers: vevoiAjtoFejlec(),
       body: {
         order_number: input.orderNumber.trim(),
         email: input.email.trim(),

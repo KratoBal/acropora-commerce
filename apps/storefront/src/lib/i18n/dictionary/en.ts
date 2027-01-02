@@ -95,6 +95,14 @@ export const en: Dictionary = {
     searchLabel: "Search",
     countFor: "{count} results for “{query}”",
     countForOne: "{count} result for “{query}”",
+    onlyPartial: "No full match for “{query}”. {count} partial matches.",
+    onlyPartialOne: "No full match for “{query}”. {count} partial match.",
+    alsoPartial: ", and {count} partial matches.",
+    alsoPartialOne: ", and {count} partial match.",
+    partialTitle: "Partial matches",
+    partialNote: "These do not match every word you searched for.",
+    partialPriceSort:
+      "Sorting by price shows the full matches only. The partial matches ({count}) are in the relevance order.",
     truncated:
       "More than {count} products match this search; the {count} newest are shown. Narrow the search if you do not find what you are looking for.",
     truncatedPriceSort:
@@ -1539,7 +1547,7 @@ export const en: Dictionary = {
     glsToList: "Search in a list",
     foxpostLoading: "Loading the Foxpost map finder…",
     foxpostFrameTitle: "Foxpost map finder for pickup points",
-    foxpostToList: "The map does not load? Search in a list.",
+    foxpostToList: "Rather pick from a list?",
     listEmpty: "Search by postal code or city.",
     listNone: "We found no pickup point. Try a postal code.",
     listFailed: "Could not load the {provider} points.",
@@ -1753,6 +1761,7 @@ export const en: Dictionary = {
       "We send the proforma invoice by e-mail, with an 8-day payment deadline. We pack your parcel once the payment has arrived; the tracking number appears when we have dispatched it.",
     pickupWhere: "Pick-up location: {name}, {address}.",
     pickupPayAtStore: "Available for pick-up in the store. Payment at pick-up.",
+    pickupHours: "Opening hours: {hours}.",
     pickupPartLabel: "Store pick-up part",
     pickupPreparingTitle: "Your store pick-up order is still being prepared",
     pickupPreparingText:

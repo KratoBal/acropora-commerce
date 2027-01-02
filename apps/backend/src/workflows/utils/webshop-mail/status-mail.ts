@@ -7,6 +7,7 @@ import type { MailContent } from "./order-placed-mail"
 import type { LoadedOrder, MailToSend } from "./prepare"
 import { SHOP_CONTACT } from "./shipped-mail"
 import { orderMoneyLines, paidByGiftCardAlone } from "./order-lines"
+import { PICKUP_PLACE_LINE } from "./pickup-place"
 
 /**
  * THE STATUS MAILS (Rendelések prompt, point 10; the statuses Balázs marked
@@ -140,6 +141,7 @@ const copy = (
         lead: [
           "A rendelésed elkészült, átveheted.",
           ...(method ? [`Átvétel: ${method}`] : []),
+          PICKUP_PLACE_LINE,
         ],
       }
     case "closed":

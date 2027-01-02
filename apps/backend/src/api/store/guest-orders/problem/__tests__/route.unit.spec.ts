@@ -232,7 +232,7 @@ describe("the report's body and registration", () => {
   it("has the limits BEFORE the validation", () => {
     const entry = (middlewares.routes ?? []).find((r) => r.matcher === "/store/guest-orders/problem") as any
     expect(entry).toBeDefined()
-    expect(entry.middlewares).toHaveLength(3)
+    expect(entry.middlewares).toHaveLength(5)
     expect(entry.middlewares[0]).toBe(guestProblemAddressAttempts)
     expect(entry.middlewares[1]).toBe(guestProblemNumberAttempts)
   })

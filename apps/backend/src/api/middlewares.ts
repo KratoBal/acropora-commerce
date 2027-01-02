@@ -51,6 +51,7 @@ import {
 } from "./admin/order-business-status/validators";
 import { AdminClearShippingTracking, AdminOrderShippingNotice } from "./admin/order-shipping-notice/validators";
 import { AdminPostOrderSplit } from "./admin/order-split/validators";
+import { AdminPostOrderCustomLine } from "./admin/orders/[id]/custom-lines/validators";
 import { AdminPostOrderStockSettlement } from "./admin/order-stock-settlement/validators";
 import { StorePostCartNotes } from "./store/cart-notes/validators";
 import { StorePostCartLocale } from "./store/cart-locale/validators";
@@ -94,6 +95,7 @@ import { storeCartMetadata } from "./store-cart-metadata";
 import { guardOrderRead } from "./order-read-guard";
 import { storeOrderMetadata } from "./store-order-metadata";
 import {
+  guestRoutesAddressAttempts,
   guestOrderAddressAttempts,
   guestOrderNumberAttempts,
   guestInvoiceAddressAttempts,
@@ -113,7 +115,7 @@ import {
   signInAttempts,
   signUpAttempts,
 } from "./attempt-limits";
-import { limitDirectCaller, limitDirectSignIn } from "./direct-caller-limits";
+import { limitDirectCaller, limitDirectGuest, limitDirectSignIn } from "./direct-caller-limits";
 import { unasImportedReset, unasImportedSignUp, unasLazySignIn } from "./unas-lazy-password";
 import { StorePostGuestOrderLookup } from "./store/guest-orders/lookup/validators";
 import { StorePostGuestInvoice } from "./store/guest-orders/invoice/validators";
@@ -572,31 +574,31 @@ export default defineMiddlewares({
       // the guest order page (V1.1): the attempt limits count BEFORE the body is validated, like sign-in
       matcher: "/store/guest-orders/lookup",
       method: "POST",
-      middlewares: [guestOrderAddressAttempts, guestOrderNumberAttempts, validateAndTransformBody(StorePostGuestOrderLookup)],
+      middlewares: [guestOrderAddressAttempts, guestOrderNumberAttempts, guestRoutesAddressAttempts, limitDirectGuest, validateAndTransformBody(StorePostGuestOrderLookup)],
     },
     {
       // V1.1: the guest's invoice link; the attempt limits count BEFORE the body is validated, like the lookup
       matcher: "/store/guest-orders/invoice",
       method: "POST",
-      middlewares: [guestInvoiceAddressAttempts, guestInvoiceNumberAttempts, validateAndTransformBody(StorePostGuestInvoice)],
+      middlewares: [guestInvoiceAddressAttempts, guestInvoiceNumberAttempts, guestRoutesAddressAttempts, limitDirectGuest, validateAndTransformBody(StorePostGuestInvoice)],
     },
     {
       // V1.2: one photo per call, as base64 text: 5 MB is about 7 MB of text, the default body limit is 100 kB
       matcher: "/store/guest-orders/problem-photos",
       method: "POST",
       bodyParser: { sizeLimit: "8mb" },
-      middlewares: [guestProblemAddressAttempts, guestProblemNumberAttempts, validateAndTransformBody(StorePostGuestProblemPhoto)],
+      middlewares: [guestProblemAddressAttempts, guestProblemNumberAttempts, guestRoutesAddressAttempts, limitDirectGuest, validateAndTransformBody(StorePostGuestProblemPhoto)],
     },
     {
       matcher: "/store/guest-orders/problem",
       method: "POST",
-      middlewares: [guestProblemAddressAttempts, guestProblemNumberAttempts, validateAndTransformBody(StorePostGuestProblem)],
+      middlewares: [guestProblemAddressAttempts, guestProblemNumberAttempts, guestRoutesAddressAttempts, limitDirectGuest, validateAndTransformBody(StorePostGuestProblem)],
     },
     {
       // V0.3: the withdrawal declaration; the attempt limits count BEFORE the body is validated, like the report
       matcher: "/store/guest-orders/withdrawal",
       method: "POST",
-      middlewares: [guestWithdrawalAddressAttempts, guestWithdrawalNumberAttempts, validateAndTransformBody(StorePostGuestWithdrawal)],
+      middlewares: [guestWithdrawalAddressAttempts, guestWithdrawalNumberAttempts, guestRoutesAddressAttempts, limitDirectGuest, validateAndTransformBody(StorePostGuestWithdrawal)],
     },
     {
       // V0.3: the signed-in customer's withdrawal declaration (the session opens the order; the stock /store/customers/me* middleware requires it)
@@ -716,6 +718,12 @@ export default defineMiddlewares({
       matcher: "/admin/order-stock-settlement/:order_id/restore",
       method: "POST",
       middlewares: [validateAndTransformBody(AdminPostOrderStockSettlement)],
+    },
+    {
+      // a line with its own name and price on a placed order, from the OS (card 551c792e)
+      matcher: "/admin/orders/:id/custom-lines",
+      method: "POST",
+      middlewares: [validateAndTransformBody(AdminPostOrderCustomLine)],
     },
     {
       // a placed order's shipping method changed from the OS (card 0a14f739, C/2)

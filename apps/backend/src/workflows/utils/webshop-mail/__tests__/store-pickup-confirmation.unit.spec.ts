@@ -48,6 +48,7 @@ const text = (orders: MailOrder[]) => renderOrderPlacedMail(orders).text
 
 const AT_STORE = "A rendelésedet a boltban veszed át. Szólunk, amikor elkészült."
 const TRACKING = "A csomagszámot"
+const PLACE = "Az átvétel helye: 1106 Budapest, Pesti Gábor utca 35. Nyitvatartás: Kedd-Péntek 10-18, Szombat 10-14, Vasárnap-Hétfő Zárva."
 
 describe("the confirmation of an order collected in the shop", () => {
   it("the loader marks an order with the store pickup delivery, and no other", async () => {
@@ -83,5 +84,11 @@ describe("the confirmation of an order collected in the shop", () => {
     const mail = text([order({ payment: "BANK_TRANSFER", store_pickup: true })])
     expect(mail).toContain("A rendelésedet a befizetés beérkezése után állítjuk össze, és a boltban veszed át.")
     expect(mail).not.toContain(TRACKING)
+  })
+
+  it("names the place and the opening hours once when any part is collected in the shop, and not otherwise", () => {
+    expect(text([order({ store_pickup: true })]).split(PLACE)).toHaveLength(2)
+    expect(text([order({}), order({ display_id: 591, pickup: true, store_pickup: true })]).split(PLACE)).toHaveLength(2)
+    expect(text([order({ payment: "ONLINE_CARD" })])).not.toContain("Nyitvatartás")
   })
 })
