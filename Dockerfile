@@ -41,6 +41,23 @@ RUN npx medusa build
 # Itt ez a runner.
 
 
+# THE PACKAGES OF THE RUNNING IMAGE, FROM THE SAME LOCKFILE CI TESTS (2027-01-01). `medusa build` writes its own folder without a lockfile; an
+# `npm install` there resolved the indirect packages afresh at every build and did not know the `pnpm.overrides` of the root package.json.
+# Its own stage, not the builder's tree: that one holds the dev packages too. Its own path, the same in the runner: pnpm writes it into `.bin`.
+# Not `pnpm deploy`: see the storefront's Dockerfile.
+FROM node:22-bookworm-slim AS packages
+
+WORKDIR /packages
+
+RUN corepack enable && corepack prepare pnpm@10.34.5 --activate
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY apps/backend/package.json ./apps/backend/package.json
+COPY apps/storefront/package.json ./apps/storefront/package.json
+
+RUN pnpm install --frozen-lockfile --prod --filter @dtc/backend
+
+
 FROM node:22-bookworm-slim AS runner
 
 ENV NODE_ENV=production
@@ -49,19 +66,16 @@ WORKDIR /app
 
 COPY --from=builder /app/apps/backend/.medusa/server ./
 
-# ITT SZANDEKOSAN NPM MARAD, ES EZ NEM FELEDEKENYSEG.
-#
-# Ez a konyvtar NEM a munkateruletunk: a `medusa build` allitja elo, sajat,
-# onallo `package.json` fajllal es lockfile NELKUL. Nincs mit "frozen"-kent
-# ellenorizni, es nincs workspace, amibe illeszkedne.
-#
-# A repo szabalya (AGENTS.md) a REPO parancsaira szol; egy generalt, onallo
-# csomagra a `npm install --omit=dev` a legkevesebb feltetelt tamaszto alak.
-RUN npm install --omit=dev
+# The app stays in /app (its uploads live on a volume at /app/static); its node_modules is a link into the locked tree. Node resolves the
+# link first, so a package finds its own dependencies beside it, as in CI. The check stops the build if anything is not from the lockfile.
+COPY --from=packages /packages /packages
+COPY apps/backend/docker-verify-packages.mjs /packages/docker-verify-packages.mjs
+RUN ln -s /packages/apps/backend/node_modules /app/node_modules \
+  && node /packages/docker-verify-packages.mjs /app /packages/pnpm-lock.yaml
 
 # Applies pending migrations before the server starts, and refuses to start
 # it if they fail - see the script's own header for why this is an entrypoint
-# and not a `&&` chain in CMD. Copied AFTER `npm install` so editing it does
+# and not a `&&` chain in CMD. Copied AFTER the packages so editing it does
 # not invalidate that layer.
 COPY apps/backend/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 # NOT ROOT (Security Baseline B13, acrobot's decision 2026-12-06): the image starts as root only so the entrypoint can
@@ -81,8 +95,8 @@ EXPOSE 9000
 # mint a hianyzo cimke, az "unknown" viszont kimondja, hogy ezt a kepet nem a
 # telepito szkript epitette.
 #
-# A blokk a szakasz vegen all, hogy a commit valtozasa ne ervenytelenitse az
-# npm install reteget.
+# A blokk a szakasz vegen all, hogy a commit valtozasa ne ervenytelenitse a
+# csomagok reteget.
 ARG GIT_SHA=unknown
 ENV APP_GIT_SHA=$GIT_SHA
 LABEL org.opencontainers.image.revision=$GIT_SHA
