@@ -1935,6 +1935,7 @@ export const hu = {
     itemsHeading: "Tételek",
     shippingLine: "Szállítás: {name}",
     totalLine: "Végösszeg",
+    refundedLine: "Visszatérítve",
     pointsLine: "Hűségpont",
     pickupPoint: "Átvételi pont: {name}, {address}",
     pickupPointNameOnly: "Átvételi pont: {name}",

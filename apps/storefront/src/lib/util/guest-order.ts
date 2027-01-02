@@ -82,6 +82,8 @@ export type GuestOrder = {
   discount?: number
   gift_card?: number
   points_credit?: number
+  /** money given back on an order that stands: the total is already without it */
+  refunded?: number
   /** a called-off order: what goes back, by means of payment (`visszajaro.ts`); absent when the payment status says it all */
   refunds?: Visszajaro[]
   /** a called-off pickup half whose card money is its shipped order's: this order cannot say what goes back */

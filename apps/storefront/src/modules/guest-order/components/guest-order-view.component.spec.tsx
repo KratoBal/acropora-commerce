@@ -618,6 +618,13 @@ describe("a called-off order", () => {
     expect(show({ canceled: false, total: 17000 }).total).toBe("17 000 Ft")
   })
 
+  it("money given back has its own row on a standing order, none on a canceled one", () => {
+    expect(
+      show({ canceled: false, total: 15499, refunded: 2500 }).page,
+    ).toContain("Visszatérítve-2 500 Ft")
+    expect(show({ refunded: 2500 }).page).not.toContain("Visszatérítve-")
+  })
+
   it("no parcel number is promised; one that was given stays", () => {
     expect(show().page).not.toContain("csomagszám akkor")
     expect(show({ canceled: false }).page).not.toContain("csomagszám akkor")

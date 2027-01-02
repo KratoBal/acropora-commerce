@@ -1881,6 +1881,7 @@ export const en: Dictionary = {
     itemsHeading: "Items",
     shippingLine: "Shipping: {name}",
     totalLine: "Total",
+    refundedLine: "Refunded",
     pointsLine: "Loyalty points",
     pickupPoint: "Pick-up point: {name}, {address}",
     pickupPointNameOnly: "Pick-up point: {name}",
