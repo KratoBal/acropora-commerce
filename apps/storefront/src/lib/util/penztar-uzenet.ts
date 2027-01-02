@@ -55,7 +55,7 @@ export const RENDELES_ELUTASITVA =
   "A rendelést nem tudtuk leadni. Nézd át a kosarat és a megadott adatokat."
 
 export const RENDELES_MOST_NEM_SIKERULT =
-  "A rendelés leadása most nem sikerült. Mielőtt újra próbálod, nézd meg a rendeléseid között, hogy létrejött-e."
+  "Lehet, hogy a rendelésed létrejött: frissítsd az oldalt, vagy nézd meg a visszaigazoló levelet, mielőtt újra próbálod."
 
 /** A 4xx a vevo valasztasara mutat, minden mas a kapcsolatra. */
 function vagas(

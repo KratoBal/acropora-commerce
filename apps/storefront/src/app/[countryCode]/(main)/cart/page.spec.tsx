@@ -1,7 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import type { ReactElement } from "react"
 
-const kosar = vi.hoisted(() => ({ most: null as { id: string } | null }))
+const kosar = vi.hoisted(() => ({
+  most: null as { id: string } | null,
+  leadva: false,
+}))
+vi.mock("@lib/data/leadott-kosar", () => ({
+  sajatKosarLeadva: vi.fn(async () => kosar.leadva),
+}))
+vi.mock("@modules/checkout/components/leadott-kosar", () => ({
+  default: function LeadottKosar() {
+    return null
+  },
+}))
 vi.mock("server-only", () => ({}))
 vi.mock("@lib/i18n/vevoi-forditas", () => ({ vevoiForditas: vi.fn() }))
 vi.mock("@lib/data/cart", () => ({
@@ -34,9 +45,13 @@ vi.mock("@modules/checkout/components/penztar-uzenet", () => ({
 }))
 vi.mock("@modules/cart/templates", () => ({ default: () => null }))
 
+import LeadottKosar from "@modules/checkout/components/leadott-kosar"
 import Cart from "./page"
 
-afterEach(() => vi.clearAllMocks())
+afterEach(() => {
+  kosar.leadva = false
+  vi.clearAllMocks()
+})
 
 /** The `fajta` of the sentence the page draws. */
 const mondat = async () => {
@@ -56,5 +71,17 @@ describe("the cart page says what became of a payment", () => {
   it("with a cart it is that cart's own sentence", async () => {
     kosar.most = { id: "cart_1" }
     expect(await mondat()).toBe("elengedve")
+  })
+})
+
+/** Red when a cart that is already an order is still drawn as a cart, with its button to pay again. */
+describe("the cart page with a cart that is already an order", () => {
+  it("goes on to the confirmation instead of the cart", async () => {
+    kosar.most = { id: "cart_1" }
+    kosar.leadva = true
+    const lap = (await Cart({
+      params: Promise.resolve({ countryCode: "hu" }),
+    })) as ReactElement
+    expect(lap.type).toBe(LeadottKosar)
   })
 })

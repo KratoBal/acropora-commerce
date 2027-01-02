@@ -1,4 +1,6 @@
 import { retrieveCart } from "@lib/data/cart"
+import { sajatKosarLeadva } from "@lib/data/leadott-kosar"
+import LeadottKosar from "@modules/checkout/components/leadott-kosar"
 import { listCartShippingMethods } from "@lib/data/fulfillment"
 import {
   hasznalhatoTelefon,
@@ -87,6 +89,8 @@ export default async function Checkout(props: {
   const { countryCode } = await props.params
   const { step, ellenorzes, payment_intent } = (await props.searchParams) ?? {}
   const cart = await retrieveCart()
+  // a cart that is already an order is not paid for again: it goes on to the confirmation (card d7578262)
+  if (cart && (await sajatKosarLeadva())) return <LeadottKosar />
 
   // A KET AGAT EGYUTT KEZELJUK, mert a vevo szamara ugyanaz: nincs mit fizetni.
   if (!cart || (cart.items?.length ?? 0) === 0) {

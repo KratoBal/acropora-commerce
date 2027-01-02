@@ -1708,8 +1708,10 @@ export const en: Dictionary = {
       "The payment has changed in the meantime, so your order was not placed. Check your cart and the payment method, then press the order button.",
     errOrderMadeNoPage:
       "Your order was placed, we only could not load the confirmation. Please do not order again: we also send it by e-mail.",
+    orderAlreadyPlaced:
+      "Your order is already placed, taking you to the confirmation.",
     errOrderFailed:
-      "Placing the order failed just now. Before you try again, check your orders to see whether it arrived.",
+      "Your order may have been placed: refresh the page or look for the confirmation e-mail before you try again.",
     errPieceHeld:
       "Another cart is holding this piece right now, so you cannot order it yet. Try again later or choose a similar piece.",
     errPieceHeldNamed:

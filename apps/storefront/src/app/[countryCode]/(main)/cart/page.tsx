@@ -1,6 +1,8 @@
 import { vevoiForditas } from "@lib/i18n/vevoi-forditas"
 import { localeOf } from "@lib/i18n/locale"
 import { retrieveCart, retrieveCartShippingClass } from "@lib/data/cart"
+import { sajatKosarLeadva } from "@lib/data/leadott-kosar"
+import LeadottKosar from "@modules/checkout/components/leadott-kosar"
 import { retrieveCustomer } from "@lib/data/customer"
 import { pontAllapot, pontVendegnek } from "@lib/data/husegpont"
 import { kosarFoglalasai } from "@lib/data/kosar-foglalas"
@@ -55,6 +57,9 @@ export default async function Cart(props: {
     console.error(error)
     return notFound()
   })
+
+  // a cart that is already an order is not shown as a cart: it goes on to the confirmation (card d7578262)
+  if (cart && (await sajatKosarLeadva())) return <LeadottKosar />
 
   const customer = await retrieveCustomer()
   /**

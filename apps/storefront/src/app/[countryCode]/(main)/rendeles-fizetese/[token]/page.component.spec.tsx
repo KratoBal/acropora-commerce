@@ -120,10 +120,11 @@ describe("Rendelés fizetése lap: a levonások sorai", () => {
             { title: "Hanna", quantity: 1, total: 3420, original_total: 3800 },
           ],
           shipping: [{ name: "Foxpost", amount: 1150 }],
-          total: 3970,
+          total: 3770,
           discount: 380,
           gift_card: 500,
           points_credit: 100,
+          refunded: 200,
         },
       ],
     })
@@ -137,7 +138,8 @@ describe("Rendelés fizetése lap: a levonások sorai", () => {
       "Kedvezmény-380 Ft",
       "Ajándékkártya-500 Ft",
       "Hűségpont-100 Ft",
-      "Végösszeg3 970 Ft",
+      "Visszatérítve-200 Ft",
+      "Végösszeg3 770 Ft",
     ])
   })
 })
