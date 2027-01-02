@@ -244,6 +244,13 @@ describe("correcting the contact", () => {
   })
 })
 
+describe("whose cart it is", () => {
+  it.each([true, false])("the opening says account_bound: %s", async (account_bound) => {
+    const { token, ops } = world({ account_bound })
+    expect((await openStaffCartLink(token, { postal_code: "1111" }, ops, SECRET, now)).account_bound).toBe(account_bound)
+  })
+})
+
 describe("the contact check", () => {
   const address = { postal_code: "1111", phone: "+36 30 111 2222" }
 

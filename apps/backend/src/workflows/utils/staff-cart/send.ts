@@ -68,7 +68,13 @@ export const sendStaffCartLink = async (
   const { token, record } = newStaffLink(cart.id, actor, config.secret, deps.now())
   // written before the mail: a link that arrives must already open. Under the link's lock, so a wrong answer being counted
   // cannot write the earlier record back over this one; the mail goes outside it
-  await ops.underLock(cart.id, () => ops.writeMetadata(cart.id, STAFF_LINK_METADATA_KEY, record))
+  try {
+    await ops.underLock(cart.id, () => ops.writeMetadata(cart.id, STAFF_LINK_METADATA_KEY, record))
+  } catch (error) {
+    // nothing was written or mailed: the address may be tried again at once
+    await take.giveBack()
+    throw error
+  }
   try {
     await deps.send(staffCartMail(cart, staffCartLinkUrl(config, token), record.expires_at, record.sent_at))
   } catch (error) {
