@@ -2,8 +2,8 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { closedWithLivePickup, type LivePickup } from "./closed-with-live-pickup"
-import type { FailedRefundNote } from "./failed-refunds"
-import { ordersWithFailedRefundNotes } from "./failed-refunds-operations"
+import type { FailedRefundNote, PendingRefund } from "./failed-refunds"
+import { ordersWithFailedRefundNotes, ordersWithPendingRefunds } from "./failed-refunds-operations"
 import {
   ALERT_AFTER_MINUTES,
   pickupRetryOperations,
@@ -18,7 +18,7 @@ import {
  * it"). The OS pulls from Medusa and has no push channel from here, so the
  * list is a read, not a notification.
  *
- * THREE KINDS, only reported, nothing is done or closed:
+ * FOUR KINDS, only reported, nothing is done or closed:
  *
  * - `pickup_missing`: a mixed cart's shipped order exists, its pickup
  *   (live-animal) order does not, for at least `ALERT_AFTER_MINUTES` after the
@@ -38,6 +38,8 @@ import {
  *   whether the customer has it, on a live or a called-off order. Listed until
  *   Stripe shows it put right or a person settles the note; no day ends it
  *   (card a8daad20).
+ * - `card_refund_pending`: a card refund that waits at Stripe since yesterday or longer (card 2525e000), live or called-off order. Its balance
+ *   has to be topped up; money sent by hand would reach the customer a second time. The daily round ends it, no person does.
  *
  * WHY NOT THE UNPAID BANK-TRANSFER ORDERS (audit F3), which an earlier version
  * of this file also listed: the OS already tracks the proforma's own 8-day
@@ -50,11 +52,11 @@ import {
  * proforma was never issued, and that is the OS's data, not this backend's.
  */
 export type AttentionItem = {
-  kind: "pickup_missing" | "closed_pickup_live" | "card_refund_sent_back"
+  kind: "pickup_missing" | "closed_pickup_live" | "card_refund_sent_back" | "card_refund_pending"
   /** The shipped order that exists; null if the cart's order cannot be found. */
   order_id: string | null
   display_id: number | null
-  /** Null on `card_refund_sent_back`: that order needs no pair. */
+  /** Null on the two card refund kinds: that order needs no pair. */
   parent_cart_id: string | null
   pickup_cart_id: string | null
   since: string
@@ -76,6 +78,8 @@ export type AttentionItem = {
   card_unpaid?: boolean
   /** `card_refund_sent_back` only. */
   card_refund?: { amount: number; stripe_refund_id: string; shared: boolean; refund_id: string; covered?: boolean }
+  /** `card_refund_pending` only. `reason`: Stripe's own word, when it gives one. */
+  pending_refund?: { amount: number; stripe_refund_id: string; shared: boolean; refund_id: string | null; reason?: string }
 }
 
 export type AttentionOperations = {
@@ -84,12 +88,15 @@ export type AttentionOperations = {
   orderOfCart(cartId: string): Promise<{ order_id: string; display_id: number | null } | null>
   closedWithLivePickup(since: Date): Promise<LivePickup[]>
   failedRefunds(): Promise<{ order_id: string; display_id: number | null; notes: FailedRefundNote[] }[]>
+  pendingRefunds(): Promise<{ order_id: string; display_id: number | null; pending: PendingRefund[] }[]>
 }
 
 /** How long after the close the pair is listed; after this the pickup order is only on the OS's order list. */
 export const CLOSED_LOOK_BACK_DAYS = 30
 const DAY_MS = 24 * 60 * 60 * 1000
 const MINUTE_MS = 60 * 1000
+/** From its second day on (acrobot 89849): what is to be done does not change by waiting, and the customer was told the money is coming. */
+export const PENDING_REFUND_ALERT_AFTER_MINUTES = 24 * 60
 
 export const computeAttention = async (
   ops: AttentionOperations,
@@ -151,6 +158,30 @@ export const computeAttention = async (
       })
     }
 
+  for (const order of await ops.pendingRefunds())
+    for (const refund of order.pending) {
+      const minutes = Math.floor((now.getTime() - Date.parse(refund.since)) / MINUTE_MS)
+      if (minutes < PENDING_REFUND_ALERT_AFTER_MINUTES) continue
+      items.push({
+        kind: "card_refund_pending",
+        order_id: order.order_id,
+        display_id: order.display_id,
+        parent_cart_id: null,
+        pickup_cart_id: null,
+        since: refund.since,
+        minutes,
+        retry_stopped: null,
+        parent_canceled: false,
+        pending_refund: {
+          amount: refund.amount,
+          stripe_refund_id: refund.stripe_id,
+          shared: refund.shared,
+          refund_id: refund.refund_id,
+          ...(refund.reason ? { reason: refund.reason } : {}),
+        },
+      })
+    }
+
   // oldest first: the longest wait is the first thing to look at
   return items.sort((a, b) => a.since.localeCompare(b.since))
 }
@@ -162,6 +193,7 @@ export const attentionOperations = (container: MedusaContainer): AttentionOperat
     stuckPickups: (since) => pickups.stuck(since),
     closedWithLivePickup: (since) => closedWithLivePickup(container, since),
     failedRefunds: () => ordersWithFailedRefundNotes(container),
+    pendingRefunds: () => ordersWithPendingRefunds(container),
     orderOfCart: async (cartId) => {
       const { data } = await query.graph({
         entity: "order_cart",
