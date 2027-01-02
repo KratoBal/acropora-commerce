@@ -1757,8 +1757,10 @@ export const hu = {
       "A fizetés időközben megváltozott, ezért a rendelést nem adtuk le. Ellenőrizd a kosarat és a fizetési módot, majd nyomd meg a Megrendel gombot.",
     errOrderMadeNoPage:
       "A rendelésed létrejött, csak a visszaigazolást nem tudtuk betölteni. Ne rendeld meg újra: e-mailben is elküldjük.",
+    orderAlreadyPlaced:
+      "A rendelésedet már leadtuk, a visszaigazolásra viszünk.",
     errOrderFailed:
-      "A rendelés leadása most nem sikerült. Mielőtt újra próbálod, nézd meg a rendeléseid között, hogy létrejött-e.",
+      "Lehet, hogy a rendelésed létrejött: frissítsd az oldalt, vagy nézd meg a visszaigazoló levelet, mielőtt újra próbálod.",
     errPieceHeld:
       "Ez a darab most egy másik vevő kosarában van, ezért nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot.",
     // ugyanez a darab nevével (több egyedi darabnál látszik, melyikről van szó); a név a bolt hibaüzenetéből jön

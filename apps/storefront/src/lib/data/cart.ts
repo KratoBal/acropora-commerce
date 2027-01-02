@@ -1,5 +1,6 @@
 "use server"
 
+import { kosarLezarult } from "@lib/data/leadott-kosar"
 import { alapValtozatNevNelkul } from "@lib/data/alap-valtozat"
 import { megosztottKorlat } from "@lib/data/megosztott-korlat"
 import { cegesAdatok, cimMetadata } from "@lib/util/penztar-adoszam"
@@ -1338,19 +1339,6 @@ export async function placeOrder(
     uzenet: rendelesUzenet(undefined),
     kod: rendelesUzenetKod(undefined),
   }
-}
-
-// a cart that is already an order; a read that fails is "not known to be one"
-async function kosarLezarult(id: string): Promise<boolean> {
-  return await sdk.client
-    .fetch<{ cart?: { completed_at?: string | null } }>(`/store/carts/${id}`, {
-      method: "GET",
-      query: { fields: "id,completed_at" },
-      headers: { ...(await getAuthHeaders()) },
-      cache: "no-store",
-    })
-    .then((valasz) => !!valasz?.cart?.completed_at)
-    .catch(() => false)
 }
 
 /**

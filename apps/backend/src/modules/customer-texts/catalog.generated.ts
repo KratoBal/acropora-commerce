@@ -4460,10 +4460,16 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Your order was placed, we only could not load the confirmation. Please do not order again: we also send it by e-mail."
   },
   {
+    "key": "checkoutPayment.orderAlreadyPlaced",
+    "group": "penztar",
+    "hu": "A rendelésedet már leadtuk, a visszaigazolásra viszünk.",
+    "en": "Your order is already placed, taking you to the confirmation."
+  },
+  {
     "key": "checkoutPayment.errOrderFailed",
     "group": "penztar",
-    "hu": "A rendelés leadása most nem sikerült. Mielőtt újra próbálod, nézd meg a rendeléseid között, hogy létrejött-e.",
-    "en": "Placing the order failed just now. Before you try again, check your orders to see whether it arrived."
+    "hu": "Lehet, hogy a rendelésed létrejött: frissítsd az oldalt, vagy nézd meg a visszaigazoló levelet, mielőtt újra próbálod.",
+    "en": "Your order may have been placed: refresh the page or look for the confirmation e-mail before you try again."
   },
   {
     "key": "checkoutPayment.errPieceHeld",
