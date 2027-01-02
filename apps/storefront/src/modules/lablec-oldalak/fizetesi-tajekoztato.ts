@@ -1,6 +1,6 @@
 /**
- * A FIZETES OLDAL SZOVEG-JAVASLATA (commerce-fizetes-javaslat; acrobot 71864, 2026-12-14): a regi bolt 2026-09-02-i szovege (`regi-bolt-szovegek.ts`) helyett a MOSTANI valodi beallitasokbol. Luca/Balazs hagyja jova az elesites elott: addig
- * az oldal a `MintaJelzo` cimket viseli, es a kapu (`/api/health/lablec-szovegek`) szamolja. Kitalalt felar nincs: ami szam, az a bolt beallitasaibol jon (a szallitasi dijak es az utanvet dija a `/store/shipping-lines` valaszabol), ami nincs
+ * A FIZETES OLDAL SZOVEG-JAVASLATA (commerce-fizetes-javaslat; acrobot 71864, 2026-12-14): a regi bolt 2026-09-02-i szovege (`regi-bolt-szovegek.ts`) helyett a MOSTANI valodi beallitasokbol. A `MintaJelzo` cimke es a kapu-sor a nyitas elott
+ * kerult le (`minta-allapot.ts`); a szoveget a beallitasokkal 2027-01-01-en vetettuk ossze. Kitalalt felar nincs: ami szam, az a bolt beallitasaibol jon (a szallitasi dijak es az utanvet dija a `/store/shipping-lines` valaszabol), ami nincs
  * dontve, az NINCS az oldalon (a PR leirasa felsorolja).
  *
  * A FORRASOK, MODONKENT:
@@ -128,7 +128,7 @@ export const FIZETESI_MODOK_LEIRAS: Record<
   kartya: {
     nev: "Bankkártya online",
     leiras:
-      "A rendelés leadásakor, a Stripe biztonságos fizetési oldalán. Elfogadott: Visa, Mastercard, Maestro, Apple Pay és Google Pay.",
+      "A rendelés leadásakor, a pénztárban, a Stripe biztonságos fizetési rendszerén keresztül. Elfogadott: Visa, Mastercard, Maestro, Apple Pay és Google Pay.",
   },
   uzlet: {
     nev: "Fizetés az üzletben",
