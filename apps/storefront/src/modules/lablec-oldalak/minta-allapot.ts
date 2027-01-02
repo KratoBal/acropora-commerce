@@ -29,8 +29,8 @@ export type LablecMinta = {
  * oldal marad, amig a fizetesi modok es a felarak nincsenek egyeztetve.
  *
  * THE PAYMENT PAGE IS OFF THE LIST TOO (card 86ebd7ec): the page must not
- * reach a customer with a "sample data" label. Its text needs Luca's approval,
- * so this change is merged only after that.
+ * reach a customer with a "sample data" label. The label came off before the
+ * shop opened; the text was compared with the shop's settings on 2027-01-01.
  */
 export const LABLEC_MINTA_SZOVEGEK: readonly LablecMinta[] = []
 

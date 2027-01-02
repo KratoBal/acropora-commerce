@@ -443,7 +443,7 @@ describe("a Fizetés oldal", () => {
 
 describe("a nem egyeztetett szövegek jelzője", () => {
   // a customer must never see the label on the payment page (card 86ebd7ec)
-  it("a Fizetés oldal egyeztetve van: nincs jelzője, és nincs a kapu listáján", () => {
+  it("a Fizetés oldal lekerült a listáról: nincs jelzője, és nincs a kapu listáján", () => {
     const { container } = render(<FizetesLap cim="Fizetés" adatok={null} />)
     expect(screen.getByTestId("fizetes")).toBeDefined()
     expect(container.querySelector('[data-testid="minta-jelzo"]')).toBeNull()
