@@ -124,9 +124,14 @@ describe("addCustomLine", () => {
     expect(state.edits).toBe(0)
   })
 
-  it("an order covered in full by a gift card or points counts as paid", async () => {
-    const { ops } = shop(order({ total: 0, credit_line_total: 10_000 }))
+  it.each([
+    ["a gift card or points", { total: 0, credit_line_total: 10_000 }],
+    ["credit that leaves a hair above zero", { total: 6.1e-12, credit_line_total: 10_000 }],
+    ["a 100 percent coupon", { total: 0, credit_line_total: 0 }],
+  ])("an order covered in full counts as paid: %s", async (_name, over) => {
+    const { ops, state } = shop(order(over))
     await expect(addCustomLine("order_1", { ...REQUEST, expected_total: 0 }, ops)).resolves.toMatchObject({ status: "refused", code: "paid" })
+    expect(state.edits).toBe(0)
   })
 
   it("a held card, a pickup order within its hold, and a free line on a paid order all go through", async () => {

@@ -129,6 +129,24 @@ describe("a kezdőlap lenyíló menüje", () => {
     expect(document.activeElement).toBe(gomb)
   })
 
+  it("ha a fókusz a menüből kilép, csuk; a menün belül és fókusz nélkül nem", () => {
+    render(
+      <>
+        <KezdolapMenu pontok={PONTOK} />
+        <button type="button">kint</button>
+      </>,
+    )
+    const gomb = screen.getByTestId("kl-menu-gomb-0")
+    fireEvent.click(gomb)
+    fireEvent.blur(gomb, { relatedTarget: panel().querySelector("a") })
+    expect(nyitva()).toBe(true)
+    // Safari: a kattintott link nem kap fókuszt
+    fireEvent.blur(gomb, { relatedTarget: null })
+    expect(nyitva()).toBe(true)
+    fireEvent.blur(gomb, { relatedTarget: screen.getByText("kint") })
+    expect(nyitva()).toBe(false)
+  })
+
   it("egy kívüli kattintás csuk", () => {
     render(
       <div>
