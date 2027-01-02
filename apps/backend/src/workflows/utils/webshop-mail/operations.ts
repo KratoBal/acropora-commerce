@@ -189,6 +189,8 @@ export const orderMailOperations = (container: MedusaContainer, cancelledFromRow
       ...(money.discount ? { discount: money.discount } : {}),
       ...(money.gift_card ? { gift_card: money.gift_card } : {}),
       ...(money.points_credit ? { points_credit: money.points_credit } : {}),
+      // a canceled order's total may be counted from its rows: nothing is taken off it as given back
+      ...(money.refunded && order.status !== "canceled" ? { refunded: money.refunded } : {}),
       // gift cards only (card 125456f5): they go by e-mail, and the confirmation says nothing about a parcel
       ...(cartHasGiftCardPurchase(order.items) && !cartHasGoods(order.items) ? { digital: true as const } : {}),
       ...(collectedInShop(order.shipping_methods) ? { store_pickup: true as const } : {}),

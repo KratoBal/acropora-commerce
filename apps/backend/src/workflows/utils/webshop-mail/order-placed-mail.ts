@@ -40,6 +40,8 @@ export type MailOrder = {
   discount?: number
   gift_card?: number
   points_credit?: number
+  /** money given back on an order that stands: the total is already without it */
+  refunded?: number
   payment: PaymentRole | null
   /** The pickup half of a mixed cart (collected in the shop). */
   pickup: boolean
