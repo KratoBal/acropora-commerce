@@ -183,6 +183,26 @@ describe("telefonos kosár lapja", () => {
     ).toBe(felirat)
   })
 
+  it("egy másik link ugyanabban a fülben tiszta lapot ad", async () => {
+    hivas.megnyitas.mockResolvedValue({ ok: true, masikKosar: true })
+    await lap()
+    await valaszol("1111")
+    await waitFor(() =>
+      expect(screen.getByTestId("kosar-link-csere")).toBeTruthy(),
+    )
+    window.history.replaceState(null, "", "/hu/kosar-link#masik-token")
+    fireEvent(window, new HashChangeEvent("hashchange"))
+    await waitFor(() =>
+      expect(hivas.nezet).toHaveBeenLastCalledWith("masik-token"),
+    )
+    await waitFor(() =>
+      expect(screen.queryByTestId("kosar-link-csere")).toBeNull(),
+    )
+    expect(
+      (screen.getByTestId("kosar-link-mezo") as HTMLInputElement).value,
+    ).toBe("")
+  })
+
   it.each([
     ["lejárt", "phoneCart.expired", "lejárt"],
     ["leadott", "phoneCart.completed", "már leadtad"],

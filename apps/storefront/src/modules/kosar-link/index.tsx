@@ -45,6 +45,11 @@ export default function KosarLink({ countryCode }: { countryCode: string }) {
           }))
         : { ok: false as const, kulcs: "phoneCart.notFound" as const }
       if (!el) return
+      // egy másik link: a régihez beírt adat, üzenet és kérdés nem marad ott
+      setBeirt("")
+      setFoglalt(null)
+      setMasikKosar(false)
+      setNezet(null)
       setToken(kapott)
       if (valasz.ok) {
         setNezet(valasz.nezet)

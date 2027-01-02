@@ -151,6 +151,14 @@ describe("sending the link", () => {
     expect(sent).toHaveLength(1)
   })
 
+  it("may be tried again at once when the record could not be written", async () => {
+    const { deps, ops, mails } = world()
+    const busy = { ...ops, underLock: async () => Promise.reject(new Error("Timed-out acquiring lock.")) }
+    await expect(sendStaffCartLink(cart, "os_user_1", busy, deps)).rejects.toThrow("Timed-out")
+    expect(mails).toEqual([])
+    expect((await sendStaffCartLink(cart, "os_user_1", ops, deps)).sent).toBe(true)
+  })
+
   it.each([
     ["the server has no link secret", { config: null }],
     ["mails are off", { mailOn: async () => false }],

@@ -6,10 +6,14 @@ const adat = vi.hoisted(() => ({
   suti: vi.fn(),
   mostani: undefined as string | undefined,
   kosar: null as unknown,
+  lezarult: false,
+  fejlec: {} as Record<string, string>,
+  atvetel: vi.fn(),
 }))
 vi.mock("@lib/config", () => ({
   BOLT_CIME: "https://bolt.example.com",
   BOLT_KULCS: "pk_kitalalt",
+  sdk: { store: { cart: { transferCart: adat.atvetel } } },
 }))
 vi.mock("@lib/util/bolt-keres", () => ({
   boltKeres: vi.fn(async (keres: { ut: string; body: unknown }) => {
@@ -21,8 +25,12 @@ vi.mock("./cookies", () => ({
   setCartId: adat.suti,
   getCartId: vi.fn(async () => adat.mostani),
   getCacheTag: vi.fn(async () => "carts-x"),
+  getAuthHeaders: vi.fn(async () => adat.fejlec),
 }))
 vi.mock("./cart", () => ({ retrieveCart: vi.fn(async () => adat.kosar) }))
+vi.mock("./leadott-kosar", () => ({
+  kosarLezarult: vi.fn(async () => adat.lezarult),
+}))
 vi.mock("next/cache", () => ({ updateTag: vi.fn() }))
 
 import { kosarLinkMegnyitas } from "./kosar-link"
@@ -32,6 +40,9 @@ beforeEach(() => {
   adat.suti.mockReset()
   adat.mostani = undefined
   adat.kosar = null
+  adat.lezarult = false
+  adat.fejlec = {}
+  adat.atvetel.mockReset().mockResolvedValue({})
 })
 
 describe("telefonos kosár megnyitása", () => {
@@ -93,5 +104,41 @@ describe("telefonos kosár megnyitása", () => {
       masikKosar: false,
     })
     expect(adat.suti).toHaveBeenCalledWith("cart_kitalalt")
+  })
+
+  it("a már rendeléssé lett régi kosár helyébe kérdés nélkül lép", async () => {
+    adat.valasz = siker
+    adat.mostani = "cart_masik"
+    adat.kosar = { items: [{ id: "sor" }] }
+    adat.lezarult = true
+    expect(await kosarLinkMegnyitas("t", "1111")).toMatchObject({
+      masikKosar: false,
+    })
+    expect(adat.suti).toHaveBeenCalledWith("cart_kitalalt")
+  })
+
+  it.each([
+    ["belépett vevő, vendég kosár: átveszi", "Bearer x", false, 1],
+    ["belépett vevő, fiókos kosár: nem veszi át", "Bearer x", true, 0],
+    ["belépés nélkül nincs átvétel", null, false, 0],
+  ])("%s", async (_nev, token, account_bound, hivas) => {
+    adat.valasz = {
+      ok: true,
+      adat: { cart_id: "cart_kitalalt", held: null, account_bound },
+    }
+    if (token) adat.fejlec = { authorization: token }
+    await kosarLinkMegnyitas("t", "1111")
+    expect(adat.atvetel).toHaveBeenCalledTimes(hivas)
+  })
+
+  it("a sikertelen átvétel nem állítja meg a megnyitást", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    adat.valasz = siker
+    adat.fejlec = { authorization: "Bearer x" }
+    adat.atvetel.mockRejectedValue(new Error("Unauthorized"))
+    expect(await kosarLinkMegnyitas("t", "1111")).toMatchObject({
+      ok: true,
+      masikKosar: false,
+    })
   })
 })

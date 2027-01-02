@@ -274,6 +274,8 @@ export type OpenedStaffLink = StaffLinkView & {
   cart_id: string
   /** The sentence of a unique piece another cart holds now; null when every piece is kept for this one. */
   held: string | null
+  /** The cart is an account's already: the storefront does not move it to whoever happens to be signed in. */
+  account_bound: boolean
 }
 
 export const openStaffCartLink = async (
@@ -306,5 +308,5 @@ export const openStaffCartLink = async (
     if (!MedusaError.isMedusaError(error) || (error as MedusaError).type !== MedusaError.Types.NOT_ALLOWED) throw error
     held = (error as MedusaError).message
   }
-  return { ...viewOf(cart), cart_id: id, held }
+  return { ...viewOf(cart), cart_id: id, held, account_bound: cart.account_bound }
 }
