@@ -83,7 +83,8 @@ export async function kosarLinkMegnyitas(
   const valasz = await keres<{
     cart_id: string
     held: string | null
-    account_bound: boolean
+    /** Missing from a backend older than this page. */
+    account_bound?: boolean
   }>("/store/staff-cart-link/open", { token, ...kosarLinkValasz(beirt) })
   if (!valasz.ok) return hiba("megnyitása", valasz)
   const mostani = await getCartId()
@@ -95,7 +96,9 @@ export async function kosarLinkMegnyitas(
     }
   }
   await setCartId(valasz.adat.cart_id)
-  if (!valasz.adat.account_bound) await fiokhozVeszi(valasz.adat.cart_id)
+  // csak kimondott "nem fiókos" kosarat veszünk át: a mezőt még nem küldő háttér fiókos kosara is maradjon a helyén
+  if (valasz.adat.account_bound === false)
+    await fiokhozVeszi(valasz.adat.cart_id)
   updateTag(await getCacheTag("carts"))
   return { ok: true, masikKosar: false, foglalt: valasz.adat.held }
 }

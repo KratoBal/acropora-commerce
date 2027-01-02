@@ -121,6 +121,7 @@ describe("telefonos kosár megnyitása", () => {
     ["belépett vevő, vendég kosár: átveszi", "Bearer x", false, 1],
     ["belépett vevő, fiókos kosár: nem veszi át", "Bearer x", true, 0],
     ["belépés nélkül nincs átvétel", null, false, 0],
+    ["a mezőt nem küldő háttér: nem veszi át", "Bearer x", undefined, 0],
   ])("%s", async (_nev, token, account_bound, hivas) => {
     adat.valasz = {
       ok: true,
