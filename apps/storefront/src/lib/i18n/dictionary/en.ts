@@ -95,6 +95,14 @@ export const en: Dictionary = {
     searchLabel: "Search",
     countFor: "{count} results for “{query}”",
     countForOne: "{count} result for “{query}”",
+    onlyPartial: "No full match for “{query}”. {count} partial matches.",
+    onlyPartialOne: "No full match for “{query}”. {count} partial match.",
+    alsoPartial: ", and {count} partial matches.",
+    alsoPartialOne: ", and {count} partial match.",
+    partialTitle: "Partial matches",
+    partialNote: "These do not match every word you searched for.",
+    partialPriceSort:
+      "Sorting by price shows the full matches only. The partial matches ({count}) are in the relevance order.",
     truncated:
       "More than {count} products match this search; the {count} newest are shown. Narrow the search if you do not find what you are looking for.",
     truncatedPriceSort:
@@ -1539,7 +1547,7 @@ export const en: Dictionary = {
     glsToList: "Search in a list",
     foxpostLoading: "Loading the Foxpost map finder…",
     foxpostFrameTitle: "Foxpost map finder for pickup points",
-    foxpostToList: "The map does not load? Search in a list.",
+    foxpostToList: "Rather pick from a list?",
     listEmpty: "Search by postal code or city.",
     listNone: "We found no pickup point. Try a postal code.",
     listFailed: "Could not load the {provider} points.",
@@ -1642,7 +1650,13 @@ export const en: Dictionary = {
     paymentLabel: "Payment",
     cardShort: "Card",
     toReview: "Continue to review",
-    chooseMode: "Choose a payment method",
+    needAddress:
+      "To place your order, please add your address and billing details.",
+    needAddressLink: "Add addresses",
+    needDelivery: "To place your order, please choose a delivery method.",
+    needDeliveryLink: "Choose a delivery method",
+    needPayment: "To place your order, please choose a payment method.",
+    needPaymentLink: "Choose a payment method",
     aszfMissing:
       "To place the order, accept the Terms and Conditions and the Privacy Notice.",
     aszfPrompt: "To continue, tick the box to accept the terms.",
@@ -1700,8 +1714,10 @@ export const en: Dictionary = {
       "The payment has changed in the meantime, so your order was not placed. Check your cart and the payment method, then press the order button.",
     errOrderMadeNoPage:
       "Your order was placed, we only could not load the confirmation. Please do not order again: we also send it by e-mail.",
+    orderAlreadyPlaced:
+      "Your order is already placed, taking you to the confirmation.",
     errOrderFailed:
-      "Placing the order failed just now. Before you try again, check your orders to see whether it arrived.",
+      "Your order may have been placed: refresh the page or look for the confirmation e-mail before you try again.",
     errPieceHeld:
       "Another cart is holding this piece right now, so you cannot order it yet. Try again later or choose a similar piece.",
     errPieceHeldNamed:
@@ -1753,6 +1769,7 @@ export const en: Dictionary = {
       "We send the proforma invoice by e-mail, with an 8-day payment deadline. We pack your parcel once the payment has arrived; the tracking number appears when we have dispatched it.",
     pickupWhere: "Pick-up location: {name}, {address}.",
     pickupPayAtStore: "Available for pick-up in the store. Payment at pick-up.",
+    pickupHours: "Opening hours: {hours}.",
     pickupPartLabel: "Store pick-up part",
     pickupPreparingTitle: "Your store pick-up order is still being prepared",
     pickupPreparingText:
@@ -1852,7 +1869,8 @@ export const en: Dictionary = {
       CEG.email +
       ".",
     errorTooMany:
-      "There were too many unsuccessful attempts. Please try again in 15 minutes, or write to us.",
+      "There were too many unsuccessful attempts, so this page cannot be used right now. Please try again later. " +
+      `You can also send your withdrawal or report a problem by e-mail (${CEG.email}) or by phone (${CEG.telefon}).`,
     errorCancelled:
       "This order was cancelled before it left the shop, so we cannot take a declaration or a report for it. If you have a question, write to us: " +
       CEG.email +
@@ -1872,6 +1890,7 @@ export const en: Dictionary = {
     itemsHeading: "Items",
     shippingLine: "Shipping: {name}",
     totalLine: "Total",
+    refundedLine: "Refunded",
     pointsLine: "Loyalty points",
     pickupPoint: "Pick-up point: {name}, {address}",
     pickupPointNameOnly: "Pick-up point: {name}",
@@ -2054,7 +2073,7 @@ export const en: Dictionary = {
       expiredText: "Write to us at webshop@acropora.hu and we will help.",
       supersededTitle: "This payment link is no longer valid",
       supersededText:
-        "A newer payment link was made for your order. If you cannot find it, write to us at webshop@acropora.hu.",
+        "If you have a newer payment link, use that one; with any question write to us at webshop@acropora.hu.",
       failed:
         "The payment did not go through right now. Please try again in a few minutes.",
       // sentences picked by the code of the shop's 4xx answers (t-20261203-backend-4xx-kod)
@@ -2062,7 +2081,7 @@ export const en: Dictionary = {
         paid: "You have already paid for this order, thank you!",
         expired: "This payment link has expired. Write to us and we will help.",
         superseded:
-          "This payment link is no longer valid: a newer payment link was made for your order. If you cannot find it, write to us at webshop@acropora.hu.",
+          "This payment link is no longer valid. If you have a newer payment link, use that one; with any question write to us at webshop@acropora.hu.",
         inProgress:
           "Your payment is already in progress. Refresh the page in a few seconds.",
         notConfirmed:
@@ -2121,5 +2140,50 @@ export const en: Dictionary = {
       listRef: "Reference: {id}",
       liveAnimal: "[TO BE FILLED IN: legal text for live animals]",
     },
+  },
+  // the page a telephone order's link opens (`/kosar-link`)
+  phoneCart: {
+    pageTitle: "Your cart",
+    eyebrow: "ORDER BY PHONE",
+    title: "We have put your cart together",
+    closedTitle: "Telephone order",
+    intro:
+      "Check the items, then enter what is asked below. You place the order yourself at checkout.",
+    loading: "Loading…",
+    itemsTotal: "Items total",
+    shippingNote: "You will see the delivery fee at checkout.",
+    validUntil: "The link is valid until the end of {date}.",
+    answerLabel: "Postcode or phone number",
+    answerLabelPostcode: "Delivery postcode",
+    answerLabelPhone: "Phone number",
+    empty:
+      "This cart is empty right now. Write to us and we will help: " +
+      CEG.email +
+      ".",
+    replaceQuestion:
+      "You already have another cart in this browser. If you continue, this cart takes its place.",
+    replace: "Replace it",
+    keep: "Keep my current cart",
+    submit: "Continue to the cart",
+    submitting: "Checking…",
+    mismatch: "This does not match. Enter what you gave us on the phone.",
+    held: "This one-of-a-kind item is in another cart right now: {names}. You cannot order it while it is there.",
+    heldUnnamed:
+      "A one-of-a-kind item of yours is in another cart right now. You cannot order it while it is there.",
+    completed: "You have already placed this order, thank you!",
+    superseded:
+      "This link is no longer valid. If you have received a newer one, use that.",
+    expired:
+      "This link has expired. Write to us and we will help: " + CEG.email + ".",
+    locked:
+      "There were too many wrong answers, so this link is closed. Write to us: " +
+      CEG.email +
+      ".",
+    notFound:
+      "This link cannot be found. Open the link from our mail again, or write to us: " +
+      CEG.email +
+      ".",
+    tooMany: "Too many tries. Try again in a few minutes.",
+    failed: "That did not work just now. Try again in a few minutes.",
   },
 }

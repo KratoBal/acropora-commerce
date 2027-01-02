@@ -26,6 +26,7 @@ const ZART = [
   "ertesites", // the links of the stock alert mail
   "hirlevel", // the links of the newsletter mail
   "rendeles-fizetese", // the payment link
+  "kosar-link", // the link of a telephone order's cart: the token is in the address
   "rendeles-megtekintese",
   "order", // for the widget; the measurement has it
   // previews, never a buyer's page

@@ -32,6 +32,8 @@ export type MailToSend = {
     | "order-payment-link"
     | "order-payment-reminder"
     | "order-split"
+    // the link to a cart a colleague put together on the phone (`staff-cart/mail.ts`, sent directly, never from the outbox)
+    | "staff-cart-link"
     // the acknowledgement of a problem report (OS-rendered only: it has no built-in text)
     | "problem-report-received"
     // the acknowledgement of a withdrawal declaration, on a durable medium (OS-rendered only: it has no built-in text)

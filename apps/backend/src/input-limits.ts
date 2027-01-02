@@ -3,8 +3,9 @@
  * routes and our middlewares, so the limit is set on the parse itself: an array index above it becomes an object key. A list's
  * length does not change, `qs` reads at most 1000 parameters anyway.
  *
- * WRAPPED HERE AND NOT PATCHED IN node_modules: the image's runner stage installs again with npm (Dockerfile), where a pnpm patch
- * would not be applied. It wraps the `parse` of the very `qs` module the loader requires.
+ * WRAPPED HERE AND NOT PATCHED IN node_modules: the running image used to install again with npm, where a pnpm patch was not
+ * applied. It now installs from the lockfile (Dockerfile, `packages` stage); the wrapper stays, it needs no patch file there.
+ * It wraps the `parse` of the very `qs` module the loader requires.
  *
  * Remove once Medusa's own loader applies this limit: the spec's first case goes red then.
  */

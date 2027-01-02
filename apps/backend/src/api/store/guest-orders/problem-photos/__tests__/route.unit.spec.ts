@@ -12,6 +12,11 @@ jest.mock("../../../../../workflows/utils/problem-report/report", () => ({
   unattachedPhotoCount: (...args: unknown[]) => unattachedPhotoCount(...args),
 }))
 
+const cleanPhoto = jest.fn()
+jest.mock("../../../../../workflows/utils/problem-report/clean-photo", () => ({
+  cleanPhoto: (...args: unknown[]) => cleanPhoto(...args),
+}))
+
 import middlewares from "../../../../middlewares"
 import { guestProblemAddressAttempts, guestProblemNumberAttempts } from "../../../../attempt-limits"
 import { POST } from "../route"
@@ -25,6 +30,8 @@ import { StorePostGuestProblemPhoto } from "../validators"
 */
 const JPEG_B64 = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 1]).toString("base64")
 
+const CLEANED = Buffer.from("the picture alone")
+
 const run = async (content: string) => {
   const json = jest.fn()
   const status = jest.fn().mockReturnValue({ json })
@@ -37,6 +44,7 @@ const run = async (content: string) => {
 
 beforeEach(() => {
   cancelledBeforeDispatchOf.mockReset().mockResolvedValue(false)
+  cleanPhoto.mockReset().mockResolvedValue(CLEANED)
   accessibleOrder.mockResolvedValue({ id: "order_1", itemIds: [] })
   unattachedPhotoCount.mockResolvedValue(0)
   storePhotoWithinCap.mockResolvedValue({ id: "img_1", url: "https://x/y.jpg" })
@@ -73,6 +81,19 @@ describe("POST /store/guest-orders/problem-photos", () => {
       ext: "jpg",
       mime: "image/jpeg",
     }, 10)
+  })
+
+  it("stores the cleaned picture, not the bytes that arrived", async () => {
+    await run(JPEG_B64)
+    expect(storePhotoWithinCap.mock.calls[0][2]).toBe(CLEANED)
+  })
+
+  it("a file that does not decode into a picture is a 400, and nothing is stored", async () => {
+    cleanPhoto.mockResolvedValue(null)
+    const { json, status } = await run(JPEG_B64)
+    expect(status).toHaveBeenCalledWith(400)
+    expect(json).toHaveBeenCalledWith({ type: "invalid_photo", reason: "not_an_image" })
+    expect(storePhotoWithinCap).not.toHaveBeenCalled()
   })
 
   it("answers 429 when a racing upload lost its place after the store", async () => {
@@ -114,7 +135,7 @@ describe("the photo route's body and registration", () => {
     const entry = (middlewares.routes ?? []).find((r) => r.matcher === "/store/guest-orders/problem-photos") as any
     expect(entry).toBeDefined()
     expect(entry.bodyParser).toEqual({ sizeLimit: "8mb" })
-    expect(entry.middlewares).toHaveLength(3)
+    expect(entry.middlewares).toHaveLength(6)
     expect(entry.middlewares[0]).toBe(guestProblemAddressAttempts)
     expect(entry.middlewares[1]).toBe(guestProblemNumberAttempts)
   })

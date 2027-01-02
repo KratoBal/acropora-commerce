@@ -20,6 +20,8 @@ export type LinkRendeles = {
   discount?: number
   gift_card?: number
   points_credit?: number
+  /** money given back on an order that stands: the total is already without it */
+  refunded?: number
 }
 
 export type LinkOsszegzes = {

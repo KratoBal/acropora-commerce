@@ -129,6 +129,24 @@ describe("a kezdőlap lenyíló menüje", () => {
     expect(document.activeElement).toBe(gomb)
   })
 
+  it("ha a fókusz a menüből kilép, csuk; a menün belül és fókusz nélkül nem", () => {
+    render(
+      <>
+        <KezdolapMenu pontok={PONTOK} />
+        <button type="button">kint</button>
+      </>,
+    )
+    const gomb = screen.getByTestId("kl-menu-gomb-0")
+    fireEvent.click(gomb)
+    fireEvent.blur(gomb, { relatedTarget: panel().querySelector("a") })
+    expect(nyitva()).toBe(true)
+    // Safari: a kattintott link nem kap fókuszt
+    fireEvent.blur(gomb, { relatedTarget: null })
+    expect(nyitva()).toBe(true)
+    fireEvent.blur(gomb, { relatedTarget: screen.getByText("kint") })
+    expect(nyitva()).toBe(false)
+  })
+
   it("egy kívüli kattintás csuk", () => {
     render(
       <div>
@@ -169,5 +187,33 @@ describe("a kezdőlap lenyíló menüje", () => {
     expect(link.textContent).toBe("Összes kategória →")
     expect(link.getAttribute("href")).toBe("/hu/store")
     expect(screen.queryByTestId("kl-osszes-1")).toBeNull()
+  })
+
+  it("a followed link in the panel closes it (the header stays mounted on navigation)", () => {
+    render(<KezdolapMenu pontok={PONTOK} />)
+    fireEvent.click(screen.getByTestId("kl-menu-gomb-0"))
+    expect(nyitva()).toBe(true)
+    fireEvent.click(screen.getByRole("link", { name: "SPS korallok" }))
+    expect(nyitva()).toBe(false)
+  })
+
+  it("with another header's look the points take its classes, and no card means no card column", () => {
+    render(
+      <KezdolapMenu
+        pontok={[{ ...PONTOK[0]!, kartya: null }, PONTOK[1]!]}
+        megjelenes={{ pont: "sajat-pont", nyitott: "sajat-nyitott" }}
+      />,
+    )
+    const gomb = screen.getByTestId("kl-menu-gomb-0")
+    expect(gomb.className).toContain("sajat-pont")
+    expect(gomb.className).not.toContain("sajat-nyitott")
+    expect(gomb.getAttribute("style")).toBeNull()
+    fireEvent.click(gomb)
+    expect(gomb.className).toContain("sajat-nyitott")
+    expect(screen.getByTestId("kl-menu-link-1").className).toContain(
+      "sajat-pont",
+    )
+    expect(screen.queryByTestId("kl-kartya-0")).toBeNull()
+    expect(panel().innerHTML).not.toContain("minmax(0,1fr)_320px")
   })
 })

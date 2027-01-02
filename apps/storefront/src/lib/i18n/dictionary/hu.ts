@@ -102,6 +102,16 @@ export const hu = {
     searchLabel: "Keresés",
     countFor: "{count} találat erre: „{query}”",
     countForOne: "{count} találat erre: „{query}”",
+    onlyPartial:
+      "Nincs teljes találat erre: „{query}”. {count} részleges találat.",
+    onlyPartialOne:
+      "Nincs teljes találat erre: „{query}”. {count} részleges találat.",
+    alsoPartial: ", és {count} részleges találat.",
+    alsoPartialOne: ", és {count} részleges találat.",
+    partialTitle: "Részleges találatok",
+    partialNote: "Ezekre a keresett szavak közül nem mindegyik illik.",
+    partialPriceSort:
+      "Ár szerinti rendezésnél csak a teljes találatok látszanak. A részleges találatok ({count}) a relevancia szerinti sorrendben nézhetők meg.",
     truncated:
       "Több mint {count} termék illik erre a keresésre, itt a {count} legújabb látszik. Pontosítsd a keresést, ha nem találod, amit keresel.",
     truncatedPriceSort:
@@ -1581,7 +1591,7 @@ export const hu = {
     glsToList: "Keresés listában",
     foxpostLoading: "A Foxpost térképes kereső betöltése…",
     foxpostFrameTitle: "Foxpost térképes átvételipont-kereső",
-    foxpostToList: "Nem töltődik be a térkép? Keress listában.",
+    foxpostToList: "Inkább listából választanál?",
     listEmpty: "Keress irányítószámra vagy városra.",
     listNone: "Nem találtunk átvételi pontot. Próbáld irányítószámmal.",
     listFailed: "Nem sikerült betölteni a {provider} pontokat.",
@@ -1689,7 +1699,13 @@ export const hu = {
     paymentLabel: "Fizetés",
     cardShort: "Bankkártya",
     toReview: "Tovább az ellenőrzéshez",
-    chooseMode: "Válassz fizetési módot",
+    needAddress:
+      "A megrendeléshez még add meg a címedet és a számlázási adatodat.",
+    needAddressLink: "Címek megadása",
+    needDelivery: "A megrendeléshez még válassz szállítási módot.",
+    needDeliveryLink: "Szállítási mód választása",
+    needPayment: "A megrendeléshez még válassz fizetési módot.",
+    needPaymentLink: "Fizetési mód választása",
     aszfMissing:
       "A rendelés leadásához fogadd el az ÁSZF-et és az adatkezelési tájékoztatót.",
     aszfPrompt: "Az ellenőrzéshez fogadd el a feltételeket a jelölőnégyzettel.",
@@ -1747,8 +1763,10 @@ export const hu = {
       "A fizetés időközben megváltozott, ezért a rendelést nem adtuk le. Ellenőrizd a kosarat és a fizetési módot, majd nyomd meg a Megrendel gombot.",
     errOrderMadeNoPage:
       "A rendelésed létrejött, csak a visszaigazolást nem tudtuk betölteni. Ne rendeld meg újra: e-mailben is elküldjük.",
+    orderAlreadyPlaced:
+      "A rendelésedet már leadtuk, a visszaigazolásra viszünk.",
     errOrderFailed:
-      "A rendelés leadása most nem sikerült. Mielőtt újra próbálod, nézd meg a rendeléseid között, hogy létrejött-e.",
+      "Lehet, hogy a rendelésed létrejött: frissítsd az oldalt, vagy nézd meg a visszaigazoló levelet, mielőtt újra próbálod.",
     errPieceHeld:
       "Ez a darab most egy másik vevő kosarában van, ezért nem tudod megrendelni. Próbáld újra később, vagy válassz hasonló darabot.",
     // ugyanez a darab nevével (több egyedi darabnál látszik, melyikről van szó); a név a bolt hibaüzenetéből jön
@@ -1801,6 +1819,7 @@ export const hu = {
       "A díjbekérőt e-mailben küldjük, 8 napos fizetési határidővel. A csomagot a befizetés beérkezése után állítjuk össze; a csomagszám akkor jelenik meg, amikor feladtuk.",
     pickupWhere: "Az átvétel helye: {name}, {address}.",
     pickupPayAtStore: "Az üzletben átvehető. Fizetés átvételkor.",
+    pickupHours: "Nyitvatartás: {hours}.",
     pickupPartLabel: "Bolti átvételes rész",
     pickupPreparingTitle: "A bolti átvételes rendelésed még készül",
     pickupPreparingText:
@@ -1904,7 +1923,8 @@ export const hu = {
       CEG.email +
       ".",
     errorTooMany:
-      "Túl sok sikertelen próbálkozás történt. Próbáld újra 15 perc múlva, vagy írj nekünk.",
+      "Túl sok sikertelen próbálkozás történt, ezért ez az oldal most nem használható. Próbáld újra később. " +
+      `Az elállásodat vagy a hibát levélben (${CEG.email}) és telefonon (${CEG.telefon}) is jelezheted.`,
     errorCancelled:
       "Ezt a rendelést lemondtuk, mielőtt elhagyta volna a boltot, ezért ehhez nem tudunk nyilatkozatot vagy bejelentést fogadni. Ha kérdésed van, írj nekünk: " +
       CEG.email +
@@ -1924,6 +1944,7 @@ export const hu = {
     itemsHeading: "Tételek",
     shippingLine: "Szállítás: {name}",
     totalLine: "Végösszeg",
+    refundedLine: "Visszatérítve",
     pointsLine: "Hűségpont",
     pickupPoint: "Átvételi pont: {name}, {address}",
     pickupPointNameOnly: "Átvételi pont: {name}",
@@ -2113,7 +2134,7 @@ export const hu = {
       expiredText: "Írj nekünk a webshop@acropora.hu címre, és segítünk.",
       supersededTitle: "Ez a fizetési link már nem érvényes",
       supersededText:
-        "A rendelésedhez újabb fizetési link készült. Ha nem találod, írj nekünk a webshop@acropora.hu címre.",
+        "Ha van újabb fizetési linked, azt használd; kérdés esetén írj a webshop@acropora.hu címre.",
       failed:
         "A fizetés most nem sikerült. Próbáld meg újra néhány perc múlva.",
       // a webshop 4xx válaszainak kódja szerint választott mondatok (t-20261203-backend-4xx-kod), a webshop magyar mondata betűre
@@ -2121,7 +2142,7 @@ export const hu = {
         paid: "Ezt a rendelést már kifizetted, köszönjük!",
         expired: "Ez a fizetési link lejárt. Írj nekünk, és segítünk.",
         superseded:
-          "Ez a fizetési link már nem érvényes: a rendelésedhez újabb fizetési link készült. Ha nem találod, írj nekünk a webshop@acropora.hu címre.",
+          "Ez a fizetési link már nem érvényes. Ha van újabb fizetési linked, azt használd; kérdés esetén írj a webshop@acropora.hu címre.",
         inProgress:
           "A fizetésed már folyamatban van. Frissítsd az oldalt néhány másodperc múlva.",
         notConfirmed:
@@ -2181,5 +2202,46 @@ export const hu = {
       listRef: "Azonosító: {id}",
       liveAnimal: "[KITÖLTENDŐ: jogi szöveg élő állatra]",
     },
+  },
+  // the page a telephone order's link opens (`/kosar-link`)
+  phoneCart: {
+    pageTitle: "A kosarad",
+    eyebrow: "TELEFONOS RENDELÉS",
+    title: "Összeállítottuk a kosaradat",
+    closedTitle: "Telefonos rendelés",
+    intro:
+      "Nézd át a tételeket, majd add meg a kért adatot. A rendelést a pénztárban te adod le.",
+    loading: "Betöltés…",
+    itemsTotal: "Tételek összesen",
+    shippingNote: "A szállítási díjat a pénztárban látod.",
+    validUntil: "A link {date} végéig érvényes.",
+    answerLabel: "Irányítószám vagy telefonszám",
+    answerLabelPostcode: "Szállítási irányítószám",
+    answerLabelPhone: "Telefonszám",
+    empty: "Ez a kosár most üres. Írj nekünk, és segítünk: " + CEG.email + ".",
+    replaceQuestion:
+      "Ebben a böngészőben már van egy másik kosarad. Ha folytatod, azt ez a kosár váltja fel.",
+    replace: "Lecserélem erre",
+    keep: "Megtartom a mostanit",
+    submit: "Tovább a kosárhoz",
+    submitting: "Ellenőrzés…",
+    mismatch:
+      "A megadott adat nem egyezik. Azt add meg, amit a telefonban mondtál.",
+    held: "Ez az egyedi darab most más kosarában van: {names}. Amíg ott van, nem tudod megrendelni.",
+    heldUnnamed:
+      "A kosaradban lévő egyik egyedi darab most más kosarában van. Amíg ott van, nem tudod megrendelni.",
+    completed: "Ezt a rendelést már leadtad, köszönjük!",
+    superseded: "Ez a link már nem érvényes. Ha kaptál újabbat, azt használd.",
+    expired: "Ez a link lejárt. Írj nekünk, és segítünk: " + CEG.email + ".",
+    locked:
+      "Túl sok hibás próbálkozás volt, ezért ez a link lezárult. Írj nekünk: " +
+      CEG.email +
+      ".",
+    notFound:
+      "Ez a link nem található. Nyisd meg újra a levélben kapott linket, vagy írj nekünk: " +
+      CEG.email +
+      ".",
+    tooMany: "Túl sok próbálkozás volt. Próbáld újra néhány perc múlva.",
+    failed: "Most nem sikerült. Próbáld újra néhány perc múlva.",
   },
 } as const

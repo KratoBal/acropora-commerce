@@ -8,7 +8,8 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { paymentLinkConfig } from "../workflows/utils/order-payment/link-config"
 import { verifyPaymentLink } from "../workflows/utils/order-payment/link-token"
-import { createRateLimiter, type RateLimiter, type Take } from "./store/newsletter-subscriptions/rate-limit"
+import { openStaffLink } from "../workflows/utils/staff-cart/token"
+import { createRateLimiter, type CountingRateLimiter, type RateLimiter, type Take } from "./store/newsletter-subscriptions/rate-limit"
 import { whoIsAsking } from "./who-is-asking"
 
 /**
@@ -120,8 +121,20 @@ export const ATTEMPT_LIMITS = {
    */
   guestWithdrawalPerAddress: { max: 30, windowMs: 15 * MINUTES },
   guestWithdrawalPerOrderNumber: { max: 40, windowMs: 15 * MINUTES },
-  guestInvoicePerAddress: { max: 30, windowMs: 15 * MINUTES },
-  guestInvoicePerOrderNumber: { max: 40, windowMs: 15 * MINUTES },
+  /** The invoice download has a tighter allowance than the other guest routes. */
+  guestInvoicePerAddress: { max: 10, windowMs: 15 * MINUTES },
+  guestInvoicePerOrderNumber: { max: 15, windowMs: 15 * MINUTES },
+  /**
+   * ALL THE GUEST ORDER ROUTES TOGETHER, per e-mail address, next to each route's own count. Every call counts. One filing
+   * with five photos is six calls, so thirty leaves a customer plenty.
+   */
+  guestRoutesPerAddress: { max: 30, windowMs: 15 * MINUTES },
+  /**
+   * UNSUCCESSFUL LOOKUPS, per e-mail address, over all the guest order routes together: ten in any twenty-four hours, then the
+   * guest routes are closed for that address. Only an answer of "no such order" stays counted; a successful call neither
+   * counts nor resets it.
+   */
+  guestUnsuccessfulPerAddress: { max: 10, windowMs: 24 * 60 * MINUTES },
   /**
    * The payment link (`/store/order-payment/:token`, B56, 2026-12-06), counted per ORDER of a token this server signed (see
    * `paymentLinkKeyOf`). The page reads the summary (`read`), starts the Stripe session (`session`) and completes the payment
@@ -132,11 +145,24 @@ export const ATTEMPT_LIMITS = {
   paymentLinkReadPerOrder: { max: 60, windowMs: 15 * MINUTES },
   paymentLinkSessionPerOrder: { max: 15, windowMs: 15 * MINUTES },
   paymentLinkCompletePerOrder: { max: 15, windowMs: 15 * MINUTES },
+  /**
+   * The telephone-order link (`/store/staff-cart-link`), counted per CART of a token this server sealed (`staffLinkKeyOf`),
+   * with the payment link's numbers. The wrong answers have a count of their own on the cart (`STAFF_LINK_MAX_WRONG`).
+   */
+  staffCartLinkViewPerCart: { max: 60, windowMs: 15 * MINUTES },
+  staffCartLinkOpenPerCart: { max: 15, windowMs: 15 * MINUTES },
 } as const
 
 export const TOO_MANY_ATTEMPTS = {
   type: "too_many_requests",
   message: "Too many attempts, try again in a few minutes.",
+} as const
+
+/** What a closed guest route answers: the same on every route, and silent about what did not match. */
+export const GUEST_ROUTES_CLOSED = {
+  type: "too_many_requests",
+  message:
+    "Too many unsuccessful attempts, please try again later. A withdrawal or a problem can also be reported by e-mail (webshop@acropora.hu) or by phone.",
 } as const
 
 /** The address a body names, as a key: trimmed, lower case, bounded. */
@@ -291,6 +317,49 @@ export const orderNumberKeyOf = (body: unknown): string | null => {
   return /^\d{1,10}$/.test(key) ? String(Number(key)) : null
 }
 
+/**
+ * The count of unsuccessful lookups. The try is taken before the route runs (so calls sent at once cannot all pass) and
+ * given back unless the route answers 404, which on these routes only means that the order number and the address do not
+ * open an order. The signed-in customer's own routes are elsewhere and are not counted.
+ */
+export const limitUnsuccessfulLookups =
+  (perKey: CountingRateLimiter) => async (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => {
+    const key = addressKeyOf(req.body)
+    if (key === null) {
+      next()
+      return
+    }
+    const take = await perKey.take(key)
+    if (!take.allowed) {
+      res.status(429).json(GUEST_ROUTES_CLOSED)
+      return
+    }
+    res.once("finish", () => {
+      if (res.statusCode !== 404) {
+        void take.giveBack()
+        return
+      }
+      if (take.left > 0) return
+      // no address in the line: only the fact, so that closing a customer's page on purpose can be seen
+      try {
+        req.scope
+          .resolve(ContainerRegistrationKeys.LOGGER)
+          .warn("[guest-orders] an e-mail address reached its daily count of unsuccessful lookups: the guest routes are closed for it")
+      } catch {
+        // no logger: nothing to write
+      }
+    })
+    next()
+  }
+
+export const guestUnsuccessfulLookups = limitUnsuccessfulLookups(limiter("guestUnsuccessfulPerAddress"))
+
+/** One count for the guest order routes together; each route has it after its own two. */
+export const guestRoutesAddressAttempts = limitAttempts({
+  perKey: limiter("guestRoutesPerAddress"),
+  keyOf: (req) => addressKeyOf(req.body),
+})
+
 export const guestOrderAddressAttempts = limitAttempts({
   perKey: limiter("guestOrderPerAddress"),
   keyOf: (req) => addressKeyOf(req.body),
@@ -361,4 +430,23 @@ export const paymentLinkSessionAttempts = limitAttempts({
 export const paymentLinkCompleteAttempts = limitAttempts({
   perKey: limiter("paymentLinkCompletePerOrder"),
   keyOf: (req) => paymentLinkKeyOf(req),
+})
+
+/** The cart the body's token names; a token this server did not seal gives no key (as `paymentLinkKeyOf`). */
+export const staffLinkKeyOf = (req: MedusaRequest, env: NodeJS.ProcessEnv = process.env): string | null => {
+  const token = (req.body as { token?: unknown } | undefined)?.token
+  if (typeof token !== "string" || !token || token.length > 600) return null
+  const config = paymentLinkConfig(env)
+  if (!config) return null
+  return openStaffLink(token, config.secret)?.cart_id ?? null
+}
+
+export const staffCartLinkViewAttempts = limitAttempts({
+  perKey: limiter("staffCartLinkViewPerCart"),
+  keyOf: (req) => staffLinkKeyOf(req),
+})
+
+export const staffCartLinkOpenAttempts = limitAttempts({
+  perKey: limiter("staffCartLinkOpenPerCart"),
+  keyOf: (req) => staffLinkKeyOf(req),
 })

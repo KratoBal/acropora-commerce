@@ -4,7 +4,10 @@ import {
   customerResetAttempts,
   adminSignInAttempts,
   TOO_MANY_ATTEMPTS,
+  GUEST_ROUTES_CLOSED,
   addressKeyOf,
+  guestUnsuccessfulLookups,
+  limitUnsuccessfulLookups,
   limitAttempts,
   passwordChangeAttempts,
   promotionAttempts,
@@ -302,16 +305,110 @@ describe("the wiring", () => {
 })
 
 /**
- * THE CUSTOMER TEXT NAMES THE WAIT (2026-11-19): the storefront's "too many attempts" message says "try again in 15
- * minutes" (`guestOrder.errorTooMany`, used by the lookup, the problem report and the withdrawal). That sentence is
- * true only while every guest limit's window is fifteen minutes. What must fail: a guest limit moved to another window
- * without the text following.
+ * THE GUEST LIMITS' WINDOWS. The storefront's "too many attempts" text says "try again later", because two lengths stand
+ * behind it: the call limits of fifteen minutes and the daily count of unsuccessful lookups. What must fail: a window
+ * changed without anybody looking at that text.
  */
-describe("the guest limits' window is the one the customer text names", () => {
-  it("every guest limit is counted in fifteen minutes", () => {
+describe("the guest limits' windows", () => {
+  it("every guest call limit is counted in fifteen minutes, the unsuccessful lookups in a day", () => {
     const guest = Object.entries(ATTEMPT_LIMITS).filter(([name]) => name.startsWith("guest"))
-    expect(guest.length).toBeGreaterThanOrEqual(8)
-    for (const [name, rule] of guest) expect([name, rule.windowMs]).toEqual([name, 15 * 60 * 1000])
+    expect(guest.length).toBeGreaterThanOrEqual(9)
+    for (const [name, rule] of guest)
+      expect([name, rule.windowMs]).toEqual([name, name === "guestUnsuccessfulPerAddress" ? 24 * 60 * 60 * 1000 : 15 * 60 * 1000])
+  })
+})
+
+/**
+ * UNSUCCESSFUL LOOKUPS. What must fail: an eleventh unsuccessful call of an address getting through; a successful call
+ * using up or resetting the count; another address affected; the refusal differing by what did not match; the log line
+ * carrying the address; one of the five guest routes left without the count.
+ */
+describe("the daily count of unsuccessful lookups", () => {
+  const warn = jest.fn()
+  const answer = async (mw: (...a: never[]) => unknown, email: string, status: number) => {
+    let finish = () => {}
+    const res = {
+      statusCode: 0,
+      sent: undefined as unknown,
+      status(code: number) {
+        this.statusCode = code
+        return this
+      },
+      json(b: unknown) {
+        this.sent = b
+      },
+      once(_event: string, done: () => void) {
+        finish = done
+      },
+    }
+    const next = jest.fn(() => {
+      res.statusCode = status
+    })
+    const req = { body: { email }, scope: { resolve: () => ({ warn }) } }
+    await (mw as (req: unknown, res: unknown, next: unknown) => unknown)(req, res, next)
+    finish()
+    await Promise.resolve()
+    return { res, passed: next.mock.calls.length === 1 }
+  }
+  const limit = () => limitUnsuccessfulLookups(createRateLimiter(ATTEMPT_LIMITS.guestUnsuccessfulPerAddress))
+
+  beforeEach(() => warn.mockClear())
+
+  it("closes the address after ten unsuccessful calls, with one log line that names no address", async () => {
+    const mw = limit()
+    for (let i = 0; i < 10; i++) expect((await answer(mw, "a@b.hu", 404)).passed).toBe(true)
+
+    const refused = await answer(mw, " A@B.hu ", 200)
+    expect(refused.passed).toBe(false)
+    expect(refused.res.statusCode).toBe(429)
+    expect(refused.res.sent).toEqual(GUEST_ROUTES_CLOSED)
+    expect(GUEST_ROUTES_CLOSED.message).toContain("webshop@acropora.hu")
+    expect(GUEST_ROUTES_CLOSED.message).toContain("by phone")
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(String(warn.mock.calls[0][0])).not.toContain("a@b.hu")
+    expect((await answer(mw, "other@b.hu", 404)).passed).toBe(true)
+  })
+
+  it("does not count a successful or refused-for-another-reason call, and none of them resets the count", async () => {
+    const mw = limit()
+    for (let i = 0; i < 9; i++) await answer(mw, "a@b.hu", 404)
+    for (const status of [200, 201, 400, 409, 410, 429, 503]) expect((await answer(mw, "a@b.hu", status)).passed).toBe(true)
+    expect((await answer(mw, "a@b.hu", 404)).passed).toBe(true)
+    expect((await answer(mw, "a@b.hu", 200)).passed).toBe(false)
+  })
+
+  it("opens again when the oldest unsuccessful call is a day old", async () => {
+    jest.useFakeTimers({ now: new Date("2027-01-02T10:00:00Z") })
+    try {
+      const mw = limit()
+      for (let i = 0; i < 10; i++) await answer(mw, "a@b.hu", 404)
+      jest.setSystemTime(new Date("2027-01-03T09:59:00Z"))
+      expect((await answer(mw, "a@b.hu", 200)).passed).toBe(false)
+      jest.setSystemTime(new Date("2027-01-03T10:00:01Z"))
+      expect((await answer(mw, "a@b.hu", 200)).passed).toBe(true)
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  it.each([
+    "/store/guest-orders/lookup",
+    "/store/guest-orders/invoice",
+    "/store/guest-orders/problem",
+    "/store/guest-orders/problem-photos",
+    "/store/guest-orders/withdrawal",
+  ])("counts on POST %s", (matcher) => {
+    const guards = (middlewares.routes ?? [])
+      .filter((r) => r.matcher === matcher)
+      .flatMap((r) => r.middlewares ?? [])
+    expect(guards).toContain(guestUnsuccessfulLookups)
+  })
+
+  it("does not count on the signed-in customer's own withdrawal route", () => {
+    const guards = (middlewares.routes ?? [])
+      .filter((r) => r.matcher === "/store/customers/me/orders/:order_id/withdrawal")
+      .flatMap((r) => r.middlewares ?? [])
+    expect(guards).not.toContain(guestUnsuccessfulLookups)
   })
 })
 

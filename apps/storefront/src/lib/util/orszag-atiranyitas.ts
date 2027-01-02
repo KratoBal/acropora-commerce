@@ -37,6 +37,7 @@ export const ISMERT_LAP_SZAKASZOK = [
   "hirlevel",
   "jogi",
   "kategoriak",
+  "kosar-link",
   "kezdolap-elonezet",
   "marka",
   "mi-a-gond",

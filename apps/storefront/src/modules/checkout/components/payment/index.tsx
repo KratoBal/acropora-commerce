@@ -6,6 +6,8 @@ import { isStripeLike, paymentInfoMap } from "@lib/constants"
 import { ajandekkartyaJovairas } from "@lib/util/ajandekkartya"
 import { jovairasNeve, jovairassalFizetve } from "@lib/util/husegpont"
 import { szallitasKesz } from "@lib/util/ajandekkartya-vasarlas"
+import { hianyzoLepes } from "@lib/util/penztar-hianyzo-lepes"
+import HianyzoLepes from "@modules/checkout/components/hianyzo-lepes"
 import {
   type EngedelyezettFizetesiMod,
   engedelyezettFizetesiModok,
@@ -539,11 +541,9 @@ const Payment = ({
     adja az Elements-et; addig egy letiltott helyorzo all a helyen.
   */
   const stripeKesz = useContext(StripeContext)
-  const nemKesz =
-    !cart.shipping_address ||
-    !cart.billing_address ||
-    !cart.email ||
-    !szallitasKesz(cart)
+  // a hiányzó fizetés itt nem hiány: ez a lap a fizetés lépése
+  const hianyzik = hianyzoLepes(cart)
+  const elobbKell = hianyzik === "payment" ? null : hianyzik
 
   /*
     A CSELEKVO GOMB BLOKKJA. Oldal-modban az osszesitobe kerul, a valasztott
@@ -744,7 +744,7 @@ const Payment = ({
             allapot valodi lehet (STRIPE_API_KEY nelkul a bankkartyas szerephez
             nincs szolgaltato), tehat nem elmeleti ag.
           */}
-          {!paidByCredit && megjelenitheto.length === 0 && (
+          {!paidByCredit && !elobbKell && megjelenitheto.length === 0 && (
             <p className={SOR} data-testid="nincs-fizetesi-mod">
               {t("checkoutPayment.noMode")}
             </p>
@@ -793,143 +793,147 @@ const Payment = ({
           */}
           {stripeAllapot === "ellenorzes"
             ? null
-            : stripeValasztva && isOpen
-              ? gombBlokk(
-                  <>
-                    {oldal ? (
-                      <p
-                        className="flex items-center gap-2 border-l-2 border-acr-heritage bg-acr-mist px-3 py-2 text-[13px] text-acr-slate"
-                        data-testid="valasztott-fizetes"
-                      >
-                        {t("checkoutPayment.paymentLabel")}
-                        <span className="font-medium text-acr-ink">
-                          {t("checkoutPayment.cardShort")}
-                        </span>
-                      </p>
-                    ) : (
-                      <div className="mt-6">
-                        <AszfMondat />
-                      </div>
-                    )}
-                    <div
-                      className={clx(
-                        a2
-                          ? "fixed inset-x-0 bottom-0 z-40 flex items-center gap-x-4 border-t border-tk-line bg-tk-surface px-4 py-3 small:static small:border-0 small:bg-transparent small:p-0"
-                          : "fixed inset-x-0 bottom-0 z-40 flex items-center gap-x-4 border-t border-acr-line bg-acr-white px-4 py-3 small:static small:border-0 small:bg-transparent small:p-0",
-                        !oldal && "small:mt-4",
+            : elobbKell
+              ? gombBlokk(<HianyzoLepes lepes={elobbKell} />)
+              : stripeValasztva && isOpen
+                ? gombBlokk(
+                    <>
+                      {oldal ? (
+                        <p
+                          className="flex items-center gap-2 border-l-2 border-acr-heritage bg-acr-mist px-3 py-2 text-[13px] text-acr-slate"
+                          data-testid="valasztott-fizetes"
+                        >
+                          {t("checkoutPayment.paymentLabel")}
+                          <span className="font-medium text-acr-ink">
+                            {t("checkoutPayment.cardShort")}
+                          </span>
+                        </p>
+                      ) : (
+                        <div className="mt-6">
+                          <AszfMondat />
+                        </div>
                       )}
-                      data-testid="stripe-cta-sav"
-                    >
-                      <div className="min-w-0 flex-1 small:hidden">
-                        <p className="text-[12px] leading-[16px] text-acr-slate">
-                          {t("checkoutPayment.cardShort")}
-                        </p>
-                        <p className="text-[16px] font-semibold leading-[22px] text-acr-ink">
-                          {convertToLocale({
-                            amount: cart.total ?? 0,
-                            currency_code: cart.currency_code,
-                          })}
-                        </p>
-                      </div>
                       <div
                         className={clx(
-                          "flex-1",
-                          oldal ? "small:w-full" : "small:flex-none",
+                          a2
+                            ? "fixed inset-x-0 bottom-0 z-40 flex items-center gap-x-4 border-t border-tk-line bg-tk-surface px-4 py-3 small:static small:border-0 small:bg-transparent small:p-0"
+                            : "fixed inset-x-0 bottom-0 z-40 flex items-center gap-x-4 border-t border-acr-line bg-acr-white px-4 py-3 small:static small:border-0 small:bg-transparent small:p-0",
+                          !oldal && "small:mt-4",
                         )}
+                        data-testid="stripe-cta-sav"
                       >
-                        {!stripeKesz ? (
-                          <Button
-                            size="large"
-                            disabled
-                            className={ctaOsztaly}
-                            data-testid="submit-order-button"
-                          >
-                            {stripeGombFelirat("alap", t)}
-                          </Button>
-                        ) : stripeKozosValasztva ? (
-                          <StripeKozosGomb
-                            cart={cart}
-                            elotte={aszfRogzites}
-                            notReady={nemKesz || (nemElfogadva && !aszfAkadaly)}
-                            aszfAkadaly={aszfAkadaly}
-                            onAszfAkadaly={aszfraUgrik}
-                            data-testid="submit-order-button"
-                            onAllapot={gombAllapot}
-                            kezdoAllapot={stripeAllapot}
-                            className={ctaOsztaly}
-                          />
-                        ) : (
-                          <StripePaymentButton
-                            cart={cart}
-                            elotte={aszfRogzites}
-                            notReady={
-                              nemKesz ||
-                              !activeSession ||
-                              (nemElfogadva && !aszfAkadaly)
-                            }
-                            aszfAkadaly={aszfAkadaly}
-                            onAszfAkadaly={aszfraUgrik}
-                            data-testid="submit-order-button"
-                            onAllapot={gombAllapot}
-                            kezdoAllapot={stripeAllapot}
-                            className={ctaOsztaly}
-                          />
-                        )}
+                        <div className="min-w-0 flex-1 small:hidden">
+                          <p className="text-[12px] leading-[16px] text-acr-slate">
+                            {t("checkoutPayment.cardShort")}
+                          </p>
+                          <p className="text-[16px] font-semibold leading-[22px] text-acr-ink">
+                            {convertToLocale({
+                              amount: cart.total ?? 0,
+                              currency_code: cart.currency_code,
+                            })}
+                          </p>
+                        </div>
+                        <div
+                          className={clx(
+                            "flex-1",
+                            oldal ? "small:w-full" : "small:flex-none",
+                          )}
+                        >
+                          {!stripeKesz ? (
+                            <Button
+                              size="large"
+                              disabled
+                              className={ctaOsztaly}
+                              data-testid="submit-order-button"
+                            >
+                              {stripeGombFelirat("alap", t)}
+                            </Button>
+                          ) : stripeKozosValasztva ? (
+                            <StripeKozosGomb
+                              cart={cart}
+                              elotte={aszfRogzites}
+                              notReady={nemElfogadva && !aszfAkadaly}
+                              aszfAkadaly={aszfAkadaly}
+                              onAszfAkadaly={aszfraUgrik}
+                              data-testid="submit-order-button"
+                              onAllapot={gombAllapot}
+                              kezdoAllapot={stripeAllapot}
+                              className={ctaOsztaly}
+                            />
+                          ) : (
+                            <StripePaymentButton
+                              cart={cart}
+                              elotte={aszfRogzites}
+                              notReady={
+                                !activeSession || (nemElfogadva && !aszfAkadaly)
+                              }
+                              aszfAkadaly={aszfAkadaly}
+                              onAszfAkadaly={aszfraUgrik}
+                              data-testid="submit-order-button"
+                              onAllapot={gombAllapot}
+                              kezdoAllapot={stripeAllapot}
+                              className={ctaOsztaly}
+                            />
+                          )}
+                        </div>
                       </div>
-                    </div>
-                    {aszfAkadaly ? (
-                      // A v2: a teendo a kattintas UTAN jelenik meg (a gomb szurke, es megmondja, miert), olvashato meretben
-                      aszfJelzes ? (
+                      {aszfAkadaly ? (
+                        // A v2: a teendo a kattintas UTAN jelenik meg (a gomb szurke, es megmondja, miert), olvashato meretben
+                        aszfJelzes ? (
+                          <p
+                            role="alert"
+                            className="font-text text-small text-tk-ink"
+                            data-testid="aszf-jelzes"
+                          >
+                            {t("checkoutPayment.aszfPrompt")}
+                          </p>
+                        ) : null
+                      ) : nemElfogadva ? (
+                        <p
+                          className="text-[12px] text-acr-slate"
+                          data-testid="aszf-hianyzik"
+                        >
+                          {t("checkoutPayment.aszfMissing")}
+                        </p>
+                      ) : null}
+                      <div
+                        className="h-[76px] small:hidden"
+                        aria-hidden="true"
+                      />
+                    </>,
+                  )
+                : gombBlokk(
+                    <>
+                      <Button
+                        size="large"
+                        className={oldal ? "w-full" : "mt-6"}
+                        onClick={aszfAkadaly ? aszfraUgrik : handleSubmit}
+                        isLoading={isLoading}
+                        aria-disabled={aszfAkadaly || undefined}
+                        disabled={
+                          (nemElfogadva && !aszfAkadaly) ||
+                          (!paidByCredit &&
+                            isStripeLike(selectedPaymentMethod) &&
+                            !paymentComplete) ||
+                          (cardBlocked &&
+                            isStripeLike(selectedPaymentMethod)) ||
+                          (!selectedPaymentMethod && !paidByCredit)
+                        }
+                        data-testid="submit-payment-button"
+                      >
+                        {t("checkoutPayment.toReview")}
+                      </Button>
+                      {aszfAkadaly && aszfJelzes ? (
                         <p
                           role="alert"
-                          className="font-text text-small text-tk-ink"
+                          className="mt-2 font-text text-small text-tk-ink"
                           data-testid="aszf-jelzes"
                         >
                           {t("checkoutPayment.aszfPrompt")}
                         </p>
-                      ) : null
-                    ) : nemElfogadva ? (
-                      <p
-                        className="text-[12px] text-acr-slate"
-                        data-testid="aszf-hianyzik"
-                      >
-                        {t("checkoutPayment.aszfMissing")}
-                      </p>
-                    ) : null}
-                    <div className="h-[76px] small:hidden" aria-hidden="true" />
-                  </>,
-                )
-              : gombBlokk(
-                  <>
-                    <Button
-                      size="large"
-                      className={oldal ? "w-full" : "mt-6"}
-                      onClick={aszfAkadaly ? aszfraUgrik : handleSubmit}
-                      isLoading={isLoading}
-                      aria-disabled={aszfAkadaly || undefined}
-                      disabled={
-                        (nemElfogadva && !aszfAkadaly) ||
-                        (!paidByCredit &&
-                          isStripeLike(selectedPaymentMethod) &&
-                          !paymentComplete) ||
-                        (cardBlocked && isStripeLike(selectedPaymentMethod)) ||
-                        (!selectedPaymentMethod && !paidByCredit)
-                      }
-                      data-testid="submit-payment-button"
-                    >
-                      {t("checkoutPayment.toReview")}
-                    </Button>
-                    {aszfAkadaly && aszfJelzes ? (
-                      <p
-                        role="alert"
-                        className="mt-2 font-text text-small text-tk-ink"
-                        data-testid="aszf-jelzes"
-                      >
-                        {t("checkoutPayment.aszfPrompt")}
-                      </p>
-                    ) : null}
-                  </>,
-                )}
+                      ) : null}
+                    </>,
+                  )}
         </div>
 
         <div className={isOpen ? "hidden" : "block"}>

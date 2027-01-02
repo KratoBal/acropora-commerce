@@ -31,6 +31,7 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
     discount?: number
     gift_card?: number
     points_credit?: number
+    refunded?: number
   }[] = []
   for (const side of sides) {
     const order = await loadOrder(side.order_id)
@@ -44,6 +45,7 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
       ...(order.discount ? { discount: order.discount } : {}),
       ...(order.gift_card ? { gift_card: order.gift_card } : {}),
       ...(order.points_credit ? { points_credit: order.points_credit } : {}),
+      ...(order.refunded ? { refunded: order.refunded } : {}),
     })
   }
 

@@ -20,6 +20,10 @@ vi.mock("@lib/data/kezdolap-tartalom", () => ({
   kezdolapTartalom: vi.fn(async () => null),
 }))
 
+vi.mock("@lib/data/product-shipping", () => ({
+  shippingLinesOfClass: vi.fn(async () => null),
+}))
+
 describe("a gyűjtemény-lista mezői", () => {
   // 2026-10-27 (kirakat-lablec-kep): a Kollekciók oszlop kikerült, a lábléc
   // egyáltalán nem kérdezi le a gyűjteményeket

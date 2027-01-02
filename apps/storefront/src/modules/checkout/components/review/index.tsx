@@ -4,11 +4,11 @@ import { useA2 } from "@modules/common/a2-context"
 import { KARTYA } from "@modules/common/megjelenes"
 import { lepesCim } from "@lib/util/lepes-cim"
 import { useTranslate } from "@lib/i18n/use-translate"
-import { jovairassalFizetve } from "@lib/util/husegpont"
-import { szallitasKesz } from "@lib/util/ajandekkartya-vasarlas"
+import { hianyzoLepes } from "@lib/util/penztar-hianyzo-lepes"
 import { clx } from "@modules/common/components/ui"
 
 import { AszfMondat } from "../aszf-elfogadas"
+import HianyzoLepes from "../hianyzo-lepes"
 import PaymentButton from "../payment-button"
 import { useSearchParams } from "next/navigation"
 import { HttpTypes } from "@medusajs/types"
@@ -34,13 +34,7 @@ const Review = ({
 
   const isOpen = searchParams.get("step") === "review"
 
-  // a kártya mindent fizet: nincs fizetési lépés (495c0007; a starter `gift_cards` mezője a Medusa 2-ben nincs)
-  const paidByCredit = jovairassalFizetve(cart)
-
-  const previousStepsCompleted =
-    cart.shipping_address &&
-    szallitasKesz(cart) &&
-    (cart.payment_collection || paidByCredit)
+  const hianyzik = hianyzoLepes(cart)
 
   return (
     <section
@@ -65,7 +59,8 @@ const Review = ({
           {t("checkoutPayment.reviewHeading")}
         </h2>
       </div>
-      {isOpen && previousStepsCompleted && (
+      {isOpen && hianyzik && <HianyzoLepes lepes={hianyzik} />}
+      {isOpen && !hianyzik && (
         <>
           {ertesites ? <div className="mb-6">{ertesites}</div> : null}
           <div className="mb-6">

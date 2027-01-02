@@ -26,6 +26,8 @@ type OrderCompletedTemplateProps = {
    * oldal hianylistaja). Bejelentkezve a fiok rendelesei a bejarat, ott nincs szukseg erre.
    */
   vendeg?: boolean
+  /** Signed in, and the order is not that account's. */
+  masFiok?: boolean
   /**
    * Vegyes kosar, amelynek a bolti rendelese meg nincs itt (a4be01b3): a lap
    * kiirja, hogy keszul, vagy hogy felvesszuk a kapcsolatot, es magatol
@@ -49,13 +51,18 @@ export default async function OrderCompletedTemplate({
   parBolti = false,
   countryCode,
   vendeg = false,
+  masFiok = false,
   boltiResz = null,
 }: OrderCompletedTemplateProps) {
   const t = await vevoiForditas(localeOf(countryCode))
   const lap = sikeroldal(order, par, parBolti, t)
   // both halves of a mixed cart collected in the store say the same place: once is enough
   const boltiSorok = Array.from(
-    new Set(lap.teljesitesek.flatMap((tj) => boltiLepesek(tj, t))),
+    new Set(
+      lap.teljesitesek.flatMap((tj) =>
+        boltiLepesek(tj, t, localeOf(countryCode)),
+      ),
+    ),
   )
   const penz = (amount: number) =>
     convertToLocale({ amount, currency_code: order.currency_code })
@@ -87,8 +94,15 @@ export default async function OrderCompletedTemplate({
               {t("orderConfirmed.thanksLong")}
             </span>
           </h1>
-          <p className="mt-2 text-[15px] text-acr-ink" data-testid="order-id">
-            {lap.rendelesszam}
+          {/* the number with its name, large enough to be seen at once (370f702d): a buyer in the first live order missed it */}
+          <p className="mt-3 text-[15px] text-acr-slate">
+            {t("orderConfirmed.orderNumber")}:{" "}
+            <span
+              className="text-[22px] font-semibold text-acr-ink"
+              data-testid="order-id"
+            >
+              {lap.rendelesszam}
+            </span>
           </p>
           <p className="mt-1 text-[13px] text-acr-slate">
             {t("orderConfirmed.emailLine")}{" "}
@@ -181,7 +195,11 @@ export default async function OrderCompletedTemplate({
             <h2 className="mb-4 text-[22px] font-normal text-acr-ink small:text-[26px]">
               {t("orderConfirmed.summary")}
             </h2>
-            <dl className="flex flex-col gap-3 text-[13px] text-acr-slate">
+            {/* the floating assistant steps aside while it would lie over these rows (`also-hely.ts`) */}
+            <dl
+              className="flex flex-col gap-3 text-[13px] text-acr-slate"
+              data-sarok-szoveg
+            >
               <Sor
                 cimke={t("orderConfirmed.orderNumber")}
                 ertek={lap.rendelesszam}
@@ -225,19 +243,22 @@ export default async function OrderCompletedTemplate({
               />
             </dl>
             {/* a guest has no account to open: "Rendeléseim" would be a sign-in form, so the guest view is their main button */}
-            <LocalizedClientLink
-              href={vendeg ? "/rendeles-megtekintese" : "/account/orders"}
-              className="mt-6 flex h-12 items-center justify-center bg-acr-heritage text-[15px] font-semibold text-acr-white hover:opacity-90"
-              data-testid={
-                vendeg ? "rendeles-megtekintese-link" : "rendeleseim"
-              }
-            >
-              {t(
-                vendeg
-                  ? "orderConfirmed.viewOrderGuest"
-                  : "orderConfirmed.openOrders",
-              )}
-            </LocalizedClientLink>
+            {/* signed in as someone else than the order's account: their list does not hold this order */}
+            {!masFiok && (
+              <LocalizedClientLink
+                href={vendeg ? "/rendeles-megtekintese" : "/account/orders"}
+                className="mt-6 flex h-12 items-center justify-center bg-acr-heritage text-[15px] font-semibold text-acr-white hover:opacity-90"
+                data-testid={
+                  vendeg ? "rendeles-megtekintese-link" : "rendeleseim"
+                }
+              >
+                {t(
+                  vendeg
+                    ? "orderConfirmed.viewOrderGuest"
+                    : "orderConfirmed.openOrders",
+                )}
+              </LocalizedClientLink>
+            )}
             <LocalizedClientLink
               href="/"
               className="mt-3 flex h-11 items-center justify-center border border-acr-line text-[14px] font-medium text-acr-ink hover:border-acr-slate"

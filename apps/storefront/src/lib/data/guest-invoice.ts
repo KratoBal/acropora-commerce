@@ -4,6 +4,8 @@ import { megosztottKorlat } from "@lib/data/megosztott-korlat"
 import { headers } from "next/headers"
 
 import { sdk } from "@lib/config"
+import { vendegOsszesEngedelyezett } from "@lib/data/vendeg-osszes"
+import { vevoiAjtoFejlec } from "@lib/util/vevoi-ajto-fejlec"
 import { hibaAllapota } from "@lib/util/kedvezmeny-uzenet"
 import type {
   GuestInvoiceDocument,
@@ -27,13 +29,18 @@ export async function requestGuestInvoice(input: {
   orderNumber: string
   email: string
 }): Promise<GuestInvoiceResult> {
-  if (!(await engedelyezett(korlat, latogatoKulcs(await headers()))))
-    return { ok: false }
+  const fejlec = await headers()
+  if (
+    !(await engedelyezett(korlat, latogatoKulcs(fejlec))) ||
+    !(await vendegOsszesEngedelyezett(fejlec))
+  )
+    return { ok: false, tooMany: true }
   try {
     const answer = await sdk.client.fetch<{
       documents?: GuestInvoiceDocument[]
     }>("/store/guest-orders/invoice", {
       method: "POST",
+      headers: vevoiAjtoFejlec(),
       body: {
         order_number: input.orderNumber.trim(),
         email: input.email.trim(),
@@ -49,6 +56,8 @@ export async function requestGuestInvoice(input: {
       "A vendég számla-kérés nem sikerült:",
       hibaAllapota(hiba) ?? "(nincs állapotkód)",
     )
-    return { ok: false }
+    return hibaAllapota(hiba) === 429
+      ? { ok: false, tooMany: true }
+      : { ok: false }
   }
 }

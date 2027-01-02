@@ -394,8 +394,9 @@ export const WEBSHOP_MAIL_FACTS_CONTRACT = {
   // when there is something to show, and read tolerantly by the OS: version 1 stays
   // `digital` (card 125456f5): sent only for a gift-card order; an OS that does not know it drops it and renders as before
   // `store_pickup`: the same way, for an order collected in the shop
-  LoadedOrder: ["id", "display_id", "email", "total", "items", "shipping", "payment", "discount", "gift_card", "points_credit", "digital", "store_pickup"],
-  MailOrder: ["display_id", "items", "shipping", "total", "payment", "pickup", "livestock_kinds", "discount", "gift_card", "points_credit", "digital", "store_pickup"],
+  // `refunded`: the same way, for money given back on an order that stands
+  LoadedOrder: ["id", "display_id", "email", "total", "items", "shipping", "payment", "discount", "gift_card", "points_credit", "refunded", "digital", "store_pickup"],
+  MailOrder: ["display_id", "items", "shipping", "total", "payment", "pickup", "livestock_kinds", "discount", "gift_card", "points_credit", "refunded", "digital", "store_pickup"],
   MailLine: ["title", "quantity", "total", "original_total"],
   ShippedMailFacts: [
     "display_id",

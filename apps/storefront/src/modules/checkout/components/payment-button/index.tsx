@@ -26,6 +26,7 @@ import {
   stripeHibaFajta,
 } from "@lib/util/stripe-allapot"
 import ErrorMessage from "../error-message"
+import HianyzoLepes from "../hianyzo-lepes"
 
 type PaymentButtonProps = {
   cart: HttpTypes.StoreCart
@@ -50,7 +51,6 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
   stripeKozos,
   "data-testid": dataTestId,
 }) => {
-  const t = useTranslate()
   const notReady =
     !cart ||
     !cart.shipping_address ||
@@ -129,7 +129,8 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
         />
       )
     default:
-      return <Button disabled>{t("checkoutPayment.chooseMode")}</Button>
+      // no payment session (the last change of the cart dropped it): said, with the way back, not a grey button
+      return <HianyzoLepes lepes="payment" />
   }
 }
 

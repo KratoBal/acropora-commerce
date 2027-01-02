@@ -77,8 +77,10 @@ describe("a rendelés leadása, ha az ajándékkártya mindent fizet", () => {
         data-testid="submit-order-button"
       />,
     )
-    expect(screen.getByRole("button").textContent).toContain(
-      "Válassz fizetési módot",
+    expect(screen.queryByTestId("submit-order-button")).toBeNull()
+    expect(screen.getByTestId("hianyzo-lepes-gomb")).toHaveAttribute(
+      "href",
+      expect.stringContaining("/checkout?step=payment"),
     )
   })
 
@@ -89,8 +91,10 @@ describe("a rendelés leadása, ha az ajándékkártya mindent fizet", () => {
         data-testid="submit-order-button"
       />,
     )
-    expect(screen.getByRole("button").textContent).toContain(
-      "Válassz fizetési módot",
+    expect(screen.queryByTestId("submit-order-button")).toBeNull()
+    expect(screen.getByTestId("hianyzo-lepes-gomb")).toHaveAttribute(
+      "href",
+      expect.stringContaining("/checkout?step=payment"),
     )
   })
 })

@@ -76,7 +76,7 @@ describe("a rendelés leadása utánvéttel", () => {
    * ágra esik. Enélkül nem tudnánk, hogy a SZEREP nyitotta ki a gombot, és nem
    * valami más.
    */
-  it("szerep nélkül ugyanaz a szolgáltató letiltott gombot ad", () => {
+  it("szerep nélkül ugyanaz a szolgáltató nem ad leadó gombot, a fizetéshez visz", () => {
     render(
       <PaymentButton
         cart={kosar("pp_acropora_cod")}
@@ -84,8 +84,10 @@ describe("a rendelés leadása utánvéttel", () => {
       />,
     )
 
-    expect(screen.getByRole("button").textContent).toContain(
-      "Válassz fizetési módot",
+    expect(screen.queryByTestId("submit-order-button")).toBeNull()
+    expect(screen.getByTestId("hianyzo-lepes-gomb")).toHaveAttribute(
+      "href",
+      expect.stringContaining("/checkout?step=payment"),
     )
   })
 
@@ -103,8 +105,10 @@ describe("a rendelés leadása utánvéttel", () => {
       />,
     )
 
-    expect(screen.getByRole("button").textContent).toContain(
-      "Válassz fizetési módot",
+    expect(screen.queryByTestId("submit-order-button")).toBeNull()
+    expect(screen.getByTestId("hianyzo-lepes-gomb")).toHaveAttribute(
+      "href",
+      expect.stringContaining("/checkout?step=payment"),
     )
   })
 

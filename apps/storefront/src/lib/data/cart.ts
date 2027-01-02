@@ -1,5 +1,6 @@
 "use server"
 
+import { kosarLezarult } from "@lib/data/leadott-kosar"
 import { alapValtozatNevNelkul } from "@lib/data/alap-valtozat"
 import { megosztottKorlat } from "@lib/data/megosztott-korlat"
 import { cegesAdatok, cimMetadata } from "@lib/util/penztar-adoszam"
@@ -80,7 +81,15 @@ import {
  * @param cartId - optional - The ID of the cart to retrieve.
  * @returns The cart object if found, or null if not found.
  */
-export async function retrieveCart(cartId?: string, fields?: string) {
+/**
+ * `now`: read past the cache. The cached cart is dropped by THIS browser's own steps only (`getCacheTag`), so a cart changed on the
+ * customer's other device, by the OS or by a price change keeps its old pieces here. What draws the cart asks for it as it stands.
+ */
+export async function retrieveCart(
+  cartId?: string,
+  fields?: string,
+  { now = false }: { now?: boolean } = {},
+) {
   const id = cartId || (await getCartId())
   // +shipping_methods.data: a Foxpost-csomagpont a szallitasi mod adataban all,
   // es a Medusa bolti kosar-mezoi kozott nincs benne (merve 2026-09-29: a
@@ -111,8 +120,7 @@ export async function retrieveCart(cartId?: string, fields?: string) {
         fields,
       },
       headers,
-      next,
-      cache: "force-cache",
+      ...(now ? { cache: "no-store" } : { next, cache: "force-cache" }),
     })
     .then(async ({ cart }: { cart: HttpTypes.StoreCart }) => {
       if (!cart?.items?.length) return cart
@@ -1338,19 +1346,6 @@ export async function placeOrder(
     uzenet: rendelesUzenet(undefined),
     kod: rendelesUzenetKod(undefined),
   }
-}
-
-// a cart that is already an order; a read that fails is "not known to be one"
-async function kosarLezarult(id: string): Promise<boolean> {
-  return await sdk.client
-    .fetch<{ cart?: { completed_at?: string | null } }>(`/store/carts/${id}`, {
-      method: "GET",
-      query: { fields: "id,completed_at" },
-      headers: { ...(await getAuthHeaders()) },
-      cache: "no-store",
-    })
-    .then((valasz) => !!valasz?.cart?.completed_at)
-    .catch(() => false)
 }
 
 /**

@@ -77,6 +77,15 @@ describe("GuestInvoice", () => {
     expect(anchors[2]!.textContent).toContain("Helyesbítő számla")
   })
 
+  it("a limit says so, with the other ways to reach the shop", async () => {
+    requestGuestInvoice.mockResolvedValue({ ok: false, tooMany: true })
+    render(<GuestInvoice order={order} email="vevo@example.hu" />)
+    fireEvent.click(screen.getByTestId("invoice-open-1043"))
+    const shown = await screen.findByTestId("invoice-too-many-1043")
+    expect(shown.textContent).toContain("webshop@acropora.hu")
+    expect(screen.queryByTestId("invoice-error-1043")).toBeNull()
+  })
+
   it("none yet is one plain sentence, not an error", async () => {
     requestGuestInvoice.mockResolvedValue({ ok: true, documents: [] })
     render(<GuestInvoice order={order} email="vevo@example.hu" />)

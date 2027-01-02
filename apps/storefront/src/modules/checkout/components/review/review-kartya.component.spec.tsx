@@ -38,6 +38,35 @@ const kosar = {
 } as unknown as HttpTypes.StoreCart
 
 /**
+ * NO GREY ORDER BUTTON WITHOUT A WORD (measured 2027-01-02: a telephone order's cart has no billing address, and the button stood grey).
+ * WHAT TURNS IT RED: a cart that still owes a step shows the button, or does not say which step, or gives no way there.
+ */
+describe("egy hiányzó lépés az ellenőrzésnél", () => {
+  it.each([
+    [
+      { billing_address: null },
+      /add meg a címedet és a számlázási adatodat/,
+      "address",
+    ],
+    [{ shipping_methods: [] }, /válassz szállítási módot/, "delivery"],
+    [{ payment_collection: undefined }, /válassz fizetési módot/, "payment"],
+  ])("%o: kimondja, és odavisz", (over, mondat, cel) => {
+    render(
+      <Review
+        cart={{ ...kosar, ...over } as HttpTypes.StoreCart}
+        fizetesiSzerep={null}
+      />,
+    )
+    expect(screen.queryByTestId("submit-order-button")).toBeNull()
+    expect(screen.getByRole("status")).toHaveTextContent(mondat)
+    expect(screen.getByTestId("hianyzo-lepes-gomb")).toHaveAttribute(
+      "href",
+      expect.stringContaining(`/checkout?step=${cel}`),
+    )
+  })
+})
+
+/**
  * AZ ELLENORZES LEPESE ES A KARTYAS VALASZTAS. MI PIROSIT: ha a fizetesi lepes
  * jelzese nem jut el a gombig; ha a megszunt SimplePay `fizetes=kartya`
  * jelzese meg mindig gombot adna.
@@ -48,7 +77,10 @@ describe("az ellenőrzés lépése", () => {
       lepes.ertek = ertek
       render(<Review cart={kosar} fizetesiSzerep={null} />)
       expect(screen.queryByText(MEGRENDEL_GOMB_FELIRAT)).toBeNull()
-      expect(screen.getByText("Válassz fizetési módot")).toBeInTheDocument()
+      expect(screen.getByTestId("hianyzo-lepes-gomb")).toHaveAttribute(
+        "href",
+        expect.stringContaining("/checkout?step=payment"),
+      )
       cleanup()
     }
   })

@@ -161,7 +161,7 @@ describe("sendPaymentLink for a difference", () => {
       [ORDER_PAYMENT_METADATA_KEY]: {
         kind: "difference",
         state: "link_sent",
-        link: { ...link(2500), url: sent.link.url },
+        link: { ...link(2500), expires_at: "2026-10-12T21:59:59.999Z", url: sent.link.url },
       },
     })
   })

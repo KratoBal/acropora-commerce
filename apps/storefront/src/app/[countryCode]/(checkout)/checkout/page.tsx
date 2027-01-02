@@ -1,4 +1,6 @@
 import { retrieveCart } from "@lib/data/cart"
+import { sajatKosarLeadva } from "@lib/data/leadott-kosar"
+import LeadottKosar from "@modules/checkout/components/leadott-kosar"
 import { listCartShippingMethods } from "@lib/data/fulfillment"
 import {
   hasznalhatoTelefon,
@@ -23,6 +25,7 @@ import StepIndicator from "@modules/cart/components/step-indicator"
 import PaymentWrapper from "@modules/checkout/components/payment-wrapper"
 import CheckoutForm from "@modules/checkout/templates/checkout-form"
 import { vanMentettAlapCim } from "@lib/util/penztar-cim-elovalasztas"
+import { cimLepesreVisz } from "@lib/util/penztar-hianyzo-lepes"
 import CimLepesVedo from "@modules/checkout/components/cim-lepes-vedo"
 import SzallitasMegerositesVedo from "@modules/checkout/components/szallitas-megerosites-vedo"
 import { kosarTetelUjjlenyomat } from "@lib/util/kosar-tetelek"
@@ -86,11 +89,16 @@ export default async function Checkout(props: {
 }) {
   const { countryCode } = await props.params
   const { step, ellenorzes, payment_intent } = (await props.searchParams) ?? {}
-  const cart = await retrieveCart()
+  const cart = await retrieveCart(undefined, undefined, { now: true })
+  // a cart that is already an order is not paid for again: it goes on to the confirmation (card d7578262)
+  if (cart && (await sajatKosarLeadva())) return <LeadottKosar />
 
   // A KET AGAT EGYUTT KEZELJUK, mert a vevo szamara ugyanaz: nincs mit fizetni.
   if (!cart || (cart.items?.length ?? 0) === 0) {
     redirect(`/${countryCode}/cart`)
+  }
+  if (cimLepesreVisz(step, cart)) {
+    redirect(`/${countryCode}/checkout?step=address`)
   }
 
   // the delivery method in the page's language (card acf45cd3): the summaries print the cart's own, Hungarian, name

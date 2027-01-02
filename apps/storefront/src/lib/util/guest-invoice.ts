@@ -14,7 +14,9 @@ export type GuestInvoiceDocument = {
 }
 
 export type GuestInvoiceResult =
-  { ok: true; documents: GuestInvoiceDocument[] } | { ok: false }
+  | { ok: true; documents: GuestInvoiceDocument[] }
+  // `tooMany`: a limit refused it, and the page says so with the other ways to reach the shop
+  | { ok: false; tooMany?: true }
 
 /** The dictionary key of a document type's name. */
 export const invoiceTypeKey = (type: GuestInvoiceType) =>

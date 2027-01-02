@@ -2,6 +2,8 @@ import { megosztottKorlat } from "@lib/data/megosztott-korlat"
 import { NextResponse, type NextRequest } from "next/server"
 
 import { sdk } from "@lib/config"
+import { vendegOsszesEngedelyezett } from "@lib/data/vendeg-osszes"
+import { vevoiAjtoFejlec } from "@lib/util/vevoi-ajto-fejlec"
 import { azonosEredet } from "@lib/util/azonos-eredet"
 import { hibaAllapota } from "@lib/util/kedvezmeny-uzenet"
 import { korlatosTorzs } from "@lib/util/korlatos-torzs"
@@ -37,7 +39,10 @@ export const dynamic = "force-dynamic"
 export async function POST(request: NextRequest) {
   if (!azonosEredet(request)) return new NextResponse(null, { status: 403 })
   // a latogato korlatja a torzs beolvasasa ELOTT: a tul sok keres olcson, a nagy torzs elolvasasa nelkul esik el
-  if (!(await engedelyezett(korlat, latogatoKulcs(request.headers))))
+  if (
+    !(await engedelyezett(korlat, latogatoKulcs(request.headers))) ||
+    !(await vendegOsszesEngedelyezett(request.headers))
+  )
     return new NextResponse(null, { status: 429 })
 
   const hossz = Number(request.headers.get("content-length") ?? "0")
@@ -64,6 +69,7 @@ export async function POST(request: NextRequest) {
       "/store/guest-orders/problem-photos",
       {
         method: "POST",
+        headers: vevoiAjtoFejlec(),
         body: {
           order_number: torzs.order_number.trim(),
           email: torzs.email.trim(),

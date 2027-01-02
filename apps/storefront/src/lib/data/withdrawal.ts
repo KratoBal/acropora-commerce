@@ -1,5 +1,9 @@
 "use server"
 
+import { headers } from "next/headers"
+
+import { vendegOsszesEngedelyezett } from "@lib/data/vendeg-osszes"
+import { vevoiAjtoFejlec } from "@lib/util/vevoi-ajto-fejlec"
 import {
   postWithdrawal,
   type WithdrawalResult,
@@ -14,10 +18,16 @@ export async function submitWithdrawal(input: {
   customerName: string
   itemIds: string[]
 }): Promise<WithdrawalResult> {
-  return postWithdrawal("/store/guest-orders/withdrawal", {
-    order_number: input.orderNumber.trim(),
-    email: input.email.trim(),
-    customer_name: input.customerName,
-    item_ids: input.itemIds,
-  })
+  if (!(await vendegOsszesEngedelyezett(await headers())))
+    return { ok: false, failure: "too_many" }
+  return postWithdrawal(
+    "/store/guest-orders/withdrawal",
+    {
+      order_number: input.orderNumber.trim(),
+      email: input.email.trim(),
+      customer_name: input.customerName,
+      item_ids: input.itemIds,
+    },
+    vevoiAjtoFejlec(),
+  )
 }

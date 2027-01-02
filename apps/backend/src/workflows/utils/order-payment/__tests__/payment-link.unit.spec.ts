@@ -75,7 +75,7 @@ describe("sendPaymentLink", () => {
     expect(store.writes.every((w) => w.keys.join() === ORDER_PAYMENT_METADATA_KEY)).toBe(true)
   })
 
-  it("a released order: a link for its current total, 6 days, the state link_sent", async () => {
+  it("a released order: a link for its current total, to the end of the 6th day, the state link_sent", async () => {
     const { ops, written } = opsFor(
       { primary: order("order_1", 48, released(11650)), pickup: null },
       { order_1: { id: "col_new", amount: 9800 } }
@@ -84,14 +84,14 @@ describe("sendPaymentLink", () => {
 
     expect(sent.state).toBe("link_sent")
     expect(sent.link.amount).toBe(9800)
-    expect(sent.link.expires_at).toBe("2026-10-12T10:00:00.000Z")
+    expect(sent.link.expires_at).toBe("2026-10-12T21:59:59.999Z")
     expect(sent.link.url).toMatch(/^https:\/\/shop\.example\.test\/hu\/rendeles-fizetese\/[^/]+$/)
     const token = sent.link.url.split("/").at(-1)!
     expect(verifyPaymentLink(token, SECRET)).toEqual({
       order_id: "order_1",
       collection_id: "col_new",
       amount: 9800,
-      expires_at: Date.parse("2026-10-12T10:00:00.000Z"),
+      expires_at: Date.parse("2026-10-12T21:59:59.999Z"),
     })
     expect(written.get("order_1")).toEqual({
       kept: "yes",
@@ -102,7 +102,7 @@ describe("sendPaymentLink", () => {
           collection_id: "col_new",
           pickup_collection_id: null,
           sent_at: NOW.toISOString(),
-          expires_at: "2026-10-12T10:00:00.000Z",
+          expires_at: "2026-10-12T21:59:59.999Z",
           reminded_at: null,
           amount: 9800,
           url: sent.link.url,
@@ -144,10 +144,10 @@ describe("sendPaymentLink", () => {
   it("sent again: a new link with a new deadline", async () => {
     const first = opsFor({ primary: order("order_1", 48, released(1)), pickup: null }, { order_1: { id: "c", amount: 9800 } })
     const a = await sendPaymentLink("order_1", first.ops, CONFIG, () => NOW)
-    const later = new Date(NOW.getTime() + 60_000)
+    const later = new Date(NOW.getTime() + 24 * 60 * 60 * 1000)
     const b = await sendPaymentLink("order_1", first.ops, CONFIG, () => later)
     expect(b.link.url).not.toBe(a.link.url)
-    expect(Date.parse(b.link.expires_at) - Date.parse(a.link.expires_at)).toBe(60_000)
+    expect(Date.parse(b.link.expires_at) - Date.parse(a.link.expires_at)).toBe(24 * 60 * 60 * 1000)
   })
 
   it("refuses a held, a paid, an expired, a cash and an empty order, writing nothing", async () => {

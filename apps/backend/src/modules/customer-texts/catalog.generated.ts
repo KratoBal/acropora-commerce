@@ -3700,8 +3700,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "checkoutShipping.foxpostToList",
     "group": "penztar",
-    "hu": "Nem töltődik be a térkép? Keress listában.",
-    "en": "The map does not load? Search in a list."
+    "hu": "Inkább listából választanál?",
+    "en": "Rather pick from a list?"
   },
   {
     "key": "checkoutShipping.listEmpty",
@@ -4226,9 +4226,39 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Continue to review"
   },
   {
-    "key": "checkoutPayment.chooseMode",
+    "key": "checkoutPayment.needAddress",
     "group": "penztar",
-    "hu": "Válassz fizetési módot",
+    "hu": "A megrendeléshez még add meg a címedet és a számlázási adatodat.",
+    "en": "To place your order, please add your address and billing details."
+  },
+  {
+    "key": "checkoutPayment.needAddressLink",
+    "group": "penztar",
+    "hu": "Címek megadása",
+    "en": "Add addresses"
+  },
+  {
+    "key": "checkoutPayment.needDelivery",
+    "group": "penztar",
+    "hu": "A megrendeléshez még válassz szállítási módot.",
+    "en": "To place your order, please choose a delivery method."
+  },
+  {
+    "key": "checkoutPayment.needDeliveryLink",
+    "group": "penztar",
+    "hu": "Szállítási mód választása",
+    "en": "Choose a delivery method"
+  },
+  {
+    "key": "checkoutPayment.needPayment",
+    "group": "penztar",
+    "hu": "A megrendeléshez még válassz fizetési módot.",
+    "en": "To place your order, please choose a payment method."
+  },
+  {
+    "key": "checkoutPayment.needPaymentLink",
+    "group": "penztar",
+    "hu": "Fizetési mód választása",
     "en": "Choose a payment method"
   },
   {
@@ -4460,10 +4490,16 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Your order was placed, we only could not load the confirmation. Please do not order again: we also send it by e-mail."
   },
   {
+    "key": "checkoutPayment.orderAlreadyPlaced",
+    "group": "penztar",
+    "hu": "A rendelésedet már leadtuk, a visszaigazolásra viszünk.",
+    "en": "Your order is already placed, taking you to the confirmation."
+  },
+  {
     "key": "checkoutPayment.errOrderFailed",
     "group": "penztar",
-    "hu": "A rendelés leadása most nem sikerült. Mielőtt újra próbálod, nézd meg a rendeléseid között, hogy létrejött-e.",
-    "en": "Placing the order failed just now. Before you try again, check your orders to see whether it arrived."
+    "hu": "Lehet, hogy a rendelésed létrejött: frissítsd az oldalt, vagy nézd meg a visszaigazoló levelet, mielőtt újra próbálod.",
+    "en": "Your order may have been placed: refresh the page or look for the confirmation e-mail before you try again."
   },
   {
     "key": "checkoutPayment.errPieceHeld",
@@ -4668,6 +4704,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "rendeles-leadva",
     "hu": "Az üzletben átvehető. Fizetés átvételkor.",
     "en": "Available for pick-up in the store. Payment at pick-up."
+  },
+  {
+    "key": "orderConfirmed.pickupHours",
+    "group": "rendeles-leadva",
+    "hu": "Nyitvatartás: {hours}.",
+    "en": "Opening hours: {hours}."
   },
   {
     "key": "orderConfirmed.pickupPartLabel",
@@ -4930,8 +4972,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "guestOrder.errorTooMany",
     "group": "rendeles-allapota",
-    "hu": "Túl sok sikertelen próbálkozás történt. Próbáld újra 15 perc múlva, vagy írj nekünk.",
-    "en": "There were too many unsuccessful attempts. Please try again in 15 minutes, or write to us."
+    "hu": "Túl sok sikertelen próbálkozás történt, ezért ez az oldal most nem használható. Próbáld újra később. Az elállásodat vagy a hibát levélben (webshop@acropora.hu) és telefonon (+36-20/267-6801) is jelezheted.",
+    "en": "There were too many unsuccessful attempts, so this page cannot be used right now. Please try again later. You can also send your withdrawal or report a problem by e-mail (webshop@acropora.hu) or by phone (+36-20/267-6801)."
   },
   {
     "key": "guestOrder.errorCancelled",
@@ -5004,6 +5046,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "rendeles-allapota",
     "hu": "Végösszeg",
     "en": "Total"
+  },
+  {
+    "key": "guestOrder.refundedLine",
+    "group": "rendeles-allapota",
+    "hu": "Visszatérítve",
+    "en": "Refunded"
   },
   {
     "key": "guestOrder.pointsLine",
@@ -5722,8 +5770,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "guestOrder.payLink.supersededText",
     "group": "rendeles-allapota",
-    "hu": "A rendelésedhez újabb fizetési link készült. Ha nem találod, írj nekünk a webshop@acropora.hu címre.",
-    "en": "A newer payment link was made for your order. If you cannot find it, write to us at webshop@acropora.hu."
+    "hu": "Ha van újabb fizetési linked, azt használd; kérdés esetén írj a webshop@acropora.hu címre.",
+    "en": "If you have a newer payment link, use that one; with any question write to us at webshop@acropora.hu."
   },
   {
     "key": "guestOrder.payLink.failed",
@@ -5746,8 +5794,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "guestOrder.payLink.refusal.superseded",
     "group": "rendeles-allapota",
-    "hu": "Ez a fizetési link már nem érvényes: a rendelésedhez újabb fizetési link készült. Ha nem találod, írj nekünk a webshop@acropora.hu címre.",
-    "en": "This payment link is no longer valid: a newer payment link was made for your order. If you cannot find it, write to us at webshop@acropora.hu."
+    "hu": "Ez a fizetési link már nem érvényes. Ha van újabb fizetési linked, azt használd; kérdés esetén írj a webshop@acropora.hu címre.",
+    "en": "This payment link is no longer valid. If you have a newer payment link, use that one; with any question write to us at webshop@acropora.hu."
   },
   {
     "key": "guestOrder.payLink.refusal.inProgress",
@@ -5958,5 +6006,173 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "group": "elallas",
     "hu": "Azonosító: {id}",
     "en": "Reference: {id}"
+  },
+  {
+    "key": "phoneCart.pageTitle",
+    "group": "penztar",
+    "hu": "A kosarad",
+    "en": "Your cart"
+  },
+  {
+    "key": "phoneCart.eyebrow",
+    "group": "penztar",
+    "hu": "TELEFONOS RENDELÉS",
+    "en": "ORDER BY PHONE"
+  },
+  {
+    "key": "phoneCart.title",
+    "group": "penztar",
+    "hu": "Összeállítottuk a kosaradat",
+    "en": "We have put your cart together"
+  },
+  {
+    "key": "phoneCart.closedTitle",
+    "group": "penztar",
+    "hu": "Telefonos rendelés",
+    "en": "Telephone order"
+  },
+  {
+    "key": "phoneCart.intro",
+    "group": "penztar",
+    "hu": "Nézd át a tételeket, majd add meg a kért adatot. A rendelést a pénztárban te adod le.",
+    "en": "Check the items, then enter what is asked below. You place the order yourself at checkout."
+  },
+  {
+    "key": "phoneCart.loading",
+    "group": "penztar",
+    "hu": "Betöltés…",
+    "en": "Loading…"
+  },
+  {
+    "key": "phoneCart.itemsTotal",
+    "group": "penztar",
+    "hu": "Tételek összesen",
+    "en": "Items total"
+  },
+  {
+    "key": "phoneCart.shippingNote",
+    "group": "penztar",
+    "hu": "A szállítási díjat a pénztárban látod.",
+    "en": "You will see the delivery fee at checkout."
+  },
+  {
+    "key": "phoneCart.validUntil",
+    "group": "penztar",
+    "hu": "A link {date} végéig érvényes.",
+    "en": "The link is valid until the end of {date}."
+  },
+  {
+    "key": "phoneCart.answerLabel",
+    "group": "penztar",
+    "hu": "Irányítószám vagy telefonszám",
+    "en": "Postcode or phone number"
+  },
+  {
+    "key": "phoneCart.answerLabelPostcode",
+    "group": "penztar",
+    "hu": "Szállítási irányítószám",
+    "en": "Delivery postcode"
+  },
+  {
+    "key": "phoneCart.answerLabelPhone",
+    "group": "penztar",
+    "hu": "Telefonszám",
+    "en": "Phone number"
+  },
+  {
+    "key": "phoneCart.empty",
+    "group": "penztar",
+    "hu": "Ez a kosár most üres. Írj nekünk, és segítünk: webshop@acropora.hu.",
+    "en": "This cart is empty right now. Write to us and we will help: webshop@acropora.hu."
+  },
+  {
+    "key": "phoneCart.replaceQuestion",
+    "group": "penztar",
+    "hu": "Ebben a böngészőben már van egy másik kosarad. Ha folytatod, azt ez a kosár váltja fel.",
+    "en": "You already have another cart in this browser. If you continue, this cart takes its place."
+  },
+  {
+    "key": "phoneCart.replace",
+    "group": "penztar",
+    "hu": "Lecserélem erre",
+    "en": "Replace it"
+  },
+  {
+    "key": "phoneCart.keep",
+    "group": "penztar",
+    "hu": "Megtartom a mostanit",
+    "en": "Keep my current cart"
+  },
+  {
+    "key": "phoneCart.submit",
+    "group": "penztar",
+    "hu": "Tovább a kosárhoz",
+    "en": "Continue to the cart"
+  },
+  {
+    "key": "phoneCart.submitting",
+    "group": "penztar",
+    "hu": "Ellenőrzés…",
+    "en": "Checking…"
+  },
+  {
+    "key": "phoneCart.mismatch",
+    "group": "penztar",
+    "hu": "A megadott adat nem egyezik. Azt add meg, amit a telefonban mondtál.",
+    "en": "This does not match. Enter what you gave us on the phone."
+  },
+  {
+    "key": "phoneCart.held",
+    "group": "penztar",
+    "hu": "Ez az egyedi darab most más kosarában van: {names}. Amíg ott van, nem tudod megrendelni.",
+    "en": "This one-of-a-kind item is in another cart right now: {names}. You cannot order it while it is there."
+  },
+  {
+    "key": "phoneCart.heldUnnamed",
+    "group": "penztar",
+    "hu": "A kosaradban lévő egyik egyedi darab most más kosarában van. Amíg ott van, nem tudod megrendelni.",
+    "en": "A one-of-a-kind item of yours is in another cart right now. You cannot order it while it is there."
+  },
+  {
+    "key": "phoneCart.completed",
+    "group": "penztar",
+    "hu": "Ezt a rendelést már leadtad, köszönjük!",
+    "en": "You have already placed this order, thank you!"
+  },
+  {
+    "key": "phoneCart.superseded",
+    "group": "penztar",
+    "hu": "Ez a link már nem érvényes. Ha kaptál újabbat, azt használd.",
+    "en": "This link is no longer valid. If you have received a newer one, use that."
+  },
+  {
+    "key": "phoneCart.expired",
+    "group": "penztar",
+    "hu": "Ez a link lejárt. Írj nekünk, és segítünk: webshop@acropora.hu.",
+    "en": "This link has expired. Write to us and we will help: webshop@acropora.hu."
+  },
+  {
+    "key": "phoneCart.locked",
+    "group": "penztar",
+    "hu": "Túl sok hibás próbálkozás volt, ezért ez a link lezárult. Írj nekünk: webshop@acropora.hu.",
+    "en": "There were too many wrong answers, so this link is closed. Write to us: webshop@acropora.hu."
+  },
+  {
+    "key": "phoneCart.notFound",
+    "group": "penztar",
+    "hu": "Ez a link nem található. Nyisd meg újra a levélben kapott linket, vagy írj nekünk: webshop@acropora.hu.",
+    "en": "This link cannot be found. Open the link from our mail again, or write to us: webshop@acropora.hu."
+  },
+  {
+    "key": "phoneCart.tooMany",
+    "group": "penztar",
+    "hu": "Túl sok próbálkozás volt. Próbáld újra néhány perc múlva.",
+    "en": "Too many tries. Try again in a few minutes."
+  },
+  {
+    "key": "phoneCart.failed",
+    "group": "penztar",
+    "hu": "Most nem sikerült. Próbáld újra néhány perc múlva.",
+    "en": "That did not work just now. Try again in a few minutes."
   }
 ]

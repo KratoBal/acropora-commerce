@@ -25,6 +25,8 @@ export const VEVOI_SZOVEG_CSOPORTOK = [
       "checkoutPage",
       "checkoutShipping",
       "checkoutPayment",
+      // the page a telephone order's link opens: the way into the checkout, so this group
+      "phoneCart",
     ],
   },
   { id: "rendeles-leadva", from: ["orderConfirmed"] },

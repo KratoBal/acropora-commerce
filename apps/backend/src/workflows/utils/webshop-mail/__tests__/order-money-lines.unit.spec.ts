@@ -105,6 +105,17 @@ describe("the money lines of the order mail", () => {
     expect(lines(order)).toEqual(expect.arrayContaining(["- Szállítás: Foxpost, 1 150 Ft", "- Kedvezmény: -1 150 Ft", "- Hűségpont: -1 000 Ft"]))
   })
 
+  it("money given back stands on its own line, so the lines add up to the total", async () => {
+    const order = await load({ total: 9000, credit_lines: [{ id: "c1", reference: "payment_collection", amount: 2500 }] })
+    expect(order.refunded).toBe(2500)
+    expect(lines(order)).toEqual(expect.arrayContaining(["- Visszatérítve: -2 500 Ft", "- Fizetendő: 9 000 Ft"]))
+  })
+
+  it("a canceled order says nothing of money given back", async () => {
+    const order = await load({ status: "canceled", total: 0, credit_lines: [{ id: "c1", reference: "payment_collection", amount: 11500 }] })
+    expect(order).not.toHaveProperty("refunded")
+  })
+
   it("an ordinary order carries none of the new keys, and reads as before", async () => {
     const order = await load({ total: 11500, payment_collections: [] })
     expect(Object.keys(order).sort()).toEqual(["display_id", "items", "payment", "pickup", "shipping", "total"])

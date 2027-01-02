@@ -31,11 +31,12 @@ export const FAILED_REFUND_NOTES_KEY = "card_refunds_sent_back"
 
 /**
  * How far back a refund is asked about. Stripe: a bank that cannot take a refund sends it back within "up to 30 days"
- * (docs.stripe.com/refunds, read 2026-12-29); five more for a refund that waited before it went, and for days the check did not run.
+ * (docs.stripe.com/refunds, read 2026-12-29). A refund that first waits for money on an empty Stripe balance fails later than that (about 45
+ * days by our own note, not re-read in the documentation), and an empty balance is a real case for a shop that has just opened: hence 90.
  * WHAT IS LOST BEYOND IT: a refund failing later than this is not noticed here, the order goes on reading as refunded; Stripe's own e-mail to
  * the account and its balance are then the only sign. A failure NOTED on a live order is looked at for as long as the note is there.
  */
-export const FAILED_REFUND_LOOK_BACK_DAYS = 35
+export const FAILED_REFUND_LOOK_BACK_DAYS = 90
 
 /** After this many unanswered payments in a row Stripe is taken as down: the rest are not asked, only counted. */
 export const SILENT_IN_A_ROW = 3

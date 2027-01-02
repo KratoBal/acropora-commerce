@@ -20,12 +20,29 @@ import {
  * gets its own collection for its own total, and the link pays both with one
  * Stripe payment, as at checkout (`stripe_joint` / `stripe_joined`).
  *
- * THE LINK LIVES 6 DAYS (decision 2: the reminder on day 3, the close on day
- * 6). Sending it again is a new link with a new deadline; the older one reads
- * "superseded".
+ * THE LINK LIVES TO THE END OF THE 6TH DAY (decision 2: the reminder on day 3,
+ * the close after day 6). Sending it again is a new record with a new deadline;
+ * an earlier link reads "superseded", except one sent the same day for the same
+ * amount, which is the same link.
  */
 export const LINK_DAYS = 6
-const DAY_MS = 24 * 60 * 60 * 1000
+
+const budapestDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Budapest" })
+
+/**
+ * The last millisecond of the `LINK_DAYS`th day after the sending, in Budapest: the mails and the pages say "valid to the end
+ * of <day>", so the link, and the closing of an unpaid order with it, must not end at the hour it was sent (barracuda,
+ * 89306). The one deadline of all three links: payment, difference, telephone cart.
+ */
+export const linkExpiresAt = (sentAt: Date): Date => {
+  const [year, month, day] = budapestDate.format(sentAt).split("-").map(Number)
+  const nextUtcMidnight = Date.UTC(year, month - 1, day + LINK_DAYS + 1)
+  // Budapest is UTC+2 or UTC+1 at its midnight (the clock changes at 2-3 am, never at midnight)
+  const midnight = [2, 1]
+    .map((hours) => nextUtcMidnight - hours * 60 * 60 * 1000)
+    .find((instant) => budapestDate.format(instant - 1) !== budapestDate.format(instant))!
+  return new Date(midnight - 1)
+}
 
 export type PaymentLinkOperations = {
   /** The order and its mixed-cart pair, the shipped (paying) order first. */
@@ -111,7 +128,7 @@ export const sendPaymentLink = async (
   const amount = collections.reduce((sum, collection) => sum + collection.amount, 0)
   refuseBelowCardMinimum(amount)
   const sentAt = now()
-  const expiresAt = new Date(sentAt.getTime() + LINK_DAYS * DAY_MS)
+  const expiresAt = linkExpiresAt(sentAt)
   const token = signPaymentLink(
     { order_id: pair.primary.order_id, collection_id: collections[0].id, amount, expires_at: expiresAt.getTime() },
     config.secret
@@ -171,7 +188,7 @@ const sendDifferenceLink = async (
   const collection = await ops.openCollection(order.order_id, amount)
 
   const sentAt = now()
-  const expiresAt = new Date(sentAt.getTime() + LINK_DAYS * DAY_MS)
+  const expiresAt = linkExpiresAt(sentAt)
   const token = signPaymentLink(
     { order_id: order.order_id, collection_id: collection.id, amount, expires_at: expiresAt.getTime() },
     config.secret

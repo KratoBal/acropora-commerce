@@ -372,6 +372,7 @@ describe("a kosár gombja és a szállítási mód megerősítése", () => {
     kosar({
       email: "proba@example.com",
       shipping_address: { address_1: "Fő utca 1." },
+      billing_address: { address_1: "Fő utca 1." },
       shipping_methods: [{ id: "sm_1", shipping_option_id: "so_fox" }],
       ...over,
     })
@@ -391,6 +392,11 @@ describe("a kosár gombja és a szállítási mód megerősítése", () => {
 
   it("no address leads to the address step, whatever the method", () => {
     render(<Summary cart={teljes({ shipping_address: undefined })} />)
+    expect(cel()).toBe("/checkout?step=address")
+  })
+
+  it("no billing address (a cart a colleague put together) leads to the address step too", () => {
+    render(<Summary cart={teljes({ billing_address: null })} />)
     expect(cel()).toBe("/checkout?step=address")
   })
 
@@ -508,6 +514,7 @@ describe("a csak ajándékkártyás kosár összegzése", () => {
           ...kartya,
           email: "a@example.test",
           shipping_address: { address_1: "Fő utca 1." },
+          billing_address: { address_1: "Fő utca 1." },
         })}
       />,
     )

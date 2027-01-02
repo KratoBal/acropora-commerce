@@ -1,4 +1,5 @@
 import Image from "next/image"
+import { Fragment } from "react"
 
 import { nyitvatartasNyelven } from "@lib/ceg"
 import { translator, type Translate } from "@lib/i18n/dictionary"
@@ -36,6 +37,10 @@ export type LablecKeretProps = {
    * fizetesi logok, a suti-gomb es az also sor; NINCS hirlevel, bemutatkozo, kozossegi link es mas oszlop (fizeteskor semmi nem viszi el a vevot). Hianyzik, vagy a kapcsolo nelkul: a teljes lablec.
    */
   szukitett?: boolean
+  /**
+   * The shop offers MPL delivery: "MPL" then stands among the carriers. Missing (the OS preview) means not shown.
+   */
+  mpl?: boolean
 }
 
 /**
@@ -82,6 +87,7 @@ export function LablecKeret({
   t = translator(locale),
   a2 = false,
   szukitett = false,
+  mpl = false,
 }: LablecKeretProps) {
   const nyitvatartas = nyitvatartasNyelven(locale)
   const szuk = a2 && szukitett
@@ -306,24 +312,36 @@ export function LablecKeret({
             data-testid="lablec-logosor"
           >
             {ALSO_LOGOK.map((logo) => (
-              <li key={logo.src}>
-                <Image
-                  // the payment picture has its heading drawn in it: outside Hungarian its English twin stands there
-                  src={
-                    logo.src === FIZETESI_OPCIOK_KEP.src && locale !== "hu"
-                      ? FIZETESI_OPCIOK_KEP.srcMasNyelven
-                      : logo.src
-                  }
-                  alt={
-                    logo.src === FIZETESI_OPCIOK_KEP.src
-                      ? t("footer.paymentAlt")
-                      : logo.alt
-                  }
-                  width={logo.w}
-                  height={logo.h}
-                  className={`${logo.mag} w-auto`}
-                />
-              </li>
+              <Fragment key={logo.src}>
+                <li>
+                  <Image
+                    // the payment picture has its heading drawn in it: outside Hungarian its English twin stands there
+                    src={
+                      logo.src === FIZETESI_OPCIOK_KEP.src && locale !== "hu"
+                        ? FIZETESI_OPCIOK_KEP.srcMasNyelven
+                        : logo.src
+                    }
+                    alt={
+                      logo.src === FIZETESI_OPCIOK_KEP.src
+                        ? t("footer.paymentAlt")
+                        : logo.alt
+                    }
+                    width={logo.w}
+                    height={logo.h}
+                    className={`${logo.mag} w-auto`}
+                  />
+                </li>
+                {/* no official MPL logo file is published, so the name stands in the row as text */}
+                {mpl && logo.src === GLS_LOGO.altalanos ? (
+                  <li
+                    className="flex h-6 items-center text-xl font-bold leading-none"
+                    style={{ color: "var(--terv-szoveg)" }}
+                    data-testid="lablec-mpl"
+                  >
+                    MPL
+                  </li>
+                ) : null}
+              </Fragment>
             ))}
           </ul>
           {/* a suti-dontes itt nyithato ujra es vonhato vissza (d5515c7d) */}
