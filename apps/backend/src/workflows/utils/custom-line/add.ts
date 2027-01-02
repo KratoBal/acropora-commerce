@@ -121,8 +121,9 @@ const answerFor = (order: CustomLineOrder, item: CustomLineItem, input: CustomLi
 const moneyBlock = (order: CustomLineOrder, payment: CustomLinePayment | null, more: number): Refused | null => {
   if (!(more > 0)) return null
   if (payment && payment.captured > 0) return refused(payment.online_card ? "captured" : "paid")
-  // covered in full by a gift card or points: nothing is left to collect the difference with
-  if (!(order.total > 0) && order.credit_line_total > 0) return refused("paid")
+  // covered in full (gift card, points or a 100 percent coupon): nothing is left to collect the difference with; the shop's
+  // sums are not exact, so a covered order's rest may be a hair above or below zero
+  if (Math.round(order.total) <= 0) return refused("paid")
   if (payment?.online_card && payment.joined && order.total + more > payment.amount) return refused("mixed_cart")
   return null
 }

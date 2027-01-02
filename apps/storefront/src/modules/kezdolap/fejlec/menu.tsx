@@ -66,6 +66,12 @@ export function KezdolapMenu({
       ref={gyoker}
       className="flex h-full items-stretch"
       onMouseLeave={() => setNyitott(null)}
+      onBlur={(e) => {
+        // a fókusz a menüből kifelé lépett (Tab). Csak ha MÁSHOVA került: Safari nem ad fókuszt a kattintott linknek
+        // (relatedTarget null), és a bezárás a kattintás elől vinné el a panelt
+        const hova = e.relatedTarget as Node | null
+        if (hova && !e.currentTarget.contains(hova)) setNyitott(null)
+      }}
       onKeyDown={(e) => {
         if (e.key === "Escape" && nyitott !== null) {
           const i = nyitott
