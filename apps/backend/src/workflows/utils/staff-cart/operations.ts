@@ -4,6 +4,7 @@ import {
   addToCartWorkflow,
   createCartWorkflow,
   deleteLineItemsWorkflow,
+  updateCartWorkflow,
   updateLineItemInCartWorkflow,
 } from "@medusajs/medusa/core-flows"
 
@@ -11,6 +12,7 @@ import { holdOnAdd } from "../cart-hold"
 import { cartPriceDeps } from "../cart-price-guard"
 import {
   STAFF_CART_METADATA_KEY,
+  type ContactChange,
   type StaffCart,
   type StaffCartAddress,
   type StaffCartLine,
@@ -37,6 +39,7 @@ const CART_FIELDS = [
   "items.total",
   "items.created_at",
   "shipping_address.*",
+  "customer.has_account",
   "payment_collection.payment_sessions.id",
 ]
 
@@ -71,6 +74,7 @@ export const loadStaffCart = async (container: MedusaContainer, cartId: string):
     item_total: money(cart.item_total),
     total: money(cart.total),
     shipping_address: (cart.shipping_address as StaffCartAddress | null) ?? null,
+    account_bound: !!cart.customer?.has_account,
     has_payment_session: (cart.payment_collection?.payment_sessions ?? []).some(Boolean),
   }
 }
@@ -127,6 +131,17 @@ export const createStaffCart = async (
   })
   await addStaffCartItems(container, result.id, input.items)
   return (await loadStaffCart(container, result.id))!
+}
+
+export const updateStaffCartContact = async (container: MedusaContainer, cartId: string, change: ContactChange) => {
+  await updateCartWorkflow(container).run({
+    input: {
+      id: cartId,
+      ...(change.email !== undefined ? { email: change.email } : {}),
+      // the whole address replaces the earlier one
+      ...(change.shipping_address ? { shipping_address: change.shipping_address as Record<string, string> } : {}),
+    },
+  })
 }
 
 /** Quantity 0 removes the line. */

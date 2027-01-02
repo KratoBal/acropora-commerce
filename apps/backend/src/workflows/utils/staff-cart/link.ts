@@ -70,6 +70,8 @@ export type StaffCart = {
   item_total: number
   total: number
   shipping_address: StaffCartAddress | null
+  /** The cart is a picked customer's ACCOUNT: its mail goes to the account's own address. */
+  account_bound: boolean
   /** The customer is at the payment step: a payment session stands on the cart. */
   has_payment_session: boolean
 }
@@ -102,6 +104,14 @@ const refuse = (message: string, code?: string): never => {
   throw new MedusaError(MedusaError.Types.CONFLICT, message, code)
 }
 
+export type StaffLinkAnswer = "postal_code" | "phone"
+
+/** What can open the link: what the delivery address carries. */
+export const contactAnswersOf = (address: StaffCartAddress | null): StaffLinkAnswer[] => [
+  ...(address?.postal_code?.trim() ? (["postal_code"] as const) : []),
+  ...(isUsablePhone(address?.phone) ? (["phone"] as const) : []),
+]
+
 /** The digits of a Hungarian number without its country or trunk prefix: "+36 30 ..." and "06 30 ..." are one number. */
 const phoneKey = (value: string): string => {
   const digits = value.replace(/\D/g, "").replace(/^00/, "")
@@ -126,13 +136,42 @@ export const assertLinkable = (cart: StaffCart): StaffCart => {
   if (cart.completed_at) refuse("Ebből a kosárból már rendelés lett, link nem küldhető.")
   if (!cart.items.length) refuse("A kosár üres, link nem küldhető.")
   if (!cart.email) refuse("A kosáron nincs e-mail cím, link nem küldhető.")
-  const address = cart.shipping_address
-  if (!address?.postal_code?.trim() && !isUsablePhone(address?.phone)) {
+  if (!contactAnswersOf(cart.shipping_address).length) {
     refuse(
       "A link megnyitásához a vevő irányítószáma vagy telefonszáma kell: add meg a szállítási címen valamelyiket, mielőtt elküldöd."
     )
   }
   return cart
+}
+
+/**
+ * The link the cart holds stops opening (the contact it was sent for is being corrected). Under the link's lock, so a wrong
+ * answer counted at the same moment cannot write the old record back.
+ */
+export const revokeStaffLink = (cartId: string, ops: Pick<StaffLinkOperations, "load" | "writeMetadata" | "underLock">) =>
+  ops.underLock(cartId, async () => {
+    const record = staffLinkOf((await ops.load(cartId))?.metadata)
+    if (record) await ops.writeMetadata(cartId, STAFF_LINK_METADATA_KEY, { ...record, hash: "" })
+  })
+
+export type ContactChange = { email?: string; shipping_address?: StaffCartAddress }
+
+/**
+ * A MISTYPED E-MAIL OR ADDRESS ON A CART THAT IS NOT AN ORDER YET (barracuda, #1412 review). The link goes first: a link
+ * sent to the wrong address, or opening with the wrong postcode, must not open the corrected cart. A new one is sent by hand.
+ */
+export const changeStaffCartContact = async (
+  cart: StaffCart,
+  change: ContactChange,
+  ops: Pick<StaffLinkOperations, "load" | "writeMetadata" | "underLock"> & {
+    update(cartId: string, change: ContactChange): Promise<void>
+  }
+) => {
+  if (change.email !== undefined && cart.account_bound && change.email !== cart.email?.trim().toLowerCase()) {
+    refuse("A kosár egy vevő fiókjához kötött, a levél a fiók címére megy. Más címhez új kosarat kell összerakni.")
+  }
+  await revokeStaffLink(cart.id, ops)
+  await ops.update(cart.id, change)
 }
 
 /** A new link: its record replaces the earlier one's, so the earlier link stops opening. */
@@ -194,6 +233,8 @@ export type StaffLinkView = {
   items: Pick<StaffCartLine, "product_title" | "variant_title" | "thumbnail" | "quantity" | "unit_price" | "total">[]
   item_total: number
   expires_at: string
+  /** Which of the postcode and the phone number this cart can be opened with. */
+  answers: StaffLinkAnswer[]
 }
 
 /**
@@ -215,6 +256,7 @@ const viewOf = (cart: StaffCart): StaffLinkView => ({
   })),
   item_total: cart.item_total,
   expires_at: staffLinkOf(cart.metadata)!.expires_at,
+  answers: contactAnswersOf(cart.shipping_address),
 })
 
 export const viewStaffLink = async (

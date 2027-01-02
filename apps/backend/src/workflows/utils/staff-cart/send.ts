@@ -44,12 +44,15 @@ const refuse = (message: string): never => {
   throw new MedusaError(MedusaError.Types.CONFLICT, message)
 }
 
-export type SentStaffCartLink = { sent: boolean; expires_at: string }
+/** The colleague's sentence when the mail failed: the new record already replaced the earlier link's. */
+export const STAFF_LINK_MAIL_FAILED_MESSAGE = "A levél nem ment el, a korábbi link sem érvényes, küldd újra."
+
+export type SentStaffCartLink = { sent: boolean; expires_at: string; message: string | null }
 
 export const sendStaffCartLink = async (
   cart: StaffCart,
   actor: string,
-  ops: Pick<StaffLinkOperations, "writeMetadata">,
+  ops: Pick<StaffLinkOperations, "writeMetadata" | "underLock">,
   deps: SendStaffCartLinkDeps
 ): Promise<SentStaffCartLink> => {
   assertLinkable(cart)
@@ -63,15 +66,16 @@ export const sendStaffCartLink = async (
   if (!take.allowed) refuse("Erre az e-mail címre most küldtünk linket. Két perc múlva küldhető újra.")
 
   const { token, record } = newStaffLink(cart.id, actor, config.secret, deps.now())
-  // written before the mail: a link that arrives must already open
-  await ops.writeMetadata(cart.id, STAFF_LINK_METADATA_KEY, record)
+  // written before the mail: a link that arrives must already open. Under the link's lock, so a wrong answer being counted
+  // cannot write the earlier record back over this one; the mail goes outside it
+  await ops.underLock(cart.id, () => ops.writeMetadata(cart.id, STAFF_LINK_METADATA_KEY, record))
   try {
     await deps.send(staffCartMail(cart, staffCartLinkUrl(config, token), record.expires_at, record.sent_at))
   } catch (error) {
     await take.giveBack()
     // the cart and the error only: a provider's message could carry the mail, and the mail carries the link
     deps.warn(`Staff cart ${cart.id}: the link mail failed (${(error as Error)?.name ?? "error"})`)
-    return { sent: false, expires_at: record.expires_at }
+    return { sent: false, expires_at: record.expires_at, message: STAFF_LINK_MAIL_FAILED_MESSAGE }
   }
-  return { sent: true, expires_at: record.expires_at }
+  return { sent: true, expires_at: record.expires_at, message: null }
 }

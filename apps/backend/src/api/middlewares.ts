@@ -81,6 +81,7 @@ import {
 import { StoreOrderPaymentEmptyBody } from "./store/order-payment/validators";
 import {
   AdminAddStaffCartItem,
+  AdminChangeStaffCartContact,
   AdminCreateStaffCart,
   AdminSendStaffCartLink,
   AdminSetStaffCartLine,
@@ -582,6 +583,11 @@ export default defineMiddlewares({
       matcher: "/admin/staff-carts/:id/items/:line_id",
       method: "POST",
       middlewares: [validateAndTransformBody(AdminSetStaffCartLine)],
+    },
+    {
+      matcher: "/admin/staff-carts/:id/contact",
+      method: "POST",
+      middlewares: [validateAndTransformBody(AdminChangeStaffCartContact)],
     },
     {
       matcher: "/admin/staff-carts/:id/link",

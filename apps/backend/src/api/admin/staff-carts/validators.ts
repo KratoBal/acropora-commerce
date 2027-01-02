@@ -1,7 +1,10 @@
 import { z } from "@medusajs/framework/zod"
 
-/** The OS fills `actor` from the signed-in user, not from its browser; the shop keeps it as it is given. */
-const actor = z.string().trim().min(1).max(120)
+/**
+ * The OS fills `actor` from the signed-in user, not from its browser. AN INTERNAL ID, never a name or an e-mail address: it
+ * stays in the cart's metadata (barracuda, #1412 review).
+ */
+const actor = z.string().regex(/^[A-Za-z0-9_-]{1,120}$/)
 
 const item = z
   .object({
@@ -50,6 +53,17 @@ export type AdminAddStaffCartItemType = z.infer<typeof AdminAddStaffCartItem>
 /** 0 removes the line. */
 export const AdminSetStaffCartLine = z.object({ quantity: z.number().int().min(0).max(999) }).strict()
 export type AdminSetStaffCartLineType = z.infer<typeof AdminSetStaffCartLine>
+
+/** At least one of the two; the address is the whole new delivery address. */
+export const AdminChangeStaffCartContact = z
+  .object({
+    actor,
+    email: z.string().trim().toLowerCase().email().max(254).optional(),
+    shipping_address: address.optional(),
+  })
+  .strict()
+  .refine((body) => !!body.email || !!body.shipping_address, { message: "Give an email or a shipping_address." })
+export type AdminChangeStaffCartContactType = z.infer<typeof AdminChangeStaffCartContact>
 
 export const AdminSendStaffCartLink = z.object({ actor }).strict()
 export type AdminSendStaffCartLinkType = z.infer<typeof AdminSendStaffCartLink>

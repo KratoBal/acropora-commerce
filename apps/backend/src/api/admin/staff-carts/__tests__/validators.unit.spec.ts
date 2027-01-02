@@ -1,4 +1,4 @@
-import { AdminCreateStaffCart, AdminSetStaffCartLine } from "../validators"
+import { AdminChangeStaffCartContact, AdminCreateStaffCart, AdminSetStaffCartLine } from "../validators"
 
 const base = { actor: "os_user_1", items: [{ variant_id: "variant_1", quantity: 1 }] }
 
@@ -24,6 +24,18 @@ describe("a telephone order's cart, what the shop takes", () => {
     expect(
       AdminCreateStaffCart.safeParse({ ...base, email: "teszt.vevo@example.com", ...over }).success
     ).toBe(false)
+  })
+
+  it.each(["Teszt Elek", "kollega@example.com", ""])("refuses %j as the actor: an internal id only", (actor) => {
+    expect(AdminCreateStaffCart.safeParse({ ...base, actor, email: "teszt.vevo@example.com" }).success).toBe(false)
+  })
+
+  it("takes a corrected e-mail, address or both, and not an empty change", () => {
+    const take = (body: object) => AdminChangeStaffCartContact.safeParse({ actor: "os_user_1", ...body }).success
+    expect(take({ email: "jo.cim@example.com" })).toBe(true)
+    expect(take({ shipping_address: { postal_code: "1111" } })).toBe(true)
+    expect(take({})).toBe(false)
+    expect(take({ customer_id: "cus_kitalalt" })).toBe(false)
   })
 
   it("takes 0 as a line's quantity, and no negative one", () => {

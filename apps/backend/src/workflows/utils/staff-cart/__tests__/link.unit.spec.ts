@@ -2,6 +2,8 @@ import { MedusaError } from "@medusajs/framework/utils"
 
 import {
   assertLinkable,
+  changeStaffCartContact,
+  contactAnswersOf,
   contactMatches,
   newStaffLink,
   openStaffCartLink,
@@ -39,6 +41,7 @@ const cartWith = (over: Partial<StaffCart> = {}): StaffCart => ({
   ],
   item_total: 12000,
   total: 12000,
+  account_bound: false,
   has_payment_session: false,
   shipping_address: {
     first_name: "Teszt",
@@ -88,6 +91,7 @@ describe("viewing the link", () => {
     const view = await viewStaffLink(token, ops, SECRET, now)
     expect(calls).toEqual(["refresh"])
     expect(view.item_total).toBe(12000)
+    expect(view.answers).toEqual(["postal_code", "phone"])
     expect(view.items).toEqual([
       {
         product_title: "Kitalált pumpa",
@@ -189,6 +193,54 @@ describe("opening the link", () => {
       STAFF_LINK_CODES.locked
     )
     expect(await codeOf(viewStaffLink(token, ops, SECRET, now))).toBe(STAFF_LINK_CODES.locked)
+  })
+})
+
+describe("what can open the link", () => {
+  it.each([
+    [{ postal_code: "1111" }, ["postal_code"]],
+    [{ phone: "06 30 111 2222" }, ["phone"]],
+    [{ postal_code: "1111", phone: "-" }, ["postal_code"]],
+    [{}, []],
+  ])("%j: %j", (address, answers) => {
+    expect(contactAnswersOf(address)).toEqual(answers)
+  })
+})
+
+describe("correcting the contact", () => {
+  const changing = (over: Partial<StaffCart> = {}) => {
+    const w = world(over)
+    const order: string[] = []
+    const ops = {
+      ...w.ops,
+      writeMetadata: async (id: string, key: string, value: unknown) => {
+        order.push("revoke")
+        await w.ops.writeMetadata(id, key, value)
+      },
+      update: async () => {
+        order.push("update")
+      },
+    }
+    return { ...w, ops, order }
+  }
+
+  it("ends the link before the cart changes", async () => {
+    const { cart, token, ops, order } = changing()
+    await changeStaffCartContact(cart, { email: "jo.cim@example.com" }, ops)
+    expect(order).toEqual(["revoke", "update"])
+    expect(await codeOf(viewStaffLink(token, ops, SECRET, now))).toBe(STAFF_LINK_CODES.superseded)
+    expect(await codeOf(openStaffCartLink(token, { postal_code: "1111" }, ops, SECRET, now))).toBe(
+      STAFF_LINK_CODES.superseded
+    )
+  })
+
+  it("does not move an account's cart to another address, and then changes nothing", async () => {
+    const { cart, token, ops, order } = changing({ account_bound: true })
+    await expect(changeStaffCartContact(cart, { email: "mas@example.com" }, ops)).rejects.toThrow("fiók")
+    expect(order).toEqual([])
+    await expect(viewStaffLink(token, ops, SECRET, now)).resolves.toBeDefined()
+    await changeStaffCartContact(cart, { shipping_address: { postal_code: "2222" } }, ops)
+    expect(order).toEqual(["revoke", "update"])
   })
 })
 
