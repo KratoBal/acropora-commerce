@@ -3,7 +3,7 @@ import type { MailContent } from "../webshop-mail/order-placed-mail"
 import { deadlineDay } from "../webshop-mail/payment-link-mail"
 import type { MailToSend } from "../webshop-mail/prepare"
 import { SHOP_CONTACT } from "../webshop-mail/shipped-mail"
-import type { StaffCart } from "./link"
+import { contactAnswersOf, type StaffCart } from "./link"
 
 /**
  * THE TELEPHONE-ORDER LINK'S MAIL. The shop writes it itself and it never
@@ -18,11 +18,18 @@ const lineText = (line: StaffCart["items"][number]) => {
   return `${line.quantity} x ${line.product_title ?? line.title ?? ""}${variant}: ${forint(line.total)}`
 }
 
+/** The mail asks for what this cart can be opened with, not for what it does not have. */
+const askedFor = (address: StaffCart["shipping_address"]): string => {
+  const answers = contactAnswersOf(address)
+  if (answers.length === 2) return "az irányítószámodat vagy a telefonszámodat"
+  return answers[0] === "phone" ? "a telefonszámodat" : "az irányítószámodat"
+}
+
 export const renderStaffCartMail = (cart: StaffCart, url: string, expiresAt: string): MailContent => {
   const title = "Összeállítottuk a kosaradat"
   const lead = [
     "Telefonos egyeztetésünk alapján összeállítottuk a kosaradat. A lenti gombbal megnyithatod, és a pénztárban te adod le a rendelést.",
-    "A megnyitáskor az irányítószámodat vagy a telefonszámodat kérjük. A szállítási díjat a pénztárban látod.",
+    `A megnyitáskor ${askedFor(cart.shipping_address)} kérjük. A szállítási díjat a pénztárban látod.`,
     `A link ${deadlineDay(expiresAt)} végéig érvényes. Az árak a megnyitáskor érvényesek, a készletet és az egyedi darabokat a link nem tartja fenn.`,
   ]
   const lines = cart.items.map(lineText)

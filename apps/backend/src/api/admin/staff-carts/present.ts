@@ -15,6 +15,8 @@ export const presentStaffCart = (cart: StaffCart) => {
           sent_at: link.sent_at,
           sent_by: link.sent_by,
           expires_at: link.expires_at,
+          // false after the contact was corrected: a new link has to be sent
+          valid: link.hash !== "",
           locked: link.wrong >= STAFF_LINK_MAX_WRONG,
         }
       : null,

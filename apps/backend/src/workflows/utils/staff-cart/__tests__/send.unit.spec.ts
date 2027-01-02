@@ -28,6 +28,7 @@ const cart: StaffCart = {
   ],
   item_total: 12000,
   total: 12000,
+  account_bound: false,
   has_payment_session: false,
   shipping_address: { first_name: "Titkos", address_1: "Próba utca 1.", postal_code: "1111" },
 }
@@ -36,6 +37,7 @@ const world = (over: Partial<SendStaffCartLinkDeps> = {}) => {
   const written: { key: string; value: StaffLinkRecord }[] = []
   const mails: MailToSend[] = []
   const warnings: string[] = []
+  const locked: string[] = []
   const deps: SendStaffCartLinkDeps = {
     config: { secret: SECRET, storefrontUrl: "https://shop.example.com" },
     mailOn: async () => true,
@@ -47,22 +49,34 @@ const world = (over: Partial<SendStaffCartLinkDeps> = {}) => {
     now: () => NOW,
     ...over,
   }
+  let holding: string | null = null
   const ops = {
     writeMetadata: async (_id: string, key: string, value: unknown) => {
+      // the record is written while the link's lock is held
+      locked.push(holding ?? "unlocked")
       written.push({ key, value: value as StaffLinkRecord })
     },
+    underLock: async <T>(id: string, job: () => Promise<T>) => {
+      holding = id
+      try {
+        return await job()
+      } finally {
+        holding = null
+      }
+    },
   }
-  return { deps, ops, written, mails, warnings }
+  return { deps, ops, written, mails, warnings, locked }
 }
 
 const tokenOf = (mail: MailToSend) => /#([A-Za-z0-9_-]+)/.exec(mail.content.text)![1]
 
 describe("sending the link", () => {
   it("mails the link and keeps only its hash", async () => {
-    const { deps, ops, written, mails } = world()
+    const { deps, ops, written, mails, locked } = world()
     const answer = await sendStaffCartLink(cart, "os_user_1", ops, deps)
 
-    expect(answer).toEqual({ sent: true, expires_at: "2027-01-08T10:00:00.000Z" })
+    expect(answer).toEqual({ sent: true, expires_at: "2027-01-08T10:00:00.000Z", message: null })
+    expect(locked).toEqual([cart.id])
     const [mail] = mails
     expect(mail.to).toBe("Teszt.Vevo@example.com")
     expect(mail.content.text).toContain("https://shop.example.com/hu/kosar-link#")
@@ -98,6 +112,16 @@ describe("sending the link", () => {
     expect(subject).not.toContain("#")
   })
 
+  it.each([
+    [{ postal_code: "1111" }, "az irányítószámodat kérjük", "telefonszámodat"],
+    [{ phone: "06 30 111 2222" }, "a telefonszámodat kérjük", "irányítószámodat"],
+  ])("asks only for what the cart has (%j)", async (shipping_address, asked, missing) => {
+    const { deps, ops, mails } = world()
+    await sendStaffCartLink({ ...cart, shipping_address }, "os_user_1", ops, deps)
+    expect(mails[0].content.text).toContain(asked)
+    expect(mails[0].content.text).not.toContain(missing)
+  })
+
   it("does not mail the same address again within two minutes, whichever cart asks", async () => {
     const { deps, ops, written, mails } = world()
     await sendStaffCartLink(cart, "os_user_1", ops, deps)
@@ -117,7 +141,10 @@ describe("sending the link", () => {
         sent.push(mail)
       },
     })
-    expect((await sendStaffCartLink(cart, "os_user_1", ops, deps)).sent).toBe(false)
+    expect(await sendStaffCartLink(cart, "os_user_1", ops, deps)).toMatchObject({
+      sent: false,
+      message: "A levél nem ment el, a korábbi link sem érvényes, küldd újra.",
+    })
     expect(warnings).toEqual(["Staff cart cart_kitalalt_01: the link mail failed (Error)"])
     fail = false
     expect((await sendStaffCartLink(cart, "os_user_1", ops, deps)).sent).toBe(true)
