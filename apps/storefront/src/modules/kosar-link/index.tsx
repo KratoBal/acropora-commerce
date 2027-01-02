@@ -128,7 +128,9 @@ export default function KosarLink({ countryCode }: { countryCode: string }) {
                 <li key={sor} className="flex justify-between gap-x-4">
                   <span>
                     {tetel.product_title}
+                    {/* egyváltozatos terméknél a változat neve maga a terméknév */}
                     {tetel.variant_title &&
+                    tetel.variant_title !== tetel.product_title &&
                     tetel.variant_title !== "Default variant"
                       ? ` (${tetel.variant_title})`
                       : ""}{" "}
