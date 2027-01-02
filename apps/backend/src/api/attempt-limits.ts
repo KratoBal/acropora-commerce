@@ -8,6 +8,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { paymentLinkConfig } from "../workflows/utils/order-payment/link-config"
 import { verifyPaymentLink } from "../workflows/utils/order-payment/link-token"
+import { openStaffLink } from "../workflows/utils/staff-cart/token"
 import { createRateLimiter, type RateLimiter, type Take } from "./store/newsletter-subscriptions/rate-limit"
 import { whoIsAsking } from "./who-is-asking"
 
@@ -138,6 +139,12 @@ export const ATTEMPT_LIMITS = {
   paymentLinkReadPerOrder: { max: 60, windowMs: 15 * MINUTES },
   paymentLinkSessionPerOrder: { max: 15, windowMs: 15 * MINUTES },
   paymentLinkCompletePerOrder: { max: 15, windowMs: 15 * MINUTES },
+  /**
+   * The telephone-order link (`/store/staff-cart-link`), counted per CART of a token this server sealed (`staffLinkKeyOf`),
+   * with the payment link's numbers. The wrong answers have a count of their own on the cart (`STAFF_LINK_MAX_WRONG`).
+   */
+  staffCartLinkViewPerCart: { max: 60, windowMs: 15 * MINUTES },
+  staffCartLinkOpenPerCart: { max: 15, windowMs: 15 * MINUTES },
 } as const
 
 export const TOO_MANY_ATTEMPTS = {
@@ -373,4 +380,23 @@ export const paymentLinkSessionAttempts = limitAttempts({
 export const paymentLinkCompleteAttempts = limitAttempts({
   perKey: limiter("paymentLinkCompletePerOrder"),
   keyOf: (req) => paymentLinkKeyOf(req),
+})
+
+/** The cart the body's token names; a token this server did not seal gives no key (as `paymentLinkKeyOf`). */
+export const staffLinkKeyOf = (req: MedusaRequest, env: NodeJS.ProcessEnv = process.env): string | null => {
+  const token = (req.body as { token?: unknown } | undefined)?.token
+  if (typeof token !== "string" || !token || token.length > 600) return null
+  const config = paymentLinkConfig(env)
+  if (!config) return null
+  return openStaffLink(token, config.secret)?.cart_id ?? null
+}
+
+export const staffCartLinkViewAttempts = limitAttempts({
+  perKey: limiter("staffCartLinkViewPerCart"),
+  keyOf: (req) => staffLinkKeyOf(req),
+})
+
+export const staffCartLinkOpenAttempts = limitAttempts({
+  perKey: limiter("staffCartLinkOpenPerCart"),
+  keyOf: (req) => staffLinkKeyOf(req),
 })
