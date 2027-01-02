@@ -1,3 +1,5 @@
+import { applyLocale } from "@medusajs/framework/http"
+
 import {
   CUSTOMER_TEXT_CATALOG,
   CUSTOMER_TEXT_GROUPS,
@@ -92,11 +94,17 @@ describe("admin and store routes", () => {
       { id: "1", key: plain.key, locale: "hu", value: "Magyar" },
       { id: "2", key: plain.key, locale: "en", value: "English" },
     ]
-    const en = response()
-    await storeGet({ scope: scope(fakeService(rows)), query: { locale: "en" } } as never, en as never)
-    expect(en.body).toEqual({ customer_texts: { [plain.key]: "English" } })
-    const other = response()
-    await storeGet({ scope: scope(fakeService(rows)), query: { locale: "de" } } as never, other as never)
-    expect(other.body).toEqual({ customer_texts: { [plain.key]: "Magyar" } })
+    // as the request reaches the route: the framework's own middleware has taken the language out of the query
+    const ask = async (query: Record<string, string>) => {
+      const req = { scope: scope(fakeService(rows)), query, get: () => undefined }
+      await applyLocale(req as never, {} as never, () => undefined)
+      const res = response()
+      await storeGet(req as never, res as never)
+      return res.body
+    }
+    expect(await ask({ locale: "en" })).toEqual({ customer_texts: { [plain.key]: "English" } })
+    expect(await ask({ locale: "hu" })).toEqual({ customer_texts: { [plain.key]: "Magyar" } })
+    expect(await ask({ locale: "de" })).toEqual({ customer_texts: { [plain.key]: "Magyar" } })
+    expect(await ask({})).toEqual({ customer_texts: { [plain.key]: "Magyar" } })
   })
 })
