@@ -14,7 +14,9 @@ import { contactAnswersOf, type StaffCart } from "./link"
 export const STAFF_CART_LINK_TEMPLATE = "staff-cart-link" as const
 
 const lineText = (line: StaffCart["items"][number]) => {
-  const variant = line.variant_title && line.variant_title !== "Default variant" ? ` (${line.variant_title})` : ""
+  // a single-variant product's variant is named like the product
+  const named = line.variant_title && line.variant_title !== line.product_title && line.variant_title !== "Default variant"
+  const variant = named ? ` (${line.variant_title})` : ""
   return `${line.quantity} x ${line.product_title ?? line.title ?? ""}${variant}: ${forint(line.total)}`
 }
 

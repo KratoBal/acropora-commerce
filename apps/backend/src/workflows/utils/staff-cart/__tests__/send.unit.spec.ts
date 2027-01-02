@@ -112,6 +112,14 @@ describe("sending the link", () => {
     expect(subject).not.toContain("#")
   })
 
+  it("names a single-variant product once", async () => {
+    const { deps, ops, mails } = world()
+    const line = { ...cart.items[0], product_title: "Kitalált só", variant_title: "Kitalált só" }
+    await sendStaffCartLink({ ...cart, items: [line] }, "os_user_1", ops, deps)
+    expect(mails[0].content.text).toContain("1 x Kitalált só:")
+    expect(mails[0].content.text).not.toContain("(Kitalált só)")
+  })
+
   it.each([
     [{ postal_code: "1111" }, "az irányítószámodat kérjük", "telefonszámodat"],
     [{ phone: "06 30 111 2222" }, "a telefonszámodat kérjük", "irányítószámodat"],

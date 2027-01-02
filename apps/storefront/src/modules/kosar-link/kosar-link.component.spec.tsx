@@ -168,6 +168,20 @@ describe("telefonos kosár lapja", () => {
     expect(screen.queryByTestId("kosar-link-mezo")).toBeNull()
   })
 
+  it("az egyváltozatos terméket egyszer nevezi meg", async () => {
+    hivas.nezet.mockResolvedValue({
+      ok: true,
+      nezet: {
+        ...nezet.nezet,
+        items: [{ ...nezet.nezet.items[0], variant_title: "Kitalált pumpa" }],
+      },
+    })
+    await lap()
+    expect(screen.getByText(/Kitalált pumpa/).textContent).toBe(
+      "Kitalált pumpa × 2",
+    )
+  })
+
   it.each([
     [["postal_code"], "Szállítási irányítószám"],
     [["phone"], "Telefonszám"],
