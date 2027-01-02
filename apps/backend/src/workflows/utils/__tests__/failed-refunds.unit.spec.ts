@@ -436,6 +436,8 @@ describe("the round", () => {
     const w = world()
     await checkFailedRefunds(w.ops, { write: false, now: new Date("2026-12-29T03:50:00Z") })
     expect(w.since()).toEqual(new Date(Date.parse("2026-12-29T03:50:00Z") - FAILED_REFUND_LOOK_BACK_DAYS * 86_400_000))
+    // a refund that waited for an empty balance may fail after some 45 days
+    expect(FAILED_REFUND_LOOK_BACK_DAYS).toBeGreaterThanOrEqual(60)
   })
 
   describe("on a live order", () => {
