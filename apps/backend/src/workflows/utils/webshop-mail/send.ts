@@ -70,7 +70,7 @@ const mailAsSentWithoutCollector = (
   }
 }
 
-/** The mails whose resource is a sign-up, not an order: the notification's `resource_type`. */
+/** The mails whose resource is not an order (a sign-up, a customer, a cart): the notification's `resource_type`. */
 const SIGN_UP_RESOURCE: Partial<Record<MailToSend["template"], string>> = {
   "newsletter-confirm": "newsletter_subscriber",
   "stock-alert-confirm": "stock_alert_subscription",
@@ -79,6 +79,7 @@ const SIGN_UP_RESOURCE: Partial<Record<MailToSend["template"], string>> = {
   "google-link-confirm": "customer",
   "google-linked": "customer",
   "address-confirm": "customer",
+  "staff-cart-link": "cart",
 }
 
 /**

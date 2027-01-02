@@ -79,6 +79,13 @@ import {
   AdminSwitchOrderToTransfer,
 } from "./admin/order-payment/validators";
 import { StoreOrderPaymentEmptyBody } from "./store/order-payment/validators";
+import {
+  AdminAddStaffCartItem,
+  AdminCreateStaffCart,
+  AdminSendStaffCartLink,
+  AdminSetStaffCartLine,
+} from "./admin/staff-carts/validators";
+import { StoreOpenStaffCartLink, StoreViewStaffCartLink } from "./store/staff-cart-link/validators";
 import { StoreChangePassword } from "./store/customers/me/password/validators";
 import { StoreDeleteAccount } from "./store/customers/me/delete/validators";
 import { StorePostAddressConfirm } from "./store/customers/me/address-confirmation/validators";
@@ -101,6 +108,8 @@ import {
   guestInvoiceAddressAttempts,
   guestInvoiceNumberAttempts,
   paymentLinkCompleteAttempts,
+  staffCartLinkOpenAttempts,
+  staffCartLinkViewAttempts,
   paymentLinkReadAttempts,
   paymentLinkSessionAttempts,
   guestProblemAddressAttempts,
@@ -557,6 +566,38 @@ export default defineMiddlewares({
       matcher: "/store/order-payment/:token/complete",
       method: "POST",
       middlewares: [paymentLinkCompleteAttempts, validateAndTransformBody(StoreOrderPaymentEmptyBody)],
+    },
+    // a telephone order's cart, built for the customer (staff-carts); the admin's sign-in or the OS's key, like every /admin route
+    {
+      matcher: "/admin/staff-carts",
+      method: "POST",
+      middlewares: [validateAndTransformBody(AdminCreateStaffCart)],
+    },
+    {
+      matcher: "/admin/staff-carts/:id/items",
+      method: "POST",
+      middlewares: [validateAndTransformBody(AdminAddStaffCartItem)],
+    },
+    {
+      matcher: "/admin/staff-carts/:id/items/:line_id",
+      method: "POST",
+      middlewares: [validateAndTransformBody(AdminSetStaffCartLine)],
+    },
+    {
+      matcher: "/admin/staff-carts/:id/link",
+      method: "POST",
+      middlewares: [validateAndTransformBody(AdminSendStaffCartLink)],
+    },
+    {
+      // the customer's side of the link; counted per cart of a token this server sealed, before the body is validated
+      matcher: "/store/staff-cart-link",
+      method: "POST",
+      middlewares: [staffCartLinkViewAttempts, validateAndTransformBody(StoreViewStaffCartLink)],
+    },
+    {
+      matcher: "/store/staff-cart-link/open",
+      method: "POST",
+      middlewares: [staffCartLinkOpenAttempts, validateAndTransformBody(StoreOpenStaffCartLink)],
     },
     {
       // the checkout's two notes (card d3b54954)
