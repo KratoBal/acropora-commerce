@@ -165,6 +165,9 @@ describe("telefonos kosár lapja", () => {
     })
     await lap()
     expect(screen.getByTestId("kosar-link-ures").textContent).toContain("üres")
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "Telefonos rendelés",
+    )
     expect(screen.queryByTestId("kosar-link-mezo")).toBeNull()
   })
 
