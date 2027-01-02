@@ -129,7 +129,10 @@ describe("the guest order form", () => {
 
   it.each([
     ["not_found", "Nem találtuk a rendelést ezekkel az adatokkal."],
-    ["too_many", "Túl sok sikertelen próbálkozás történt."],
+    [
+      "too_many",
+      "Túl sok sikertelen próbálkozás történt, ezért ez az oldal most nem használható.",
+    ],
     ["unavailable", "Most nem tudjuk megmutatni a rendelést."],
   ])("a %s failure shows its own message", async (kind, text) => {
     lookupGuestOrder.mockResolvedValue({ ok: false, kind })

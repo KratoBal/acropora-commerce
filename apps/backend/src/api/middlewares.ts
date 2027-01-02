@@ -104,6 +104,7 @@ import { guardOrderRead } from "./order-read-guard";
 import { storeOrderMetadata } from "./store-order-metadata";
 import {
   guestRoutesAddressAttempts,
+  guestUnsuccessfulLookups,
   guestOrderAddressAttempts,
   guestOrderNumberAttempts,
   guestInvoiceAddressAttempts,
@@ -621,31 +622,31 @@ export default defineMiddlewares({
       // the guest order page (V1.1): the attempt limits count BEFORE the body is validated, like sign-in
       matcher: "/store/guest-orders/lookup",
       method: "POST",
-      middlewares: [guestOrderAddressAttempts, guestOrderNumberAttempts, guestRoutesAddressAttempts, limitDirectGuest, validateAndTransformBody(StorePostGuestOrderLookup)],
+      middlewares: [guestOrderAddressAttempts, guestOrderNumberAttempts, guestRoutesAddressAttempts, limitDirectGuest, guestUnsuccessfulLookups, validateAndTransformBody(StorePostGuestOrderLookup)],
     },
     {
       // V1.1: the guest's invoice link; the attempt limits count BEFORE the body is validated, like the lookup
       matcher: "/store/guest-orders/invoice",
       method: "POST",
-      middlewares: [guestInvoiceAddressAttempts, guestInvoiceNumberAttempts, guestRoutesAddressAttempts, limitDirectGuest, validateAndTransformBody(StorePostGuestInvoice)],
+      middlewares: [guestInvoiceAddressAttempts, guestInvoiceNumberAttempts, guestRoutesAddressAttempts, limitDirectGuest, guestUnsuccessfulLookups, validateAndTransformBody(StorePostGuestInvoice)],
     },
     {
       // V1.2: one photo per call, as base64 text: 5 MB is about 7 MB of text, the default body limit is 100 kB
       matcher: "/store/guest-orders/problem-photos",
       method: "POST",
       bodyParser: { sizeLimit: "8mb" },
-      middlewares: [guestProblemAddressAttempts, guestProblemNumberAttempts, guestRoutesAddressAttempts, limitDirectGuest, validateAndTransformBody(StorePostGuestProblemPhoto)],
+      middlewares: [guestProblemAddressAttempts, guestProblemNumberAttempts, guestRoutesAddressAttempts, limitDirectGuest, guestUnsuccessfulLookups, validateAndTransformBody(StorePostGuestProblemPhoto)],
     },
     {
       matcher: "/store/guest-orders/problem",
       method: "POST",
-      middlewares: [guestProblemAddressAttempts, guestProblemNumberAttempts, guestRoutesAddressAttempts, limitDirectGuest, validateAndTransformBody(StorePostGuestProblem)],
+      middlewares: [guestProblemAddressAttempts, guestProblemNumberAttempts, guestRoutesAddressAttempts, limitDirectGuest, guestUnsuccessfulLookups, validateAndTransformBody(StorePostGuestProblem)],
     },
     {
       // V0.3: the withdrawal declaration; the attempt limits count BEFORE the body is validated, like the report
       matcher: "/store/guest-orders/withdrawal",
       method: "POST",
-      middlewares: [guestWithdrawalAddressAttempts, guestWithdrawalNumberAttempts, guestRoutesAddressAttempts, limitDirectGuest, validateAndTransformBody(StorePostGuestWithdrawal)],
+      middlewares: [guestWithdrawalAddressAttempts, guestWithdrawalNumberAttempts, guestRoutesAddressAttempts, limitDirectGuest, guestUnsuccessfulLookups, validateAndTransformBody(StorePostGuestWithdrawal)],
     },
     {
       // V0.3: the signed-in customer's withdrawal declaration (the session opens the order; the stock /store/customers/me* middleware requires it)

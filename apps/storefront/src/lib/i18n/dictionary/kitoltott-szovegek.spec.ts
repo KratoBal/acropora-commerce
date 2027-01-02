@@ -6,11 +6,12 @@ import { hu } from "./hu"
 
 /**
  * A KODBOL KITOLTHETO HELYORZOK (2026-11-19, barracuda bontasa): az elerhetoseg a
- * lablec es az Elerhetosegek lap KOZOS adata (`CEG`), a varakozas ideje a szerver
- * korlatja (15 perc, a backend tesztje tartja), a fotok szama es merete dontott
+ * lablec es az Elerhetosegek lap KOZOS adata (`CEG`), a fotok szama es merete dontott
  * (5 db, 5 MB). MI PIROSIT: ha egy szoveg ujra helyorzot tartalmaz; ha az
- * elerhetoseg elter a lablec adatatol (nem egy forrasbol jon); ha a "15 perc"
- * eltunik; ha a fotokorlat szovege mas szamot mond, mint a kod konstansa.
+ * elerhetoseg elter a lablec adatatol (nem egy forrasbol jon); ha a korlat uzenete
+ * nem mondja meg a masik ket utat (level, telefon), varakozasi idot iger, vagy
+ * megnevezi, melyik adat nem egyezett; ha a fotokorlat szovege mas szamot mond,
+ * mint a kod konstansa.
  */
 const KONTAKT = [
   hu.guestOrder.errorNotFound,
@@ -35,11 +36,19 @@ describe("a kodbol kitoltott szovegek", () => {
     }
   })
 
-  it("a varakozas ideje: 15 perc, mindket nyelven", () => {
-    expect(hu.guestOrder.errorTooMany).toContain("15 perc")
-    expect(en.guestOrder.errorTooMany).toContain("15 minutes")
-    expect(hu.guestOrder.errorTooMany).not.toMatch(/KITÖLTENDŐ/)
-    expect(en.guestOrder.errorTooMany).not.toMatch(/TO BE FILLED/)
+  it("a korlat uzenete: level es telefon, idot nem iger, nem mondja meg, mi nem egyezett", () => {
+    // ketfele korlat all mogotte (negyed ora es egy nap), ezert szam nincs benne
+    for (const szoveg of [
+      hu.guestOrder.errorTooMany,
+      en.guestOrder.errorTooMany,
+    ]) {
+      expect(szoveg).toContain(CEG.email)
+      expect(szoveg).toContain(CEG.telefon)
+      expect(szoveg).not.toMatch(/15|perc|minutes|KITÖLTENDŐ|TO BE FILLED/)
+      expect(szoveg).not.toMatch(/rendelésszám|cím|order number|address/)
+    }
+    expect(hu.guestOrder.errorTooMany).toContain("elállás")
+    expect(en.guestOrder.errorTooMany).toContain("withdrawal")
   })
 
   it("a fotokorlat szovege a kod konstansait mondja, helyorzo nelkul", async () => {

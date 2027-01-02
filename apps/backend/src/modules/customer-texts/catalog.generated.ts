@@ -4972,8 +4972,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "guestOrder.errorTooMany",
     "group": "rendeles-allapota",
-    "hu": "Túl sok sikertelen próbálkozás történt. Próbáld újra 15 perc múlva, vagy írj nekünk.",
-    "en": "There were too many unsuccessful attempts. Please try again in 15 minutes, or write to us."
+    "hu": "Túl sok sikertelen próbálkozás történt, ezért ez az oldal most nem használható. Próbáld újra később. Az elállásodat vagy a hibát levélben (webshop@acropora.hu) és telefonon (+36-20/267-6801) is jelezheted.",
+    "en": "There were too many unsuccessful attempts, so this page cannot be used right now. Please try again later. You can also send your withdrawal or report a problem by e-mail (webshop@acropora.hu) or by phone (+36-20/267-6801)."
   },
   {
     "key": "guestOrder.errorCancelled",

@@ -6,6 +6,7 @@ import {
   guestProblemAddressAttempts,
   guestProblemNumberAttempts,
   guestRoutesAddressAttempts,
+  guestUnsuccessfulLookups,
 } from "../attempt-limits"
 import { limitDirectGuest } from "../direct-caller-limits"
 import middlewares from "../middlewares"
@@ -128,7 +129,9 @@ describe("the guest order routes together", () => {
       const list = route.middlewares ?? []
       expect(list.indexOf(guestRoutesAddressAttempts)).toBe(2)
       expect(list.indexOf(limitDirectGuest)).toBe(3)
-      expect(list).toHaveLength(5)
+      // the daily count of unsuccessful lookups stands right before the validation
+      expect(list.indexOf(guestUnsuccessfulLookups)).toBe(4)
+      expect(list).toHaveLength(6)
     }
   })
 
