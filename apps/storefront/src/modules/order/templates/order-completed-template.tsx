@@ -26,6 +26,8 @@ type OrderCompletedTemplateProps = {
    * oldal hianylistaja). Bejelentkezve a fiok rendelesei a bejarat, ott nincs szukseg erre.
    */
   vendeg?: boolean
+  /** Signed in, and the order is not that account's. */
+  masFiok?: boolean
   /**
    * Vegyes kosar, amelynek a bolti rendelese meg nincs itt (a4be01b3): a lap
    * kiirja, hogy keszul, vagy hogy felvesszuk a kapcsolatot, es magatol
@@ -49,6 +51,7 @@ export default async function OrderCompletedTemplate({
   parBolti = false,
   countryCode,
   vendeg = false,
+  masFiok = false,
   boltiResz = null,
 }: OrderCompletedTemplateProps) {
   const t = await vevoiForditas(localeOf(countryCode))
@@ -240,19 +243,22 @@ export default async function OrderCompletedTemplate({
               />
             </dl>
             {/* a guest has no account to open: "Rendeléseim" would be a sign-in form, so the guest view is their main button */}
-            <LocalizedClientLink
-              href={vendeg ? "/rendeles-megtekintese" : "/account/orders"}
-              className="mt-6 flex h-12 items-center justify-center bg-acr-heritage text-[15px] font-semibold text-acr-white hover:opacity-90"
-              data-testid={
-                vendeg ? "rendeles-megtekintese-link" : "rendeleseim"
-              }
-            >
-              {t(
-                vendeg
-                  ? "orderConfirmed.viewOrderGuest"
-                  : "orderConfirmed.openOrders",
-              )}
-            </LocalizedClientLink>
+            {/* signed in as someone else than the order's account: their list does not hold this order */}
+            {!masFiok && (
+              <LocalizedClientLink
+                href={vendeg ? "/rendeles-megtekintese" : "/account/orders"}
+                className="mt-6 flex h-12 items-center justify-center bg-acr-heritage text-[15px] font-semibold text-acr-white hover:opacity-90"
+                data-testid={
+                  vendeg ? "rendeles-megtekintese-link" : "rendeleseim"
+                }
+              >
+                {t(
+                  vendeg
+                    ? "orderConfirmed.viewOrderGuest"
+                    : "orderConfirmed.openOrders",
+                )}
+              </LocalizedClientLink>
+            )}
             <LocalizedClientLink
               href="/"
               className="mt-3 flex h-11 items-center justify-center border border-acr-line text-[14px] font-medium text-acr-ink hover:border-acr-slate"

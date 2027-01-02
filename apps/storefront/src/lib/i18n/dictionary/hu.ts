@@ -2201,6 +2201,7 @@ export const hu = {
     pageTitle: "A kosarad",
     eyebrow: "TELEFONOS RENDELÉS",
     title: "Összeállítottuk a kosaradat",
+    closedTitle: "Telefonos rendelés",
     intro:
       "Nézd át a tételeket, majd add meg a kért adatot. A rendelést a pénztárban te adod le.",
     loading: "Betöltés…",

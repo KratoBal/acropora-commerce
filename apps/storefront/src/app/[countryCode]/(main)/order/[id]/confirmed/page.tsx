@@ -94,6 +94,7 @@ export default async function OrderConfirmedPage(props: Props) {
         boltiResz={parRendeles ? null : boltiResz}
         countryCode={countryCode}
         vendeg={!vevo}
+        masFiok={!!vevo && order.customer_id !== vevo.id}
       />
     </>
   )
