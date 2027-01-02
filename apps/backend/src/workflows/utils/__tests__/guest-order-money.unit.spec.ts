@@ -44,6 +44,19 @@ describe("the guest order's money", () => {
     expect(view.shipping).not.toHaveProperty("original_amount")
   })
 
+  it("money given back stands as its own part; a gift card's and the points' lines are not counted in it", async () => {
+    const view = await load({
+      total: 7000,
+      items: [{ id: "i1", title: "Haleledel", quantity: 5, total: 6000, original_total: 6000 }],
+      credit_lines: [
+        { id: "c1", reference: "payment_collection", amount: 2500 },
+        { id: "c2", reference: "gift_card", amount: 1000 },
+        { id: "c3", reference: "loyalty_points", amount: 180 },
+      ],
+    })
+    expect(view).toMatchObject({ refunded: 2500, gift_card: 1000, points_credit: 180 })
+  })
+
   it("a total a hair off zero is zero (the measured #332)", async () => {
     const view = await load({
       total: -6.1e-21,
@@ -79,7 +92,7 @@ describe("the guest order's money", () => {
 
   it("an ordinary order carries none of the deductions", async () => {
     const view = await load({})
-    for (const key of ["discount", "gift_card", "points_credit"]) expect(view).not.toHaveProperty(key)
+    for (const key of ["discount", "gift_card", "points_credit", "refunded"]) expect(view).not.toHaveProperty(key)
     expect(view.items[0]).not.toHaveProperty("original_total")
     expect(view.shipping).toMatchObject({ amount: 3500 })
   })

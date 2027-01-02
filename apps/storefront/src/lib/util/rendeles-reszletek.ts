@@ -28,6 +28,7 @@ type Rendeles = {
   shipping_total?: number | null
   total?: number | null
   payment_status?: string | null
+  status?: string | null
   payment_collections?:
     | {
         payments?: { provider_id?: string | null }[] | null
@@ -82,6 +83,23 @@ export function fizetesiMod(
 export type OsszesitoSor = { cimke: string; osszeg: number }
 
 /**
+ * Amit a webshop visszateritett penzkent irt jova a vegosszeg ellen (minden jovairas, ami nem ajandekkartya es nem pont).
+ * Lemondott rendelesen a vegosszeg a sorokbol szamol, ott nincs mit levonni.
+ */
+const visszateritettJovairas = (rendeles: Rendeles): number =>
+  rendeles.status === "canceled"
+    ? 0
+    : Math.round(
+        (rendeles.credit_lines ?? []).reduce(
+          (osszeg, s) =>
+            s && s.reference !== "gift_card" && s.reference !== "loyalty_points"
+              ? osszeg + Number(s.amount ?? 0)
+              : osszeg,
+          0,
+        ),
+      )
+
+/**
  * AZ OSSZESITES SORAI (249:172): Termékek, a dijsorok a sajat cimukkel, a
  * szallitasi mod(ok) a nevukkel. A keret csoportonkenti szallitasi sorai
  * (Foxpost, GLS, Élőállat átvétel) a P4 hattere; itt a Medusa szallitasi
@@ -112,6 +130,7 @@ export function osszesitoSorok(
   // a kártya fizetőeszköz, a végösszeg már nélküle áll: a sora nélkül a tételek nem adják ki a végösszeget
   const kartya = ajandekkartyaJovairas(rendeles)
   const pont = pontJovairas(rendeles)
+  const vissza = visszateritettJovairas(rendeles)
   return [
     { cimke: t("account.orderDetails.sumProducts"), osszeg: termekek },
     ...dijak,
@@ -121,6 +140,9 @@ export function osszesitoSorok(
       : []),
     ...(pont
       ? [{ cimke: t("guestOrder.pointsLine"), osszeg: -pont.osszeg }]
+      : []),
+    ...(vissza > 0
+      ? [{ cimke: t("guestOrder.refundedLine"), osszeg: -vissza }]
       : []),
   ]
 }

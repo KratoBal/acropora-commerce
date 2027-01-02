@@ -8,6 +8,7 @@ export type Levonasok = {
   discount?: number
   gift_card?: number
   points_credit?: number
+  refunded?: number
 }
 
 /** With a discount the line stands at its price before it, so that the discount's own row does not take it off twice. */
@@ -25,6 +26,7 @@ export const levonasSorok = (
     { cimke: t("cartPage.discount"), osszeg: o.discount },
     { cimke: t("cartPage.giftCard"), osszeg: o.gift_card },
     { cimke: t("guestOrder.pointsLine"), osszeg: o.points_credit },
+    { cimke: t("guestOrder.refundedLine"), osszeg: o.refunded },
   ].flatMap((sor) =>
     sor.osszeg ? [{ cimke: sor.cimke, osszeg: -sor.osszeg }] : [],
   )

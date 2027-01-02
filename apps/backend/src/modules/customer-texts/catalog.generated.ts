@@ -5012,6 +5012,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Total"
   },
   {
+    "key": "guestOrder.refundedLine",
+    "group": "rendeles-allapota",
+    "hu": "Visszatérítve",
+    "en": "Refunded"
+  },
+  {
     "key": "guestOrder.pointsLine",
     "group": "rendeles-allapota",
     "hu": "Hűségpont",

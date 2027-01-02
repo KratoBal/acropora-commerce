@@ -408,7 +408,11 @@ function OrderBlock({
             )}
           </li>
         )}
-        {levonasSorok(order, t).map((sor) => (
+        {/* a canceled order's total is counted from its lines: nothing is taken off it as given back */}
+        {levonasSorok(
+          order.canceled ? { ...order, refunded: undefined } : order,
+          t,
+        ).map((sor) => (
           <li
             key={sor.cimke}
             className="flex justify-between gap-x-4 text-acr-slate"
