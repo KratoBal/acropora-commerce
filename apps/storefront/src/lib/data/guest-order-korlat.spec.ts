@@ -67,7 +67,7 @@ describe("requestGuestInvoice: per visitor, apart from the lookup", () => {
       ).toEqual({ ok: true, documents: [] })
     expect(
       await requestGuestInvoice({ orderNumber: "1", email: "a@b.hu" }),
-    ).toEqual({ ok: false })
+    ).toEqual({ ok: false, tooMany: true })
     expect(fetchMock).toHaveBeenCalledTimes(10)
     // the same visitor's lookups still have their own allowance
     fetchMock.mockResolvedValue({ orders: [{ display_id: 1 }] })
@@ -93,7 +93,10 @@ describe("the guest order calls of one visitor together", () => {
       ok: false,
       kind: "too_many",
     })
-    expect(await requestGuestInvoice(order)).toEqual({ ok: false })
+    expect(await requestGuestInvoice(order)).toEqual({
+      ok: false,
+      tooMany: true,
+    })
     expect(
       await submitProblemReport({
         ...order,

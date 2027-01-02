@@ -1923,7 +1923,8 @@ export const hu = {
       CEG.email +
       ".",
     errorTooMany:
-      "Túl sok sikertelen próbálkozás történt. Próbáld újra 15 perc múlva, vagy írj nekünk.",
+      "Túl sok sikertelen próbálkozás történt, ezért ez az oldal most nem használható. Próbáld újra később. " +
+      `Az elállásodat vagy a hibát levélben (${CEG.email}) és telefonon (${CEG.telefon}) is jelezheted.`,
     errorCancelled:
       "Ezt a rendelést lemondtuk, mielőtt elhagyta volna a boltot, ezért ehhez nem tudunk nyilatkozatot vagy bejelentést fogadni. Ha kérdésed van, írj nekünk: " +
       CEG.email +

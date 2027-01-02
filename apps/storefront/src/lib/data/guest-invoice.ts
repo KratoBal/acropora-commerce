@@ -34,7 +34,7 @@ export async function requestGuestInvoice(input: {
     !(await engedelyezett(korlat, latogatoKulcs(fejlec))) ||
     !(await vendegOsszesEngedelyezett(fejlec))
   )
-    return { ok: false }
+    return { ok: false, tooMany: true }
   try {
     const answer = await sdk.client.fetch<{
       documents?: GuestInvoiceDocument[]
@@ -56,6 +56,8 @@ export async function requestGuestInvoice(input: {
       "A vendég számla-kérés nem sikerült:",
       hibaAllapota(hiba) ?? "(nincs állapotkód)",
     )
-    return { ok: false }
+    return hibaAllapota(hiba) === 429
+      ? { ok: false, tooMany: true }
+      : { ok: false }
   }
 }

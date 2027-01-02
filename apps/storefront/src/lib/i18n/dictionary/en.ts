@@ -1869,7 +1869,8 @@ export const en: Dictionary = {
       CEG.email +
       ".",
     errorTooMany:
-      "There were too many unsuccessful attempts. Please try again in 15 minutes, or write to us.",
+      "There were too many unsuccessful attempts, so this page cannot be used right now. Please try again later. " +
+      `You can also send your withdrawal or report a problem by e-mail (${CEG.email}) or by phone (${CEG.telefon}).`,
     errorCancelled:
       "This order was cancelled before it left the shop, so we cannot take a declaration or a report for it. If you have a question, write to us: " +
       CEG.email +

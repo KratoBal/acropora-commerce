@@ -15,6 +15,7 @@ type State =
   | { state: "idle" }
   | { state: "none" }
   | { state: "error" }
+  | { state: "tooMany" }
   | { state: "ready"; documents: GuestInvoiceDocument[] }
 
 /**
@@ -41,7 +42,7 @@ export default function GuestInvoice({
         orderNumber: String(order.display_id),
         email,
       })
-      if (!answer.ok) setResult({ state: "error" })
+      if (!answer.ok) setResult({ state: answer.tooMany ? "tooMany" : "error" })
       else if (answer.documents.length === 0) setResult({ state: "none" })
       else
         setResult({
@@ -81,6 +82,15 @@ export default function GuestInvoice({
           data-testid={`invoice-error-${order.display_id}`}
         >
           {t("guestOrder.invoice.error")}
+        </p>
+      )}
+      {result.state === "tooMany" && (
+        <p
+          role="alert"
+          className="text-[14px] text-acr-ink"
+          data-testid={`invoice-too-many-${order.display_id}`}
+        >
+          {t("guestOrder.errorTooMany")}
         </p>
       )}
       {result.state === "ready" && (
