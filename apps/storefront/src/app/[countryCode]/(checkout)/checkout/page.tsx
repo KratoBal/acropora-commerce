@@ -89,7 +89,7 @@ export default async function Checkout(props: {
 }) {
   const { countryCode } = await props.params
   const { step, ellenorzes, payment_intent } = (await props.searchParams) ?? {}
-  const cart = await retrieveCart()
+  const cart = await retrieveCart(undefined, undefined, { now: true })
   // a cart that is already an order is not paid for again: it goes on to the confirmation (card d7578262)
   if (cart && (await sajatKosarLeadva())) return <LeadottKosar />
 

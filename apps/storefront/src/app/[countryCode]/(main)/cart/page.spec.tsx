@@ -29,7 +29,7 @@ vi.mock("@lib/data/csomagpont", () => ({
   retrieveMplModok: vi.fn(),
 }))
 vi.mock("@lib/data/fulfillment", () => ({
-  listCartShippingOptionsFresh: vi.fn(),
+  listCartShippingMethods: vi.fn(),
 }))
 vi.mock("@lib/data/product-shipping", () => ({ kosarSzallitasiSorok: vi.fn() }))
 vi.mock("@lib/data/cookies", () => ({

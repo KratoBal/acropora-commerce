@@ -22,7 +22,7 @@ export type KosarAllapot = {
 export async function kosarAllapot(): Promise<KosarAllapot> {
   const [customer, cart] = await Promise.all([
     retrieveCustomer().catch(() => null),
-    retrieveCart().catch(() => null),
+    retrieveCart(undefined, undefined, { now: true }).catch(() => null),
   ])
   const shippingOptions = cart
     ? ((await listCartOptions().catch(() => null))?.shipping_options ?? [])
