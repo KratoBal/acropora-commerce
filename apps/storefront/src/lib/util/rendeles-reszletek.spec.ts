@@ -155,3 +155,23 @@ describe("ajándékkártyával fizetett rendelés", () => {
     expect(fizetesiMod(pontos)).toBe("Hűségpont")
   })
 })
+
+describe("visszatérítés egy álló rendelésen", () => {
+  const vissza = {
+    ...RENDELES,
+    credit_lines: [{ reference: "payment_collection", amount: 2500 }],
+  }
+
+  it("külön sor magyarázza meg a csökkent végösszeget", () => {
+    expect(osszesitoSorok(vissza).at(-1)).toEqual({
+      cimke: "Visszatérítve",
+      osszeg: -2500,
+    })
+  })
+
+  it("lemondott rendelésen nincs ilyen sor: a végösszeg a sorokból áll", () => {
+    expect(
+      osszesitoSorok({ ...vissza, status: "canceled" }).map((s) => s.cimke),
+    ).not.toContain("Visszatérítve")
+  })
+})

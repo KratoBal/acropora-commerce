@@ -1,11 +1,12 @@
-import { amountOf, giftCardCredits, type CreditLineRow } from "./gift-card-credit"
-import { loyaltyCredits } from "./loyalty/loyalty-credit"
+import { amountOf, GIFT_CARD_CREDIT_REFERENCE, giftCardCredits, type CreditLineRow } from "./gift-card-credit"
+import { LOYALTY_CREDIT_REFERENCE, loyaltyCredits } from "./loyalty/loyalty-credit"
 import { medusaNumber } from "./medusa-number"
 
 /**
  * WHAT STANDS BETWEEN AN ORDER'S LINES AND ITS TOTAL, computed once for the mails, the guest order page and the payment
  * page: what a coupon took off the items and the shipping, what a gift card paid, what points paid. Every field is left
- * out when there is nothing to show, so an ordinary order reads as it always did.
+ * out when there is nothing to show, so an ordinary order reads as it always did. `refunded` is what Medusa credited
+ * against the total for money given back (any credit line that is neither a gift card's nor points').
  *
  * `items` and `shipping` keep the order's own sequence; `total` and `amount` are what Medusa says after the coupon, and
  * the price before it stands beside them only when the two differ.
@@ -16,6 +17,7 @@ export type OrderMoney = {
   discount?: number
   gift_card?: number
   points_credit?: number
+  refunded?: number
 }
 
 type PricedRow = { id: string; total?: unknown; original_total?: unknown }
@@ -53,12 +55,18 @@ export const orderMoneyOf = (order: MoneyOrder): OrderMoney => {
   const paidBy = (lines: CreditLineRow[]) => Math.round(lines.reduce((sum, line) => sum + amountOf(line.amount), 0))
   const giftCard = paidBy(giftCardCredits(order.credit_lines))
   const points = paidBy(loyaltyCredits(order.credit_lines))
+  const refunded = paidBy(
+    (order.credit_lines ?? []).filter(
+      (line): line is CreditLineRow => !!line && line.reference !== GIFT_CARD_CREDIT_REFERENCE && line.reference !== LOYALTY_CREDIT_REFERENCE
+    )
+  )
   return {
     items,
     shipping,
     ...(discount > 0 ? { discount } : {}),
     ...(giftCard > 0 ? { gift_card: giftCard } : {}),
     ...(points > 0 ? { points_credit: points } : {}),
+    ...(refunded > 0 ? { refunded } : {}),
   }
 }
 

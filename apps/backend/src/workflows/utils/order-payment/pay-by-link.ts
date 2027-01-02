@@ -135,9 +135,10 @@ export const PAY_LINK_CODES = {
 const NOT_OPEN: Record<Exclude<LinkState, "open">, string> = {
   paid: "Ezt a rendelést már kifizetted, köszönjük!",
   expired: "Ez a fizetési link lejárt. Írj nekünk, és segítünk.",
-  // no sent mail is claimed: on stage mails are off (the storefront's guard, Balázs)
+  // no sent mail is claimed: on stage mails are off (the storefront's guard, Balázs).
+  // No newer link is claimed either: after an order got cheaper there is none, and nothing to pay.
   superseded:
-    "Ez a fizetési link már nem érvényes: a rendelésedhez újabb fizetési link készült. Ha nem találod, írj nekünk a webshop@acropora.hu címre.",
+    "Ez a fizetési link már nem érvényes. Ha van újabb fizetési linked, azt használd; kérdés esetén írj a webshop@acropora.hu címre.",
 }
 
 const mustBeOpen = (resolved: ResolvedLink | null): ResolvedLink => {

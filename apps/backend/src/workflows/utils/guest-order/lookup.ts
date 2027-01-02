@@ -44,6 +44,7 @@ export type GuestOrderSource = {
   discount?: number
   gift_card?: number
   points_credit?: number
+  refunded?: number
   shipping_method: {
     amount?: number
     original_amount?: number
@@ -130,6 +131,7 @@ export type GuestOrderView = {
   discount?: number
   gift_card?: number
   points_credit?: number
+  refunded?: number
   /** a called-off order: what goes back to the customer, by means of payment, and whether it did (`order-refunds.ts`) */
   refunds?: OrderRefundPart[]
   /** a called-off pickup half whose card money is its shipped order's: this order cannot say what goes back. Present only then. */
@@ -302,6 +304,7 @@ export const guestOrderView = (
   ...(source.discount ? { discount: source.discount } : {}),
   ...(source.gift_card ? { gift_card: source.gift_card } : {}),
   ...(source.points_credit ? { points_credit: source.points_credit } : {}),
+  ...(source.refunded ? { refunded: source.refunded } : {}),
   ...(refunds ? { refunds } : {}),
   ...(source.refund_facts && heldWithShippedOrder(source.refund_facts, status?.status ?? null)
     ? { payment_on_shipped_order: true as const }

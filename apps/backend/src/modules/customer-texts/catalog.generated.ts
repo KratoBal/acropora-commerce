@@ -5012,6 +5012,12 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
     "en": "Total"
   },
   {
+    "key": "guestOrder.refundedLine",
+    "group": "rendeles-allapota",
+    "hu": "Visszatérítve",
+    "en": "Refunded"
+  },
+  {
     "key": "guestOrder.pointsLine",
     "group": "rendeles-allapota",
     "hu": "Hűségpont",
@@ -5728,8 +5734,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "guestOrder.payLink.supersededText",
     "group": "rendeles-allapota",
-    "hu": "A rendelésedhez újabb fizetési link készült. Ha nem találod, írj nekünk a webshop@acropora.hu címre.",
-    "en": "A newer payment link was made for your order. If you cannot find it, write to us at webshop@acropora.hu."
+    "hu": "Ha van újabb fizetési linked, azt használd; kérdés esetén írj a webshop@acropora.hu címre.",
+    "en": "If you have a newer payment link, use that one; with any question write to us at webshop@acropora.hu."
   },
   {
     "key": "guestOrder.payLink.failed",
@@ -5752,8 +5758,8 @@ export const CUSTOMER_TEXT_CATALOG: readonly { key: string; group: CustomerTextG
   {
     "key": "guestOrder.payLink.refusal.superseded",
     "group": "rendeles-allapota",
-    "hu": "Ez a fizetési link már nem érvényes: a rendelésedhez újabb fizetési link készült. Ha nem találod, írj nekünk a webshop@acropora.hu címre.",
-    "en": "This payment link is no longer valid: a newer payment link was made for your order. If you cannot find it, write to us at webshop@acropora.hu."
+    "hu": "Ez a fizetési link már nem érvényes. Ha van újabb fizetési linked, azt használd; kérdés esetén írj a webshop@acropora.hu címre.",
+    "en": "This payment link is no longer valid. If you have a newer payment link, use that one; with any question write to us at webshop@acropora.hu."
   },
   {
     "key": "guestOrder.payLink.refusal.inProgress",

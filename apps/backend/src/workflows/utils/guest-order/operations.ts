@@ -128,6 +128,7 @@ const sourceOf = (order: any): GuestOrderSource => {
     ...(money.discount ? { discount: money.discount } : {}),
     ...(money.gift_card ? { gift_card: money.gift_card } : {}),
     ...(money.points_credit ? { points_credit: money.points_credit } : {}),
+    ...(money.refunded ? { refunded: money.refunded } : {}),
     metadata: order.metadata ?? null,
     refund_facts: {
       id: order.id,

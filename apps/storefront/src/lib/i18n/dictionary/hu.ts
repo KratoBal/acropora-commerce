@@ -1935,6 +1935,7 @@ export const hu = {
     itemsHeading: "Tételek",
     shippingLine: "Szállítás: {name}",
     totalLine: "Végösszeg",
+    refundedLine: "Visszatérítve",
     pointsLine: "Hűségpont",
     pickupPoint: "Átvételi pont: {name}, {address}",
     pickupPointNameOnly: "Átvételi pont: {name}",
@@ -2124,7 +2125,7 @@ export const hu = {
       expiredText: "Írj nekünk a webshop@acropora.hu címre, és segítünk.",
       supersededTitle: "Ez a fizetési link már nem érvényes",
       supersededText:
-        "A rendelésedhez újabb fizetési link készült. Ha nem találod, írj nekünk a webshop@acropora.hu címre.",
+        "Ha van újabb fizetési linked, azt használd; kérdés esetén írj a webshop@acropora.hu címre.",
       failed:
         "A fizetés most nem sikerült. Próbáld meg újra néhány perc múlva.",
       // a webshop 4xx válaszainak kódja szerint választott mondatok (t-20261203-backend-4xx-kod), a webshop magyar mondata betűre
@@ -2132,7 +2133,7 @@ export const hu = {
         paid: "Ezt a rendelést már kifizetted, köszönjük!",
         expired: "Ez a fizetési link lejárt. Írj nekünk, és segítünk.",
         superseded:
-          "Ez a fizetési link már nem érvényes: a rendelésedhez újabb fizetési link készült. Ha nem találod, írj nekünk a webshop@acropora.hu címre.",
+          "Ez a fizetési link már nem érvényes. Ha van újabb fizetési linked, azt használd; kérdés esetén írj a webshop@acropora.hu címre.",
         inProgress:
           "A fizetésed már folyamatban van. Frissítsd az oldalt néhány másodperc múlva.",
         notConfirmed:
